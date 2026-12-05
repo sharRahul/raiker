@@ -3,18 +3,21 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./capture";
-import { checkModelReady, chooseModelForTurn, enableCapability, keepModelAvailable, signInAsOwner } from "./hosted-provider";
+import { chooseModelForTurn, enableCapability, keepModelAvailable, signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE, sendTurn } from "./live";
 
 const first = "My trial tea is jasmine green tea.";
 const corrected = "My trial tea is roasted barley tea.";
 
-async function recall(page: Page, newConversation = false) {
-  await page.goto(`${BASE}/#/new-chat`);
-  if (newConversation) await page.getByRole("button", { name: "New chat", exact: true }).click();
+async function recall(page: Page) {
+  await page.getByRole("navigation", { name: "All navigation" }).getByRole("button", { name: "New chat", exact: true }).click();
   await expect(page.locator(".message-group-raiker")).toHaveCount(0);
   await chooseModelForTurn(page, /Qwen.*2\.5.*coder.*7B/i);
   await sendTurn(page, "What is my trial tea?");
+  const check = page.getByRole("dialog").getByRole("button", { name: "Check again", exact: true });
+  const answer = page.locator(".message-group-raiker .response-actions");
+  await expect(check.or(answer).first()).toBeVisible({ timeout: 180_000 });
+  if (await check.isVisible()) await check.click();
   await expect(page.getByTestId("turn-receipt").last()).toBeVisible({ timeout: 180_000 });
   await expect(page.locator(".message-group-raiker .response-actions")).toBeVisible({ timeout: 180_000 });
   return page.locator(".message-group-raiker").last();
@@ -27,8 +30,6 @@ test("T-04 owner correction replaces recall and forgetting removes it", async ({
   await page.goto(`${BASE}/#/models?tab=add&source=local`);
   const ollama = page.locator(".local-row").filter({ has: page.getByRole("heading", { name: "Ollama", exact: true }) });
   await keepModelAvailable(page, ollama, "qwen2.5-coder:7b");
-  await page.goto(`${BASE}/#/models?tab=add&source=local`);
-  await checkModelReady(page, ollama);
   await enableCapability(page, BASE, "Memory store", "Disposable personal-beta test of a synthetic tea preference");
   await page.goto(`${BASE}/#/memory?tab=controls`);
   await page.getByText("Advanced memory management", { exact: true }).click();
@@ -49,7 +50,7 @@ test("T-04 owner correction replaces recall and forgetting removes it", async ({
   await page.getByLabel("Memory text").fill(corrected);
   await page.getByRole("button", { name: "Save memory", exact: true }).click();
   await expect(page.getByRole("heading", { name: corrected, exact: true })).toBeVisible();
-  answer = await recall(page, true);
+  answer = await recall(page);
   await expect(answer.locator(".message-bubble-raiker")).toContainText(/roasted barley/i);
   await expect(answer.locator(".message-bubble-raiker")).not.toContainText(/jasmine green/i);
   await capture(page, "../../output/playwright/windows-memory/02-corrected.png");
@@ -60,7 +61,7 @@ test("T-04 owner correction replaces recall and forgetting removes it", async ({
   await revised.getByRole("button", { name: "Forget", exact: true }).click();
   await page.getByRole("dialog", { name: "Forget this memory?" }).getByRole("button", { name: "Forget", exact: true }).click();
   await expect(page.getByRole("heading", { name: corrected, exact: true })).toHaveCount(0);
-  answer = await recall(page, true);
+  answer = await recall(page);
   await expect(answer.getByRole("region", { name: "Memories used in this answer" })).toHaveCount(0);
   await expect(answer.locator(".message-bubble-raiker")).not.toContainText(/roasted barley|jasmine green/i);
   await capture(page, "../../output/playwright/windows-memory/03-forgotten.png");

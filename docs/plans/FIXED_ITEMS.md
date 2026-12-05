@@ -1,5 +1,21 @@
 # Fixed items
 
+## FIXED-1649 — Live Notes and memory tests stalled on ambiguous or obsolete controls
+
+**Severity: Low. Area: Browser acceptance. Status: Fixed 2026-12-05.**
+
+**Observed.** The Notes test's unscoped alert also matched the global announcer.
+The memory test waited for readiness copy on the model card and tried to click
+an ambiguous New chat button after opening the new-chat route.
+
+**Fixed.** The Notes case selects the conflict by its visible text and waits
+for restore confirmation. The memory case handles readiness at the composer
+and starts each turn with the navigation rail’s New chat action. The Notes case also verifies that
+Undo restores the original content.
+
+**Evidence.** [Disposable workspace acceptance](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-05-disposable-workspace-acceptance).
+
+
 ## FIXED-1648 — Channels OpenAPI generation failed on Python 3.11
 
 **Severity: Medium. Area: Channels / API contract. Status: Fixed 2026-12-05.**
@@ -3379,6 +3395,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1649](#fixed-1649--live-notes-and-memory-tests-stalled-on-ambiguous-or-obsolete-controls) | Low | Browser acceptance | Fixed 2026-12-05 |
 | [FIXED-1648](#fixed-1648--channels-openapi-generation-failed-on-python-311) | Medium | Channels / API contract | Fixed 2026-12-05 |
 | [FIXED-1647](#fixed-1647--a-same-second-memory-edit-looked-unchanged-in-the-transcript) | Medium | Memory recall provenance | Fixed 2026-12-05 |
 | [FIXED-1646](#fixed-1646--the-web-ui-and-electron-npm-audits-blocked-ci) | High | Web and desktop dependencies | Fixed 2026-12-05 |

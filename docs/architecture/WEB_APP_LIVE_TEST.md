@@ -3818,3 +3818,38 @@ provider and a completed response in all three cases.
 Inspected `anthropic-answer.png`, `openai-answer.png` and
 `openrouter-answer.png` in `output/playwright/hosted-provider-acceptance/`.
 The captures show only the answer. These cases cover one Chat turn per provider.
+
+## Result — 2026-12-05 (disposable workspace acceptance)
+
+Chrome on Windows, serving the source build at `7de7960e` from disposable
+loopback workspaces. The standard viewport was 1440 × 1000. No hosted provider
+or account was used in these cases.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-MOVE-LOCAL-01 | [Portable move](../../web/e2e/remaining-polish-live.spec.ts) between two isolated hosts | Refuse a wrong passphrase, unlock the imported account and read back its project | Pass, 14.1 s |
+| RT-QUI-16 | [First launch](../../web/e2e/first-launch-live.spec.ts) on an empty workspace | Complete the setup conversation with model and voice deferred and reach the first-task screen | Pass, 12.3 s |
+| RT-NOTES-01 | [Notes](../../web/e2e/notes-live.spec.ts) against real files | Resolve a save conflict without losing the draft, update links on rename, restore identical contents with Undo, and reach the Notes folder setting | Pass, 27.7 s. Light and dark views fit at 390 and 1440 px. |
+| T-04 | [Memory correction and forget](../../web/e2e/memory-correction-forget-live.spec.ts) with Ollama Qwen 2.5 Coder 7B | Three new chats recall the original, recall the correction, then omit both after forgetting | Pass, 42.2 s. The two recall answers also displayed model-emitted tool JSON. |
+
+Inspected captures under `output/playwright/review-portable-move-evidence/`,
+`output/playwright/review-first-launch-evidence/`, `output/playwright/review-notes-evidence/`, and
+`output/playwright/windows-memory/`. The portable move ran on two
+independent Raiker hosts on one machine.
+
+### Live local semantic recall
+
+Ran the same nine synthetic retrieval cases at k=3 through
+[the semantic benchmark](../../raiker/memory/semantic_benchmark.py), using
+the installed embedding servers on loopback. The saved report contains
+per-case outcomes under `output/review-semantic-live.json`.
+
+| Backend | Cases passing | Paraphrase cases passing | Expected source accuracy | Unrelated-query false positives | Query latency p50 / p95 |
+|---|---:|---:|---:|---:|---:|
+| Lexical fallback | 6/9 | 0/3 | 25% | 0 | 6.3 / 17.4 ms |
+| Ollama, Nomic Embed Text v2 MoE | 8/9 | 3/3 | 100% | 3 | 23.5 / 31.6 ms |
+| LM Studio, Nomic Embed Text v1.5 | 8/9 | 3/3 | 100% | 3 | 14.1 / 21.9 ms |
+
+All modes passed the owner, project, and Incognito isolation gates. Neither
+local embedder recalled a revoked fact. Both returned irrelevant memories for
+the unrelated query, so the ranking work remains open.

@@ -44,6 +44,7 @@ test("portable move opens in a fresh Raiker and carries the account and project"
   await page.getByLabel("Passphrase").fill(passphrase);
   await page.getByRole("button", { name: "Open and move in" }).click();
   await expect(page.getByTestId("move-imported")).toContainText("reconnect your providers in Models");
+  await captureElement(page.getByTestId("move-imported"), "../../output/playwright/review-portable-move-evidence/imported.png");
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   const signedIn = page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/login" && response.ok());

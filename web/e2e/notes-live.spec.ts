@@ -5,7 +5,7 @@ import { capture } from "./capture";
 import { signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";
 
-const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright", "notes");
+const SHOTS = process.env.RAIKER_LIVE_SHOTS ?? join(import.meta.dirname, "..", "..", "output", "playwright", "notes");
 async function api(page: Page, method: string, path: string, body?: unknown) {
   return page.evaluate(async ({ method, path, body }) => {
     const csrf = document.cookie.match(/(?:^|; )raiker_csrf=([^;]+)/)?.[1];
@@ -64,7 +64,9 @@ test("RT-NOTES-01 — linked notebook, conflict recovery and folder control", as
   await editor.fill("My unsaved version");
   const other = await api(page, "PUT", "/api/notes/note", { path: alpha.path, content: "# Alpha\n\nChanged in another tool.", expected_mtime: alpha.mtime });
   await editor.press("Control+s");
-  await expect(page.getByRole("alert")).toContainText("changed somewhere else");
+  const conflict = page.getByRole("alert").filter({ hasText: "changed somewhere else" });
+  await expect(conflict).toBeVisible();
+  await capture(page, join(SHOTS, "notes-conflict.png"), conflict);
   await page.getByRole("complementary", { name: "Notes", exact: true }).getByRole("link", { name: "Linked idea", exact: true }).click();
   await expect(editor).toHaveValue("My unsaved version");
   await expect(page).toHaveURL(/note=Alpha.md/);
@@ -95,9 +97,20 @@ test("RT-NOTES-01 — linked notebook, conflict recovery and folder control", as
   await page.goto(`${BASE}/#/notes`);
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await expect(page).toHaveURL(/note=Daily/);
+  const dailyBefore = await api(page, "GET", "/api/notes");
+  const daily = dailyBefore.notes.find((n: { path: string }) => n.path.startsWith("Daily/"));
+  expect(daily).toBeDefined();
+  const dailyPath = `/api/notes/note?path=${encodeURIComponent(daily.path)}`;
+  const original = await api(page, "GET", dailyPath);
   await page.getByRole("button", { name: "Move to trash", exact: true }).click();
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await expect(undo).toBeVisible();
   const listed = await api(page, "GET", "/api/notes");
-  expect(listed.notes.some((n: { path: string }) => n.path.startsWith("Daily/"))).toBe(false);
+  expect(listed.notes.some((n: { path: string }) => n.path === daily.path)).toBe(false);
+  await capture(page, join(SHOTS, "notes-trash-undo.png"), undo);
+  await undo.click();
+  await expect(page.getByText(/Put back .*Daily/)).toBeVisible();
+  expect(await api(page, "GET", dailyPath)).toMatchObject({ content: original.content });
   await page.goto(`${BASE}/#/memory?tab=controls`);
   await expect(page.getByRole("heading", { name: "Notes folder", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Notes folder", exact: true })).toBeVisible();

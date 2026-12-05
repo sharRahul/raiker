@@ -2376,5 +2376,15 @@ Run record: [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--202
 * **Restart and semantic recall qualification.** Startup marks interrupted
   turns and unknown approval outcomes for owner recovery. The planned durable
   stream replay and crash-point matrix remain open. The offline recall bench
-  exists. The same-corpus comparison on installed local and hosted embedders
-  still needs recorded scores.
+  exists. The installed local comparison is now recorded in the
+  [Live Test](../architecture/WEB_APP_LIVE_TEST.md#live-local-semantic-recall).
+  Both local models recalled three irrelevant memories for the unrelated query.
+  Precision tuning and a hosted-embedder comparison remain open.
+
+* **Qwen 2.5 Coder 7B shows tool-call JSON in the answer.** In the
+  [T-04 live run](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-05-disposable-workspace-acceptance),
+  both successful recall answers displayed a literal `memory_reflect` call
+  alongside the normal tool receipt and cited answer. The corrected fact was
+  recalled and the forgotten fact stayed absent. Reproduce at the local
+  provider stream boundary before changing answer parsing, and preserve
+  intentional JSON in replies.
