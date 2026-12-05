@@ -396,10 +396,10 @@ on the shipped build, not estimated.
   falls back to lexical results without blocking the read. Managed-file passages
   participate in the same owner/project-scoped query and carry revision-bound
   source provenance.
-  **Also still behind:** an install with **no** provider key and no local
-  embedding model has only the labelled hashing fallback — nothing is bundled, by
-  design — and recall over the chosen space is a linear scan whose cost grows
-  with the corpus. Tracked as MEM-10's remainder and backlog #5. The durable
+  **When no semantic space is available:** recall uses the labelled hashing
+  fallback. An installed local embedding model can supply a semantic space
+  without a provider key. Recall indexes are scoped to the owner, project and
+  model as described below. Tracked as MEM-10's remainder and backlog #5. The durable
   semantic/vector *write* path — memory written straight to a vector without an
   approval — remains disabled outright (`raiker/memory/semantic.py`), which is a
   separate and deliberate boundary.

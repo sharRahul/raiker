@@ -1166,23 +1166,16 @@ class ConversationStore:
         with self.connect() as connection:
             # The revision each memory was at when the turn was given it, so a
             # later correction can be told apart from what the answer saw.
-            placeholders = ",".join("?" for _ in ids)
-            revisions = {
-                str(row[0]): str(row[1] or "")
-                for row in connection.execute(
-                    f"SELECT memory_id, COALESCE(updated_at, created_at) FROM approved_memory "
-                    f"WHERE memory_id IN ({placeholders})",
-                    ids,
-                )
-            }
             connection.executemany(
                 """INSERT OR IGNORE INTO turn_recalls
                    (session_id, turn_id, principal_id, memory_id, ordinal, created_at, reason, revision)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((
+                       SELECT COALESCE(updated_at, created_at) FROM approved_memory WHERE memory_id = ?
+                   ), ''))""",
                 [
                     (
                         session_id, turn_id, principal_id, memory_id, ordinal, now,
-                        (reasons or {}).get(memory_id, ""), revisions.get(memory_id, ""),
+                        (reasons or {}).get(memory_id, ""), memory_id,
                     )
                     for ordinal, memory_id in enumerate(ids)
                 ],

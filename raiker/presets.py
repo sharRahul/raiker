@@ -103,10 +103,11 @@ def update_preset(store: Any, user_id: str, preset_id: str, fields: dict[str, An
 def get_preset(store: Any, user_id: str, preset_id: str, version: int | None = None) -> Preset | None:
     with store.connect() as connection:
         row = connection.execute(
-            "SELECT * FROM agent_presets WHERE user_id = ? AND preset_id = ? AND archived = 0"
-            + (" AND version = ?" if version is not None else "")
-            + " ORDER BY version DESC LIMIT 1",
-            (user_id, preset_id, version) if version is not None else (user_id, preset_id),
+            """SELECT * FROM agent_presets
+               WHERE user_id = ? AND preset_id = ? AND archived = 0
+                 AND (? IS NULL OR version = ?)
+               ORDER BY version DESC LIMIT 1""",
+            (user_id, preset_id, version, version),
         ).fetchone()
     return _row(row) if row else None
 

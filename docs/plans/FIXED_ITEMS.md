@@ -1,5 +1,45 @@
 # Fixed items
 
+## FIXED-1646 — The Web UI and Electron npm audits blocked CI
+
+**Severity: High. Area: Web and desktop dependencies. Status: Fixed 2026-12-05.**
+
+**Observed.** GitHub flagged the locked `cross-spawn` and `minimatch` versions
+in both applications and `ws` in the web application.
+
+**Fixed.** Refreshed those lock entries and updated the existing minimatch
+override in both packages.
+
+**Evidence.** `npm audit --audit-level=moderate` reports zero vulnerabilities
+in both packages.
+
+
+## FIXED-1645 — The release lock carried a vulnerable filelock version
+
+**Severity: High. Area: Release dependencies. Status: Fixed 2026-12-05.**
+
+**Observed.** The GitHub locked release audit flagged `filelock 4.2.4`.
+
+**Fixed.** Updated the locked version to 4.3.3 and regenerated both hashed
+release exports from the lock.
+
+**Evidence.** `uv lock --check` and the locked release dependency audit.
+
+## FIXED-1644 — Static analysis stopped before Ruff and Mypy
+
+**Severity: Medium. Area: CI / storage. Status: Fixed 2026-12-05.**
+
+**Observed.** The Python job flagged SQL construction in the preset lookup and
+the turn recall ledger. It stopped before running Ruff and Mypy.
+
+**Fixed.** Both queries use constant SQL with bound parameters. Presets still
+resolve a specific version or the latest version, and the recall ledger still
+stores the revision available when the turn was given the memory.
+
+**Evidence.** `scripts/scan_sast.py`, `test_agent_presets.py` and the memory
+recall tests.
+
+
 ## FIXED-1643 — A timed-out MCP question could accept a late answer
 
 **Severity: Medium. Area: MCP / Chat and Build. Status: Fixed 2026-12-05.**
@@ -3307,6 +3347,9 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1646](#fixed-1646--the-web-ui-and-electron-npm-audits-blocked-ci) | High | Web and desktop dependencies | Fixed 2026-12-05 |
+| [FIXED-1645](#fixed-1645--the-release-lock-carried-a-vulnerable-filelock-version) | High | Release dependencies | Fixed 2026-12-05 |
+| [FIXED-1644](#fixed-1644--static-analysis-stopped-before-ruff-and-mypy) | Medium | CI / storage | Fixed 2026-12-05 |
 | [FIXED-1643](#fixed-1643--a-timed-out-mcp-question-could-accept-a-late-answer) | Medium | MCP / Chat and Build | Fixed 2026-12-05 |
 | [FIXED-1642](#fixed-1642--notes-restore-and-reload-could-lose-edits) | High | Notes | Fixed 2026-12-05 |
 | [FIXED-1641](#fixed-1641--a-rejoined-turn-could-lose-its-answer-or-wait-indefinitely) | High | Chat / Build stream recovery | Fixed 2026-12-05 |

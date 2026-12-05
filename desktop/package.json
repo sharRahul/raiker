@@ -35,6 +35,6 @@
   "homepage": "https://github.com/sharRahul/Raiker",
   "desktopName": "raiker.desktop",
   "overrides": {
-    "minimatch": "11.0.3"
+    "minimatch": "11.0.10"
   }
 }

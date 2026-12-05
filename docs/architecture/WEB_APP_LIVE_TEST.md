@@ -3800,3 +3800,21 @@ model, local execution and absence of fallback.
 Inspected both answer captures in `output/playwright/local-provider-acceptance/`
 (`ollama-confirmed-answer.png` and `lm-studio-confirmed-answer.png`), with
 the capture manifest alongside them. These are source-build web results.
+
+## Result — 2026-12-05 (hosted provider acceptance)
+
+The same disposable Windows source-build host and Chrome viewport used for the
+local provider cases. [remaining-polish-live.spec.ts](../../web/e2e/remaining-polish-live.spec.ts)
+connects each authorized provider through Models, chooses its named model in
+Chat and checks the visible answer. The host events confirmed the chosen
+provider and a completed response in all three cases.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-HOSTED-PROVIDER-01 | Anthropic with `claude-haiku-4-5-20251001` | Chat displays *verification complete* | Pass |
+| RT-HOSTED-PROVIDER-02 | OpenAI with `gpt-4o-mini` | Chat displays *verification complete* | Pass on isolated retry. During the first, concurrent run, the browser timed out at 45 s just before the host recorded completion. |
+| RT-HOSTED-PROVIDER-03 | OpenRouter with `openai/gpt-4.1-mini` | Chat displays *verification complete* | Pass |
+
+Inspected `anthropic-answer.png`, `openai-answer.png` and
+`openrouter-answer.png` in `output/playwright/hosted-provider-acceptance/`.
+The captures show only the answer. These cases cover one Chat turn per provider.
