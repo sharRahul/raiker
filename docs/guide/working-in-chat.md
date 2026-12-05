@@ -1029,7 +1029,7 @@ Provider-reported usage. Capacity provider-reported.
 
 This chat                                   $0.0030
 anthropic, all time                         $0.0059
-claude-haiku-4-5-20251001 — list price, as of 2026-07
+<provider-model-id> — list price, as of 2026-07
 ```
 
 **Context window.** Once a turn has run, the used figure is the provider's own

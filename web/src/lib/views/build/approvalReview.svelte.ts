@@ -37,6 +37,7 @@ export class ApprovalReview {
   /** The approval a request is in flight for; its controls wait. */
   busy = $state<string | null>(null);
   notice = $state<string | null>(null);
+  noticeTurnId = $state<string | null>(null);
   /** B14 — the change itself, per approval, where it was proposed. */
   diffs = $state<Record<string, ApprovalDiff>>({});
   /**
@@ -57,6 +58,9 @@ export class ApprovalReview {
    */
   recordOnly = $state<Record<string, string>>({});
 
+  private loadRequest = 0;
+  private actionRequest = 0;
+
   constructor(
     private readonly session: () => string | null,
     /** B2 — continue the turn a decision released. */
@@ -67,6 +71,13 @@ export class ApprovalReview {
 
   /** A new conversation has no decisions. */
   reset = () => {
+    this.loadRequest += 1;
+    this.actionRequest += 1;
+    this.noticeTurnId = null;
+    this.hunks = {};
+    this.edits = {};
+    this.notice = null;
+    this.busy = null;
     this.approvals = [];
     this.diffs = {};
     this.recordOnly = {};
@@ -75,23 +86,28 @@ export class ApprovalReview {
   load = async () => {
     const session = this.session();
     if (session === null) return;
+    const request = ++this.loadRequest;
+    const current = () => request === this.loadRequest && this.session() === session;
     try {
       const pending = await api.approvals();
+      if (!current()) return;
       this.approvals = pending.filter((approval) => approval.session_id === session);
     } catch {
+      if (!current()) return;
       this.approvals = [];
       this.diffs = {};
       return;
     }
-    await this.loadDiffs();
+    await this.loadDiffs(current);
   };
 
-  private async loadDiffs() {
+  private async loadDiffs(current: () => boolean) {
     const wanted = this.approvals.filter((approval) => this.diffs[approval.approval_id] === undefined);
     const loaded = await Promise.all(
       wanted.map(async (approval) => {
         try {
           const detail = await api.approval(approval.approval_id);
+          if (!current()) return null;
           if (!detail.executes_on_approval && detail.metadata_only_notice) {
             this.recordOnly = {
               ...this.recordOnly,
@@ -124,6 +140,7 @@ export class ApprovalReview {
         }
       }),
     );
+    if (!current()) return;
     this.diffs = {
       ...this.diffs,
       ...Object.fromEntries(loaded.filter((entry) => entry !== null)),
@@ -137,35 +154,47 @@ export class ApprovalReview {
    */
   proposeEdit = async (approval: ApprovalView) => {
     const patch = this.edits[approval.approval_id];
-    if (patch === undefined || this.busy !== null) return;
+    if (patch === undefined || this.busy !== null || approval.session_id !== this.session()) return;
+    const action = ++this.actionRequest;
+    const current = () => action === this.actionRequest && this.session() === approval.session_id;
     this.busy = approval.approval_id;
+    this.noticeTurnId = approval.turn_id;
     this.notice = null;
     try {
       await api.replaceApproval(approval.approval_id, {
         patch,
         reason: "edited in the Build workspace",
       });
+      if (!current()) return;
       this.edits = { ...this.edits, [approval.approval_id]: undefined };
       this.notice =
         "The proposed change was denied and yours is waiting for your approval. Nothing has run.";
       this.diffs = {};
       await this.load();
     } catch (error) {
+      if (!current()) return;
       this.notice =
         failure("That version was not recorded", "The change is still waiting for your review.", "Refresh the review and choose again.", error);
     } finally {
-      this.busy = null;
+      if (current()) this.busy = null;
     }
   };
 
   /** QUI-F02 — a question was answered on its card; the parked turn continues. */
   continueAfterAnswer = async (approvalId: string) => {
+    const session = this.session();
+    const action = this.actionRequest;
     await this.load();
+    if (session !== this.session() || action !== this.actionRequest) return;
     await this.resumeTurn(approvalId, "answered");
   };
 
   resolve = async (approval: ApprovalView, approve: boolean) => {
+    if (this.busy !== null || this.session() !== approval.session_id) return;
+    const action = ++this.actionRequest;
+    const current = () => action === this.actionRequest && this.session() === approval.session_id;
     this.busy = approval.approval_id;
+    this.noticeTurnId = approval.turn_id;
     this.notice = null;
     try {
       const accepted = this.hunks[approval.approval_id];
@@ -175,6 +204,16 @@ export class ApprovalReview {
         // B14 — sent only when this reviewer actually narrowed this change.
         ...(approve && accepted !== undefined ? { accepted_hunks: accepted } : {}),
       });
+      // BUG-24 — tell every other tab of this browser immediately, so a Chat
+      // window showing the same parked turn continues without a reload. This is
+      // a hint only: the receiving tab re-checks with the server before acting.
+      publishApprovalResolved({
+        approvalId: approval.approval_id,
+        sessionId: approval.session_id ?? null,
+        turnId: result.resume?.turn_id ?? null,
+        approved: approve,
+      });
+      if (!current()) return;
       this.notice = !approve
         ? "Rejection recorded."
         : result.executes_action
@@ -190,24 +229,16 @@ export class ApprovalReview {
               `Accepted, but nothing was applied — ${recordOnlyReason(result.not_executed_reason)}`
             : "Decision recorded. Raiker re-governs the action before anything runs.";
       await this.load();
-      // BUG-24 — tell every other tab of this browser immediately, so a Chat
-      // window showing the same parked turn continues without a reload. This is
-      // a hint only: the receiving tab re-checks with the server before acting.
-      publishApprovalResolved({
-        approvalId: approval.approval_id,
-        sessionId: approval.session_id ?? null,
-        turnId: result.resume?.turn_id ?? null,
-        approved: approve,
-      });
       // B2 — the decision closed the tool call the model was waiting on, so the
       // turn it parked picks up from here instead of costing a re-prompt.
-      if (result.resume?.resumable) {
+      if (current() && result.resume?.resumable) {
         await this.resumeTurn(
           approval.approval_id,
           !approve ? "rejected" : result.executes_action ? "success" : "not_executed",
         );
       }
     } catch (error) {
+      if (!current()) return;
       /*
        * UX-BUILD-04 — `target_not_executed` is two different outcomes. If
        * governance stopped the action before it ran, the approval went back to
@@ -223,6 +254,7 @@ export class ApprovalReview {
         (error.reasonCode ?? "").startsWith("target_not_executed")
       ) {
         await this.load();
+        if (!current()) return;
         spent = !this.approvals.some((item) => item.approval_id === approval.approval_id);
       }
       if (spent && error instanceof ApiError) {
@@ -236,7 +268,7 @@ export class ApprovalReview {
           failure("The decision was not recorded", "The request is still waiting for you.", "Open it again and decide.", error);
       }
     } finally {
-      this.busy = null;
+      if (current()) this.busy = null;
     }
   };
 }

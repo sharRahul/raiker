@@ -98,6 +98,8 @@ def _schedule(task: TaskRecord, zone: str, now: datetime) -> DoctorCheck:
     label = "Its schedule"
     if task.status == "cancelled":
         return _check("schedule", label, "blocked", "This routine was stopped, so it will not run again.")
+    if task.status == "draft" and not task.scheduled_at:
+        return _check("schedule", label, "blocked", "Choose when it runs before you activate it.")
     if task.status == "paused":
         return _check(
             "schedule", label, "blocked",
@@ -197,6 +199,18 @@ def _delivery(store: SQLiteStore, task: TaskRecord, owner: str) -> DoctorCheck:
                 " so the notice will wait for the summary when they end.",
                 "#/settings?tab=notification",
             )
+    # 06 §1 — a routine that also sends to a channel needs that channel still
+    # connected; a revoked one blocks it rather than failing at the first send.
+    channel = store._row(
+        "SELECT connector_id FROM routine_deliveries WHERE task_id = ? AND owner_principal_id = ?",
+        (task.task_id, owner),
+    )
+    if channel is not None and store.get_channel_pairing_by_connector(str(channel["connector_id"])) is None:
+        return _check(
+            "delivery", label, "blocked",
+            "The channel it sends results to is no longer connected. Reconnect it, or stop sending there.",
+            "#/connections?tab=channels",
+        )
     if task.delivery_state == "failed":
         return _check(
             "delivery", label, "warn",

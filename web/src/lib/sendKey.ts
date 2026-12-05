@@ -15,9 +15,14 @@ export function sendKeyFrom(settings: Record<string, unknown>): SendKey {
   return settings[SEND_KEY_SETTING] === "mod_enter" ? "mod_enter" : "enter";
 }
 
+/** Some IMEs report the commit key after compositionend with keyCode 229. */
+export function isComposingKeystroke(event: KeyboardEvent): boolean {
+  return event.isComposing || event.keyCode === 229;
+}
+
 /** True when this keydown should send the prompt under `mode`. Never mid-IME composition. */
 export function isSendKeystroke(event: KeyboardEvent, mode: SendKey): boolean {
-  if (event.key !== "Enter" || event.isComposing || event.shiftKey) return false;
+  if (event.key !== "Enter" || isComposingKeystroke(event) || event.shiftKey) return false;
   if (mode === "mod_enter") return event.ctrlKey || event.metaKey;
   return true;
 }

@@ -101,8 +101,13 @@
    * the whole screen reading *Preparing your setup…* until it does.
    */
   let profilesLoading = $state(true);
+  let setupReadFailed = $state(false);
 
   async function load() {
+    const alreadyLoaded = setup !== null;
+    profilesLoading = true;
+    setupReadFailed = false;
+    error = "";
     try {
       // The installation's provenance is a local read; a host that cannot
       // answer it is treated as one with no installer step, which keeps the
@@ -116,9 +121,10 @@
           if (nameDraft === "") nameDraft = String(view.status.display_name || view.status.username || "");
         })
         .catch(() => {});
-      backupTarget = state.backup_target ?? "";
+      if (!alreadyLoaded) backupTarget = state.backup_target ?? "";
     } catch {
       error = "Setup could not be loaded.";
+      setupReadFailed = true;
       profilesLoading = false;
       return;
     }
@@ -144,7 +150,8 @@
         }));
       }
     } catch {
-      error = "The providers could not be listed. Reload to try again, or decide later.";
+      error = "The providers could not be listed. Try setup again, or decide later.";
+      setupReadFailed = true;
     } finally {
       profilesLoading = false;
     }
@@ -404,8 +411,14 @@
     candidate !== null &&
       candidate.action === "choose" &&
       !(candidate.profileId in catalogueRefusals) &&
-      profiles.find((profile) => profile.profile_id === candidate.profileId)?.off_machine === true,
+      // Any saved connection is a claim — a hosted key, or an endpoint the
+      // owner typed (which may be loopback and still answer nothing). Only a
+      // runtime this machine detected was already measured.
+      !detectedHere(profiles.find((profile) => profile.profile_id === candidate.profileId)),
   );
+  function detectedHere(profile: ModelProfile | undefined): boolean {
+    return profile?.local_only === true && profile.provider_detected === true;
+  }
   const recommended = $derived(unconfirmed ? null : candidate);
   let confirming = $state<string | null>(null);
   $effect(() => {
@@ -609,6 +622,7 @@
 
   <div class="setup-content">
     {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if setupReadFailed}<button type="button" class="btn btn-soft btn-sm" disabled={profilesLoading} onclick={() => void load()}>Retry setup</button>{/if}
     {#if exchanges.length > 0}
       <!-- QUI-W02 – W04 — the setup conversation so far. -->
       <ol class="exchanges" aria-label="Setup so far">
@@ -912,7 +926,7 @@
           }}
         ></textarea>
         <div class="actions">
-          <span class="note">Kept in Threads as “{FIRST_TASK_TITLE}”.</span>
+          <span class="note">Kept in Chats as “{FIRST_TASK_TITLE}”.</span>
           <button type="submit" class="primary" disabled={busy || firstTask.trim() === ""}>Send</button>
         </div>
       </form>

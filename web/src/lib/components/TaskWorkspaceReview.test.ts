@@ -177,3 +177,24 @@ it("offers to undo an Apply and says when later edits stop it (SB-5)", async () 
   expect(await screen.findByText(/has changed since, so nothing was undone/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Undo Apply" })).toBeNull();
 });
+
+it("keeps Raiker's protected bookkeeping out of the Not applied list", async () => {
+  vi.spyOn(api, "taskWorkspaces").mockResolvedValue({
+    workspaces: [{ ...copy, rejected: [{ path: ".raiker", reason: "protected_path" }, { path: "escape", reason: "link" }] }],
+  });
+  render(TaskWorkspaceReview, { sessionId: "sess_build" });
+
+  expect(await screen.findByText(/escape · link/)).toBeInTheDocument();
+  expect(screen.queryByText(/\.raiker · protected path/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Never copied back: \.raiker/)).toBeInTheDocument();
+});
+
+it("raises no review for a copy whose only difference is protected bookkeeping", async () => {
+  vi.spyOn(api, "taskWorkspaces").mockResolvedValue({
+    workspaces: [{ ...copy, created: [], modified: [], deleted: [], rejected: [{ path: ".raiker", reason: "protected_path" }] }],
+  });
+  render(TaskWorkspaceReview, { sessionId: "sess_build" });
+
+  await waitFor(() => expect(api.taskWorkspaces).toHaveBeenCalled());
+  expect(screen.queryByText("Sandbox changes · app")).not.toBeInTheDocument();
+});

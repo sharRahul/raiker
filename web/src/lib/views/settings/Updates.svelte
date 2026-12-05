@@ -86,7 +86,7 @@
   async function load() {
     notice = null;
     try { update = await api.hostUpdate(); }
-    catch (error) { notice = failure("Update status could not be read", "The installed release status is unconfirmed.", "Reopen Updates to refresh it.", error); }
+    catch (error) { notice = failure("Update status could not be read", "The installed release status is unconfirmed.", "Choose Retry update status.", error); }
   }
   async function check() {
     busy = "checking"; notice = null;
@@ -146,7 +146,7 @@
       <div>
         <dt>This page</dt>
         <dd>
-          {clientBuild === update.installation.version ? "Same build" : describeBuild(clientBuild, null)}
+          {clientBuild === update.installation.version ? `${describeBuild(clientBuild, null)} (same as host)` : describeBuild(clientBuild, null)}
         </dd>
       </div>
       <div><dt>Channel</dt><dd>{update.channel ? update.channel.channel : "Not configured"}</dd></div>
@@ -211,6 +211,8 @@
            from the signed channel index before anything is fetched. A release
            published before either was recorded says so instead of guessing. -->
       <dl>
+        <div><dt>Offered version</dt><dd>{update.available.version}</dd></div>
+        <div><dt>Restart</dt><dd>Required to install this update.</dd></div>
         <div>
           <dt>Download size</dt>
           <dd>{update.available.size == null ? "Not stated by this release" : formatBytes(update.available.size)}</dd>

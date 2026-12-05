@@ -176,3 +176,39 @@ def test_the_fallback_keeps_every_eligibility_condition(tmp_path: Path) -> None:
         )
         == []
     )
+
+
+# ── Review 07 §1/§2 — a correction takes effect on the very next turn ──
+
+def test_a_corrected_memory_is_recalled_in_its_new_wording_only(tmp_path: Path) -> None:
+    """The superseded record must not come back through any index leg."""
+    from raiker.memory.store import correct_memory
+
+    store = SQLiteStore(tmp_path)
+    original = _write(store, tmp_path, "The owner's favourite editor is Vim.")
+    replacement = correct_memory(
+        original, "The owner's favourite editor is Helix.", workspace_root=tmp_path, store=store,
+        governance=GOVERNANCE, remembered_reason="owner corrected it",
+    )
+    assert replacement is not None
+    for query in ("favourite editor", "Vim editor", "Helix"):
+        recalled = [r.memory_id for r in retrieve_hybrid_memory(store=store, query=query, scope="project:x")]
+        assert original not in recalled, query
+    recalled = [r.memory_id for r in retrieve_hybrid_memory(store=store, query="favourite editor", scope="project:x")]
+    assert recalled == [replacement.memory_id]
+
+
+def test_an_edited_memory_is_not_found_by_its_old_words(tmp_path: Path) -> None:
+    """The in-place edit (Correct from the transcript) refreshes every index leg."""
+    from raiker.memory.store import get_memory, update_memory
+
+    store = SQLiteStore(tmp_path)
+    memory_id = _write(store, tmp_path, "Standups happen at nine on Mondays.")
+    update_memory(memory_id, workspace_root=tmp_path, text="Retros happen at four on Fridays.", store=store)
+    entry = get_memory(memory_id, workspace_root=tmp_path)
+    assert entry is not None and entry.text == "Retros happen at four on Fridays."
+    assert retrieve_hybrid_memory(store=store, query="standups nine Mondays", scope="project:x") == []
+    assert [r.memory_id for r in retrieve_hybrid_memory(store=store, query="retros Fridays", scope="project:x")] == [memory_id]
+    # …and it is queued for a fresh embedding of the new wording.
+    pending = [str(row["memory_id"]) for row in store.list_memories_missing_embedding(LOCAL_EMBEDDING_MODEL)]
+    assert memory_id in pending

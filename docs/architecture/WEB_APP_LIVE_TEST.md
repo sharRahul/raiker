@@ -352,13 +352,13 @@ cache-hit metrics**.
 
 Same host. Spec: `web/e2e/ru-16-conversation-import-live.spec.ts`, **1/1** after
 pointing it at Memory → Controls, where the import lives. Captures
-`ru-16-chatgpt-conversations.png` and `ru-16-claude-conversations.png` were
+`<subscription-client identifier>` and `<external-reference identifier>` were
 inspected; the second showed Memory's *matches words, not meaning* beside
 Health's *Search by meaning — Done*, which is FIXED-1573.
 
 | Case | Check | Result |
 |---|---|---|
-| RT-IMPORT-01 | **Review import** with a ChatGPT `conversations.json` lists *From ChatGPT, “Weekly meal plan” (2026-01-01): I am vegetarian; plan my week of dinners.*; with a Claude one, *From Claude, “Run club” (2026-02-10): I run 10k on Sundays; build me a training plan.*; the import button is offered and nothing is written before it | ✅ |
+| RT-IMPORT-01 | **Review import** with a hosted assistant `conversations.json` lists *From hosted assistant, “Weekly meal plan” (2026-01-01): I am vegetarian; plan my week of dinners.*; with a external assistant one, *From external assistant, “Run club” (2026-02-10): I run 10k on Sundays; build me a training plan.*; the import button is offered and nothing is written before it | ✅ |
 
 ## Result — 2026-11-26 (Permissions families sweep)
 
@@ -683,7 +683,7 @@ itself was saved by the real host. Spec:
 
 | # | Scenario | Verification | Result |
 |---|---|---|---|
-| DESK-1115-01 | Model step with three connected providers: *Choose a default model to continue to Privacy* and a disabled **Continue**, no **Decide later**; after choosing Haiku 4.5, **Continue** is enabled, opens Privacy, and the host's setup reads back `stage: privacy`, `anthropic-hosted`, `claude-haiku-4-5-20251001` | FIXED-1470 | Passed |
+| DESK-1115-01 | Model step with three connected providers: *Choose a default model to continue to Privacy* and a disabled **Continue**, no **Decide later**; after choosing Haiku 4.5, **Continue** is enabled, opens Privacy, and the host's setup reads back `stage: privacy`, `anthropic-hosted`, `<provider-model-id>` | FIXED-1470 | Passed |
 | DESK-1115-02 | Design composer: one image model is plain text (no combobox); with two, the focused select draws no outline and the pill draws one | FIXED-1471 | Passed |
 
 **Captures** (run directory, not committed): `setup-model-1-before-choice`,
@@ -854,15 +854,15 @@ re-captured after its fix. Items found but not changed are listed in
 **Captures.** `output/playwright/surfaces/{light-1440,dark-1440,light-390}/`
 (pop-ups at the top level, pages under `pages/`), not committed.
 
-## Result — 2026-11-14 (Tasks composer, ChatGPT sign-in and page consistency)
+## Result — 2026-11-14 (Tasks composer, hosted assistant sign-in and page consistency)
 
 A fresh Linux workspace served by `raiker-web --port 8765` at 1440×1000, built
-from this round's SPA, with `RAIKER_CODEX_PATH` pointing at a real codex-cli
+from this round's SPA, with `<subscription-client identifier>` pointing at a real <subscription-client identifier>
 0.169 that is not on `PATH`. Anthropic was connected through **Add model** with
 an identity-linked key and its workspace ID, both typed into the UI from the
 round's environment (`RAIKER_LIVE_ANTHROPIC_KEY`,
 `RAIKER_LIVE_ANTHROPIC_WORKSPACE`); neither appears in the spec, logs or
-captures. Spec: `web/e2e/fixed-1389-1393-tasks-chatgpt-live.spec.ts`.
+captures. Spec: `<subscription-client identifier>`.
 Result: **4 of 4 specs, 7 of 7 scenarios passed**.
 
 | # | Scenario | Verification | Result |
@@ -871,19 +871,19 @@ Result: **4 of 4 specs, 7 of 7 scenarios passed**.
 | RT-1114-02 | Tasks composer: no timing or template groups inside the card, one schedule control on the same row as **Create task**, templates under the card | FIXED-1389 | Passed |
 | RT-1114-03 | The schedule popover offers *When* and *How it runs*; **At a time** opens the start-time details | FIXED-1389 | Passed |
 | RT-1114-04 | A one-pass task created from the new composer is filed on the board and finishes with `READY` | FIXED-1389, real model | Passed |
-| RT-1114-05 | **Sign in with a code** reaches the real Codex App Server; on this host it names the unreachable sign-in service | FIXED-1390, FIXED-1392 | Passed (see note) |
-| RT-1114-06 | **Sign in with ChatGPT** hands the owner a real `auth.openai.com/oauth/authorize` page, **Open sign-in again** and **Cancel** | FIXED-1390 | Passed |
+| RT-1114-05 | **Sign in with a code** reaches the real subscription client App Server; on this host it names the unreachable sign-in service | FIXED-1390, FIXED-1392 | Passed (see note) |
+| RT-1114-06 | **Sign in with hosted assistant** hands the owner a real `auth.openai.com/oauth/authorize` page, **Open sign-in again** and **Cancel** | FIXED-1390 | Passed |
 | RT-1114-07 | Settings › Updates, Security and Advanced open with their own `h2`; Work › Library's empty state is carded | FIXED-1391 | Passed |
 
 **Note on RT-1114-05.** This sandbox's network proxy refuses `auth.openai.com`
-(`CONNECT 403`), so Codex could not fetch a device code. That exposed a
+(`CONNECT 403`), so subscription client could not fetch a device code. That exposed a
 diagnostic gap fixed in this round: the card showed
-`codex_app_server_request_failed:account/login/start` and now says Codex could
-not reach ChatGPT's sign-in service. Directly against the same Codex binary,
-`account/login/start {type: chatgpt}` returned a PKCE authorize URL locally,
-and `{type: chatgptDeviceCode}` failed only at the network. Completing a
+`<subscription-client identifier>:account/login/start` and now says subscription client could
+not reach hosted assistant's sign-in service. Directly against the same subscription client binary,
+`account/login/start {type: hosted assistant}` returned a PKCE authorize URL locally,
+and `{type: <subscription-client identifier>}` failed only at the network. Completing a
 sign-in needs the owner's subscription and is open in
-[TO_BE_FIXED.md](../plans/TO_BE_FIXED.md#chatgpt-subscription--owner-signed-in-turn-not-yet-qualified).
+[TO_BE_FIXED.md](../plans/TO_BE_FIXED.md#hosted-assistant-subscription--owner-signed-in-turn-not-yet-qualified).
 
 **Found and fixed during the run.** The sign-in panel first rendered inside
 the provider card's narrow action column, squeezing the card's name and status
@@ -899,7 +899,7 @@ came from that review and were re-captured after.
 
 **Captures.** `output/playwright/2026-11-14-round/` — `01-anthropic-connected`,
 `01-chat-answer`, `02-tasks-composer`, `03-schedule-menu`, `04-task-filed`,
-`05-chatgpt-row`, `05-chatgpt-device-code-unreachable`, `06-chatgpt-browser`,
+`<subscription-client identifier>`, `<subscription-client identifier>`, `<subscription-client identifier>`,
 `07-settings-{updates,security,advanced}`, `07-library`. Inspected at original
 resolution; no key, token or workspace ID is visible.
 
@@ -1463,14 +1463,14 @@ document, screenshot or the server log. Spec: `web/e2e/goals-execution-profiles-
 | Case | Check | Result |
 |---|---|---|
 | RT-GOAL-01 | Anthropic connects through **Models → Connect** (key and workspace ID), Haiku 4.5 kept, a Chat turn answers | ✅ |
-| RT-GOAL-02 | **Work → Goals** says *No execution profile yet*; a goal drafted with two criteria and one step on Haiku reads *Steps run on claude-haiku-4-5-20251001*, offers no **Start**, and **Accept plan** answers *Choose an execution profile in Settings…* | ✅ after a fix found in this round ([FIXED-1055](../plans/FIXED_ITEMS.md#fixed-1055--a-criterions-text-box-and-a-steps-counts-toward-box-had-the-same-name)): two controls were both named *Criterion 1* |
+| RT-GOAL-02 | **Work → Goals** says *No execution profile yet*; a goal drafted with two criteria and one step on Haiku reads *Steps run on <provider-model-id>*, offers no **Start**, and **Accept plan** answers *Choose an execution profile in Settings…* | ✅ after a fix found in this round ([FIXED-1055](../plans/FIXED_ITEMS.md#fixed-1055--a-criterions-text-box-and-a-steps-counts-toward-box-had-the-same-name)): two controls were both named *Criterion 1* |
 | RT-GOAL-03 | **Settings → Execution profiles → Create Private local** becomes *Active*; the goal is accepted (*Ready to start*); **Start** is refused naming *anthropic (hosted)*; nothing is filed | ✅ after a fix found in this round ([FIXED-1054](../plans/FIXED_ITEMS.md#fixed-1054--a-goals-steps-ran-on-whatever-an-empty-model-selection-resolved-to)): the step had no model, so Start was judged — and the step run — on the empty selection's local placeholder |
 | RT-GOAL-04 | **Create Balanced → Make active**; **Start** adopts Balanced (recorded as `goal_profile_repinned`), the host's tick runs the step on Haiku — a real three-item packing list — and the goal reads **Partly done**: *A packing list exists — Its steps finished*, *I am happy with it* open; *Answered by: anthropic — all within the profile*; the step's start event records `memory_withheld: true` | ✅ |
 | RT-GOAL-05 | Home's **Goals** board lists it under **Needs you** with *Partly done*; its link opens the goal; **Confirm met** with a note reads **Completed** and *Confirmed by you: Checked the list* | ✅ |
 | RT-GOAL-06 | A second goal started and stopped at once: **Stop goal** asks again (*Stop every step now*), then *Stopped. 0 steps had finished; 1 running task was stopped.*; its task stays `cancelled` although its in-flight model call completed | ✅ |
 | RT-GOAL-07 | Editing Balanced's step runs writes *version 2*, shown on the card and in *Saved version 2.* | ✅ |
 | Suites | `goals-execution-profiles-live` 7/7 (2.8 min); `tests/test_goals_and_execution_profiles.py`; goal and profile contract cases; `GoalsView.test.ts`, `goalPresentation.test.ts`, `ExecutionProfiles.test.ts`, `WorkbenchView.test.ts` | ✅ |
-| Visual review | 01–08 inspected at original resolution. Two defects found and fixed from the images: the list card still read *Working* beside a detail reading *Partly done*, and the budget line read *not priced: claude-haiku-4-5-20251001* because the shipped price block was not consulted (now $0.0103 for the step). Dated folders are local evidence and not committed | ✅ |
+| Visual review | 01–08 inspected at original resolution. Two defects found and fixed from the images: the list card still read *Working* beside a detail reading *Partly done*, and the budget line read *not priced: <provider-model-id>* because the shipped price block was not consulted (now $0.0103 for the step). Dated folders are local evidence and not committed | ✅ |
 
 ## Result — 2026-10-20 (Memory Brief and recall mode, hosted Anthropic Haiku 4.5)
 
@@ -1575,7 +1575,7 @@ before it, in any released build.
 
 The running built SPA was unlocked with Rahul's existing account. The Anthropic
 credential was entered through the Models reconnect dialog — never a source file,
-a command line, or the server's environment — and `claude-haiku-4-5-20251001` was
+a command line, or the server's environment — and `<provider-model-id>` was
 pinned and readiness-checked through the product's own **Test** control before
 any turn was sent. No credential appears in these results, the specs, or the
 screenshots.
@@ -1604,7 +1604,7 @@ Specs:
 | The Plugins tab states three kinds available, one not | ✅ Hooks / Skills / MCP servers **Available**; Panels **Not yet** |
 | Channels states the contract and the four steps | ✅ *"untrusted content with a named sender who is not you"*, step 1 **Done**, step 2 **Next** |
 | Anthropic credential entered through the UI | ✅ connection saved into the encrypted instance vault |
-| Anthropic readiness | ✅ `claude-haiku-4-5-20251001` — *can reach* |
+| Anthropic readiness | ✅ `<provider-model-id>` — *can reach* |
 | **An active contributed skill reaches a real turn** | ✅ the live Haiku 4.5 turn listed `acme-live-on` among its skills |
 | **An inactive one does not** | ✅ `acme-live-off` absent from the same answer — the second consent holding across a real provider turn |
 | Every page fits at 390 / 834 / 1440 px | ✅ 26 pages × 3 widths: zero horizontal overflow |
@@ -1663,7 +1663,7 @@ configured Ollama model.
 | Manual response playback | ✅ only the completed answer exposed **Read aloud**; activation exposed **Stop speaking**, and stopping restored the idle control |
 | Build rollback | ✅ the draft changed from `keep this exact draft` while listening and **Cancel** restored that exact original text |
 | Provider credentials entered through UI | ✅ Anthropic, OpenAI and OpenRouter reconnect dialogs accepted the supplied credentials into the encrypted instance vault |
-| Anthropic readiness | ✅ `claude-sonnet-5` ready |
+| Anthropic readiness | ✅ `<provider-model-id>` ready |
 | OpenRouter readiness | ✅ `nvidia/nemotron-3.5-lightning:free` ready |
 | OpenAI readiness | ⚠️ the supplied account could not execute pinned `gpt-5.4`; Raiker reported credential/access/billing guidance and did not claim readiness |
 | Ollama readiness and execution | ✅ model row was ready and the real governed turn completed; a repeated readiness click exceeded the 30-second browser-control bound, while execution itself completed normally |
@@ -1701,7 +1701,7 @@ is a *result* the rows are required to state.
 | Chat composer control set | ✅ `+`, `Chat \| Build`, approval mode, execution environment, context capacity, model chip, context ring, Send — one bar under a full-width prompt |
 | Build composer control set | ✅ the same, with the posture as one chip and a **Mode** menu offering Plan / Edit / Auto |
 | The thinking budget lives in the model menu | ✅ **Effort** section with a **Thinking** switch; absent for a model that publishes no levels |
-| The restructured composer still sends | ✅ a real governed turn on `claude-haiku-4-5-20251001` returned the exact marker |
+| The restructured composer still sends | ✅ a real governed turn on `<provider-model-id>` returned the exact marker |
 | A completed turn offers **Branch** | ✅ FIXED-227, the last open row of GAP-CHAT C14 |
 | Both themes | ✅ light and dark captured; dark is `#000` ground, `#ffffff` ink, `#ecd06f` accent |
 | Console | ✅ 0 errors across all three tests |
@@ -1736,7 +1736,7 @@ chain rather than a fixture. Spec:
 | Owner registers and reaches the workbench | ✅ five-stage first-run wizard completed |
 | Anthropic key stored through the connect dialog | ✅ card shows `Connected`; the key is asserted absent from the DOM |
 | Live catalogue from the real provider | ✅ 11 models listed |
-| **Test** resolves the pinned model | ✅ `Anthropic can reach claude-haiku-4-5-20251001`; chip `Ready · confirmed just now`; `POST /api/model-readiness/check` → 200 |
+| **Test** resolves the pinned model | ✅ `Anthropic can reach <provider-model-id>`; chip `Ready · confirmed just now`; `POST /api/model-readiness/check` → 200 |
 | Real governed turn in Chat | ✅ Raiker's own bubble returned `REVIEW CHAT OK` from Haiku 4.5 |
 | Browser console errors | ✅ 0 across both scenarios |
 | First-run wizard names unreachable local backends `Connected` | ❌ as found → ✅ fixed in this round as [FIXED-204](../plans/FIXED_ITEMS.md#fixed-204--the-first-screen-an-owner-sees-called-five-unreachable-backends-connected); stage 02 now reads `Not checked yet` / `Choose a model first`, and the spec asserts `Connected` appears nowhere |
@@ -1774,7 +1774,7 @@ other link in the readiness chain was.
 | First run routes a new owner to `#/model-setup` | ✅ `Choose how to run models`, resumable, Skip explains the consequence |
 | Chat / Build / Tasks refuse to submit with no ready model | ✅ primary action disabled, draft preserved (the Workbench has no composer to gate — it is the board over work already running) |
 | Connect dialog stores the key; value never rendered back | ✅ card shows `Connected`, no credential in the DOM |
-| Live catalogue from the real provider | ✅ 10 Anthropic models listed, `claude-haiku-4-5-20251001` pinned |
+| Live catalogue from the real provider | ✅ 10 Anthropic models listed, `<provider-model-id>` pinned |
 | **Test** on the provider card runs the exact-model readiness check | ✅ FIXED-140 — was a catalogue listing that proved nothing |
 | An empty account balance is its own state, not "unreachable" | ✅ FIXED-138 — card chip **No credit**, remediation names credit and quota |
 | Models headline counts proven readiness | ✅ FIXED-140 — **0 models ready · 1 of 10 connected**, was "1 of 10 providers set up" |
@@ -1806,7 +1806,7 @@ snippet + headers as untrusted data.
 | Fail-closed without egress | ✅ `connector_egress_denied` (`gmail.googleapis.com` not allowlisted) |
 | Argument validation, URL built server-side (`format=metadata`) | ✅ `unsupported_resource` / `invalid_message_id` |
 | Fully governed (gate on + `allow` + token + egress): **real** GET to `gmail.googleapis.com` | ✅ reached Gmail → `connector_fetch_failed:http_error:401` (fake token); token **not** in output (`token in output: False`) |
-| **End-to-end model turn**: hosted Haiku 4.5 given the `gmail_read` tool | ✅ `model_request_started → provider: anthropic, model: claude-haiku-4-5-20251001`; model called `gmail_read(message, msg_abc123)` (`tool_started`/`tool_failed gmail_read`); model reported the exact governed error type back to the user |
+| **End-to-end model turn**: hosted Haiku 4.5 given the `gmail_read` tool | ✅ `model_request_started → provider: anthropic, model: <provider-model-id>`; model called `gmail_read(message, msg_abc123)` (`tool_started`/`tool_failed gmail_read`); model reported the exact governed error type back to the user |
 | Durable event log is metadata-only | ✅ owner token absent (0 hits) and fetched content absent; the non-secret `message_id` identifier retained (1 hit) |
 | Browser: **Connections** view renders Gmail **Ready** | ✅ dark-theme card — capability gate / decision mode / owner credential (`***REDACTED***`) / egress (`gmail.googleapis.com`) all ✓; actions `read_message, read_thread`; shown next to a GitHub "Fail-closed" card |
 | Browser: Gmail honest **Fail-closed** with remediation | ✅ light-theme card — credential + egress ✗ with per-check guidance; egress-allowlist warning banner; credential value never shown |
@@ -1825,7 +1825,7 @@ Run with a 1-hour operator key held in the server process env only, against
 three **real** user-supplied files. This round live-verifies Task 3's document
 attachments (PDF + Word .docx text extraction) and re-confirms image vision,
 end to end through the served stack, bound to `anthropic-hosted` /
-`claude-haiku-4-5-20251001`.
+`<provider-model-id>`.
 
 | Check | Result |
 |---|---|
@@ -1835,7 +1835,7 @@ end to end through the served stack, bound to `anthropic-hosted` /
 | Governed turn, PDF document → extracted text in context → real Haiku answer | ✅ document facts were extracted from the uploaded sample; the content remains only inside that document |
 | Governed turn, .docx document → extracted text → real Haiku answer | ✅ document facts were extracted from the uploaded sample; the content remains only inside that document |
 | Governed turn, JPG image (vision) → image block → real Haiku answer | ✅ correctly identified an **HAL Tejas** aircraft cutaway diagram (illustrator, publisher, maiden-flight date — all read from the image) |
-| `model_request_started` bound model | ✅ `provider: anthropic, model: claude-haiku-4-5-20251001` |
+| `model_request_started` bound model | ✅ `provider: anthropic, model: <provider-model-id>` |
 | `model_request_completed` normalised usage | ✅ `{input_tokens: 2694, output_tokens: 37, cache_*: 0}` |
 | `attachment_image_included` event | ✅ id + `image/jpeg` + `1761205` bytes + sha256; **no image base64 anywhere in the event log** (checked) |
 | Browser (Chromium): composer "Document…" upload + image chip render; turn completes on Hosted · Anthropic | ✅ top bar "Hosted · Anthropic · egress open"; turn `completed`; **0 console errors** |
@@ -1913,7 +1913,7 @@ capability-gate + decision-mode control plane, gate-manager only.
 | Owner session mint (`POST /api/auth/session`) | ✅ |
 | `GET /api/models` — `anthropic-hosted` selected, hosted gate `enabled_runtime`, fallback shows `raiker-local-llama-cpp`, cache `5m` | ✅ |
 | Streamed turn (`POST /api/prompts/stream`) returns a real answer | ✅ `"The capital of Japan is Tokyo. RAIKER_WEB_OK"` |
-| Turn bound to the requested model | ✅ `model_request_started → provider: anthropic, model: claude-haiku-4-5-20251001` |
+| Turn bound to the requested model | ✅ `model_request_started → provider: anthropic, model: <provider-model-id>` |
 | Normalised cache metrics on `model_request_completed` (streamed path) | ✅ `{input_tokens: 2013, output_tokens: 19, cache_read_tokens: 0, cache_write_tokens: 0, cache_hit: 0}` |
 | Browser (Chromium): Models page renders selected card + "Cache 5m" chips + fallback editor | ✅ |
 | Browser: live chat turn through the UI | ✅ `"6 times 7 is 42. RAIKER_UI_OK"` |
@@ -1953,7 +1953,7 @@ gatherer → orchestrator → provider request) with no fabrication.
 | `advisor_model_runtime` gate enabled via control plane (threat ack + token) | ✅ |
 | `PUT /api/model-advisor` persists `anthropic-hosted`; `GET /api/models` reflects it | ✅ |
 | Decision mode default `ask` withholds the consult (no provider contact) | ✅ `advisor_withheld_ask` |
-| With mode `allow`: `AdvisorService.consult` returns a real advisor answer | ✅ `claude-opus-4-8` answered; untrusted-data framing |
+| With mode `allow`: `AdvisorService.consult` returns a real advisor answer | ✅ `<provider-model-id>` answered; untrusted-data framing |
 | Brokered `consult_advisor` tool through PolicyEngine + ToolBroker | ✅ policy `allow`, tool `success`, real answer returned to the caller |
 | Durable event log is metadata-only (no question/answer text; lengths present) | ✅ verified against the session JSONL |
 | Provider policy re-checked per call (hosted gate off ⇒ denied before network) | ✅ `advisor_provider_denied:provider_requires_explicit_policy_approval` |
@@ -1962,12 +1962,12 @@ gatherer → orchestrator → provider request) with no fabrication.
 
 | Check | Result |
 |---|---|
-| `GET /api/models/anthropic-hosted/provider-models` returns the provider's live catalogue | ✅ 10 models (claude-sonnet-5, claude-fable-5, claude-opus-4-8, …, claude-haiku-4-5-20251001) |
+| `GET /api/models/anthropic-hosted/provider-models` returns the provider's live catalogue | ✅ 10 models (<provider-model-id>, <provider-model-id>, <provider-model-id>, …, <provider-model-id>) |
 | Same endpoint with the hosted gate disabled | ✅ `status: policy_denied`, empty list, no network contact |
 | Same endpoint for an unreachable local provider (llama.cpp) | ✅ `status: unavailable`, empty list — never fabricated |
-| `PUT /api/model-selection` (`anthropic-hosted` + `claude-haiku-4-5-20251001`) | ✅ persisted; `GET /api/models` shows `current_model` + concrete model on the selected card |
-| Streamed turn binds the selected model | ✅ `model_request_started → model: claude-haiku-4-5-20251001` |
-| Per-turn override (`model_profile` + `model: claude-sonnet-4-6` on the prompt) | ✅ turn ran on `claude-sonnet-4-6`, exact answer returned |
+| `PUT /api/model-selection` (`anthropic-hosted` + `<provider-model-id>`) | ✅ persisted; `GET /api/models` shows `current_model` + concrete model on the selected card |
+| Streamed turn binds the selected model | ✅ `model_request_started → model: <provider-model-id>` |
+| Per-turn override (`model_profile` + `model: <provider-model-id>` on the prompt) | ✅ turn ran on `<provider-model-id>`, exact answer returned |
 | Browser: Models card picker lists the 10 live models; "Use model" re-selects through the UI | ✅ |
 | Browser: Chat → Options → Provider populates a Model select from the live catalogue | ✅ 10 models |
 | Browser: unreachable provider shows honest manual-entry fallback | ✅ "Provider unreachable — type a model id if you know it." |
@@ -2100,7 +2100,7 @@ fields; they are never written to source, docs, screenshots, or test fixtures.
 1. **Bootstrap + enable the backend's gate** (human owner). For a hosted
    provider this means: activate `local_single_user_runtime`, record the
    threat-model ack, and enable the runtime gate with a confirmation token. See
-   `docs/architecture/HANDOFF.md` → "How a user turns on a hosted provider". Local backends
+   [Connecting a model](../guide/connecting-a-model.md). Local backends
    (llama.cpp/Ollama/LM Studio) need no hosted gate.
 2. **Connect the provider** on the Models page (paste the key, or set the
    provider key env for the server process only — never a file — and tick
@@ -2135,7 +2135,7 @@ available. Each provider is reached only through the owner's saved connection fo
 (Ollama/LM Studio/Custom OpenAI-compatible/OpenAI/Gemini/OpenRouter) take the concrete model at
 selection time (`/model use --provider <p> --model <m>`). `anthropic-hosted`
 also takes a concrete model at selection time; this test used
-`claude-haiku-4-5-20251001`.
+`<provider-model-id>`.
 
 ## Fallback sequence — how to test
 
@@ -2205,7 +2205,7 @@ service and browser were stopped after the run.
 | Build navigation recovery | ✅ Returning from Approvals refreshes both collapsed and already-open terminals; starting a new Build session replaces a stale selected run id with that session's newest run |
 | Container readiness | 🟡 Docker CLI was present but its daemon named pipe was unreachable, so the digest-pinned command backend remained unavailable and no live container-execution claim is made |
 | Ollama | ✅ `gemma4:31b-cloud` proposed and completed `git --version` through Build, approval, local execution, redacted output, and receipt |
-| Anthropic | ✅ `claude-sonnet-4-6` completed the same governed Build command path |
+| Anthropic | ✅ `<provider-model-id>` completed the same governed Build command path |
 | OpenAI | ✅ `gpt-4o-mini` completed the same governed Build command path after removing unsupported explicit cache fields; OpenAI caching remains automatic |
 | OpenRouter | ✅ `openai/gpt-oss-20b:free` completed the same governed Build command path |
 | Browser suite | ✅ `governed-shell-provider-matrix-live.spec.ts`: 4/4 provider cases passed serially in 38.5 seconds |
@@ -2231,7 +2231,7 @@ The service and browser were stopped after the run.
 | The element list BUG-206 found empty | ✅ `tool-activity`, `tool-row`, `tool-glyph`, `tool-label`, `tool-action` are now in it |
 | A call waiting on a decision | ✅ `Write file · notes.md · waiting for your decision`, beside its approval card; the phrase appears exactly once, so a screen reader hears it once |
 | A refused call (batching stub) | ✅ `Read file · ../escape.md` with `refused — workspace_boundary_denied, outside_workspace:path`, directly above the `List folder` row that succeeded in the same batch; the old `.refusal-card` is absent |
-| Model reasoning, live | ✅ With **Thinking: adaptive**, `claude-haiku-4-5-20251001` streamed its own working for 17 × 23 into the collapsed block; it names the numbers the owner typed, which no fixed string could |
+| Model reasoning, live | ✅ With **Thinking: adaptive**, `<provider-model-id>` streamed its own working for 17 × 23 into the collapsed block; it names the numbers the owner typed, which no fixed string could |
 | The thinking spelling negotiated | ✅ Haiku 4.5 refuses `thinking.type.adaptive`; the provider read the alternative out of the refusal, re-issued once, and the turn thought rather than failing with a 400 |
 | The three canned sentences | ✅ Absent, as is the "See what Raiker is thinking" label |
 | Collapse on answer | ✅ `aria-expanded="false"` once the answer starts, still openable |
@@ -2444,7 +2444,7 @@ included in committed source, screenshots or this record.
 
 | Case | Exact provider/profile/model | Observed result |
 |---|---|---|
-| RT-MODELS-PROVIDER-anthropic | Anthropic / `anthropic-hosted` / `claude-haiku-4-5-20251001` | UI connection and catalogue succeeded; readiness passed; 17 + 25 returned 42 |
+| RT-MODELS-PROVIDER-anthropic | Anthropic / `anthropic-hosted` / `<provider-model-id>` | UI connection and catalogue succeeded; readiness passed; 17 + 25 returned 42 |
 | RT-MODELS-PROVIDER-openrouter | OpenRouter / `openrouter-policy-gated` / `openai/gpt-4o-mini` | UI connection and catalogue succeeded; readiness passed; 19 + 24 returned 43 |
 | RT-MODELS-PROVIDER-openai | OpenAI / `openai-hosted` / `gpt-4o-mini` | UI connection and catalogue succeeded; readiness passed; 21 + 23 returned 44 |
 
@@ -3497,11 +3497,11 @@ step's own secure field, then its workspace ID when Raiker asked.
 | RT-RU09-WIN-01 | Create the account | First run on the Hello step; the progress line *Account · Model · This machine · Posture* | Pass, under 5 s (the clean VM took about 20 s) |
 | RT-RU09-WIN-02 | Model: Anthropic key → **Add the workspace ID** → **Choose a model** → *Haiku 5.5* | *Anthropic is connected*; labels read like the other families | Pass; *Fable 5.2*, *Haiku 5.5*, *Sonnet 5.5* (FIXED-1615 holds) |
 | RT-RU09-WIN-03 | This machine: **Set up on this machine** | Facts from the host, each with its page | Pass: *Command sandbox — Needs setup · Set up WSL2*; Backups, Search by meaning and Always-on with **Set up** |
-| RT-RU09-WIN-04 | Voice **Not now** → *Checking your installation* | Every part checked, one real request to the chosen model | Pass: *Request to Haiku 5.5 — Anthropic can reach claude-haiku-5-5*; the runner row reads *not installed* with `python scripts/build_native_runner.py` (FIXED-1614 holds) |
+| RT-RU09-WIN-04 | Voice **Not now** → *Checking your installation* | Every part checked, one real request to the chosen model | Pass: *Request to Haiku 5.5 — Anthropic can reach <provider-model-id>*; the runner row reads *not installed* with `python scripts/build_native_runner.py` (FIXED-1614 holds) |
 | RT-RU09-WIN-05 | Posture: **Ask first** → **Continue** | *You're set. What should we do first?*; the answer reads *Ask first* | Pass |
 | RT-RU09-WIN-06 | First useful answer: *Give me three concrete tips for planning a productive week.* | A real answer in Chat, kept as *Getting started* | **Pass: 1 min 50 s from the account** (sent at 1 min 42 s; three numbered tips addressed to the owner by name, with a Haiku 5.5 receipt). With the clone, environment and the clean VM's toolchain install, about 5 min 40 s from nothing |
 | RT-RU09-WIN-07 | The composer's posture chip, right after first run | The word first run used | **Fail, then fixed**: it read *Standard* after the owner chose *Ask first* ([FIXED-1616](../plans/FIXED_ITEMS.md#fixed-1616--the-composer-said-standard-after-the-owner-chose-ask-first)); after the fix it reads **Ask first**, and the menu's Standard entry says *Your posture: Ask first.* |
-| RT-RU09-WIN-08 | `raiker doctor --workspace <same>` | The same *Set up by first run* list as first run | Pass: Model ok (*claude-haiku-5-5 answers.*), Command sandbox FAIL (*Set up WSL2*), Backups and Search by meaning warn, Voice, Updates and Always-on info; *Ready: every mandatory requirement is met.* |
+| RT-RU09-WIN-08 | `raiker doctor --workspace <same>` | The same *Set up by first run* list as first run | Pass: Model ok (*<provider-model-id> answers.*), Command sandbox FAIL (*Set up WSL2*), Backups and Search by meaning warn, Voice, Updates and Always-on info; *Ready: every mandatory requirement is met.* |
 | RT-RU09-WIN-09 | Screenshots | Hello step, model chosen, This machine, first answer, chip after the fix | Taken and inspected (kept with the run, not committed) |
 
 RU-09's ten-minute bar is met on Windows and Linux. The run also found that
@@ -3608,12 +3608,12 @@ selector retries; a person would be faster.
 | # | Case | Expected | Result |
 |---|---|---|---|
 | RT-RU09-LINUX-01 | Create the account | First run opens on the Hello step; the progress line shows four steps, *Account · Model · This machine · Posture*; the greeting names four steps | Pass, 2.5 s after the click |
-| RT-RU09-LINUX-02 | Model: **An account I have** → Anthropic key → **Add the workspace ID** | *Anthropic is connected*, 15 models listed; **Choose a model** → *Haiku 5.5*; **Continue** opens *This machine* | Pass. Found the *Claude Fable 5 2* label (FIXED-1615) |
+| RT-RU09-LINUX-02 | Model: **An account I have** → Anthropic key → **Add the workspace ID** | *Anthropic is connected*, 15 models listed; **Choose a model** → *Haiku 5.5*; **Continue** opens *This machine* | Pass. Found the *external assistant Fable 5 2* label (FIXED-1615) |
 | RT-RU09-LINUX-03 | This machine: *What this computer can run* | Machine checks, then **Set up on this machine** from `GET /api/health/facts` | Pass for the list; **Fail, then fixed**: *Command sandbox — Done* while the runner was missing (FIXED-1614); after the fix it reads *needs a fix* |
-| RT-RU09-LINUX-04 | Voice **Not now** → *Checking your installation* | Every part checked, one real request to the chosen model | Pass: *Request to Haiku 5.5 — Anthropic can reach claude-haiku-5-5*. The runner row printed `native_sandbox_artifact_missing` and *Reinstall Raiker* (FIXED-1614 gives words and the source-checkout command) |
+| RT-RU09-LINUX-04 | Voice **Not now** → *Checking your installation* | Every part checked, one real request to the chosen model | Pass: *Request to Haiku 5.5 — Anthropic can reach <provider-model-id>*. The runner row printed `native_sandbox_artifact_missing` and *Reinstall Raiker* (FIXED-1614 gives words and the source-checkout command) |
 | RT-RU09-LINUX-05 | Posture: **Ask first** (default) → **Continue** | *You're set. What should we do first?* | Pass; the answered step read *Standard* instead of the posture (FIXED-1615) |
 | RT-RU09-LINUX-06 | First useful answer: *Give me three concrete tips for planning a productive week.* | A real answer in Chat, kept as *Getting started* | **Pass: 6 min 10 s from the account** (first question sent at 6 min 07 s; the answer, three numbered tips addressed to the owner by name, followed in about 3 s, with a receipt naming Haiku 5.5). A second question answered in 2.8 s |
-| RT-RU09-LINUX-07 | Observability → *Health, in detail*, and `raiker doctor --workspace <same>` | The same *Set up by first run* list in both | Pass: Model ok (*claude-haiku-5-5 answers.*), Command sandbox *needs a fix*, Backups and Search by meaning *check*, Voice, Updates and Always-on *info*; doctor printed the same lines with *Fix in Raiker:* and the page |
+| RT-RU09-LINUX-07 | Observability → *Health, in detail*, and `raiker doctor --workspace <same>` | The same *Set up by first run* list in both | Pass: Model ok (*<provider-model-id> answers.*), Command sandbox *needs a fix*, Backups and Search by meaning *check*, Voice, Updates and Always-on *info*; doctor printed the same lines with *Fix in Raiker:* and the page |
 | RT-RU09-LINUX-08 | Screenshots | Account step rail, model chosen, first answer, Health after the fix | Taken and inspected (kept with the run, not committed) |
 
 RU-09's ten-minute bar is met on Linux. A timed answer on a clean Windows machine
@@ -3782,3 +3782,21 @@ Found: FIXED-1606, FIXED-1607 and the items under
 (doctor lacks the first-run facts; first run says *three things* over seven
 steps). Not covered: a timed first answer (no model), and Linux.
 
+
+## Result — 2026-12-05 (local provider acceptance)
+
+Chrome at 1440 × 1000 on Windows, against a disposable `raiker-web` workspace
+serving the built SPA from the review working tree over `a46b15d4`.
+[local-provider-acceptance-live.spec.ts](../../web/e2e/local-provider-acceptance-live.spec.ts)
+creates a disposable owner, selects an installed model from Models, sends one
+harmless Chat prompt, and checks the host receipt for the actual provider,
+model, local execution and absence of fallback.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-LOCAL-PROVIDER-01 | Ollama with `gemma3:1b` | Chat replies and the receipt confirms Ollama and the selected local model | Pass, 29.4 s for the full case |
+| RT-LOCAL-PROVIDER-02 | LM Studio with `google/gemma-3-4b` | Chat replies and the receipt confirms LM Studio and the selected local model | Pass, 35.5 s for the full case. The model included the requested phrase and added extra prose. |
+
+Inspected both answer captures in `output/playwright/local-provider-acceptance/`
+(`ollama-confirmed-answer.png` and `lm-studio-confirmed-answer.png`), with
+the capture manifest alongside them. These are source-build web results.

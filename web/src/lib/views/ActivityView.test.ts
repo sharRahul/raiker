@@ -22,7 +22,8 @@ describe("ActivityView", () => {
     render(ActivityView);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/couldn't load events/i);
-    expect(alert).toHaveTextContent(/\(HTTP 404[,)].*(Reload the page|Press Refresh)\./);
+    expect(alert).toHaveTextContent(/\(HTTP 404[,)].*Retry the audit log\./);
+    expect(screen.getByRole("button", { name: "Retry audit log" })).toBeEnabled();
   });
 
   it("lists governed events with actor, risk, and summary", async () => {

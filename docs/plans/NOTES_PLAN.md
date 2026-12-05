@@ -2,7 +2,7 @@
 
 ## Scope and decisions
 
-Continue the Notes handoff from `claude/happy-elbakyan-9d89e1`. The owner chose
+Continue the Notes handoff from `<external-reference identifier>`. The owner chose
 **Finish and verify existing Notes first** on 2026-11-28. Ordinary note edits,
 memory-vault edits and Inbox lines retain the existing low-approval policy.
 Do not add a mandatory approval to each edit. Memory ingestion continues to

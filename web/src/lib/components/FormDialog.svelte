@@ -14,10 +14,15 @@
   let {
     title,
     onclose,
+    busy = false,
+    busyStatus = "Saving changes…",
     children,
   }: {
     title: string;
     onclose: () => void;
+    busy?: boolean;
+    /** What the dialog says while busy; null when the form states it itself. */
+    busyStatus?: string | null;
     children: Snippet;
   } = $props();
 
@@ -26,31 +31,55 @@
   onMount(() => {
     const returnFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (dialogElement) {
-      if (typeof dialogElement.showModal === "function") dialogElement.showModal();
-      else dialogElement.setAttribute("open", "");
+    const dialog = dialogElement;
+    if (!dialog) return;
+    const body = dialog.querySelector(".form-body");
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    const fields = [...(body?.querySelectorAll<HTMLElement>(
+      'input:not([type="hidden"]), select, textarea',
+    ) ?? [])].filter(field => !field.matches(":disabled") && field.getClientRects().length > 0);
+    const firstField = fields.find(field => field.hasAttribute("autofocus")) ?? fields[0];
+    firstField?.focus();
+    function focusInvalid(event: Event) {
+      const field = event.target;
+      if (!(field instanceof HTMLElement)) return;
+      const first = field.closest("form")?.querySelector<HTMLElement>(":invalid:not(fieldset)") ?? field;
+      queueMicrotask(() => {
+        if (dialog?.open && first.isConnected) first.focus();
+      });
     }
-    return () => returnFocus?.focus();
+    dialog.addEventListener("invalid", focusInvalid, true);
+    return () => {
+      dialog.removeEventListener("invalid", focusInvalid, true);
+      if (dialog.open && typeof dialog.close === "function") dialog.close();
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    };
   });
 
   function cancel(event: Event) {
     event.preventDefault();
-    onclose();
+    dismiss();
+  }
+
+  function dismiss() {
+    if (!busy) onclose();
   }
 
   function backdrop(event: MouseEvent) {
-    if (event.target === event.currentTarget) onclose();
+    if (event.target === event.currentTarget) dismiss();
   }
 </script>
 
 <dialog class="form-dialog" bind:this={dialogElement} aria-label={title} oncancel={cancel} onclick={backdrop}>
   <header>
     <h2>{title}</h2>
-    <button type="button" class="btn btn-ghost btn-sm" aria-label="Close" onclick={onclose}>
+    <button type="button" class="btn btn-ghost btn-sm" aria-label="Close" disabled={busy} onclick={dismiss}>
       <Icon name="x" size="sm" />
     </button>
   </header>
-  <div class="form-body">
+  {#if busy && busyStatus}<p class="pending" role="status">{busyStatus}</p>{/if}
+  <div class="form-body" aria-busy={busy}>
     {@render children()}
   </div>
 </dialog>
@@ -87,6 +116,7 @@
     overflow-wrap: anywhere;
   }
   header button { flex: none; }
+  .pending { margin: var(--space-2) var(--space-5) 0; color: var(--text-1); }
   .form-body {
     display: grid;
     gap: var(--space-3);

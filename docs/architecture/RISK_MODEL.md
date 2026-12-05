@@ -147,7 +147,7 @@ an enumeration of cases.
 *approval policy* (`untrusted`, `on-request`, `never`) says what happens when an
 action needs to leave it. Risk, in that model, is the single question *does this
 have to cross the boundary?*
-([local subscription client sandboxing](https://learn.chatgpt.com/docs/sandboxing).)
+(local subscription client sandboxing.)
 
 Raiker takes local subscription client's question — `crosses_sandbox_boundary` — and can answer it
 more honestly, because its OS boundary is measured rather than asserted. It takes

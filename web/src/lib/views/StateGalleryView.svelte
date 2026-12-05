@@ -4,7 +4,7 @@
    * `routeFromHash` refuses it in a production build).
    *
    * Every shared piece in each state it can be in — empty, loading, working,
-   * needs permission, error and done — on one page, so a change to a token or
+   * needs permission, error, done, pending, long content and an overlay — on one page, so a change to a token or
    * a component can be checked in every state, in light and in dark, without
    * arranging a workspace that happens to be in each. Nothing here talks to
    * the API: TurnControl is given no session, so its Stop cannot be sent.
@@ -17,6 +17,7 @@
   import { RunningTurn } from "../runningTurn.svelte";
   import ChatContextPanel from "../components/ChatContextPanel.svelte";
   import { applyTheme } from "../theme";
+  import FormDialog from "../components/FormDialog.svelte";
 
   // No session, so nothing here can be stopped or steered.
   const galleryTurn = new RunningTurn();
@@ -29,7 +30,9 @@
     else document.documentElement.dataset.theme = ownTheme;
   });
 
-  const STATES = ["empty", "loading", "working", "needs-permission", "error", "done"] as const;
+  const STATES = ["empty", "loading", "working", "needs-permission", "error", "done", "pending", "long-content", "overlay"] as const;
+  const LONG_TEXT = "A very long unbroken value like /home/owner/Raiker Projects/an-extremely-long-project-name-that-keeps-going/src/components/deeply/nested/path/file-with-a-long-name.svelte must wrap instead of widening its card.";
+  let overlayOpen = $state(false);
   const TITLES: Record<(typeof STATES)[number], string> = {
     empty: "Empty",
     loading: "Loading",
@@ -37,6 +40,9 @@
     "needs-permission": "Needs permission",
     error: "Error",
     done: "Done",
+    pending: "Pending action",
+    "long-content": "Long content",
+    overlay: "Overlay",
   };
 </script>
 
@@ -75,6 +81,22 @@
         {:else if state === "error"}
           <PageState state="error" title="Couldn't read your tasks" detail="Refresh to try again. Nothing was started or changed." />
           <StatTile label="Health check" value="—" detail="Not read yet." tone="danger" />
+        {:else if state === "pending"}
+          <!-- A write that has been sent and not yet confirmed. -->
+          <button type="button" class="btn btn-primary btn-sm" disabled aria-busy="true">Saving…</button>
+          <p class="outcome" role="status">Saving changes… Nothing is confirmed until this finishes.</p>
+        {:else if state === "long-content"}
+          <StatTile label="A label long enough to need more than one line in a narrow card" value="12,345,678" detail={LONG_TEXT} tone="accent" />
+          <PageState state="error" title="A long error title that has to wrap across lines without clipping" detail={LONG_TEXT} />
+          <p class="long">{LONG_TEXT}</p>
+        {:else if state === "overlay"}
+          <!-- The shared modal: focus contained, Escape closes, busy blocks dismissal. -->
+          <button type="button" class="btn btn-soft btn-sm" onclick={() => (overlayOpen = true)}>Open a form dialog</button>
+          {#if overlayOpen}
+            <FormDialog title="Example form" onclose={() => (overlayOpen = false)}>
+              <label>Name <input class="settings-input" aria-label="Name" /></label>
+            </FormDialog>
+          {/if}
         {:else}
           <Badge variant="done" />
           <StatTile label="This week" value="3" detail="Three outcomes finished." tone="ok" />
@@ -99,4 +121,5 @@
   }
   .decision span, .outcome { font-size: var(--text-sm); color: var(--text-2); }
   .outcome { margin: 0; }
+  .long { margin: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
 </style>

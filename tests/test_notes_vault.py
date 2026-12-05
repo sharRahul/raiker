@@ -83,6 +83,25 @@ def test_delete_moves_to_trash(vault: NotesVault) -> None:
     assert all(item.path != "Ideas.md" for item in vault.files())
 
 
+def test_restore_puts_a_trashed_note_back(vault: NotesVault) -> None:
+    content = vault.read("Ideas.md")["content"]
+    where = vault.delete("Ideas.md")
+    assert vault.restore(where, "Ideas.md") == "Ideas.md"
+    assert vault.read("Ideas.md")["content"] == content
+    assert not (vault.root / where).exists()
+
+
+def test_restore_never_overwrites_and_only_reads_from_the_trash(vault: NotesVault) -> None:
+    where = vault.delete("Ideas.md")
+    vault.create("Ideas.md", "written since\n")
+    with pytest.raises(NotesError, match="note_exists"):
+        vault.restore(where, "Ideas.md")
+    assert (vault.root / where).exists()
+    for outside in ("Projects/Raiker.md", ".trash/../Projects/Raiker.md", ".trash/missing.md"):
+        with pytest.raises(NotesError):
+            vault.restore(outside, "Copy.md")
+
+
 def test_local_graph_and_tags(vault: NotesVault) -> None:
     graph = vault.graph("Projects/Raiker.md", depth=1)
     assert {node["path"] for node in graph["nodes"]} == {"Projects/Raiker.md", "Daily/2026-11-27.md", "Ideas.md"}

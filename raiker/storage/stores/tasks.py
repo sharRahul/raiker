@@ -514,6 +514,29 @@ class TaskStore:
         row = self._row(query, params)
         return int(row["cnt"]) if row else 0
 
+    _DRAFT_COLUMNS = {
+        "title": "title", "description": "objective", "scheduled_at": "scheduled_at",
+        "recurrence": "recurrence", "timezone": "schedule_timezone", "project_id": "project_id",
+        "model_profile": "model_profile", "model": "model",
+    }
+
+    def update_task_draft(self: SQLiteStore, task_id: str, fields: dict[str, Any]) -> bool:
+        """06 §1 — rewrite a draft's editable fields; a non-draft is left alone."""
+        columns = [(self._DRAFT_COLUMNS[key], value) for key, value in fields.items() if key in self._DRAFT_COLUMNS]
+        if not columns:
+            return True
+        assignments = ", ".join(f"{column} = ?" for column, _ in columns)
+        return self._execute(
+            f"UPDATE tasks SET {assignments}, updated_at = ? WHERE task_id = ? AND status = 'draft'",  # noqa: S608 — fixed column names
+            (*[value for _, value in columns], utc_now(), task_id),
+        ) > 0
+
+    def activate_task_draft(self: SQLiteStore, task_id: str) -> bool:
+        return self._execute(
+            "UPDATE tasks SET status = 'queued', updated_at = ? WHERE task_id = ? AND status = 'draft'",
+            (utc_now(), task_id),
+        ) > 0
+
     def update_task_status(self: SQLiteStore, task_id: str, status: str) -> None:
         self._update_task(task_id, status=status)
 

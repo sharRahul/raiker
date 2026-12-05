@@ -25,6 +25,8 @@ from raiker.storage.sqlite import SQLiteStore
 
 if TYPE_CHECKING:
     from raiker.memory.query_embedding import GovernedQueryEmbedder
+    from raiker.memory.retrieval import QueryEmbedder
+    from raiker.vector.backends import EmbeddingBackend
 
 # Capability gates the bundle reports, keyed by the capability the owner actually
 # switches and valued by the model-exposed tools that capability governs.
@@ -663,7 +665,8 @@ class ContextGatherer:
         query: str,
         owner_principal_id: str,
         scope: RetrievalScope,
-        query_embedder: GovernedQueryEmbedder | None = None,
+        query_embedder: QueryEmbedder | GovernedQueryEmbedder | None = None,
+        embedding_backend: EmbeddingBackend | None = None,
     ) -> list[Any]:
         """Approved memories inside the boundary, best first.
 
@@ -681,6 +684,7 @@ class ContextGatherer:
                     limit=limit,
                     owner_principal_id=owner_principal_id,
                     query_embedder=query_embedder,
+                    embedding_backend=embedding_backend,
                 )
             )
         allowed = f"project:{scope.project_id}"
@@ -690,6 +694,7 @@ class ContextGatherer:
             limit=limit * 4,
             owner_principal_id=owner_principal_id,
             query_embedder=query_embedder,
+            embedding_backend=embedding_backend,
         )
         return [
             memory

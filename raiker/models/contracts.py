@@ -261,6 +261,7 @@ class ModelResponse:
     # the provider returned it. Empty is the normal case and means exactly that:
     # no reasoning, rather than reasoning withheld (BUG-207).
     reasoning: str = ""
+    model_load_ms: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.text, str):

@@ -741,6 +741,38 @@ def _vault_and_loopback(monkeypatch: Any) -> None:
     _loopback_host(monkeypatch)
 
 
+def _settled_turn(ws: Path) -> tuple[str, str]:
+    """06 §2 — one finished turn in the owner's own conversation."""
+    from raiker.storage.sqlite import SQLiteStore
+
+    store = SQLiteStore(ws)
+    owner = next(p for p in store.list_principals() if p["principal_type"] == "human")["principal_id"]
+    store.create_session("sess_skill", str(ws), user_id=store.principal_user_id(owner))
+    store.insert_turn("sess_skill", "turn_skill", "Write the weekly status report")
+    store.complete_turn("turn_skill", "completed", "Grouped issues by label.")
+    return "sess_skill", "turn_skill"
+
+
+def _skill_draft_create(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    session_id, turn_id = _settled_turn(ws)
+    return f"/api/sessions/{session_id}/turns/{turn_id}/skill-draft"
+
+
+def _skill_draft_id(ws: Path, client: TestClient, h: dict[str, str]) -> str:
+    made = client.post(str(_skill_draft_create(ws, client, h)), headers=h)
+    assert made.status_code == 200, made.text
+    return str(made.json()["draft"]["candidate_id"])
+
+
+def _skill_drafts(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    _skill_draft_id(ws, client, h)
+    return "/api/skill-drafts"
+
+
+def _skill_draft_decide(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    return f"/api/skill-drafts/{_skill_draft_id(ws, client, h)}/decision", {"decision": "approved", "name": "weekly-report"}
+
+
 CASES: Cases = {
     ("GET", "/api/skills"): _skills,
     ("POST", "/api/skills"): plain("/api/skills", _upload_body()),
@@ -749,6 +781,9 @@ CASES: Cases = {
         {"name": "note-taker", "description": "Take notes.", "body": "Write it down.",
          "command_trigger": "notes"},
     ),
+    ("POST", "/api/sessions/{session_id}/turns/{turn_id}/skill-draft"): _skill_draft_create,
+    ("GET", "/api/skill-drafts"): _skill_drafts,
+    ("POST", "/api/skill-drafts/{candidate_id}/decision"): _skill_draft_decide,
     ("POST", "/api/skills/verify"): patched(plain("/api/skills/verify", {"url": SKILL_URL}), _fake_skill_host),
     ("POST", "/api/skills/import"): patched(plain("/api/skills/import", {"url": SKILL_URL}), _fake_skill_host),
     ("PUT", "/api/skills/{skill_id}"): _on_skill("", {"name": "tidy-all-imports"}),
@@ -880,6 +915,8 @@ CASES: Cases = {
     ("PUT", "/api/channels/pairings/{pairing_id}/routing"): _on_pairing(
         "/routing", {"routing_mode": "record_only", "owner_sender_id": "alice"}
     ),
+    ("PUT", "/api/channels/pairings/{pairing_id}/sender-routes"): _on_pairing("/sender-routes", {"routes": []}),
+    ("GET", "/api/channels/pairings/{pairing_id}/route-preview"): _on_pairing("/route-preview?sender_id=alice"),
     ("PUT", "/api/channels/pairings/{pairing_id}/destination"): _on_pairing(
         "/destination", {"delivery_url": "https://hooks.example.com/raiker"}
     ),

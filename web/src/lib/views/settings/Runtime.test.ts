@@ -65,6 +65,18 @@ function stubRuntime() {
 }
 
 describe("Runtime environments", () => {
+  it("reports an unreadable environment list beside it and retries it in place", async () => {
+    stubRuntime();
+    const list = vi.spyOn(api, "executionEnvironments").mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(view);
+    render(Runtime);
+    expect(await screen.findByRole("alert")).toHaveTextContent("The environment list could not be read");
+    await fireEvent.click(screen.getByRole("button", { name: "Retry environments" }));
+    expect(await screen.findByText("Local sandbox")).toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+
   it("shows a retired Docker profile as removed, never as a place work runs", async () => {
     stubRuntime();
     render(Runtime);

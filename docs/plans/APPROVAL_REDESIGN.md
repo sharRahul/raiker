@@ -127,17 +127,17 @@ matching Vitest suites and API read-model contracts when needed.
 
 Primary references reviewed 2026-11-26:
 
-* [OpenAI / ChatGPT](https://learn.chatgpt.com/docs/agent-approvals-security):
+* OpenAI / hosted assistant:
   keep technical containment separate from consent.
-* [Claude](https://code.claude.com/docs/en/permissions): scoped rules and
+* external assistant: scoped rules and
   bounded sandbox auto-allow, with explicit restrictions retained.
 * [Cursor](https://cursor.com/docs/agent/security): distinguish best-effort
   approval guardrails from an enforced boundary.
-* [Meta Muse](https://www.meta.com/en-gb/help/superintelligence/1385290430137537/):
+* [external assistant](https://www.meta.com/en-gb/help/superintelligence/1385290430137537/):
   readable effect approval and explicit scopes.
-* [Perplexity](https://www.perplexity.ai/changelog/deep-research-command-panel-forking-inline-actions-and-enterprise-controls):
+* external assistant:
   contextual confirmations with one place for the owner's response.
-* [Hermes source](https://github.com/NousResearch/hermes-agent/blob/main/tools/approval.py):
+* reference personal agent source:
   shared decision handling and explicit session/transport lifetimes.
 
 Raiker retains deterministic enforcement, encrypted records and critical

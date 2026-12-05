@@ -791,6 +791,7 @@ export type ChannelInboundAccepted = {
   status?: string;
   reply?: string;
   reply_delivery?: "delivered" | "held" | "failed";
+  route_rule?: ChannelRoutePreview;
   ok: boolean;
   channel_message_id: string;
   trust_level: "owner" | "untrusted";
@@ -850,6 +851,7 @@ export type ChannelProfile = {
   target_session_id: string | null;
   owner_sender_id: string | null;
   approval_relay_enabled: boolean;
+  sender_routes?: SenderRoute[];
   supports_side_questions: boolean;
   supports_interrupts: boolean;
   supports_approvals: boolean;
@@ -902,6 +904,16 @@ export type ChannelReplySent = {
   provider_message_id?: string | null;
 };
 
+/** 06 §3 — where a message from one sender would land, and why. */
+export type ChannelRoutePreview = {
+  rule: "sender" | "pairing";
+  sender_id: string;
+  project_id: string | null;
+  session_id: string | null;
+  revision: string;
+  reason_code: string | null;
+};
+
 /** UX-MSG-05 — what the stored route actually does, stated by the server. */
 export type ChannelRouteScope = {
   conversation_scope: "direct_and_group" | "endpoint";
@@ -926,6 +938,31 @@ export type ChannelRoutingSet = {
   pairing_id: string;
   routing_mode: "record_only" | "new_turn" | "side_question" | "interrupt";
   revision?: string;
+};
+
+export type ChannelSenderRoute = {
+  sender_id: string;
+  project_id: string;
+  session_id?: string | null;
+};
+
+export type ChannelSenderRouteView = {
+  sender_id: string;
+  project_id: string;
+  session_id: string | null;
+};
+
+/** 06 §3 — every exact sender binding on one pairing, replaced at once. */
+export type ChannelSenderRoutesRequest = {
+  routes?: ChannelSenderRoute[];
+  expected_revision?: string | null;
+};
+
+export type ChannelSenderRoutesSet = {
+  ok: boolean;
+  pairing_id: string;
+  routes: ChannelSenderRouteView[];
+  revision: string;
 };
 
 export type ChannelSendersRequest = {
@@ -1831,6 +1868,7 @@ export type CorrectionMemoryRequest = {
   text: string;
   session_id: string;
   turn_id?: string | null;
+  scope?: "user" | "project";
 };
 
 /** QUI-F20 — a correction waiting in Suggestions until the owner decides it. */
@@ -1838,6 +1876,7 @@ export type CorrectionProposed = {
   ok: boolean;
   candidate_id: string;
   text: string;
+  similar_memory: SimilarMemory | null;
 };
 
 export type CostEvent = {
@@ -2471,6 +2510,51 @@ export type ElevateRequest = {
 
 export type ElevatedTokenView = {
   token: string;
+};
+
+/** The owner's answer to a connected server's question (MCP elicitation). */
+export type ElicitationAnswerRequest = {
+  action: "accept" | "decline" | "cancel";
+  content?: Record<string, unknown> | null;
+};
+
+export type ElicitationAnswered = {
+  question_id: string;
+  action: string;
+};
+
+export type ElicitationField = {
+  name: string;
+  kind: string;
+  label: string;
+  description: string;
+  required: boolean;
+  default: unknown;
+  options: ElicitationOption[];
+  format: string | null;
+  minimum: number | null;
+  maximum: number | null;
+  min_length: number | null;
+  max_length: number | null;
+};
+
+/** Questions a connected server waits on the owner to answer (MCP elicitation). */
+export type ElicitationList = {
+  questions: ElicitationQuestion[];
+};
+
+export type ElicitationOption = {
+  value: unknown;
+  label: string;
+};
+
+export type ElicitationQuestion = {
+  question_id: string;
+  session_id: string;
+  server: string;
+  message: string;
+  fields: ElicitationField[];
+  expires_in_s: number;
 };
 
 export type EmbeddingBackendSet = {
@@ -4026,6 +4110,32 @@ export type LoginResultView = {
   csrf_token: string | null;
 };
 
+export type MaintenanceChange = {
+  action: "merge" | "archive";
+  memory_id: string;
+  revision: string;
+  keep_id?: string | null;
+};
+
+export type MaintenanceDuplicateGroup = {
+  keep: MaintenanceItem;
+  merge: MaintenanceItem[];
+};
+
+export type MaintenanceItem = {
+  memory_id: string;
+  text: string;
+  scope: string;
+  source: string;
+  revision: string;
+  expires_at: string | null;
+};
+
+export type MaintenanceSkip = {
+  memory_id: string;
+  reason: string;
+};
+
 /** A file in Raiker's catalogue, and how far its index has got. */
 export type ManagedFile = {
   file_id: string;
@@ -4261,12 +4371,6 @@ export type McpToolsApproved = {
   pending: string[];
 };
 
-export type MemoriesConsolidated = {
-  ok: boolean;
-  merged: number;
-  groups: number;
-};
-
 export type MemoryArchived = {
   ok: boolean;
   memory_id: string;
@@ -4424,6 +4528,22 @@ export type MemoryIntegrity = {
   stale_conversation_index_count: number;
   damaged_text_indexes: string[];
   damaged_vector_count: number;
+};
+
+export type MemoryMaintenanceApplied = {
+  ok: boolean;
+  applied: string[];
+  skipped: MaintenanceSkip[];
+};
+
+export type MemoryMaintenancePreview = {
+  ok: boolean;
+  duplicates: MaintenanceDuplicateGroup[];
+  expired: MaintenanceItem[];
+};
+
+export type MemoryMaintenanceRequest = {
+  changes: MaintenanceChange[];
 };
 
 export type MemoryPinned = {
@@ -4998,6 +5118,11 @@ export type NoteResolved = {
   path: string | null;
 };
 
+export type NoteRestored = {
+  ok: boolean;
+  path: string;
+};
+
 export type NoteSearchHit = {
   path: string;
   name: string;
@@ -5386,6 +5511,29 @@ export type PluginsView = {
   plugins: InstalledPlugin[];
   signing: PluginSigning;
   contribution_kinds: PluginContributionKind[];
+};
+
+export type PresetList = {
+  presets: PresetView[];
+};
+
+/** 06 §5 — a project preset: a persona and/or a model. No tools, no grants. */
+export type PresetRequest = {
+  name: string;
+  persona_id?: string | null;
+  model_profile?: string | null;
+  model?: string | null;
+};
+
+export type PresetView = {
+  preset_id: string;
+  version: number;
+  project_id: string;
+  name: string;
+  persona_id: string | null;
+  model_profile: string | null;
+  model: string | null;
+  created_at: string;
 };
 
 /** An owner price recorded, or cleared (``cleared``) back to the published one. */
@@ -5832,6 +5980,11 @@ export type RecalledMemory = {
   text: string;
   scope: string;
   pinned: boolean;
+  reason: string;
+  source: string;
+  revision: string;
+  changed_since_turn: boolean;
+  expires_at: string | null;
 };
 
 export type RecordThreatModelAckRequest = {
@@ -6331,6 +6484,12 @@ export type SelectedChoice = {
   source: "surface_default" | "global_default" | "native_default";
 };
 
+export type SenderRoute = {
+  sender_id: string;
+  project_id: string;
+  session_id: string | null;
+};
+
 /** Whether a local or custom server is set up for agent work (tool calling, context). */
 export type ServerCheck = {
   ok: boolean;
@@ -6418,6 +6577,16 @@ export type SessionPins = {
   pins: LibraryPinState[];
 };
 
+export type SessionPresetRequest = {
+  preset_id?: string | null;
+};
+
+export type SessionPresetSet = {
+  ok: boolean;
+  session_id: string;
+  preset: PresetView | null;
+};
+
 export type SessionProfileSet = {
   ok: boolean;
   session_id: string;
@@ -6474,6 +6643,8 @@ export type SessionView = {
   origin: string;
   conversation_profile: string;
   incognito: boolean;
+  preset_id: string | null;
+  preset_version: number | null;
 };
 
 export type SessionsDeleted = {
@@ -6701,6 +6872,45 @@ export type SkillDeleted = {
   ok: boolean;
   skill_id: string;
   deleted: boolean;
+};
+
+/** 06 §2 — a procedure drafted from one settled turn, waiting for review. */
+export type SkillDraft = {
+  candidate_id: string;
+  name: string;
+  description: string;
+  body: string;
+  session_id: string | null;
+  turn_id: string | null;
+  suggested_tools: string[];
+  status: string;
+  skill_id: string | null;
+  created_at: string;
+};
+
+export type SkillDraftDecided = {
+  ok: boolean;
+  candidate_id: string;
+  status: string;
+  skill_id: string | null;
+};
+
+/** 06 §2 — the owner's decision on a drafted skill, with any edits. */
+export type SkillDraftDecisionRequest = {
+  decision: "approved" | "rejected";
+  name?: string | null;
+  description?: string | null;
+  body?: string | null;
+};
+
+export type SkillDraftList = {
+  ok: boolean;
+  drafts: SkillDraft[];
+};
+
+export type SkillDraftSaved = {
+  ok: boolean;
+  draft: SkillDraft;
 };
 
 /** An upload, import or build that stored a skill, and the skill as stored. */
@@ -6973,6 +7183,7 @@ export type TaskCreateRequest = {
   model?: string | null;
   surface?: "chat" | "build" | "design";
   attachments?: Record<string, unknown>[] | null;
+  draft?: boolean;
   timezone?: string | null;
   run_until?: string | null;
   missed_runs?: "run_once" | "skip" | null;
@@ -6987,6 +7198,18 @@ export type TaskDetailView = {
   attempts: TaskAttemptView[];
   approvals: ApprovalView[];
   truncated: boolean;
+};
+
+/** 06 §1 — edits to a routine draft. Left out keeps the stored value. */
+export type TaskDraftUpdateRequest = {
+  title?: string | null;
+  description?: string | null;
+  scheduled_at?: string | null;
+  recurrence?: string | null;
+  timezone?: string | null;
+  project_id?: string | null;
+  model_profile?: string | null;
+  model?: string | null;
 };
 
 /** One recorded transition, as the timeline draws it. */
@@ -7901,8 +8124,12 @@ export const contract = {
     call<ChannelEnabledSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/enabled`, { body }),
   setChannelPaused: (pairingId: string, body: ChannelPausedRequest) =>
     call<ChannelPausedSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/paused`, { body }),
+  previewChannelRoute: (pairingId: string, query: { sender_id: string }) =>
+    request<ChannelRoutePreview>(withQuery(`/api/channels/pairings/${encodeURIComponent(pairingId)}/route-preview`, query)),
   setChannelRouting: (pairingId: string, body: ChannelRoutingRequest) =>
     call<ChannelRoutingSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/routing`, { body }),
+  setChannelSenderRoutes: (pairingId: string, body: ChannelSenderRoutesRequest) =>
+    call<ChannelSenderRoutesSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/sender-routes`, { body }),
   setChannelSenders: (pairingId: string, body: ChannelSendersRequest) =>
     call<ChannelSendersSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/senders`, { body }),
   receiveApprovalResponse: (connectorId: string, body: ChannelApprovalResponse, xRaikerChannelSecret?: string) =>
@@ -8103,6 +8330,8 @@ export const contract = {
     request<DiagnosticsExport>("/api/diagnostics/export"),
   getRecoveryMatrix: () =>
     request<RecoveryMatrixView>("/api/diagnostics/recovery"),
+  answerElicitation: (questionId: string, body: ElicitationAnswerRequest) =>
+    call<ElicitationAnswered>("POST", `/api/elicitations/${encodeURIComponent(questionId)}`, { body }),
   getEnvironment: () =>
     request<EnvironmentContextView>("/api/environment"),
   listEvents: (query: { session_id?: string; turn_id?: string; event_type?: string; limit?: number; project_id?: string } = {}) =>
@@ -8355,8 +8584,6 @@ export const contract = {
     request<MemoryControlView[]>(withQuery("/api/memory", query)),
   setAskBeforeRemembering: (body: Record<string, unknown>) =>
     call<AskBeforeRememberingSet>("PUT", "/api/memory/ask-before-remembering", { body }),
-  consolidateMemories: () =>
-    call<MemoriesConsolidated>("POST", "/api/memory/consolidate"),
   rebuildConversationIndex: () =>
     call<ConversationIndexRebuilt>("POST", "/api/memory/conversation-index/rebuild"),
   cleanupExpiredObservations: (body: Record<string, unknown>) =>
@@ -8395,6 +8622,10 @@ export const contract = {
     request<MemoryIntegrity>("/api/memory/integrity"),
   enableLocalMeaningSearch: (body: Record<string, unknown>) =>
     call<LocalMeaningEnabled>("POST", "/api/memory/local-meaning", { body }),
+  memoryMaintenancePreview: () =>
+    request<MemoryMaintenancePreview>("/api/memory/maintenance"),
+  applyMemoryMaintenance: (body: MemoryMaintenanceRequest) =>
+    call<MemoryMaintenanceApplied>("POST", "/api/memory/maintenance", { body }),
   listObservations: () =>
     request<ObservationsView>("/api/memory/observations"),
   deleteObservations: (body: Record<string, unknown>) =>
@@ -8571,6 +8802,8 @@ export const contract = {
     call<NoteView>("POST", "/api/notes/rename", { body }),
   resolveNoteLink: (query: { target: string; from_path?: string }) =>
     request<NoteResolved>(withQuery("/api/notes/resolve", query)),
+  restoreNote: (body: Record<string, unknown>) =>
+    call<NoteRestored>("POST", "/api/notes/restore", { body }),
   searchNotes: (query: { q: string }) =>
     request<NoteSearchHit[]>(withQuery("/api/notes/search", query)),
   listNotifications: (query: { unread_only?: boolean } = {}) =>
@@ -8595,6 +8828,8 @@ export const contract = {
     call<PersonaView>("PUT", `/api/personas/${encodeURIComponent(personaId)}`, { body }),
   listPlugins: () =>
     request<PluginsView>("/api/plugins"),
+  updatePreset: (presetId: string, body: PresetRequest) =>
+    call<PresetView>("PUT", `/api/presets/${encodeURIComponent(presetId)}`, { body }),
   listProjects: () =>
     request<ProjectsListView>("/api/projects"),
   createProject: (body: CreateProjectRequest) =>
@@ -8635,6 +8870,10 @@ export const contract = {
     call<ManagedFileImport>("POST", `/api/projects/${encodeURIComponent(projectId)}/managed-files`, { body }),
   moveProject: (projectId: string, body: MoveProjectRequest) =>
     call<ProjectMoved>("PUT", `/api/projects/${encodeURIComponent(projectId)}/move`, { body }),
+  listPresets: (projectId: string) =>
+    request<PresetList>(`/api/projects/${encodeURIComponent(projectId)}/presets`),
+  createPreset: (projectId: string, body: PresetRequest) =>
+    call<PresetView>("POST", `/api/projects/${encodeURIComponent(projectId)}/presets`, { body }),
   restoreProject: (projectId: string) =>
     call<ProjectArchived>("PUT", `/api/projects/${encodeURIComponent(projectId)}/restore`),
   detachProjectRoot: (projectId: string) =>
@@ -8723,6 +8962,8 @@ export const contract = {
     call<ConversationCompaction>("POST", `/api/sessions/${encodeURIComponent(sessionId)}/compact`, { body }),
   getSessionContextUsage: (sessionId: string) =>
     request<ContextUsageView>(`/api/sessions/${encodeURIComponent(sessionId)}/context-usage`),
+  listElicitations: (sessionId: string) =>
+    request<ElicitationList>(`/api/sessions/${encodeURIComponent(sessionId)}/elicitations`),
   getSessionExportManifest: (sessionId: string) =>
     request<TranscriptManifest>(`/api/sessions/${encodeURIComponent(sessionId)}/export/manifest`),
   setSessionIncognito: (sessionId: string, body: SetSessionIncognitoRequest) =>
@@ -8733,6 +8974,8 @@ export const contract = {
     call<SessionPinned>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/pin`, { body }),
   getSessionPlan: (sessionId: string) =>
     request<AgentPlan>(`/api/sessions/${encodeURIComponent(sessionId)}/plan`),
+  setSessionPreset: (sessionId: string, body: SessionPresetRequest) =>
+    call<SessionPresetSet>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/preset`, { body }),
   setSessionProfile: (sessionId: string, body: SetSessionProfileRequest) =>
     call<SessionProfileSet>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/profile`, { body }),
   setSessionProject: (sessionId: string, body: SetSessionProjectRequest) =>
@@ -8749,6 +8992,8 @@ export const contract = {
     request<BuildTurnOutcome>(`/api/sessions/${encodeURIComponent(sessionId)}/turns/${encodeURIComponent(turnId)}/outcome`),
   getTurnReceipt: (sessionId: string, turnId: string) =>
     request<TurnReceipt>(`/api/sessions/${encodeURIComponent(sessionId)}/turns/${encodeURIComponent(turnId)}/receipt`),
+  draftSkillFromTurn: (sessionId: string, turnId: string) =>
+    call<SkillDraftSaved>("POST", `/api/sessions/${encodeURIComponent(sessionId)}/turns/${encodeURIComponent(turnId)}/skill-draft`),
   getTurnSourceExcerpt: (sessionId: string, turnId: string, sourceId: string, query: { quote?: string } = {}) =>
     request<TurnSourceExcerpt>(withQuery(`/api/sessions/${encodeURIComponent(sessionId)}/turns/${encodeURIComponent(turnId)}/sources/${encodeURIComponent(sourceId)}/excerpt`, query)),
   unarchiveSession: (sessionId: string) =>
@@ -8771,6 +9016,10 @@ export const contract = {
     request<SetupSystemReadiness>("/api/setup/system"),
   verifySetup: () =>
     call<SetupVerification>("POST", "/api/setup/verify"),
+  listSkillDrafts: () =>
+    request<SkillDraftList>("/api/skill-drafts"),
+  decideSkillDraft: (candidateId: string, body: SkillDraftDecisionRequest) =>
+    call<SkillDraftDecided>("POST", `/api/skill-drafts/${encodeURIComponent(candidateId)}/decision`, { body }),
   listSkills: () =>
     request<SkillList>("/api/skills"),
   uploadSkill: (body: UploadSkillRequest) =>
@@ -8813,10 +9062,14 @@ export const contract = {
     call<TaskView>("POST", "/api/tasks", { body, headers: { "idempotency-key": idempotencyKey } }),
   getTaskDetail: (taskId: string) =>
     request<TaskDetailView>(`/api/tasks/${encodeURIComponent(taskId)}`),
+  activateTaskDraft: (taskId: string) =>
+    call<TaskView>("POST", `/api/tasks/${encodeURIComponent(taskId)}/activate`),
   stopRoutineDelivery: (taskId: string) =>
     call<RoutineDeliveryStopped>("DELETE", `/api/tasks/${encodeURIComponent(taskId)}/delivery`),
   taskDoctor: (taskId: string) =>
     request<RoutineDoctor>(`/api/tasks/${encodeURIComponent(taskId)}/doctor`),
+  updateTaskDraft: (taskId: string, body: TaskDraftUpdateRequest) =>
+    call<TaskView>("PUT", `/api/tasks/${encodeURIComponent(taskId)}/draft`, { body }),
   getTaskReceipt: (taskId: string) =>
     request<TaskReceipt>(`/api/tasks/${encodeURIComponent(taskId)}/receipt`),
   resumeTask: (taskId: string) =>

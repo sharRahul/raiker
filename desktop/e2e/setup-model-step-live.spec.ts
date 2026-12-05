@@ -76,14 +76,14 @@ async function signIn(page: Page): Promise<void> {
   }
 }
 
-test("the Model step asks for a default, then Continue saves it and opens Privacy", async () => {
+test("the Model step saves the selected default before opening device checks", async () => {
   test.setTimeout(240_000);
   const app = await electron.launch({
     args: ["--no-sandbox", join(__dirname, ".."), "--raiker-url", BASE],
     env: { ...process.env, RAIKER_DESKTOP_USER_DATA: mkdtempSync(join(tmpdir(), "raiker-desktop-setup-")) },
   });
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900));
   const page = await app.firstWindow();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900));
   await expect(page.locator("html")).toHaveAttribute("data-desktop-shell", process.platform);
   await mockProviders(page);
   await signIn(page);
@@ -103,7 +103,7 @@ test("the Model step asks for a default, then Continue saves it and opens Privac
   }
 
   // Before a choice.
-  const hint = page.getByText("Choose a default model to continue to Privacy");
+  const hint = page.getByText("Choose a default model to continue", { exact: true });
   const next = page.getByRole("button", { name: "Continue", exact: true });
   await expect(hint).toBeVisible();
   await expect(next).toBeVisible();
@@ -125,19 +125,15 @@ test("the Model step asks for a default, then Continue saves it and opens Privac
   await expect(hint).toHaveCount(0);
   await next.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, "setup-model-2-after-choice.png") });
+  const saved = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/setup" && response.request().method() === "PUT" && response.ok(),
+  );
   await next.click();
-  await expect(page.getByText("How I'll ask")).toBeVisible({ timeout: 30_000 });
-  await page.screenshot({ path: join(SHOTS, "setup-model-3-privacy.png") });
-
-  // The host saved the choice: setup reads it back.
-  const saved = await page.evaluate(async () => {
-    const token = sessionStorage.getItem("raiker.token") ?? localStorage.getItem("raiker.token");
-    const response = await fetch("/api/setup", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    return response.ok ? response.json() : null;
+  await expect(title).toHaveText("What this computer can run", { timeout: 30_000 });
+  await page.screenshot({ path: join(SHOTS, "setup-model-3-device-checks.png") });
+  expect(await (await saved).json()).toMatchObject({
+    stage: "system", selected_profile_id: "anthropic-hosted", model_deferred: false,
   });
-  if (saved !== null) {
-    expect(saved).toMatchObject({ stage: "privacy", selected_profile_id: "anthropic-hosted", model_deferred: false });
-  }
   await app.close();
 });
 
@@ -147,8 +143,8 @@ test("Design's image-model control: one model is named, two draw a single focus 
     args: ["--no-sandbox", join(__dirname, ".."), "--raiker-url", BASE],
     env: { ...process.env, RAIKER_DESKTOP_USER_DATA: mkdtempSync(join(tmpdir(), "raiker-desktop-design-")) },
   });
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900));
   const page = await app.firstWindow();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900));
   let imageModels = ["gpt-image-1"];
   await page.route(/\/api\/models(\?.*)?$/, async (route) => {
     if (route.request().method() !== "GET") return route.continue();

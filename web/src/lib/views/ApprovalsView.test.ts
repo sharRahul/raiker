@@ -63,6 +63,27 @@ async function openFirst() {
 }
 
 describe("ApprovalsView", () => {
+  it("opens a linked approval instead of the first queue item", async () => {
+    window.history.replaceState(null, "", "#/approvals?item=appr_linked");
+    const linked = { ...PENDING, approval_id: "appr_linked", action_id: "act_linked" };
+    const fetch = stubFetch({
+      "GET /api/approvals": [PENDING, linked],
+      "GET /api/approvals/appr_linked": { ...DETAIL, approval: linked, diff_path: "linked.txt", arguments: { path: "linked.txt" } },
+    });
+    render(ApprovalsView);
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/approvals/appr_linked", expect.anything()));
+    expect(fetch).not.toHaveBeenCalledWith("/api/approvals/appr_1", expect.anything());
+    await waitFor(() => expect(within(screen.getByRole("listbox")).getByRole("option", { selected: true })).toHaveAttribute("data-item-id", "appr_linked"));
+  });
+
+  it("does not substitute the first approval when a linked subject is absent", async () => {
+    window.history.replaceState(null, "", "#/approvals?item=appr_missing");
+    stubFetch({ "GET /api/approvals": [PENDING] });
+    render(ApprovalsView);
+    expect(await screen.findByText(/This approval is not in this view/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find in approval history" })).toHaveAttribute("href", "#/approvals?view=history&item=appr_missing");
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
   it("shows a route-level loading state while approvals are fetched", async () => {
     stubFetchPending();
     render(ApprovalsView);

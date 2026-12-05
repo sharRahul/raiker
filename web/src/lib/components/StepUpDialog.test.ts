@@ -70,4 +70,35 @@ describe("StepUpDialog", () => {
     await fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it("ignores Escape while the change is being applied", async () => {
+    const onCancel = vi.fn();
+    render(StepUpDialog, { title: "Disable gate", principal: "prin_owner", busy: true, onConfirm: vi.fn(), onCancel });
+    await fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("keeps Tab inside the dialog and wraps at both ends", async () => {
+    // jsdom lays nothing out; give every element a box so it counts as visible.
+    const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    try {
+      const outside = document.createElement("button");
+      outside.textContent = "Background";
+      document.body.prepend(outside);
+      render(StepUpDialog, { title: "Disable gate", principal: "prin_owner", onConfirm: vi.fn(), onCancel: vi.fn() });
+      const reason = screen.getByLabelText(/reason/i);
+      await fireEvent.input(reason, { target: { value: "why" } });
+      const confirm = screen.getByRole("button", { name: /confirm change/i });
+      confirm.focus();
+      await fireEvent.keyDown(confirm, { key: "Tab" });
+      expect(document.activeElement).toBe(reason);
+      await fireEvent.keyDown(reason, { key: "Tab", shiftKey: true });
+      expect(document.activeElement).toBe(confirm);
+      outside.focus();
+      expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+      outside.remove();
+    } finally {
+      rects.mockRestore();
+    }
+  });
 });

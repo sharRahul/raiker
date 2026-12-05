@@ -62,6 +62,7 @@ from raiker.api.schemas import (
     SetSideTaskModelsRequest,
     SpendLimitRequest,
     TaskCreateRequest,
+    TaskDraftUpdateRequest,
     TaskRunLimitRequest,
     serialize_dto,
 )
@@ -205,6 +206,7 @@ from raiker.sessions.transcript import TranscriptManifest
 from raiker.storage.internal_paths import internal_io_path
 from raiker.storage.sqlite import SQLiteStore
 from raiker.tasks.doctor import RoutineDoctor
+from raiker.tasks.schedule import parse_instant
 from raiker.tasks.scheduler import TaskResumed
 from raiker.tools.mcp_tools import mcp_agent_access
 
@@ -2549,7 +2551,15 @@ async def _create_task(
         and store.load_project(body.project_id, principal.delegated_by_user_id) is None
     ):
         raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, f"unknown_project:{body.project_id}")
-    if body.description.strip():
+    if body.draft:
+        # 06 §1 — a routine drafted from a conversation carries no secret from it.
+        from raiker.memory.policy import MemorySensitivity, classify_memory_sensitivity
+
+        if classify_memory_sensitivity(" ".join((title, body.description))) in {
+            MemorySensitivity.CREDENTIAL_LIKE, MemorySensitivity.SECRET_LIKE,
+        }:
+            raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "routine_draft_secret_like")
+    if body.description.strip() and not body.draft:
         try:
             # BUG-238 — a task whose model observation aged out is not a task
             # with no model. Re-check before refusing, exactly as the prompt
@@ -2600,6 +2610,11 @@ async def _create_task(
         )
     except ValueError as exc:
         raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    if body.draft:
+        store.update_task_status(view.task_id, "draft")
+        drafted = store.load_task(view.task_id)
+        if drafted is not None:
+            view = _service(request)._task_view(drafted)
     if deliver_to is not None:
         from raiker.tasks.routine_delivery import set_delivery
 
@@ -2685,6 +2700,83 @@ async def set_task_run_limit(
     if view is None:
         raise refusal(status.HTTP_404_NOT_FOUND, "task_not_found")
     return serialize_dto(view)
+
+
+@router.put("/api/tasks/{task_id}/draft")
+async def update_task_draft(
+    task_id: str,
+    body: TaskDraftUpdateRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """06 §1 — edit a routine draft. Only a draft: a live routine is not rewritten here."""
+    _session, principal = auth_data
+    store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
+    task = store.load_task_for_user(task_id, principal.delegated_by_user_id)
+    if task is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "task_not_found")
+    if task.status != "draft":
+        raise refusal(status.HTTP_409_CONFLICT, "task_not_draft")
+    if body.recurrence is not None and body.recurrence not in TASK_RECURRENCES:
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, f"invalid_recurrence:{body.recurrence}")
+    if body.project_id and store.load_project(body.project_id, principal.delegated_by_user_id) is None:
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, f"unknown_project:{body.project_id}")
+    fields = body.model_dump(exclude_unset=True)
+    if "title" in fields and not str(fields["title"] or "").strip():
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "task_title_required")
+    store.update_task_draft(task_id, fields)
+    updated = store.load_task(task_id)
+    assert updated is not None
+    return serialize_dto(_service(request)._task_view(updated))
+
+
+@router.post("/api/tasks/{task_id}/activate")
+async def activate_task_draft(
+    task_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """06 §1 — switch a routine draft on, once its schedule, model and destination check out.
+
+    The same checks the routine doctor shows; a blocked one refuses with its
+    reason, and the draft stays a draft.
+    """
+    session, principal = auth_data
+    store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
+    task = store.load_task_for_user(task_id, principal.delegated_by_user_id)
+    if task is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "task_not_found")
+    if task.status != "draft":
+        raise refusal(status.HTTP_409_CONFLICT, "task_not_draft")
+    from raiker.tasks.doctor import routine_doctor
+
+    report = routine_doctor(
+        store, task, owner_principal_id=session.principal_id,
+        workspace_root=Path(store.paths.workspace_root),
+    )
+    blocked: list[dict[str, Any]] = [
+        dict(check) for check in report["checks"]
+        if check["state"] == "blocked" and check["key"] in {"schedule", "model", "delivery"}
+    ]
+    if task.scheduled_at:
+        try:
+            if parse_instant(task.scheduled_at) <= datetime.now(UTC):
+                blocked.append({"key": "schedule", "detail": "Its first run time has passed. Choose a later time."})
+        except ValueError:
+            blocked.append({"key": "schedule", "detail": "Its first run time could not be read."})
+    if blocked:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"reason_code": f"draft_blocked:{blocked[0]['key']}", "message": blocked[0]["detail"]},
+        )
+    if not store.activate_task_draft(task_id):
+        raise refusal(status.HTTP_409_CONFLICT, "task_not_draft")
+    wakeup = getattr(request.app.state, "scheduler_wakeup", None)
+    if wakeup is not None:
+        wakeup.request()
+    activated = store.load_task(task_id)
+    assert activated is not None
+    return serialize_dto(_service(request)._task_view(activated))
 
 
 @router.post("/api/tasks/{task_id}/run")

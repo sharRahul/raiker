@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { announceNoticesChanged } from "../../noticeDestination";
   import { grantSummary } from "../../limitRules";
   import { announcePermissionsChanged } from "../../permissionSync";
   import { api, auth, getToken, health as runtimeHealth, setToken, ApiError } from "../../api";
@@ -43,6 +44,16 @@
     | "monitored"
     | "grants";
   let panel = $state<Panel | null>(null);
+  let securityActionPending = $state(false);
+  async function runSecurityAction(action: () => Promise<void>) {
+    if (securityActionPending) return;
+    securityActionPending = true;
+    try {
+      await action();
+    } finally {
+      securityActionPending = false;
+    }
+  }
   function openPanel(next: Panel) {
     notice = null;
     panel = next;
@@ -90,6 +101,7 @@
   // Password reset
   let oldPassword = $state("");
   let newPassword = $state("");
+  let changingPassword = $state(false);
 
   // Active device sessions (BUG-358: where each one is, and how it signed in)
   let sessions = $state<DeviceSessionView[]>([]);
@@ -121,6 +133,7 @@
     containmentBusy = `${subject.capability}:${subject.subject_id}`;
     try {
       await api.setCapabilityContainment(subject.capability, subject.subject_id, action);
+      announceNoticesChanged();
       await loadContainment();
     } catch {
       notice = { kind: "error", text: "That containment change was refused. Reload and try again." };
@@ -257,6 +270,8 @@
   }
 
   async function changePassword() {
+    if (changingPassword) return;
+    changingPassword = true;
     notice = null;
     try {
       await auth.changePassword(oldPassword, newPassword);
@@ -266,6 +281,8 @@
       await loadSessions();
     } catch (e) {
       notice = { kind: "error", text: message(e, "Your password was not changed. The old one still signs you in. Check both fields, then try again.") };
+    } finally {
+      changingPassword = false;
     }
   }
 
@@ -542,37 +559,34 @@
 </section>
 
 {#if panel === "password"}
-  <FormDialog title="Change password" onclose={() => (panel = null)}>
+  <FormDialog title="Change password" busy={changingPassword} onclose={() => (panel = null)}>
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
-    <label>
-      Current password
-      <input type="password" bind:value={oldPassword} autocomplete="current-password" />
-    </label>
-    <label>
-      New password
-      <input type="password" bind:value={newPassword} autocomplete="new-password" />
-    </label>
-    <div class="actions">
-      <button type="button" class="btn btn-primary" disabled={!oldPassword || !newPassword} onclick={changePassword}>
-        Change password
-      </button>
-    </div>
+    <form class="password-form" onsubmit={(event) => { event.preventDefault(); void changePassword(); }}>
+      <label>
+        Current password
+        <input type="password" bind:value={oldPassword} autocomplete="current-password" required />
+      </label>
+      <label>
+        New password
+        <input type="password" bind:value={newPassword} autocomplete="new-password" required />
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" disabled={changingPassword}>
+          {changingPassword ? "Changing password…" : "Change password"}
+        </button>
+      </div>
+    </form>
     <p class="sub">Changing your password signs out all your other devices.</p>
   </FormDialog>
 {:else if panel === "mfa"}
-  <FormDialog title="Two-step sign-in" onclose={() => (panel = null)}>
+  <FormDialog title="Two-step sign-in" busy={securityActionPending} onclose={() => (panel = null)}>
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
     <p class="sub">An authenticator code (TOTP) in addition to your password. Remote access needs it.</p>
-    {#if enrollUri !== null}
-      <p class="sub">
-        {mfaResetting ? "Add this new entry to your authenticator app. The old one keeps working until you enter a code from this one:" : "Add this to your authenticator app, then enter the current code:"}
-      </p>
-      <code class="uri">{enrollUri}</code>
-      {#if backupCodes.length > 0}
+    {#if backupCodes.length > 0}
         <p class="sub">
           Save these recovery codes somewhere other than this computer. Each works once,
           in place of an authenticator code — including to recover your password from
@@ -581,16 +595,22 @@
         <ul class="backup-codes" aria-label="Recovery codes">
           {#each backupCodes as code (code)}<li><code>{code}</code></li>{/each}
         </ul>
-      {/if}
+        <button type="button" class="btn btn-soft btn-sm" disabled={securityActionPending} onclick={() => (backupCodes = [])}>I saved these codes</button>
+    {/if}
+    {#if enrollUri !== null}
+      <p class="sub">
+        {mfaResetting ? "Add this new entry to your authenticator app. The old one keeps working until you enter a code from this one:" : "Add this to your authenticator app, then enter the current code:"}
+      </p>
+      <code class="uri">{enrollUri}</code>
       <label>
         Verification code
         <input bind:value={activateCode} inputmode="numeric" autocomplete="one-time-code" />
       </label>
-      <button type="button" class="btn btn-primary" disabled={!activateCode} onclick={activate}>
+      <button type="button" class="btn btn-primary" disabled={securityActionPending || !activateCode} onclick={() => void runSecurityAction(activate)}>
         Activate
       </button>
     {:else if !mfaEnrolled}
-      <button type="button" class="btn btn-soft" onclick={startEnroll}>Enroll in MFA</button>
+      <button type="button" class="btn btn-soft" disabled={securityActionPending} onclick={() => void runSecurityAction(startEnroll)}>Enroll in MFA</button>
     {:else}
       <p class="sub">On. To reset it or turn it off, confirm it is you with your password and a current code, or a recovery code if you no longer have the authenticator.</p>
       <label>
@@ -602,12 +622,12 @@
         <input bind:value={freshCode} inputmode="numeric" autocomplete="one-time-code" />
       </label>
       <div class="actions">
-        <button type="button" class="btn btn-soft" disabled={!freshPassword || !freshCode} onclick={startReset}>Reset authenticator</button>
-        <button type="button" class="btn btn-danger" disabled={!freshPassword || !freshCode} onclick={turnOffMfa}>Turn off</button>
+        <button type="button" class="btn btn-soft" disabled={securityActionPending || !freshPassword || !freshCode} onclick={() => void runSecurityAction(startReset)}>Reset authenticator</button>
+        <button type="button" class="btn btn-danger" disabled={securityActionPending || !freshPassword || !freshCode} onclick={() => void runSecurityAction(turnOffMfa)}>Turn off</button>
       </div>
     {/if}
     <label class="toggle">
-      <input type="checkbox" checked={requireMfaForVault} onchange={toggleRequireMfa} disabled={!mfaEnrolled} />
+      <input type="checkbox" checked={requireMfaForVault} onchange={() => void runSecurityAction(toggleRequireMfa)} disabled={securityActionPending || !mfaEnrolled} />
       Require MFA for Vault operations
       {#if !mfaEnrolled}<span class="sub">(enroll in MFA to enable)</span>{/if}
     </label>
@@ -678,7 +698,7 @@
     {/if}
   </FormDialog>
 {:else if panel === "vault"}
-  <FormDialog title="Vault key" onclose={() => (panel = null)}>
+  <FormDialog title="Vault key" {busy} onclose={() => (panel = null)}>
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
@@ -808,7 +828,7 @@
     <div class="actions"><button class="btn btn-soft" onclick={loadContainment}>Refresh</button></div>
   </FormDialog>
 {:else if panel === "grants"}
-  <FormDialog title="Standing approval grants" onclose={() => (panel = null)}>
+  <FormDialog title="Standing approval grants" busy={securityActionPending} onclose={() => (panel = null)}>
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
@@ -825,7 +845,7 @@
         <option value="medium">Medium</option>
         <option value="high">High</option>
       </select>
-      <button type="button" class="btn btn-primary btn-sm" disabled={!grantActionType.trim()} onclick={createGrant}>
+      <button type="button" class="btn btn-primary btn-sm" disabled={securityActionPending || !grantActionType.trim()} onclick={() => void runSecurityAction(createGrant)}>
         Create grant
       </button>
     </div>
@@ -846,7 +866,7 @@
               {/if}
             </span>
             {#if !g.revoked}
-              <button type="button" class="btn btn-danger btn-sm" onclick={() => revokeGrant(g.grant_id)}>
+              <button type="button" class="btn btn-danger btn-sm" disabled={securityActionPending} onclick={() => void runSecurityAction(() => revokeGrant(g.grant_id))}>
                 Revoke
               </button>
             {/if}
@@ -858,6 +878,7 @@
 {/if}
 
 <style>
+  .password-form { display: grid; gap: var(--space-3); }
   /* FIXED-1404 — card titles at the size every other Settings card uses; they
      were the browser's h2, larger than the section's own heading above them. */
   .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
@@ -879,6 +900,11 @@
     border-top: none;
   }
   .setting-row > :last-child { justify-self: end; }
+  .setting-row > * { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 720px) {
+    .setting-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) 0; }
+    .setting-row > :last-child { justify-self: start; }
+  }
   .setting-row h3 {
     margin: 0;
     font-size: var(--text-sm);

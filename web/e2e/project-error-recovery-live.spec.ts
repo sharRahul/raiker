@@ -9,7 +9,7 @@ import { capture } from "./capture";
 const expect = baseExpect.configure({ timeout: 30_000 });
 const failed = { status: 503, json: { detail: { reason_code: "injected_failure" } } };
 const SHOTS = "../../output/playwright/2026-11-06-project-recovery";
-const NAME = "Project recovery live";
+const NAME = "Project recovery managed fixture";
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 test.beforeEach(async ({ page }) => {
@@ -18,8 +18,16 @@ test.beforeEach(async ({ page }) => {
   await page.goto(`${BASE}/#/work?tab=projects`);
   await expect(page.getByRole("tab", { name: /^Active/ }).or(page.getByText("No projects yet", { exact: true }))).toBeVisible();
   if (await page.getByRole("button", { name: `Open project ${NAME}`, exact: true }).count() === 0) {
+    // Keep the fixture in the disposable workspace, and exercise the managed
+    // root's attach action even when the normal create flow makes an external folder.
+    const managed = "**/api/projects";
+    await page.route(managed, route => route.request().method() === "POST"
+      ? route.continue({ postData: { ...route.request().postDataJSON(), create_folder: false } })
+      : route.continue());
     await page.getByRole("textbox", { name: "New project name", exact: true }).fill(NAME);
     await page.getByRole("button", { name: "Create project", exact: true }).click();
+    await expect(page.getByRole("button", { name: `Open project ${NAME}`, exact: true })).toBeVisible();
+    await page.unroute(managed);
   }
   await expect(page.getByRole("button", { name: `Open project ${NAME}`, exact: true })).toBeVisible();
 });
@@ -85,9 +93,13 @@ test("RT-PROJECT-RECOVERY-03: failed tasks and images are unavailable and retry 
 test("RT-PROJECT-RECOVERY-04: instructions, root and export failures give safe recovery", async ({ page }) => {
   await open(page);
   await page.route("**/api/projects/*/context", route => route.fulfill(failed));
-  await page.getByRole("textbox", { name: "Project instructions", exact: true }).fill("Copy this before reopening");
+  const instructions = page.getByRole("textbox", { name: "Project instructions", exact: true });
+  await instructions.fill("Keep this when reopening");
   await page.getByRole("button", { name: "Save context", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Saving project instructions was not confirmed" })).toContainText("copy it before reopening");
+  await expect(page.getByRole("alert").filter({ hasText: "Saving project instructions was not confirmed" })).toContainText(`Your draft for ${NAME} is kept`);
+  await open(page);
+  await expect(instructions).toHaveValue("Keep this when reopening");
+  await expect(page.getByText("Compare with saved context")).toBeVisible();
   await page.route("**/api/projects/*/root/attach", route => route.fulfill(failed));
   await page.getByRole("button", { name: "Attach a folder", exact: true }).click();
   // 2026-11-15 — the folder is asked for in Raiker's own dialog (askText), not the browser's prompt.

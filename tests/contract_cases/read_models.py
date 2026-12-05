@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
 from raiker.memory.store import MemoryGovernance, write_memory
 from raiker.storage.sqlite import SQLiteStore
-from tests.contract_cases.base import Call, Cases, Seed, first, plain, then, with_turn
+from tests.contract_cases.base import Call, Cases, Seed, first, patched, plain, then, with_turn
 from tests.factories import tool_action
 
 
@@ -105,6 +106,34 @@ def _created_task(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     return "/api/tasks", {"title": "Contract", "description": "Check the contract"}
 
 
+def _routine_draft(client: TestClient, h: dict[str, str]) -> str:
+    """06 §1 — a switched-off routine with a first run tomorrow."""
+    from datetime import UTC, datetime, timedelta
+
+    when = (datetime.now(UTC) + timedelta(days=1)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    created = client.post(
+        "/api/tasks",
+        json={"title": "Draft", "description": "Summarise the week.", "draft": True, "scheduled_at": when},
+        headers=h,
+    )
+    assert created.status_code == 201, created.text
+    return str(created.json()["task_id"])
+
+
+def _draft_edit(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    return f"/api/tasks/{_routine_draft(client, h)}/draft", {"title": "Edited draft"}
+
+
+def _model_ready(monkeypatch: Any) -> None:
+    from raiker.tasks import doctor
+
+    monkeypatch.setattr(doctor, "_model", lambda *_a: doctor._check("model", "Its model", "ok", "ready"))
+
+
+def _draft_activate(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    return f"/api/tasks/{_routine_draft(client, h)}/activate"
+
+
 def _mcp_finding(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _mcp("")(ws, client, h)
     _finding(ws, client, h)
@@ -173,6 +202,8 @@ CASES: Cases = {
     ("POST", "/api/tasks/{task_id}/run"): then(
         _task, lambda c, h: f"/api/tasks/{first(c, h, '/api/tasks', 'task_id')}/run"
     ),
+    ("PUT", "/api/tasks/{task_id}/draft"): _draft_edit,
+    ("POST", "/api/tasks/{task_id}/activate"): patched(_draft_activate, _model_ready),
     ("GET", "/api/tasks/{task_id}/doctor"): then(
         _task, lambda c, h: f"/api/tasks/{first(c, h, '/api/tasks', 'task_id')}/doctor"
     ),

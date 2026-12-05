@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogKeyboard } from "../dialogKeyboard";
   // Step-up window shown before a runtime mutation. It re-confirms the acting human principal
   // (resolved from the session — the UI cannot change who you are) and COLLECTS the backend-required
   // inputs (reason, Tier-2 confirmation token, threat-model acknowledgement). It grants nothing the
@@ -32,7 +33,6 @@
   let reason = $state("");
   let token = $state("");
   let threatAck = $state(false);
-  let dialogEl: HTMLDivElement | undefined = $state();
 
   const blocked = $derived(
     reason.trim() === "" ||
@@ -50,13 +50,6 @@
     });
   }
 
-  function onKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") onCancel();
-  }
-
-  $effect(() => {
-    dialogEl?.focus();
-  });
 </script>
 
 <div class="overlay">
@@ -66,8 +59,8 @@
     aria-modal="true"
     aria-labelledby="stepup-title"
     tabindex="-1"
-    bind:this={dialogEl}
-    onkeydown={onKeydown}
+    use:dialogKeyboard={() => { if (!busy) onCancel(); }}
+    aria-busy={busy}
   >
     <h2 id="stepup-title">{title}</h2>
     <p class="principal">

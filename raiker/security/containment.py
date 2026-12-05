@@ -373,6 +373,12 @@ class CapabilityContainment:
                 },
             )
         )
+        if clear:
+            capability_label = CAPABILITY_LABELS.get(capability, capability.title())
+            self._store.mark_subject_notifications_read(
+                principal_id, kind=NOTIFY_CONTAINED, subject_id=subject_id,
+                titles=(f"{capability_label} paused", f"{capability_label} stopped"),
+            )
         self._store.insert_notification(
             principal_id=principal_id,
             kind=NOTIFY_RESUMED if clear else NOTIFY_CONTAINED,

@@ -1032,6 +1032,9 @@
   .icon { display: grid; place-items: center; border: 0; background: transparent; color: var(--text-2); padding: 0.45rem; cursor: pointer; }
   .notice { display: flex; align-items: center; gap: 0.5rem; margin-bottom: var(--space-3); }
   .notice a { color: var(--accent); font-weight: 600; }
+  /* Textareas are taller than inputs: bottom-aligning put the four labels on
+     two different lines (2026-12-05). This form aligns by its labels. */
+  .local .create { align-items: flex-start; }
   .create { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); margin-bottom: var(--space-4); }
   .field { display: flex; flex-direction: column; gap: 0.35rem; }
   .field-label { font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
@@ -1089,7 +1092,7 @@
   .empty { border: 1px dashed var(--border); border-radius: var(--r-sm); }
   @media (max-width: 640px) {
     .header { align-items: flex-start; }
-    .create { flex-direction: column; align-items: stretch; }
+    .create, .local .create { flex-direction: column; align-items: stretch; }
     .input { min-width: 0; }
     .top { align-items: flex-start; }
   }

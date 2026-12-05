@@ -99,6 +99,35 @@ def _vault_sync(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
     return "/api/memory/vault/sync"
 
 
+def _maintenance_seed(ws: Path) -> None:
+    """Review 07 §4 — two near-copies of one fact and one expired memory."""
+    store = SQLiteStore(ws)
+    _memory(ws, "The owner drinks oolong tea every morning.")
+    _memory(ws, "The owner drinks oolong tea every morning!")
+    _memory(ws, "The parking pass ran out.")
+    with store.connect() as connection:
+        connection.execute(
+            "UPDATE approved_memory SET expires_at = '2020-01-01T00:00:00Z' WHERE text = 'The parking pass ran out.'"
+        )
+
+
+def _maintenance_preview(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    _maintenance_seed(ws)
+    return "/api/memory/maintenance"
+
+
+def _maintenance_apply(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    _maintenance_seed(ws)
+    preview = client.get("/api/memory/maintenance", headers=h).json()
+    group = preview["duplicates"][0]
+    stale = preview["expired"][0]
+    return "/api/memory/maintenance", {"changes": [
+        {"action": "merge", "memory_id": group["merge"][0]["memory_id"],
+         "keep_id": group["keep"]["memory_id"], "revision": group["merge"][0]["revision"]},
+        {"action": "archive", "memory_id": stale["memory_id"], "revision": stale["revision"]},
+    ]}
+
+
 def _correction(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     """QUI-F20 — the owner's correction in a conversation they own."""
     with_turn("")(ws, client, h)
@@ -312,7 +341,8 @@ CASES: Cases = {
     ("GET", "/api/memory/remembered"): _remembered,
     ("PUT", "/api/memory/vault"): _vault,
     ("POST", "/api/memory/vault/sync"): _vault_sync,
-    ("POST", "/api/memory/consolidate"): plain("/api/memory/consolidate"),
+    ("GET", "/api/memory/maintenance"): _maintenance_preview,
+    ("POST", "/api/memory/maintenance"): _maintenance_apply,
     ("POST", "/api/memory/proposals"): _correction,
     ("POST", "/api/memory/proposals/{candidate_id}/decision"): _proposal_decision,
     ("GET", "/api/memory/relationship-proposals"): _relationships("relationship-proposals"),

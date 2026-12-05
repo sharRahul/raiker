@@ -147,7 +147,7 @@ def test_model_drives_a_tool_call_then_responds(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text("hi", encoding="utf-8")
     router = FakeRouter(
         [
-            ModelResponse(text="", tool_calls=[_list_dir_call()], finish_reason="tool_calls"),
+            ModelResponse(text="", tool_calls=[_list_dir_call()], finish_reason="tool_calls", model_load_ms=3786),
             ModelResponse(text="Here are the files.", finish_reason="stop"),
         ]
     )
@@ -168,6 +168,9 @@ def test_model_drives_a_tool_call_then_responds(tmp_path: Path) -> None:
         "response_created",
     ]:
         assert expected in events
+    timing = _event_record(orchestrator, envelope.session_id, "model_request_completed")["payload"]
+    assert timing["model_load_ms"] == 3786
+    assert timing["summary"] == "Ollama reported 3.79 s in the model load phase."
 
 
 def test_model_executes_every_parallel_read_and_returns_every_result(tmp_path: Path) -> None:
@@ -736,3 +739,37 @@ def test_a_limit_outside_its_bounds_is_not_a_limit() -> None:
     assert valid_limit(5) == 5.0
     for bad in (0, 0.001, 10_000.01, True, "5", None):
         assert valid_limit(bad) is None
+
+
+def test_pending_memory_write_does_not_turn_model_narration_into_a_success(tmp_path: Path) -> None:
+    from raiker.contracts.models import PARKED_FOR_APPROVAL_NOTICE
+
+    claim = "I'll remember both of these preferences."
+    text = "The owner prefers short answers and metric units."
+    router = FakeRouter([ModelResponse(
+        text=claim,
+        tool_calls=[ToolCallProposal("call_memory", "memory_write", {"text": text, "scope": "global"})],
+        finish_reason="tool_calls",
+    )])
+    orchestrator = _orchestrator(tmp_path, router)
+    store = orchestrator.tool_broker.store
+    assert store is not None
+    store.upsert_capability_gate_state({
+        "capability": "memory_write_execution", "state": "disabled", "reason": "qualification",
+        "created_at": "2026-12-03T10:00:00Z", "updated_at": "2026-12-03T10:00:00Z",
+    })
+    store.upsert_capability_decision_mode({
+        "capability": "memory_write_execution", "decision_mode": "ask", "set_by": "principal_owner",
+        "set_at": "2026-12-03T10:00:00Z", "reason": "qualification", "event_id": "",
+        "created_at": "2026-12-03T10:00:00Z", "updated_at": "2026-12-03T10:00:00Z",
+    })
+
+    response = _handle(orchestrator, _envelope("Remember that I prefer short answers and metric units."))
+
+    assert response.status == "needs_approval"
+    assert response.message == PARKED_FOR_APPROVAL_NOTICE
+    assert claim not in response.message
+    assert response.approval is not None
+    assert response.approval["tool_name"] == "memory_write"
+    assert store.search_approved_memory(text) == []
+    assert "tool_completed" not in _events(orchestrator, response.session_id)

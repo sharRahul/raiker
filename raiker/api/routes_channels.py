@@ -22,6 +22,7 @@ from raiker.api.schemas import (
     ChannelEnabledRequest,
     ChannelPausedRequest,
     ChannelRoutingRequest,
+    ChannelSenderRoutesRequest,
     ChannelSendersRequest,
     ChannelTestDeliveryRequest,
     InboundChannelMessage,
@@ -38,7 +39,9 @@ from raiker.api.wire.channels import (
     ChannelPaired,
     ChannelPausedSet,
     ChannelReplySent,
+    ChannelRoutePreview,
     ChannelRoutingSet,
+    ChannelSenderRoutesSet,
     ChannelSendersSet,
     ChannelTestDelivered,
     ChannelUnpaired,
@@ -50,6 +53,7 @@ from raiker.channels.revision import CHANNEL_CONFLICT
 from raiker.context.redaction import redact_text
 from raiker.contracts.ids import new_id, utc_now
 from raiker.contracts.models import (
+    ApprovalRelayRecord,
     ClientMetadata,
     PromptEnvelope,
     PromptOptions,
@@ -298,6 +302,7 @@ def _channel_result(result: Any) -> dict[str, Any]:
     if (
         reason.startswith("unknown_connector")
         or reason.startswith("unknown_channel_pairing")
+        or reason.startswith("channel_route")
         or reason
         in {
             "channel_already_paired",
@@ -430,6 +435,51 @@ async def set_channel_routing(
         ),
     )
     return serialize_dto(answer)
+
+
+@router.put("/api/channels/pairings/{pairing_id}/sender-routes")
+async def set_channel_sender_routes(
+    pairing_id: str,
+    body: ChannelSenderRoutesRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """06 §3 — exact bindings: one verified sender to one project and conversation."""
+    answer = cast(
+        ChannelSenderRoutesSet,
+        _channel_result(
+            _service(request).set_channel_sender_routes(
+                auth_data[0].principal_id,
+                pairing_id,
+                [route.model_dump() for route in body.routes],
+                body.expected_revision,
+            )
+        ),
+    )
+    return serialize_dto(answer)
+
+
+@router.get("/api/channels/pairings/{pairing_id}/route-preview")
+async def preview_channel_route(
+    pairing_id: str,
+    sender_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """06 §3 — where a message from ``sender_id`` would land, and which rule says so."""
+    from raiker.channels.sender_routes import resolve
+    from raiker.runtime.authority.models import PrincipalType
+
+    # Same gate as saving the rules: only the owner (a human principal) may see
+    # where a sender's messages land; delegated agents are refused.
+    if auth_data[1].principal_type != PrincipalType.HUMAN:
+        raise refusal(status.HTTP_403_FORBIDDEN, "not_authorized_human")
+    store = SQLiteStore(_ws(request))
+    pairing = store.get_channel_pairing(pairing_id)
+    if pairing is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "unknown_channel_pairing")
+    preview = cast(ChannelRoutePreview, dict(resolve(store, pairing, sender_id)))
+    return serialize_dto(preview)
 
 
 @router.put("/api/channels/pairings/{pairing_id}/destination")
@@ -917,6 +967,16 @@ async def _handle_inbound(
             "conversation_scope": conversation_scope,
         },
     ))
+    relay_answer = _relay_answer(text) if is_owner and bool(pairing.get("approval_relay_enabled")) else None
+    if relay_answer is not None:
+        # The owner answering a relayed approval in their own chat: the exact,
+        # single-use code Raiker sent, resolved exactly as the structured
+        # approval-response route does. It starts no turn.
+        return await _answer_relay_by_text(
+            request, store, pairing, writer,
+            approve=relay_answer[0], relay_id=relay_answer[1],
+            channel_message_id=channel_message_id, sender_id=sender_id, connector_id=connector_id,
+        )
     routed = await _route_inbound_message(
         request,
         store,
@@ -927,6 +987,20 @@ async def _handle_inbound(
         is_owner=is_owner,
     )
     _settle_receipt(store, channel_message_id, routed, channel_type=channel_type)
+    if (
+        channel_type in OWNER_CHAT_CHANNEL_TYPES
+        and is_owner
+        and routed.get("routed")
+        and routed.get("turn_id")
+        and str(routed.get("status") or "") == "needs_approval"
+        and bool(pairing.get("approval_relay_enabled"))
+    ):
+        _offer_relays(
+            request, store, pairing,
+            session_id=str(routed.get("session_id") or ""),
+            turn_id=str(routed["turn_id"]),
+            receipt_id=channel_message_id,
+        )
     _remember_reply(connector_id, str(routed.get("reply") or ""))
     if (
         channel_type in OWNER_CHAT_CHANNEL_TYPES
@@ -1083,11 +1157,183 @@ async def receive_approval_response(
     spent = _inbound_budget_refusal(connector_id, body.sender_id)
     if spent is not None:
         raise refusal(status.HTTP_429_TOO_MANY_REQUESTS, spent)
-    relay = store.get_approval_relay(body.relay_id)
+    answer = await _resolve_relay(
+        request, store, pairing,
+        relay_id=body.relay_id, action_id=body.action_id, approve=body.approve, reason=body.reason,
+    )
+    return serialize_dto(answer)
+
+
+#: The owner's typed answer to a relayed approval: the verb and the exact code
+#: Raiker sent. A bare "yes" or "approve" means nothing (anti-phishing: a
+#: decision names the request it answers).
+_RELAY_ANSWER = re.compile(r"^\s*(approve|deny)\s+(chr_[A-Za-z0-9_-]{4,64})\s*[.!]?\s*$", re.IGNORECASE)
+
+
+def _relay_answer(text: str) -> tuple[bool, str] | None:
+    """``(approve, relay_id)`` when the message is exactly an answer to a relay."""
+    match = _RELAY_ANSWER.match(text or "")
+    if match is None:
+        return None
+    return match.group(1).lower() == "approve", match.group(2)
+
+
+def _offer_relays(
+    request: Request,
+    store: SQLiteStore,
+    pairing: dict[str, Any],
+    *,
+    session_id: str,
+    turn_id: str,
+    receipt_id: str,
+) -> list[str]:
+    """Tell the owner's chat what their turn is waiting on, and how to answer.
+
+    The approval belongs to the owner whose message started the turn (as in
+    a reference agent's ``gateway/approval_actor.py``), so only their chat is told,
+    and only when they enabled approval responses for it. Each answerable
+    approval gets its own single-use code bound to this pairing and action;
+    critical approvals and connector writes are named as needing Raiker
+    itself. Nothing here decides anything: the decision is the owner's reply.
+    """
+    principal_id = str(pairing.get("paired_by") or "")
+    user_id = store.principal_user_id(principal_id)
+    waiting = [
+        row for row in store.list_approvals("pending", user_id=user_id)
+        if str(row.get("session_id") or "") == session_id and str(row.get("turn_id") or "") == turn_id
+    ]
+    if not waiting:
+        return []
+    lines = ["Raiker is waiting on your approval before it carries on:"]
+    relays: list[str] = []
+    for row in waiting[:5]:
+        tool = str(row.get("tool_name") or "an action")
+        approval_id = str(row.get("approval_id") or "")
+        with store.connect() as connection:
+            connector_write = connection.execute(
+                "SELECT 1 FROM connector_write_intents WHERE approval_id = ?", (approval_id,)
+            ).fetchone() is not None
+        if bool(row.get("critical")) or connector_write:
+            lines.append(f"- {tool}: approve this in Raiker (it is not answered from a chat).")
+            continue
+        relay_id = new_id("chr_")
+        store.insert_approval_relay(ApprovalRelayRecord(
+            relay_id=relay_id,
+            pairing_id=str(pairing["pairing_id"]),
+            action_id=str(row.get("action_id") or ""),
+            status="pending",
+            requested_at=utc_now(),
+            resolved_at=None,
+            resolved_by=None,
+        ))
+        relays.append(relay_id)
+        lines.append(f"- {tool}: reply \"approve {relay_id}\" or \"deny {relay_id}\".")
+    if len(waiting) > 5:
+        lines.append(f"- and {len(waiting) - 5} more in Raiker.")
+    _service(request).control.deliver_channel_reply(
+        principal_id,
+        connector_id=str(pairing.get("connector_id") or ""),
+        text="\n".join(lines),
+        reply_to_receipt_id=receipt_id,
+        session_id=session_id,
+        turn_id=turn_id,
+    )
+    return relays
+
+
+async def _answer_relay_by_text(
+    request: Request,
+    store: SQLiteStore,
+    pairing: dict[str, Any],
+    writer: EventLogWriter,
+    *,
+    approve: bool,
+    relay_id: str,
+    channel_message_id: str,
+    sender_id: str,
+    connector_id: str,
+) -> ChannelInboundAccepted:
+    """Resolve the relay the owner named, and tell their chat what happened."""
+    spent = _inbound_budget_refusal(connector_id, sender_id)
+    reason_code: str | None = None
+    status_text = ""
+    relay = store.get_approval_relay(relay_id)
+    if spent is not None:
+        reason_code = spent
+    elif relay is None:
+        reason_code = "channel_approval_relay_mismatch"
+    else:
+        try:
+            answered = await _resolve_relay(
+                request, store, pairing,
+                relay_id=relay_id, action_id=str(relay.get("action_id") or ""), approve=approve,
+                reason="approved in the owner's chat" if approve else "denied in the owner's chat",
+            )
+            status_text = str(answered["status"])
+        except HTTPException as exc:
+            detail: dict[str, Any] = exc.detail if isinstance(exc.detail, dict) else {}
+            reason_code = str(detail.get("reason_code") or "channel_approval_relay_mismatch")
+    now = utc_now()
+    if reason_code is None:
+        store.advance_channel_receipt(channel_message_id, stages={"queued_at": now, "processed_at": now})
+        reply = {
+            "approved": "Approved. Raiker carries on.",
+            "executed": "Approved and done.",
+            "denied": "Denied. Raiker will not do it.",
+        }.get(status_text, "Answered.")
+    else:
+        store.advance_channel_receipt(channel_message_id, stages={"failed_at": now}, reason_code=reason_code)
+        reply = (
+            "That code is not waiting on an answer (already answered, or not this chat's)."
+            if reason_code in {"channel_approval_relay_mismatch", "channel_approval_relay_already_resolved"}
+            else "That approval has to be answered in Raiker itself."
+            if reason_code in {"critical_approval_requires_local_step_up", "connector_write_requires_local_approval"}
+            else "Raiker could not take that answer. Open Raiker to answer it."
+        )
+    if str(pairing.get("channel_type") or "") in OWNER_CHAT_CHANNEL_TYPES:
+        _service(request).control.deliver_channel_reply(
+            str(pairing.get("paired_by") or ""),
+            connector_id=connector_id,
+            text=reply,
+            reply_to_receipt_id=channel_message_id,
+            session_id="channels",
+            turn_id="",
+        )
+    answer = cast(ChannelInboundAccepted, {
+        "ok": True,
+        "channel_message_id": channel_message_id,
+        "trust_level": "owner",
+        "quarantined": True,
+        "routed": False,
+        "routing_mode": str(pairing.get("routing_mode") or "record_only"),
+        "reason_code": reason_code or f"approval_relay_{status_text or 'answered'}",
+    })
+    return answer
+
+
+async def _resolve_relay(
+    request: Request,
+    store: SQLiteStore,
+    pairing: dict[str, Any],
+    *,
+    relay_id: str,
+    action_id: str,
+    approve: bool,
+    reason: str,
+) -> ApprovalRelayAnswered:
+    """Resolve one exact pending relay as the paired owner, once.
+
+    Shared by the structured approval-response route and the owner's typed
+    ``approve <code>`` / ``deny <code>`` reply in their own chat. The caller has
+    already proved the sender is the pairing's owner; this checks the relay is
+    this pairing's, still pending and for this action, and keeps critical
+    approvals and connector writes local.
+    """
+    relay = store.get_approval_relay(relay_id)
     if (
         relay is None
         or str(relay.get("pairing_id")) != str(pairing.get("pairing_id"))
-        or str(relay.get("action_id")) != body.action_id
+        or str(relay.get("action_id")) != action_id
         or str(relay.get("status")) != "pending"
     ):
         raise refusal(409, "channel_approval_relay_mismatch")
@@ -1107,14 +1353,14 @@ async def receive_approval_response(
     # never accept an approval id in the action-id field.
     with store.connect() as connection:
         approval_ref = connection.execute(
-            "SELECT approval_id FROM approvals WHERE action_id = ?", (body.action_id,)
+            "SELECT approval_id FROM approvals WHERE action_id = ?", (action_id,)
         ).fetchone()
     approval = (
         store.load_approval(str(approval_ref["approval_id"]), user_id=user_id)
         if approval_ref is not None
         else None
     )
-    if approval is None or str(approval.get("action_id")) != body.action_id:
+    if approval is None or str(approval.get("action_id")) != action_id:
         raise refusal(404, "approval_not_found")
     approval_id = str(approval.get("approval_id") or "")
     if bool(approval.get("critical")):
@@ -1127,12 +1373,12 @@ async def receive_approval_response(
         raise refusal(403, "connector_write_requires_local_approval")
 
     writer = EventLogWriter(store)
-    relay_status = "approved" if body.approve else "denied"
+    relay_status = "approved" if approve else "denied"
     # Claim the single-use relay before resolving or executing the action. Two
     # concurrent responses can both read "pending", but only one can win this
     # compare-and-set and cross the execution boundary.
     if not store.resolve_approval_relay(
-        body.relay_id, status=relay_status, resolved_by=principal_id
+        relay_id, status=relay_status, resolved_by=principal_id
     ):
         raise refusal(409, "channel_approval_relay_already_resolved")
     capability = executable_capability(str(approval.get("tool_name") or "")) or str(
@@ -1140,7 +1386,7 @@ async def receive_approval_response(
     )
     executed = False
     artifacts: dict[str, Any] = {}
-    if body.approve:
+    if approve:
         bridge = ApprovalExecutionBridge(store, writer)
         if bridge.executes_on_resolution(
             str(approval.get("tool_name") or ""), principal_id, critical=False
@@ -1152,7 +1398,7 @@ async def receive_approval_response(
                     approval,
                     principal,
                     session_id="channel_approval",
-                    reason=(body.reason or "approved over paired owner channel")[:500],
+                    reason=(reason or "approved over paired owner channel")[:500],
                 )
             )
             if not execution.ok:
@@ -1173,7 +1419,7 @@ async def receive_approval_response(
                 approval_id,
                 approve=True,
                 resolved_by=principal_id,
-                reason=(body.reason or "approved over paired owner channel")[:500],
+                reason=(reason or "approved over paired owner channel")[:500],
                 user_id=user_id,
             )
     else:
@@ -1181,7 +1427,7 @@ async def receive_approval_response(
             approval_id,
             approve=False,
             resolved_by=principal_id,
-            reason=(body.reason or "denied over paired owner channel")[:500],
+            reason=(reason or "denied over paired owner channel")[:500],
             user_id=user_id,
         )
     suspended = store.load_suspended_turn(approval_id, principal_id=principal_id)
@@ -1190,7 +1436,7 @@ async def receive_approval_response(
             approval_id,
             json.dumps(
                 approval_outcome(
-                    approved=body.approve,
+                    approved=approve,
                     executed=executed,
                     capability=capability,
                     artifacts=artifacts,
@@ -1201,18 +1447,18 @@ async def receive_approval_response(
     writer.append(make_event(
         session_id=str(approval.get("session_id") or "channels"),
         turn_id=approval.get("turn_id"),
-        event_type="approval_relay_approved" if body.approve else "approval_relay_denied",
+        event_type="approval_relay_approved" if approve else "approval_relay_denied",
         actor="channel_approval_relay",
-        payload={"relay_id": body.relay_id, "approval_id": approval_id, "executed": executed},
+        payload={"relay_id": relay_id, "approval_id": approval_id, "executed": executed},
     ))
     answer: ApprovalRelayAnswered = {
         "ok": True,
-        "relay_id": body.relay_id,
+        "relay_id": relay_id,
         "approval_id": approval_id,
         "status": "executed" if executed else relay_status,
         "resumable": suspended is not None,
     }
-    return serialize_dto(answer)
+    return answer
 
 
 async def _route_inbound_message(
@@ -1231,7 +1477,13 @@ async def _route_inbound_message(
         answer_0: InboundRoute = {"routed": False, "routing_mode": mode}
         return answer_0
     principal_id = str(pairing.get("paired_by") or "")
-    target = str(pairing.get("target_session_id") or "") or None
+    # 06 §3 — an exact sender binding may choose the project and conversation;
+    # the message itself chooses nothing. The receipt names the rule used.
+    from raiker.channels.sender_routes import resolve as _resolve_route
+
+    route_rule = _resolve_route(store, pairing, sender_id)
+    rule_view = cast(ChannelRoutePreview, dict(route_rule))
+    target = route_rule["session_id"]
     if mode in {"new_turn", "interrupt"} and not is_owner:
         answer_1: InboundRoute = {
             "routed": False,
@@ -1280,6 +1532,12 @@ async def _route_inbound_message(
     from raiker.gateway.agent_gateway import AgentGateway
 
     session_id = target or new_id("sess_")
+    if target is None and route_rule["project_id"]:
+        # A new conversation, opened inside the bound project.
+        store.create_session(
+            session_id, str(_ws(request)), user_id=store.principal_user_id(principal_id),
+            origin="channel", project_id=route_rule["project_id"],
+        )
     channel_type = str(pairing.get("channel_type") or "webhooks")
     envelope = PromptEnvelope(
         request_id=new_id("req_"),
@@ -1321,6 +1579,7 @@ async def _route_inbound_message(
             "routing_mode": mode,
             "status": response.status,
             "tool_budget": envelope.options.max_tool_calls,
+            "route_rule": dict(route_rule),
         },
     ))
     answer_6: InboundRoute = {
@@ -1330,5 +1589,6 @@ async def _route_inbound_message(
         "turn_id": envelope.turn_id,
         "status": response.status,
         "reply": response.message,
+        "route_rule": rule_view,
     }
     return answer_6

@@ -81,10 +81,12 @@
    * run (the server decides; Threads search uses the same rule). Debounced so
    * typing a word is one request, and an older answer never replaces a newer.
    */
-  function onSearch(value: string) {
+  function onSearch(value: string, delay = 300) {
     query = value;
     shown = PAGE_SIZE;
     clearTimeout(searchTimer);
+    const id = ++searchRequest;
+    searchError = null;
     if (!value.trim()) {
       searched = null;
       searchError = null;
@@ -93,7 +95,6 @@
     }
     searching = true;
     searchTimer = setTimeout(async () => {
-      const id = ++searchRequest;
       try {
         const answer = await contract.getLibrary({ ...(projectId ? { project_id: projectId } : {}), q: value.trim() });
         if (id !== searchRequest) return;
@@ -106,7 +107,7 @@
       } finally {
         if (id === searchRequest) searching = false;
       }
-    }, 300);
+    }, delay);
   }
 
   const scoped = $derived(
@@ -300,8 +301,11 @@
 
     {#if searchError}
       <p class="none" role="alert">{searchError}</p>
+      <button type="button" class="btn btn-soft btn-sm" onclick={() => onSearch(query, 0)}>Retry search</button>
+    {:else if searching}
+      <p class="none" role="status">Searching…</p>
     {:else if scoped.length === 0}
-      <p class="none">{query.trim() ? (searching ? "Searching…" : `Nothing in the Library matches “${query.trim()}”.`) : "Nothing here matches these filters."}</p>
+      <p class="none">{query.trim() ? `Nothing in the Library matches “${query.trim()}”.` : "Nothing here matches these filters."}</p>
     {:else}
       <ul class="rows">
         {#each page(scoped, shown) as item (item.item_id)}
@@ -330,6 +334,9 @@
               <span class="meta">{context(item)}{item.match_kind === "meaning" ? " · Related by meaning" : ""}</span>
             </div>
             <div class="actions">
+              {#if item.session_id && item.kind !== "block"}
+                <a class="btn btn-ghost btn-sm" href={`#/sessions?session=${encodeURIComponent(item.session_id)}`} aria-label={`Open source session for ${item.title}`}>Source session</a>
+              {/if}
               {#if item.kind === "block"}
                 {#if projectId === null && projects.length > 0}
                   <label>

@@ -30,6 +30,26 @@ async function openMore() {
 }
 
 describe("MessageActions", () => {
+  it("offers Save as a skill, which says nothing is installed yet", async () => {
+    const onskill = vi.fn();
+    render(MessageActions, { props: { ...base(), onskill } });
+    await openMore();
+    const item = screen.getByRole("menuitem", { name: /Save as a skill/ });
+    expect(item).toHaveTextContent("Nothing is installed yet");
+    await fireEvent.click(item);
+    expect(onskill).toHaveBeenCalledOnce();
+  });
+
+  it("offers Make this a routine only where it is wired, and calls it", async () => {
+    const onroutine = vi.fn();
+    render(MessageActions, { props: { ...base(), onroutine } });
+    await openMore();
+    const item = screen.getByRole("menuitem", { name: /Make this a routine/ });
+    expect(item).toHaveTextContent("switched off until you review it");
+    await fireEvent.click(item);
+    expect(onroutine).toHaveBeenCalledOnce();
+  });
+
   it("offers no overflow at all when the surface can do none of them", () => {
     render(MessageActions, { props: base() });
 

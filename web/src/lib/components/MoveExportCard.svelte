@@ -79,7 +79,7 @@
 </section>
 
 {#if open}
-  <FormDialog title="Make a move file" onclose={() => (open = false)}>
+  <FormDialog title="Make a move file" {busy} onclose={() => (open = false)}>
     <p class="sub">Raiker can't recover a forgotten passphrase. Write it down somewhere other than the file.</p>
     <label>
       Passphrase

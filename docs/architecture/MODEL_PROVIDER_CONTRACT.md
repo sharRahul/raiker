@@ -177,8 +177,8 @@ decisions in profiles, the encrypted vault and governed gates. What Raiker has:
 
 | Capability | Raiker | Status |
 |---|---|---|
-| OAuth/subscription logins | ChatGPT subscription through the local subscription client | Partial — others not planned without each vendor's sanctioned third-party flow |
-| ~20 API-key providers | Anthropic, OpenAI, Gemini, OpenRouter, Hugging Face, Ollama Cloud, **DeepSeek, Groq, Mistral, xAI, Together AI, Fireworks, NVIDIA NIM, Cerebras** | Shipped (the eight in bold added 2026-10-18 as ordinary gated profiles) |
+| OAuth/subscription logins | hosted assistant subscription through the local subscription client | Partial — others not planned without each vendor's sanctioned third-party flow |
+| ~20 API-key providers | Anthropic, OpenAI, Gemini, OpenRouter, Hugging Face, Ollama Cloud, **reference harness, Groq, Mistral, xAI, Together AI, Fireworks, NVIDIA NIM, Cerebras** | Shipped (the eight in bold added 2026-10-18 as ordinary gated profiles) |
 | Local runtime support | Ollama (detected over loopback, per-model location and capabilities), LM Studio, managed llama.cpp and MLX slots, one OpenAI-compatible endpoint | Shipped |
 | Named custom endpoints (`providers:` with `extra_headers`, `extra_body`, `key_cmd`) | Four `generic-openai-compatible` slots, each named by the owner, with its own endpoint, key, catalogue and readiness | Shipped 2026-10-18 (FIXED-935); `extra_headers`/`extra_body`/`key_cmd` not exposed |
 | `fallback_providers`, turn-scoped, auth/404 immediate, 429/5xx after retries | Owner fallback sequence, turn-scoped, one transport retry, capability breaker | Shipped; reset-aware benching across turns is a gap |

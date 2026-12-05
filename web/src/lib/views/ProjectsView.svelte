@@ -6,7 +6,8 @@
   import ShowMore from "../components/ShowMore.svelte";
   import { PAGE_SIZE, page } from "../pagination";
   import WorkMeta from "../components/WorkMeta.svelte";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { listNavigationEpoch, readProjectsPosition, saveProjectsPosition } from "../listNavigation";
   import Badge from "../components/Badge.svelte";
   import EmptyState from "../components/EmptyState.svelte";
   import Icon from "../components/Icon.svelte";
@@ -43,6 +44,9 @@
   import { conversationLink, workModeRoute } from "../turnAnchor";
 
   let { onchanged }: { onchanged?: () => void } = $props();
+  const remembered = readProjectsPosition();
+  const ownerEpoch = listNavigationEpoch();
+  let headerElement = $state<HTMLDivElement>();
 
   let list = $state<ProjectsList | null>(null);
   let tree = $state<TreeNode[]>([]);
@@ -146,8 +150,25 @@
   let projectImages = $state<ImageGeneration[]>([]);
   let exporting = $state(false);
   let exportError = $state<string | null>(null);
-  let savingContext = $state(false);
-  let contextError = $state<string | null>(null);
+  const contextDrafts = new Map<string, { instructions: string; checks: string; savedInstructions: string; savedChecks: string }>();
+  let contextSaves = $state<Record<string, boolean>>({});
+  let contextErrors = $state<Record<string, string>>({});
+  const savingContext = $derived(detail !== null && contextSaves[detail.project.project_id] === true);
+  const contextError = $derived(detail === null ? null : contextErrors[detail.project.project_id]);
+
+  function keepContextDraft() {
+    if (detail === null) return;
+    const id = detail.project.project_id;
+    if (contextDirty) {
+      contextDrafts.set(id, {
+        instructions: detail.context.instructions ?? "",
+        checks: checksText,
+        savedInstructions: contextBaseline,
+        savedChecks: checksBaseline,
+      });
+    }
+    else contextDrafts.delete(id);
+  }
 
   // UX-PROJ-06 / UX-PROJ-07 — the project a lifecycle dialog is open for.
   let moveTarget = $state<ProjectView | null>(null);
@@ -174,11 +195,11 @@
    * views of one list now; an archived card offers Restore first.
    */
   type ListView = "active" | "archived";
-  let listView = $state<ListView>("active");
+  let listView = $state<ListView>(remembered?.scope ?? "active");
   const activeProjects = $derived((list?.projects ?? []).filter((p) => !p.is_archived));
   const archivedProjects = $derived((list?.projects ?? []).filter((p) => p.is_archived));
   const shownProjects = $derived(listView === "active" ? activeProjects : archivedProjects);
-  let shownCount = $state(PAGE_SIZE);
+  let shownCount = $state(remembered?.shown ?? PAGE_SIZE);
   const currentProject = $derived(
     activeProjects.find((p) => p.project_id === currentProjectId) ?? null,
   );
@@ -236,29 +257,41 @@
 
   async function saveContext() {
     if (detail === null || savingContext) return;
-    savingContext = true;
-    contextError = null;
+    const selected = detail;
+    const id = selected.project.project_id;
+    const instructions = selected.context.instructions ?? "";
+    const submittedChecks = checksText;
+    const context = { ...$state.snapshot(selected.context), checks: submittedChecks.split("\n").map((line) => line.trim()).filter(Boolean) };
+    contextSaves[id] = true;
+    delete contextErrors[id];
     try {
-      detail.context.checks = checksText.split("\n").map((line) => line.trim()).filter(Boolean);
-      const saved = await api.saveProjectContext(detail.project.project_id, detail.context);
+      const saved = await api.saveProjectContext(id, context);
+      const retained = contextDrafts.get(id);
+      if (retained?.instructions === instructions && retained.checks === submittedChecks) contextDrafts.delete(id);
+      else if (retained) {
+        retained.savedInstructions = instructions;
+        retained.savedChecks = (Array.isArray(saved?.checks) ? saved.checks : context.checks).join("\n");
+      }
+      const current = detail?.project.project_id === id ? detail : null;
+      if (!current || (current !== selected && current.context.revision !== context.revision)) return;
       // Saved is the new baseline, so the section stops saying it is unsaved —
       // and its revision is what the next save is checked against.
-      if (typeof saved?.revision === "string") detail.context.revision = saved.revision;
-      contextBaseline = detail.context.instructions ?? "";
-      if (Array.isArray(saved?.checks)) detail.context.checks = saved.checks;
-      checksText = (detail.context.checks ?? []).join("\n");
-      checksBaseline = checksText;
+      if (typeof saved?.revision === "string") current.context.revision = saved.revision;
+      contextBaseline = instructions;
+      current.context.checks = Array.isArray(saved?.checks) ? saved.checks : context.checks;
+      checksBaseline = current.context.checks.join("\n");
+      if (checksText === submittedChecks) checksText = checksBaseline;
     } catch (e) {
       if (e instanceof ApiError && e.reasonCode === "project_conflict") {
         // §13.2 item 6 — nothing was written, and the owner's text is kept.
-        contextError =
-          "Not saved: this project's context was changed somewhere else since this page opened it. " +
-          "Your text is still here — reopen the project to see the newer version before saving.";
+        contextErrors[id] =
+          `Not saved: ${selected.project.name}'s context was changed somewhere else since this page opened it. ` +
+          "Your draft is kept. Reopen the project and compare with the latest saved context before saving.";
         return;
       }
-      contextError = failure("Saving project instructions was not confirmed", "Your draft is still here; copy it before reopening the project to check the saved instructions and checks.", "Compare the saved version before saving again.", e);
+      contextErrors[id] = failure("Saving project instructions was not confirmed", `Your draft for ${selected.project.name} is kept. Reopen the project to compare with the saved version before saving again.`, "Compare the saved version before saving again.", e);
     } finally {
-      savingContext = false;
+      delete contextSaves[id];
     }
   }
 
@@ -316,6 +349,12 @@
       onchanged?.();
     } catch (e) {
       const explained = e instanceof ApiError ? explainReasonCode(e.reasonCode) : null;
+      // A refusal Raiker can name is an answer, not an unknown outcome: say
+      // what was wrong with the folder instead of "not confirmed".
+      if (e instanceof ApiError && e.status === 400 && explained?.remediation) {
+        attachError = `${explained.plain} ${explained.remediation}`;
+        return;
+      }
       attachError = failure("Attaching the folder was not confirmed", "Your entries are still here; check the project list before attaching it again.", explained?.remediation ? `${explained.plain} ${explained.remediation}` : "Refresh Projects and check the folder’s project.", e);
     } finally {
       attaching = false;
@@ -467,6 +506,7 @@
    * a new number they would re-open it when they land.
    */
   function closeDetail() {
+    keepContextDraft();
     selectionSeq += 1;
     // A read still out belongs to the project that just closed; its loading
     // flags would otherwise stay up until the next project's reads land.
@@ -485,6 +525,7 @@
   }
 
   async function open(projectId: string) {
+    keepContextDraft();
     const seq = ++selectionSeq;
     detailError = null;
     exportError = null;
@@ -502,11 +543,19 @@
       const loaded = await api.project(projectId);
       if (seq !== selectionSeq) return;
       detail = loaded;
-      // A new project opens on its overview, with nothing unsaved.
+      // The server version remains the baseline for the restored draft.
       detailSection = "overview";
       contextBaseline = loaded.context.instructions ?? "";
       checksText = (loaded.context.checks ?? []).join("\n");
       checksBaseline = checksText;
+      const draft = contextDrafts.get(projectId);
+      if (draft) {
+        loaded.context.instructions = draft.instructions;
+        checksText = draft.checks;
+        if (!contextErrors[projectId] && (draft.savedInstructions !== contextBaseline || draft.savedChecks !== checksBaseline)) {
+          contextErrors[projectId] = `The saved context for ${loaded.project.name} changed while your draft was open. Compare before saving.`;
+        }
+      }
       await loadProjectContext(projectId, seq);
     } catch (e) {
       if (seq !== selectionSeq) return;
@@ -589,21 +638,47 @@
     }
     if (detail !== null && detail.project.project_id === requested) return;
     if (list === null) await load();
-    if (!list?.projects.some((project) => project.project_id === requested)) return;
+    const target = list?.projects.find(project => project.project_id === requested);
+    if (!target || !list) return;
+    listView = target.is_archived ? "archived" : "active";
+    const index = list.projects.filter(project => project.is_archived === target.is_archived).findIndex(project => project.project_id === requested);
+    shownCount = Math.max(shownCount, index + 1);
     await open(requested);
   }
 
   onMount(() => {
-    void load().then(openRequestedProject);
+    let mounted = true;
+    const scroller = headerElement?.closest<HTMLElement>("main#main");
+    let scroll = remembered?.scroll ?? 0;
+    const track = () => { scroll = scroller?.scrollTop ?? 0; };
+    scroller?.addEventListener("scroll", track);
+    void (async () => {
+      await load();
+      if (!mounted) return;
+      const explicit = projectFromHash(window.location.hash);
+      if (explicit) await openRequestedProject();
+      else if (remembered?.selected && list?.projects.some(item => item.project_id === remembered.selected)) {
+        await open(remembered.selected);
+        if (mounted && DETAIL_SECTIONS.some(section => section.id === remembered.section)) detailSection = remembered.section as DetailSection;
+      }
+      await tick();
+      if (mounted && remembered && (!explicit || explicit === remembered.selected)) scroller?.scrollTo?.({ top: remembered.scroll, behavior: "instant" });
+    })();
     // A second link to a different project, followed while this page is already
     // open, is a navigation the shell does not remount for.
     const onHashChange = () => void openRequestedProject();
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    return () => {
+      mounted = false;
+      saveProjectsPosition({ scope: listView, shown: shownCount, selected: detail?.project.project_id ?? null, section: detailSection, scroll }, ownerEpoch);
+      selectionSeq += 1;
+      window.removeEventListener("hashchange", onHashChange);
+      scroller?.removeEventListener("scroll", track);
+    };
   });
 </script>
 
-<div class="head-row">
+<div class="head-row" bind:this={headerElement}>
   <GuideLink route="projects" />
   <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh projects">
     <Icon name="refresh" size="sm" />
@@ -789,6 +864,10 @@
           >
             <span class="project-head">
               <span class="project-name">{p.name}</span>
+              {#if p.parent_id}
+                {@const parent = (list?.projects ?? []).find((x) => x.project_id === p.parent_id)}
+                {#if parent}<span class="project-parent">in {parent.name}</span>{/if}
+              {/if}
               {#if p.is_archived}
                 <Badge variant="metadata-only" label="archived" />
               {:else if p.project_id === currentProjectId}
@@ -1017,6 +1096,16 @@
         {/if}
         <button type="button" class="btn btn-sm" onclick={() => void saveContext()} disabled={savingContext}>{savingContext ? "Saving…" : "Save context"}</button>
         {#if contextError}<p class="error" role="alert">{contextError}</p>{/if}
+        {#if contextError && contextDirty}
+          <details>
+            <summary>Compare with saved context</summary>
+            <p class="sub">Reopen this project to refresh the saved version shown below. Your draft stays in the fields above.</p>
+            <h4 class="mini-h">Saved instructions</h4>
+            <pre class="saved-context">{contextBaseline || "No saved instructions."}</pre>
+            <h4 class="mini-h">Saved checks</h4>
+            <pre class="saved-context">{checksBaseline || "No saved checks."}</pre>
+          </details>
+        {/if}
         {#if detailRootKind === "managed"}
           <div class="attach-inline">
             <button
@@ -1277,6 +1366,7 @@
 {#if browsing}
   <PathPicker
     title="Choose a folder to attach"
+    outsideWorkspace
     start={attachPath}
     onchoose={(path) => { attachPath = path; browsing = false; }}
     onclose={() => (browsing = false)}
@@ -1457,6 +1547,7 @@
     justify-content: space-between;
     gap: 0.5rem;
   }
+  .project-parent { color: var(--text-3); font-size: var(--text-xs); }
   .project-name {
     font-size: var(--text-base);
     margin: 0;
@@ -1476,6 +1567,7 @@
   .context-field > span { font-weight: 650; }
   .context-input { width: 100%; min-height: 6rem; resize: vertical; }
   .checks-input { min-height: 4rem; font-family: var(--font-mono); font-size: var(--text-sm); }
+  .saved-context { white-space: pre-wrap; overflow-wrap: anywhere; }
   .context-field > span.sub { font-weight: 400; }
   /* REM-PROJ-02 — the project's counts, so a section is opened deliberately
      rather than to find out whether it holds anything. */

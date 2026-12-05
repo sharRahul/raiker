@@ -186,6 +186,8 @@
   let research = $state<{ question: string; answer: string; turnId: string } | null>(null);
   let researching = $state(false);
   let researchError = $state<string | null>(null);
+  let retryResearch = $state<{ ask: string; subject: string; projectId: string | null } | null>(null);
+  let researchOutcomeUnknown = $state(false);
   let researchSourcesNote = $state<string | null>(null);
   let researchSession = $state<string | null>(null);
   let researchProject = $state<string | null>(null);
@@ -484,6 +486,8 @@
    * established.
    */
   async function runResearch(ask: string) {
+    retryResearch = null;
+    researchOutcomeUnknown = false;
     const subject = draft.text.trim();
     if (!subject) {
       researchError = "Describe what to research in the composer first.";
@@ -509,11 +513,15 @@
       });
       await recordResearchResponse(response, subject);
     } catch (error) {
-      research = null;
-      researchSources = [];
-      closeSource();
-      researchError =
-        recoveryFailure("That research turn did not finish", "No sources were added to this design.", "Ask again, or check the model in the composer.", error);
+      const refused = error instanceof ApiError && [400, 401, 403, 422, 429].includes(error.status);
+      if (refused) retryResearch = { ask, subject, projectId: nextProject };
+      researchOutcomeUnknown = !refused;
+      researchError = recoveryFailure(
+        refused ? "The research request was refused" : "The research result could not be confirmed",
+        "Your brief and previous sources are kept.",
+        refused ? "Check the model or request, then try again." : "Check Chats for the result before sending the request again.",
+        error,
+      );
     } finally {
       researching = false;
       if (researchWaiting) researchResume?.checkNow();
@@ -954,6 +962,8 @@
             onclick={() => {
               research = null;
               researchError = null;
+              retryResearch = null;
+              researchOutcomeUnknown = false;
               researchSources = [];
               closeSource();
             }}>Dismiss</button
@@ -962,9 +972,16 @@
       </p>
       {#if researching}
         <p class="research-body">Reading sources…</p>
-      {:else if researchError}
+      {/if}
+      {#if !researching && researchError}
         <p class="research-body error" role="alert">{researchError}</p>
-      {:else if research !== null}
+        {#if retryResearch && retryResearch.subject === draft.text.trim() && retryResearch.projectId === (project?.project_id ?? null)}
+          <button type="button" class="btn btn-soft btn-sm" onclick={() => { if (retryResearch) void runResearch(retryResearch.ask); }}>Retry research</button>
+        {:else if researchOutcomeUnknown}
+          <a class="btn btn-soft btn-sm" href={researchSession ? `#/new-chat?session=${encodeURIComponent(researchSession)}` : "#/work?tab=threads"}>Check Chats</a>
+        {/if}
+      {/if}
+      {#if !researching && research !== null}
         <!-- The answer is model prose, so it renders the way Chat renders one;
              printed raw it showed the model's markdown as asterisks. -->
         <div class="research-body research-answer"><Markdown text={research.answer} /></div>

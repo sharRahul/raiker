@@ -19,6 +19,7 @@ from raiker.channels.adapters import (
     signal_http_url,
 )
 from raiker.channels.revision import pairing_revision
+from raiker.channels.sender_routes import stored_routes
 from raiker.control.dtos import ControlResult
 from raiker.control.views.extensions import (
     ChannelDestination,
@@ -661,6 +662,7 @@ class ExtensionService:
                     "target_session_id": pairing.get("target_session_id") if pairing else None,
                     "owner_sender_id": pairing.get("owner_sender_id") if pairing else None,
                     "approval_relay_enabled": bool(pairing.get("approval_relay_enabled")) if pairing else False,
+                    "sender_routes": [{"sender_id": r["sender_id"], "project_id": r["project_id"], "session_id": r["session_id"]} for r in stored_routes(pairing)] if pairing else [],
                     "supports_side_questions": bool(profile.raw.get("supports_side_questions")),
                     "supports_interrupts": bool(profile.raw.get("supports_interrupts")),
                     "supports_approvals": bool(profile.raw.get("supports_approvals")),
@@ -782,6 +784,15 @@ class ExtensionService:
         self: DashboardService, acting_principal_id: str | None, pairing_id: str, **settings: Any
     ) -> ControlResult:
         return self.control.set_channel_routing(acting_principal_id, pairing_id, **settings)
+
+    def set_channel_sender_routes(
+        self: DashboardService,
+        acting_principal_id: str | None,
+        pairing_id: str,
+        routes: list[dict[str, Any]],
+        expected_revision: str | None = None,
+    ) -> ControlResult:
+        return self.control.set_channel_sender_routes(acting_principal_id, pairing_id, routes, expected_revision)
 
     def unpair_channel(
         self: DashboardService,

@@ -75,18 +75,77 @@
     const returnFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogElement?.querySelector<HTMLElement>("input, button")?.focus();
+    const modalSelector = '[role="dialog"][aria-modal="true"], dialog[open]';
+    const modals = () => Array.from(document.querySelectorAll<HTMLElement>(modalSelector))
+      .filter((element) => !element.closest("[hidden]") && getComputedStyle(element).display !== "none");
+    const ownsKeyboard = () => {
+      const opened = modals();
+      return (opened.filter((element) => element.matches("dialog[open]")).at(-1) ?? opened.at(-1)) === dialogElement;
+    };
+    const focusables = () => Array.from(dialogElement?.querySelectorAll<HTMLElement>(
+      'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+    ) ?? []).filter((element) => !element.closest('[hidden], [inert]')
+      && getComputedStyle(element).display !== "none" && getComputedStyle(element).visibility !== "hidden"
+      // Browsers have layout; jsdom does not. Exclude controls inside closed
+      // disclosures and hidden ancestors from the real keyboard boundary.
+      && (document.documentElement.getClientRects().length === 0 || element.getClientRects().length > 0));
+
+    // Inert the branches outside every open modal. A provider may open a
+    // sibling dialog (or a native top-layer dialog), so its ancestor path
+    // must stay available while the rest of the app remains inert.
+    const background = new Map<HTMLElement, boolean>();
+    const restoreBackground = () => {
+      for (const [element, inert] of background) element.inert = inert;
+      background.clear();
+    };
+    const updateBackground = () => {
+      restoreBackground();
+      const opened = modals();
+      const visit = (element: HTMLElement) => {
+        if (opened.includes(element)) return;
+        if (opened.some((modal) => element.contains(modal))) {
+          for (const child of element.children) if (child instanceof HTMLElement) visit(child);
+        } else {
+          background.set(element, Boolean(element.inert));
+          element.inert = true;
+        }
+      };
+      for (const child of document.body.children) if (child instanceof HTMLElement) visit(child);
+    };
+    updateBackground();
+    const observer = new MutationObserver(updateBackground);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "aria-modal"] });
+    const onFocus = (event: FocusEvent) => {
+      if (ownsKeyboard() && !dialogElement?.contains(event.target as Node)) {
+        (focusables()[0] ?? dialogElement)?.focus();
+      }
+    };
     const onKeydown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !ownsKeyboard()) return;
+      if (event.key === "Tab") {
+        const items = focusables();
+        const first = items[0];
+        const last = items.at(-1);
+        if (items.length === 0 || (event.shiftKey ? document.activeElement === first : document.activeElement === last)
+          || !dialogElement?.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+          if (items.length === 0) dialogElement?.focus();
+        }
+        return;
+      }
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // A window opened from a step answers its own Escape first.
-      const modals = document.querySelectorAll('[role="dialog"][aria-modal="true"], dialog[open]');
-      if (modals.length > 0 && modals[modals.length - 1] !== dialogElement) return;
       event.preventDefault();
       if (chosen !== null) chosen = null;
       else onclose();
     };
     window.addEventListener("keydown", onKeydown);
+    document.addEventListener("focusin", onFocus);
     return () => {
+      observer.disconnect();
+      restoreBackground();
       window.removeEventListener("keydown", onKeydown);
+      document.removeEventListener("focusin", onFocus);
       returnFocus?.focus();
     };
   });

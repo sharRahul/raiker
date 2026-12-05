@@ -44,7 +44,7 @@ export const KNOWN_GAPS: Readonly<Record<string, { title: string; action: GapAct
   // RT-QUI-07). Models is where a default is connected and chosen.
   "No model profile is selected.": {
     title: "No default model is chosen.",
-    action: { label: "Choose a model", href: "#/models" },
+    action: { label: "Choose a model", href: "#/models?tab=add" },
   },
   "No runtime mode is active.": {
     title: "Raiker is not accepting work right now.",

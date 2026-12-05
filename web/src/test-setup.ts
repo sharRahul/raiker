@@ -3,6 +3,7 @@ import { afterEach } from "vitest";
 import { resetModels } from "./lib/models.svelte";
 import { resetWorkProject } from "./lib/workProject.svelte";
 import { resetWorkDrafts } from "./lib/workDraft.svelte";
+import { resetListNavigation } from "./lib/listNavigation";
 
 // Node 25 ships a built-in `localStorage` global. It shadows the one jsdom
 // installs and is inert unless the process was started with a valid
@@ -51,6 +52,7 @@ afterEach(() => {
   resetModels();
   resetWorkProject();
   resetWorkDrafts();
+  resetListNavigation();
 });
 
 // Tests assert formatted money such as `$0.0123`. Node takes its default

@@ -8,6 +8,7 @@ from typing import Any, Literal, NotRequired
 from typing_extensions import TypedDict
 
 from raiker.channels.adapters import ChannelCapabilities
+from raiker.channels.sender_routes import SenderRoute as ChannelSenderRouteView
 from raiker.contracts.views import View
 from raiker.tools.mcp_review import PendingTool
 
@@ -551,6 +552,8 @@ class ChannelProfile(TypedDict):
     target_session_id: str | None
     owner_sender_id: str | None
     approval_relay_enabled: bool
+    #: 06 §3 — exact sender → project (and conversation) bindings.
+    sender_routes: NotRequired[list[ChannelSenderRouteView]]
     supports_side_questions: bool
     supports_interrupts: bool
     supports_approvals: bool

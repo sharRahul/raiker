@@ -550,6 +550,7 @@ class AsyncOpenAICompatibleProvider:
             finish_reason=ollama_native.finish_reason(data, has_tools=bool(calls)),
             usage=ollama_native.usage(data),
             reasoning=thinking if isinstance(thinking, str) else "",
+            model_load_ms=ollama_native.load_duration_ms(data),
         )
 
     async def _ollama_stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:
@@ -599,6 +600,7 @@ class AsyncOpenAICompatibleProvider:
                     yield ModelStreamEvent(
                         event_type="finish",
                         finish_reason=ollama_native.finish_reason(decoded, has_tools=bool(calls)),
+                        metadata={"model_load_ms": ollama_native.load_duration_ms(decoded)},
                     )
                     return
         # MD-5 — the connection closed in order before `done`: a lost answer.

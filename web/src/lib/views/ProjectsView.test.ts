@@ -41,6 +41,22 @@ function project(partial: Partial<ProjectView>): ProjectView {
 }
 
 describe("ProjectsView", () => {
+  it("restores its selected project and section after leaving and returning", async () => {
+    stubFetch({
+      "GET /api/projects": { projects: [project({})], active_project_id: null },
+      "GET /api/projects/tree": [],
+      "GET /api/projects/proj_1": { project: project({}), context: { instructions: "Saved", checks: [], memory_enabled: false }, sessions: [], checkpoints: [] },
+      "GET /api/projects/proj_1/files": { files: [], provenance: {} },
+      "GET /api/tasks": [], "GET /api/images": { generations: [] },
+    });
+    const first = render(ProjectsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /open project alpha/i }));
+    await fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
+    first.unmount();
+    render(ProjectsView);
+    expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Work" })).toHaveAttribute("aria-selected", "true"));
+  });
   it("shows a route-level loading state while projects are fetched", async () => {
     stubFetchPending();
     render(ProjectsView);
@@ -895,7 +911,8 @@ describe("ProjectsView folder attachment", () => {
     });
     await fireEvent.click(screen.getByRole("button", { name: "Attach folder" }));
 
-    expect(await screen.findByText(/attach_path_inside_workspace/)).toBeInTheDocument();
+    expect(await screen.findByText(/inside Raiker's own data folder\. Choose a folder outside it/)).toBeInTheDocument();
+    expect(screen.queryByText(/not confirmed/)).toBeNull();
   });
 });
 
@@ -980,11 +997,11 @@ describe("ProjectsView deletion", () => {
 
     const confirm = screen.getByRole("button", { name: "Delete project" });
     expect(confirm).toBeDisabled();
-    await fireEvent.input(screen.getByLabelText("Project name to confirm deletion"), {
+    await fireEvent.input(screen.getByLabelText(/^Type .* to confirm$/), {
       target: { value: "Alph" },
     });
     expect(confirm).toBeDisabled();
-    await fireEvent.input(screen.getByLabelText("Project name to confirm deletion"), {
+    await fireEvent.input(screen.getByLabelText(/^Type .* to confirm$/), {
       target: { value: "Alpha" },
     });
     // Still held: a managed folder goes with it, so the step-up is required.
@@ -1014,7 +1031,7 @@ describe("ProjectsView deletion", () => {
     render(ProjectsView);
     await openLifecycleMenu();
     await fireEvent.click(await screen.findByRole("menuitem", { name: /^Delete…$/ }));
-    await fireEvent.input(await screen.findByLabelText("Project name to confirm deletion"), {
+    await fireEvent.input(await screen.findByLabelText(/^Type .* to confirm$/), {
       target: { value: "Alpha" },
     });
     await fireEvent.input(screen.getByLabelText("Password"), { target: { value: "wrong" } });
@@ -1274,6 +1291,72 @@ describe("ProjectsView selection races", () => {
     provenance: {},
   });
 
+  it.each(["success", "failure"])("does not attach a late project-save %s to another selection", async (outcome) => {
+    const control = deferredFetch({
+      "GET /api/projects": LIST, "GET /api/projects/tree": [],
+      "GET /api/projects/proj_a": detailOf("proj_a", "Alpha"),
+      "GET /api/projects/proj_b": detailOf("proj_b", "Beta"),
+      "GET /api/tasks": [], "GET /api/images": { generations: [] },
+    }, ["PUT /api/projects/proj_a/context"]);
+    render(ProjectsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /open project alpha/i }));
+    await fireEvent.input(await screen.findByLabelText("Instructions"), { target: { value: "Alpha edit" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save context" }));
+    await waitFor(() => expect(control.waiting("PUT /api/projects/proj_a/context")).toBe(1));
+    await fireEvent.click(screen.getByRole("button", { name: /open project beta/i }));
+    await screen.findByRole("heading", { name: "Beta" });
+    await fireEvent.input(screen.getByLabelText("Instructions"), { target: { value: "Beta draft" } });
+    if (outcome === "success") control.answer("PUT /api/projects/proj_a/context", 0, { revision: "a-next", checks: ["alpha-check"] });
+    else control.fail("PUT /api/projects/proj_a/context", 0, new Error("Alpha failed"));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(screen.getByLabelText("Instructions")).toHaveValue("Beta draft");
+    expect(screen.getByRole("button", { name: "Save context" })).toBeEnabled();
+    expect(screen.queryByText(/Saving project instructions was not confirmed/)).toBeNull();
+    expect(screen.queryByDisplayValue("alpha-check")).toBeNull();
+  });
+
+  it("restores the owning project's draft and save failure after switching projects", async () => {
+    const control = deferredFetch({
+      "GET /api/projects": LIST, "GET /api/projects/tree": [],
+      "GET /api/projects/proj_a": detailOf("proj_a", "Alpha"),
+      "GET /api/projects/proj_b": detailOf("proj_b", "Beta"),
+      "GET /api/tasks": [], "GET /api/images": { generations: [] },
+    }, ["PUT /api/projects/proj_a/context"]);
+    render(ProjectsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /open project alpha/i }));
+    await fireEvent.input(await screen.findByLabelText("Instructions"), { target: { value: "Alpha draft" } });
+    await fireEvent.input(screen.getByLabelText("Project checks"), { target: { value: "alpha check" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save context" }));
+    await waitFor(() => expect(control.waiting("PUT /api/projects/proj_a/context")).toBe(1));
+    await fireEvent.click(screen.getByRole("button", { name: /open project beta/i }));
+    await screen.findByRole("heading", { name: "Beta" });
+    control.fail("PUT /api/projects/proj_a/context", 0, new Error("Alpha failed"));
+    await fireEvent.click(screen.getByRole("button", { name: /open project alpha/i }));
+    expect(await screen.findByLabelText("Instructions")).toHaveValue("Alpha draft");
+    expect(screen.getByLabelText("Project checks")).toHaveValue("alpha check");
+    expect(await screen.findByText(/Saving project instructions was not confirmed/)).toHaveTextContent("Alpha");
+  });
+
+  it("keeps edits made while a project save is pending marked unsaved", async () => {
+    const control = deferredFetch({
+      "GET /api/projects": LIST, "GET /api/projects/tree": [],
+      "GET /api/projects/proj_a": detailOf("proj_a", "Alpha"),
+      "GET /api/tasks": [], "GET /api/images": { generations: [] },
+    }, ["PUT /api/projects/proj_a/context"]);
+    render(ProjectsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /open project alpha/i }));
+    const instructions = await screen.findByLabelText("Instructions");
+    await fireEvent.input(instructions, { target: { value: "Submitted" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save context" }));
+    await waitFor(() => expect(control.waiting("PUT /api/projects/proj_a/context")).toBe(1));
+    await fireEvent.input(instructions, { target: { value: "Newer draft" } });
+    control.answer("PUT /api/projects/proj_a/context", 0, { revision: "next", checks: [] });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save context" })).toBeEnabled());
+    expect(instructions).toHaveValue("Newer draft");
+    await fireEvent.click(screen.getByRole("tab", { name: "Work" }));
+    expect(screen.getByText(/Project context has unsaved changes/)).toBeInTheDocument();
+  });
+
   it("does not stand one project's header over another project's work", async () => {
     const control = deferredFetch(
       {
@@ -1434,7 +1517,8 @@ describe("Projects recovery", () => {
     await fireEvent.click(await screen.findByRole("button", { name: /open project alpha/i }));
     await fireEvent.input(screen.getByLabelText("Instructions"), { target: { value: "Keep this draft" } });
     await fireEvent.click(screen.getByRole("button", { name: "Save context" }));
-    expect(await screen.findByText(/Saving project instructions was not confirmed/)).toHaveTextContent("copy it before reopening");
+    expect(await screen.findByText(/Saving project instructions was not confirmed/)).toHaveTextContent("Your draft for");
+    expect(screen.getByText("Compare with saved context")).toBeInTheDocument();
     expect(screen.getByLabelText("Instructions")).toHaveValue("Keep this draft");
   });
 });

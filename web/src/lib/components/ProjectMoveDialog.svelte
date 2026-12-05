@@ -46,7 +46,11 @@
       if (typeof dialogElement.showModal === "function") dialogElement.showModal();
       else dialogElement.setAttribute("open", "");
     }
-    return () => returnFocus?.focus();
+    const dialog = dialogElement;
+    return () => {
+      if (dialog?.open && typeof dialog.close === "function") dialog.close();
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    };
   });
 
   function cancel(event: Event) {

@@ -197,11 +197,10 @@ app.on("web-contents-created", (_event, contents) => {
   });
 });
 
-function windowOptions(main: boolean): BrowserWindowConstructorOptions {
+const secondaryWindowGeometry = { bounds: { width: 1180, height: 780 }, maximized: false };
+
+function windowOptions(geometry = secondaryWindowGeometry as ReturnType<typeof loadState>): BrowserWindowConstructorOptions {
   const colours = palette();
-  const geometry = main
-    ? loadState(stateFile(), screen.getAllDisplays().map((display) => display.workArea))
-    : { bounds: { width: 1180, height: 780 }, maximized: false };
   const chrome: BrowserWindowConstructorOptions =
     process.platform === "darwin"
       ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 18, y: 20 } }
@@ -232,10 +231,37 @@ function windowOptions(main: boolean): BrowserWindowConstructorOptions {
 }
 
 function createWindow(main: boolean): BrowserWindow {
-  const window = new BrowserWindow(windowOptions(main));
+  const geometry = main
+    ? loadState(stateFile(), screen.getAllDisplays().map((display) => display.workArea))
+    : secondaryWindowGeometry;
+  const window = new BrowserWindow(windowOptions(geometry));
   const contentsId = window.webContents.id;
+  window.once("show", () => setImmediate(() => {
+    if (window.isDestroyed()) return;
+    if (main && process.platform === "win32") {
+      const actual = window.getNormalBounds();
+      const scale = screen.getDisplayMatching(actual).scaleFactor;
+      if (!geometry.maximized && !Number.isInteger(scale)) {
+        const widthDelta = geometry.bounds.width - actual.width;
+        const heightDelta = geometry.bounds.height - actual.height;
+        // Windows rounds BrowserWindow bounds on fractional displays. Correct
+        // small differences after the native frame is visible and leave larger
+        // OS placement adjustments alone.
+        if ((widthDelta || heightDelta) && Math.abs(widthDelta) <= 6 && Math.abs(heightDelta) <= 6) {
+          const desired = { ...actual, ...geometry.bounds };
+          window.setBounds(desired);
+          const placed = window.getNormalBounds();
+          window.setBounds({
+            ...desired,
+            width: Math.max(MIN_SIZE.width, desired.width + (desired.width - placed.width)),
+            height: Math.max(MIN_SIZE.height, desired.height + (desired.height - placed.height)),
+          });
+        }
+      }
+    }
+  }));
   window.once("ready-to-show", () => {
-    if (main && loadState(stateFile(), []).maximized) window.maximize();
+    if (main && geometry.maximized) window.maximize();
     window.show();
   });
   window.webContents.on("did-fail-load", (_event, code, description, failedUrl, isMainFrame) => {
@@ -469,7 +495,7 @@ function toggleQuickEntry(): void {
       alwaysOnTop: true,
       title: "Raiker Quick Entry",
       backgroundColor: palette().window,
-      webPreferences: windowOptions(false).webPreferences,
+      webPreferences: windowOptions().webPreferences,
     });
     const entry = quickEntry;
     origins.set(entry.webContents.id, origin);

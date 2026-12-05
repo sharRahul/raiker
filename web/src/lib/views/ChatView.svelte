@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { ConversationLease } from "../conversationLease.svelte";
+  import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
+  import { ConversationNavigation } from "../conversationNavigation.svelte";
   import { onPermissionsChanged } from "../permissionSync";
-  import { isSendKeystroke, runningSendHint, sendHint } from "../sendKey";
+  import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint } from "../sendKey";
   import { addPin, withPins, type PromptPin } from "../promptPins";
   import { contextWarning, estimateDraftTokens } from "../tokenEstimate";
   import { uiPrefs } from "../prefs.svelte";
@@ -11,6 +14,7 @@
   import { workDraft } from "../workDraft.svelte";
   import { onMount, tick, untrack } from "svelte";
   import Icon from "../components/Icon.svelte";
+  import ServerQuestionCard from "../components/ServerQuestionCard.svelte";
   import EmptyState from "../components/EmptyState.svelte";
   import PageState from "../components/PageState.svelte";
   import ContextMeterPopover from "../components/ContextMeterPopover.svelte";
@@ -30,7 +34,7 @@
   import ExportConversationDialog from "../components/ExportConversationDialog.svelte";
   import ConversationIncognito from "../components/ConversationIncognito.svelte";
   import { densityGap, workSurface } from "../workSurface";
-  import { api, ApiError, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
+  import { api, ApiError, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
   import { contract, type PersonaView } from "../generated/apiContract";
   import { goalTitle, requestGoalDraft } from "../goalHandoff";
   import { ComposerLookups } from "../composerLookups.svelte";
@@ -63,6 +67,7 @@
   import ComposerChips from "../components/ComposerChips.svelte";
   import PlanChecklist from "../components/PlanChecklist.svelte";
   import ReasoningBlock from "../components/ReasoningBlock.svelte";
+  import { recordRecentTurnStatus } from "../recentTurnStatus.svelte";
   import ToolActivity from "../components/ToolActivity.svelte";
   import TurnEvidence from "../components/TurnEvidence.svelte";
   import SafetyCard from "../components/SafetyCard.svelte";
@@ -85,6 +90,8 @@
   import { createFileDrop } from "../fileDrop.svelte";
   import ComposerMenu, { type MenuItem } from "../components/ComposerMenu.svelte";
   import MessageActions from "../components/MessageActions.svelte";
+  import RememberThis from "../components/RememberThis.svelte";
+  import PresetPicker from "../components/PresetPicker.svelte";
   import VoiceDictationControl, { type VoiceDictationHandle } from "../components/VoiceDictationControl.svelte";
   import ConversationPanel from "../components/ConversationPanel.svelte";
   import { browserConversationPorts } from "../speech/browserPorts";
@@ -129,7 +136,7 @@
   } from "../citations";
   import { allProfiles, chatProfiles, refreshModels, modelCatalogues, modelsKnown } from "../models.svelte";
   import { catalogueChoices } from "../modelCatalogue";
-  import { COMPOSE_EVENT, takeChatHandoff, type ChatHandoff } from "../chatHandoff";
+  import { COMPOSE_EVENT, takeChatHandoff, keepHandoffOnHome, type ChatHandoff } from "../chatHandoff";
   import { conversationMatches, matchLabel } from "../conversationSearch";
   import { filesInUse, memoriesInUse } from "../contextPanel";
   import ChatContextPanel from "../components/ChatContextPanel.svelte";
@@ -205,13 +212,26 @@
     // reason: an unmount hook never fires here, so without this the microphone
     // would keep listening from a hidden page.
     visible = true,
+    newConversationRequest = null,
+    // Pin beside — "beside" is a second conversation on screen next to the
+    // main one. It owns its own turn and composer, and leaves everything that
+    // belongs to the page as a whole to the main Chat: the address bar, the
+    // leave guard, Home's handoff and the top bar's live-work line.
+    pane = "main",
   }: {
     sessionId?: string | null;
     anchoredTurnId?: string | null;
     projects?: ProjectsList | null;
     onProjectsChanged?: () => void;
     visible?: boolean;
+    newConversationRequest?: string | null;
+    pane?: "main" | "beside";
   } = $props();
+  // A pane is fixed when it is mounted; it never changes role.
+  const paneRole = untrack(() => pane);
+  const beside = paneRole === "beside";
+  // Element ids, unique per pane: two Chats can be on screen at once.
+  const ids = { project: `chat-project-choice-${paneRole}`, work: `chat-background-work-${paneRole}`, context: `chat-context-${paneRole}` };
 
   // C16 — leaving the surface ends the turn's audio.
   //
@@ -264,6 +284,20 @@
   // B17/C13, 03 execution states — Stop, follow-ups and the elapsed clock of
   // the running turn. `begin()` on every new turn, so it always starts un-stopped.
   const runningTurn = new RunningTurn();
+  // One window sends to a conversation at a time (`conversationLease.svelte.ts`).
+  const lease = new ConversationLease();
+  $effect(() => lease.watch(sessionId));
+  onMount(() => {
+    const leave = () => lease.release();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      lease.dispose();
+      // A pinned pane that closes mid-turn hands the turn to its conversation:
+      // it keeps running, and Recent chats and a toast say when it ends.
+      if (beside) parkRunning();
+    };
+  });
   // Reuse one session across turns so the governed conversation stays continuous.
   let sessionId = $state<string | null>(null);
   let conversationIncognito = $state(false);
@@ -352,24 +386,39 @@
     }
   }
   $effect(() => {
-    if (continuedSessionId === null) return;
+    if (continuedSessionId === null) {
+      // A beside pane being emptied (a swap with the main Chat) hands its
+      // running conversation over rather than dropping it.
+      if (beside) untrack(() => {
+        if (parkRunning() && sessionId !== null) {
+          turns = [];
+          sessionId = null;
+        }
+      });
+      return;
+    }
     const id = continuedSessionId;
     // Only the prop may retrigger this. `loadHistory` reads component state
     // before its first await (it closes an open file preview), and a tracked
     // read there would make every later change to that state reload the whole
     // conversation — which reads as the transcript flickering back to the top.
     untrack(() => {
+      if (id !== sessionId) parkRunning();
       sessionId = id;
       void loadHistory(id);
       void continuity.loadBranchOrigin(id);
     });
   });
 
+  $effect(() => {
+    if (sessionId !== null && !historyLoading && !historyError) recordRecentTurnStatus(sessionId, turns);
+  });
+
   // BUG-242 — the address bar follows the open conversation, so a reload comes
   // back to it rather than to an empty one. Only the surface on screen writes:
   // Chat and Build stay mounted behind each other.
   $effect(() => {
-    if (!visible) return;
+    if (!visible || beside) return;
     rememberSessionInRoute("new-chat", sessionId);
   });
   let nextId = 1;
@@ -525,6 +574,7 @@
   // QUI-F04 — the turn being written here shows in the top bar's live work
   // line from every page, with the same step the status line says.
   $effect(() => {
+    if (beside) return;
     if (!streaming) {
       reportForegroundWork("chat", null);
       return;
@@ -536,7 +586,7 @@
       waiting: runningActivity.startsWith("Waiting for your"),
     });
   });
-  $effect(() => () => reportForegroundWork("chat", null));
+  $effect(() => () => { if (!beside) reportForegroundWork("chat", null); });
   // QUI-F15 — which blocks of this conversation are pinned, by turn and place,
   // so each block's Pin reads Pinned. Read once per conversation; a pin made
   // here updates it from the answer the route gave.
@@ -992,7 +1042,7 @@
   const inspector = new SourceInspector(
     () => sessionId,
     () => {
-      continuity.rewindCheckpointId = null;
+      continuity.closeRewind();
     },
   );
   const recall = new RecallLedger(() => sessionId);
@@ -1059,6 +1109,7 @@
     // sending a prompt of its own. There is one governed send path, and it is
     // `submit()` below — the Workbench never talks to the API directly, so a
     // prompt started there is identical to one typed here.
+    if (beside) return;
     const onCompose = (event: Event) => {
       const detail = (event as CustomEvent<{
         text: string;
@@ -1070,6 +1121,10 @@
       }>).detail;
       if (detail === undefined || detail.text.trim() === "") return;
       if (detail.fromHandoff) {
+        if (queuedHandoff !== null || (handoffStarting && !streaming)) {
+          event.preventDefault();
+          return;
+        }
         // QUI-H01 — Home's composer. Taken from the one-shot store so a Chat
         // that mounts later cannot send the same message a second time.
         const handed = takeChatHandoff();
@@ -1077,6 +1132,7 @@
         return;
       }
       if (detail.sessionId !== null && detail.sessionId !== sessionId) {
+        parkRunning();
         sessionId = detail.sessionId;
         void loadHistory(detail.sessionId);
       }
@@ -1112,15 +1168,170 @@
   let historyError = $state<string | null>(null);
   let historyLoading = $state(false);
 
-  async function loadHistory(id: string) {
+  let historyRequest = 0;
+  /** Why the last message stayed in the composer, when another turn held the conversation. */
+  let notSent = $state<string | null>(null);
+  /** Review 07 §2 — the turn whose "Remember this" form is open, if any. */
+  let rememberingTurn = $state<string | null>(null);
+  /** 06 §5 — the project preset this conversation's next turns use. */
+  let sessionPresetId = $state<string | null>(null);
+  /**
+   * 06 §1 — "Make this a routine": the turn's instruction is saved as a
+   * switched-off draft in Tasks, with this conversation's project and model
+   * suggested. Nothing runs, and nothing is checked, until the owner reviews
+   * it there and turns it on. Secret-like text is refused by the host.
+   */
+  let routineProblem = $state<string | null>(null);
+  /** 06 §2 — "Save as a skill": a draft waits in Memory › Suggestions. */
+  async function saveAsSkill(turnId: string): Promise<void> {
+    routineProblem = null;
+    if (sessionId === null) return;
+    try {
+      await api.draftSkillFromTurn(sessionId, turnId);
+      window.location.hash = "#/memory?tab=suggestions";
+    } catch (error) {
+      const code = error instanceof ApiError ? error.reasonCode : null;
+      routineProblem =
+        code === "skill_draft_secret_like"
+          ? "Not drafted: this exchange looks like it holds a key or password."
+          : code === "turn_not_settled"
+            ? "Wait for this turn to finish, then save it as a skill."
+            : failure("The skill draft was not saved", "Nothing was installed.", "Try again.", error);
+    }
+  }
+  async function makeRoutine(prompt: string): Promise<void> {
+    routineProblem = null;
+    const text = prompt.trim();
+    if (text === "") return;
+    try {
+      await api.createTask({
+        title: (text.split("\n")[0] ?? text).slice(0, 80),
+        description: text,
+        surface: "chat",
+        draft: true,
+        ...(projectId ? { project_id: projectId } : {}),
+        ...(modelProfile && model ? { model_profile: modelProfile, model } : {}),
+      });
+      window.location.hash = "#/tasks";
+    } catch (error) {
+      routineProblem =
+        error instanceof ApiError && error.reasonCode === "routine_draft_secret_like"
+          ? "Not saved: the instruction looks like it holds a key or password. Remove it and try again."
+          : failure("The routine draft was not saved", "Nothing was scheduled.", "Try again.", error);
+    }
+  }
+
+  /**
+   * Rejoin a turn still running in this conversation — the page reloaded, or
+   * this window opened, while the answer was being written. The server replays
+   * what the turn has produced and follows it to its end (a reference agent's
+   * resume-reattach, per conversation). Nothing running is the ordinary case
+   * and changes nothing.
+   */
+  let rejoining: AbortController | null = null;
+  async function rejoinLiveTurn(id: string, request: number): Promise<void> {
+    rejoining?.abort();
+    const controller = new AbortController();
+    rejoining = controller;
+    let turn: ChatTurn | null = null;
+    // What the snapshot already showed for this turn, kept so a stream that
+    // breaks mid-replay cannot take a settled answer off the screen.
+    let saved = null as { response: ChatTurn["response"]; events: ChatTurn["events"] } | null;
+    let settled = false;
+    let ended = false;
+    try {
+      await followLiveTurn(
+        id,
+        (event) => {
+          if (request !== historyRequest || sessionId !== id) {
+            controller.abort();
+            return;
+          }
+          if (turn === null) {
+            const turnId = typeof event.turn_id === "string" ? event.turn_id : null;
+            let found = turnId === null ? undefined : turns.find((candidate) => candidate.response?.turn_id === turnId);
+            if (found === undefined) {
+              turns = [
+                ...turns,
+                { id: nextId++, prompt: "", attachments: [], events: [], response: null, streaming: true, error: null, retryOf: null, persona: null },
+              ];
+              found = turns[turns.length - 1];
+            } else {
+              saved = { response: found.response, events: found.events };
+              found.response = null;
+              found.events = [];
+              found.streaming = true;
+            }
+            turn = found;
+            streaming = true;
+          }
+          if (event.kind === "final" && event.response !== null) {
+            settled = true;
+            turn.response = event.response;
+          } else if (event.kind === "error") {
+            turn.error = event.text || "An error occurred.";
+          } else {
+            turn.events = [...turn.events, event];
+          }
+          void scrollToEnd();
+        },
+        controller.signal,
+      );
+      ended = !controller.signal.aborted;
+    } catch {
+      // Nothing running, or the page moved on: the saved history stands.
+    } finally {
+      if (rejoining === controller) rejoining = null;
+      if (turn !== null) {
+        const current = turn as ChatTurn;
+        const keep = saved as typeof saved;
+        if (!settled && keep !== null) {
+          current.response = keep.response;
+          current.events = keep.events;
+        }
+        current.streaming = false;
+        if (request === historyRequest) streaming = turns.some((candidate) => candidate.streaming);
+      }
+    }
+    // The stream ended without the turn's answer (its buffer gave out, or
+    // finalisation failed): the saved record is the authority, so read it once
+    // more rather than leave a half-written reply on screen (review 05 §5).
+    if (ended && turn !== null && !settled && request === historyRequest && sessionId === id) {
+      void loadHistory(id, false);
+    }
+  }
+
+  async function loadHistory(id: string, rejoin = true) {
+    const request = ++historyRequest;
+    rejoining?.abort();
+    historyError = null;
     historyLoading = true;
-    inspector.close();
-    // B18 — a preflight belongs to one conversation. Left open across a load
-    // it would describe a checkpoint from a conversation no longer on screen.
-    continuity.rewindCheckpointId = null;
+    inspector.reset();
+    recall.reset();
+    // Continuity reads and actions belong to the conversation that started them.
+    continuity.reset();
     landedAnchor = null;
+    // A conversation still running out of view comes back with its live turns,
+    // at once and whatever the stored record says: the stream is still writing them.
+    const live = takeParkedConversation<ChatTurn>(id);
+    if (live !== null) {
+      nextId = live.nextId;
+      turns = live.turns;
+      conversationTitle = live.title;
+      streaming = turns.some((turn) => turn.streaming);
+      historyLoading = false;
+      void scrollToEnd(true);
+    }
     try {
       const detail = await api.session(id);
+      if (request !== historyRequest || sessionId !== id) return;
+      if (live !== null) {
+        conversationIncognito = detail.session?.incognito ?? false;
+        conversationTitle = detail.session?.title ?? conversationTitle;
+        conversationProfile = profileFromSession(id, detail.session?.conversation_profile, saveProfile);
+        sessionPresetId = detail.session?.preset_id ?? null;
+        return;
+      }
       conversationIncognito = detail.session?.incognito ?? false;
       conversationTitle = detail.session?.title ?? "";
       conversationProfile = profileFromSession(id, detail.session?.conversation_profile, saveProfile);
@@ -1137,9 +1348,12 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
+      if (rejoin) void rejoinLiveTurn(id, request);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
+      if (request !== historyRequest || sessionId !== id) return;
       await inspector.refreshTurnSources(id);
+      if (request !== historyRequest || sessionId !== id) return;
       await recall.refresh(id);
       // MEM-08 — a link that named an exchange lands on it; everything else
       // opens where the conversation left off. The landing itself belongs to
@@ -1148,6 +1362,7 @@
       // not changed.
       if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd(true);
     } catch (e) {
+      if (request !== historyRequest || sessionId !== id || live !== null) return;
       historyError = failure(
         "This conversation did not load",
         "Nothing in it was changed.",
@@ -1155,7 +1370,7 @@
         e,
       );
     } finally {
-      historyLoading = false;
+      if (request === historyRequest && sessionId === id) historyLoading = false;
     }
   }
 
@@ -1171,6 +1386,7 @@
       // Chips are a convenience; losing them must not cost the transcript.
       return;
     }
+    if (sessionId !== id) return;
     turns = mergeRestoredChips(turns, attachmentChipsByTurn(files));
     void resolveThumbnails(turns.flatMap((turn) => turn.attachments));
   }
@@ -1184,6 +1400,10 @@
   }
 
   function answerText(turn: ChatTurn): string {
+    // The runtime may add verified outcomes after the last text delta.
+    if (!turn.streaming && turn.response !== null) {
+      return turn.response.message;
+    }
     const streamed = collectText(turn.events);
     if (streamed.trim() !== "") return streamed;
     return turn.response?.message ?? "";
@@ -1304,7 +1524,7 @@
       }
       return "not_sent";
     }
-    if (typed === "" || streaming || attachStore.uploading || incognitoBusy) return "not_sent";
+    if (typed === "" || streaming || attachStore.uploading || incognitoBusy || !lease.held) return "not_sent";
     // Pinned answers ride as quoted context above what was typed (QUI-C04).
     const text = spoken === null ? withPins(typed, promptPins) : typed;
     // QUI-Q04 — Send is never a dead button. With no usable model the press
@@ -1352,6 +1572,7 @@
     // Mutate the $state-proxied instance, not the raw literal: raw-object writes
     // bypass Svelte 5's signals and the transcript would never re-render.
     const turn = turns[turns.length - 1];
+    notSent = null;
     if (spoken === null) {
       draft.text = "";
       resetVoiceProvenance();
@@ -1371,6 +1592,7 @@
     chosenPersona = null;
     const personaModel = sentPersona?.model_profile ? sentPersona : null;
     streaming = true;
+    let owner = sessionId;
     void scrollToEnd(true);
     try {
       await streamPrompt(
@@ -1388,13 +1610,30 @@
           ...(Object.keys(sentModes).length > 0 ? { capability_modes: sentModes } : {}),
         },
         (event) => {
+          if (typeof event.session_id === "string" && event.session_id !== "") owner = event.session_id;
+          const inView = foreground(turn);
           if (event.kind === "final" && event.response !== null) {
             turn.response = event.response;
             turn.refusal = refusalFromFinal(event);
+            // Another window's turn holds this conversation (the gateway's
+            // one-in-flight rule): the message was not sent, so it goes back
+            // into the composer unless the owner has started typing again.
+            if (event.event_type === "turn_in_progress") {
+              if (spoken === null && draft.text.trim() === "") draft.text = typed;
+              // Nothing was sent, so nothing stays in the transcript: the note
+              // beside the composer says why, and the answer that is running
+              // is followed here so this window shows it too.
+              turns = turns.filter((candidate) => candidate !== turn);
+              notSent = event.response.message || "This message was not sent: the conversation is already answering one.";
+              if (sessionId !== null) void rejoinLiveTurn(sessionId, historyRequest);
+              return;
+            }
             // A preflight final has no streamed session id. Its response id
             // is only correlation, not a conversation the gateway stored.
             turn.preflightRefused = event.session_id === null;
-            if (!turn.preflightRefused) {
+            if (!turn.preflightRefused && !inView) {
+              owner = event.response.session_id;
+            } else if (!turn.preflightRefused) {
               sessionId = event.response.session_id;
               void applyPendingProject();
               // A file written by this turn is stored as a session-authorized
@@ -1422,13 +1661,15 @@
               turn.pausedId = String(event.payload.pause_id ?? "") || null;
             }
             const streamed = planFromEvent(event);
-            if (streamed !== null) plan = streamed;
+            if (streamed !== null && inView) plan = streamed;
           }
+          if (!inView) return;
           // B17/C13 — a brand-new chat learns its own session id from the first
           // streamed chunk, which is what lets Stop and steer reach this very
           // turn instead of only the ones after it.
           if (sessionId === null && typeof event.session_id === "string" && event.session_id !== "") {
             sessionId = event.session_id;
+            window.dispatchEvent(new Event("raiker:chats-changed"));
           }
           spoken?.onText(answerText(turn));
           void scrollToEnd();
@@ -1455,7 +1696,7 @@
       });
     } finally {
       turn.streaming = false;
-      streaming = false;
+      settleTurn(turn, owner);
       // BUG-24 — a turn that just parked asks immediately whether the decision
       // has already been made elsewhere, rather than waiting out a poll
       // interval before it can say so. Checked here rather than in the event
@@ -1785,6 +2026,8 @@
 
   // UX-CHAT-01 — branch, rewind and summarise: the Continuity actions, owned
   // by one controller (see `./chat/turnContinuity.svelte.ts`).
+  onMount(() => () => continuity.reset());
+
   const continuity = new TurnContinuity(
     () => sessionId,
     () => streaming,
@@ -1801,6 +2044,7 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
+    if (isComposingKeystroke(e)) return;
     if (e.key === "Enter" && !e.shiftKey && voiceControl?.active()) {
       e.preventDefault();
       voiceControl.done();
@@ -1917,38 +2161,125 @@
   /** QUI-W05 — a title the hand-off asked the new conversation to carry. */
   let handoffTitle: string | null = null;
 
-  async function startHandedOffChat({ text, attachments, title, profile }: ChatHandoff) {
-    if (streaming) {
-      draft.text = text;
-      if (attachments.length > 0) attachStore.set([...attachments]);
-      return;
-    }
-    if (turns.length > 0 || sessionId !== null) newConversation();
-    handoffTitle = title ?? null;
-    // QUI-P02 — the profile chosen on Home's composer.
-    conversationProfile = profile ?? "standard";
-    draft.text = text;
-    // QUI-H01 — files attached on Home's composer travel with the message.
-    if (attachments.length > 0) attachStore.set([...attachments]);
-    // A Chat that has only just mounted has not read its models, or the model
-    // Chat was last set to, and an unread choice looks like no model at all.
-    // Both are read before the message is judged (found live, RT-QUI-03).
-    if (!modelsKnown()) await refreshModels();
-    await surfaceModelRead;
-    await tick();
-    void submit();
+  let queuedHandoff = $state<ChatHandoff | null>(null);
+  let handoffStarting = $state(false);
+  let handoffNotice = $state<string | null>(null);
+
+  function keepQueuedHandoff() {
+    if (queuedHandoff === null) return;
+    keepHandoffOnHome(queuedHandoff);
+    queuedHandoff = null;
+    handoffNotice = "Send cancelled. Your message is kept on Home.";
   }
 
+  async function startHandedOffChat(handed: ChatHandoff) {
+    if (streaming || historyLoading || incognitoBusy) {
+      queuedHandoff = handed;
+      handoffNotice = null;
+      return;
+    }
+    handoffStarting = true;
+    handoffNotice = null;
+    try {
+      const { text, attachments, title, profile } = handed;
+      if (turns.length > 0 || sessionId !== null) {
+        if (draft.text.trim() !== "" || attachStore.items.length > 0) {
+          keepHandoffOnHome({ text: draft.text, attachments: attachStore.take(), profile: conversationProfile });
+        }
+        newConversation();
+      }
+      handoffTitle = title ?? null;
+      conversationProfile = profile ?? "standard";
+      draft.text = text;
+      if (attachments.length > 0) attachStore.set([...attachments]);
+      if (!modelsKnown()) await refreshModels();
+      await surfaceModelRead;
+      await tick();
+      await submit();
+    } catch {
+      handoffNotice = "The new chat did not start. Your message is kept in the composer.";
+    } finally {
+      handoffStarting = false;
+    }
+  }
+
+  $effect(() => {
+    if (streaming || handoffStarting || historyLoading || incognitoBusy || queuedHandoff === null) return;
+    const handed = queuedHandoff;
+    untrack(() => {
+      queuedHandoff = null;
+      void startHandedOffChat(handed);
+    });
+  });
+
+  const conversationNavigation = new ConversationNavigation("new-chat", () => (streaming && !canPark()) || handoffStarting || queuedHandoff !== null, () => sessionId);
+  onMount(() => (beside ? undefined : conversationNavigation.register()));
+  $effect(() => {
+    if (!streaming && !handoffStarting && queuedHandoff === null) conversationNavigation.complete();
+  });
+
+  /**
+   * Per-conversation ownership (after a reference agent's desktop): a turn belongs
+   * to its conversation, not to this view. Only the conversation on screen may
+   * move the view — its id, plan, sources, scroll and title.
+   */
+  function foreground(turn: ChatTurn): boolean {
+    return turns.includes(turn);
+  }
+  /** A running conversation can go to the background once it has an id to come back to. */
+  function canPark(): boolean {
+    return sessionId !== null && !conversationIncognito;
+  }
+  /** Move the running conversation out of view; its stream keeps writing its turns. */
+  function parkRunning(): boolean {
+    if (!streaming) return true;
+    if (!canPark() || sessionId === null) return false;
+    parkConversation(sessionId, { turns, nextId, title: conversationTitle });
+    // Follow-ups already queued are the runtime's to read; they belong to the
+    // parked turn, not to whatever is opened next.
+    runningTurn.followUps = [];
+    turns = [];
+    streaming = false;
+    return true;
+  }
+  /** A turn ended. In view it settles here; out of view its conversation is told and released. */
+  function settleTurn(turn: ChatTurn, owner: string | null): void {
+    if (foreground(turn)) {
+      streaming = turns.some((candidate) => candidate.streaming);
+      return;
+    }
+    if (owner === null) return;
+    const status = turn.response?.status;
+    settleParked<ChatTurn>(owner, turn.error ? "failed" : status === "needs_approval" ? "needs_approval" : "completed");
+  }
+
+  let consumedNewConversation: string | null = null;
+  $effect(() => {
+    const request = newConversationRequest;
+    if (!visible || request === null || request === consumedNewConversation) return;
+    consumedNewConversation = request;
+    untrack(() => newConversation());
+  });
+
   function newConversation() {
-    if (streaming || incognitoBusy) return;
+    if (incognitoBusy || (streaming && !parkRunning())) {
+      historyError = "Finish or stop the current turn before starting a new conversation.";
+      return;
+    }
     audioSessionCoordinator.stopAll("route");
     resetVoiceProvenance();
     // Release the transcript's thumbnails with the transcript. They are held
     // for as long as the images are on screen and no longer — a blob URL kept
     // past its last render pins the whole file in memory.
     releaseThumbnails();
+    historyRequest += 1;
+    historyLoading = false;
+    historyError = null;
+    draft.text = "";
+    attachStore.clear();
     turns = [];
     earlierShown = 0;
+    inspector.reset();
     sessionId = null;
     conversationIncognito = false;
     conversationProfile = "standard";
@@ -1965,7 +2296,7 @@
      */
     pendingProjectId = projectId === "" ? null : projectId;
     plan = null;
-    continuity.rewindCheckpointId = null;
+    continuity.reset();
     anchorNotice = null;
     landedAnchor = null;
     recall.reset();
@@ -2154,6 +2485,7 @@
     turn.streaming = true;
     turn.error = null;
     streaming = true;
+    const approvalOwner = sessionId;
     void scrollToEnd(true);
     try {
       await streamResumeAfterApproval(approvalId, (event) => {
@@ -2161,6 +2493,7 @@
           turn.response = event.response;
           turn.resumeState = null;
           turn.resumeNote = null;
+          if (!foreground(turn)) return;
           void restoreAttachmentChips(event.response.session_id);
           void inspector.refreshTurnSources(event.response.session_id);
           void refreshContextUsage();
@@ -2169,16 +2502,16 @@
         } else {
           turn.events = [...turn.events, event];
           const streamed = planFromEvent(event);
-          if (streamed !== null) plan = streamed;
+          if (streamed !== null && foreground(turn)) plan = streamed;
         }
-        void scrollToEnd();
+        if (foreground(turn)) void scrollToEnd();
       });
     } catch (error) {
       const code = error instanceof ApiError ? error.reasonCode : null;
       applyResumeFailure(turn, error, code);
     } finally {
       turn.streaming = false;
-      streaming = false;
+      settleTurn(turn, approvalOwner);
       void scrollToEnd();
     }
   }
@@ -2209,6 +2542,7 @@
     turn.error = null;
     streaming = true;
     runningTurn.sessionId = sessionId;
+    const pausedOwner = sessionId;
     void scrollToEnd(true);
     try {
       await streamResumePausedTurn(pauseId, (event) => {
@@ -2216,6 +2550,7 @@
           turn.response = event.response;
           turn.resumeState = null;
           turn.resumeNote = null;
+          if (!foreground(turn)) return;
           // The resumed leg reads its own sources; without this the turn kept
           // showing only what it had found before the pause until a reload.
           void restoreAttachmentChips(event.response.session_id);
@@ -2243,7 +2578,7 @@
       }
     } finally {
       turn.streaming = false;
-      streaming = false;
+      settleTurn(turn, pausedOwner);
       void scrollToEnd();
     }
   }
@@ -2361,6 +2696,7 @@
           </button>
         {/if}
         {#if titleNotice}<span class="title-notice" role="alert">{titleNotice}</span>{/if}
+        {#if routineProblem}<span class="title-notice" role="alert">{routineProblem}</span>{/if}
       </div>
     {/if}
     <!-- QUI-C01 — the project this chat is filed in, as a chip that opens it.
@@ -2371,6 +2707,11 @@
         href={`#/projects?project=${encodeURIComponent(selectedProject.project_id)}`}
         title={`Filed in ${selectedProject.name}`}
       ><Icon name="folder" size="sm" /><span>{selectedProject.name}</span></a>
+    {/if}
+    {#if selectedProject !== null && !conversationIncognito}
+      {#key `${selectedProject.project_id}:${sessionId}:${sessionPresetId}`}
+        <PresetPicker projectId={selectedProject.project_id} {sessionId} currentPresetId={sessionPresetId} {modelProfile} {model} />
+      {/key}
     {/if}
     <div class="header-actions">
       <ConversationIncognito bind:sessionId bind:incognito={conversationIncognito} bind:busy={incognitoBusy} disabled={streaming || historyLoading} onsaved={(id) => rememberSessionInRoute("new-chat", id)} />
@@ -2401,7 +2742,7 @@
           type="button"
           class="btn btn-ghost btn-sm"
           aria-expanded={contextPanelOpen}
-          aria-controls="chat-context"
+          aria-controls={ids.context}
           title="What this conversation is using"
           onclick={() => (contextPanelOpen = !contextPanelOpen)}
         >Context</button>
@@ -2486,7 +2827,7 @@
         class="btn btn-ghost btn-sm rail-toggle"
         onclick={() => (backgroundWorkOpen = !backgroundWorkOpen)}
         aria-expanded={backgroundWorkOpen}
-        aria-controls="chat-background-work"
+        aria-controls={ids.work}
         aria-label={backgroundLabel(background)}
         title={backgroundLabel(background)}
         class:rail-failed={(background?.failed ?? 0) > 0}
@@ -2532,6 +2873,18 @@
   {/if}
 
   <div class="thread" bind:this={scrollEl} onscroll={onThreadScroll}>
+    {#if conversationNavigation.pending}
+      <p class="navigation-wait" role="status">The selected conversation will open when this turn finishes.
+        <button type="button" class="btn btn-ghost btn-sm" onclick={conversationNavigation.cancel}>Cancel switch</button>
+      </p>
+    {/if}
+    {#if queuedHandoff !== null}
+      <div class="handoff-wait" role="status">
+        <div><strong>New chat waiting</strong><p>Your new chat will start when this turn finishes.</p><p class="handoff-preview">{queuedHandoff.text}</p></div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick={keepQueuedHandoff}>Keep on Home</button>
+      </div>
+    {/if}
+    {#if handoffNotice !== null}<p class="navigation-wait" role="status">{handoffNotice} <a href="#/home">Open Home</a></p>{/if}
     {#if historyError !== null}
       <p class="error-line" role="alert">{historyError}</p>
     {/if}
@@ -2615,6 +2968,23 @@
                 ? () => void continuity.rewindFromTurn(turn.response?.turn_id ?? "")
                 : undefined}
               rewinding={continuity.rewindingTurn === turn.response?.turn_id}
+              onremember={turn.response?.turn_id && sessionId !== null && !conversationIncognito
+                ? () => (rememberingTurn = turn.response?.turn_id ?? null)
+                : undefined}
+              onroutine={turn.response?.turn_id && !conversationIncognito
+                ? () => void makeRoutine(turn.prompt)
+                : undefined}
+              onskill={turn.response?.turn_id && sessionId !== null && !conversationIncognito
+                ? () => void saveAsSkill(turn.response?.turn_id ?? "")
+                : undefined}
+            />
+          {/if}
+          {#if rememberingTurn !== null && rememberingTurn === turn.response?.turn_id && sessionId !== null}
+            <RememberThis
+              {sessionId}
+              turnId={rememberingTurn}
+              text={turn.prompt}
+              onclose={() => (rememberingTurn = null)}
             />
           {/if}
           {#if turn.retryOf}
@@ -2673,6 +3043,77 @@
                why. Above the answer because it happened before it. -->
           <ToolActivity rows={toolRows} {expiredActions} />
 
+          {#if turn.response?.status === "needs_approval" && turn.response.approval}
+            <!-- BUG-24 — this card is the parked turn's live state. Once a
+                 decision is recorded anywhere it flips to "continuing" without
+                 a reload, and the manual action stays available whenever the
+                 live channel cannot be relied on. -->
+            <div
+              class="approval-card"
+              class:continuing={turn.resumeState === "continuing"}
+              class:inline-decision={turn.resumeState !== "continuing" && turn.resumeState !== "elsewhere"}
+            >
+              {#if turn.resumeState === "continuing"}
+                <p class="approval-title" role="status" aria-live="polite">
+                  <span class="pulse" aria-hidden="true"></span>
+                  {turn.resumeNote ?? "Approved — continuing…"}
+                </p>
+                <p class="approval-note">
+                  Raiker is picking this turn up where it stopped, in this same conversation.
+                </p>
+              {:else if turn.resumeState === "elsewhere"}
+                <p class="approval-title" role="status" aria-live="polite">
+                  <Icon name="approvals" size="sm" /> Continued in another tab
+                </p>
+                <p class="approval-note">{turn.resumeNote}</p>
+              {:else}
+                <!-- QUI-P05 — the decision itself, in place: Decline, Change,
+                     Allow once. Decided here, it clears the top bar's count,
+                     the floating card and the Approvals queue too. -->
+                {@const asked = ownerQuestions(turn.response.approval)}
+                {#if asked !== null && asked.length > 0}
+                <!-- QUI-F02 — a question is answered, not allowed: its own
+                     card and its own route, never Decline / Allow once. -->
+                <ClarifyCard
+                  approvalId={turn.response.approval.approval_id}
+                  questions={asked}
+                  {sessionId}
+                  disabled={streaming}
+                  onAnswered={(resumable) => {
+                    if (resumable) void resumeParkedTurn(turn.response?.approval?.approval_id ?? "", "answered");
+                  }}
+                />
+                {:else}
+                <SafetyCard
+                  approval={turn.response.approval}
+                  {sessionId}
+                  disabled={streaming}
+                  onDecided={(approved, resumable) => {
+                    if (resumable) void resumeParkedTurn(turn.response?.approval?.approval_id ?? "", approved ? "approved" : "rejected");
+                  }}
+                  onAskAgain={() => retryPrompt(turn.prompt, toolRows, turn.response?.turn_id ?? null)}
+                  onExpired={(actionId) => markExpired(actionId)}
+                />
+                {/if}
+                {#if liveChannelDown}
+                  <div class="approval-actions">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      disabled={streaming}
+                      onclick={() => void continueNow()}
+                    >Continue now</button>
+                  </div>
+                  <p class="approval-note">
+                    Raiker cannot currently watch for a decision made elsewhere, so use
+                    <strong>Continue now</strong> once you have recorded one.
+                  </p>
+                {/if}
+              {/if}
+            </div>
+          {/if}
+
+
           {#if turn.streaming && answer === "" && reasoning === "" && toolRows.length === 0}
             <p class="streaming-label" role="status">
               <span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -2682,59 +3123,7 @@
             <span class="sr-only" role="status">Running a tool.</span>
           {/if}
 
-          <!-- B17/C13 — a turn the owner stopped says so. Without this the
-               transcript just ends early and the owner is left wondering whether
-               Raiker stopped or broke. -->
-          {#if !turn.streaming && turn.refusal}
-            <div class="refusal-line" role="status" data-testid="turn-refusal">
-              <p><strong>{turn.refusal.label}</strong> · {turn.refusal.message}</p>
-              <a class="btn btn-sm" href={turn.refusal.href}>{turn.refusal.action}</a>
-            </div>
-          {:else if !turn.streaming}
-            {@const outcome = turnOutcome(turn.response?.status, toolRows)}
-            {#if outcome !== null}
-              <!-- QUI-C03 — how a turn that did something ended, in one line. -->
-              <p class="outcome-line outcome-{outcome.tone}">
-                <strong>{outcome.label}</strong><span> · {outcome.detail}</span>
-              </p>
-            {/if}
-          {/if}
-
-          {#if !turn.streaming && turn.response?.status === "stopped" && turn.pausedId}
-            <!-- RU-14 — paused, not ended: Resume re-enters this same turn. -->
-            <p class="stopped-line" role="status">
-              Paused at a safe boundary — nothing is running. Resume carries on in this turn, with
-              everything it has done so far.
-            </p>
-            <div class="continue-row">
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                disabled={streaming}
-                onclick={() => void resumePausedTurn(turn)}
-              ><Icon name="play" size="sm" /> Resume</button>
-            </div>
-          {:else if !turn.streaming && turn.response?.status === "stopped"}
-            <p class="stopped-line" role="status">
-              Stopped at your request — this turn ended at a safe boundary and kept what it had
-              already done.
-            </p>
-            {#if turn === turns[turns.length - 1]}
-              <!-- 03 execution states — Resume from last step: a new turn, in the
-                   owner's words the transcript shows, never a silent replay. -->
-              <div class="continue-row">
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  disabled={streaming || draft.text.trim() !== ""}
-                  title={draft.text.trim() !== "" ? "Send or clear the message you are writing first" : `Sends: ${CONTINUE_PROMPT}`}
-                  onclick={() => continueFromLastStep()}
-                ><Icon name="play" size="sm" /> Continue from last step</button>
-              </div>
-            {/if}
-          {/if}
-
-          {#if answer !== "" && !(turn.response?.status === "needs_approval" && ownerQuestions(turn.response.approval) !== null)}
+          {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
             <!-- QUI-F02 — a turn parked on a question shows its card below;
                  the parked notice ("Waiting for your decision") is not said
                  a second time, and not in the wrong words. -->
@@ -2909,8 +3298,69 @@
 
           {/if}
 
-          {#if turn.error !== null}
-            <p class="error-line" role="alert">{turn.error}</p>
+
+
+          <!-- Reading order, after the reference agent: request, activity, decision,
+               the answer and what it used, then how the turn ended and what
+               can be done about it — outcome, stop or pause, error — last,
+               together, where the reader arrives. -->
+          <!-- B17/C13 — a turn the owner stopped says so. Without this the
+               transcript just ends early and the owner is left wondering whether
+               Raiker stopped or broke. -->
+          {#if !turn.streaming && turn.refusal}
+            <div class="refusal-line" role="status" data-testid="turn-refusal">
+              <p><strong>{turn.refusal.label}</strong> · {turn.refusal.message}</p>
+              <a class="btn btn-sm" href={turn.refusal.href}>{turn.refusal.action}</a>
+            </div>
+          {:else if !turn.streaming}
+            {@const outcome = turnOutcome(turn.response?.status, toolRows)}
+            {#if outcome !== null}
+              <!-- QUI-C03 — how a turn that did something ended, in one line. -->
+              <p class="outcome-line outcome-{outcome.tone}">
+                <strong>{outcome.label}</strong><span> · {outcome.detail}</span>
+              </p>
+            {/if}
+          {/if}
+
+          {#if !turn.streaming && turn.response?.status === "stopped" && turn.pausedId}
+            <!-- RU-14 — paused, not ended: Resume re-enters this same turn. -->
+            <p class="stopped-line" role="status">
+              Paused at a safe boundary — nothing is running. Resume carries on in this turn, with
+              everything it has done so far.
+            </p>
+            <div class="continue-row">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                disabled={streaming}
+                onclick={() => void resumePausedTurn(turn)}
+              ><Icon name="play" size="sm" /> Resume</button>
+            </div>
+          {:else if !turn.streaming && turn.response?.status === "stopped"}
+            <p class="stopped-line" role="status">
+              Stopped at your request — this turn ended at a safe boundary and kept what it had
+              already done.
+            </p>
+            {#if turn === turns[turns.length - 1]}
+              <!-- 03 execution states — Resume from last step: a new turn, in the
+                   owner's words the transcript shows, never a silent replay. -->
+              <div class="continue-row">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  disabled={streaming || draft.text.trim() !== ""}
+                  title={draft.text.trim() !== "" ? "Send or clear the message you are writing first" : `Sends: ${CONTINUE_PROMPT}`}
+                  onclick={() => continueFromLastStep()}
+                ><Icon name="play" size="sm" /> Continue from last step</button>
+              </div>
+            {/if}
+          {/if}
+
+          {#if !turn.streaming && (turn.error !== null || turn.response?.status === "failed")}
+            {#if turn.error !== null}<p class="error-line" role="alert">{turn.error}</p>{/if}
+            {#if turn.prompt.trim() !== "" && turn.response?.status !== "needs_approval"}
+              <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || draft.text.trim() !== ""} onclick={() => editPrompt(turn.prompt)}>Edit prompt</button>
+            {/if}
           {/if}
 
           <!-- BUG-206 slice E — a refused call is its own row in a refused
@@ -2941,75 +3391,6 @@
             </div>
           {/if}
 
-          {#if turn.response?.status === "needs_approval" && turn.response.approval}
-            <!-- BUG-24 — this card is the parked turn's live state. Once a
-                 decision is recorded anywhere it flips to "continuing" without
-                 a reload, and the manual action stays available whenever the
-                 live channel cannot be relied on. -->
-            <div
-              class="approval-card"
-              class:continuing={turn.resumeState === "continuing"}
-              class:inline-decision={turn.resumeState !== "continuing" && turn.resumeState !== "elsewhere"}
-            >
-              {#if turn.resumeState === "continuing"}
-                <p class="approval-title" role="status" aria-live="polite">
-                  <span class="pulse" aria-hidden="true"></span>
-                  {turn.resumeNote ?? "Approved — continuing…"}
-                </p>
-                <p class="approval-note">
-                  Raiker is picking this turn up where it stopped, in this same conversation.
-                </p>
-              {:else if turn.resumeState === "elsewhere"}
-                <p class="approval-title" role="status" aria-live="polite">
-                  <Icon name="approvals" size="sm" /> Continued in another tab
-                </p>
-                <p class="approval-note">{turn.resumeNote}</p>
-              {:else}
-                <!-- QUI-P05 — the decision itself, in place: Decline, Change,
-                     Allow once. Decided here, it clears the top bar's count,
-                     the floating card and the Approvals queue too. -->
-                {@const asked = ownerQuestions(turn.response.approval)}
-                {#if asked !== null && asked.length > 0}
-                <!-- QUI-F02 — a question is answered, not allowed: its own
-                     card and its own route, never Decline / Allow once. -->
-                <ClarifyCard
-                  approvalId={turn.response.approval.approval_id}
-                  questions={asked}
-                  {sessionId}
-                  disabled={streaming}
-                  onAnswered={(resumable) => {
-                    if (resumable) void resumeParkedTurn(turn.response?.approval?.approval_id ?? "", "answered");
-                  }}
-                />
-                {:else}
-                <SafetyCard
-                  approval={turn.response.approval}
-                  {sessionId}
-                  disabled={streaming}
-                  onDecided={(approved, resumable) => {
-                    if (resumable) void resumeParkedTurn(turn.response?.approval?.approval_id ?? "", approved ? "approved" : "rejected");
-                  }}
-                  onAskAgain={() => retryPrompt(turn.prompt, toolRows, turn.response?.turn_id ?? null)}
-                  onExpired={(actionId) => markExpired(actionId)}
-                />
-                {/if}
-                {#if liveChannelDown}
-                  <div class="approval-actions">
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      disabled={streaming}
-                      onclick={() => void continueNow()}
-                    >Continue now</button>
-                  </div>
-                  <p class="approval-note">
-                    Raiker cannot currently watch for a decision made elsewhere, so use
-                    <strong>Continue now</strong> once you have recorded one.
-                  </p>
-                {/if}
-              {/if}
-            </div>
-          {/if}
 
         </div>
       </div>
@@ -3055,10 +3436,23 @@
     />
   {/if}
 
+  <ServerQuestionCard {sessionId} active={streaming && lease.held} />
+  {#if notSent !== null}
+    <p class="lease-note" role="status" data-testid="not-sent-note">
+      {notSent}
+      <button type="button" class="btn btn-ghost btn-sm" onclick={() => (notSent = null)}>Dismiss</button>
+    </p>
+  {/if}
+  {#if !lease.held}
+    <p class="lease-note" role="status">
+      This conversation is open in another window, which is where it sends from. This one reads along.
+      <button type="button" class="btn btn-ghost btn-sm" onclick={() => lease.take()}>Send from here</button>
+    </p>
+  {/if}
   <Composer
     cardClass="chat-composer"
     ariaLabel="Message composer"
-    inputId="prompt-input"
+    inputId={beside ? "prompt-input-beside" : "prompt-input"}
     bind:value={draft.text}
     bind:inputEl={promptEl}
     inputProps={{
@@ -3152,7 +3546,7 @@
 
     {#snippet below()}
       {#if attachOpen}
-        <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix="chat" />
+        <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix={beside ? "chat-beside" : "chat"} />
       {/if}
       <!-- COMPOSER-03 — the project select was a permanent control for a choice
            that changes every few days. It opens from `+`, in flow between the
@@ -3161,9 +3555,9 @@
            on. -->
       {#if projectPickerOpen}
         <div class="project-choice" role="group" aria-label="Choose a project">
-          <label for="chat-project-choice">Project for this chat</label>
+          <label for={ids.project}>Project for this chat</label>
           <select
-            id="chat-project-choice"
+            id={ids.project}
             class="bar-select"
             value={projectId}
             onchange={(event) => {
@@ -3315,7 +3709,7 @@
   {/if}
 </div>
   {#if backgroundWorkOpen}
-    <div id="chat-background-work" class="rail-slot">
+    <div id={ids.work} class="rail-slot">
       <BuildSidePanel
         projectId={projectId || null}
         {projects}
@@ -3325,7 +3719,7 @@
   {/if}
 
   {#if contextPanelOpen}
-    <div id="chat-context" class="context-slot">
+    <div id={ids.context} class="context-slot">
       <ChatContextPanel
         files={contextFiles}
         memories={memoriesInUse(recall.memories)}
@@ -3347,7 +3741,7 @@
 {/if}
 
 <!-- B18 — the same rewind funnel Checkpoints opens, asked for at the turn. -->
-<RewindPanel checkpointId={continuity.rewindCheckpointId} onclose={() => (continuity.rewindCheckpointId = null)} />
+<RewindPanel checkpointId={continuity.rewindCheckpointId} onclose={continuity.closeRewind} />
 
 {#if inspector.inspecting !== null}
   <FileInspector
@@ -3367,6 +3761,11 @@
 </div>
 
 <style>
+  .handoff-wait { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-2); margin:var(--space-2) 0; padding:var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); color:var(--text-2); font-size:var(--text-sm); }
+  .handoff-wait > div { min-width:0; flex:1; }
+  .handoff-wait p { margin:var(--space-1) 0 0; }
+  .handoff-preview { color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .navigation-wait { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); margin:var(--space-2) 0; color:var(--text-2); font-size:var(--text-sm); }
   /* A chat column is as tall as the room the shell gives it — not as tall as
      its transcript. `height: 100%` cannot express that here (the page wrapper
      is auto-height, so the percentage resolved to `auto` and the column simply
@@ -3686,6 +4085,11 @@
   .turn.settled {
     content-visibility: auto;
     contain-intrinsic-size: auto 16rem;
+  }
+  /* `content-visibility` also contains paint: an open menu or popover would be
+     clipped at the turn's edge and covered by the next turn. */
+  .turn.settled:has(:global([role="menu"]), :global([aria-expanded="true"])) {
+    content-visibility: visible;
   }
   .show-earlier { align-self: center; }
   .message-group {
@@ -4056,6 +4460,15 @@
   .retry-link {
     border: 0; background: none; padding: 0; font: inherit; color: var(--accent);
     text-decoration: underline; cursor: pointer;
+  }
+  .lease-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    color: var(--text-2);
+    font-size: var(--text-sm);
   }
 </style>
 

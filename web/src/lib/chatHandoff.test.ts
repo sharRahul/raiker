@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPOSE_EVENT, handOffToChat, takeChatHandoff } from "./chatHandoff";
 
 describe("chatHandoff", () => {
@@ -23,5 +23,45 @@ describe("chatHandoff", () => {
   it("ignores an empty message", () => {
     handOffToChat("   ");
     expect(takeChatHandoff()).toBeNull();
+  });
+});
+
+it("restores an earlier pending message when a receiver rejects a handoff", () => {
+  handOffToChat("First pending message");
+  const reject = (event: Event) => event.preventDefault();
+  window.addEventListener(COMPOSE_EVENT, reject);
+  try {
+    expect(handOffToChat("Rejected message")).toBe(false);
+    expect(takeChatHandoff()).toMatchObject({ text: "First pending message" });
+  } finally {
+    window.removeEventListener(COMPOSE_EVENT, reject);
+  }
+});
+
+describe("Home drafts across a reload", () => {
+  afterEach(() => sessionStorage.clear());
+
+  it("keeps a cancelled send in this tab's session storage without its object URL", async () => {
+    const { keepHandoffOnHome } = await import("./chatHandoff");
+    keepHandoffOnHome({
+      text: "send later",
+      attachments: [{ kind: "image", label: "a.png", detail: "", attachmentId: "att_1", previewUrl: "blob:x" }],
+    });
+    const stored = JSON.parse(sessionStorage.getItem("raiker.home.drafts") ?? "[]");
+    expect(stored).toEqual([{ text: "send later", attachments: [{ kind: "image", label: "a.png", detail: "", attachmentId: "att_1" }] }]);
+    expect(localStorage.getItem("raiker.home.drafts")).toBeNull();
+  });
+
+  it("restores drafts a previous page load kept, oldest first", async () => {
+    sessionStorage.setItem("raiker.home.drafts", JSON.stringify([
+      { text: "first", attachments: [] }, { text: "second", attachments: [] }, { bogus: true },
+    ]));
+    vi.resetModules();
+    const { homeDraftCount, takeHomeDraft } = await import("./chatHandoff");
+    expect(homeDraftCount()).toBe(2);
+    expect(takeHomeDraft()?.text).toBe("first");
+    expect(takeHomeDraft()?.text).toBe("second");
+    expect(takeHomeDraft()).toBeNull();
+    expect(sessionStorage.getItem("raiker.home.drafts")).toBeNull();
   });
 });

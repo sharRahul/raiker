@@ -74,9 +74,15 @@ slot and cannot raise authority. New turns and interrupts require the exact
 owner identity stored on the pairing; side questions have no tool budget.
 Accepted, routed, and rejected messages appear in Diagnostics → Activity.
 
-Approval response is separately off. When enabled it accepts only the bound
-owner and one exact pending relay/action pair, once. Critical and connector-write
-approvals remain local-only.
+Approval response is separately off. When you turn it on for a Telegram or
+Signal channel, a turn you started from that chat that stops on an approval
+tells the chat what it is waiting on, with a code for each request:
+*reply "approve chr_…" or "deny chr_…"*. Only your own reply with that exact
+code answers it, once; a bare "yes" or "approve" is an ordinary message and
+answers nothing, and another sender's reply is never taken. Critical approvals
+and connector writes are named in the message but must be answered in Raiker.
+The structured approval-response route accepts the same bound owner and one
+exact pending relay/action pair, once.
 Full contract: [`docs/architecture/CHANNELS_SPEC.md`](../architecture/CHANNELS_SPEC.md).
 
 ## Setting a channel up, in order
@@ -244,7 +250,7 @@ carries byte counts and a status rather than the target.
 ## Signal
 
 Signal has no bot API and no server that could call Raiker. Raiker therefore
-works the way Hermes Agent does: **you run
+works the way reference personal agent does: **you run
 [signal-cli](https://github.com/AsamK/signal-cli) on this machine, linked to
 your phone as a device**, and Raiker talks to its HTTP daemon on loopback. It
 sends a reply as one JSON-RPC `send` to `/api/v1/rpc`, and reads your messages

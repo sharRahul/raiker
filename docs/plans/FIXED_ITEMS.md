@@ -1,5 +1,64 @@
 # Fixed items
 
+## FIXED-1643 — A timed-out MCP question could accept a late answer
+
+**Severity: Medium. Area: MCP / Chat and Build. Status: Fixed 2026-12-05.**
+
+**Observed.** A form request could wait without a question in the browser.
+Submitting an answer during expiry could also report a success the waiting tool
+never received.
+
+**Fixed.** Chat and Build display a server question card for a pending HTTP form
+and the API uses one settlement path for answer, cancellation and expiry.
+
+**Evidence.** `tests/test_mcp_elicitation.py` covers owner-bound forms, duplicate
+submission and expiry races. `ServerQuestionCard.test.ts` covers the browser
+component. A live third-party MCP server is outside this run.
+
+## FIXED-1642 — Notes restore and reload could lose edits
+
+**Severity: High. Area: Notes. Status: Fixed 2026-12-05.**
+
+**Observed.** Restore could overwrite a concurrently created note. Reloading
+against a newer saved version could discard the older unsaved draft.
+
+**Fixed.** The vault uses atomic no-replace restore and serializes revision
+checks with app writes. Notes keeps the stale draft available for review, copy
+or discard without replacing the saved note.
+
+**Evidence.** `tests/test_notes_vault_races.py` and `NotesView.test.ts`.
+
+## FIXED-1641 — A rejoined turn could lose its answer or wait indefinitely
+
+**Severity: High. Area: Chat / Build stream recovery. Status: Fixed 2026-12-05.**
+
+**Observed.** A turn could finish between the history read and replay request.
+A full event buffer could also drop the final answer, and task settlement
+failure could leave readers waiting.
+
+**Fixed.** The route serves recently settled turns, and Chat and Build merge
+the final answer by turn ID. Replay stores the final answer outside the capped
+event buffer. Stream closure still runs if task settlement raises.
+
+**Evidence.** `tests/test_turn_replay.py` and `ChatView.rejoin.test.ts`. The
+remaining replay gap disclosure is in [To Be Fixed](TO_BE_FIXED.md#2026-12-05-review-acceptance--remaining-work).
+
+
+## FIXED-1640 — The model picker backdrop failed the design-token gate
+
+**Severity: Low. Area: Models / web validation. Status: Fixed 2026-12-05.**
+
+**Observed.** The native model picker dialog declared an undefined scrim token
+and an inline colour fallback. The web check rejected both declarations.
+
+**Fixed.** The picker uses the shared, theme-aware overlay token for its
+native dialog backdrop.
+
+**Evidence.** `npm run check` reports 237 components clean and zero Svelte
+errors or warnings. The two local provider journeys also passed in Chrome.
+See [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-05-local-provider-acceptance).
+
+
 ## FIXED-1639 — Build's outcome read *Ran in ..*
 
 **Severity: Low. Area: Build (RU-J4). Status: Fixed 2026-11-30.**
@@ -259,10 +318,10 @@ contract case, and live RT-POSTURE-04.
 A project created under `~/Raiker Projects` whose folder is a git repository
 answered `git_status` with `tool_failed` and `git_push` with
 `not_a_git_repository`: git tools ran only in a repository picked in Build,
-inside the workspace, or the workspace itself. Re-read against Claude Code
-(working directory plus owner-added directories), Codex (`writable_roots`,
-`.git` read-only), Cursor (the open workspace), Perplexity (folders the owner
-picks, revocable) and Meta Muse (owner-chosen connections), against Hermes
+inside the workspace, or the workspace itself. Re-read against external coding assistant
+(working directory plus owner-added directories), subscription client (`writable_roots`,
+`.git` read-only), Cursor (the open workspace), external assistant (folders the owner
+picks, revocable) and external assistant (owner-chosen connections), against reference personal agent
 Agent's unconfined local backend, the owner chose to let git follow the
 folder the owner attached. With no repository picked, a turn in a project now
 uses that project's folder as its repository when all of these hold: the
@@ -366,9 +425,9 @@ unchanged. Evidence: `web/src/lib/components/ProfileChip.test.ts`; live in
 **Severity: Low. Area: First run / Models (RU-09). Status: Fixed 2026-11-29.**
 Found on the timed Linux first run (RT-RU09-LINUX-05): the answered *How I'll
 ask* step always read *Standard*, whatever posture was chosen, and the Anthropic
-model list showed `claude-fable-5-2` as *Claude Fable 5 2* beside *Haiku 5.5*.
+model list showed `<provider-model-id>` as *external assistant Fable 5 2* beside *Haiku 5.5*.
 The exchange now answers with the posture chosen (*Ask first*, *Work in the
-sandbox* or *Read-only*), and Fable identifiers read like the other Claude
+sandbox* or *Read-only*), and Fable identifiers read like the other external assistant
 families (*Fable 5.2*). Evidence: `web/src/lib/setupConversation.test.ts`
 (*answers the posture step with the posture chosen…*),
 `web/src/lib/modelPresentation.test.ts`; live run in
@@ -721,7 +780,7 @@ prompt is now laid out for reuse:
 
 - **Head, stable for the conversation:** rules, identity, the citation rule,
   skills, persona, instruction files, and a **frozen memory snapshot** (as in
-  Hermes Agent). The snapshot is reused verbatim while every memory in it is
+  reference personal agent). The snapshot is reused verbatim while every memory in it is
   still recalled with the same words. It is rebuilt as soon as one is
   forgotten, edited, archived or merged, and dropped the turn memory is
   withheld.
@@ -737,9 +796,9 @@ templates refuse a system message mid-conversation.
 Also added: `memory_reflect` gathers the evidence for one question (facts
 newest first with near-copies collapsed, graph connections and possible
 conflicts, each citable by `memory_id`), so the turn's own model answers from
-it without a second model loop. **Merge near-copies** in Memory › Controls
-(`POST /api/memory/consolidate`) keeps the newest copy of a fact and supersedes
-the others, keeping their history. Evidence: `tests/test_prompt_cache_layout.py`,
+it without a second model loop. **Tidy memory** in Memory › Controls
+(`GET`/`POST /api/memory/maintenance`, review 07 §4) previews near-copies and
+expired memories; only the changes the owner picks are applied, revision-checked. Evidence: `tests/test_prompt_cache_layout.py`,
 `tests/test_memory_reflect.py`.
 ## FIXED-1591 — A cloud Ollama model's card said nothing left the computer
 
@@ -758,7 +817,7 @@ in the browser.
 ## FIXED-1590 — Other agents could not reach Raiker's memory, notes or tasks
 
 **Severity: Medium. Area: Interoperability (RU-15). Status: Fixed 2026-11-28.**
-Claude, ChatGPT, Cursor and Hermes Agent can all use MCP servers, but Raiker
+external assistant, hosted assistant, Cursor and reference personal agent can all use MCP servers, but Raiker
 only consumed them. `raiker mcp-serve --workspace <folder>` now speaks MCP over
 stdio (revisions 2026-07-28 back to 2024-11-05) and offers seven read-only
 tools: `memory_search`, `memory_get`, `note_search`, `note_read`,
@@ -791,7 +850,7 @@ tests used a stand-in project and a stand-in command payload:
 - **Recall:** project memory defaults to `inherit`, which means off, so a kept
   lesson never reached the next task's brief. The brief now admits a project's
   lessons (`lesson`, `check_fix`) for that project unless its memory is
-  disabled, as Claude Code and Hermes Agent keep project memory on by default.
+  disabled, as external coding assistant and reference personal agent keep project memory on by default.
   Other project memories keep their opt-in.
 - **Recall at the failing command:** the hook looked for `exit_code` in the
   tool payload, but a foreground run reports `returncode`, so it never fired.
@@ -808,7 +867,7 @@ workaround is no longer needed. Evidence: `tests/test_memory_lessons.py`
 ## FIXED-1588 — The Notes handoff needed safe editing tests and a consistent folder control
 
 **Severity: Medium. Area: Notes / Quiet UI. Status: Fixed 2026-11-28.**
-Completed Claude's linked-notebook screen with component and real-host browser
+Completed external assistant's linked-notebook screen with component and real-host browser
 coverage. A failed save now retains the draft and keeps its note open; the
 conflict branch reads the API's actual reason code, so external changes expose
 the newer-version/keep-mine choices. Saving or adopting the newer version
@@ -838,8 +897,8 @@ the [Notes plan](NOTES_PLAN.md).
 ## FIXED-1587 — Memory could not be read or traversed outside Raiker
 
 **Severity: Medium. Area: Memory (RU-11, RU-12). Status: Fixed 2026-11-27.**
-Raiker's memory lived only in its encrypted store and its own pages, so Claude
-Code, Hermes Agent or Obsidian could not read, link or add to it without a
+Raiker's memory lived only in its encrypted store and its own pages, so external assistant
+Code, reference personal agent or Obsidian could not read, link or add to it without a
 custom integration. Raiker now keeps an opt-in **memory vault**: linked
 Markdown with YAML properties, a note per topic, project and entity, and
 wikilinks from facts to entities. Each fact carries an Obsidian block id, so
@@ -848,7 +907,7 @@ editing its words edits the memory and deleting its line archives it.
 (`raiker/memory/vault.py`; `PUT /api/memory/vault`,
 `POST /api/memory/vault/sync`; migration RAIKER-2137 adds `vault_path`).
 Recall gains Hindsight's fourth leg, time (`raiker/memory/temporal.py`). From
-Hermes Agent's memory tool, text is kept without asking only if it passes
+reference personal agent's memory tool, text is kept without asking only if it passes
 injection and invisible-character scanning (`raiker.security.injection_scan`);
 otherwise it waits for Keep. Evidence: `tests/test_memory_vault.py`,
 `tests/test_memory_temporal_recall.py`, `tests/test_memory_auto_keep.py`.
@@ -889,8 +948,8 @@ Keep through the same decision route as every proposal. The model's prose is
 never the source (FIXED-1548). A file change between the two runs is no
 lesson — the fix, not the flag, may be what passed. Incognito (the account
 switch or the conversation), and a project whose memory is off, file no lesson;
-Incognito now also files no turn proposal, as in ChatGPT's Temporary Chat and
-Claude's incognito chats. One lesson per task; a forgotten or pending
+Incognito now also files no turn proposal, as in hosted assistant's Temporary Chat and
+external assistant's incognito chats. One lesson per task; a forgotten or pending
 lesson is not proposed again; secret-like text is refused; the Memory Brief
 recalls a kept lesson only in the same project. `memory_lesson_proposed`
 records counts only. Evidence: `tests/test_memory_lessons.py`,
@@ -1081,9 +1140,9 @@ UI tests pass. Windows live results are recorded in
 
 **Severity: Medium. Area: Health (RU-08). Status: Fixed 2026-11-26.** Health's search-by-meaning fact counted an available embedding model as done, so on a workspace recalling with `raiker-local-hash-v1` it read *local-gguf · everything indexed* while Memory's Recall backend said *matches words, not meaning*. Found while capturing RT-IMPORT-01. The fact now uses Memory's own rule — meaning only when the backend in use is semantic and a question can be embedded — and otherwise warns, naming the model that could build a meaning-based index, with **Open Memory controls**. Evidence: `web/src/lib/healthFacts.test.ts` (*calls lexical recall words-only even when an embedding model is offered*); live RT-HEALTH-02 recaptured (*Search by meaning — check*).
 
-## FIXED-1572 — ChatGPT and Claude conversation exports could not be imported
+## FIXED-1572 — hosted assistant and external assistant conversation exports could not be imported
 
-**Severity: Low. Area: Memory / import (RU-16). Status: Fixed 2026-11-26.** RU-16 asks for ChatGPT and Claude exports as suggestions to review; Memory's **Review import** refused a `conversations.json` as *not a Raiker memory export*. It now reads ChatGPT's (`mapping` of message nodes, the earliest `user` message) and Claude's (`chat_messages`, the first `human` message, as `text` or content blocks) exports as one `user`-scope record per conversation — *From ChatGPT, “title” (day): first request*, clipped to 300 characters, without repeats — in the same review and governed write path as any import. Evidence: `web/src/lib/memoryImportText.test.ts` (*memoriesFromConversationExport (RU-16)*); live RT-IMPORT-01.
+**Severity: Low. Area: Memory / import (RU-16). Status: Fixed 2026-11-26.** RU-16 asks for hosted assistant and external assistant exports as suggestions to review; Memory's **Review import** refused a `conversations.json` as *not a Raiker memory export*. It now reads hosted assistant's (`mapping` of message nodes, the earliest `user` message) and external assistant's (`chat_messages`, the first `human` message, as `text` or content blocks) exports as one `user`-scope record per conversation — *From hosted assistant, “title” (day): first request*, clipped to 300 characters, without repeats — in the same review and governed write path as any import. Evidence: `web/src/lib/memoryImportText.test.ts` (*memoriesFromConversationExport (RU-16)*); live RT-IMPORT-01.
 
 ## FIXED-1571 — First run set up the device but not the machine, and never asked for a posture
 
@@ -1095,7 +1154,7 @@ UI tests pass. Windows live results are recorded in
 
 ## FIXED-1569 — A project's .cursor/rules folder was ignored
 
-**Severity: Low. Area: Build / instructions (RU-16). Status: Fixed 2026-11-26.** Cursor keeps a project's rules as several `.mdc` files in `.cursor/rules`; Raiker read only the older single-file `.cursorrules`, so a Cursor project gave Build no instructions. A project root with none of `RAIKER.md`, `AGENTS.md`, `CLAUDE.md` or `.cursorrules` is now read for `.cursor/rules`: each `.mdc`/`.md` file directly in it, read pinned like any instruction file, joined in name order under its name, held together to one file's 8,192-byte and 4,000-character limits, and reviewed by one digest over every name and its bytes before Build uses it. A link or a refused file refuses the folder; the global file never reads it. Evidence: `tests/test_raiker_md.py::test_the_cursor_rules_folder_is_read_as_one_source_after_every_file`, `::test_the_cursor_rules_folder_fits_one_files_limits`, `::test_the_global_file_never_reads_the_cursor_rules_folder`.
+**Severity: Low. Area: Build / instructions (RU-16). Status: Fixed 2026-11-26.** Cursor keeps a project's rules as several `.mdc` files in `.cursor/rules`; Raiker read only the older single-file `.cursorrules`, so a Cursor project gave Build no instructions. A project root with none of `RAIKER.md`, `AGENTS.md`, `legacy project instruction file` or `.cursorrules` is now read for `.cursor/rules`: each `.mdc`/`.md` file directly in it, read pinned like any instruction file, joined in name order under its name, held together to one file's 8,192-byte and 4,000-character limits, and reviewed by one digest over every name and its bytes before Build uses it. A link or a refused file refuses the folder; the global file never reads it. Evidence: `tests/test_raiker_md.py::test_the_cursor_rules_folder_is_read_as_one_source_after_every_file`, `::test_the_cursor_rules_folder_fits_one_files_limits`, `::test_the_global_file_never_reads_the_cursor_rules_folder`.
 
 ## FIXED-1568 — Health's This machine card was a long ragged column
 
@@ -1123,11 +1182,11 @@ UI tests pass. Windows live results are recorded in
 
 ## FIXED-1562 — A trusted MCP server could only be used by allowing every server
 
-**Severity: High. Area: MCP / permissions (MCP-HOST). Status: Fixed 2026-11-25.** Connected MCP tools follow one decision mode for the whole MCP permission, and its default, *Ask*, withholds them from every turn (a running turn cannot park on an MCP call). So using one server meant setting *Always allow* for all of them. Codex keeps `approval_mode` per server and per tool, and Claude Code an allow rule per MCP server. Each server now has its own **Use its accepted tools without asking** (`PUT /api/mcp/servers/{id}/call-mode`, human-only, recorded as `mcp_call_mode_changed`; stored as `call_mode`). A server set to allow has its accepted tools offered and callable while the mode stays *Ask* for the rest; a new or changed tool is still held, and *Deny* still refuses every call. The same migration adds `runs_as`, set to `owner` only by the human-only add path, so a row recorded from a session can never become one that runs as the owner (the hardening the FIXED-1561 security review asked for). The server card's *Callable by Raiker* is now per server. Evidence: `tests/test_mcp_owner_servers.py` (per-server allow under ask, deny and allow modes), `McpView.test.ts`.
+**Severity: High. Area: MCP / permissions (MCP-HOST). Status: Fixed 2026-11-25.** Connected MCP tools follow one decision mode for the whole MCP permission, and its default, *Ask*, withholds them from every turn (a running turn cannot park on an MCP call). So using one server meant setting *Always allow* for all of them. subscription client keeps `approval_mode` per server and per tool, and external coding assistant an allow rule per MCP server. Each server now has its own **Use its accepted tools without asking** (`PUT /api/mcp/servers/{id}/call-mode`, human-only, recorded as `mcp_call_mode_changed`; stored as `call_mode`). A server set to allow has its accepted tools offered and callable while the mode stays *Ask* for the rest; a new or changed tool is still held, and *Deny* still refuses every call. The same migration adds `runs_as`, set to `owner` only by the human-only add path, so a row recorded from a session can never become one that runs as the owner (the hardening the FIXED-1561 security review asked for). The server card's *Callable by Raiker* is now per server. Evidence: `tests/test_mcp_owner_servers.py` (per-server allow under ask, deny and allow modes), `McpView.test.ts`.
 
 ## FIXED-1561 — An owner could not add a local MCP server and none could drive an application
 
-**Severity: High. Area: MCP / design (MCP-HOST). Status: Fixed 2026-11-25.** Raiker offered two ways to have a server: generate one from its own template, or add a remote URL. An owner could not add the local servers everyone uses — `uvx blender-mcp`, `npx @playwright/mcp`, an Office or desktop server — and every local server ran in the command sandbox, with no network, no home folder and no access to the applications it exists to drive; on Windows, where the account sandbox is off, none ran at all. The reference agents do it the other way: Claude Code's sandbox "covers shell commands only" and its local MCP servers "run with your full access", governed by permission rules on each tool; Codex governs MCP tools by per-tool approval and allow/deny lists. Raiker now does the same. **Add a server on this computer** (`POST /api/mcp/servers/local`) takes a command, its arguments and its variables (kept as the server's secrets), or a pasted Claude Desktop/Cursor `mcpServers` block; such a server is started as the owner, outside the command sandbox, with any program but a shell, and absolute paths allowed. Governance moves to where the references put it: only the owner adds a server, each declared tool is accepted before the model is offered it, the MCP decision mode and approvals decide every call, every call is audited, and the environment is still built — the host variables a desktop program needs (`USERNAME`, program folders, `DISPLAY` …), never a provider key. Only the command the owner registered ever runs on the host: an action naming that server by id with any other argv is refused (`mcp_command_mismatch`), and the name fallback never selects host mode (found by the commit's security review). Servers Raiker generates from a template keep the sandbox. Evidence: `tests/test_mcp_owner_servers.py` (14 tests, including a real Test-connect on Windows), `web/src/lib/mcpLocalConfig.test.ts`, `McpView.test.ts`, RT-1125-16.
+**Severity: High. Area: MCP / design (MCP-HOST). Status: Fixed 2026-11-25.** Raiker offered two ways to have a server: generate one from its own template, or add a remote URL. An owner could not add the local servers everyone uses — `uvx blender-mcp`, `npx @playwright/mcp`, an Office or desktop server — and every local server ran in the command sandbox, with no network, no home folder and no access to the applications it exists to drive; on Windows, where the account sandbox is off, none ran at all. The reference agents do it the other way: external coding assistant's sandbox "covers shell commands only" and its local MCP servers "run with your full access", governed by permission rules on each tool; subscription client governs MCP tools by per-tool approval and allow/deny lists. Raiker now does the same. **Add a server on this computer** (`POST /api/mcp/servers/local`) takes a command, its arguments and its variables (kept as the server's secrets), or a pasted external assistant Desktop/Cursor `mcpServers` block; such a server is started as the owner, outside the command sandbox, with any program but a shell, and absolute paths allowed. Governance moves to where the references put it: only the owner adds a server, each declared tool is accepted before the model is offered it, the MCP decision mode and approvals decide every call, every call is audited, and the environment is still built — the host variables a desktop program needs (`USERNAME`, program folders, `DISPLAY` …), never a provider key. Only the command the owner registered ever runs on the host: an action naming that server by id with any other argv is refused (`mcp_command_mismatch`), and the name fallback never selects host mode (found by the commit's security review). Servers Raiker generates from a template keep the sandbox. Evidence: `tests/test_mcp_owner_servers.py` (14 tests, including a real Test-connect on Windows), `web/src/lib/mcpLocalConfig.test.ts`, `McpView.test.ts`, RT-1125-16.
 
 ## FIXED-1560 — With WSL2 chosen, MCP servers and hooks still had no boundary on Windows
 
@@ -1203,11 +1262,11 @@ UI tests pass. Windows live results are recorded in
 
 ## FIXED-1542 — A project's .cursorrules was ignored
 
-**Severity: Low. Area: Build / instructions. Status: Fixed 2026-11-25.** A project set up for Cursor keeps its rules in `.cursorrules`, which Build ignored after FIXED-1536 added `AGENTS.md` and `CLAUDE.md`. `.cursorrules` is now the last name a project root is read for, under the same review; the multi-file `.cursor/rules` folder is still not read, because a project has one instruction file. Evidence: `tests/test_raiker_md.py::test_cursorrules_is_the_last_fallback`.
+**Severity: Low. Area: Build / instructions. Status: Fixed 2026-11-25.** A project set up for Cursor keeps its rules in `.cursorrules`, which Build ignored after FIXED-1536 added `AGENTS.md` and `legacy project instruction file`. `.cursorrules` is now the last name a project root is read for, under the same review; the multi-file `.cursor/rules` folder is still not read, because a project has one instruction file. Evidence: `tests/test_raiker_md.py::test_cursorrules_is_the_last_fallback`.
 
 ## FIXED-1541 — Another agent's Markdown memory could not be imported
 
-**Severity: Low. Area: Memory / import. Status: Fixed 2026-11-25.** Memory's import took only Raiker's own JSON export, so an owner moving from Hermes Agent (`MEMORY.md`, `USER.md`) or keeping notes as a Markdown list read *This file is not a valid Raiker memory export.* (RU-16). **Review import** now also takes `.md`, `.markdown` and `.txt`: entries separated by a `§` line (Hermes Agent's format), else bullet or numbered items, else paragraphs, each a `user`-scope record without headings, empties or repeats, in the same review and governed write path as an export. Evidence: `web/src/lib/memoryImportText.test.ts`, `web/src/lib/views/MemoryView.test.ts` (*reads another agent's Markdown memory file as records to review (RU-16)*).
+**Severity: Low. Area: Memory / import. Status: Fixed 2026-11-25.** Memory's import took only Raiker's own JSON export, so an owner moving from reference personal agent (`MEMORY.md`, `USER.md`) or keeping notes as a Markdown list read *This file is not a valid Raiker memory export.* (RU-16). **Review import** now also takes `.md`, `.markdown` and `.txt`: entries separated by a `§` line (reference personal agent's format), else bullet or numbered items, else paragraphs, each a `user`-scope record without headings, empties or repeats, in the same review and governed write path as an export. Evidence: `web/src/lib/memoryImportText.test.ts`, `web/src/lib/views/MemoryView.test.ts` (*reads another agent's Markdown memory file as records to review (RU-16)*).
 
 ## FIXED-1540 — A command could not be allowed for a conversation from any screen
 
@@ -1225,9 +1284,9 @@ UI tests pass. Windows live results are recorded in
 
 **Severity: Low. Area: Permissions / UI. Status: Fixed 2026-11-25.** Permissions grouped its rows under *Files and code*, *Web and research*, *Messages and services*, *Memory*, *Schedules* and *Advanced (System and runtimes)*, so a command permission, a model provider, a plugin and a push were all "System". It now leads with RU-06's ten families — Files, Commands, Web, Messages and calendar, Memory, Git and GitHub, Models, Money, Devices and home, Other agents and plugins — each with one line on what it allows above its list; **Advanced** stays last and holds the account's approval mode and what the page does not decide. Scheduled routines are filed under Commands, reminders under Messages and calendar. Enforcement and the registry are unchanged; only the headings moved. Evidence: `web/src/lib/capabilityModel.test.ts` (*the ten permission families (RU-06)*: every one of the 67 backend capabilities lands in exactly one family with a summary), `web/src/lib/views/CapabilitiesView.test.ts`; five live specs renamed to the new headings.
 
-## FIXED-1536 — A project's AGENTS.md or CLAUDE.md was ignored
+## FIXED-1536 — A project's AGENTS.md or legacy project instruction file was ignored
 
-**Severity: Medium. Area: Build / instructions. Status: Fixed 2026-11-25.** A project with an `AGENTS.md` or `CLAUDE.md` (written for Codex, Cursor, Hermes Agent or Claude Code) and no `RAIKER.md` gave Build nothing; the owner had to copy the file. A project root with no `RAIKER.md` is now read for `AGENTS.md`, then `CLAUDE.md`, with the same pinned read, size limits and review; the first name present is the project's one file, its name is bound into the review, and the global file has no alias. This is the instruction-file half of RU-16; importing ChatGPT and Claude memory exports is still open. Evidence: `tests/test_raiker_md.py::test_a_project_root_falls_back_to_agents_md_then_claude_md`, `::test_the_global_file_never_reads_another_agents_name`.
+**Severity: Medium. Area: Build / instructions. Status: Fixed 2026-11-25.** A project with an `AGENTS.md` or `legacy project instruction file` (written for subscription client, Cursor, reference personal agent or external coding assistant) and no `RAIKER.md` gave Build nothing; the owner had to copy the file. A project root with no `RAIKER.md` is now read for `AGENTS.md`, then `legacy project instruction file`, with the same pinned read, size limits and review; the first name present is the project's one file, its name is bound into the review, and the global file has no alias. This is the instruction-file half of RU-16; importing hosted assistant and external assistant memory exports is still open. Evidence: `tests/test_raiker_md.py::<external-reference identifier>`, `::test_the_global_file_never_reads_another_agents_name`.
 
 ## FIXED-1535 — A question was proposed as a project memory
 
@@ -1752,7 +1811,7 @@ Every document in `docs/plans/` still has open rows, so none was deleted; the si
 
 **Fixed.** `ProviderMatrix` reports how many models each connected provider offers (`onselectable`). While any has a model to choose and none is chosen, the step shows *Choose a default model to continue to Privacy* beside a visible **Continue** that is disabled until a model is picked; a default already chosen enables it at once. **Continue** saves the selection (`selected_profile_id`, `selected_model`, `model_deferred: false`) and opens Privacy. **Decide later** remains when no connected provider has a model to choose.
 
-**Evidence.** `ModelSetupView.test.ts` — three connected providers with mocked catalogues before and after a choice, a default already selected, and no selectable models (no keys, no network). Desktop window: `desktop/e2e/setup-model-step-live.spec.ts` against a fresh `raiker-web`, the three providers answered in the window — the hint and a disabled **Continue** before the choice, **Continue** enabled after choosing Haiku 4.5, Privacy opened, and the host's stored setup read back as `stage: privacy`, `anthropic-hosted`, `claude-haiku-4-5-20251001`.
+**Evidence.** `ModelSetupView.test.ts` — three connected providers with mocked catalogues before and after a choice, a default already selected, and no selectable models (no keys, no network). Desktop window: `desktop/e2e/setup-model-step-live.spec.ts` against a fresh `raiker-web`, the three providers answered in the window — the hint and a disabled **Continue** before the choice, **Continue** enabled after choosing Haiku 4.5, Privacy opened, and the host's stored setup read back as `stage: privacy`, `anthropic-hosted`, `<provider-model-id>`.
 
 ## FIXED-1469 — Build's composer put the model, and then Send, on a second row
 
@@ -2094,9 +2153,9 @@ Every document in `docs/plans/` still has open rows, so none was deleted; the si
 
 **Severity: Medium. Area: Models / output limits. Status: Fixed 2026-11-14.**
 
-**Observed.** FIXED-1344 measured five providers; Gemini, DeepSeek, Groq, Mistral, xAI, Cerebras, Together, Fireworks, NVIDIA NIM and Hugging Face kept the router's 1,024 fallback.
+**Observed.** FIXED-1344 measured five providers; Gemini, reference harness, Groq, Mistral, xAI, Cerebras, Together, Fireworks, NVIDIA NIM and Hugging Face kept the router's 1,024 fallback.
 
-**Fixed.** Each declares a limit its provider's current models accept: 8,192 for Gemini, DeepSeek, Groq, Mistral, xAI and Cerebras; 4,096 for Together, Fireworks (which needs streaming above that), NVIDIA NIM and Hugging Face. They stay *Experimental*.
+**Fixed.** Each declares a limit its provider's current models accept: 8,192 for Gemini, reference harness, Groq, Mistral, xAI and Cerebras; 4,096 for Together, Fireworks (which needs streaming above that), NVIDIA NIM and Hugging Face. They stay *Experimental*.
 
 **Evidence.** `tests/test_hosted_output_limits.py`. Not measured with a live key for these ten providers.
 
@@ -2218,7 +2277,7 @@ Every document in `docs/plans/` still has open rows, so none was deleted; the si
 
 **Observed.** Under every answer: an icon row, "▸ Haiku 4.5 · ≈ $0.0130 · nothing else left this computer", "Memory: Brief + search · nothing recalled · searched sqlite-fts5 + raiker-local-hash-v1", then **Evidence** on its own line. A one-word answer sat in a shrink-wrapped grey bubble and a long one in a boxed card. Streaming showed a bare "Working…".
 
-**Fixed.** Following ChatGPT, Claude and Cursor: Raiker's answer is page text, not a bubble (the owner's message keeps its bubble). The receipt and Evidence share one quiet line, shown for the newest answer and on hover or focus for earlier ones. The receipt's summary keeps the model, a priced cost and anything unusual; "no charge", "cost not known" and "nothing else left this computer" moved into its rows. The memory line appears only when memory was held back (off or Incognito) or used. While Raiker works: a bouncing three-dot "Thinking…" shimmer, the newest block fading in and a soft caret; all honour reduced motion.
+**Fixed.** Following hosted assistant, external assistant and Cursor: Raiker's answer is page text, not a bubble (the owner's message keeps its bubble). The receipt and Evidence share one quiet line, shown for the newest answer and on hover or focus for earlier ones. The receipt's summary keeps the model, a priced cost and anything unusual; "no charge", "cost not known" and "nothing else left this computer" moved into its rows. The memory line appears only when memory was held back (off or Incognito) or used. While Raiker works: a bouncing three-dot "Thinking…" shimmer, the newest block fading in and a soft caret; all honour reduced motion.
 
 **Evidence.** RT-1114B-05 (live answer: transparent background, model in the meta line, no "nothing recalled"); `turnReceipt.test.ts`, `RecallStrip.test.ts`, `ChatView.test.ts`.
 
@@ -2306,7 +2365,7 @@ Every document in `docs/plans/` still has open rows, so none was deleted; the si
 
 **Observed (live).** Choosing Haiku in Chat saved a Chat default only. Models was headed *No default model is chosen* while the same page marked Haiku *Chat default*, and Build and Tasks said *No model is chosen*.
 
-**Fixed.** The first model an owner chooses in any surface also becomes the global default when none exists, as ChatGPT, Claude and Cursor carry one choice everywhere; a later surface choice stays an override and never moves the global default. When no global default exists, the header reads from the same decisions as the marks ("Only Chat has a model of its own").
+**Fixed.** The first model an owner chooses in any surface also becomes the global default when none exists, as hosted assistant, external assistant and Cursor carry one choice everywhere; a later surface choice stays an override and never moves the global default. When no global default exists, the header reads from the same decisions as the marks ("Only Chat has a model of its own").
 
 **Evidence.** `tests/test_surface_model_defaults.py::test_the_first_surface_choice_becomes_the_global_default`; RT-1114B-01 (live: Models names Haiku 4.5; Tasks has no "No model is chosen").
 
@@ -2525,15 +2584,15 @@ owner it keeps the ownerless router. A missing connection now ends with
 ownerless fallback, connect hint) plus the 33 existing model-selection and
 async-runtime CLI tests pass.
 
-## FIXED-1393 — ChatGPT turns timed out, leaked Codex processes and lost the limit windows
+## FIXED-1393 — hosted assistant turns timed out, leaked subscription client processes and lost the limit windows
 
-**Severity: High. Area: Models / ChatGPT subscription. Status: Fixed 2026-11-14.**
+**Severity: High. Area: Models / hosted assistant subscription. Status: Fixed 2026-11-14.**
 
-**Observed.** Checked against `codex app-server generate-json-schema`
-(codex-cli 0.169): the client never sent the `initialized` notification that
+**Observed.** Checked against `subscription client app-server generate-json-schema`
+(<subscription-client identifier> 0.169): the client never sent the `initialized` notification that
 ends the handshake; a running turn used the 15-second control timeout, so a
 reasoning model that thought longer before its first delta failed with
-`codex_app_server_timeout`; each health or catalogue read started a Codex
+`<subscription-client identifier>`; each health or catalogue read started a subscription client
 process that stayed alive until the provider closed; turns ran with the host's
 working directory; and the five-hour and weekly windows now arrive in
 `account/rateLimits/updated`, not in `turn/completed`, so nothing was recorded.
@@ -2544,34 +2603,34 @@ directory; `account/rateLimits/updated` is parsed (the older turn-attached shape
 is still read); a failed turn status raises instead of returning partial text;
 model display names are kept as catalogue metadata.
 
-**Evidence.** `tests/test_codex_app_server.py` drives a fake App Server that
+**Evidence.** `<subscription-client identifier>` drives a fake App Server that
 refuses requests before `initialized`, emits the rate-limit notification and
-checks process cleanup; nine cases pass. The real codex-cli 0.169 App Server
+checks process cleanup; nine cases pass. The real <subscription-client identifier> 0.169 App Server
 answered `initialize`, `account/read`, both login types and `model/list` in this
-round ([Live Test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-14-tasks-composer-chatgpt-sign-in-and-page-consistency)).
+round ([Live Test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-14-tasks-composer-hosted-assistant-sign-in-and-page-consistency)).
 
-**Limit.** A full signed-in ChatGPT turn needs the owner's own subscription and
-is recorded as open in [TO_BE_FIXED.md](TO_BE_FIXED.md#chatgpt-subscription--owner-signed-in-turn-not-yet-qualified).
+**Limit.** A full signed-in hosted assistant turn needs the owner's own subscription and
+is recorded as open in [TO_BE_FIXED.md](TO_BE_FIXED.md#hosted-assistant-subscription--owner-signed-in-turn-not-yet-qualified).
 
-## FIXED-1392 — Codex was reported missing when the desktop app's PATH did not reach it
+## FIXED-1392 — subscription client was reported missing when the desktop app's PATH did not reach it
 
-**Severity: High. Area: Models / ChatGPT subscription. Status: Fixed 2026-11-14.**
+**Severity: High. Area: Models / hosted assistant subscription. Status: Fixed 2026-11-14.**
 
-**Observed.** A Codex installed with `npm install -g @openai/codex` was found
+**Observed.** A subscription client installed with `npm install -g <subscription-client identifier>` was found
 in a terminal but not by Raiker started from the dock or Start menu, whose
 `PATH` lacks the npm, Homebrew, Volta and nvm directories. The card said
-*Codex is not installed on this device* and stopped there.
+*subscription client is not installed on this device* and stopped there.
 
-**Fixed.** `resolve_codex_command` checks `RAIKER_CODEX_PATH`, then `PATH`,
+**Fixed.** `<subscription-client identifier>` checks `<subscription-client identifier>`, then `PATH`,
 then the npm global prefix, `%APPDATA%\npm`, `~/.npm-global/bin`,
-`~/.local/bin`, Volta, Bun, Cargo, Homebrew and nvm. A missing Codex now answers
-the sign-in route with `409 codex_app_server_not_installed`, and the card shows
+`~/.local/bin`, Volta, Bun, Cargo, Homebrew and nvm. A missing subscription client now answers
+the sign-in route with `409 <subscription-client identifier>`, and the card shows
 the install command with **Copy** and **Check again**.
 
 **Evidence.** `test_the_launcher_is_found_outside_the_gui_path` and
-`test_a_missing_codex_is_a_conflict_with_its_reason`; the component test
-`tells the owner how to install Codex when it is missing`. The live host found
-Codex only through `RAIKER_CODEX_PATH`.
+`<subscription-client identifier>`; the component test
+`tells the owner how to install subscription client when it is missing`. The live host found
+subscription client only through `<subscription-client identifier>`.
 
 ## FIXED-1391 — Navigable pages disagreed in shape, order and detail
 
@@ -2599,12 +2658,12 @@ carded with a primary action; Connections says *Refresh* and keeps
 
 **Evidence.** Before and after captures under
 `output/playwright/pages/` and `output/playwright/2026-11-14-round/`;
-RT-1114-07 in the [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-14-tasks-composer-chatgpt-sign-in-and-page-consistency).
+RT-1114-07 in the [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-14-tasks-composer-hosted-assistant-sign-in-and-page-consistency).
 Settings, Memory, Connections, Library and Observe component suites pass.
 
-## FIXED-1390 — ChatGPT sign-in opened a browser on the server and could not complete
+## FIXED-1390 — hosted assistant sign-in opened a browser on the server and could not complete
 
-**Severity: Critical. Area: Models / ChatGPT subscription. Status: Fixed 2026-11-14.**
+**Severity: Critical. Area: Models / hosted assistant subscription. Status: Fixed 2026-11-14.**
 
 **Observed.** The sign-in route asked the *server* to open the OAuth page and
 answered only `login_pending`. In the desktop shell, from a remote browser or on
@@ -2613,26 +2672,26 @@ a headless host, no page appeared that the owner could see; the row then said
 (`127.0.0.1:1455`) was taken, the start failed outright. A failed sign-in was
 never reported, and there was no way to cancel one.
 
-**Decision.** Follow the Codex CLI and Hermes Agent: the owner's own browser
+**Decision.** Follow the subscription client and reference personal agent: the owner's own browser
 opens the page, and a **device code** is offered for another device or a busy
 callback port. The authorization address and one-time code go only to the
 authenticated owner who started the sign-in and are never stored or audited;
-tokens and the PKCE verifier still never leave Codex. Adoption still happens
+tokens and the PKCE verifier still never leave subscription client. Adoption still happens
 only after the owner's own sign-in (BUG-259).
 
-**Fixed.** `POST /api/models/chatgpt-codex/login` takes `{method: browser |
-device_code}` and returns `url` and `user_code`; a browser start Codex refuses
+**Fixed.** `POST <subscription-client identifier>` takes `{method: browser |
+device_code}` and returns `url` and `user_code`; a browser start subscription client refuses
 falls back to a device code; `account/login/completed` failures surface as
-`login_error` on the status read; `DELETE /api/models/chatgpt-codex/login`
-cancels. A shared `ChatgptSignIn` control serves Add model, first-run setup and
+`login_error` on the status read; `DELETE <subscription-client identifier>`
+cancels. A shared `<subscription-client identifier>` control serves Add model, first-run setup and
 the Models card: install help, browser page with **Open sign-in again**, device
 code with **Copy code**, two-second polling for up to ten minutes, and
 **Cancel**.
 
-**Evidence.** `tests/test_api_codex_subscription.py` (6),
-`tests/test_codex_app_server.py` (9), `ChatgptSignIn.test.ts` (4), and the
+**Evidence.** `<subscription-client identifier>` (6),
+`<subscription-client identifier>` (9), `<subscription-client identifier>` (4), and the
 Models, setup and provider-matrix suites. RT-1114-05/06 obtained a real device
-code and a real `auth.openai.com` authorize page from codex-cli 0.169.
+code and a real `auth.openai.com` authorize page from <subscription-client identifier> 0.169.
 
 ## FIXED-1389 — The Tasks composer stacked three rows of option pills over its input
 
@@ -2869,10 +2928,10 @@ Chromium's non-sending IPv6 UDP reachability probe; this is documented, not
 silently removed from evidence or called a DNS query. Full fresh-candidate
 egress acceptance remains open. [Run record](BETA_RELEASE_PLAN.md#electron-network-process-follow-through).
 
-## FIXED-1375 — Reading ChatGPT status started an unrequested network-capable sidecar
+## FIXED-1375 — Reading hosted assistant status started an unrequested network-capable sidecar
 
-An unconnected profile's Models status read used to start Codex App Server to
-inspect the machine's ChatGPT account. The egress navigation sweep exposed
+An unconnected profile's Models status read used to start subscription client App Server to
+inspect the machine's hosted assistant account. The egress navigation sweep exposed
 that process/network path even though Raiker had never adopted a subscription.
 Status now reports `not_connected` without constructing a client. Only a
 previously connected subscription or an explicitly started login may query
@@ -3248,6 +3307,10 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1643](#fixed-1643--a-timed-out-mcp-question-could-accept-a-late-answer) | Medium | MCP / Chat and Build | Fixed 2026-12-05 |
+| [FIXED-1642](#fixed-1642--notes-restore-and-reload-could-lose-edits) | High | Notes | Fixed 2026-12-05 |
+| [FIXED-1641](#fixed-1641--a-rejoined-turn-could-lose-its-answer-or-wait-indefinitely) | High | Chat / Build stream recovery | Fixed 2026-12-05 |
+| [FIXED-1640](#fixed-1640--the-model-picker-backdrop-failed-the-design-token-gate) | Low | Models / web validation | Fixed 2026-12-05 |
 | [FIXED-1639](#fixed-1639--builds-outcome-read-ran-in-) | Low | Build (RU-J4) | Fixed 2026-11-30 |
 | [FIXED-1638](#fixed-1638--a-build-turn-lost-its-project-once-the-owner-accepted-a-change) | High | Build / approvals (RU-J4) | Fixed 2026-11-30 |
 | [FIXED-1637](#fixed-1637--the-release-page-had-no-sha256sumstxt) | Low | Release (RU-01) | Fixed 2026-11-30 |
@@ -3313,7 +3376,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1578](#fixed-1578--preparation-and-approval-policy-disagreed-across-workflows) | High | Authorization / Quiet UI | Fixed 2026-11-27 |
 | [FIXED-1579](#fixed-1579--a-reviewed-grant-could-be-spent-after-its-state-changed) | High | Bounded authorization | Fixed 2026-11-27 |
 | [FIXED-1573](#fixed-1573--health-called-word-only-recall-search-by-meaning--done) | Medium | Health (RU-08) | Fixed 2026-11-26 |
-| [FIXED-1572](#fixed-1572--chatgpt-and-claude-conversation-exports-could-not-be-imported) | Low | Memory / import (RU-16) | Fixed 2026-11-26 |
+| [FIXED-1572](#fixed-1572--hosted-assistant-and-external-assistant-conversation-exports-could-not-be-imported) | Low | Memory / import (RU-16) | Fixed 2026-11-26 |
 | [FIXED-1571](#fixed-1571--first-run-set-up-the-device-but-not-the-machine-and-never-asked-for-a-posture) | Medium | First run (RU-09) | Fixed 2026-11-26 |
 | [FIXED-1570](#fixed-1570--linux-without-bubblewrap-was-reported-as-sandboxed) | Medium | Sandbox / Linux (RU-04) | Fixed 2026-11-26 |
 | [FIXED-1569](#fixed-1569--a-projects-cursorrules-folder-was-ignored) | Low | Build / instructions (RU-16) | Fixed 2026-11-26 |
@@ -3349,7 +3412,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1539](#fixed-1539--a-memory-raiker-proposed-could-only-be-kept-from-memory) | Medium | Chat / memory | Fixed 2026-11-25 |
 | [FIXED-1538](#fixed-1538--first-run-did-not-say-which-models-suit-numbers-and-code) | Low | First run / models | Fixed 2026-11-25 |
 | [FIXED-1537](#fixed-1537--permissions-was-grouped-in-six-headings-an-owner-had-to-learn) | Low | Permissions / UI | Fixed 2026-11-25 |
-| [FIXED-1536](#fixed-1536--a-projects-agentsmd-or-claudemd-was-ignored) | Medium | Build / instructions | Fixed 2026-11-25 |
+| [FIXED-1536](#fixed-1536--a-projects-agentsmd-or-legacy-project-instruction-file-was-ignored) | Medium | Build / instructions | Fixed 2026-11-25 |
 | [FIXED-1535](#fixed-1535--a-question-was-proposed-as-a-project-memory) | Low | Memory / observer | Fixed 2026-11-24 |
 | [FIXED-01](#fixed-01--model-connection-showed-a-raw-reason-code-with-no-way-to-act-on-it) | High | Models | Fixed |
 | [FIXED-02](#fixed-02--context-meter-showed-0--nan-nan-token-counts-stripped-from-the-audit-log) | High | Chat / API redaction | Fixed |
@@ -3677,9 +3740,9 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-331](#fixed-331--a-turn-the-reader-walked-away-from-was-never-recorded) | High | Runtime / gateway / durability | Fixed (raised and closed 2026-08-30) |
 | [FIXED-332](#fixed-332--main-was-red-on-ruff-and-mypy) | Medium | CI / repository hygiene | Fixed (raised and closed 2026-09-03) |
 | [FIXED-333](#fixed-333--a-repository-file-test-asserted-bytes-its-own-fixture-could-not-write-on-windows) | Low | Tests / portability | Fixed (raised and closed 2026-09-03) |
-| [FIXED-334](#fixed-334--a-signed-in-chatgpt-subscription-was-refused-by-the-policy-gate-it-had-already-satisfied) | High | Models / ChatGPT subscription | Fixed (raised and closed 2026-09-03) |
-| [FIXED-335](#fixed-335--the-subscription-row-hid-every-account-control-the-moment-it-connected) | High | Models / ChatGPT subscription | Fixed (raised and closed 2026-09-03) |
-| [FIXED-336](#fixed-336--a-device-without-codex-reported-a-failed-status-read-rather-than-a-missing-program) | Low | Models / ChatGPT subscription | Fixed (raised and closed 2026-09-03) |
+| [FIXED-334](#fixed-334--a-signed-in-hosted-assistant-subscription-was-refused-by-the-policy-gate-it-had-already-satisfied) | High | Models / hosted assistant subscription | Fixed (raised and closed 2026-09-03) |
+| [FIXED-335](#fixed-335--the-subscription-row-hid-every-account-control-the-moment-it-connected) | High | Models / hosted assistant subscription | Fixed (raised and closed 2026-09-03) |
+| [FIXED-336](#fixed-336--a-device-without-subscription-client-reported-a-failed-status-read-rather-than-a-missing-program) | Low | Models / hosted assistant subscription | Fixed (raised and closed 2026-09-03) |
 | [FIXED-337](#fixed-337--five-providers-shared-one-anonymous-square) | Low | Models / web UI | Fixed (raised and closed 2026-09-03) |
 | [FIXED-338](#fixed-338--the-browser-filled-the-owner-raiker-password-into-provider-credential-boxes) | High | Models / credential handling | Fixed (raised and closed 2026-09-03) |
 | [FIXED-339](#fixed-339--mlx-was-offered-on-machines-that-cannot-run-it) | Medium | Models / platform honesty | Fixed (raised and closed 2026-09-03) |
@@ -3700,7 +3763,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-354](#fixed-354--a-subscriptions-own-usage-and-limits-were-not-shown) | Medium | Models / Observability | Fixed 2026-09-03 (BUG-254) |
 | [FIXED-355](#fixed-355--a-rejected-key-was-reported-as-a-network-failure) | Medium | Models / provider errors | Fixed 2026-09-03 (BUG-257) |
 | [FIXED-356](#fixed-356--a-picker-offered-and-defaulted-to-a-model-that-cannot-answer) | High | Models / every picker | Fixed 2026-09-03 (BUG-258) |
-| [FIXED-357](#fixed-357--a-fresh-raiker-adopted-whichever-chatgpt-account-codex-was-signed-in-to) | High | Models / ChatGPT subscription | Fixed 2026-09-03 (BUG-259) |
+| [FIXED-357](#fixed-357--a-fresh-raiker-adopted-whichever-hosted-assistant-account-subscription-client-was-signed-in-to) | High | Models / hosted assistant subscription | Fixed 2026-09-03 (BUG-259) |
 | [FIXED-358](#fixed-358--choosing-among-four-hundred-models-was-a-dropdown-with-no-search) | High | Models / web UI | Fixed 2026-09-03 (BUG-260, BUG-263, BUG-264) |
 | [FIXED-359](#fixed-359--first-run-could-detect-a-missing-runtime-and-not-offer-to-install-it) | Medium | Models / first run | Fixed 2026-09-03 (BUG-261, BUG-262) |
 | [FIXED-360](#fixed-360--a-policy-refusal-was-reported-as-a-wrong-password) | Medium | Authentication / web UI | Fixed 2026-09-03 (BUG-265) |
@@ -3741,7 +3804,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-395](#fixed-395--three-mobile-bleeds-that-only-existed-once-the-workspace-held-anything) | Medium | Web UI / responsive layout | Fixed 2026-09-04 (BUG-284, found by the width sweep on a *used* workspace) |
 | [FIXED-396](#fixed-396--eight-provider-cards-printed-the-same-placeholder-about-pinning) | Low | Models / information architecture | Fixed 2026-09-04 (raised by the owner) |
 | [FIXED-397](#fixed-397--a-chip-list-of-disabled-capabilities-that-named-the-page-it-was-drawn-on) | Medium | Observability / documentation truthfulness | Fixed 2026-09-04 (raised by the owner) |
-| [FIXED-398](#fixed-398--the-design-system-was-stated-in-a-comment-and-enforced-by-nothing) | High | Web UI / design system | Fixed 2026-09-04 (raised by the owner, from Hermes Agent and OpenClaw) |
+| [FIXED-398](#fixed-398--the-design-system-was-stated-in-a-comment-and-enforced-by-nothing) | High | Web UI / design system | Fixed 2026-09-04 (raised by the owner, from reference personal agent and reference personal agent) |
 | [FIXED-399](#fixed-399--the-knowledge-map-carried-four-palettes-and-two-of-them-were-the-same-one) | High | Web UI / theming | Fixed 2026-09-04 (found by FIXED-398's audit) |
 | [FIXED-400](#fixed-400--ten-var-references-to-tokens-that-do-not-exist) | Medium | Web UI / design system | Fixed 2026-09-04 (found by FIXED-398's audit) |
 | [FIXED-401](#fixed-401--a-scale-that-existed-and-a-sidebar-that-vanished-instead-of-collapsing) | Medium | Web UI / shell | Fixed 2026-09-05 (raised by the owner) |
@@ -4275,17 +4338,17 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-929](#fixed-929--select-on-a-connected-openai-or-openrouter-card-was-refused-with-model_required_for_profile) | High | Models / selection | Fixed 2026-10-18 — owner-reported while testing BUG-287 |
 | [FIXED-930](#fixed-930--an-anthropic-workspace-the-key-cannot-use-was-reported-as-a-missing-model) | Medium | Models / Anthropic identity-linked keys | Fixed 2026-10-18 — checked against the live API |
 | [FIXED-931](#fixed-931--openrouter-declining-one-model-for-raiker-was-reported-as-a-rejected-credential) | High | Models / OpenRouter / readiness | Fixed 2026-10-18 — owner-reported |
-| [FIXED-932](#fixed-932--raiker-offered-six-hosted-apis-where-hermes-agent-offers-twenty) | Medium | Models / provider breadth | Fixed 2026-10-18 — Hermes Agent parity |
+| [FIXED-932](#fixed-932--raiker-offered-six-hosted-apis-where-reference-personal-agent-offers-twenty) | Medium | Models / provider breadth | Fixed 2026-10-18 — reference personal agent parity |
 | [FIXED-933](#fixed-933--the-key-dialog-said-the-key-never-leaves-this-device) | Low | Models / truthfulness | Fixed 2026-10-18 |
-| [FIXED-934](#fixed-934--openrouter-requests-could-not-be-kept-away-from-providers-that-store-prompts) | Medium | Models / OpenRouter / privacy | Fixed 2026-10-18 — Hermes Agent parity |
-| [FIXED-935](#fixed-935--raiker-had-one-custom-endpoint-and-hermes-agent-has-named-ones) | Medium | Models / custom endpoints | Fixed 2026-10-18 — Hermes Agent parity |
+| [FIXED-934](#fixed-934--openrouter-requests-could-not-be-kept-away-from-providers-that-store-prompts) | Medium | Models / OpenRouter / privacy | Fixed 2026-10-18 — reference personal agent parity |
+| [FIXED-935](#fixed-935--raiker-had-one-custom-endpoint-and-reference-personal-agent-has-named-ones) | Medium | Models / custom endpoints | Fixed 2026-10-18 — reference personal agent parity |
 | [FIXED-936](#fixed-936--a-tool-less-model-behind-a-custom-endpoint-failed-every-turn) | High | Models / turns / custom endpoints | Fixed 2026-10-18 — found in the FIXED-935 round |
-| [FIXED-937](#fixed-937--one-rate-limited-or-spent-key-ended-the-turn) | Medium | Models / credentials / resilience | Fixed 2026-10-18 — Hermes Agent parity |
-| [FIXED-938](#fixed-938--side-work-had-to-use-the-turns-own-model) | Medium | Models / side tasks | Fixed 2026-10-18 — Hermes Agent parity |
+| [FIXED-937](#fixed-937--one-rate-limited-or-spent-key-ended-the-turn) | Medium | Models / credentials / resilience | Fixed 2026-10-18 — reference personal agent parity |
+| [FIXED-938](#fixed-938--side-work-had-to-use-the-turns-own-model) | Medium | Models / side tasks | Fixed 2026-10-18 — reference personal agent parity |
 | [FIXED-939](#fixed-939--a-model-chosen-on-a-second-custom-endpoint-would-run-on-the-first) | High | Models / custom endpoints / routing | Fixed 2026-10-18 — found building FIXED-938 |
 | [FIXED-940](#fixed-940--images-sent-to-an-ollama-vision-model-were-dropped) | Medium | Models / Ollama / vision | Fixed 2026-10-18 — found building FIXED-938 |
-| [FIXED-941](#fixed-941--nothing-said-whether-a-self-hosted-server-could-call-tools) | Medium | Models / local servers | Fixed 2026-10-18 — Hermes Agent parity |
-| [FIXED-942](#fixed-942--the-context-window-override-was-two-browser-prompts-and-did-not-show-once-saved) | Low | Models / context | Fixed 2026-10-18 — Hermes Agent parity |
+| [FIXED-941](#fixed-941--nothing-said-whether-a-self-hosted-server-could-call-tools) | Medium | Models / local servers | Fixed 2026-10-18 — reference personal agent parity |
+| [FIXED-942](#fixed-942--the-context-window-override-was-two-browser-prompts-and-did-not-show-once-saved) | Low | Models / context | Fixed 2026-10-18 — reference personal agent parity |
 | [FIXED-943](#fixed-943--competitive-evidence-is-attached-to-the-existing-execution-ollama-hooks-plugins-and-mcp-defects) | Low | Competitive evidence / regression coverage | Closed 2026-10-18 — BUG-194, BUG-318, BUG-226, BUG-228 and BUG-234 |
 | [FIXED-944](#fixed-944--all-four-providers-answer-the-owner-identity-question-with-the-chosen-name) | Low | Live evidence / providers | Closed 2026-10-18 — was BUG-290 |
 | [FIXED-945](#fixed-945--design-offered-image-models-from-unconnected-providers) | Medium | Design / Models | Fixed 2026-10-18 — found testing BUG-287 |
@@ -4718,7 +4781,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1372](#fixed-1372--a-fresh-local-only-profile-downloaded-public-feeds-at-startup) | High | Linux beta hardening | Fixed 2026-11-09 |
 | [FIXED-1373](#fixed-1373--whisper-models-still-had-no-immutable-download-pins) | High | Linux beta hardening | Fixed 2026-11-09 |
 | [FIXED-1374](#fixed-1374--rpm-used-unbounded-level-9-multithreaded-xz-compression) | High | Linux beta hardening | Fixed 2026-11-09 |
-| [FIXED-1375](#fixed-1375--reading-chatgpt-status-started-an-unrequested-network-capable-sidecar) | High | Local-only egress | Fixed 2026-11-09 |
+| [FIXED-1375](#fixed-1375--reading-hosted-assistant-status-started-an-unrequested-network-capable-sidecar) | High | Local-only egress | Fixed 2026-11-09 |
 | [FIXED-1376](#fixed-1376--electron-performed-public-resolver-requests-before-setup) | High | Desktop local-only traffic | Fixed 2026-11-09 |
 | [FIXED-1377](#fixed-1377--release-matrix-missed-the-completed-onboarding-screenshot) | Low | Release reporting | Fixed 2026-11-09 |
 | [FIXED-1378](#fixed-1378--lite-tts-depended-on-an-unreviewed-piper-voice) | Medium | Personal voice beta | Fixed 2026-11-09 |
@@ -4869,10 +4932,10 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1396](#fixed-1396--the-content-area-drew-a-focus-frame-after-navigation) | Low | Quiet UI focus | Fixed 2026-11-14 |
 | [FIXED-1395](#fixed-1395--a-custom-endpoint-saved-off-the-machine-showed-no-route-on-its-card-bug-352) | Low | Models / UI | Fixed 2026-11-14 |
 | [FIXED-1394](#fixed-1394--terminal-model-commands-could-not-reach-a-connected-hosted-provider-bug-351) | Low | CLI / models | Fixed 2026-11-14 |
-| [FIXED-1393](#fixed-1393--chatgpt-turns-timed-out-leaked-codex-processes-and-lost-the-limit-windows) | High | Models / ChatGPT subscription | Fixed 2026-11-14 |
-| [FIXED-1392](#fixed-1392--codex-was-reported-missing-when-the-desktop-apps-path-did-not-reach-it) | High | Models / ChatGPT subscription | Fixed 2026-11-14 |
+| [FIXED-1393](#fixed-1393--hosted-assistant-turns-timed-out-leaked-subscription-client-processes-and-lost-the-limit-windows) | High | Models / hosted assistant subscription | Fixed 2026-11-14 |
+| [FIXED-1392](#fixed-1392--subscription-client-was-reported-missing-when-the-desktop-apps-path-did-not-reach-it) | High | Models / hosted assistant subscription | Fixed 2026-11-14 |
 | [FIXED-1391](#fixed-1391--navigable-pages-disagreed-in-shape-order-and-detail) | Medium | Quiet UI consistency | Fixed 2026-11-14 |
-| [FIXED-1390](#fixed-1390--chatgpt-sign-in-opened-a-browser-on-the-server-and-could-not-complete) | Critical | Models / ChatGPT subscription | Fixed 2026-11-14 |
+| [FIXED-1390](#fixed-1390--hosted-assistant-sign-in-opened-a-browser-on-the-server-and-could-not-complete) | Critical | Models / hosted assistant subscription | Fixed 2026-11-14 |
 | [FIXED-1389](#fixed-1389--the-tasks-composer-stacked-three-rows-of-option-pills-over-its-input) | Medium | Quiet UI / Tasks | Fixed 2026-11-14 |
 | [FIXED-1388](#fixed-1388--empty-listdetail-states-stayed-inside-the-old-list-column) | Low | Quiet UI alignment | Fixed 2026-11-10 |
 | [FIXED-1387](#fixed-1387--forgotten-memory-returned-through-ambient-conversation-recall) | High | Memory privacy and correction | Fixed 2026-11-10 |
@@ -5013,7 +5076,7 @@ now pulled from the provider and the hardcoded value is gone.
   rates only for models whose published price is recorded, each stamped
   `as_of: 2026-07`. They should be checked against each provider's pricing page
   and refreshed. A model absent from the table reports its cost as unknown
-  rather than borrowing a sibling's rate — Claude models differ by ~15x.
+  rather than borrowing a sibling's rate — external assistant models differ by ~15x.
 - **No periodic refresh.** Provider facts are cached when a catalogue listing
   runs (opening "Choose model…" or pressing Test). A background refresh on a TTL
   would keep OpenRouter's published prices current without a manual step.
@@ -5096,7 +5159,7 @@ different surface to resolve:
 
 FIXED-01 made each one *explainable*. It did not make any of them go away.
 
-**Why they were wrong.** `docs/architecture/HANDOFF.md` → "Security posture" is explicit:
+**Why they were wrong.** `docs/architecture/SECURITY_AND_POLICY.md` → "Security philosophy" is explicit:
 
 > Raiker is **owner-authoritative and monitored, not prevention-by-restriction.**
 > […] Do **not** put a hard block in front of the owner's legitimate choices by
@@ -8102,7 +8165,7 @@ names still reaches the broker, the policy engine, and the approval path exactly
 as if the plan did not exist.
 
 **Live evidence.** `e2e/plan-subagent-mcp-live.spec.ts` against
-`claude-haiku-4-5-20251001` holding a real credential: the model writes a plan,
+`<provider-model-id>` holding a real credential: the model writes a plan,
 the checklist shows `1 of 3 done` with the progress bar at 33; a second turn
 advances it to `2 of 3`; and a third turn that calls **no tool** lists the steps
 and their statuses back, which it can only do from the re-injected plan.
@@ -8665,7 +8728,7 @@ into two definitions of "on".
 **Live evidence.** [`e2e/bug-57-capability-context-live.spec.ts`](../../web/e2e/bug-57-capability-context-live.spec.ts),
 run against a `raiker-web` on a fresh workspace holding a real Anthropic
 credential entered through the product's own Models page —
-`claude-haiku-4-5-20251001` answering every turn.
+`<provider-model-id>` answering every turn.
 
 | Screenshot | What it shows |
 |---|---|
@@ -8750,7 +8813,7 @@ the pass.
 **Live evidence.** [`e2e/bug-58-known-limits-live.spec.ts`](../../web/e2e/bug-58-known-limits-live.spec.ts),
 run against a `raiker-web` on a fresh workspace holding a real Anthropic
 credential entered through the product's own Models page —
-`claude-haiku-4-5-20251001` answering every turn, not a stub and not a
+`<provider-model-id>` answering every turn, not a stub and not a
 route-mocked shell. Each test holds up the bullet it is named for:
 
 | Screenshot | What it shows |
@@ -8969,7 +9032,7 @@ list-agreement invariants.
 **Live evidence.** [`e2e/bug-62-task-approval-executes-live.spec.ts`](../../web/e2e/bug-62-task-approval-executes-live.spec.ts),
 run against a `raiker-web` on a fresh workspace holding a real Anthropic
 credential entered through the product's own Models page —
-`claude-haiku-4-5-20251001` proposing every task.
+`<provider-model-id>` proposing every task.
 
 | Screenshot | What it shows |
 |---|---|
@@ -9127,7 +9190,7 @@ distinction.
 **Live evidence.** [`e2e/c6-c4-source-citations-live.spec.ts`](../../web/e2e/c6-c4-source-citations-live.spec.ts),
 run against a `raiker-web` on a fresh workspace holding a real Anthropic
 credential entered through the product's own Models page —
-`claude-haiku-4-5-20251001`, seven scenarios, all passing.
+`<provider-model-id>`, seven scenarios, all passing.
 
 | Screenshot | What it shows |
 |---|---|
@@ -9268,7 +9331,7 @@ connector request renders as its own labelled block instead of falling through t
 the raw-arguments branch.
 
 **Verified live** against a running `raiker-web` on **2026-08-08**, hosted
-Anthropic `claude-haiku-4-5-20251001`, with the workspace a real git repository:
+Anthropic `<provider-model-id>`, with the workspace a real git repository:
 the capability control (`working/b11-git-write-capability.png`), the branch
 approval naming its refs (`b11-branch-approval.png`) and its execution
 (`b11-branch-executed.png`), the commit approval carrying the file list and diff
@@ -9397,7 +9460,7 @@ named remote and branch, and the pull-request proposal then has a head to point
 at.
 
 **Verified live** against a running `raiker-web` on **2026-08-08**, hosted
-Anthropic `claude-haiku-4-5-20251001`, with the workspace a real git repository
+Anthropic `<provider-model-id>`, with the workspace a real git repository
 holding a second repository at `projects/service` and an HTTPS GitHub remote:
 the capability standing apart from Git writes
 (`working/bug67-git-push-capability.png`); the sub-folder repository connected
@@ -9520,7 +9583,7 @@ and nothing put any of it in front of the model.
    never indexed, contributes **nothing** rather than a placeholder.
 
 **Verified live** against a running `raiker-web` on hosted Anthropic
-`claude-haiku-4-5-20251001` —
+`<provider-model-id>` —
 `apps/web/e2e/b9-repository-code-map-live.spec.ts`, six scenarios, all passing —
 and by `tests/test_repository_code_map.py` (21 cases) and
 `apps/web/src/lib/components/RepoConnector.test.ts`.
@@ -9883,8 +9946,8 @@ addition to the ordinary local check.
 
 **Status: fixed in this change. Was BUG-68, found on 2026-08-08 executing §5.5
 of the live manual test plan against hosted Anthropic
-`claude-sonnet-4-5-20250929`, and closed live on 2026-08-10 against hosted
-Anthropic `claude-haiku-4-5-20251001`.**
+`<provider-model-id>`, and closed live on 2026-08-10 against hosted
+Anthropic `<provider-model-id>`.**
 
 **Observed.** The Chat context popover renders correct totals and then a line of
 nonsense beneath them:
@@ -10300,7 +10363,7 @@ across the three defects, including one that runs a blocking tool call and
 asserts a concurrently scheduled coroutine keeps ticking, which is the
 regression that would let root cause 1 back in.
 `apps/web/e2e/web-access-turn-control-live.spec.ts` passes 6 / 6 against a live
-Anthropic `claude-haiku-4-5-20251001`:
+Anthropic `<provider-model-id>`:
 `screenshots/working/b12-web-fetch-live-page.png` is the agent reading
 `https://pypi.org/project/httpx/` and quoting *"The next generation HTTP
 client."* with its source chip, and
@@ -10877,7 +10940,7 @@ state, no chip, and no entry in `GET /api/model-readiness`.
 credit, or no running runtime and see nothing wrong until a consult fails
 mid-turn. The consult itself does fail closed with a reason code, so this
 degrades one tool rather than breaking the turn — which is exactly why it stays
-invisible. It is also the one place Raiker sits behind the reference set: Claude
+invisible. It is also the one place Raiker sits behind the reference set: external assistant
 Code surfaces its auxiliary model (`ANTHROPIC_SMALL_FAST_MODEL`) in the same
 status output as the primary.
 
@@ -10906,7 +10969,7 @@ advisor pinned through the UI resolves to `<model>` and is refused with
 * **The selector says so.** Models → Routing now shows the advisor's readiness
   chip, the exact model beside it, a **Check advisor** control, and — when the
   last check did not find it ready — the summary and the repair sentence. This
-  is the parity item the review named: Claude Code surfaces its auxiliary model
+  is the parity item the review named: external coding assistant surfaces its auxiliary model
   in the same status output as the primary, and Raiker now does too.
 
 The fail-closed consult path is unchanged: the gate, the decision mode (default
@@ -10968,7 +11031,7 @@ the BUG-69 live evidence.**
 **Observed.** `apps/web/e2e/bug-69-model-readiness-live.spec.ts` opened with
 `expect(OPENROUTER_KEY, "set RAIKER_LIVE_OPENROUTER_KEY").not.toBe("")`, so the
 whole spec failed immediately unless both an Anthropic and an OpenRouter key were
-present. It also asserted a specific non-ready outcome for `claude-opus-4-8`,
+present. It also asserted a specific non-ready outcome for `<provider-model-id>`,
 which is a property of the account that ran it, not of the product.
 
 **Root cause.** The spec was written against one round's exact credentials rather
@@ -12792,7 +12855,7 @@ carried by the glyph, which a screen reader cannot see, so those are the two the
 `sr-only` copy states; every other state puts its own words on screen and the
 hidden copy is withheld rather than doubling it.
 
-**Verified live** against hosted Anthropic `claude-haiku-4-5-20251001` on a fresh
+**Verified live** against hosted Anthropic `<provider-model-id>` on a fresh
 workspace. A two-call turn renders `List folder · the workspace root · done` then
 `Read file · README.md · done`, in that order, with `tool-row` present in the
 turn's element list — the list BUG-206 captured and found empty. The transcript
@@ -12888,14 +12951,14 @@ Underneath that, measured against the live Anthropic catalogue on 2026-08-15,
 
 | Model | `thinking.type.adaptive` | `thinking.type.enabled` + `budget_tokens` |
 |---|---|---|
-| `claude-opus-5`, `claude-sonnet-5`, `claude-fable-5`, `claude-opus-4-8`, `claude-opus-4-7` | accepted | **refused** |
-| `claude-sonnet-4-6`, `claude-opus-4-6` | accepted | accepted |
-| `claude-opus-4-5`, `claude-haiku-4-5`, `claude-sonnet-4-5` | **refused** | accepted |
+| `<provider-model-id>`, `<provider-model-id>`, `<provider-model-id>`, `<provider-model-id>`, `<provider-model-id>` | accepted | **refused** |
+| `<provider-model-id>`, `<provider-model-id>` | accepted | accepted |
+| `<provider-model-id>`, `<provider-model-id>`, `<provider-model-id>` | **refused** | accepted |
 
 `model-profiles.json` carries one `reasoning_modes` list for every model behind
 `anthropic-hosted`, so no declaration is right for all of them — and the wrong one
 does not degrade quietly, it fails the whole turn with HTTP 400. The profile
-declared `adaptive`, which `claude-haiku-4-5` refuses.
+declared `adaptive`, which `<provider-model-id>` refuses.
 
 And a third: **reasoning was unreachable from a conversation at all.**
 `_turn_reasoning` accepted only an *effort*, and the composer offered the control
@@ -12928,7 +12991,7 @@ The `signature_delta` that arrives on the same content block is deliberately not
 handled: it is an integrity marker for replaying a thinking block, not text, and
 it never reaches a surface. `_parse_chat` reads `thinking` blocks for the
 non-streamed path, and the OpenAI-compatible provider reads `reasoning_content`
-(DeepSeek, vLLM, Ollama) and `reasoning` (OpenRouter) for the servers that use
+(reference harness, vLLM, Ollama) and `reasoning` (OpenRouter) for the servers that use
 those names.
 
 ### Slices C and D — render it, and stop narrating
@@ -12946,7 +13009,7 @@ and nothing standing in for it. The single indicator now ends at the first token
 *and* at the first tool row: once the transcript is saying what Raiker is doing,
 "Working…" is the less specific of the two and has nothing left to add.
 
-**Verified live** against `claude-haiku-4-5-20251001` — the model that refuses
+**Verified live** against `<provider-model-id>` — the model that refuses
 `adaptive`, so the same run proves the negotiation. With **Thinking: adaptive**
 selected, a turn asking for 17 × 23 streams the model's own working
 (*"The user is asking me to calculate 17 times 23… = 17 × 20 + 17 × 3 = 340 + 51
@@ -13199,12 +13262,12 @@ keyboard map, an auto-growing prompt box, or any per-message action. Correcting 
 typo in a prompt meant retyping the whole prompt; asking for a second attempt
 meant the same; attaching a workspace path meant typing it exactly. Each absence
 is small; together they are most of the felt difference in daily use against
-Claude, ChatGPT, Claude Code and Codex.
+external assistant, hosted assistant, external coding assistant and subscription client.
 
 **Fix.** One shared module, `apps/web/src/lib/composerCommands.ts`, so the
 assistant composer and the coding-agent composer cannot drift into two different
-keyboards. Chat is measured against the Claude/ChatGPT bar and Build against the
-Claude Code/Codex bar; they differ only where the surfaces genuinely differ.
+keyboards. Chat is measured against the <subscription-client identifier> bar and Build against the
+external assistant <subscription-client identifier> bar; they differ only where the surfaces genuinely differ.
 
 * **Slash commands.** `/` at the start of the prompt opens a filtered menu. Chat
   carries `/export`; Build carries `/plan-mode`, `/edit-mode`, `/auto-mode`,
@@ -13365,7 +13428,7 @@ and the row reported `Selected: Haiku 4.5`. No key appeared anywhere in the DOM.
 **A catalogue too long to scroll.** OpenRouter serves 413 models, so a row past
 twelve of them carries a filter above its picker. It matches on both the raw id and
 the displayed name — an owner reading "Sonnet 4.5" should not have to know it is
-`claude-sonnet-4-5-20250929` — and a filter that matches nothing says *"No model
+`<provider-model-id>` — and a filter that matches nothing says *"No model
 matches that filter"* rather than presenting an empty picker. Below the threshold
 the control is absent rather than in the way.
 
@@ -13528,7 +13591,7 @@ reachable from the CLI only; neither the HTTP API nor the web app exposed it.
 files and is therefore an approval-gated governed mutation. A branch writes no
 workspace file: the conversation it came from keeps **every turn it had**, and
 nothing after the branch point is discarded. That is the same principle Edit was
-built on — ChatGPT and Claude replace the edited message and drop what followed,
+built on — hosted assistant and external assistant replace the edited message and drop what followed,
 which for a governed agent would be a record that quietly changes what was asked.
 `branch-plan` reports `requires_approval: false` for exactly this reason, and the
 API test asserts the source conversation is unchanged after a branch.
@@ -14473,8 +14536,8 @@ the direct child. That fallback is enough to complete the redactor, write the
 cancelled receipt and release the run; it is deliberately not described as
 proof that an arbitrary descendant tree was reaped.
 
-**Reference-platform decision.** **No — parity and safeguard.** Claude Code,
-Codex, OpenClaw and Hermes already offer reliable cancellation. The meaningful
+**Reference-platform decision.** **No — parity and safeguard.** external coding assistant,
+subscription client, reference personal agent and reference personal agent already offer reliable cancellation. The meaningful
 improvement is honesty: a restricted host now yields a terminal cancelled
 receipt rather than an action that says “stop” while remaining live.
 
@@ -14584,7 +14647,7 @@ owner, so starting either in Chat or Build stops the other. Speech language is
 an owner-scoped setting and processing is disclosed as a browser capability.
 
 **Reference-platform decision.** Turn-based dictation and manual playback are
-**No — parity** with Claude and ChatGPT. The useful Raiker improvement is
+**No — parity** with external assistant and hosted assistant. The useful Raiker improvement is
 **Yes — beyond**: explicit-send invariance, reversible drafts, constrained
 provenance and one cross-surface audio coordinator make voice input unable to
 acquire more authority than typed input. Full-duplex conversation remains a
@@ -14611,7 +14674,7 @@ deliberately raised to run unprompted still asked, and nothing said why.
 Build now opens in **Auto**, which is the only mode that sends no override at
 all. A new conversation therefore runs under exactly the owner's standing
 permissions, and choosing Plan or Edit remains a deliberate act of tightening.
-This is also the shape Claude Code has, where the starting mode is a setting
+This is also the shape external coding assistant has, where the starting mode is a setting
 rather than an unannounced restriction.
 
 **Evidence.** `apps/web/src/lib/buildModes.test.ts` asserts the default and that
@@ -14658,7 +14721,7 @@ plus three copies of its own mode explanation: a paragraph above the box, an inf
 button, and a tooltip — on top of the Mode menu, which already explains all three
 modes and states that a mode is turn-scoped and can only tighten.
 
-Chat is now the Cowork-shaped composer and Build the Claude Code-shaped one:
+Chat is now the external desktop assistant-shaped composer and Build the external coding assistant-shaped one:
 neither offers a way into the other, the duplicate capacity chip is gone from
 both, and Build's explanation lives only in the control that sets it. The one
 line left above Build's prompt is the only one the menu cannot know — what the
@@ -14721,7 +14784,7 @@ other source loads normally; the runtime is untouched.
 in memory wants to be told it is invalid rather than handed an empty registry.
 
 **Reference-platform decision.** **Yes — beyond.** The
-[Claude Code hooks reference](https://code.claude.com/docs/en/hooks) documents
+external coding assistant hooks reference documents
 that an invalid hooks config "fails silently or logs errors". Raiker names the
 file, the line and column, states that its rules did not load, and keeps working.
 
@@ -14766,14 +14829,14 @@ name produced a rule that failed every time it matched.
 The panel is read-only on purpose. The three config files are the owner's own
 text, and a page that rewrote them would need an authority story it does not have.
 
-**Reference-platform decision.** The browser itself is **No — parity**: Claude
+**Reference-platform decision.** The browser itself is **No — parity**: external assistant
 Code's `/hooks` is a read-only browser over the same material, and Raiker had
 nothing. **Yes — beyond** for the three honesty rows above; the dead-rule marking
 is a differentiator in kind while also being a consequence of Raiker emitting
 nine events where the reference emits about thirty-one, and this document says so
 rather than claiming the gap as a feature. Raiker hooks may also only ever
 *tighten* — `combine()` accepts `deny` and `ask` from an authoritative handler and
-nothing else — where a Claude Code hook can return `permissionDecision: "allow"`
+nothing else — where a external coding assistant hook can return `permissionDecision: "allow"`
 and grant.
 
 **Evidence.** `tests/test_hooks_surface.py` (10 tests),
@@ -14812,7 +14875,7 @@ call to answer a question that cannot change mid-turn is the wrong trade.
 Off is a **state to display, not an erasure**: the rules stay listed and the page
 says they are loaded and will not run, so the owner can see what they turned off.
 
-**Reference-platform decision.** **No — parity.** Claude Code has
+**Reference-platform decision.** **No — parity.** external coding assistant has
 `disableAllHooks` in settings and `--settings '{"disableAllHooks": true}'` for a
 single run. Raiker had nothing. Keeping the rules visible while they are off is
 the one thing the cited reference does not describe, and it is a small
@@ -14831,7 +14894,7 @@ turn with the switch off produced `hook_matched → hook_decision → hook_faile
 
 **Severity: Medium. Area: hooks / lifecycle. Fixed 2026-08-22 (BUG-223).**
 
-`docs/architecture/HOOKS_SPEC.md` described roughly the event surface Claude Code documents.
+`docs/architecture/HOOKS_SPEC.md` described roughly the event surface external coding assistant documents.
 Nine were dispatched. `SessionEnd` was accepted by the config schema and had no
 call site at all, so a rule written for it parsed cleanly and never ran; the rest
 were not in `HOOK_EVENTS`, so a rule naming one was refused at parse time.
@@ -14875,7 +14938,7 @@ remember.
 that lets them differ is kept: what makes a future gap visible is worth more than
 the fact that there is not one today.
 
-**Reference-platform decision.** **No — parity.** Claude Code documents `Stop`,
+**Reference-platform decision.** **No — parity.** external coding assistant documents `Stop`,
 `SubagentStop`, `SessionEnd` and the rest; Raiker specified them and emitted
 nine. The `Stop`/`StopFailure` split is the one thing the reference set does not
 describe, and it is a correctness choice rather than a differentiator.
@@ -14887,7 +14950,7 @@ names it, un-archiving does not fire `SessionEnd`, and the owner switch silences
 the task events too. `tests/test_hooks_surface.py` derives the dispatched set from
 the call sites in the source, so the published surface cannot drift, and still
 tests the "configured but never fires" path by forcing it. Verified live against
-a running host on hosted Anthropic `claude-haiku-4-5-20251001`: a `Stop` rule
+a running host on hosted Anthropic `<provider-model-id>`: a `Stop` rule
 written to `config/hooks.json`, a real prompt answered, and `hook_matched` and
 `hook_executed` in Recent hook activity afterwards
 (`screenshots/working/bug-223-stop-fired-on-a-real-turn.png`).
@@ -14967,8 +15030,8 @@ different facts and now read differently.
 code of its own, and a hook rule it contributed runs as a **hook**, under the
 hook's rules.
 
-**Reference-platform decision.** **No — parity, taken narrowly.** Claude Code
-plugins bundle skills, agents, hooks, MCP servers and LSP servers, and Cowork
+**Reference-platform decision.** **No — parity, taken narrowly.** external coding assistant
+plugins bundle skills, agents, hooks, MCP servers and LSP servers, and external desktop assistant
 installs them from Customize. This closes the first of those and states the rest
 as not available with the reason, which is behind the reference set. The
 scope-ordering guarantee — a plugin rule can never loosen one the owner set — is
@@ -15108,13 +15171,13 @@ them on; `/plugin-plan` states the count and the names before the install and
 prints each written path after it.
 
 **Reference-platform decision — is this a meaningful improvement?** **Yes, and it
-goes beyond Claude Code.** Claude Code plugins bundle skills and install them
+goes beyond external coding assistant.** external coding assistant plugins bundle skills and install them
 active; the owner's protection is the marketplace and the install prompt. Raiker
-adds two things neither Claude Code nor Cowork has: the skill arrives **inactive**
+adds two things neither external coding assistant nor external desktop assistant has: the skill arrives **inactive**
 so offering and running are separate decisions, and the row is **credited to the
 plugin** so "where did this instruction come from" is answerable from the surface
-rather than from a directory listing. Codex, DeepSeek Harness and Hermes have no
-plugin-contributed instruction layer at all. OpenClaw's is closest and has no
+rather than from a directory listing. subscription client, reference harness and reference personal agent have no
+plugin-contributed instruction layer at all. reference personal agent's is closest and has no
 provenance on the row.
 
 **Evidence.** `tests/test_plugin_contributions.py` — eleven tests covering the
@@ -15165,9 +15228,9 @@ Plugins names the offered servers and links here. Revoking the plugin withdraws
 the offers.
 
 **Reference-platform decision — is this a meaningful improvement?** **Yes, and it
-is the sharpest divergence from Claude Code in this release.** Claude Code
+is the sharpest divergence from external coding assistant in this release.** external coding assistant
 plugins install MCP servers directly: the plugin declares a server and it is
-configured. Codex's `config.toml` and OpenClaw do the same by file. Raiker
+configured. subscription client's `config.toml` and reference personal agent do the same by file. Raiker
 deliberately does not, because an MCP server is a *tool source* — the highest-
 authority thing a plugin could add — and a plugin that can add one silently can
 add reach the owner never chose. Offering it costs one click and buys an
@@ -15224,10 +15287,10 @@ so an accepted spec cannot be mistaken for a shipped feature, and a shipped
 feature cannot arrive without the reader having seen what it is allowed to be.
 
 **Reference-platform decision — is this a meaningful improvement?** **Yes, and it
-is where Raiker should intend to lead.** Claude Code has no channel concept at
-all. OpenClaw ships channels and treats them as where external input enters, but
-its framing is guidance to the model rather than a structural envelope. ChatGPT
-Work's connectors and Hermes' inbound paths carry sender identity but not a
+is where Raiker should intend to lead.** external coding assistant has no channel concept at
+all. reference personal agent ships channels and treats them as where external input enters, but
+its framing is guidance to the model rather than a structural envelope. hosted assistant
+Work's connectors and reference personal agent' inbound paths carry sender identity but not a
 stated "cannot raise authority" rule. Deciding this *before* the transport is the
 differentiator; the transport itself is commodity.
 
@@ -15245,7 +15308,7 @@ distinguishes what is done from what is not.
 
 **Severity: Low. Area: approval modes. Fixed 2026-08-22 (BUG-219).**
 
-The approval chip offered Manual, Auto and Skip. Claude Code also offers
+The approval chip offered Manual, Auto and Skip. external coding assistant also offers
 `dontAsk`, which auto-**denies** anything not already allowed by a rule instead
 of prompting for it — the posture for unattended work, where an interruption is
 worse than a refusal. Raiker had no way to express it, so a scheduled routine at
@@ -15285,7 +15348,7 @@ do opposite things — one runs the action, the other refuses it — so each opt
 now states which in plain English.
 
 **Reference-platform decision — is this a meaningful improvement?** **No — parity
-with Claude Code**, and worth taking for exactly that reason: an owner moving
+with external coding assistant**, and worth taking for exactly that reason: an owner moving
 from `dontAsk` had no equivalent here. The *naming* of the refusal is the small
 piece that goes beyond it: no cited reference distinguishes "declined because
 nobody was watching" from "declined because you said no", and the two are not the
@@ -15416,9 +15479,9 @@ default, which is right and is confusing to meet without being told — so the t
 tells you, per gate, in the owner's words.
 
 **Reference-platform decision — is this a meaningful improvement?** **Yes, and
-the ordering is the differentiator.** OpenClaw ships channels and treats them as
-where external input enters; Claude Code has no channel concept; ChatGPT Work's
-connectors and Hermes' inbound paths carry sender identity without a stated
+the ordering is the differentiator.** reference personal agent ships channels and treats them as
+where external input enters; external coding assistant has no channel concept; hosted assistant Work's
+connectors and reference personal agent' inbound paths carry sender identity without a stated
 "cannot raise authority" rule. What Raiker now has that none of them does is the
 *separation*: linked, enabled, trusted and reachable are four stored facts with
 four different remedies, shown as four things rather than one toggle — and the
@@ -15668,7 +15731,7 @@ preflight, ticks the acknowledgement, presses **Request this restore**, and is
 told it was raised as an approval and that *nothing has changed yet*, with a link
 to Approvals. Approving it there really rewinds the workspace.
 
-**Reference-platform decision.** **PARITY.** Claude Code and Codex both offer a
+**Reference-platform decision.** **PARITY.** external coding assistant and subscription client both offer a
 rewind; what Raiker adds is that the rewind is an approval like any other
 mutation, and that a cross-principal rewind is a different, human-only decision.
 
@@ -16290,8 +16353,8 @@ is told so. `/plugin-plan --install` with **Plugin install** off refuses and nam
 the switch to turn on.
 
 **Reference-platform decision.** **YES — differentiator.** Every compared
-platform ships a permission surface; Claude Code, Cowork, Codex and the Hermes
-and DeepSeek harnesses all have one. **None of them tells you which of its
+platform ships a permission surface; external coding assistant, external desktop assistant, subscription client and the reference personal agent
+and reference harnesses all have one. **None of them tells you which of its
 switches actually does something**, and none has a test that fails when a new
 capability ships without an answer. Raiker had the same defect and now cannot
 have it silently: `test_every_real_executor_capability_is_classified` refuses a
@@ -16417,10 +16480,10 @@ owner's standing permissions and nothing looked at whether a particular action
 was what the owner had actually asked for.
 
 The reference set means something else by the same word.
-[Claude Code's `auto`](https://code.claude.com/docs/en/permissions)
+external coding assistant's `auto`
 "auto-approves tool calls with background safety checks that verify actions align
 with your request";
-[Cowork's Auto](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork)
+external desktop assistant's Auto
 "reviews each action for safety". An owner moving from either reads Raiker's
 **Auto** as the same promise. It was not.
 
@@ -17367,7 +17430,7 @@ switch only where the profile supports approvals. The page states the contract
 in one short block and remains record-only until the owner changes it.
 
 **Beyond-reference assessment: YES — meaningful improvement.** Routing inbound
-messages is parity with OpenClaw and Hermes. Raiker goes beyond the reference
+messages is parity with reference personal agent and reference personal agent. Raiker goes beyond the reference
 set by keeping route and identity out of message-controlled fields, structurally
 separating data from instructions, giving side questions no tools, and binding a
 single-use approval response to an exact owner/relay/action triple.
@@ -17386,7 +17449,7 @@ reference backlog #4 and the C9/B19 remainder).**
 
 **Observed.** Raiker shipped active, progressively loaded skills and a built-in
 composer command menu, but an owner could not give a reviewed procedure a short
-command such as `/release`. Claude Code, Codex, and OpenClaw offer custom command
+command such as `/release`. external coding assistant, subscription client, and reference personal agent offer custom command
 paths, leaving Raiker behind on daily reuse.
 
 **Fixed.** An installed skill may carry one optional, owner-scoped, unique slash
@@ -17491,7 +17554,7 @@ store posture.
 **Severity: Medium. Area: Hooks / model governance / web UI. Closed 2026-08-28.**
 
 **Observed.** Raiker accepted only `command` and its own `builtin` hook handlers.
-Claude Code, DeepSeek Harness and Hermes expose model-facing hook or context
+external coding assistant, reference harness and reference personal agent expose model-facing hook or context
 injection paths, while a Raiker hook could not ask the owner's selected model for
 a bounded advisory review. Placing a normal model turn inside the hook dispatcher
 would have created recursion, tools, an unstated token budget and a second route
@@ -17511,12 +17574,12 @@ model advisory,” identifies the owner-selected model, and states the timeout,
 budget, non-nesting and authority contract alongside the handler catalogue.
 
 **Beyond-reference assessment: YES — meaningful improvement.** The handler
-type is parity with Claude Code, while model-facing context hooks are also
-present in DeepSeek Harness and Hermes. Raiker goes beyond the reference control
+type is parity with external coding assistant, while model-facing context hooks are also
+present in reference harness and reference personal agent. Raiker goes beyond the reference control
 set by preserving user-owned provider choice, redacting and bounding model
 input, making model judgment structurally advisory, exposing no tools, refusing
 provider widening, and omitting content from the audit trail. Official OpenAI
-documentation reviewed for Codex and ChatGPT Work did not establish an
+documentation reviewed for subscription client and hosted assistant Work did not establish an
 equivalent configurable prompt-hook contract.
 
 **Evidence.** `tests/test_hooks.py`, `tests/test_hooks_surface.py`,
@@ -17532,7 +17595,7 @@ equivalent configurable prompt-hook contract.
 **Observed.** Authenticated settings writes persisted directly. A hook could
 govern a tool call, task or compaction, but could neither observe nor refuse a
 change to the owner's runtime posture. The comparison plan called this a
-differentiator; the current Claude Code reference now documents a blockable
+differentiator; the current external coding assistant reference now documents a blockable
 `ConfigChange`, making the event itself parity work.
 
 **Fixed.** `ConfigChange` runs before `/api/settings` and composer-mode writes.
@@ -17544,11 +17607,11 @@ the kill switch. The Extensions event catalogue derives the new event from its
 real call site and marks it as deciding.
 
 **Beyond-reference assessment: YES — meaningful improvement.** Blocking a
-configuration change is now parity with Claude Code. Raiker's improvement is the
+configuration change is now parity with external coding assistant. Raiker's improvement is the
 combined control contract: value-free input, secret-redacted key names,
 managed-to-session scope precedence, append-only evidence, a visible deciding
-label, and a kill switch no lower-scope rule can block. DeepSeek Harness,
-Hermes, OpenClaw, and the official OpenAI Codex/ChatGPT Work documentation
+label, and a kill switch no lower-scope rule can block. reference harness,
+reference personal agent, reference personal agent, and the official OpenAI <subscription-client identifier> Work documentation
 reviewed for this pass did not establish that combined contract.
 
 **Evidence.** `tests/test_routes_settings.py`, `tests/test_hooks_surface.py`,
@@ -17618,12 +17681,12 @@ had been wrong since FIXED-304, and it now names the twenty and separates the
 decider from the three observers.
 
 **Beyond-reference assessment: PARITY on the events; YES — meaningful
-improvement on the control set.** All three events exist in Claude Code, so
+improvement on the control set.** All three events exist in external coding assistant, so
 emitting them is parity and is recorded as such. What Raiker adds is what crosses
 the boundary: every one of the three carries counts, kinds and identifiers rather
 than content, which is the property that decides whether a hook is an observation
 surface or a second read path around redaction. The reviewed documentation for
-Claude Cowork, ChatGPT Chat/Work, Codex, OpenClaw, DeepSeek Harness and Hermes
+external desktop assistant, hosted assistant Chat/Work, subscription client, reference personal agent, reference harness and reference personal agent
 Agent did not establish an equivalent content-free contract for lifecycle
 observation, nor a notification hook isolated from the approval flow it reports.
 This closes backlog item 14 and reaches the twenty-of-thirty-one ceiling
@@ -17658,7 +17721,7 @@ model's context window, summarising the oldest completed exchanges it was allowe
 to and holding the newest two back. That is the right default. It was also the
 only option: an owner who knew that the first forty turns were a digression and
 the last four were the work had no way to say so, and paid for the digression in
-context on every later turn. Claude Code has offered `Summarize from here` /
+context on every later turn. external coding assistant has offered `Summarize from here` /
 `up to here` for this reason; Raiker's context popover said plainly that it
 "never compacts the conversation", which was honest and was the gap.
 
@@ -17698,13 +17761,13 @@ section now documents it beside automatic compaction, and its action table no
 longer implies the context popover is the only compaction-related control.
 
 **Beyond-reference assessment: YES — meaningful improvement.** The control
-itself is parity with Claude Code. Raiker goes beyond the reference control set
+itself is parity with external coding assistant. Raiker goes beyond the reference control set
 by making the owner's compaction answer to the same `PreCompact` decision the
 automatic one does, recording it as an ordinary audited compaction with
 `started_by: owner` rather than as an untracked UI convenience, and binding the
 summary to an exact turn id so replay stays deterministic. The reviewed
-documentation for Claude Cowork, ChatGPT Chat/Work, Codex, OpenClaw, DeepSeek
-Harness and Hermes Agent did not establish an owner-triggered summarisation that
+documentation for external desktop assistant, hosted assistant Chat/Work, subscription client, reference personal agent, reference harness
+Harness and reference personal agent did not establish an owner-triggered summarisation that
 is hook-governed and audited on the same terms as the automatic path.
 
 **Evidence.** `tests/test_owner_guided_compaction.py` — the mark is inclusive and
@@ -17794,9 +17857,9 @@ assessment is still recomputable without widening that list.
 `capabilityLabel` no longer throws on an action that answers to no capability
 gate — it said "None" was unrenderable by crashing the whole detail pane.
 
-**Beyond-reference assessment: YES — meaningful improvement.** Claude Code
-publishes its rule lists as data (`claude auto-mode defaults`) and Codex splits
-boundary from approval policy; Raiker takes both — including Codex's
+**Beyond-reference assessment: YES — meaningful improvement.** external coding assistant
+publishes its rule lists as data (`external assistant auto-mode defaults`) and subscription client splits
+boundary from approval policy; Raiker takes both — including subscription client's
 `crosses_sandbox_boundary`, which it can answer more honestly because its OS
 boundary is measured rather than asserted. What goes beyond either is that a band
 is **derived and recorded with the signals that produced it**, so an assessment is
@@ -17818,7 +17881,7 @@ assert them separately, which is the distinction this entry restores.
 **Observed.** Raiker's only mid-turn interruption was an approval, which asks
 *may I do this*. A turn facing two readings of an instruction had no way to ask
 *which of these did you mean*, so it picked one and the owner found out
-afterwards. Claude Code has `AskUserQuestion` and MCP has `elicitation` for this
+afterwards. external coding assistant has `AskUserQuestion` and MCP has `elicitation` for this
 reason. Raised as [ADD-22](PERSONAL_AUTONOMOUS_AGENT_SPEC.md).
 
 **The prerequisite, and why it came first.** Scoping this on 2026-08-28 found
@@ -17858,12 +17921,12 @@ already rendered. The card states plainly that answering grants nothing and runs
 nothing.
 
 **Beyond-reference assessment: YES — meaningful improvement.** The capability is
-parity with Claude Code's `AskUserQuestion`. Doing it with **no authority
+parity with external coding assistant's `AskUserQuestion`. Doing it with **no authority
 attached in a product where every other interruption carries authority** is not:
 the band is honest rather than borrowed, the two kinds cannot resolve each
 other's rows, and the answer channel accepts only what was offered. The reviewed
-documentation for Cowork, ChatGPT Work, Codex, OpenClaw, DeepSeek Harness and
-Hermes did not establish that separation. It also gives MCP `elicitation` and the
+documentation for external desktop assistant, hosted assistant Work, subscription client, reference personal agent, reference harness and
+reference personal agent did not establish that separation. It also gives MCP `elicitation` and the
 `Elicitation` / `ElicitationResult` hook events a surface to land on when
 [BUG-234](#fixed-951--three-open-entries-were-decided-boundaries-or-superseded-work-not-defects-bug-226-bug-228-bug-234)
 closes.
@@ -18008,11 +18071,11 @@ sentences, and lets the owner fix or forget one without leaving the conversation
 An answer that used none shows nothing at all.
 
 **Beyond-reference assessment: YES — meaningful improvement.** Naming what was
-remembered is parity — ChatGPT and Claude both surface memory. Naming *which
+remembered is parity — hosted assistant and external assistant both surface memory. Naming *which
 sentences were used in this specific answer*, reading them live so the strip can
 never show a stale copy, and offering correction and forgetting at the point of
-use is not something the reviewed documentation for Cowork, ChatGPT Work, Codex,
-OpenClaw, DeepSeek Harness or Hermes establishes.
+use is not something the reviewed documentation for external desktop assistant, hosted assistant Work, subscription client,
+reference personal agent, reference harness or reference personal agent establishes.
 
 **Evidence.** `fixed-311-chat-recall-strip.png`
 and `fixed-311-memory-page.png`,
@@ -18216,7 +18279,7 @@ for a rewind rather than performing one.
 and `b18-05-build-rewind-preflight.png` —
 Build's workspace grid is a different layout from Chat's, which is where a
 shared panel goes wrong — all captured live against Anthropic
-`claude-haiku-4-5-20251001`.
+`<provider-model-id>`.
 `apps/web/e2e/b18-mem08-rewind-and-turn-anchor-live.spec.ts`,
 `apps/web/src/lib/views/ChatView.rewind.test.ts`,
 `apps/web/src/lib/components/MessageActions.test.ts` and
@@ -19003,7 +19066,7 @@ is recorded with its answer. It fails on the previous code with
 owner was still looking at it when the turn finished, and the audit log says a
 turn failed only when one did.
 
-**Evidence.** Live, against Anthropic `claude-haiku-4-5-20251001`: before the fix
+**Evidence.** Live, against Anthropic `<provider-model-id>`: before the fix
 the abandoned turn is `running`/`null`; after it, `completed` with its answer as
 the summary, and the task `completed` rather than `failed`.
 
@@ -19017,7 +19080,7 @@ the summary, and the task `completed` rather than `failed`.
 raiker apps tests` reported six on `main` at `accca249`, so the Python job of CI
 was failing on the branch every later change would be measured against.
 
-**Root cause.** The commit that added the Codex provider and the update handoff
+**Root cause.** The commit that added the subscription client provider and the update handoff
 landed unsorted import blocks in two modules, a `Callable`/`Sequence` import from
 `typing`, two nested `if` statements, an `Any | None` passed where a `str` was
 required, a `Popen` keyword bag typed as `dict[str, object]`, and three test
@@ -19057,13 +19120,13 @@ bytes asserted on every platform.
 
 ---
 
-## FIXED-334 — A signed-in ChatGPT subscription was refused by the policy gate it had already satisfied
+## FIXED-334 — A signed-in hosted assistant subscription was refused by the policy gate it had already satisfied
 
-**Severity: High. Area: Models / ChatGPT subscription. Status: Fixed — raised and closed 2026-09-03.**
+**Severity: High. Area: Models / hosted assistant subscription. Status: Fixed — raised and closed 2026-09-03.**
 
-**Observed.** With Codex installed and signed in to a ChatGPT Plus account, the
+**Observed.** With subscription client installed and signed in to a hosted assistant Plus account, the
 subscription row read **Subscription connected** and, directly beneath it,
-"ChatGPT subscription is blocked by provider policy. Enable its gate in
+"hosted assistant subscription is blocked by provider policy. Enable its gate in
 Permissions first." No model could be listed, so nothing could be selected in
 Chat or Build.
 
@@ -19075,16 +19138,16 @@ profile reported `connection_configured: false`, so
 configuration" — the rule that stops an owner being sent to Permissions after
 they have already connected a provider — never applied to it.
 
-**Fixed.** `GET /api/models/chatgpt-codex/status` mirrors Codex's own answer into
+**Fixed.** `GET <subscription-client identifier>` mirrors subscription client's own answer into
 the connector vault: a marker recording that the connection exists, and nothing
 else. No access token, refresh token, verifier, device code or authorization URL
-has a path into Raiker's storage; those stay inside the Codex process. Signing
+has a path into Raiker's storage; those stay inside the subscription client process. Signing
 out clears the marker, and either transition invalidates readiness for the
 profile.
 
-**Guarded.** `tests/test_api_codex_subscription.py`.
+**Guarded.** `<subscription-client identifier>`.
 
-**User-interface outcome.** Signing in to ChatGPT once is the whole setup. The
+**User-interface outcome.** Signing in to hosted assistant once is the whole setup. The
 card names the plan, lists the models that subscription actually grants, and both
 Chat and Build offer them.
 
@@ -19092,12 +19155,12 @@ Chat and Build offer them.
 
 ## FIXED-335 — The subscription row hid every account control the moment it connected
 
-**Severity: High. Area: Models / ChatGPT subscription. Status: Fixed — raised and closed 2026-09-03.**
+**Severity: High. Area: Models / hosted assistant subscription. Status: Fixed — raised and closed 2026-09-03.**
 
-**Observed.** "There is no option to sign in at all in ChatGPT subscription to
-user Plus, Pro or Max subscriptions." Once Codex reported a session the row
+**Observed.** "There is no option to sign in at all in hosted assistant subscription to
+user Plus, Pro or Max subscriptions." Once subscription client reported a session the row
 replaced its sign-in button with a model picker, so an owner holding more than
-one ChatGPT plan had no way to move Raiker between them, and no way to
+one hosted assistant plan had no way to move Raiker between them, and no way to
 disconnect.
 
 **Root cause.** Signing in was modelled as a step that finishes rather than as an
@@ -19114,19 +19177,19 @@ is in use is on the card, and changing or leaving it is one click.
 
 ---
 
-## FIXED-336 — A device without Codex reported a failed status read rather than a missing program
+## FIXED-336 — A device without subscription client reported a failed status read rather than a missing program
 
-**Severity: Low. Area: Models / ChatGPT subscription. Status: Fixed — raised and closed 2026-09-03.**
+**Severity: Low. Area: Models / hosted assistant subscription. Status: Fixed — raised and closed 2026-09-03.**
 
-**Observed.** On a machine with no Codex installed the row said "The local Codex
-client could not report ChatGPT sign-in status" — true, and useless.
+**Observed.** On a machine with no subscription client installed the row said "The local subscription client
+client could not report hosted assistant sign-in status" — true, and useless.
 
 **Root cause.** Every `ModelProviderError` from the status route became a 503, so
 the one state with an obvious remedy was indistinguishable from a real failure.
 
-**Fixed.** `codex_app_server_not_installed` is answered as a state rather than an
-error: `connection_status: "codex_missing"`, which the card and the setup row
-render as "Codex not installed" beside a sign-in button that still explains what
+**Fixed.** `<subscription-client identifier>` is answered as a state rather than an
+error: `connection_status: "<subscription-client identifier>"`, which the card and the setup row
+render as "subscription client not installed" beside a sign-in button that still explains what
 to do.
 
 **Guarded.** `apps/web/src/lib/views/ModelsView.test.ts` and
@@ -19141,7 +19204,7 @@ to do.
 **Severity: Low. Area: Models / web UI. Status: Fixed — raised and closed 2026-09-03.**
 
 **Observed.** llama.cpp, MLX, LM Studio, the OpenAI-compatible endpoint and the
-ChatGPT subscription all rendered the same neutral glyph, so five rows on the
+hosted assistant subscription all rendered the same neutral glyph, so five rows on the
 model screen were identified by the same picture.
 
 **Root cause.** The fallback mark is deliberate — those runtimes publish no
@@ -19150,7 +19213,7 @@ at all, in the space of one.
 
 **Fixed.** Each neutral provider has its own drawn glyph: a chip for llama.cpp,
 stacked arrays for MLX, a desktop window for LM Studio, a connector for any
-OpenAI-compatible endpoint. The ChatGPT subscription carries the OpenAI mark
+OpenAI-compatible endpoint. The hosted assistant subscription carries the OpenAI mark
 already bundled, because that is the account it is.
 `apps/web/public/provider-logos/README.md` records both decisions.
 
@@ -19574,7 +19637,7 @@ state-changing request still proves it came from Raiker's own page.
 **Severity: Medium. Area: Models / Observability. Status: Fixed 2026-09-03
 (BUG-254).**
 
-**Observed.** ChatGPT reports a five-hour limit, a weekly limit, and how much of
+**Observed.** hosted assistant reports a five-hour limit, a weekly limit, and how much of
 each is left. Raiker showed neither, so an owner discovered a limit by hitting
 it mid-turn.
 
@@ -19585,7 +19648,7 @@ for.
 
 **Fixed.** `raiker/models/subscription_limits.py` records the windows a provider
 volunteers as part of a turn — never by polling a portal, and never inferred.
-The Codex App Server states them on `turn/completed`; they are parsed
+The subscription client App Server states them on `turn/completed`; they are parsed
 defensively (both key spellings, a mapping or a list, each malformed field
 dropped on its own so one cannot take a whole reading with it), stored per owner
 and profile beside the existing usage, and shown on the provider card and in
@@ -19656,17 +19719,17 @@ only models that could answer, and says how many it set aside.
 
 ---
 
-## FIXED-357 — A fresh Raiker adopted whichever ChatGPT account Codex was signed in to
+## FIXED-357 — A fresh Raiker adopted whichever hosted assistant account subscription client was signed in to
 
-**Severity: High. Area: Models / ChatGPT subscription. Status: Fixed — raised
+**Severity: High. Area: Models / hosted assistant subscription. Status: Fixed — raised
 and closed 2026-09-03.**
 
-**Observed.** "I see ChatGPT auto logs in using previous login for the first
-run." On a brand-new workspace, opening the setup page reported a ChatGPT
+**Observed.** "I see hosted assistant auto logs in using previous login for the first
+run." On a brand-new workspace, opening the setup page reported a hosted assistant
 subscription as connected and listed its models. Nobody had connected it.
 
-**Root cause.** `GET /api/models/chatgpt-codex/status` called
-`_record_codex_connection` — a read performed a connection. If the local Codex
+**Root cause.** `GET <subscription-client identifier>` called
+`<subscription-client identifier>` — a read performed a connection. If the local subscription client
 client happened to hold a session, merely looking at the page adopted that
 account.
 
@@ -19676,20 +19739,20 @@ than contacting a host, and on a shared machine the account adopted may not even
 be theirs.
 
 **Fixed.** The read reports and never adopts. It answers three states rather
-than two, because "Codex is signed in" and "this owner chose to use it" are
+than two, because "subscription client is signed in" and "this owner chose to use it" are
 different facts and collapsing them is what caused this: `connected`,
-`available`, `signed_out`. `POST /api/models/chatgpt-codex/connection` is the
-explicit act, and it refuses when Codex has no session. A recorded connection
-whose Codex session has since gone away is cleared, so nothing keeps offering
+`available`, `signed_out`. `POST <subscription-client identifier>` is the
+explicit act, and it refuses when subscription client has no session. A recorded connection
+whose subscription client session has since gone away is cleared, so nothing keeps offering
 models that cannot be served. The row offers **Use this subscription** beside
 **Use a different account**, and says plainly that an account is signed in to
-Codex on this device and Raiker will not use it until told to.
+subscription client on this device and Raiker will not use it until told to.
 
-**Guarded.** `tests/test_api_codex_subscription.py`.
+**Guarded.** `<subscription-client identifier>`.
 
 **Evidence.**
 `screenshots/working/2026-09-03-fixed-357-subscription-offered-not-adopted.png`
-— a genuinely fresh workspace, on a machine whose Codex client holds a ChatGPT
+— a genuinely fresh workspace, on a machine whose subscription clientent holds a hosted assistant
 Plus session.
 
 **User-interface outcome.** A first run offers the subscription. It never takes
@@ -19977,7 +20040,7 @@ its workspace. On Windows the SQLCipher file handle outlives the HTTP response
 that reported the shutdown, so the removal failed silently and the next run
 signed in against the previous round's account — reporting a first run that was
 not one. That is how
-[FIXED-357](#fixed-357--a-fresh-raiker-adopted-whichever-chatgpt-account-codex-was-signed-in-to)
+[FIXED-357](#fixed-357--a-fresh-raiker-adopted-whichever-hosted-assistant-account-subscription-client-was-signed-in-to)
 nearly went unnoticed a second time.
 
 **Why it is a defect and not an operator error.** A reset that can fail silently
@@ -20035,7 +20098,7 @@ change to the runtime.
 
 * `raiker/models/local_presence.py` is the detector the declaration never had.
   It is a **PATH lookup and never a connection**, which is how it honours
-  [FIXED-357](#fixed-357--a-fresh-raiker-adopted-whichever-chatgpt-account-codex-was-signed-in-to)'s
+  [FIXED-357](#fixed-357--a-fresh-raiker-adopted-whichever-hosted-assistant-account-subscription-client-was-signed-in-to)'s
   rule that a status read must not perform one — the detector has no way of
   breaking it. The result is written to `local_runtime_presence`, so a status
   read is a row read; `detect` re-probes only a row that is missing or an hour
@@ -20936,7 +20999,7 @@ offers only tools shows nothing, so the list is a signal rather than furniture.
 product exports: the decision, where the decision came from, the gate that
 admitted the action, the approval that carried it, and a hash chain over the lot.
 All of it stayed inside the product.
-[Cowork exports six event types over OpenTelemetry](https://claude.com/docs/cowork/monitoring)
+external desktop assistant exports six event types over OpenTelemetry
 — including `tool_decision`, which carries a decision *and* its source. Raiker
 exported none. What it lacked was not the record. It was the wire.
 
@@ -21016,7 +21079,7 @@ credential cannot be typed into a browser field and stored.
 **Severity: Low. Area: Hooks / handlers. Status: Fixed 2026-09-04 (the `http`
 slice of [BUG-226](#fixed-951--three-open-entries-were-decided-boundaries-or-superseded-work-not-defects-bug-226-bug-228-bug-234)).**
 
-**Observed.** [The Claude Code hooks reference](https://code.claude.com/docs/en/hooks)
+**Observed.** The external coding assistant hooks reference
 documents and specifies five handler types. Raiker shipped `command`, `builtin`
 and — since FIXED-303 — `prompt`, and refused `http`, `mcp_tool` and `agent` at
 parse time. The refusals were right rather than lazy: each needed a resource the
@@ -21103,7 +21166,7 @@ the assistant's working method for it, and had to find the coding method on its
 own each cycle.
 
 That is the difference between *"tasks nest"* and *"one brief becomes finished
-work"*. [Cowork's Dispatch](https://claude.com/docs/cowork/guide/dispatch) routes
+work"*. external desktop assistant's Dispatch routes
 each piece of a brief to the surface it belongs on. Raiker already has both
 surfaces under one governed turn contract, so this is scheduling rather than a
 new execution path — and it is deliberately **without** Dispatch's ten-minute
@@ -21949,15 +22012,15 @@ declarations and test fixtures only — no rendering code.
 ## FIXED-398 — The design system was stated in a comment and enforced by nothing
 
 **Severity: High. Area: Web UI / design system. Status: Fixed 2026-09-04. Raised
-by the owner, who pointed at [Hermes Agent](https://github.com/NousResearch/hermes-agent)
-and [OpenClaw](https://github.com/openclaw/openclaw) and said they look clean.**
+by the owner, who pointed at reference personal agent
+and reference personal agent and said they look clean.**
 
 **Observed.** Both were read before anything was changed, and they turn out to be
-clean by opposite routes. Hermes has 255 lines of global CSS and **no
+clean by opposite routes. reference personal agent has 255 lines of global CSS and **no
 per-component CSS at all**: a theme is three colours — `--foreground`,
 `--midground`, `--background` — and every surface is a `color-mix` off them
 (cards `midground 4%` over background, borders `15%`, muted `8%`). Nothing can
-clash because no page can invent a colour. OpenClaw is the opposite: **56,451
+clash because no page can invent a colour. reference personal agent is the opposite: **56,451
 lines of CSS** and 215 tokens, a vocabulary almost identical to Raiker's own
 (`--bg`, `--bg-elevated`, `--text`, `--text-strong`, `--border`,
 `--border-strong`) — but its CSS lives in thirty *named feature stylesheets*, so
@@ -21967,7 +22030,7 @@ Measured against them, Raiker is not missing a design system. `app.css` opens by
 stating one, including the rule: *"Components use tokens only — never raw colours
 — so both themes stay in lockstep."* Nothing checked it.
 
-| | Raiker (before) | Hermes | OpenClaw |
+| | Raiker (before) | reference personal agent | reference personal agent |
 |---|---|---|---|
 | Global CSS | 1,329 | 255 | 1,183 |
 | Per-component CSS | 10,666 lines / 115 components | 0 | 30 feature sheets |
@@ -22101,7 +22164,7 @@ defines, and the checker fails the build if one appears.
 ## FIXED-401 — A scale that existed, and a sidebar that vanished instead of collapsing
 
 **Severity: Medium. Area: Web UI / shell. Status: Fixed 2026-09-05. Raised by the
-owner, from Hermes Agent and Claude.**
+owner, from reference personal agent and external assistant.**
 
 **Observed.** Seven separate complaints that turned out to share two causes.
 
@@ -22161,7 +22224,7 @@ the 26-route capture; 1,294 unit tests and 9 mocked e2e green.
 ## FIXED-402 — Messaging is its own destination, and Telegram is a real transport
 
 **Severity: High. Area: Channels / messaging. Status: Fixed 2026-09-05. Raised by
-the owner, who asked for a messaging page like Hermes Agent's.**
+the owner, who asked for a messaging page like reference personal agent's.**
 
 **Observed.** Raiker's channels were a **tab inside Extensions**, beside
 connectors, MCP servers, skills, hooks and plugins. Those are all things the agent
@@ -22879,8 +22942,8 @@ what was running when the owner reached for the button.
 A failed count keeps the last known value. Turning a network hiccup into
 "nothing is running" is the one thing this control must never do.
 
-**Is this beyond the reference platforms?** Yes, narrowly. Claude Code, Cowork
-and Codex all surface a stop while a turn runs. None of them tells you *how
+**Is this beyond the reference platforms?** Yes, narrowly. external coding assistant, external desktop assistant
+and subscription client all surface a stop while a turn runs. None of them tells you *how
 much* it would reach before you commit, because none of them has a governed
 queue to count — and Raiker's queue spans tasks, schedules and parked approvals,
 not one turn.
@@ -27932,7 +27995,7 @@ protected-route sweep. Twelve in `web/src/lib/taskHistory.test.ts` and three in
 
 **Live.** `web/e2e/bug-299-task-attempt-history-live.spec.ts` drives the whole
 path against a running host and a real Anthropic key
-(`claude-haiku-4-5-20251001`): plan a task, choose the model the composer is
+(`<provider-model-id>`): plan a task, choose the model the composer is
 right to insist on, follow the board's own link, read the attempt the scheduler
 recorded, and confirm Home's rows point at the same address. It asserts zero
 console errors **before** its last step, which deliberately asks for a task that
@@ -28137,7 +28200,7 @@ wrong answer look right.
 
 **Fixed (the clock half).**
 `web/e2e/bug-280-clock-from-a-real-turn-live.spec.ts` drives a real Anthropic
-turn (`claude-haiku-4-5-20251001`) through the product's own composer and asks
+turn (`<provider-model-id>`) through the product's own composer and asks
 for today's date and day. It passes: the answer carries the runtime's date and
 day name.
 
@@ -28223,7 +28286,7 @@ on the machine could complete a turn.
 **Fixed, because the seventh key authenticates.** The entry's own instruction
 was the whole remedy: set `RAIKER_LIVE_ANTHROPIC_KEY` to a key that
 authenticates and run the spec. All three scenarios pass against
-`claude-haiku-4-5-20251001`.
+`<provider-model-id>`.
 
 **And a spec that cannot run cannot notice the product changing under it.** Four
 years of product change in the spec's terms; in practice, three controls it named
@@ -28485,7 +28548,7 @@ and nothing had told it which question it was being asked. The system prompt now
 says these blocks are how you answer *in the conversation*, and that
 `create_document` is for a file the user asked to keep or to send.
 
-**Live.** Driven by a real Anthropic turn on `claude-haiku-4-5-20251001`, because
+**Live.** Driven by a real Anthropic turn on `<provider-model-id>`, because
 "the model used the channel" is a claim only a real turn can support:
 `chat-typed-table-and-chart.png` shows three cities as a sortable table — caption,
 `3 rows`, *sorted by City, ascending* after one click — and the same three as a
@@ -28732,7 +28795,7 @@ show, or it silently prints the fence the runtime already refused.
 tables and charts the file will carry, and the redaction policy states what
 happens to them, so the owner knows before the file exists rather than after.
 
-**Live.** Driven by a real Anthropic turn on `claude-haiku-4-5-20251001`:
+**Live.** Driven by a real Anthropic turn on `<provider-model-id>`:
 `export-review-declared-parts.png` shows the review, the downloaded Markdown
 carries a GFM table and no fence, and
 `sessions-reopened-typed-answer.png` shows the same table in the evidence
@@ -29420,7 +29483,7 @@ other. The result was cached in a process-global dict keyed by model id alone �
 a claim about a *name* rather than about an endpoint.
 
 Anthropic-compatible endpoints are not all Anthropic. A gateway, a relay, a
-self-hosted proxy and the API itself can all be asked for `claude-…`, and they
+self-hosted proxy and the API itself can all be asked for `<external-reference identifier>…`, and they
 do not have to accept the same block. One of them refusing adaptive thinking
 silently changed the requests Raiker sent to all the others, including endpoints
 that had never refused anything and would have taken it.
@@ -30638,7 +30701,7 @@ own governance task was cancelled as a task *and* the turn was stopped as a turn
 It is now stopped with the turn and reported as the turn.
 
 **Evidence.** `tests/test_stop_all_work.py`, `StopSwitch.test.ts`. Live, against
-Anthropic `claude-haiku-4-5-20251001`: a streaming answer counted as *1 answer
+Anthropic `<provider-model-id>`: a streaming answer counted as *1 answer
 being written*, stopped at its safe boundary with the text it had written kept and
 *Stopped at your request* above it, and the next turn in a new conversation
 answered normally —.
@@ -31328,7 +31391,7 @@ deliberately call llama.cpp *GGUF*.
 **Evidence.** `tests/test_provider_display_names.py` fails a shipped provider
 with no declared name, and fails the web table disagreeing with the registry
 except for that one recorded difference. The live round's readiness check reads
-*Anthropic can reach claude-haiku-4-5-20251001*.
+*Anthropic can reach <provider-model-id>*.
 
 ---
 
@@ -37056,7 +37119,7 @@ installation cases in `tests/test_api_contract_responses.py`.
 
 **Observed.** `raiker-app` started the host and handed the owner a browser tab. The desktop design kept a native window deferred, so Raiker had no menu, no shortcuts, no window of its own, and a stray tab was the application.
 
-**Fixed.** `desktop/` is an Electron shell (the Hermes Agent desktop app's shape: a window over the agent's own core). It attaches to a running host (`--raiker-url`) or starts the bundled one, and exposes one frozen bridge, `window.raikerDesktop`, with three operations. `raiker/app/desktop_shell.py` finds the window — `RAIKER_DESKTOP_SHELL`, the packaged shell around a frozen host, or `desktop/` in a source checkout — and `raiker-app` opens it by default. `--browser` opens the browser instead; a missing window falls back to the browser *and says why*. The decision and its reasons are recorded in [the desktop design](../architecture/DESKTOP_DISTRIBUTION_DESIGN.md#desktop-window-desk-01desk-14).
+**Fixed.** `desktop/` is an Electron shell (the reference personal agent desktop app's shape: a window over the agent's own core). It attaches to a running host (`--raiker-url`) or starts the bundled one, and exposes one frozen bridge, `window.raikerDesktop`, with three operations. `raiker/app/desktop_shell.py` finds the window — `RAIKER_DESKTOP_SHELL`, the packaged shell around a frozen host, or `desktop/` in a source checkout — and `raiker-app` opens it by default. `--browser` opens the browser instead; a missing window falls back to the browser *and says why*. The decision and its reasons are recorded in [the desktop design](../architecture/DESKTOP_DISTRIBUTION_DESIGN.md#desktop-window-desk-01desk-14).
 
 **Evidence.** `tests/test_desktop_shell.py` (discovery on three platforms, fallback wording, `--browser`); `desktop/e2e/shell.spec.ts` (bridge shape, frozen, no `require`/`process` in the page); a plain `raiker-app` from a source checkout opened the window on a real X display (`desk-11-raiker-app-window.png`, 2026-10-17 round).
 
@@ -37378,9 +37441,9 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 **Observed.** Checked against the live API with the round's identity-linked key: a well-formed workspace id the key has no access to answers HTTP **404** *Workspace `…` not found.* Raiker read only 400s as workspace refusals, so this became `model_not_found` and sent the owner looking for a model.
 
-**Fixed.** `workspace_id_rejected` also reads a 404 whose body says a workspace was not found, so it reaches the owner as `provider_workspace_invalid` with *Check the workspace ID*. Anthropic's [authentication guide](https://platform.claude.com/docs/en/manage-claude/authentication) sends every key type as `Authorization: Bearer` and calls `x-api-key` legacy; Raiker now sends Anthropic keys the same way, with `anthropic-workspace-id` only when one is named.
+**Fixed.** `workspace_id_rejected` also reads a 404 whose body says a workspace was not found, so it reaches the owner as `provider_workspace_invalid` with *Check the workspace ID*. Anthropic's authentication guide sends every key type as `Authorization: Bearer` and calls `x-api-key` legacy; Raiker now sends Anthropic keys the same way, with `anthropic-workspace-id` only when one is named.
 
-**Evidence.** `tests/test_provider_workspace_named.py`. Live, through Raiker's own provider: the identity-linked key with its workspace listed `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-1` and answered a one-token request *OK*; without the workspace the API refused with the missing-workspace message Raiker already classifies; with a wrong workspace it now reports `provider_workspace_invalid:http_404`.
+**Evidence.** `tests/test_provider_workspace_named.py`. Live, through Raiker's own provider: the identity-linked key with its workspace listed `<provider-model-id>`, `<provider-model-id>`, `<provider-model-id>`, `<provider-model-id>` and answered a one-token request *OK*; without the workspace the API refused with the missing-workspace message Raiker already classifies; with a wrong workspace it now reports `provider_workspace_invalid:http_404`.
 
 ---
 
@@ -37398,13 +37461,13 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 ---
 
-## FIXED-932 — Raiker offered six hosted APIs where Hermes Agent offers twenty
+## FIXED-932 — Raiker offered six hosted APIs where reference personal agent offers twenty
 
-**Severity: Medium. Area: Models / provider breadth. Status: Fixed 2026-10-18 — owner request to match Hermes Agent.**
+**Severity: Medium. Area: Models / provider breadth. Status: Fixed 2026-10-18 — owner request to match reference personal agent.**
 
-**Fixed.** DeepSeek, Groq, Mistral, xAI, Together AI, Fireworks, NVIDIA NIM and Cerebras ship as ordinary OpenAI-compatible profiles (`<provider>-hosted`), each with its own card, key source, accent colour and brand-neutral mark. They inherit every existing rule: off until the owner connects them, the key sent as a bearer token to that provider's own host only, catalogue, readiness, fallback and spend tracking as for any provider. The comparison and the remaining gaps (named custom endpoints, credential pools, per-task auxiliary models, OpenRouter routing preferences, context-length pin) are in [MODEL_PROVIDER_CONTRACT.md](../architecture/MODEL_PROVIDER_CONTRACT.md#provider-breadth-and-resilience-comparison-with-reference-personal-agent-2026-10-18).
+**Fixed.** reference harness, Groq, Mistral, xAI, Together AI, Fireworks, NVIDIA NIM and Cerebras ship as ordinary OpenAI-compatible profiles (`<provider>-hosted`), each with its own card, key source, accent colour and brand-neutral mark. They inherit every existing rule: off until the owner connects them, the key sent as a bearer token to that provider's own host only, catalogue, readiness, fallback and spend tracking as for any provider. The comparison and the remaining gaps (named custom endpoints, credential pools, per-task auxiliary models, OpenRouter routing preferences, context-length pin) are in [MODEL_PROVIDER_CONTRACT.md](../architecture/MODEL_PROVIDER_CONTRACT.md#provider-breadth-and-resilience-comparison-with-reference-personal-agent-2026-10-18).
 
-**Evidence.** `tests/test_hosted_provider_presets.py` (24); each base URL answered from this host on 2026-10-18; Models → Add model shows the cards and the DeepSeek connect dialog.
+**Evidence.** `tests/test_hosted_provider_presets.py` (24); each base URL answered from this host on 2026-10-18; Models → Add model shows the cards and the reference harness connect dialog.
 
 ---
 
@@ -37416,15 +37479,15 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 **Fixed.** *Your key is encrypted in this instance's vault and is sent only to {provider}, with each request.*
 
-**Evidence.** `ModelsView.test.ts` (70); the DeepSeek dialog capture.
+**Evidence.** `ModelsView.test.ts` (70); the reference harness dialog capture.
 
 ---
 
 ## FIXED-934 — OpenRouter requests could not be kept away from providers that store prompts
 
-**Severity: Medium. Area: Models / OpenRouter / privacy. Status: Fixed 2026-10-18 — Hermes Agent parity (`provider_routing`).**
+**Severity: Medium. Area: Models / OpenRouter / privacy. Status: Fixed 2026-10-18 — reference personal agent parity (`provider_routing`).**
 
-**Observed.** OpenRouter routes one model to whichever of several providers it chooses, some of which retain prompts. Hermes Agent lets the owner say `data_collection: deny` and what to prefer; Raiker sent nothing, so the owner had no say.
+**Observed.** OpenRouter routes one model to whichever of several providers it chooses, some of which retain prompts. reference personal agent lets the owner say `data_collection: deny` and what to prefer; Raiker sent nothing, so the owner had no say.
 
 **Fixed.** `PUT /api/models/{profile_id}/routing` (OpenRouter only, needs a saved connection) stores `data_collection` (`deny` or account default) and `sort` (price, throughput, latency or default) beside the connection without touching the key; re-pasting the key keeps them. The factory sends them as OpenRouter's `provider` object on every request through that connection, and only OpenRouter's own values ever reach a request. The connected OpenRouter card shows **OpenRouter routing** with both choices. Nothing is denied by default: live, `deny` once left `openrouter/free` with no provider (429), so it is the owner's choice and the card says so.
 
@@ -37432,9 +37495,9 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 ---
 
-## FIXED-935 — Raiker had one custom endpoint, and Hermes Agent has named ones
+## FIXED-935 — Raiker had one custom endpoint, and reference personal agent has named ones
 
-**Severity: Medium. Area: Models / custom endpoints. Status: Fixed 2026-10-18 — Hermes Agent parity (`providers:` / `custom:<name>`).**
+**Severity: Medium. Area: Models / custom endpoints. Status: Fixed 2026-10-18 — reference personal agent parity (`providers:` / `custom:<name>`).**
 
 **Fixed.** Four `generic-openai-compatible` slots ship. Each saved connection carries the owner's **Name** for it (`label`, one line, at most 40 characters), stored beside the endpoint and key; naming alone keeps the key and re-pasting the key keeps the name. Models shows the first slot and any slot that is set up, with **+ Add another endpoint** for the next; card titles, the model-picker dialog and the composer's model menu use the name, and each named endpoint is its own group there. The address still decides the gate (loopback none, private network **Home-lab models**, internet **Hosted models**).
 
@@ -37456,7 +37519,7 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 ## FIXED-937 — One rate-limited or spent key ended the turn
 
-**Severity: Medium. Area: Models / credentials / resilience. Status: Fixed 2026-10-18 — Hermes Agent parity (credential pools).**
+**Severity: Medium. Area: Models / credentials / resilience. Status: Fixed 2026-10-18 — reference personal agent parity (credential pools).**
 
 **Fixed.** A connection may hold up to three backup keys (`api_key_2`…`api_key_4`), entered under **Advanced** in the connect dialog; backups alone join a saved connection, re-pasting the main key keeps them, `[]` clears them. `raiker/models/credential_pool.py` orders the keys for each request — rested first, benched last — and the router moves a request refused with a rate limit or an empty quota to the next key in the same turn (streamed or not, only before anything streamed), benching the refused key for 60 s or 1 h. Authentication failures are never rotated past. The card shows how many backups are saved and, while a key rests, which key is in use and why. Keys are named only by position; no view, event or sentence carries a value.
 
@@ -37466,7 +37529,7 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 ## FIXED-938 — Side work had to use the turn's own model
 
-**Severity: Medium. Area: Models / side tasks. Status: Fixed 2026-10-18 — Hermes Agent parity (`auxiliary.<task>`).**
+**Severity: Medium. Area: Models / side tasks. Status: Fixed 2026-10-18 — reference personal agent parity (`auxiliary.<task>`).**
 
 **Fixed.** `raiker/models/side_tasks.py` keeps, per owner, an ordered chain of up to three models for **summarise** and **vision** (`PUT /api/model-side-tasks`, gate-manager only; the models view returns `side_tasks`). Compaction tries the summarising chain and then the turn's own model, recording which model wrote the summary. When the turn's model cannot see an attached image, the vision chain describes it and the description joins the prompt as text, marked as a description and as untrusted content, with `attachment_image_described` naming the model (`attachment_image_description_failed` per failure); with no chain the image is withheld as before. A vision chain refuses a model that does not accept images. **Runtime & routing → Side-task models** edits both.
 
@@ -37500,7 +37563,7 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 ## FIXED-941 — Nothing said whether a self-hosted server could call tools
 
-**Severity: Medium. Area: Models / local servers. Status: Fixed 2026-10-18 — Hermes Agent parity (local-server requirements).**
+**Severity: Medium. Area: Models / local servers. Status: Fixed 2026-10-18 — reference personal agent parity (local-server requirements).**
 
 **Fixed.** `POST /api/models/{profile_id}/server-check` (Ollama, LM Studio, llama.cpp, MLX and OpenAI-compatible profiles only) sends one request with one harmless tool through the same governed provider path a turn uses, with native tool-call parsing only so a text reply is never mistaken for a call, and classifies it native, as text, refused, not called or unavailable. It reads the serving context from a loopback server's own status endpoint (Ollama `/api/ps`, llama.cpp `/props`, LM Studio `/api/v0/models`, vLLM `/v1/models`), never from an off-machine host, and names the setting that fixes each finding. **Details → Check this server** shows it.
 
@@ -37510,7 +37573,7 @@ The full Windows run for this round found two more POSIX assumptions, both faili
 
 ## FIXED-942 — The context-window override was two browser prompts, and did not show once saved
 
-**Severity: Low. Area: Models / context. Status: Fixed 2026-10-18 — Hermes Agent parity (`model.context_length`).**
+**Severity: Low. Area: Models / context. Status: Fixed 2026-10-18 — reference personal agent parity (`model.context_length`).**
 
 **Observed.** **Configure exact capacity** asked with two `window.prompt` boxes — the only ones in the product — and the Details dialog kept showing the old capacity after a save, because it held the profile as it was when opened.
 
@@ -37738,7 +37801,7 @@ BUG-339; its RR-40 live evidence stays open there.**
 issue-to-PR routine would run under a delegation, and nothing could carry them
 out: scheduled routines run read-only subagents.
 
-**Approach.** Hermes Agent's and OpenClaw's scheduled jobs run a full agent turn
+**Approach.** reference personal agent's and reference personal agent's scheduled jobs run a full agent turn
 from a stored prompt. Raiker's scheduled **Tasks** already do, and the authority
 router already runs an AI-proposed repository write unprompted only under a
 covering, re-validated delegation, parking anything else for approval. So no
@@ -38028,7 +38091,7 @@ a branch switched under the turn); `BuildTargetChip.test.ts` (3). Live:
 `raiker-web` on a workspace reset with `scripts/reset_live_workspace.py`, with
 Anthropic connected through Models using the round's identity-linked key and
 workspace ID: the chip read `main · 6e99715 · This computer`; a real
-`claude-haiku-4-5` Build turn wrote `app/NOTES.md` (read back from disk) and its
+`<provider-model-id>` Build turn wrote `app/NOTES.md` (read back from disk) and its
 outcome read **Not verified** — no checks declared — *Ran in app on main from
 6e99715*; and with the folder moved away the header said so and the turn
 answered *The repository folder app is no longer in the workspace, so this Build
@@ -38163,7 +38226,7 @@ an abandoned turn not holding the folder); `RepoConnector.test.ts` (2 new).
 Live: `br-d02-d05-worktree-provenance-live.spec.ts` against a fresh
 `raiker-web` with Anthropic connected through Models: **New worktree** made
 `svc.worktrees/notes` on `raiker/notes`, the header read `raiker/notes · <head>`
-while `svc` stayed on `main`; a real `claude-haiku-4-5` Build turn wrote
+while `svc` stayed on `main`; a real `<provider-model-id>` Build turn wrote
 `NOTES.md` and committed it with `git_commit` after two **Accept**s — the commit
 carried `Raiker-Session` and `Raiker-Turn`, `svc`'s own HEAD did not move, and
 **Recent commits** read **Made in Raiker** for it and nothing for `init`;
@@ -38300,7 +38363,7 @@ turn the owner reads and sends, under the same modes and approvals, and the
 review cannot loop on itself.
 
 **Evidence.** `PatchReview.test.ts` (the request text, and no request made by the
-click). Live: `br-d04-review-repair-live.spec.ts` against a fresh `raiker-web` with Anthropic connected through Models: a file broken so it no longer parses read *File does not parse* `calc.py:4` (*'(' was never closed.*); **Ask Raiker to fix** put *Fix this patch review finding in calc.py at line 4: File does not parse…* in the composer and sent nothing; sent, a real `claude-haiku-4-5` turn repaired the file after the owner's **Accept**; Changes then said the last review was of an earlier version, and reviewing again listed *File does not parse* under **Fixed since the last review**. Running it found [FIXED-968](#fixed-968--changes-kept-showing-the-tree-from-before-accept-applied-a-change) and a missing space in the resolved list, both fixed.
+click). Live: `br-d04-review-repair-live.spec.ts` against a fresh `raiker-web` with Anthropic connected through Models: a file broken so it no longer parses read *File does not parse* `calc.py:4` (*'(' was never closed.*); **Ask Raiker to fix** put *Fix this patch review finding in calc.py at line 4: File does not parse…* in the composer and sent nothing; sent, a real `<provider-model-id>` turn repaired the file after the owner's **Accept**; Changes then said the last review was of an earlier version, and reviewing again listed *File does not parse* under **Fixed since the last review**. Running it found [FIXED-968](#fixed-968--changes-kept-showing-the-tree-from-before-accept-applied-a-change) and a missing space in the resolved list, both fixed.
 
 ## FIXED-967 — Provenance, review and scheduled Build runs were invisible where the owner decides (BR-D03, BR-D05)
 
@@ -38373,7 +38436,7 @@ about to commit.
   and counts, never the patch or the answer;
 * a model finding never decides `completed_verified`.
 
-**Changes → Patch review → Model review** names the model (**Ask Claude Haiku
+**Changes → Patch review → Model review** names the model (**Ask external assistant Haiku
 5.5 to review**), shows the findings with *These are its reading, not checks*,
 and offers **Ask Raiker to fix** on each.
 
@@ -38730,7 +38793,7 @@ id. Unreadable answers are said (`design_proposal_unreadable`), never shown as
 an empty proposal. Nothing is applied; `design_proposal_created` is audited
 without the brief or any text.
 
-**Evidence.** `test_an_agent_proposal_is_bounded_vetted_and_never_applied_by_itself`, `test_an_agent_may_not_remove_a_large_subtree`, `test_an_unreadable_answer_is_said`; live with Anthropic `claude-haiku-4-5-20251001`: two valid operations proposed, version unchanged until accepted (`06-agent-proposal.png`).
+**Evidence.** `test_an_agent_proposal_is_bounded_vetted_and_never_applied_by_itself`, `test_an_agent_may_not_remove_a_large_subtree`, `test_an_unreadable_answer_is_said`; live with Anthropic `<provider-model-id>`: two valid operations proposed, version unchanged until accepted (`06-agent-proposal.png`).
 
 ## FIXED-989 — Accepting an agent's work could not be partial and could overwrite the owner's (DW-08, DW-D05)
 
@@ -42871,7 +42934,7 @@ composer grammar, in one order*), `visualRubric.test.ts`.
 * A dictation message squeezed between the microphone and Send, or pushed
   Send onto its own line.
 
-**Fixed (owner's delegated decision: follow the ChatGPT and Claude dictation
+**Fixed (owner's delegated decision: follow the hosted assistant and external assistant dictation
 convention).**
 * `NotSupportedError` or `NotReadableError` says *This browser cannot record
   from a microphone here*; an undecodable clip says no speech was recognised.
@@ -42978,7 +43041,7 @@ them only from an in-process `except`. A host killed part-way (power cut,
 and some not, and the backups were orphaned. A finished Apply deleted its
 backups, so it could not be undone either.
 
-**Fixed (the Claude Code checkpoint model, owner's delegated decision).**
+**Fixed (the external coding assistant checkpoint model, owner's delegated decision).**
 * Apply writes the originals and a journal (`state: applying`) to Raiker's own
   state, fsynced, **before** it touches the project.
 * The next host start rolls back any journal still `applying`, byte for byte,
@@ -43105,7 +43168,7 @@ the file and read it, then called `edit_file` without `old_text`. Validation
 refused the call, and the turn ended at once with *I could not run that step
 because the requested tool call was invalid.* One more try would have fixed it.
 
-**Fixed.** As in Claude Code and Hermes Agent, a malformed call goes back to
+**Fixed.** As in external coding assistant and reference personal agent, a malformed call goes back to
 the model as that call's result. The result carries the bounded reason code
 (`missing_argument:old_text`) and the tool's required argument names. A call
 proposed beside it is reported as *not run*. Nothing in the batch runs, so
@@ -43521,7 +43584,7 @@ border follow it. This is the separation Apple's palette draws between yellow
 and orange, and GitHub's dark theme between *attention* and *severe*.
 
 Light primary actions stay blue. The light gold `#B8871B` reaches only 2.98:1 as
-text, so a gold button with readable text would fail AA. Claude and ChatGPT
+text, so a gold button with readable text would fail AA. external assistant and hosted assistant
 also keep an accent or neutral primary in light mode.
 
 **Evidence.** `appCss.test.ts` pins `#EE9A4D` and checks it keeps 10° from the
@@ -43539,13 +43602,13 @@ should carry *Experimental* was left to the owner, who asked that the reference
 products decide.
 
 **Decided from the references.**
-* Claude's connector directory has three tiers: *Verified*, *Community*, and
+* external assistant's connector directory has three tiers: *Verified*, *Community*, and
   *Custom*. A custom connector is one you add yourself, not reviewed by
   Anthropic.
-* ChatGPT warns that custom MCP servers introduce risk when OpenAI has not
+* hosted assistant warns that custom MCP servers introduce risk when OpenAI has not
   reviewed them.
-* Hermes Agent takes MCP servers from its configuration and labels none.
-* Muse has no owner-added servers.
+* reference personal agent takes MCP servers from its configuration and labels none.
+* reference workspace assistant has no owner-added servers.
 
 So an MCP server says where it came from, never a verdict Raiker did not make.
 *Experimental* in Raiker means one of its own connections not yet verified, and
@@ -43556,7 +43619,7 @@ applying it to an owner's server would claim a judgement.
 reviewed this server*, the label in its tooltip and as text for screen readers,
 and the plugin offers say the same. No extra confirmation was added. A server's
 tools already wait for the owner to accept each declaration, and every call
-goes through Permissions, which is the consent ChatGPT's warning stands in for.
+goes through Permissions, which is the consent hosted assistant's warning stands in for.
 
 **Evidence.** `mcpProvenance.test.ts`, `McpView.test.ts`; live RT-MCP-PL5-01
 (`03-mcp-provenance-light.png`, `04-mcp-provenance-dark.png`).
@@ -43621,7 +43684,7 @@ one conversation applies in it under Standard too.
 
 **Severity: Low. Area: Approvals. Status: Fixed 2026-11-08.**
 
-**Observed.** Following Muse's design against approval fatigue, the plan asks
+**Observed.** Following reference workspace assistant's design against approval fatigue, the plan asks
 Raiker to suggest an Allow-with-limits rule when the owner keeps allowing the
 same narrow action, and never to create one silently. Nothing did.
 

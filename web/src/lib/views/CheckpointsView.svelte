@@ -15,6 +15,8 @@
 
   let checkpoints = $state<Checkpoint[] | null>(null);
   let loadError = $state<string | null>(null);
+  let checkpointRead = 0;
+  let checkpointScope = "";
   let sessionFilter = $state("");
   let typeFilter = $state("");
   let loadedSessionId = $state<string | null | undefined>(undefined);
@@ -51,12 +53,19 @@
   let planFor = $state<Checkpoint | null>(null);
 
   async function load() {
+    const request = ++checkpointRead;
+    const session = sessionFilter.trim() || undefined;
+    const project = projectId ?? undefined;
+    const scope = JSON.stringify([session, project]);
+    if (checkpointScope !== scope) checkpoints = null;
+    checkpointScope = scope;
     loadError = null;
     try {
-      checkpoints = await api.checkpoints(sessionFilter.trim() || undefined, projectId ?? undefined);
+      const listed = await api.checkpoints(session, project);
+      if (request === checkpointRead) checkpoints = listed;
     } catch (e) {
-      checkpoints = null;
-      loadError = failure("Checkpoints could not be read", "No checkpoint was changed.", "Reload the page.", e);
+      if (request !== checkpointRead) return;
+      loadError = failure("Checkpoints could not be read", checkpoints === null ? "No checkpoint was changed." : "Showing the last successful read for this scope.", "Retry Recovery.", e);
     }
   }
 
@@ -106,9 +115,11 @@
 
 {#if loadError}
   <PageState state="error" title="Couldn't load checkpoints" detail={loadError} />
-{:else if checkpoints === null}
+  <button type="button" class="btn btn-sm" onclick={load}>Retry Recovery</button>
+{/if}
+{#if checkpoints === null && !loadError}
   <PageState state="loading" title="Loading checkpoints…" />
-{:else if groups.length === 0}
+{:else if checkpoints !== null && groups.length === 0 && !loadError}
   <div class="card">
     <EmptyState icon="checkpoints" title="Nothing to recover" body="Raiker records a point you can restore to each time it changes a file.">
       {#snippet action()}
@@ -116,7 +127,7 @@
       {/snippet}
     </EmptyState>
   </div>
-{:else}
+{:else if groups.length > 0}
   {#each groups as group (group.sessionId)}
     <section class="session-group" aria-label={`Checkpoints for session ${group.sessionId}`}>
       <h2 class="session-head">

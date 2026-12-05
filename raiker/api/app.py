@@ -58,6 +58,7 @@ from raiker.api.routes_models import router as models_router
 from raiker.api.routes_move import router as move_router
 from raiker.api.routes_notes import router as notes_router
 from raiker.api.routes_personas import router as personas_router
+from raiker.api.routes_presets import router as presets_router
 from raiker.api.routes_project_limits import router as project_limits_router
 from raiker.api.routes_project_roots import router as project_roots_router
 from raiker.api.routes_prompts import router as prompts_router
@@ -96,6 +97,12 @@ _LOG = logging.getLogger(__name__)
 # - /api/prompts/stream is an SSE stream (buffering would break streaming; it is redacted per-chunk);
 # - /api/host/paths returns filesystem paths, which the redactor cannot tell from
 #   credentials (BUG-268).
+def _is_live_turn_request(scope: Scope, path: str) -> bool:
+    """A reattach to a running turn is the same SSE stream as /api/prompts/stream,
+    redacted per chunk; buffering it would hold the whole turn back until it ends."""
+    return scope.get("method") == "GET" and path.startswith("/api/sessions/") and path.endswith("/live-turn")
+
+
 _REDACTION_EXEMPT_PATHS = frozenset(
     {
         "/api/auth/session",
@@ -236,6 +243,7 @@ class RedactionMiddleware:
             or _is_session_export_request(scope, path)
             or _is_backup_restore_request(scope, path)
             or _is_guide_request(scope, path)
+            or _is_live_turn_request(scope, path)
         ):
             await self.app(scope, receive, send)
             return
@@ -739,6 +747,7 @@ def create_app(
     app.include_router(project_limits_router)
     app.include_router(instruction_files_router)
     app.include_router(personas_router)
+    app.include_router(presets_router)
     app.include_router(limit_rules_router)
     app.include_router(knowledge_files_router)
     app.include_router(project_roots_router)

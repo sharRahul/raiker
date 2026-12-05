@@ -49,10 +49,14 @@ export interface DesktopNotice {
 }
 
 /** Raise one notice. Returns whether it was actually shown. */
-export function raiseDesktopNotice(notice: DesktopNotice): boolean {
+export function raiseDesktopNotice(notice: DesktopNotice, onDelivery?: (shown: boolean) => void): boolean {
   if (!canRaiseDesktopNotice()) return false;
   try {
     const shown = new Notification(notice.title, { body: notice.body, tag: notice.tag });
+    if (onDelivery) {
+      shown.onshow = () => onDelivery(true);
+      shown.onerror = () => onDelivery(false);
+    }
     shown.onclick = () => {
       // Bring Raiker forward and land on the surface that can answer. `focus`
       // is a request, not a guarantee — a platform that refuses it still leaves
@@ -70,6 +74,21 @@ export function raiseDesktopNotice(notice: DesktopNotice): boolean {
     // record lives anyway.
     return false;
   }
+}
+
+/** Report browser confirmation separately from merely accepting the request. */
+export function testDesktopNotice(notice: DesktopNotice): Promise<"shown" | "failed" | "unconfirmed"> {
+  return new Promise(resolve => {
+    const timeout = window.setTimeout(() => resolve("unconfirmed"), 4_000);
+    const started = raiseDesktopNotice(notice, shown => {
+      window.clearTimeout(timeout);
+      resolve(shown ? "shown" : "failed");
+    });
+    if (!started) {
+      window.clearTimeout(timeout);
+      resolve("failed");
+    }
+  });
 }
 
 /**

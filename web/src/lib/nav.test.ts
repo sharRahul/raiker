@@ -21,7 +21,7 @@ describe("nav model", () => {
     expect(routeFromHash("#/capabilities")).toBe("capabilities");
     expect(routeFromHash("#settings")).toBe("settings");
     expect(routeFromHash("#/work")).toBe("work");
-    expect(routeFromHash("#/nonsense")).toBe("home");
+    expect(routeFromHash("#/nonsense")).toBe("not-found");
   });
 
   it("uses one direct Work section plus four discoverable groups", () => {
@@ -352,7 +352,7 @@ describe("hard-coded destinations", () => {
         if (route === DEFAULT_ROUTE) continue;
         // QUI-L10 — a guide address opens the help panel, not a page.
         if (route === "guide") continue;
-        if (routeFromHash(`#/${route}`) === DEFAULT_ROUTE) unknown.push(`${file}: #/${route}`);
+        if (routeFromHash(`#/${route}`) === "not-found") unknown.push(`${file}: #/${route}`);
       }
     }
     expect(unknown).toEqual([]);
@@ -371,5 +371,11 @@ describe("product areas (UX-SETPOP-04)", () => {
     const offRail = NAV_ITEMS.filter((item) => !SIDEBAR_ITEM_IDS.includes(item.id)).map((item) => item.id);
     expect([...listed].sort()).toEqual([...offRail].sort());
     expect(MORE_GROUPS.at(-1)?.id).toBe("diagnostics");
+  });
+});
+
+describe("Permissions address", () => {
+  it("opens the Permissions page from #/permissions", () => {
+    expect(routeFromHash("#/permissions")).toBe("capabilities");
   });
 });

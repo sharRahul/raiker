@@ -1290,6 +1290,52 @@ class RuntimeControlService:
             },
         )
 
+    def set_channel_sender_routes(
+        self,
+        acting_principal_id: str | None,
+        pairing_id: str,
+        routes: list[dict[str, Any]],
+        expected_revision: str | None = None,
+    ) -> ControlResult:
+        """06 §3 — exact bindings from verified senders to a project and conversation."""
+        import json as _json
+
+        from raiker.channels.revision import pairing_revision
+        from raiker.channels.sender_routes import stored_routes, validate_routes
+
+        principal, err = resolve_local_principal(self._workspace_root, acting_principal_id)
+        if principal is None:
+            return ControlResult(ok=False, reason_code=err or "principal_not_resolved")
+        if principal.principal_type != PrincipalType.HUMAN:
+            return ControlResult(ok=False, reason_code="not_authorized_human")
+        pairing = self._store.get_channel_pairing(pairing_id)
+        if pairing is None:
+            return ControlResult(ok=False, reason_code="unknown_channel_pairing")
+        if channel_is_stale(pairing, expected_revision):
+            return ControlResult(ok=False, reason_code=CHANNEL_CONFLICT)
+        clean, problem = validate_routes(
+            self._store, pairing, self._store.principal_user_id(principal.principal_id), routes
+        )
+        if problem:
+            return ControlResult(ok=False, reason_code=problem)
+        if not self._store.set_channel_sender_routes(pairing_id, _json.dumps(clean, sort_keys=True)):
+            return ControlResult(ok=False, reason_code="unknown_channel_pairing")
+        updated = self._store.get_channel_pairing(pairing_id) or pairing
+        revision = pairing_revision(updated)
+        self._writer.append(
+            make_event(
+                session_id="channels",
+                turn_id=None,
+                event_type="channel_sender_routes_changed",
+                actor="control_service",
+                payload={"pairing_id": pairing_id, "route_count": len(clean), "revision": revision},
+            )
+        )
+        return ControlResult(
+            ok=True,
+            data={"pairing_id": pairing_id, "routes": stored_routes(updated), "revision": revision},
+        )
+
     def set_channel_routing(
         self,
         acting_principal_id: str | None,

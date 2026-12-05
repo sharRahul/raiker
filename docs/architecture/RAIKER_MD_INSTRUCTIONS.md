@@ -45,7 +45,7 @@ Existing encrypted owner/project instructions remain supported.
 |---|---|---|
 | **Reviewed global + project-root files (approved)** | Portable files and automatic reuse; repository/agent edits cannot activate standing rules by themselves | Each new or changed revision needs owner review |
 | Enabled hierarchy with automatic live reload | Fewer interruptions and familiar edit/reload workflow | Pulls, dependencies and agent edits can alter future instructions without review |
-| Nested subdirectory files too | Closer to Claude Code's per-folder files | Removed by the owner: more files to review and scoped-conflict rules; may return as a later design |
+| Nested subdirectory files too | Closer to external coding assistant's per-folder files | Removed by the owner: more files to review and scoped-conflict rules; may return as a later design |
 
 This changes [the earlier repository-file decision](../architecture/REFERENCE_PLATFORM_COMPATIBILITY.md#37-project-instructions-are-owner-records-not-repository-files),
 while preserving the rule that instruction text never grants capabilities.
@@ -71,7 +71,7 @@ grants are checked through `resolve_project_root`. Unknown owner mappings fail
 closed; no unfiltered project lookup or selected-repository fallback. No files
 are implicitly read from parent directories outside the granted project.
 
-A project root with no `RAIKER.md` is read for `AGENTS.md`, then `CLAUDE.md`, then `.cursorrules`
+A project root with no `RAIKER.md` is read for `AGENTS.md`, then `legacy project instruction file`, then `.cursorrules`
 (RU-16, 2026-11-25): the first name present is the project's one file, under the
 same pinned read and review, and its name is part of what a review binds to. The
 global file has no alias. Since 2026-11-26 the last fallback is Cursor's
@@ -187,9 +187,9 @@ reported as loaded. Discovery/review/disable require no provider call.
 
 ## References and review decision
 
-[Claude Code memory](https://code.claude.com/docs/en/memory) distinguishes
+external coding assistant memory distinguishes
 instruction scopes and guidance from enforced configuration.
-[Gemini CLI GEMINI.md](https://geminicli.com/docs/cli/gemini-md/) documents its
+[external assistant GEMINI.md](https://geminicli.com/docs/cli/gemini-md/) documents its
 named Markdown context convention. These are examples, not claims that Raiker
 matches every loading algorithm or permission behavior of another product.
 

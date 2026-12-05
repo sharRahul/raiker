@@ -973,6 +973,8 @@ class SessionService:
                 if str(row.get("conversation_profile") or "standard") in self.store.CONVERSATION_PROFILES
                 else "standard"
             ),
+            preset_id=row.get("preset_id"),
+            preset_version=row.get("preset_version"),
             match_snippet=str(row.get("match_snippet") or ""),
             match_turn_id=str(row.get("match_turn_id") or ""),
             match_kind=str(row.get("match_kind") or ""),

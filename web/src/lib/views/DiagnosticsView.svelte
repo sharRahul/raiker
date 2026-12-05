@@ -468,6 +468,7 @@
       the working directory the host was launched from; the page states which
       of the two answers this host got.
     -->
+    {#if diag.model_profile_source}
     <section class="card" aria-labelledby="diag-profile-source-h">
       <h2 id="diag-profile-source-h">Built-in model profiles</h2>
       <p class="sub">
@@ -493,6 +494,7 @@
         </li>
       </ul>
     </section>
+    {/if}
 
     <!--
       GCR-38 — the host tick's four background passes. Each was wrapped in

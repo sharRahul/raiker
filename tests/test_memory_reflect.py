@@ -1,4 +1,4 @@
-"""Reflect and consolidate (Hindsight's ideas, with no extra model call)."""
+"""Reflect and reviewed near-copy merging (Hindsight's ideas, with no extra model call)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.control.dashboard import DashboardService
-from raiker.memory.reflect import REFLECT_GUIDANCE, consolidate, reflect
+from raiker.memory.reflect import REFLECT_GUIDANCE, reflect
 from raiker.memory.store import MemoryGovernance, get_memory, write_memory
 
 OWNER = "principal_owner"
@@ -49,32 +49,27 @@ def test_reflect_respects_incognito(service: DashboardService) -> None:
     assert reflect(service.workspace_root, "tea", owner_principal_id=OWNER)["status"] == "withheld"
 
 
-def test_consolidate_keeps_the_newest_copy_and_supersedes_the_rest(service: DashboardService) -> None:
+def test_a_reviewed_merge_keeps_the_newest_copy_and_supersedes_the_rest(service: DashboardService) -> None:
     first = _remember(service, "I prefer green tea in the morning")
     second = _remember(service, "I prefer green tea in the morning!")
     other_scope = _remember(service, "I prefer green tea in the morning", scope="project:alpha")
     distinct = _remember(service, "I live near the river")
 
-    result = consolidate(service.store, owner_principal_id=OWNER)
-    assert result.merged == 1
-    [(keeper, (retired,))] = result.groups
-    assert {keeper, retired} == {first, second}
+    [group] = service.memory_maintenance_preview(OWNER).data["duplicates"]
+    keeper, [retired] = group["keep"]["memory_id"], group["merge"]
+    assert {keeper, retired["memory_id"]} == {first, second}
+    applied = service.apply_memory_maintenance(
+        [{"action": "merge", "memory_id": retired["memory_id"], "keep_id": keeper, "revision": retired["revision"]}],
+        OWNER,
+    )
+    assert applied.data["applied"] == [retired["memory_id"]]
 
     def alive(memory_id: str) -> bool:
         # Recalled: superseded copies keep their history but leave recall.
         return service.store.get_active_approved_memory(memory_id, owner_principal_id=OWNER) is not None
 
-    assert alive(keeper) and not alive(retired)
-    assert get_memory(retired, workspace_root=service.workspace_root, owner_principal_id=OWNER) is not None
+    assert alive(keeper) and not alive(retired["memory_id"])
+    assert get_memory(retired["memory_id"], workspace_root=service.workspace_root, owner_principal_id=OWNER) is not None
     # Another scope is another fact; different words are another fact.
     assert alive(other_scope) and alive(distinct)
-    assert consolidate(service.store, owner_principal_id=OWNER).merged == 0
-    assert service.consolidate_memories(OWNER).data == {"merged": 0, "groups": 0}
-
-
-def test_the_agent_reaches_reflect_through_the_broker(service: DashboardService) -> None:
-    from raiker.tools.broker import _memory_reflect
-
-    _remember(service, "I prefer green tea")
-    result = _memory_reflect(service.workspace_root, "what tea do I like", owner_principal_id=OWNER, scope=None)
-    assert [fact["text"] for fact in result["facts"]] == ["I prefer green tea"]
+    assert service.memory_maintenance_preview(OWNER).data["duplicates"] == []

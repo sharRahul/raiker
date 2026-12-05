@@ -22,7 +22,7 @@ Raiker has no persona today, and `@` already mentions a file from the code map.
 
 The reference products were read for the shape, not copied:
 
-- **Claude Code subagents** are Markdown files with front matter (`name`,
+- **external coding assistant subagents** are Markdown files with front matter (`name`,
   `description`, `tools`, `model`) whose body is the system prompt. A subagent
   gets only the tools it lists, and a missing list inherits the parent's. The
   strength is that the definition is a reviewable file; the weakness for
@@ -30,10 +30,10 @@ The reference products were read for the shape, not copied:
 - **Cursor custom modes** bind instructions to a tool set and a model, chosen
   from the composer. A mode is a selection, not an @-mention, and is not
   recorded per message.
-- **ChatGPT GPTs** carry instructions, knowledge files and actions, and can be
+- **hosted assistant GPTs** carry instructions, knowledge files and actions, and can be
   @-mentioned into a conversation; the answer is labelled with the GPT's name.
   Actions widen what a conversation can reach, which Raiker must not allow.
-- **Hermes Agent** personalities are prompt presets switched by command; they
+- **reference personal agent** personalities are prompt presets switched by command; they
   change voice, not authority.
 - **Meta's assistant** personas are character voices; they change nothing a
   turn may do.
@@ -61,7 +61,7 @@ A persona is applied as one more **narrowing override**, the same mechanism
 the conversation's Careful profile uses (QUI-P02): the turn's authority is the
 intersection of Permissions, the active execution profile, the conversation's
 profile and the persona's tool ceiling. A persona with no ceiling inherits the
-turn's tools — unlike a Claude Code subagent it never inherits *more* than the
+turn's tools — unlike a external coding assistant subagent it never inherits *more* than the
 turn, because there is nothing above the turn to inherit. Its default model is
 held to the execution profile exactly like a model chosen in the composer: a
 profile that refuses the provider refuses the turn as *Not sent* (FIXED-1475),

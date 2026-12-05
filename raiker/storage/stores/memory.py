@@ -648,6 +648,30 @@ class MemoryStore:
         )
         return changed > 0
 
+    def reuse_deferred_turn_candidate(
+        self: SQLiteStore, candidate: Any, *, owner_principal_id: str
+    ) -> str | None:
+        """Re-word the still-pending proposal one turn already holds.
+
+        One turn keeps one proposal per source (a unique index). Asking again
+        from the same turn re-words that proposal while it waits; once it is
+        decided, nothing is reused and None says so.
+        """
+        row = self._row(
+            "SELECT candidate_id FROM memory_candidates WHERE owner_principal_id = ? "
+            "AND source_turn_id = ? AND source_role = ? AND extractor_version = ? AND decision = 'deferred'",
+            (owner_principal_id, candidate.source_turn_id, candidate.source_role, candidate.extractor_version),
+        )
+        if row is None:
+            return None
+        self._execute(
+            "UPDATE memory_candidates SET text = ?, scope = ?, memory_type = ?, sensitivity = ?, "
+            "source_session_id = ? WHERE candidate_id = ? AND decision = 'deferred'",
+            (candidate.text, candidate.scope, candidate.memory_type, candidate.sensitivity,
+             candidate.source_session_id, row["candidate_id"]),
+        )
+        return str(row["candidate_id"])
+
     def list_memory_candidates(
         self: SQLiteStore, decision: str | None = None, *, owner_principal_id: str | None = None
     ) -> list[dict[str, Any]]:
@@ -742,6 +766,9 @@ class MemoryStore:
 
     def update_approved_memory(self: SQLiteStore, entry: Any) -> bool:
         with self.connect() as connection:
+            before = connection.execute(
+                "SELECT text FROM approved_memory WHERE memory_id = ?", (entry.memory_id,)
+            ).fetchone()
             cursor = connection.execute(
                 """UPDATE approved_memory SET text = ?, content_checksum = ?, scope = ?, sensitivity = ?, tags_json = ?, updated_at = ?,
                 search_enabled = ?, expires_at = ?, valid_from = ?, valid_until = ?,
@@ -767,6 +794,15 @@ class MemoryStore:
                 ),
             )
             self._sync_memory_fts(connection, entry.memory_id)
+            if cursor.rowcount > 0 and before is not None and str(before[0]) != entry.text:
+                # Review 07 §1 — an embedding of the old wording would keep
+                # matching the old words after a correction. Drop it; the
+                # background index embeds the new text as a memory with no
+                # vector in the space, and lexical recall covers the gap.
+                connection.execute(
+                    "DELETE FROM memory_projections WHERE memory_id = ? AND projection_type = 'vector'",
+                    (entry.memory_id,),
+                )
             self._sync_memory_projection_eligibility(connection, entry.memory_id)
         return cursor.rowcount > 0
 

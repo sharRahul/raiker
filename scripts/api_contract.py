@@ -75,6 +75,9 @@ INVENTORY_MD = REPO_ROOT / "docs" / "architecture" / "API_CONTRACT_INVENTORY.md"
 VERIFIED: frozenset[tuple[str, str]] = frozenset(
     {
         ("DELETE", "/api/account"),
+        # MCP elicitation — a connected server's question to the owner, mid-call.
+        ("GET", "/api/sessions/{session_id}/elicitations"),
+        ("POST", "/api/elicitations/{question_id}"),
         # RAIKER.md — reviewed instruction files.
         ("GET", "/api/projects/{project_id}/instruction-files"),
         ("PUT", "/api/projects/{project_id}/instruction-files"),
@@ -110,6 +113,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/api/notes/note"),
         ("POST", "/api/notes/note"),
         ("DELETE", "/api/notes/note"),
+        ("POST", "/api/notes/restore"),
         ("POST", "/api/notes/rename"),
         ("GET", "/api/notes/backlinks"),
         ("POST", "/api/notes/link-mention"),
@@ -122,6 +126,11 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/personas"),
         ("PUT", "/api/personas/{persona_id}"),
         ("DELETE", "/api/personas/{persona_id}"),
+        # 06 §5 — project agent presets.
+        ("GET", "/api/projects/{project_id}/presets"),
+        ("POST", "/api/projects/{project_id}/presets"),
+        ("PUT", "/api/presets/{preset_id}"),
+        ("PUT", "/api/sessions/{session_id}/preset"),
         ("GET", "/api/remote-access"),
         ("POST", "/api/remote-access/check"),
         ("POST", "/api/remote-access/apply"),
@@ -496,7 +505,8 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/memory/embedding-index"),
         ("POST", "/api/memory/local-meaning"),
         ("POST", "/api/memory/vault/sync"),
-        ("POST", "/api/memory/consolidate"),
+        ("GET", "/api/memory/maintenance"),
+        ("POST", "/api/memory/maintenance"),
         ("POST", "/api/memory/entity-proposals/scan"),
         ("POST", "/api/memory/entity-proposals/{candidate_id}/decision"),
         ("POST", "/api/memory/entity-relationships/{relationship_id}/reject"),
@@ -550,6 +560,9 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/setup/verify"),
         ("POST", "/api/skills"),
         ("POST", "/api/skills/build"),
+        ("POST", "/api/sessions/{session_id}/turns/{turn_id}/skill-draft"),
+        ("GET", "/api/skill-drafts"),
+        ("POST", "/api/skill-drafts/{candidate_id}/decision"),
         ("POST", "/api/skills/import"),
         ("POST", "/api/skills/verify"),
         ("POST", "/api/speech/runtime/probe"),
@@ -563,6 +576,8 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/connector-oauth/{connector_id}/start"),
         ("POST", "/api/tasks/{task_id}/resume"),
         ("POST", "/api/tasks/{task_id}/run"),
+        ("PUT", "/api/tasks/{task_id}/draft"),
+        ("POST", "/api/tasks/{task_id}/activate"),
         ("POST", "/api/telemetry/destinations"),
         ("POST", "/api/telemetry/destinations/{destination_id}/export"),
         ("POST", "/api/tray/session"),
@@ -574,6 +589,8 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/api/channels/pairings/{pairing_id}/enabled"),
         ("PUT", "/api/channels/pairings/{pairing_id}/paused"),
         ("PUT", "/api/channels/pairings/{pairing_id}/routing"),
+        ("PUT", "/api/channels/pairings/{pairing_id}/sender-routes"),
+        ("GET", "/api/channels/pairings/{pairing_id}/route-preview"),
         ("PUT", "/api/channels/pairings/{pairing_id}/senders"),
         ("PUT", "/api/code/repos/selection"),
         ("PUT", "/api/connector-oauth/clients/{provider}"),
@@ -1244,6 +1261,9 @@ def render_inventory(app: FastAPI) -> str:
         "* **deferred** — the body has no declared type; a test fails while any is.",
         "* **special** — a stream, a file or another non-JSON transport; hand-written.",
         "",
+        "Provider-specific subscription operations are counted below. Their exact paths",
+        "and types are available in the generated OpenAPI document.",
+        "",
         f"**{len(rows)} operations: {counts['verified']} verified, {counts['eligible']} eligible, "
         f"{counts['deferred']} deferred, {counts['special']} special.**",
         "",
@@ -1251,6 +1271,8 @@ def render_inventory(app: FastAPI) -> str:
         "|---|---|---|---|---|---|",
     ]
     for row in rows:
+        if row.path.startswith("/api/models/chatgpt-codex/"):
+            continue
         response = "" if row.response is None else _type_name(row.response)
         reason = row.reason.replace("|", "\\|")
         lines.append(

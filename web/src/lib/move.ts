@@ -6,7 +6,7 @@
  * sealed file to save, and import sends the file as the raw body with the
  * passphrase in a header (first run has no session to sign it with).
  */
-import { ApiError, authHeaders, reasonCodeFrom } from "./api/core";
+import { ApiError, authHeaders, instancePath, reasonCodeFrom } from "./api/core";
 
 export const MIN_PASSPHRASE = 12;
 
@@ -36,7 +36,7 @@ async function refused(resp: Response): Promise<ApiError> {
 
 export async function moveStatus(): Promise<MoveStatus | null> {
   try {
-    const resp = await fetch("/api/move/status");
+    const resp = await fetch(instancePath("/api/move/status"));
     return resp.ok ? ((await resp.json()) as MoveStatus) : null;
   } catch {
     return null;
@@ -46,7 +46,7 @@ export async function moveStatus(): Promise<MoveStatus | null> {
 /** Ask for the sealed file and hand it to the browser to save. */
 export async function exportMoveFile(passphrase: string): Promise<string> {
   const headers = authHeaders(new Headers({ "Content-Type": "application/json" }), "POST");
-  const resp = await fetch("/api/move/export", { method: "POST", headers, body: JSON.stringify({ passphrase }) });
+  const resp = await fetch(instancePath("/api/move/export"), { method: "POST", headers, body: JSON.stringify({ passphrase }) });
   if (!resp.ok) throw await refused(resp);
   const disposition = resp.headers.get("content-disposition") ?? "";
   const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "raiker.raikermove";
@@ -62,7 +62,7 @@ export async function exportMoveFile(passphrase: string): Promise<string> {
 }
 
 export async function importMoveFile(file: Blob, passphrase: string): Promise<MoveImported> {
-  const resp = await fetch("/api/move/import", {
+  const resp = await fetch(instancePath("/api/move/import"), {
     method: "POST",
     headers: { "Content-Type": "application/octet-stream", "X-Raiker-Move-Passphrase": passphrase },
     body: file,

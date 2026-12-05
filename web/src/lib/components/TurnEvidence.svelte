@@ -109,7 +109,11 @@
 
   function moment(timestamp: string): string {
     const parsed = new Date(timestamp);
-    return Number.isNaN(parsed.getTime()) ? timestamp : localTime(parsed);
+    if (Number.isNaN(parsed.getTime())) return timestamp;
+    // Name the zone, so a recorded moment is unambiguous when read later or elsewhere.
+    const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+      .formatToParts(parsed).find((part) => part.type === "timeZoneName")?.value;
+    return zone ? `${localTime(parsed)} ${zone}` : localTime(parsed);
   }
 </script>
 
@@ -184,7 +188,7 @@
         <ul class="events">
           {#each events as event (event.event_id)}
             <li data-risk={event.risk_level ?? "none"}>
-              <span class="event-time">{moment(event.timestamp)}</span>
+              <time class="event-time" datetime={event.timestamp}>{moment(event.timestamp)}</time>
               <span class="event-type">{event.event_type.replaceAll("_", " ")}</span>
               <span class="event-actor">{event.actor}</span>
               {#if event.summary}<span class="event-summary">{event.summary}</span>{/if}

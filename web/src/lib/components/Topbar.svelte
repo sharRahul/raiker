@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Notification as RaikerNotification } from "../apiTypes";
-  import { NOTICES_CHANGED, announceNoticesChanged } from "../noticeDestination";
+  import { NOTICES_CHANGED, NOTICE_RECORD, announceNoticesChanged, noticeJourney, noticeActionLabel } from "../noticeDestination";
+  import { failure } from "../errorCopy";
   import { api } from "../api";
   import { publishPendingApprovalCount, subscribeApprovalResolved } from "../approvalResume";
   import { relativeTime } from "../format";
@@ -27,7 +28,7 @@
     hint: string;
     /** The active route id, so the Work-mode switch can mark itself. */
     current?: string;
-    /** Work surfaces hide the route title and hint; see the markup (the Work-mode rule). */
+    /** Compact work surfaces use the mode switch in place of the visible route heading. */
     quietHeader?: boolean;
     connecting?: boolean;
     navigationOpen?: boolean;
@@ -81,8 +82,13 @@
   }
 
   // Owner-scoped notifications, reachable from every route. Reads are
-  // best-effort: a failed read shows an empty panel, never a broken shell.
+  // independent of shell health: a failed read retains the last list and
+  // offers Retry, rather than claiming that the inbox is empty.
   let notifications = $state<RaikerNotification[]>([]);
+  let notificationsLoading = $state(true);
+  let notificationsError = $state<string | null>(null);
+  let notificationsLoaded = $state(false);
+  let notificationRead = 0;
   let panelOpen = $state(false);
   let marking = $state(false);
   let notificationTrigger = $state<HTMLButtonElement>();
@@ -92,15 +98,26 @@
   const approvalsLabel = $derived(
     pendingApprovals > 0 ? `Approvals (${pendingApprovals} waiting on you)` : "Approvals",
   );
+  /** Unread notices plus the standing backup reminder, which lives in this panel. */
+  const attentionCount = $derived(unread.length + (backupNote !== null ? 1 : 0));
   const notificationsLabel = $derived(
-    unread.length > 0 ? `Notifications (${unread.length} unread)` : "Notifications",
+    attentionCount > 0 ? `Notifications (${attentionCount} unread)` : "Notifications",
   );
 
   async function loadNotifications() {
+    const read = ++notificationRead;
+    notificationsLoading = true;
     try {
-      notifications = await api.notifications();
-    } catch {
-      // Keep the last known list.
+      const listed = await api.notifications();
+      if (read !== notificationRead) return;
+      notifications = listed;
+      notificationsLoaded = true;
+      notificationsError = null;
+    } catch (error) {
+      if (read !== notificationRead) return;
+      notificationsError = failure("Notifications could not be read", notificationsLoaded && notifications.length > 0 ? "The list below is the last successful read." : "Whether anything needs you is unknown.", "Try again.", error);
+    } finally {
+      if (read === notificationRead) notificationsLoading = false;
     }
   }
 
@@ -118,12 +135,17 @@
     notificationTrigger?.focus();
   }
 
+  let markAllError = $state("");
   async function markAllRead() {
     marking = true;
+    markAllError = "";
     try {
-      for (const n of unread) await api.markNotificationRead(n.notification_id);
+      for (const n of unread) {
+        await api.markNotificationRead(n.notification_id);
+        notifications = notifications.map(item => item.notification_id === n.notification_id ? { ...item, read: true } : item);
+      }
     } catch {
-      // Whatever was marked is marked; the re-read below says which.
+      markAllError = "Some notifications couldn’t be marked as read. Try Mark all read again.";
     } finally {
       marking = false;
       announceNoticesChanged();
@@ -152,6 +174,7 @@
     const reread = () => void loadNotifications();
     window.addEventListener(NOTICES_CHANGED, reread);
     return () => {
+      notificationRead += 1;
       window.removeEventListener(NOTICES_CHANGED, reread);
       window.removeEventListener(BACKUPS_CHANGED, rereadBackups);
       stopResolved();
@@ -183,60 +206,27 @@
       onclick={(event) => onNavigationToggle(event.currentTarget)}
     ><Icon name="panel" size="md" /></button>
   </div>
-  <!-- On a work surface the mode switch beside this already says
-       where you are, so the title repeated it and the hint explained a route
-       the owner is already inside. Both go, and the transcript gets the room.
-       The heading still exists for screen readers and for the document outline;
-       it is only visually hidden. Operational pages keep their full header. -->
-  <div class="page-id" class:quiet={quietHeader}>
-    <!-- Quiet UI — the title only; the hint is its tooltip. -->
+  <!-- Desktop uses the persistent sidebar; compact windows keep a mode switch
+       while navigation is behind the drawer. -->
+  <div class="page-id" class:quiet={quietHeader && compactNavigation}>
     <h1 class="page-title" title={hint}>{title}</h1>
   </div>
-  <!-- Raiker's product story is Assistant + Agent, and the shell said
-       so only by listing two rows among nine. These are modes, not destinations:
-       one control, always in the same place, showing which one you are in.
-
-       the three Work modes — and there are three of them. Drawing Chat and Build here while
-       Design lived behind a gear said Design was a different kind of thing; it
-       is not, it is the third way to give Raiker something to do. The list comes
-       from `WORK_MODES` so the rail and this control cannot disagree. -->
-  <nav class="modes" aria-label="Work mode">
-    {#each WORK_MODES as workMode (workMode.id)}
-      <a
-        href={workMode.hash}
-        class="mode"
-        class:active={current === workMode.id}
-        aria-label={workMode.label}
-        aria-current={current === workMode.id ? "page" : undefined}
-      ><Icon name={workMode.icon} size="sm" /><span class="mode-label">{workMode.label}</span></a>
-    {/each}
-  </nav>
+  {#if compactNavigation}
+    <nav class="modes" aria-label="Work mode">
+      {#each WORK_MODES as workMode (workMode.id)}
+        <a href={workMode.hash} class="mode" class:active={current === workMode.id}
+          aria-label={workMode.label} aria-current={current === workMode.id ? "page" : undefined}>
+          <Icon name={workMode.icon} size="sm" /><span class="mode-label">{workMode.label}</span>
+        </a>
+      {/each}
+    </nav>
+  {/if}
   <div class="status" role="status" aria-live="polite">
     {#if connecting}<span class="pill">Connecting…</span>{/if}
     <!-- QUI-F04 — what is running, from every page; absent when nothing is. -->
     <LiveWorkLine />
   </div>
   <div class="controls">
-    <!-- Beta plan UX deliverable: feedback stays a real, keyboard-reachable
-         link from every page rather than a label that only decorates the bar. -->
-    <a
-      href="#/settings?tab=general#beta-feedback"
-      class="beta-badge"
-      aria-label="Beta — send feedback"
-      title="Beta — send feedback"
-    >Beta</a>
-    {#if backupNote !== null}
-      <!-- Beta plan, area 6 — no verified backup in two weeks. Outside the
-           status strip, which is hidden on narrow windows: this one must be
-           reachable at every width. The words say what is wrong; the link
-           goes where backups are made. -->
-      <a
-        href={backupNote.href}
-        class="btn btn-ghost backup-reminder"
-        aria-label={`${backupNote.text} ${backupNote.label}`}
-        title={backupNote.text}
-      ><Icon name="warning" size="md" /><span class="backup-reminder-label">{backupNote.label}</span></a>
-    {/if}
     <button
       type="button"
       class="btn btn-ghost palette-button"
@@ -273,7 +263,7 @@
         bind:this={notificationTrigger}
       >
         <Icon name="bell" size="md" />
-        {#if unread.length > 0}<span class="unread-count">{unread.length}</span>{/if}
+        {#if attentionCount > 0}<span class="unread-count">{attentionCount}</span>{/if}
       </button>
       {#if panelOpen}
         <button
@@ -292,19 +282,35 @@
               </button>
             {/if}
           </div>
-          {#if notifications.length === 0}
+          {#if backupNote !== null}
+            <!-- No verified backup in two weeks. A standing reminder, not a
+                 stored notice: it stays until a backup is made or verified. -->
+            <a class="backup-reminder" href={backupNote.href} onclick={closePanel}>
+              <Icon name="warning" size="md" />
+              <span><strong>{backupNote.label}</strong>{backupNote.text}</span>
+            </a>
+          {/if}
+          {#if markAllError}<p class="panel-error" role="alert">{markAllError}</p>{/if}
+          {#if notificationsError}
+            <p class="panel-error" role="alert">{notificationsError}</p>
+            <button type="button" class="btn btn-ghost btn-sm" disabled={notificationsLoading} onclick={() => void loadNotifications()}>Retry notifications</button>
+          {/if}
+          {#if notificationsLoading && !notificationsLoaded}
+            <p class="panel-empty" role="status">Loading notifications…</p>
+          {:else if notificationsLoaded && notifications.length === 0 && !notificationsError && backupNote === null}
             <p class="panel-empty">Nothing to review.</p>
-          {:else}
+          {:else if notifications.length > 0}
             <ul>
               {#each notifications.slice(0, 8) as n (n.notification_id)}
                 <li class:unread={!n.read}>
-                  <strong>{n.title}</strong>
+                  <a class="notice-subject" href={noticeJourney(n)} aria-label={`${noticeActionLabel(n)}: ${n.title}`} onclick={closePanel}><strong>{n.title}</strong></a>
                   <span>{n.body}</span>
                   <time title={n.created_at}>{relativeTime(n.created_at)}</time>
                 </li>
               {/each}
             </ul>
           {/if}
+          <a class="panel-history" href={NOTICE_RECORD} onclick={closePanel}>View all notifications</a>
         </section>
       {/if}
     </div>
@@ -317,7 +323,7 @@
       title="More pages and settings"
       aria-haspopup="dialog"
       onclick={(event) => onOpenAllPages(event.currentTarget)}
-    ><Icon name="settings" size="md" /></button>
+    ><Icon name="settings" size="md" /><span class="more-label" aria-hidden="true">More</span></button>
     <span class="cluster-rule" aria-hidden="true"></span>
     <div class="runtime-cluster">
       <HostControl />
@@ -327,6 +333,8 @@
 </header>
 
 <style>
+  .more-label { margin-inline-start: var(--space-1); }
+  @media (max-width: 1023px) { .more-label { display: none; } }
   .topbar{height:var(--topbar-h);display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-5);border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}.navigation-reveal-zone{width:48px;height:48px;margin-left:-.75rem;display:grid;place-items:center}.navigation-toggle{transition:opacity var(--motion-shell) var(--ease-shell),background var(--motion-fast) var(--ease)}.navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle{opacity:.28}.navigation-reveal-zone:hover .navigation-toggle,.navigation-toggle:focus-visible{opacity:1!important}.page-id{min-width:0}
   /* Visually hidden, not removed: the page keeps exactly one h1 and the
      document outline is unchanged. */
@@ -336,7 +344,6 @@
      workspace runs and how it is stopped on the other. */
   .cluster-rule{width:1px;height:1.35rem;background:var(--border);margin:0 .1rem;flex-shrink:0}
   .runtime-cluster{display:flex;align-items:center;gap:.5rem}
-  .beta-badge{display:inline-flex;align-items:center;min-height:1.75rem;padding:.08rem .45rem;border:1px solid var(--accent-border);border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);font-size:var(--text-xs);font-weight:700;line-height:1;text-decoration:none;white-space:nowrap}.beta-badge:hover{color:var(--accent);text-decoration:underline}.beta-badge:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   /* A segmented control, not two links: the pair reads as one choice
      with a current value. Sentence case and no tracking (the uppercase rule). */
   .modes{display:flex;gap:2px;padding:2px;margin-left:var(--space-3);border:1px solid var(--border);border-radius:var(--r-pill);background:var(--sunken)}
@@ -353,9 +360,10 @@
   /* Colour because something is actually wrong, and words beside it so the
      colour is never the only signal. The words drop on narrow bars; the name
      and tooltip keep them. */
-  .backup-reminder{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .5rem;color:var(--warning);white-space:nowrap}
-  .backup-reminder-label{font-size:var(--text-sm);font-weight:600}
-  @media(max-width:1100px){.backup-reminder-label{display:none}}
+  .backup-reminder{display:flex;align-items:flex-start;gap:.5rem;padding:.55rem .65rem;margin:0 0 .4rem;border:1px solid var(--warn-border);border-radius:var(--r-md);color:var(--text-1);text-decoration:none}
+  .backup-reminder:hover{background:var(--surface-raised)}
+  .backup-reminder :global(svg){color:var(--warning);flex-shrink:0;margin-top:.1rem}
+  .backup-reminder span{display:flex;flex-direction:column;gap:.1rem;font-size:var(--text-sm)}
   .bell-wrap{position:relative}
   .bell{position:relative;padding:.35rem .5rem}
   .unread-count{position:absolute;top:-2px;right:-2px;min-width:1rem;height:1rem;display:grid;place-items:center;font-size:var(--text-2xs);font-weight:700;border-radius:var(--r-pill);background:var(--danger);color:var(--text-inverse);padding:0 .2rem}
@@ -364,6 +372,8 @@
   @media(max-width:720px){.panel{position:fixed;left:var(--space-3);right:var(--space-3);top:calc(var(--topbar-h) + 6px);width:auto}}
   .panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-2)}
   .panel-empty{color:var(--text-3);font-size:var(--text-sm);margin:0}
+  .panel-error{color:var(--danger);font-size:var(--text-sm);margin:0 0 var(--space-2);overflow-wrap:anywhere}
+  .panel-history{display:block;margin-top:var(--space-3);font-size:var(--text-sm)}
   .panel ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem;max-height:19rem;overflow:auto}
   .panel li{display:grid;gap:.1rem;font-size:var(--text-sm);padding:.25rem .5rem;border-radius:var(--r-sm)}
   .panel li.unread{background:var(--accent-soft)}
@@ -388,7 +398,6 @@
      it is a keyboard affordance (Ctrl/Cmd+K), there is no keyboard here, and
      everything it reaches is in the drawer and the gear's window. */
   @media(max-width:560px){.palette-button{display:none}}
-  @media(max-width:560px){.beta-badge{padding:.08rem .32rem;font-size:var(--text-2xs)}}
   @media(max-width:480px){
     .modes .mode-label{display:none}
     .modes .mode{padding:.3rem .5rem}

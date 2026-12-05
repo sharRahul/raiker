@@ -34,8 +34,8 @@ describe("filesInUse", () => {
 
 describe("memoriesInUse", () => {
   it("lists each recalled memory once, in first-recalled order", () => {
-    const a = { memory_id: "a", turn_id: "t1", text: "A", scope: "user", pinned: false };
-    const b = { memory_id: "b", turn_id: "t1", text: "B", scope: "project", pinned: false };
+    const a = { memory_id: "a", turn_id: "t1", text: "A", scope: "user", pinned: false, reason: "search", source: "owner", revision: "", changed_since_turn: false, expires_at: null };
+    const b = { memory_id: "b", turn_id: "t1", text: "B", scope: "project", pinned: false, reason: "search", source: "owner", revision: "", changed_since_turn: false, expires_at: null };
     expect(memoriesInUse([a, b, { ...a, turn_id: "t2" }]).map((m) => m.memory_id)).toEqual(["a", "b"]);
     expect(contextTabs({ files: [], memories: [a], plan: null, sources: [], activity: [] })).toEqual(["memories"]);
   });

@@ -105,7 +105,12 @@ def _embed_query(
     """
     resolved = embedder or default_query_embedder()
     if resolved is not None:
-        return resolved(backend, query)
+        # Review 07 §3 — a refusing or failing embedder drops the vector leg
+        # for this search; lexical and graph recall still answer.
+        try:
+            return resolved(backend, query)
+        except Exception:  # noqa: BLE001 — any embedder failure means "no vector leg"
+            return None
     if backend.semantic:
         return None
     return backend.embed(query)

@@ -37,4 +37,15 @@ describe("modal drawer", () => {
     firstCleanup(false);
     secondCleanup(false);
   });
+
+  it("skips a control hidden by CSS when choosing where focus lands", async () => {
+    const drawer = document.body.appendChild(document.createElement("aside"));
+    const back = drawer.appendChild(document.createElement("button"));
+    back.style.display = "none";
+    const close = drawer.appendChild(document.createElement("button"));
+    const cleanup = activateModalDrawer({ id: "all-pages", container: drawer, returnFocusTo: null, backgroundElements: [], onDismiss: vi.fn() });
+    await Promise.resolve();
+    expect(close).toHaveFocus();
+    cleanup(false);
+  });
 });

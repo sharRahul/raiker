@@ -189,8 +189,17 @@
       if (e.status === 429) {
         return "Too many attempts in the last minute. Wait a minute, then try again.";
       }
+      // A host fault is not a wrong password: say which it is.
+      if (e.status >= 500) {
+        return "Raiker could not finish signing you in because of a problem on the computer it runs on. Your password was not the problem. Try again shortly, or check Raiker on that computer.";
+      }
       // Generic by design: never confirm whether the username exists.
       return e.message.includes("Request failed") ? "Sign-in failed. Check the username and password, then try again." : e.message;
+    }
+    // No answer at all (a network error, the host stopped): nothing was
+    // checked, so the password is not in question.
+    if (e instanceof TypeError) {
+      return "Raiker could not be reached. Check that it is running on its computer and that this device can reach it, then try again.";
     }
     return "Sign-in failed. Check the username and password, then try again.";
   }
@@ -235,8 +244,10 @@
       recoveryCode = "";
       await tick();
       document.getElementById("password")?.focus();
-    } catch {
-      error = "Password recovery failed. Your password is unchanged. Check the recovery code, then try again.";
+    } catch (cause) {
+      error = cause instanceof ApiError && cause.status >= 400 && cause.status < 500
+        ? "Password recovery failed. Check the recovery code, then try again."
+        : "The password reset could not be confirmed. Try unlocking with the new password before requesting another reset.";
     } finally {
       busy = false;
     }
@@ -251,11 +262,16 @@
       const result = await importMoveFile(moveFile, movePassphrase);
       const sessions = result.counts.sessions ?? 0;
       const what = sessions > 0 ? `your account, ${sessions} conversation${sessions === 1 ? "" : "s"} and your settings` : "your account and settings";
-      moved = `Moved in ${what}. Unlock with the account from the other machine, then add your provider keys again in Settings › Models.`;
+      moved = `Moved in ${what}. Unlock with the account from the other machine, then reconnect your providers in Models.`;
       bootstrapAllowed = false;
       mode = "login";
     } catch (e) {
-      error = moveProblem(e);
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408) {
+        error = moveProblem(e);
+      } else {
+        error = "The move could not be confirmed. Your file is still selected. Check whether you can unlock Raiker before importing it again.";
+        await loadBootstrapStatus();
+      }
     } finally {
       busy = false;
       movePassphrase = "";
@@ -308,10 +324,29 @@
       const result = await auth.verifyMfa(ticket, mfaCode);
       onAuthenticated(result.principal_id);
     } catch (e) {
-      error = messageFor(e);
+      if (e instanceof ApiError && e.status === 429) error = messageFor(e);
+      else if (e instanceof ApiError && [400, 401, 403, 422].includes(e.status)) {
+        error = "The authentication code could not be verified. Check the code or return to unlock and start again.";
+      } else {
+        error = "Raiker could not verify the code right now. Try again when the host is reachable.";
+      }
     } finally {
       busy = false;
     }
+  }
+
+  async function returnToUnlock() {
+    mode = "login";
+    step = "credentials";
+    error = null;
+    password = "";
+    recoveryCode = "";
+    mfaCode = "";
+    ticket = "";
+    moveFile = null;
+    movePassphrase = "";
+    await tick();
+    document.getElementById("password")?.focus();
   }
 
   async function createUserInstance() {
@@ -428,6 +463,7 @@
           {#if error}<p class="error" role="alert">{error}</p>{/if}
           <button type="submit" class="btn btn-primary submit" disabled={formDisabled} aria-busy={busy}>{busy ? "Updating…" : "Reset password"}</button>
         </form>
+        <button type="button" class="secondary" onclick={returnToUnlock} disabled={formDisabled}>Return to unlock</button>
       {:else if mode === "move"}
         <h1 id="unlock-title">Open a move file</h1>
         <p class="intro">Choose the <code>.raikermove</code> file you made on the other machine and enter its passphrase. Your account comes with it; provider keys do not.</p>
@@ -440,7 +476,7 @@
           {#if error}<p class="error" role="alert">{error}</p>{/if}
           <button type="submit" class="btn btn-primary submit" disabled={formDisabled || !moveFile || movePassphrase.length === 0} aria-busy={busy}>{busy ? "Opening…" : "Open and move in"}</button>
         </form>
-        <button type="button" class="secondary" onclick={() => { mode = "login"; error = null; }} disabled={formDisabled}>Back</button>
+        <button type="button" class="secondary" onclick={returnToUnlock} disabled={formDisabled}>Back to unlock</button>
       {:else if step === "credentials"}
         <h1 id="unlock-title">{isFirstRun ? "Welcome to Raiker" : isRegister ? "Create a User Account" : "Unlock Raiker"}</h1>
         <p class="intro">
@@ -600,6 +636,7 @@
             {busy ? "Verifying…" : "Verify"}
           </button>
         </form>
+        <button type="button" class="secondary" onclick={returnToUnlock} disabled={formDisabled}>Return to unlock</button>
       {/if}
     </section>
   </main>
@@ -842,7 +879,10 @@
   }
   /* BUG-323 — above the unlock heading, so it needs room below as well. */
   .restored-notice { margin-bottom: var(--space-4); overflow-wrap: anywhere; }
+  /* Shown only if the check takes longer than 400 ms, so a quick reload does not flash it. */
+  @keyframes verify-appear { from { visibility: hidden; } to { visibility: visible; } }
   .verify {
+    animation: verify-appear 0s 400ms both;
     display: flex;
     align-items: center;
     justify-content: center;

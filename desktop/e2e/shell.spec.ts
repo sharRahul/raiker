@@ -56,13 +56,13 @@ test.afterAll(() => {
   server.close();
 });
 
-async function launch(args: string[], userData = mkdtempSync(join(tmpdir(), "raiker-shell-"))) {
+async function launch(args: string[], userData = mkdtempSync(join(tmpdir(), "raiker-shell-")), scale = 1) {
   const app = await electron.launch({
     // The Chromium sandbox needs a setuid helper that node_modules cannot
     // provide on a CI runner; the window's own `sandbox: true` is asserted below.
     // Fixed scale makes the exact geometry assertions match CI independently
     // of the developer's display scaling; high-DPI behavior needs separate coverage.
-    args: ["--no-sandbox", "--force-device-scale-factor=1", SHELL_DIR, ...args],
+    args: ["--no-sandbox", `--force-device-scale-factor=${scale}`, SHELL_DIR, ...args],
     env: { ...process.env, RAIKER_DESKTOP_USER_DATA: userData },
   });
   const page = await app.firstWindow();
@@ -242,6 +242,36 @@ test("the window opens where it was closed", async () => {
   const bounds = await second.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
   expect(bounds).toMatchObject({ width: 900, height: 640 });
   await second.app.close();
+});
+
+test("Windows restores its window bounds at 150% scaling", async () => {
+  test.skip(process.platform !== "win32", "Windows-specific display rounding");
+  const first = await launch(["--raiker-url", base], undefined, 1.5);
+  await waitForFixture(first.page);
+  const before = await first.app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0];
+    window.setBounds({ x: 40, y: 30, width: 900, height: 640 });
+    return window.getNormalBounds();
+  });
+  await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await first.app.waitForEvent("close").catch(() => undefined);
+  const saved = JSON.parse(readFileSync(join(first.userData, "window-state.json"), "utf-8"));
+  const second = await launch(["--raiker-url", base], first.userData, 1.5);
+  try {
+    await waitForFixture(second.page);
+    expect(saved.bounds).toEqual(before);
+    await expect.poll(async () => second.app.evaluate(({ BrowserWindow, screen }, recorded) => {
+      const window = BrowserWindow.getAllWindows()[0];
+      const bounds = window.getNormalBounds();
+      return {
+        scaleFactor: screen.getDisplayMatching(bounds).scaleFactor,
+        visible: window.isVisible(),
+        withinPixel: Math.abs(bounds.width - recorded.width) <= 1 && Math.abs(bounds.height - recorded.height) <= 1,
+      };
+    }, before)).toEqual({ scaleFactor: 1.5, visible: true, withinPixel: true });
+  } finally {
+    await second.app.close();
+  }
 });
 
 test("closing the window says once that Raiker keeps running", async () => {

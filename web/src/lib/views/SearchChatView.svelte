@@ -49,7 +49,8 @@
    * A routine thread is a task's own conversation, not something in the
    * owner's library, so it is offered none of these.
    */
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { listNavigationEpoch, readChatsPosition, saveChatsPosition } from "../listNavigation";
   import EmptyState from "../components/EmptyState.svelte";
   import PageState from "../components/PageState.svelte";
   import GuideLink from "../components/GuideLink.svelte";
@@ -67,6 +68,11 @@
   import { conversationLink, evidenceLink, workModeRoute } from "../turnAnchor";
 
   type Scope = "all" | "chat" | "routine";
+  const remembered = readChatsPosition();
+  const ownerEpoch = listNavigationEpoch();
+  let restorePosition = remembered;
+  let root = $state<HTMLElement>();
+  let lastOpened = $state<string | null>(remembered?.selected ?? null);
 
   /** REM-THREAD-03 — what a row calls the surface it will open on. */
   const WORK_MODE_NAMES = { "new-chat": "Chat", build: "Build", design: "Design" } as const;
@@ -76,16 +82,19 @@
   /** Results of the explicit message-text search, when one has been run. */
   let sessions = $state<SessionSummary[] | null>(null);
   let loadError = $state<string | null>(null);
-  let query = $state("");
+  let query = $state(remembered?.query ?? "");
   let searching = $state(false);
+  let refreshingThreads = $state(true);
+  let retrySearch = $state<(() => Promise<void>) | null>(null);
   let loadingMore = $state(false);
-  let scope = $state<Scope>("all");
-  let projectFilter = $state<string>("");
+  let scope = $state<Scope>(remembered?.scope ?? "all");
+  let projectFilter = $state<string>(remembered?.project ?? "");
   let requestId = 0;
+  let messageRequestId = 0;
 
   // ── BUG-303: the conversation library ──────────────────────────────────
   /** Which archive scope is on screen. A scope, not a filter: the sets are disjoint. */
-  let archivedScope = $state(false);
+  let archivedScope = $state(remembered?.archived ?? false);
   /** The thread whose library controls are open, or null. One at a time. */
   let openMenu = $state<string | null>(null);
   /** The thread being renamed inline, and the draft title. */
@@ -113,31 +122,50 @@
   const total = $derived(page?.total ?? 0);
 
   async function read(cursor: string | null): Promise<void> {
+    if (cursor !== null && (refreshingThreads || loadingMore)) return;
     const id = ++requestId;
-    if (cursor === null) searching = true;
+    const restoring = cursor === null && restorePosition?.query === query && restorePosition.scope === scope
+      && restorePosition.project === projectFilter && restorePosition.archived === archivedScope ? restorePosition : null;
+    restorePosition = null;
+    if (cursor === null) refreshingThreads = true;
     else loadingMore = true;
     loadError = null;
+    retrySearch = null;
     try {
-      const result = await api.workThreadPage({
+      const options = {
         projectId: projectFilter || null,
         kind: scope === "all" ? null : scope,
         query: query.trim(),
-        cursor,
         archived: archivedScope,
-      });
+      };
+      let result = await api.workThreadPage({ ...options, cursor });
       if (id !== requestId) return;
+      const restoredThreads = [...result.threads];
+      const seen = new Set<string>();
+      while (restoring && restoredThreads.length < restoring.loaded && result.next_cursor && !seen.has(result.next_cursor)) {
+        seen.add(result.next_cursor);
+        result = await api.workThreadPage({ ...options, cursor: result.next_cursor });
+        if (id !== requestId) return;
+        restoredThreads.push(...result.threads);
+      }
       page = result;
       // A cursor page appends; a new question replaces. Appending to a
       // different question is how a list comes to hold two answers at once.
-      threads = cursor === null ? result.threads : [...threads, ...result.threads];
+      threads = cursor === null ? restoredThreads : [...threads, ...result.threads];
+      if (restoring) {
+        if (restoring.messageSearch) await searchMessageText();
+        if (id !== requestId) return;
+        refreshingThreads = false;
+        await tick();
+        if (id === requestId) root?.closest<HTMLElement>("main#main")?.scrollTo?.({ top: restoring.scroll, behavior: "instant" });
+      }
     } catch (error) {
       if (id !== requestId) return;
-      page = null;
-      threads = [];
+      retrySearch = () => read(cursor);
       loadError = failure("Chats could not be read", "No conversation was changed.", "Search again in a moment.", error);
     } finally {
       if (id === requestId) {
-        searching = false;
+        refreshingThreads = false;
         loadingMore = false;
       }
     }
@@ -151,6 +179,14 @@
     void projectFilter;
     void scope;
     void archivedScope;
+    requestId++;
+    messageRequestId++;
+    sessions = null;
+    searching = false;
+    refreshingThreads = true;
+    loadingMore = false;
+    loadError = null;
+    retrySearch = null;
     const timer = window.setTimeout(() => void read(null), typed ? 180 : 0);
     return () => window.clearTimeout(timer);
   });
@@ -158,6 +194,10 @@
   // The move-to-project control needs somewhere to move things to. A failure
   // here must not take the board down with it, so it degrades to "no projects".
   onMount(() => {
+    const scroller = root?.closest<HTMLElement>("main#main");
+    let scroll = remembered?.scroll ?? 0;
+    const track = () => { scroll = scroller?.scrollTop ?? 0; };
+    scroller?.addEventListener("scroll", track);
     void (async () => {
       try {
         projects_ = (await api.projects()).projects.filter((project) => !project.is_archived);
@@ -165,6 +205,11 @@
         projects_ = [];
       }
     })();
+    return () => {
+      saveChatsPosition({ query, scope, project: projectFilter, archived: archivedScope, loaded: threads.length, selected: lastOpened, messageSearch: sessions !== null, scroll }, ownerEpoch);
+      requestId += 1;
+      scroller?.removeEventListener("scroll", track);
+    };
   });
 
   /**
@@ -279,16 +324,21 @@
   async function searchMessageText(): Promise<void> {
     const typed = query.trim();
     if (!typed) return;
+    const id = ++messageRequestId;
     searching = true;
     loadError = null;
+    retrySearch = null;
     try {
       const result = await api.searchChats(typed);
+      if (id !== messageRequestId) return;
       sessions = [...result].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     } catch (error) {
+      if (id !== messageRequestId) return;
       sessions = null;
+      retrySearch = searchMessageText;
       loadError = failure("The search did not finish", "No conversation was changed.", "Search again in a moment.", error);
     } finally {
-      searching = false;
+      if (id === messageRequestId) searching = false;
     }
   }
 
@@ -303,7 +353,7 @@
   }
 </script>
 
-<section class="search-chat">
+<section class="search-chat" bind:this={root}>
   <!-- The topbar already carries this destination's name and what it is for.
        Repeating both here was two lines of the same sentence above an empty
        page; the search box is what the owner came for. -->
@@ -352,7 +402,7 @@
         </label>
       {/if}
       {#if query.trim()}
-        <button type="button" class="chip search-text" onclick={() => void searchMessageText()}>
+        <button type="button" class="chip search-text" disabled={refreshingThreads || searching} onclick={() => void searchMessageText()}>
           Search message text
         </button>
       {/if}
@@ -378,11 +428,15 @@
   {#if actionError}
     <p class="action-error" role="alert">{actionError}</p>
   {/if}
+  {#if refreshingThreads && page !== null}<p class="result-count" role="status">Updating results…</p>{/if}
 
   {#if loadError}
-    <PageState state="error" title="Couldn't load your threads" detail={loadError} />
-  {:else if searching && page === null}
-    <PageState state="loading" title="Loading your threads…" />
+    <PageState state="error" title="Couldn't load your chats" detail={loadError} />
+    {#if retrySearch}
+      <button type="button" class="btn btn-soft btn-sm" onclick={() => void retrySearch?.()}>Retry search</button>
+    {/if}
+  {:else if (searching || refreshingThreads) && page === null}
+    <PageState state="loading" title="Loading your chats…" />
   {:else if sessions !== null}
     <!-- The other question's answer, shown as its own thing with a way back.
          It reads message text across every conversation the account has, so
@@ -391,7 +445,7 @@
       <p class="result-count">
         {searchSummary(sessions, query.trim())}
         <button type="button" class="chip" onclick={() => (sessions = null)}>
-          Back to your threads
+          Back to chats
         </button>
       </p>
       {#each groupedSessions as group (group.label)}
@@ -449,7 +503,7 @@
       </EmptyState>
     </div>
   {:else if total === 0}
-    <EmptyState title="Nothing in this view" body="Widen the filters to see your other threads." />
+    <EmptyState title="Nothing in this view" body="Widen the filters to see your other chats." />
   {:else}
     <!-- NEW-THREAD-01 — the count is what matched, and the page says what it is
          showing of it. A window that reads as an inventory is a count nobody
@@ -466,7 +520,7 @@
           <!-- REM-THREAD-03 — a thread is resumed where it was done: Chat
                cannot show a Build conversation's repository, pending diffs or
                the approvals over them. -->
-          <a href={conversationLink(workModeRoute(thread.origin), thread.session_id)}>
+          <a href={conversationLink(workModeRoute(thread.origin), thread.session_id)} class:last-opened={lastOpened === thread.session_id} onclick={() => (lastOpened = thread.session_id)}>
             <span class="title">
               {#if thread.kind === "routine"}<Icon name="tasks" size="sm" />{/if}
               <!-- BUG-303 — a pin that is only an ordering is not readable as a
@@ -477,6 +531,7 @@
                   ><Icon name="spark" size="sm" /></span
                 >{/if}
               {thread.title}
+              {#if lastOpened === thread.session_id}<small class="last-opened-label">Last opened</small>{/if}
             </span>
             <!-- Project, state, last activity, in the one order every
                  surface that draws a piece of work now uses. -->
@@ -515,7 +570,7 @@
                 >Task detail</a
               >
             {/if}
-            <a class="row-link" href={evidenceLink(thread.session_id)}>Evidence</a>
+            <a class="row-link" href={evidenceLink(thread.session_id)}>Session record</a>
             <!-- BUG-303 — a routine thread belongs to its task, not to the
                  owner's library, so it is offered none of this. -->
             {#if thread.kind === "chat"}
@@ -620,7 +675,7 @@
       <button
         type="button"
         class="btn load-more"
-        disabled={loadingMore}
+        disabled={loadingMore || refreshingThreads}
         onclick={() => void read(page?.next_cursor ?? null)}
       >
         {loadingMore ? "Reading more conversations…" : "Load more"}
@@ -630,6 +685,8 @@
 </section>
 
 <style>
+  .last-opened { background: var(--accent-soft); }
+  .last-opened-label { color: var(--text-2); font-size: var(--text-xs); font-weight: 400; }
   .search-chat {
     width: 100%;
   }

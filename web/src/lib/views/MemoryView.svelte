@@ -8,6 +8,8 @@
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
   import { api, ApiError } from "../api";
+  import MemoryMaintenance from "../components/MemoryMaintenance.svelte";
+  import SkillDrafts from "../components/SkillDrafts.svelte";
   import FileInspector from "../components/FileInspector.svelte";
   import type { CapabilityGate, MemoryControlView, MemoryHistoryEvent, MemoryImportBatch, MemoryImportPreview, MemoryProposal, MemoryRelationshipProposal, MemorySettingsView, ObservationsView, SourceExcerptView } from "../apiTypes";
   import { relativeTime } from "../format";
@@ -153,7 +155,7 @@
     }
     catch (e) {
       if (!current()) return;
-      memories = null; settings = null; loadError = failure("Memory could not be read", "No memory was changed.", "Reload the page.", e);
+      memories = null; settings = null; loadError = failure("Memory could not be read", "No memory was changed.", "Choose Retry memory.", e);
     }
   }
   async function toggleIncognito() {
@@ -185,20 +187,6 @@
       await load();
     } catch (e) {
       actionError = failure("The vault was not synced", "Memory is unchanged.", "Check the folder is reachable, then sync again.", e);
-    } finally { busy = false; }
-  }
-  let mergeNotice = $state<string | null>(null);
-  async function mergeCopies() {
-    if (busy) return;
-    busy = true; actionError = null; mergeNotice = null;
-    try {
-      const result = await api.consolidateMemories();
-      mergeNotice = result.merged
-        ? `Merged ${result.merged} near-cop${result.merged === 1 ? "y" : "ies"} into ${result.groups} memor${result.groups === 1 ? "y" : "ies"}. The older wording stays in each memory's history.`
-        : "No near-copies found.";
-      await load();
-    } catch (e) {
-      actionError = failure("Memories were not merged", "Nothing was changed.", "Try again.", e);
     } finally { busy = false; }
   }
   async function toggleAskFirst() {
@@ -582,6 +570,7 @@
 {#if actionError}<p class="notice notice-danger" role="alert">{actionError}</p>{/if}
 
 {#if loadError}<PageState state="error" title="Couldn't load memories" detail={loadError} />
+  <button type="button" class="btn btn-sm" onclick={load}>Retry memory</button>
 {:else if memories === null}<PageState state="loading" title="Loading memories…" />
 {:else if tab === "overview"}
   <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
@@ -728,6 +717,7 @@
   </div>
 {:else if tab === "suggestions"}
   <div id="panel-suggestions" role="tabpanel" aria-labelledby="tab-suggestions">
+  <SkillDrafts />
   {#if pending.length}
     <section class="memory-section"><div class="section-head"><h3>Pending review</h3><span>{pending.length}</span></div>
       {#each pending as proposal (proposal.candidate_id)}<article class="memory-card pending">
@@ -890,12 +880,7 @@
   </section>
 
   <section class="control-card">
-    <div>
-      <h3>Merge near-copies</h3>
-      <p>When the same fact was remembered more than once in slightly different words, keep the newest and retire the others. Nothing is deleted: the older wording stays in the memory's history.</p>
-      <button type="button" class="btn btn-soft btn-sm" disabled={busy} onclick={() => void mergeCopies()}>Merge near-copies</button>
-      {#if mergeNotice}<p class="saved" role="status">{mergeNotice}</p>{/if}
-    </div>
+    <MemoryMaintenance onchanged={load} />
   </section>
 
   <section class="control-card vault-card">

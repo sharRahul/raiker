@@ -10,9 +10,10 @@
  * The fourth assertion is the one that keeps the change safe: an answer with no
  * declared parts renders exactly as it always did.
  */
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import AnswerParts from "./AnswerParts.svelte";
+import { toastState } from "../toast.svelte";
 import type { ContentPart } from "../apiTypes";
 import { part } from "../test-helpers";
 
@@ -333,7 +334,7 @@ describe("QUI-F15 Pin in the block toolbar", () => {
     expect(pin).toHaveAttribute("aria-pressed", "false");
     await fireEvent.click(pin);
     expect(onpin).toHaveBeenCalledWith(0);
-    expect(await screen.findByText("Pinned to Quarterly")).toBeInTheDocument();
+    await waitFor(() => expect(toastState.current?.message).toBe("Pinned to Quarterly"));
   });
 
   it("reads Pinned for a block already pinned, and has no Pin without a handler", () => {

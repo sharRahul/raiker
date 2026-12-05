@@ -12,7 +12,10 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 * **deferred** — the body has no declared type; a test fails while any is.
 * **special** — a stream, a file or another non-JSON transport; hand-written.
 
-**576 operations: 557 verified, 0 eligible, 0 deferred, 19 special.**
+Provider-specific subscription operations are counted below. Their exact paths
+and types are available in the generated OpenAPI document.
+
+**592 operations: 572 verified, 0 eligible, 0 deferred, 20 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -89,9 +92,11 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | PUT | `/api/channels/pairings/{pairing_id}/destination` | ChannelDestinationRequest | ChannelDestinationSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/enabled` | ChannelEnabledRequest | ChannelEnabledSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/paused` | ChannelPausedRequest | ChannelPausedSet | verified | declared by cast |
+| GET | `/api/channels/pairings/{pairing_id}/route-preview` |  | ChannelRoutePreview | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/routing` | ChannelRoutingRequest | ChannelRoutingSet | verified | declared by cast |
+| PUT | `/api/channels/pairings/{pairing_id}/sender-routes` | ChannelSenderRoutesRequest | ChannelSenderRoutesSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/senders` | ChannelSendersRequest | ChannelSendersSet | verified | declared by cast |
-| POST | `/api/channels/{connector_id}/approval-response` | ChannelApprovalResponse | ApprovalRelayAnswered | verified | declared ApprovalRelayAnswered |
+| POST | `/api/channels/{connector_id}/approval-response` | ChannelApprovalResponse | ApprovalRelayAnswered | verified | _resolve_relay |
 | POST | `/api/channels/{connector_id}/inbound` | InboundChannelMessage | ChannelInboundAccepted | verified | _handle_inbound |
 | POST | `/api/channels/{connector_id}/telegram` | dict | ChannelInboundAccepted \| ChannelUpdateIgnored | verified | _handle_inbound \| declared ChannelUpdateIgnored \| declared ChannelUpdateIgnored |
 | GET | `/api/chat-search` |  | SessionView[] | verified | DashboardService.search_sessions |
@@ -192,6 +197,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | GET | `/api/diagnostics` |  | DiagnosticsView | verified | DashboardService.get_diagnostics |
 | GET | `/api/diagnostics/export` |  | DiagnosticsExport | verified | WebReadModels.diagnostics_export |
 | GET | `/api/diagnostics/recovery` |  | RecoveryMatrixView | verified | declared RecoveryMatrixView |
+| POST | `/api/elicitations/{question_id}` | ElicitationAnswerRequest | ElicitationAnswered | verified | declared by cast |
 | GET | `/api/environment` |  | EnvironmentContextView | verified | declared by cast |
 | GET | `/api/events` |  | EventView[] | verified | DashboardService.list_events |
 | GET | `/api/execution-environments` |  | ExecutionEnvironmentsView | verified | DashboardService.execution_environments |
@@ -321,7 +327,6 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | POST | `/api/mcp/servers/{server_id}/tools/approve` | ApproveMcpToolsRequest | McpToolsApproved | verified | declared by cast |
 | GET | `/api/memory` |  | MemoryControlView[] | verified | DashboardService.list_memories |
 | PUT | `/api/memory/ask-before-remembering` | dict | AskBeforeRememberingSet | verified | declared by cast |
-| POST | `/api/memory/consolidate` |  | MemoriesConsolidated | verified | declared by cast |
 | POST | `/api/memory/conversation-index/rebuild` |  | ConversationIndexRebuilt | verified | declared by cast |
 | POST | `/api/memory/eidetic/cleanup` | dict | ObservationsDeleted | verified | declared by cast |
 | PUT | `/api/memory/embedding-backend` | dict | EmbeddingBackendSet | verified | declared by cast |
@@ -341,6 +346,8 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | PUT | `/api/memory/incognito` | dict | IncognitoSet | verified | declared by cast |
 | GET | `/api/memory/integrity` |  | MemoryIntegrity | verified | declared by cast |
 | POST | `/api/memory/local-meaning` | dict | LocalMeaningEnabled | verified | declared by cast |
+| GET | `/api/memory/maintenance` |  | MemoryMaintenancePreview | verified | declared by cast |
+| POST | `/api/memory/maintenance` | MemoryMaintenanceRequest | MemoryMaintenanceApplied | verified | declared by cast |
 | GET | `/api/memory/observations` |  | ObservationsView | verified | declared by cast |
 | POST | `/api/memory/observations/delete` | dict | ObservationsDeleted | verified | declared by cast |
 | GET | `/api/memory/proposals` |  | MemoryProposal[] | verified | declared MemoryProposal[] |
@@ -399,11 +406,6 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | GET | `/api/models/capacities` |  | ModelCapacities | verified | declared by cast |
 | POST | `/api/models/capacities/refresh` |  | CapacitiesRefreshed | verified | declared by cast |
 | POST | `/api/models/catalogues/refresh` | ModelCatalogueRefreshRequest | CatalogueRefreshed | verified | declared CatalogueRefreshed |
-| DELETE | `/api/models/chatgpt-codex/connection` |  | ConnectionSet | verified | declared ConnectionSet |
-| POST | `/api/models/chatgpt-codex/connection` |  | CodexConnected | verified | declared CodexConnected |
-| DELETE | `/api/models/chatgpt-codex/login` |  | Ok | verified | built as Ok |
-| POST | `/api/models/chatgpt-codex/login` |  | CodexLoginStarted | verified | declared CodexLoginStarted |
-| GET | `/api/models/chatgpt-codex/status` |  | CodexStatus | verified | declared CodexStatus |
 | GET | `/api/models/pricing` |  | ModelPricingView | verified | DashboardService.list_model_pricing |
 | POST | `/api/models/pricing/refresh` |  | PricingRefreshed | verified | declared by cast |
 | GET | `/api/models/spend-limit` |  | SpendLimitView | verified | _spend_limit_view |
@@ -431,6 +433,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | PUT | `/api/notes/note` | dict | NoteView | verified | declared by cast |
 | POST | `/api/notes/rename` | dict | NoteView | verified | declared by cast |
 | GET | `/api/notes/resolve` |  | NoteResolved | verified | declared by cast |
+| POST | `/api/notes/restore` | dict | NoteRestored | verified | declared by cast |
 | GET | `/api/notes/search` |  | NoteSearchHit[] | verified | declared NoteSearchHit[] |
 | GET | `/api/notifications` |  | NotificationView[] | verified | DashboardService.list_notifications |
 | GET | `/api/notifications/delivery` |  | NotificationDelivery | verified | declared NotificationDelivery |
@@ -444,6 +447,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | DELETE | `/api/personas/{persona_id}` |  | PersonaRemoved | verified | declared PersonaRemoved |
 | PUT | `/api/personas/{persona_id}` | PersonaRequest | PersonaView | verified | declared PersonaView |
 | GET | `/api/plugins` |  | PluginsView | verified | DashboardService.list_plugins |
+| PUT | `/api/presets/{preset_id}` | PresetRequest | PresetView | verified | _view |
 | GET | `/api/projects` |  | ProjectsListView | verified | DashboardService.list_projects |
 | POST | `/api/projects` | CreateProjectRequest | ProjectCreated | verified | declared ProjectCreated |
 | PUT | `/api/projects/selection` | SelectProjectRequest | ProjectSelected | verified | declared ProjectSelected |
@@ -465,6 +469,8 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | GET | `/api/projects/{project_id}/managed-files` |  | ManagedFileList | verified | _list |
 | POST | `/api/projects/{project_id}/managed-files` | dict | ManagedFileImport | verified | _import |
 | PUT | `/api/projects/{project_id}/move` | MoveProjectRequest | ProjectMoved | verified | declared ProjectMoved |
+| GET | `/api/projects/{project_id}/presets` |  | PresetList | verified | declared PresetList |
+| POST | `/api/projects/{project_id}/presets` | PresetRequest | PresetView | verified | _view |
 | PUT | `/api/projects/{project_id}/restore` |  | ProjectArchived | verified | declared ProjectArchived |
 | DELETE | `/api/projects/{project_id}/root` |  | ProjectFolderDetached | verified | declared ProjectFolderDetached |
 | POST | `/api/projects/{project_id}/root/attach` | AttachProjectFolderRequest | ProjectFolderAttached | verified | declared ProjectFolderAttached |
@@ -513,12 +519,15 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | PUT | `/api/sessions/{session_id}/command-grant` | SessionCommandGrantRequest | CommandGrant | verified | declared CommandGrant |
 | POST | `/api/sessions/{session_id}/compact` | CompactConversationRequest | ConversationCompaction | verified | declared ConversationCompaction |
 | GET | `/api/sessions/{session_id}/context-usage` |  | ContextUsageView | verified | DashboardService.get_context_usage |
+| GET | `/api/sessions/{session_id}/elicitations` |  | ElicitationList | verified | declared ElicitationList |
 | POST | `/api/sessions/{session_id}/export` | ExportSessionRequest |  | special | special |
 | GET | `/api/sessions/{session_id}/export/manifest` |  | TranscriptManifest | verified | declared TranscriptManifest |
 | PUT | `/api/sessions/{session_id}/incognito` | SetSessionIncognitoRequest | SessionIncognitoSet | verified | declared SessionIncognitoSet |
+| GET | `/api/sessions/{session_id}/live-turn` |  |  | special | special |
 | GET | `/api/sessions/{session_id}/paused-turns` |  | PausedTurns | verified | declared PausedTurns |
 | PUT | `/api/sessions/{session_id}/pin` | SetSessionPinnedRequest | SessionPinned | verified | declared SessionPinned |
 | GET | `/api/sessions/{session_id}/plan` |  | AgentPlan | verified | declared AgentPlan |
+| PUT | `/api/sessions/{session_id}/preset` | SessionPresetRequest | SessionPresetSet | verified | declared SessionPresetSet |
 | PUT | `/api/sessions/{session_id}/profile` | SetSessionProfileRequest | SessionProfileSet | verified | declared SessionProfileSet |
 | PUT | `/api/sessions/{session_id}/project` | SetSessionProjectRequest | SessionProjectSet | verified | declared SessionProjectSet |
 | GET | `/api/sessions/{session_id}/recall` |  | SessionRecall | verified | declared SessionRecall |
@@ -527,6 +536,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | PUT | `/api/sessions/{session_id}/tags` | SetSessionTagsRequest | SessionTagsSet | verified | declared SessionTagsSet |
 | GET | `/api/sessions/{session_id}/turns/{turn_id}/outcome` |  | BuildTurnOutcome | verified | declared BuildTurnOutcome |
 | GET | `/api/sessions/{session_id}/turns/{turn_id}/receipt` |  | TurnReceipt | verified | declared TurnReceipt |
+| POST | `/api/sessions/{session_id}/turns/{turn_id}/skill-draft` |  | SkillDraftSaved | verified | declared by cast |
 | GET | `/api/sessions/{session_id}/turns/{turn_id}/sources/{source_id}/excerpt` |  | TurnSourceExcerpt | verified | declared TurnSourceExcerpt |
 | PUT | `/api/sessions/{session_id}/unarchive` |  | SessionArchived | verified | declared SessionArchived |
 | GET | `/api/settings` |  | SettingsView | verified | declared SettingsView |
@@ -538,6 +548,8 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | POST | `/api/setup/backup/create` | SetupBackupRequest | SetupBackupCreated | verified | declared SetupBackupCreated |
 | GET | `/api/setup/system` |  | SetupSystemReadiness | verified | declared by cast |
 | POST | `/api/setup/verify` |  | SetupVerification | verified | declared by cast |
+| GET | `/api/skill-drafts` |  | SkillDraftList | verified | declared by cast |
+| POST | `/api/skill-drafts/{candidate_id}/decision` | SkillDraftDecisionRequest | SkillDraftDecided | verified | declared by cast |
 | GET | `/api/skills` |  | SkillList | verified | declared SkillList |
 | POST | `/api/skills` | UploadSkillRequest | SkillInstalled | verified | declared by cast |
 | POST | `/api/skills/build` | BuildSkillRequest | SkillInstalled | verified | declared by cast |
@@ -561,8 +573,10 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 | GET | `/api/tasks` |  | TaskView[] | verified | DashboardService.list_tasks |
 | POST | `/api/tasks` | TaskCreateRequest | TaskView | verified | _create_task |
 | GET | `/api/tasks/{task_id}` |  | TaskDetailView | verified | DashboardService.get_task_detail |
+| POST | `/api/tasks/{task_id}/activate` |  | TaskView | verified | DashboardService._task_view |
 | DELETE | `/api/tasks/{task_id}/delivery` |  | RoutineDeliveryStopped | verified | declared RoutineDeliveryStopped |
 | GET | `/api/tasks/{task_id}/doctor` |  | RoutineDoctor | verified | declared RoutineDoctor |
+| PUT | `/api/tasks/{task_id}/draft` | TaskDraftUpdateRequest | TaskView | verified | DashboardService._task_view |
 | GET | `/api/tasks/{task_id}/receipt` |  | TaskReceipt | verified | declared TaskReceipt |
 | POST | `/api/tasks/{task_id}/resume` |  | TaskResumed | verified | declared TaskResumed |
 | POST | `/api/tasks/{task_id}/run` |  | TaskView | verified | DashboardService.run_task_now |

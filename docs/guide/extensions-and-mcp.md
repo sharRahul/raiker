@@ -190,12 +190,11 @@ offering only tools shows nothing there.
 It names the other direction of the wire too: anything the server **asked Raiker
 to do**. A connected server may send Raiker a request of its own — a keep-alive
 `ping`, or a request to put a question to you (`elicitation/create`) or to spend
-a model turn on its behalf (`sampling/createMessage`). The ping is answered. The
-other two are refused, and the card says which was asked for and why it was
-refused: a question a connected server composes is not one Raiker's runtime
-raised, and a turn a server composes is not one your policy reviewed. So a
-server whose feature quietly does nothing tells you it is doing nothing, rather
-than looking like it works.
+a model turn on its behalf (`sampling/createMessage`). Raiker answers the
+ping. A supported remote form can appear in Chat or Build during an active
+call. The question names the requesting server and provides Send, Decline and
+Cancel. Your answers go only to that server. Unsupported requests, including
+sampling and URL-mode questions, are refused and reported on the server card.
 
 Controls: **Test**, **Stop** / **Resume**, **Rename**, **Delete**. Stop is an
 instant containment switch — it refuses all sessions for that connection and is
@@ -355,16 +354,16 @@ how many are on request.
 ### Add a server on this computer
 
 **Connections › Advanced › MCP servers › Add a server on this computer** adds a
-local stdio server by the command that starts it — the same three things Claude
-Desktop's `mcpServers`, Cursor's `mcp.json` and Codex's `[mcp_servers]` hold:
+local stdio server by the command that starts it — the same three things external assistant
+Desktop's `mcpServers`, Cursor's `mcp.json` and subscription client's `[mcp_servers]` hold:
 the **command** (`uvx`, `npx`, `python`, or a full path), its **arguments** one
 per line, and its **variables** as `NAME=value`, which are kept as that server's
-secrets. **Paste from Claude Desktop or Cursor** takes the whole `mcpServers`
+secrets. **Paste from external assistant Desktop or Cursor** takes the whole `mcpServers`
 block and adds each server in it.
 
 A server you add this way **runs as you, on this computer**, outside the command
-sandbox. That is how Claude Code ("local MCP servers … run with your full
-access"; its sandbox "covers shell commands only") and Codex run one, and it is
+sandbox. That is how external coding assistant ("local MCP servers … run with your full
+access"; its sandbox "covers shell commands only") and subscription client run one, and it is
 what lets a server drive your applications — Blender, a browser, Office, the
 desktop — on Windows, macOS and Linux alike. What governs it instead of a
 sandbox:
@@ -386,7 +385,7 @@ the command sandbox.
 The MCP permission's decision mode applies to every server, and its default,
 *Ask*, keeps their tools away from a running turn. Turning the switch on for one
 server you trust lets Raiker call the tools you accepted on it, without changing
-the mode for the others — Codex keeps an approval mode per server and Claude
+the mode for the others — subscription client keeps an approval mode per server and external assistant
 Code an allow rule per server for the same reason. A new or changed tool still
 waits for your review, and *Deny* still refuses every MCP call.
 
@@ -415,9 +414,9 @@ re-permissioned. An interpreter anywhere else in your home is still passed over.
 
 ### Using Raiker from another agent
 
-Raiker can also *be* an MCP server, so Claude, ChatGPT, Cursor or Hermes Agent
+Raiker can also *be* an MCP server, so external assistant, hosted assistant, Cursor or reference personal agent
 can look things up in it. Add this to that agent's MCP settings (the
-`mcpServers` format Claude Desktop and Cursor use):
+`mcpServers` format external assistant Desktop and Cursor use):
 
 ```json
 {

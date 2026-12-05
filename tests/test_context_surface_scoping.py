@@ -312,3 +312,29 @@ def test_prompt_api_accepts_every_surface_the_runtime_has(
     )
 
     assert response.status_code == 200, response.text
+
+
+def test_first_build_turn_is_filed_before_it_is_tracked(
+    workspace: Path, owner: str, client: TestClient, headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch, offline_default_model: None,
+) -> None:
+    from raiker.sessions.manager import SessionManager
+
+    project_id = _project(workspace, owner, "Immediate filing")
+    original = SessionManager.track_turn
+    filed: list[str] = []
+
+    def track(manager: SessionManager, session_id: str, turn_id: str, prompt_text: str) -> None:
+        session = manager.store.load_session(session_id)
+        assert session is not None
+        filed.append(session["project_id"])
+        original(manager, session_id, turn_id, prompt_text)
+
+    monkeypatch.setattr(SessionManager, "track_turn", track)
+    response = client.post(
+        "/api/prompts",
+        json={"text": "Review the project", "surface": "build", "project_id": project_id},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert filed == [project_id]

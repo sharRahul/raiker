@@ -110,10 +110,8 @@
       container: panel,
       returnFocusTo,
       backgroundElements: [],
-      onDismiss: () => {
-        deactivate = null;
-        onClose();
-      },
+      // Escape closes like ✕ does: focus goes back to what opened it.
+      onDismiss: close,
     });
     return () => {
       deactivate?.(false);
@@ -153,8 +151,8 @@
     </header>
     <button type="button" class="find" onclick={search}>
       <Icon name="search" size="sm" />
-      <span>Search everything</span>
-      <kbd>{shortcut}</kbd>
+      <span>Find a page or setting</span>
+      <kbd aria-hidden="true">{shortcut}</kbd>
     </button>
     <div class="groups">
       {#if recent.length > 0}

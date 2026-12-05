@@ -241,21 +241,11 @@ def pdf_swatches(data: bytes) -> list[tuple[str, str | None]]:
     try:
         reader = PdfReader(io.BytesIO(data))
         for page in reader.pages[:MAX_SWATCH_PAGES]:
-            words: list[tuple[float, float, str]] = []
-
-            def visit(
-                text: str, _cm: Any, tm: Any, _font: Any, _size: Any,
-                into: list[tuple[float, float, str]] = words,
-            ) -> None:
-                cleaned = " ".join(text.split())
-                if cleaned:
-                    into.append((float(tm[4]), float(tm[5]), cleaned))
-
-            page.extract_text(visitor_text=visit)
             contents = page.get_contents()
             if contents is None:
                 continue
             stream = ContentStream(contents, reader)
+            words = _pdf_text_positions(stream.operations)
             fill: str | None = None
             pending: list[tuple[float, float, float, float]] = []
             for operands, operator in stream.operations:
@@ -278,6 +268,61 @@ def pdf_swatches(data: bytes) -> list[tuple[str, str | None]]:
     except Exception:  # noqa: BLE001 - a guide whose drawing cannot be read keeps its stated colours
         return found
     return found
+
+
+def _pdf_text_positions(operations: list[Any]) -> list[tuple[float, float, str]]:
+    """Each shown string with the text-line origin it is drawn at.
+
+    Read from the text operators themselves (``BT``/``Td``/``TD``/``T*``/``Tm``
+    and the show operators) rather than a text-extraction visitor, whose
+    reported matrix differs between pypdf releases. Only translation is
+    tracked, which is all a caption needs.
+    """
+    words: list[tuple[float, float, str]] = []
+    line_x = line_y = 0.0
+    leading = 0.0
+
+    def show(value: Any) -> None:
+        if isinstance(value, list):
+            text = "".join(_pdf_string(item) for item in value if not isinstance(item, (int, float)))
+        else:
+            text = _pdf_string(value)
+        cleaned = " ".join(text.split())
+        if cleaned:
+            words.append((line_x, line_y, cleaned))
+
+    for operands, operator in operations:
+        name = operator.decode("latin-1") if isinstance(operator, bytes) else str(operator)
+        try:
+            if name == "BT":
+                line_x = line_y = 0.0
+            elif name in ("Td", "TD") and len(operands) == 2:
+                line_x += float(operands[0])
+                line_y += float(operands[1])
+                if name == "TD":
+                    leading = -float(operands[1])
+            elif name == "TL" and operands:
+                leading = float(operands[0])
+            elif name == "Tm" and len(operands) == 6:
+                line_x, line_y = float(operands[4]), float(operands[5])
+            elif name == "T*":
+                line_y -= leading
+            elif name == "Tj" and operands:
+                show(operands[0])
+            elif name == "TJ" and operands:
+                show(list(operands[0]))
+            elif name in ("'", '"') and operands:
+                line_y -= leading
+                show(operands[-1])
+        except (TypeError, ValueError):
+            continue
+    return words
+
+
+def _pdf_string(value: Any) -> str:
+    if isinstance(value, bytes):
+        return value.decode("latin-1", errors="replace")
+    return str(value)
 
 
 def _nearest_caption(words: list[tuple[float, float, str]], x: float, y: float, w: float, h: float) -> str | None:

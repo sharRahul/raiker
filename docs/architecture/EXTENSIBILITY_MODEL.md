@@ -117,6 +117,13 @@ plan with execution disabled).
 
 ## 7. Current code status
 
+Chat and Build support a bounded form question from an active MCP tool call.
+The server advertises form capability only in an eligible conversation
+context. Session ownership gates listing the question, and the human owner
+may submit, decline or cancel it. Unanswered questions time out. Form contents
+go to the requesting server and are kept out of the transcript and audit log.
+URL-mode questions, sampling and discovery are outside the current support.
+
 - **Tools:** implemented for the built-in safe set; plugin-provided tools are planned to register
   through the same broker.
 - **Plugins:** registry + manifest validation, and **three contribution kinds**

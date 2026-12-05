@@ -64,7 +64,7 @@ describe("command palette", () => {
     await fireEvent.input(box, { target: { value: "build" } });
     await fireEvent.keyDown(box, { key: "Enter" });
 
-    expect(window.location.hash).toBe("#/build");
+    expect(window.location.hash).toMatch(/^#\/build\?new=/);
   });
 
   it("moves the highlight with the arrow keys", async () => {

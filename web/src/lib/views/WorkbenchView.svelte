@@ -156,6 +156,7 @@
   // default, so the default-model gap stayed beside a Chat that answered. The
   // gap offers that model as the default; it is never set without the press.
   let chatModel = $state<SurfaceModel | null>(null);
+  let reconnectProfile = $state<string | null>(null);
   let defaultBusy = $state(false);
   let defaultError = $state<string | null>(null);
   async function useChatModelAsDefault() {
@@ -206,6 +207,7 @@
   // only be made when all three were looked at.
   const nothingNeedsAttention = $derived(
     backupNote === null &&
+    reconnectProfile === null &&
     (approvals ?? []).length === 0 &&
       healthIsCurrent &&
       runtimeIssues === 0 &&
@@ -369,6 +371,10 @@
       .catch(() => {});
     void readOwnerName();
     void surfaceModel("chat").then((found) => (chatModel = found));
+    void api.models().then(({ profiles }) => {
+      const profile = profiles.find(item => item.selected && item.readiness_state === "authentication_failed");
+      reconnectProfile = profile?.profile_id ?? null;
+    }).catch(() => {});
     void load();
     const timer = window.setInterval(() => {
       // A name read that failed (the host still settling just after setup)
@@ -433,7 +439,7 @@
       <section class="board card continue-card" aria-labelledby="resume-h">
         <div class="card-head">
           <h3 id="resume-h">Continue where you left off</h3>
-          {#if named.length > 1}<a href="#/search-chat">All threads ({named.length})</a>{/if}
+          {#if named.length > 1}<a href="#/search-chat">All chats ({named.length})</a>{/if}
         </div>
         <div class="continue-row">
           <div class="row-main">
@@ -513,7 +519,7 @@
             {#if first.tool_name === "ask_owner_question" && first.session_id}
               <a class="btn btn-soft btn-sm" href={`#/new-chat?session=${encodeURIComponent(first.session_id)}`}>Answer</a>
             {:else}
-              <a class="btn btn-soft btn-sm" href="#/approvals">Decide</a>
+              <a class="btn btn-soft btn-sm" href={`#/approvals?item=${encodeURIComponent(first.approval_id)}`}>Review approval</a>
             {/if}
           </div>
           {#if approvals.length > 1}
@@ -533,11 +539,17 @@
           href="#/observe?tab=diagnostics"
           linkLabel="Open diagnostics"
         />
-        {:else if gaps.length > 0}
+        {:else if gaps.length > 0 || reconnectProfile}
         <!-- QUI-Q01 — each gap as a sentence with the action that fixes it.
              This was a "Runtime issues" tile: a large number and a line about
              readiness evidence that named neither the problem nor the fix. -->
         <ul class="feed" aria-label="Setup Raiker still needs">
+          {#if reconnectProfile}
+            <li class="feed-item feed-blocking">
+              <strong>The selected provider rejected its credentials.</strong>
+              <a href={`#/models?reconnect=${encodeURIComponent(reconnectProfile)}`}>Reconnect provider</a>
+            </li>
+          {/if}
           {#each gaps as gap (gap.id)}
             <li class="feed-item feed-blocking">
               <strong>{gap.title}</strong>
@@ -789,7 +801,7 @@
   .gap-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .gap-error { color: var(--danger); font-size: var(--text-sm); }
   .goal-group { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--text-2); }
-  .workbench { display: grid; gap: var(--space-5); max-width: 61.25rem; }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); max-width: 61.25rem; }
   .intro { display: grid; gap: var(--space-2); }
   /* BUG-37 — the greeting is display type: Raiker speaking to the owner, not a
      control label. Size, face and tracking come from the shared `.display` rule

@@ -18,6 +18,19 @@ describe("RU-17 move file client", () => {
     expect(headers.get("x-raiker-move-passphrase")).toBe("correct horse battery");
   });
 
+  it("keeps the /instances/<id> prefix of the page it runs in (POL-13)", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, created_at: "t", counts: {}, keys_removed: 0, quarantine: "q" }), { status: 200 }),
+    );
+    window.history.replaceState(null, "", "/instances/alpha/");
+    try {
+      await importMoveFile(new Blob(["x"]), "correct horse battery");
+      expect(fetchMock.mock.calls[0][0]).toBe("/instances/alpha/api/move/import");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("turns a refusal into the owner's words", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ detail: { reason_code: "move_passphrase_or_file_wrong" } }), { status: 422 }),

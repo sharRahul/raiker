@@ -82,19 +82,19 @@ companion. It never appears as travel vocabulary in navigation or status
 
 Two products were studied, and each document says which ideas came from where.
 
-* **Hermes Agent** (Nous Research): open source. Read from its repository:
+* **reference personal agent** (): open source. Read from its repository:
   `apps/desktop/DESIGN.md`, `src/app/master-detail.tsx`, the approval card,
   approval modes, connectors, clarify, quick-entry and first-run code.
-* **Muse** (Meta): closed. Read from Meta's launch posts and design write-up,
+* **Reference workspace assistant:** historical design notes cover this closed product,
   and from published reviews and coverage from September 2026. Details that
   only secondary sources report are marked as such.
 
-From Hermes Raiker takes structure: list-and-detail pages, short settings
+From reference personal agent Raiker takes structure: list-and-detail pages, short settings
 sub-pages, overlays for short tasks, flat surfaces, a clear approval card. From
-Muse it takes tone: services instead of plumbing, decisions where the work
+reference workspace assistant it takes tone: services instead of plumbing, decisions where the work
 happens, app-drawn approval prompts that a model cannot fake, goals noticed in
-conversation. It takes neither product's weak points: Hermes's five layout
-modes and "Off" approval mode, Muse's feed, up-front data requests and
+conversation. It takes neither product's weak points: reference personal agent's five layout
+modes and "Off" approval mode, reference workspace assistant's feed, up-front data requests and
 "Allow Always".
 
 ## Principles (Quiet UI)
@@ -195,7 +195,7 @@ Their length comes from catalogues, forms and explanations:
 
 ### How the reference products keep pages short
 
-**Hermes** (from `apps/desktop/DESIGN.md` and `src/app/master-detail.tsx`):
+**reference personal agent** (from `apps/desktop/DESIGN.md` and `src/app/master-detail.tsx`):
 
 * List and detail everywhere. Capabilities, Skills, MCP and Messaging share one
   scaffold: a 14rem rail of dense, same-height rows and a roomy centred detail
@@ -207,7 +207,7 @@ Their length comes from catalogues, forms and explanations:
 * Flat, not boxed: no card inside a card, no dividers between rows, spacing over
   borders. Empty lists hide their search field.
 
-**Muse:** few top-level places (chat, goals, files, plus a feed and ideas tab
+**reference workspace assistant:** few top-level places (chat, goals, files, plus a feed and ideas tab
 Raiker does not copy). Setup is not a destination. Connectors are recognisable
 apps with an access level each.
 
@@ -251,7 +251,7 @@ default.
 Header with tabs and search; a list of 56–72 px rows on the left; the selected
 item on the right, at most 680 px wide. Used by Permissions, Connections,
 Models, Work, Memory and Approvals. A shared Svelte component, with a draggable
-split that cannot shrink the list below a readable row (Hermes clamps at
+split that cannot shrink the list below a readable row (reference personal agent clamps at
 180 px list, 320 px detail).
 
 Acceptance: keyboard up/down moves selection; Enter opens; the selected item has
@@ -482,13 +482,13 @@ fill the composer; the last two open Build and Design.
 
 ### Reference products
 
-* **Hermes**: chat is the home surface. First run is a guided setup
-  conversation ("Hi, I'm Hermes. Let's set things up for you. Then we'll get
+* **reference personal agent**: chat is the home surface. First run is a guided setup
+  conversation ("Hi, I'm reference personal agent. Let's set things up for you. Then we'll get
   something cool done.") with steps for name, appearance, apps, a tour and a
   first task, and **Skip setup** always available. It recommends a local model
   when the hardware fits. Status never fabricates progress; a resumed
   conversation is never replaced by a greeting.
-* **Muse**: onboarding asks your name and lets you name the agent, then suggests
+* **reference workspace assistant**: onboarding asks your name and lets you name the agent, then suggests
   connecting accounts. Its design write-up keeps conversation for what
   conversation does well and uses fixed UI for approvals and credentials. A
   snippet of current work shows under the agent's avatar.
@@ -798,7 +798,7 @@ browser product and not an import of the owner's personal browser profile.
 
 ### Where the system browser stays
 
-* **Connecting accounts** (Google, GitHub, ChatGPT sign-in). Google blocks OAuth
+* **Connecting accounts** (Google, GitHub, hosted assistant sign-in). Google blocks OAuth
   in embedded browsers, and RFC 8252 (OAuth for native apps) requires the system
   browser so the app never handles the password. The sign-in returns to Raiker
   automatically.
@@ -1275,7 +1275,7 @@ respects `prefers-reduced-motion`.
 ### QUI-V08 — Icons
 
 Every icon has an accessible name. An icon-only control also gets a tooltip,
-except where hover would teach nothing new (Hermes's rule): menu triggers, close
+except where hover would teach nothing new (reference personal agent's rule): menu triggers, close
 buttons, and controls whose visible label already says it.
 
 ### 2026-11-06 — Shared UI refinement across pages and subpages
@@ -1284,7 +1284,7 @@ The owner requested the macOS design references across all UI pages. Apply
 QUI-V01/V02/V07/V08 through shared primitives, then inspect the complete routed
 catalogue. The [Apple reviewer](https://github.com/dickwu/apple-design-skill),
 [macOS skill](https://github.com/ceorkm/macos-design-skill), its
-[Build with Claude version](https://github.com/davepoon/buildwithclaude/tree/main/plugins/all-skills/skills/macos-design)
+Build with external assistant version
 (linked by HappyCapy and SkillRepo), and Impeccable inform this refinement.
 Raiker's adopted palette, Inter, desktop target sizes, native window controls
 and truthful completion/authority rules take precedence over sample recipes.
@@ -1320,7 +1320,7 @@ until its remaining work is complete.
 The owner asked for larger icons and option sliders, then reviewed and rejected
 the proposed long-pill composer shape, asking to restore the previous design.
 Chat, Build and Design therefore retain their existing rounded-card geometry
-and action sizes. The accepted blend pairs Muse's quieter spacing and
+and action sizes. The accepted blend pairs reference workspace assistant's quieter spacing and
 progressive disclosure with Apple's legible icon scale, familiar slider thumb
 and clear switch state. This is a design direction, not a pixel-for-pixel copy:
 Raiker keeps the QUI-V01 palette, Inter, and restrained surfaces. Do not add

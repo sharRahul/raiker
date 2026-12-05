@@ -38,6 +38,36 @@
   let editingId = $state<string | null>(null);
   let draft = $state("");
 
+  // Review 07 §1 — why this memory reached the answer, in the owner's words.
+  const REASONS: Record<string, string> = {
+    brief: "Always given: it is in your memory brief",
+    search: "Matched what you asked",
+    inherited: "Carried over from the conversation this one continues",
+  };
+  function why(memory: RecalledMemory): string {
+    return REASONS[memory.reason] ?? "Why it was used was not recorded for this older answer";
+  }
+  function scopeLabel(scope: string): string {
+    if (scope === "user" || scope === "self" || scope === "global") return "About you, every project";
+    if (scope.startsWith("project")) return "This project only";
+    return scope;
+  }
+  const SOURCES: Record<string, string> = {
+    owner: "you told Raiker",
+    human_correction: "your correction",
+    human_approved_proposal: "a suggestion you approved",
+    auto_remembered: "kept from a conversation",
+    user_import: "an import",
+  };
+  function sourceLabel(source: string): string {
+    return SOURCES[source] ?? source.replaceAll("_", " ");
+  }
+  function expiryLabel(expiresAt: string | null): string | null {
+    if (!expiresAt) return null;
+    const date = new Date(expiresAt);
+    return Number.isNaN(date.getTime()) ? null : `Expires ${date.toLocaleDateString()}`;
+  }
+
   function startEdit(memory: RecalledMemory) {
     editingId = memory.memory_id;
     draft = memory.text;
@@ -76,8 +106,14 @@
               </div>
             {:else}
               <p class="recall-text">{memory.text}</p>
+              <p class="recall-why" data-testid="recall-why">
+                {why(memory)} · {scopeLabel(memory.scope)}{memory.source ? ` · Source: ${sourceLabel(memory.source)}` : ""}{expiryLabel(memory.expires_at) ? ` · ${expiryLabel(memory.expires_at)}` : ""}
+              </p>
+              {#if memory.changed_since_turn}
+                <p class="recall-why recall-changed">Corrected since this answer. The next answer uses the wording above.</p>
+              {/if}
               <div class="recall-actions">
-                <span class="recall-scope mono">{memory.scope}</span>
+                <a class="link-button recall-where" href={`#/memory?record=${encodeURIComponent(memory.memory_id)}`}>Where from</a>
                 <button type="button" class="link-button" onclick={() => startEdit(memory)}>
                   Correct
                 </button>
@@ -163,11 +199,14 @@
     align-items: center;
     gap: 0.5rem;
   }
-  .recall-scope {
+  .recall-why {
+    margin: 0 0 0.25rem;
     font-size: var(--text-2xs);
     color: var(--text-3);
-    margin-right: auto;
+    line-height: 1.5;
   }
+  .recall-changed { color: var(--warning, var(--text-2)); }
+  .recall-where { margin-right: auto; text-decoration: none; }
   .link-button {
     border: 0;
     background: transparent;

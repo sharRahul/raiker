@@ -168,6 +168,8 @@
 
 <section class="settings-card">
   <div class="card-heading"><h3>Profile</h3><p>Signed in as <strong>{status.username}</strong>; the username is fixed.</p></div>
+  <!-- Page-by-page review: the local account is not a provider sign-in. -->
+  <p class="scope-note">This is your account on this Raiker host only. Sign-ins to model providers and services are separate and kept under <a href="#/models">Models</a> and <a href="#/connections">Connections</a>. Deleting this account never closes your accounts with those providers; the deletion preview lists what it removes from this host.</p>
   <label>
     <span>Display name</span>
     <small>Shown in greetings and account surfaces.</small>
@@ -209,7 +211,7 @@
 </section>
 
 {#if confirmingDelete}
-  <FormDialog title="Delete account" onclose={() => { if (!busy) confirmingDelete = false; }}>
+  <FormDialog title="Delete account" {busy} busyStatus={null} onclose={() => { if (!busy) confirmingDelete = false; }}>
     <p class="sub">This cannot be undone.</p>
     <div class="impact" data-testid="account-deletion-impact">
       {#if preview}
@@ -273,6 +275,7 @@
 {/if}
 
 <style>
+  .scope-note { color: var(--text-2); font-size: var(--text-sm); margin: 0 0 var(--space-3); }
   .section-heading { margin-bottom: var(--space-3); }
   .section-heading h2,.card-heading h3 { margin:0; }
   .card-heading p { color:var(--text-2); margin:.3rem 0 0; }

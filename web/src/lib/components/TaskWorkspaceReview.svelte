@@ -50,7 +50,7 @@
     workspaces.filter(
       (item) =>
         item.session_id === sessionId &&
-        item.created.length + item.modified.length + item.deleted.length + item.rejected.length > 0,
+        item.created.length + item.modified.length + item.deleted.length + item.rejected.filter(r => r.reason !== "protected_path").length > 0,
     ),
   );
 
@@ -287,8 +287,11 @@
           </li>
         {/each}
       {/each}
-      {#each item.rejected as rejected (rejected.path)}<li class="rejected"><b>Not applied</b> {rejected.path} · {rejected.reason.replaceAll("_", " ")}</li>{/each}
+      {#each item.rejected.filter(r => r.reason !== "protected_path") as rejected (rejected.path)}<li class="rejected"><b>Not applied</b> {rejected.path} · {rejected.reason.replaceAll("_", " ")}</li>{/each}
     </ul>
+    {#if item.rejected.some(r => r.reason === "protected_path")}
+      <p class="diff-note protected-note">Never copied back: {item.rejected.filter(r => r.reason === "protected_path").map(r => r.path).join(", ")} (Raiker and Git bookkeeping).</p>
+    {/if}
     <div class="actions">
       <button
         class="btn btn-primary btn-sm"

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { dialogKeyboard } from "../dialogKeyboard";
+  import { announceNoticeSubjectViewed } from "../noticeDestination";
+  import { itemFromHash } from "../listDetail";
   import ApprovalDecisionButton from "../components/ApprovalDecisionButton.svelte";
   import EditedDraftMemory from "../components/EditedDraftMemory.svelte";
   import { contract } from "../generated/apiContract";
@@ -80,9 +83,9 @@
       "A critical action keeps the step-up lifecycle and cannot be replaced here.",
   };
 
-  let view = $state<ViewId>("pending");
+  let view = $state<ViewId>(new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("view") === "history" ? "history" : "pending");
   let historyStatus = $state<(typeof HISTORY_FILTERS)[number]["id"]>("all");
-  let selectedId = $state<string | null>(null);
+  let selectedId = $state<string | null>(itemFromHash(window.location.hash));
   let pendingCount = $state(0);
   let sort = $state<"risk" | "newest">("risk");
   let approvals = $state<ApprovalView[] | null>(null);
@@ -206,9 +209,7 @@
   // The decision shown is the selected row, or the first one until a row is
   // picked: the same rule `ListDetail` applies, so the pane and the list agree.
   const shownId = $derived(
-    orderedApprovals.some((approval) => approval.approval_id === selectedId)
-      ? selectedId
-      : (orderedApprovals[0]?.approval_id ?? null),
+    selectedId ?? (orderedApprovals[0]?.approval_id ?? null),
   );
   // Picking another row starts afresh; arriving on the next row after a
   // decision keeps the sentence that says what that decision did.
@@ -264,7 +265,10 @@
     }
   }
 
+  let detailRequest = 0;
   async function openDetail(id: string) {
+    const request = ++detailRequest;
+    selected = null;
     detailError = null;
     decisionReason = "";
     // B14 — a narrowing belongs to the change it was made on. Carrying one
@@ -274,8 +278,12 @@
     editedPatch = null;
     editError = null;
     try {
-      selected = await api.approval(id);
+      const opened = await api.approval(id);
+      if (request !== detailRequest || shownId !== id) return;
+      selected = opened;
+      if (orderedApprovals.some(item => item.approval_id === id)) announceNoticeSubjectViewed({ kind: "approval", id });
     } catch (e) {
+      if (request !== detailRequest || shownId !== id) return;
       selected = null;
       detailError = failure(
         "This approval could not be opened",
@@ -680,7 +688,16 @@
       if (view === "pending" && count !== pendingCount) void load();
     }),
   );
-  onMount(load);
+  onMount(() => {
+    void load();
+    const follow = () => {
+      const nextView = new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("view") === "history" ? "history" : "pending";
+      selectedId = itemFromHash(window.location.hash);
+      if (nextView !== view) { view = nextView; selected = null; void load(); }
+    };
+    window.addEventListener("hashchange", follow);
+    return () => { detailRequest += 1; window.removeEventListener("hashchange", follow); };
+  });
 </script>
 
 
@@ -779,6 +796,15 @@
 {#if approvals === null && !loadError}
   <PageState state="loading" title="Loading approvals…" />
 {:else if approvals !== null}
+  {#if selectedId && !approvals.some(item => item.approval_id === selectedId)}
+    <div class="notice" role="status">
+      This approval is not in this view. It may have been decided or removed.
+      {#if view === "pending"}
+        {@const historyQuery = new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "")}
+        <a href={`#/approvals?${new URLSearchParams({ view: "history", item: selectedId, ...Object.fromEntries([...historyQuery].filter(([key]) => key === "fromNotice" || key === "noticeFilter")) })}`}>Find in approval history</a>
+      {/if}
+    </div>
+  {/if}
   <!-- QUI-P07 — layout B: the queue, the selected decision with its actions,
        and its evidence beside it on a wide screen (closed below 1,600 px). -->
   <ListDetail
@@ -786,7 +812,7 @@
     key={(item: ApprovalView) => item.approval_id}
     label={view === "pending" ? "Decisions waiting on you" : "Decisions you have made"}
     storageKey="approvals"
-    autoSelectFirst
+    autoSelectFirst={selectedId === null}
     bind:selectedId
     matches={(item: ApprovalView, query: string) =>
       `${humanize(item.tool_name)} ${item.target} ${item.source_title} ${capabilityLabel(item.capability)}`
@@ -1167,7 +1193,7 @@
 
 {#if criticalDecision !== null}
   <div class="overlay">
-    <div class="step-up" role="dialog" aria-modal="true" aria-labelledby="critical-step-up-title" tabindex="-1">
+    <div class="step-up" role="dialog" aria-modal="true" aria-labelledby="critical-step-up-title" tabindex="-1" aria-busy={criticalBusy} use:dialogKeyboard={() => { if (!criticalBusy) criticalDecision = null; }}>
       <h2 id="critical-step-up-title">Step up to {criticalDecision} this critical action</h2>
       <p>Raiker will obtain a short-lived elevated session, then ask the server to re-check this immutable intent.</p>
       <label class="field-label" for="critical-reason">Decision note</label>

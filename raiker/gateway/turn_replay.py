@@ -1,0 +1,106 @@
+"""Turns that are still running, so a reloaded page can follow them again.
+
+A streamed turn is driven by a task of its own (``_astream_detached``): when
+the page that started it reloads, the turn carries on and is persisted, but
+until now the page could only see it once it had finished. a reference agent's
+desktop reattaches a reloaded window to the run it was watching; Raiker does
+the same per conversation.
+
+Each running turn keeps the events it has produced in memory, in order, until
+it settles and briefly after, so a reader that arrives late replays what it
+missed and then follows the rest live. Only the process that runs the turn has
+it; nothing here is persisted — the durable record is still the event log and
+the turn's own finalisation.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+
+from raiker.contracts.streaming import FINAL, StreamEvent
+
+#: How long a finished turn stays readable, for a reload that lands just after it ends.
+KEEP_FINISHED_S = 30.0
+#: A runaway turn cannot hold more than this many events in memory.
+MAX_EVENTS = 20_000
+
+
+@dataclass
+class ReplayTurn:
+    session_id: str
+    turn_id: str
+    events: list[StreamEvent] = field(default_factory=list)
+    done: bool = False
+    finished_at: float | None = None
+    #: The terminal event, kept apart from the capped buffer so a turn that
+    #: outran ``MAX_EVENTS`` still ends with its answer for a rejoined reader.
+    final: StreamEvent | None = None
+    #: Events dropped because the buffer was full. A follower is told.
+    dropped: int = 0
+    changed: asyncio.Event = field(default_factory=asyncio.Event)
+
+    def add(self, event: StreamEvent) -> None:
+        if event.kind == FINAL:
+            self.final = event
+        elif len(self.events) < MAX_EVENTS:
+            self.events.append(event)
+        else:
+            self.dropped += 1
+        self._wake()
+
+    def close(self) -> None:
+        self.done = True
+        self.finished_at = time.monotonic()
+        self._wake()
+
+    def _wake(self) -> None:
+        self.changed.set()
+        self.changed = asyncio.Event()
+
+    async def follow(self, after: int = 0) -> AsyncIterator[tuple[int, StreamEvent]]:
+        """Yield ``(index, event)`` from ``after`` on, then live until the turn ends.
+
+        The terminal event is always last, at index ``len(events)``, whether or
+        not the buffer filled; a turn that ended without one (its finalisation
+        raised) simply stops, and the page reloads the saved record.
+        """
+        index = max(0, after)
+        while True:
+            while index < len(self.events):
+                yield index, self.events[index]
+                index += 1
+            if self.final is not None:
+                yield len(self.events), self.final
+                return
+            if self.done:
+                return
+            await self.changed.wait()
+
+_turns: dict[str, ReplayTurn] = {}
+
+
+def _prune() -> None:
+    now = time.monotonic()
+    for key, turn in list(_turns.items()):
+        if turn.done and turn.finished_at is not None and now - turn.finished_at > KEEP_FINISHED_S:
+            del _turns[key]
+
+
+def begin(session_id: str, turn_id: str) -> ReplayTurn:
+    _prune()
+    turn = ReplayTurn(session_id=session_id, turn_id=turn_id)
+    _turns[session_id] = turn
+    return turn
+
+
+def current(session_id: str) -> ReplayTurn | None:
+    _prune()
+    return _turns.get(session_id)
+
+
+def reset() -> None:
+    """Tests only."""
+    _turns.clear()

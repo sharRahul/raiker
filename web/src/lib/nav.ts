@@ -257,6 +257,8 @@ export const HUB_TABS: Record<string, string[]> = {
  * than silently falling back to the Workbench.
  */
 const ROUTE_ALIASES: Record<string, { route: string; tab: string }> = {
+  workbench: { route: "home", tab: "" },
+  chat: { route: "new-chat", tab: "" },
   // QUI-L07 — Extensions became Connections; its address keeps working.
   extensions: { route: "connections", tab: "services" },
   mcp: { route: "connections", tab: "advanced" },
@@ -274,6 +276,8 @@ const ROUTE_ALIASES: Record<string, { route: string; tab: string }> = {
   brain: { route: "memory", tab: "map" },
   messaging: { route: "connections", tab: "channels" },
   channels: { route: "connections", tab: "channels" },
+  // The page is called Permissions everywhere; its address should be too.
+  permissions: { route: "capabilities", tab: "" },
 };
 
 /**
@@ -337,6 +341,7 @@ function rawRoute(hash: string): string {
 
 export function routeFromHash(hash: string): string {
   const raw = rawRoute(hash);
+  if (["main", "guide", "help"].includes(raw)) return DEFAULT_ROUTE;
   if (raw === "model-setup") return raw;
   // QUI-F01 — the desktop's Quick Entry window: a page with no shell around it.
   if (raw === "quick-entry") return raw;
@@ -346,7 +351,7 @@ export function routeFromHash(hash: string): string {
     return "work";
   }
   if (NAV_ITEMS.some((item) => item.id === raw)) return raw;
-  return ROUTE_ALIASES[raw]?.route ?? DEFAULT_ROUTE;
+  return Object.hasOwn(ROUTE_ALIASES, raw) ? ROUTE_ALIASES[raw].route : raw ? "not-found" : DEFAULT_ROUTE;
 }
 
 /**
@@ -386,6 +391,38 @@ export function sectionFromHash(hash: string): string | null {
 export function projectFromHash(hash: string): string | null {
   const requested = new URLSearchParams(hash.split("?", 2)[1] ?? "").get("project");
   return requested !== null && /^[A-Za-z0-9_.:-]{1,128}$/.test(requested) ? requested : null;
+}
+
+export const MODEL_SERVING_TABS = ["runtime", "routing", "library", "downloads", "activity"];
+export const MODEL_USAGE_TABS = ["usage", "pricing"];
+
+export const SUBPAGE_FALLBACKS = {
+  settings: "This Settings section is unavailable. Showing General settings.",
+  models: "This Models tab is unavailable. Showing Models.",
+  work: "This Work tab is unavailable. Showing Chats.",
+  memory: "This Memory tab is unavailable. Showing Memory Overview.",
+  connections: "This Connections tab is unavailable. Showing Services.",
+  observe: "This Diagnostics tab is unavailable. Showing Diagnostics Overview.",
+} as const;
+
+export function unavailableSubpage(hash: string): keyof typeof SUBPAGE_FALLBACKS | null {
+  const segments = rawSegments(hash);
+  const route = routeFromHash(hash);
+  const query = new URLSearchParams(hash.split("?", 2)[1] ?? "");
+  if (route === "models") {
+    const requested = query.get("tab") ?? segments[1];
+    return requested !== undefined && ![
+      ...MODEL_SERVING_TABS, ...MODEL_USAGE_TABS, "add", "posture", "huggingface", "discover",
+      "overview", "profiles", "local",
+    ].includes(requested) ? "models" : null;
+  }
+  // An older page address already carries its own landing tab.
+  if (segments[0] !== route || !Object.hasOwn(SUBPAGE_FALLBACKS, route)) return null;
+  const requested = query.get("tab") ?? query.get("section") ?? segments[1];
+  const tabs = HUB_TABS[route];
+  if (requested !== undefined && tabs && !tabs.includes(requested)
+    && !Object.hasOwn(HUB_TAB_ALIASES[route] ?? {}, requested)) return route as keyof typeof SUBPAGE_FALLBACKS;
+  return null;
 }
 
 export function tabFromHash(hash: string): string | null {

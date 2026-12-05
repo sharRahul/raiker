@@ -59,7 +59,7 @@
   let requestBusy = $state(false);
   let requested = $state<RestoreRequestResult | null>(null);
   let requestError = $state<string | null>(null);
-  let loadedFor: string | null = null;
+  let panelRequest = 0;
 
   const escalates = $derived(plan?.touches_other_principal === true);
   const nothingToRestore = $derived(
@@ -71,44 +71,44 @@
   // moved on since — a stale plan is the one thing this surface must not show.
   $effect(() => {
     const id = checkpointId;
-    if (id === null) {
-      loadedFor = null;
-      plan = null;
-      planError = null;
-      acknowledged = false;
-      requested = null;
-      requestError = null;
-      return;
-    }
-    if (id === loadedFor) return;
-    loadedFor = id;
+    const request = ++panelRequest;
+    const current = () => request === panelRequest && checkpointId === id;
     plan = null;
     planError = null;
     acknowledged = false;
     requested = null;
     requestError = null;
-    planBusy = true;
-    void (async () => {
-      try {
-        plan = await api.checkpointRestorePlan(id);
-      } catch (e) {
-        planError = failure("The restore preview could not be read", "No current preview is available.", "Close and reopen this panel to recompute it.", e);
-      } finally {
-        planBusy = false;
-      }
-    })();
+    requestBusy = false;
+    planBusy = id !== null;
+    if (id !== null) {
+      void (async () => {
+        try {
+          const result = await api.checkpointRestorePlan(id);
+          if (current()) plan = result;
+        } catch (e) {
+          if (current()) planError = failure("The restore preview could not be read", "No current preview is available.", "Close and reopen this panel to recompute it.", e);
+        } finally {
+          if (current()) planBusy = false;
+        }
+      })();
+    }
+    return () => { panelRequest += 1; };
   });
 
   async function requestRestore() {
-    if (checkpointId === null || requestBusy) return;
+    const id = checkpointId;
+    if (id === null || requestBusy || planBusy || !acknowledged || plan?.checkpoint_id !== id) return;
+    const request = panelRequest;
+    const current = () => request === panelRequest && checkpointId === id;
     requestBusy = true;
     requestError = null;
     try {
-      requested = await api.requestCheckpointRestore(checkpointId);
+      const result = await api.requestCheckpointRestore(id);
+      if (current()) requested = result;
     } catch (e) {
-      requestError = failure("The restore approval request was not confirmed", "An approval may already exist.", "Check Approvals before requesting another restore.", e);
+      if (current()) requestError = failure("The restore approval request was not confirmed", "An approval may already exist.", "Check Approvals before requesting another restore.", e);
     } finally {
-      requestBusy = false;
+      if (current()) requestBusy = false;
     }
   }
 

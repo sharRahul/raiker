@@ -224,6 +224,8 @@ class TestDeletion:
         assert preview.root_kind == "attached"
         assert preview.requires_step_up is False
         assert preview.folder_files == 0
+        # Named, so the dialog never reads "The folder . It is yours".
+        assert preview.root_label == str(outside.resolve())
 
     def test_managed_delete_requires_a_step_up(self, client: TestClient, workspace: Path) -> None:
         token = _token(client)

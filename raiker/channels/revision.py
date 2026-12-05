@@ -29,6 +29,7 @@ CONFIGURATION_FIELDS = (
     "approval_relay_enabled",
     "delivery_url",
     "display_name",
+    "sender_routes_json",
 )
 
 CHANNEL_CONFLICT = "channel_conflict"

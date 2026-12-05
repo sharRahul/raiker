@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showToast } from "../toast.svelte";
   /**
    * Raiker Notes — a linked-Markdown notebook, Obsidian's way of working
    * inside Raiker.
@@ -11,10 +12,12 @@
    * memory is a folder of notes you can edit, and Chat can read your notes.
    */
   import { onMount, tick } from "svelte";
+  import { dropNoteDraft, dropStaleNoteDraft, keepNoteDraft, keepStaleNoteDraft, readNoteDraft, readStaleNoteDraft, type NoteDraft } from "../notesDraft";
 
   import { api, ApiError } from "../api";
   import Markdown from "../components/Markdown.svelte";
   import { failure } from "../errorCopy";
+  import { guardUnload, registerLeaveGuard } from "../leaveGuard";
   import { noteHref, noteToMarkdown, openLinkQuery, radialLayout, suggestNotes } from "../notes";
 
   type Index = Awaited<ReturnType<typeof api.notes.list>>;
@@ -26,12 +29,21 @@
   let index = $state<Index | null>(null);
   let note = $state<Note | null>(null);
   let draft = $state("");
+  /** Said once when a reload's unsaved text is (or cannot be) restored. */
+  let restoreNotice = $state("");
+  /** Unsaved edits made to an older version of the open note, awaiting a decision. */
+  let staleDraft = $state<NoteDraft | null>(null);
+  let staleCopied = $state(false);
+  /** The note just moved to the trash, offered back until another note opens. */
+  let lastTrashed = $state<{ path: string; trashed: string } | null>(null);
+  let undoing = $state(false);
   let saved = $state("");
   let mode = $state<"edit" | "read">("read");
   let backlinks = $state<Backlinks | null>(null);
   let graph = $state<Graph | null>(null);
   let query = $state("");
   let hits = $state<Hit[] | null>(null);
+  let searchState = $state<"idle" | "loading" | "error">("idle");
   let problem = $state<string | null>(null);
   let conflict = $state(false);
   let status = $state("");
@@ -41,8 +53,26 @@
   let renameTo = $state("");
   let editor = $state<HTMLTextAreaElement | null>(null);
   let suggestions = $state<string[]>([]);
+  let activeSuggestion = $state(0);
+  const suggestionListId = "note-link-suggestions";
   let linkStart = $state(-1);
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let noteRequest = 0;
+  let contextRequest = 0;
+  let searchRequest = 0;
+  let noteVersion = 0;
+  let disposed = false;
+  let savePending: Promise<boolean> | null = null;
+  let saving = $state(false);
+  const currentRequest = (request: number) => !disposed && request === noteRequest;
+
+  async function loadContext(path: string, version = noteVersion): Promise<void> {
+    const request = ++contextRequest;
+    const [linked, mapped] = await Promise.all([api.notes.backlinks(path), api.notes.graph(path, 1)]);
+    if (disposed || request !== contextRequest || version !== noteVersion || path !== note?.path) return;
+    backlinks = linked;
+    graph = mapped;
+  }
 
   const names = $derived(index ? index.notes.map((item) => item.path.replace(/\.md$/i, "")) : []);
   const folders = $derived.by(() => {
@@ -54,6 +84,12 @@
     return [...grouped].sort(([a], [b]) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
   });
   const dirty = $derived(note !== null && draft !== saved);
+  // Keep unsaved text for this tab until it is saved (see notesDraft.ts).
+  $effect(() => {
+    if (!note) return;
+    if (dirty) keepNoteDraft(note.path, { content: draft, mtime: note.mtime });
+    else dropNoteDraft(note.path);
+  });
   const layout = $derived(note && graph ? radialLayout(note.path, graph.nodes.map((node) => node.path)) : {});
 
   function params(): URLSearchParams {
@@ -63,45 +99,91 @@
 
   async function loadIndex(): Promise<void> {
     try {
-      index = await api.notes.list();
+      const listed = await api.notes.list();
+      if (!disposed) index = listed;
     } catch (error) {
+      if (disposed) return;
       problem = failure("Notes could not be read", "Nothing was changed.", "Check the notes folder in Memory › Controls, then reload.", error);
     }
   }
 
   async function open(path: string): Promise<void> {
+    const request = ++noteRequest;
     if (dirty && !(await save())) {
-      if (note) window.history.replaceState(window.history.state, "", noteHref(note.path));
+      if (currentRequest(request) && note) window.history.replaceState(window.history.state, "", noteHref(note.path));
       return;
     }
+    if (!currentRequest(request)) return;
     problem = null; conflict = false; renaming = false;
     try {
       const resolved = path.toLowerCase().endsWith(".md") ? path : (await api.notes.resolve(path, note?.path ?? "")).path;
+      if (!currentRequest(request)) return;
       if (!resolved) {
         // Following a link to a note that does not exist creates it, as in Obsidian.
         await create(path);
         return;
       }
-      note = await api.notes.read(resolved);
+      const opened = await api.notes.read(resolved);
+      if (!currentRequest(request)) return;
+      note = opened;
+      noteVersion += 1;
       draft = saved = note.content;
-      [backlinks, graph] = await Promise.all([api.notes.backlinks(note.path), api.notes.graph(note.path, 1)]);
+      backlinks = null; graph = null; suggestions = []; status = ""; restoreNotice = ""; lastTrashed = null; staleCopied = false;
+      const kept = readNoteDraft(note.path);
+      if (kept && kept.content !== note.content) {
+        if (kept.mtime === note.mtime) {
+          draft = kept.content;
+          restoreNotice = "Restored edits that were not saved before the page reloaded.";
+        } else {
+          // Made against an older saved version: the newer note stays as it
+          // is, and the edits are kept aside until the owner decides.
+          keepStaleNoteDraft(note.path, kept);
+          dropNoteDraft(note.path);
+        }
+      } else if (kept) dropNoteDraft(note.path);
+      staleDraft = readStaleNoteDraft(note.path);
+      if (staleDraft !== null && staleDraft.content === note.content) {
+        dropStaleNoteDraft(note.path);
+        staleDraft = null;
+      }
+      await loadContext(note.path);
+      if (!currentRequest(request)) return;
       const heading = params().get("heading");
       if (heading) { await tick(); document.getElementById(`h-${heading}`)?.scrollIntoView(); }
     } catch (error) {
+      if (!currentRequest(request)) return;
       problem = failure("The note could not be opened", "Nothing was changed.", "Pick it again from the list.", error);
     }
   }
 
   async function save(force = false): Promise<boolean> {
+    while (savePending) {
+      if (!(await savePending)) return false;
+    }
     if (!note || (!dirty && !force)) return true;
     if (saveTimer) clearTimeout(saveTimer);
+    const pending = saveSnapshot();
+    savePending = pending;
+    saving = true;
+    try { return await pending; }
+    finally { if (savePending === pending) { savePending = null; saving = false; } }
+  }
+
+  async function saveSnapshot(): Promise<boolean> {
+    if (!note) return true;
+    const selected = note;
+    const version = noteVersion;
+    const submitted = draft;
+    const current = () => !disposed && version === noteVersion && note?.path === selected.path;
     try {
-      const next = await api.notes.save(note.path, draft, note.mtime);
-      note = next; saved = next.content; conflict = false; status = "Saved";
-      [backlinks, graph] = await Promise.all([api.notes.backlinks(next.path), api.notes.graph(next.path, 1)]);
+      const next = await api.notes.save(selected.path, submitted, selected.mtime);
+      if (!current()) return false;
+      note = next; saved = next.content; conflict = false; status = draft === submitted ? "Saved" : "";
+      void loadContext(next.path, version).catch(() => {});
       void loadIndex();
       return true;
     } catch (error) {
+      if (!current()) return false;
       if (error instanceof ApiError && error.reasonCode === "note_changed_elsewhere") {
         conflict = true;
         status = "";
@@ -114,126 +196,239 @@
 
   async function keepMine(): Promise<void> {
     if (!note) return;
-    const fresh = await api.notes.read(note.path);
-    note = { ...note, mtime: fresh.mtime };
-    await save(true);
+    const request = ++noteRequest;
+    const path = note.path;
+    try {
+      const fresh = await api.notes.read(path);
+      if (!currentRequest(request) || note?.path !== path) return;
+      note = { ...note, mtime: fresh.mtime };
+      await save(true);
+    } catch (error) {
+      if (currentRequest(request)) problem = failure("The note could not be checked", "Your text is still here.", "Try again.", error);
+    }
+  }
+
+  /** Put the older edits into the editor; saving them replaces the newer text. */
+  function useStaleDraft(): void {
+    if (!note || staleDraft === null) return;
+    draft = staleDraft.content;
+    dropStaleNoteDraft(note.path);
+    staleDraft = null;
+  }
+
+  async function copyStaleDraft(): Promise<void> {
+    if (staleDraft === null) return;
+    try {
+      await navigator.clipboard.writeText(staleDraft.content);
+      staleCopied = true;
+    } catch {
+      staleCopied = false;
+    }
+  }
+
+  function discardStaleDraft(): void {
+    if (!note) return;
+    dropStaleNoteDraft(note.path);
+    staleDraft = null;
   }
 
   async function reloadTheirs(): Promise<void> {
     if (!note) return;
-    note = await api.notes.read(note.path);
-    draft = saved = note.content; conflict = false;
-    [backlinks, graph] = await Promise.all([api.notes.backlinks(note.path), api.notes.graph(note.path, 1)]);
+    const request = ++noteRequest;
+    const path = note.path;
+    const previousDraft = draft;
+    try {
+      const fresh = await api.notes.read(path);
+      if (!currentRequest(request) || note?.path !== path || draft !== previousDraft) return;
+      note = fresh;
+      noteVersion += 1;
+      draft = saved = fresh.content; conflict = false;
+      await loadContext(path);
+    } catch (error) {
+      if (currentRequest(request)) problem = failure("The newer note could not be opened", "Your text is still here.", "Try again.", error);
+    }
   }
 
-  function edited(): void {
+  function edited(event?: Event): void {
     status = "";
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void save(), 900);
-    const open = editor ? openLinkQuery(draft, editor.selectionStart) : null;
+    const composing = event instanceof InputEvent && event.isComposing;
+    const open = editor && !composing ? openLinkQuery(draft, editor.selectionStart) : null;
     linkStart = open?.start ?? -1;
     suggestions = open ? suggestNotes(names, open.query) : [];
+    activeSuggestion = 0;
   }
 
   async function pick(name: string): Promise<void> {
-    if (!editor || linkStart < 0) return;
-    const caret = editor.selectionStart;
+    const field = editor;
+    if (!field || linkStart < 0) return;
+    const caret = field.selectionStart;
+    if (openLinkQuery(draft, caret)?.start !== linkStart) return;
     const after = draft.slice(caret);
     const closing = after.startsWith("]]") ? "" : "]]";
     const short = name.includes("/") && names.filter((n) => n.split("/").pop() === name.split("/").pop()).length === 1 ? name.split("/").pop()! : name;
     draft = draft.slice(0, linkStart) + short + closing + after;
     suggestions = []; linkStart = -1;
+    const position = draft.length - after.length + (closing ? 0 : 2);
+    const path = note?.path;
     await tick();
-    const position = draft.length - after.length;
-    editor.focus();
-    editor.setSelectionRange(position, position);
+    if (editor !== field || note?.path !== path) return;
+    field.focus();
+    field.setSelectionRange(position, position);
     edited();
   }
 
   function keydown(event: KeyboardEvent): void {
+    if (event.isComposing || event.keyCode === 229) return;
     if ((event.ctrlKey || event.metaKey) && event.key === "s") {
       event.preventDefault();
       void save();
-    } else if (event.key === "Escape") {
+    } else if (event.key === "Escape" && suggestions.length > 0) {
+      event.preventDefault();
       suggestions = [];
+    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && suggestions.length > 0) {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      activeSuggestion = (activeSuggestion + direction + suggestions.length) % suggestions.length;
     } else if (event.key === "Enter" && suggestions.length > 0) {
       event.preventDefault();
-      void pick(suggestions[0]);
+      void pick(suggestions[activeSuggestion]);
+    } else if (["ArrowLeft", "ArrowRight", "Home", "End", "Tab"].includes(event.key)) {
+      suggestions = [];
     }
   }
 
   async function create(name: string): Promise<void> {
+    const request = ++noteRequest;
     if (dirty && !(await save())) return;
+    if (!currentRequest(request)) return;
     const path = name.trim();
     if (!path) return;
     try {
       const made = await api.notes.create(path, `# ${path.split("/").pop()}\n\n`);
+      if (!currentRequest(request)) return;
       creating = false; newName = "";
       await loadIndex();
+      if (!currentRequest(request)) return;
       window.location.hash = noteHref(made.path);
       mode = "edit";
     } catch (error) {
+      if (!currentRequest(request)) return;
       problem = failure("The note was not created", "Nothing was changed.", "Use a name without # | ^ : [ ], or open the note that already has it.", error);
     }
   }
 
   async function today(): Promise<void> {
+    const request = ++noteRequest;
     if (dirty && !(await save())) return;
+    if (!currentRequest(request)) return;
     try {
       const daily = await api.notes.daily();
       await loadIndex();
+      if (!currentRequest(request)) return;
       window.location.hash = noteHref(daily.path);
     } catch (error) {
+      if (!currentRequest(request)) return;
       problem = failure("Today's note could not be opened", "Nothing was changed.", "Try again.", error);
     }
   }
 
   async function rename(): Promise<void> {
     if (!note || !renameTo.trim()) return;
+    const request = ++noteRequest;
+    const selected = note;
+    const name = renameTo.trim();
     if (dirty && !(await save())) return;
-    const folder = note.path.includes("/") ? note.path.slice(0, note.path.lastIndexOf("/") + 1) : "";
-    const target = renameTo.includes("/") ? renameTo.trim() : folder + renameTo.trim();
+    if (!currentRequest(request)) return;
+    const folder = selected.path.includes("/") ? selected.path.slice(0, selected.path.lastIndexOf("/") + 1) : "";
+    const target = name.includes("/") ? name : folder + name;
     try {
-      const moved = await api.notes.rename(note.path, target);
+      const moved = await api.notes.rename(selected.path, target);
+      if (!currentRequest(request)) return;
       renaming = false;
       status = moved.links_updated ? `Renamed; ${moved.links_updated} note${moved.links_updated === 1 ? "" : "s"} relinked` : "Renamed";
       await loadIndex();
+      if (!currentRequest(request)) return;
       window.location.hash = noteHref(moved.path);
     } catch (error) {
+      if (!currentRequest(request)) return;
       problem = failure("The note was not renamed", "Nothing was changed.", "Pick a name no other note in that folder has.", error);
     }
   }
 
   async function trash(): Promise<void> {
     if (!note) return;
+    const request = ++noteRequest;
+    const path = note.path;
     if (dirty && !(await save())) return;
+    if (!currentRequest(request)) return;
     try {
-      const where = await api.notes.trash(note.path);
+      const where = await api.notes.trash(path);
+      if (!currentRequest(request)) return;
       status = `Moved to ${where.trashed}`;
+      lastTrashed = { path, trashed: where.trashed };
       note = null; backlinks = null; graph = null;
+      noteVersion += 1;
+      contextRequest += 1;
       await loadIndex();
     } catch (error) {
+      if (!currentRequest(request)) return;
       problem = failure("The note was not moved to the trash", "Nothing was changed.", "Try again.", error);
+    }
+  }
+
+  async function undoTrash(): Promise<void> {
+    const item = lastTrashed;
+    if (!item || undoing) return;
+    undoing = true;
+    problem = null;
+    try {
+      const restored = await api.notes.restore(item.trashed, item.path);
+      lastTrashed = null;
+      await loadIndex();
+      showToast(`Put back “${restored.path}”`);
+      window.location.hash = noteHref(restored.path);
+    } catch (error) {
+      problem = failure("The note was not put back", "It is still in the vault's .trash folder.", "A note with that name may exist now; rename it and try again.", error);
+    } finally {
+      undoing = false;
     }
   }
 
   async function linkMention(source: string, line: number): Promise<void> {
     if (!note) return;
+    const version = noteVersion;
+    const path = note.path;
     try {
-      await api.notes.linkMention(source, line, note.path);
-      backlinks = await api.notes.backlinks(note.path);
-      graph = await api.notes.graph(note.path, 1);
+      await api.notes.linkMention(source, line, path);
+      if (disposed || version !== noteVersion) return;
+      await loadContext(path, version);
     } catch (error) {
+      if (disposed || version !== noteVersion) return;
       problem = failure("The mention was not linked", "Nothing was changed.", "Open that note and link it there.", error);
     }
   }
 
   async function search(): Promise<void> {
     const text = query.trim();
-    hits = text ? await api.notes.search(text).catch(() => []) : null;
+    const request = ++searchRequest;
+    hits = null;
+    searchState = text ? "loading" : "idle";
+    if (!text) return;
+    const current = () => !disposed && request === searchRequest && query.trim() === text;
+    try {
+      const found = await api.notes.search(text);
+      if (!current()) return;
+      hits = found;
+      searchState = "idle";
+    } catch {
+      if (current()) searchState = "error";
+    }
   }
 
   async function route(): Promise<void> {
+    if (disposed || !/^#\/?notes(?:[?/]|$)/.test(window.location.hash)) return;
     const p = params();
     const wanted = p.get("note");
     const searched = p.get("search");
@@ -245,10 +440,21 @@
   }
 
   onMount(() => {
+    const stopGuard = registerLeaveGuard(async () => {
+      while (dirty || savePending) { if (!(await save())) return false; }
+      return true;
+    });
+    const stopUnload = guardUnload(() => dirty || saving);
     void loadIndex().then(route);
     const onHash = () => void route();
     window.addEventListener("hashchange", onHash);
     return () => {
+      disposed = true;
+      stopGuard();
+      stopUnload();
+      noteRequest += 1;
+      contextRequest += 1;
+      searchRequest += 1;
       window.removeEventListener("hashchange", onHash);
       if (saveTimer) clearTimeout(saveTimer);
     };
@@ -258,7 +464,7 @@
 <div class="notes">
   <aside class="files" aria-label="Notes">
     <form class="search" role="search" onsubmit={(event) => { event.preventDefault(); void search(); }}>
-      <input type="search" aria-label="Search notes" placeholder="Search — tag:, path:, [status:draft]" bind:value={query} oninput={() => { if (!query.trim()) hits = null; }} />
+      <input type="search" aria-label="Search notes" placeholder="Search — tag:, path:, [status:draft]" bind:value={query} oninput={() => { searchRequest += 1; hits = null; searchState = "idle"; }} />
     </form>
     <div class="file-actions">
       <button type="button" class="btn btn-soft btn-sm" onclick={() => (creating = !creating)}>New note</button>
@@ -270,8 +476,13 @@
         <input type="text" aria-label="New note name" placeholder="Folder/Note name" bind:value={newName} autofocus />
       </form>
     {/if}
-    {#if hits !== null}
-      <p class="count">{hits.length} result{hits.length === 1 ? "" : "s"}</p>
+    {#if searchState === "loading"}
+      <p role="status">Searching notes…</p>
+    {:else if searchState === "error"}
+      <p role="alert">Note search is unavailable.</p>
+      <button type="button" class="btn btn-soft btn-sm" onclick={() => void search()}>Retry search</button>
+    {:else if hits !== null}
+      <p class="count" role="status">{hits.length === 0 ? "No matching notes" : `${hits.length} result${hits.length === 1 ? "" : "s"}`}</p>
       <ul>
         {#each hits as hit (hit.path)}
           <li><a href={noteHref(hit.path)} class:active={note?.path === hit.path}><b>{hit.name}</b><small>{hit.snippet}</small></a></li>
@@ -299,8 +510,14 @@
     {/if}
   </aside>
 
-  <main class="page">
+  <section class="page" aria-label="Note content" aria-busy={saving}>
     {#if problem}<p class="notice notice-danger" role="alert">{problem}</p>{/if}
+    {#if lastTrashed && !note}
+      <p class="trashed-note" role="status">
+        Moved “{lastTrashed.path}” to the trash.
+        <button type="button" class="btn btn-soft btn-sm" disabled={undoing} onclick={() => void undoTrash()}>{undoing ? "Putting back…" : "Undo"}</button>
+      </p>
+    {/if}
     {#if note}
       <header class="note-head">
         {#if renaming}
@@ -314,7 +531,8 @@
           <h1><button type="button" class="title" title="Rename" onclick={() => { renaming = true; renameTo = note?.name ?? ""; }}>{note.name}</button></h1>
         {/if}
         <div class="head-actions">
-          <span class="status" role="status">{dirty ? "Editing…" : status}</span>
+          <span class="status" role="status">{saving ? "Saving…" : dirty ? "Unsaved changes" : status}</span>
+          <button type="button" class="btn btn-soft btn-sm" disabled={saving || !dirty} onclick={() => void save()}>Save note</button>
           <div class="segmented" role="group" aria-label="View">
             <button type="button" class:on={mode === "read"} aria-pressed={mode === "read"} onclick={() => { void save(); mode = "read"; }}>Read</button>
             <button type="button" class:on={mode === "edit"} aria-pressed={mode === "edit"} onclick={() => (mode = "edit")}>Edit</button>
@@ -323,6 +541,20 @@
         </div>
       </header>
       <p class="path">{note.path}</p>
+      {#if restoreNotice}<p class="restore-note" role="status">{restoreNotice}</p>{/if}
+      {#if staleDraft !== null}
+        <div class="notice" role="status" data-testid="stale-draft">
+          You have unsaved edits from before a reload, made to an older version of this note. The newer saved
+          version is shown and has not been changed.
+          <details>
+            <summary>Show my older edits</summary>
+            <pre class="stale-text">{staleDraft.content}</pre>
+          </details>
+          <button type="button" class="btn btn-soft btn-sm" onclick={useStaleDraft}>Use my edits</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick={() => void copyStaleDraft()}>{staleCopied ? "Copied" : "Copy my edits"}</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick={discardStaleDraft}>Discard them</button>
+        </div>
+      {/if}
       {#if conflict}
         <div class="notice" role="alert">
           This note changed somewhere else (Obsidian, another tool or a sync) since you opened it.
@@ -343,15 +575,20 @@
             bind:this={editor}
             bind:value={draft}
             aria-label="Note text"
+            aria-autocomplete="list"
+            aria-controls={suggestions.length ? suggestionListId : undefined}
+            aria-activedescendant={suggestions.length ? `${suggestionListId}-${activeSuggestion}` : undefined}
             spellcheck="true"
             oninput={edited}
+            oncompositionend={edited}
+            onclick={() => (suggestions = [])}
             onkeydown={keydown}
             onblur={() => void save()}
           ></textarea>
           {#if suggestions.length}
-            <ul class="suggest" role="listbox" aria-label="Link to note">
-              {#each suggestions as name (name)}
-                <li role="option" aria-selected="false"><button type="button" onmousedown={(event) => { event.preventDefault(); void pick(name); }}>{name}</button></li>
+            <ul class="suggest" id={suggestionListId} role="listbox" aria-label="Link to note">
+              {#each suggestions as name, index (name)}
+                <li id={`${suggestionListId}-${index}`} role="option" aria-selected={index === activeSuggestion}><button type="button" tabindex="-1" onmousedown={(event) => event.preventDefault()} onclick={() => void pick(name)}>{name}</button></li>
               {/each}
             </ul>
           {/if}
@@ -366,7 +603,7 @@
         <p>Choose a <a href="#/memory?tab=controls">Notes folder in Memory Controls</a> to share this notebook with Raiker's linked memory. Ask in Chat about something you wrote, and Raiker can read your notes to answer.</p>
       </div>
     {/if}
-  </main>
+  </section>
 
   {#if note}
     <aside class="context" aria-label="About this note">
@@ -422,6 +659,7 @@
 </div>
 
 <style>
+  .stale-text { max-height: 12rem; overflow: auto; white-space: pre-wrap; font-size: var(--text-sm); margin: var(--space-2) 0; }
   .notes { display:grid; grid-template-columns:minmax(12rem,16rem) minmax(0,1fr) minmax(14rem,18rem); gap:var(--space-4); min-height:70vh; }
   .files, .context { border-right:1px solid var(--border); padding-right:var(--space-3); overflow:auto; }
   .context { border-right:none; border-left:1px solid var(--border); padding:0 0 0 var(--space-3); }
@@ -443,9 +681,12 @@
   .note-head h1 { margin:0; font-size:var(--text-xl); }
   .title { all:unset; cursor:text; }
   .title:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
-  .head-actions { display:flex; align-items:center; gap:var(--space-2); }
+  .head-actions { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; min-width:0; }
+  .head-actions > button { white-space:nowrap; flex:none; }
+  .trashed-note { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; color:var(--text-2); font-size:var(--text-sm); }
+  .restore-note { color:var(--text-2); font-size:var(--text-sm); margin:0 0 var(--space-2); }
   .status { color:var(--text-2); font-size:var(--text-sm); min-width:5rem; text-align:right; }
-  .segmented { display:inline-flex; border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; }
+  .segmented { display:inline-flex; flex:none; border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; }
   .segmented button { all:unset; padding:var(--space-1) var(--space-3); cursor:pointer; font-size:var(--text-sm); }
   .segmented button.on { background:var(--raised); font-weight:600; }
   .properties { display:grid; grid-template-columns:max-content 1fr; gap:var(--space-1) var(--space-3); margin:var(--space-3) 0; padding:var(--space-2) var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); font-size:var(--text-sm); }
@@ -455,7 +696,7 @@
   textarea { width:100%; min-height:60vh; box-sizing:border-box; font-family:var(--font-mono, ui-monospace, monospace); font-size:var(--text-sm); line-height:1.6; resize:vertical; }
   .suggest { position:absolute; left:var(--space-3); top:var(--space-3); z-index:2; margin:0; padding:var(--space-1); list-style:none; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); box-shadow:var(--shadow-2); max-width:20rem; }
   .suggest button { all:unset; display:block; width:100%; box-sizing:border-box; padding:var(--space-1) var(--space-2); cursor:pointer; border-radius:var(--r-sm); }
-  .suggest button:hover, .suggest li:first-child button { background:var(--raised); }
+  .suggest button:hover, .suggest [aria-selected="true"] button { background:var(--raised); }
   .reading { max-width:46rem; line-height:1.7; }
   .context h2 { font-size:var(--text-sm); margin:var(--space-3) 0 var(--space-1); }
   .context h2 small { display:inline; }
@@ -471,5 +712,10 @@
     .notes { grid-template-columns:minmax(0,1fr); }
     .files, .context { border:none; padding:0; }
     .context { order:3; }
+  }
+  @media (max-width: 600px) {
+    .head-actions { width:100%; }
+    .status { flex-basis:100%; text-align:left; min-width:0; }
+    .segmented button { box-sizing:border-box; min-height:44px; display:flex; align-items:center; }
   }
 </style>

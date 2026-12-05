@@ -52,7 +52,7 @@
   });
   function selectAdvanced(next: AdvancedSetting) {
     advancedKind = next;
-    history.replaceState(history.state, "", `#/settings?tab=advanced&kind=${next}`);
+    window.location.hash = `#/settings?tab=advanced&kind=${next}`;
   }
   let settings = $state<Record<string, unknown>>({});
   let status = $state<{ vault: string; mfa_enrolled: boolean; username: string }>({

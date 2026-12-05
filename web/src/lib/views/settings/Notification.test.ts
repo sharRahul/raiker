@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import Notification from "./Notification.svelte";
+import { api } from "../../api";
 
 /**
  * REM-SET-NOTIFY. The page carried two switches under a heading that read
@@ -9,6 +10,29 @@ import Notification from "./Notification.svelte";
  * These assert what each one is now allowed to say.
  */
 describe("Notification settings", () => {
+  it("reports a desktop test held by quiet hours without asking the browser to show it", async () => {
+    const browserNotification = vi.fn();
+    Object.assign(browserNotification, { permission: "granted" });
+    vi.stubGlobal("Notification", browserNotification);
+    const sendTest = vi.spyOn(api, "sendTestNotice").mockResolvedValue({
+      notification: {
+        notification_id: "notice-test", kind: "test_notice", title: "Test", body: "Test body",
+        subject_id: null, finding_id: null, created_at: "2026-12-04T00:00:00Z", read: false,
+        in_app_presentation: "quiet_hours", desktop_presentation: "quiet_hours", quiet_until: null,
+        summarised_at: null, repeat_count: 1, last_repeated_at: null,
+      },
+    });
+    try {
+      render(Notification, { settings: { "notification.desktop": true }, save: vi.fn() });
+      await fireEvent.click(screen.getByRole("button", { name: "Test desktop delivery" }));
+      expect(await screen.findByText(/Desktop delivery is held by quiet hours/)).toBeInTheDocument();
+      expect(browserNotification).not.toHaveBeenCalled();
+    } finally {
+      sendTest.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("names what each switch reaches, rather than calling both 'alerts'", () => {
     render(Notification, { settings: {}, save: vi.fn() });
 

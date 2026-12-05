@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import os
 import re
+import threading
+import uuid
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
@@ -36,6 +38,31 @@ from raiker.notes.parse import ParsedNote, parse_note
 TRASH = ".trash"
 MAX_NOTE_BYTES = 2_000_000
 _WIKILINK_BODY = re.compile(r"(!?)\[\[([^\[\]\n]+?)\]\]")
+
+
+def _move_no_replace(source: Path, target: Path) -> None:
+    """Move ``source`` to ``target`` only if ``target`` does not exist, atomically.
+
+    A check-then-replace lets a note created between the two steps be
+    overwritten (review 05 §2). A hard link fails with ``FileExistsError``
+    when the name is taken, in one filesystem operation, on NTFS and POSIX
+    alike; the source name is then removed. Where links are not supported,
+    Windows ``rename`` is itself no-replace; elsewhere the move is refused
+    rather than risk an overwrite.
+    """
+    try:
+        os.link(source, target)
+    except FileExistsError as exc:
+        raise NotesError("note_exists") from exc
+    except OSError:
+        if os.name != "nt":
+            raise
+        try:
+            os.rename(source, target)
+        except FileExistsError as exc:
+            raise NotesError("note_exists") from exc
+        return
+    source.unlink()
 
 
 class NotesError(ValueError):
@@ -59,6 +86,8 @@ class NotesVault:
         self.root = Path(root).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self._cache: dict[str, tuple[float, ParsedNote]] = {}
+        #: Raiker's own writes: check-and-commit is one step.
+        self._lock = threading.Lock()
 
     # ── paths ──────────────────────────────────────────────────────────────
     def resolve_path(self, relative: str, *, must_exist: bool = False) -> Path:
@@ -122,26 +151,52 @@ class NotesVault:
         if len(content.encode("utf-8")) > MAX_NOTE_BYTES:
             raise NotesError("note_too_large")
         path = self.resolve_path(relative)
-        if path.exists():
-            if expected_mtime is None or abs(path.stat().st_mtime - expected_mtime) > 1e-6:
-                raise NotesError("note_changed_elsewhere")
-        elif expected_mtime is not None:
-            raise NotesError("note_not_found")
-        self._atomic_write(path, content)
+        temporary = self._temporary(path, content)
+        try:
+            # The revision check and the commit are one step for Raiker's own
+            # writes, so two saves against the same revision cannot both land:
+            # the second sees the first's mtime and gets a typed conflict.
+            with self._lock:
+                if path.exists():
+                    if expected_mtime is None or abs(path.stat().st_mtime - expected_mtime) > 1e-6:
+                        raise NotesError("note_changed_elsewhere")
+                    temporary.replace(path)
+                elif expected_mtime is not None:
+                    raise NotesError("note_not_found")
+                else:
+                    _move_no_replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        self._cache.pop(self.relative(path), None)
         return self.read(self.relative(path))
 
     def create(self, relative: str, content: str = "") -> dict[str, Any]:
         path = self.resolve_path(relative)
-        if path.exists():
-            raise NotesError("note_exists")
-        self._atomic_write(path, content)
+        temporary = self._temporary(path, content)
+        try:
+            _move_no_replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        self._cache.pop(self.relative(path), None)
         return self.read(self.relative(path))
 
-    def _atomic_write(self, path: Path, content: str) -> None:
+    def _temporary(self, path: Path, content: str) -> Path:
+        """The note's text in a temporary file of its own, beside its destination.
+
+        Unique per write: a shared name let two writes move each other's file.
+        """
         path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(f".{path.name}.tmp")
+        temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
         temporary.write_text(content, encoding="utf-8", newline="\n")
-        temporary.replace(path)
+        return temporary
+
+    def _atomic_write(self, path: Path, content: str) -> None:
+        temporary = self._temporary(path, content)
+        try:
+            with self._lock:
+                temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
         self._cache.pop(self.relative(path), None)
 
     def delete(self, relative: str) -> str:
@@ -154,6 +209,28 @@ class NotesVault:
         path.replace(trash)
         self._cache.pop(relative, None)
         return trash.relative_to(self.root).as_posix()
+
+    def restore(self, trashed: str, relative: str) -> str:
+        """Put a note :meth:`delete` moved to ``.trash`` back at ``relative``.
+
+        ``trashed`` must name a file inside the vault's trash; the destination is
+        validated like any note path and must be free, so a restore never
+        overwrites a note created since.
+        """
+        cleaned = trashed.replace("\\", "/").strip().lstrip("/")
+        prefix = f"{TRASH}/"
+        if not cleaned.startswith(prefix) or ".." in cleaned.split("/"):
+            raise NotesError("note_path_invalid")
+        trash_root = (self.root / TRASH).resolve()
+        source = (self.root / cleaned).resolve()
+        if trash_root not in source.parents or not source.is_file():
+            raise NotesError("note_not_found")
+        target = self.resolve_path(relative)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _move_no_replace(source, target)
+        restored = self.relative(target)
+        self._cache.pop(restored, None)
+        return restored
 
     def rename(self, old: str, new: str) -> dict[str, Any]:
         """Rename a note and rewrite every link to it, keeping headings, blocks and aliases."""
@@ -171,7 +248,7 @@ class NotesVault:
                     self.resolve(link.target, from_path=referrer) == old_rel
                 )
         target.parent.mkdir(parents=True, exist_ok=True)
-        source.replace(target)
+        _move_no_replace(source, target)
         self._cache.pop(old_rel, None)
         new_name = target.stem
         # Link by name when the name is unique, by path otherwise.

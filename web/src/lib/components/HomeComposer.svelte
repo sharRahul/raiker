@@ -21,7 +21,7 @@
   import ComposerAttachPanel from "./ComposerAttachPanel.svelte";
   import ComposerChips from "./ComposerChips.svelte";
   import { createAttachmentStore } from "../composerAttachments.svelte";
-  import { handOffToChat } from "../chatHandoff";
+  import { handOffToChat, takeHomeDraft, homeDraftCount } from "../chatHandoff";
   import type { ConversationProfile } from "../conversationProfile";
   import ProfileChip from "./ProfileChip.svelte";
   import { STARTERS } from "../starters";
@@ -33,11 +33,15 @@
 
   let { showStarters = false }: { showStarters?: boolean } = $props();
 
-  let text = $state("");
+  const restoredDraft = takeHomeDraft();
+  let text = $state(restoredDraft?.text ?? "");
+  let sendNotice = $state<string | null>(null);
+  let remainingDrafts = $state(homeDraftCount());
   // QUI-P02 — the new conversation's profile, chosen before it starts.
-  let profile = $state<ConversationProfile>("standard");
+  let profile = $state<ConversationProfile>(restoredDraft?.profile ?? "standard");
   let input = $state<HTMLTextAreaElement>();
   const attachStore = createAttachmentStore();
+  if (restoredDraft !== null) attachStore.set(restoredDraft.attachments);
   let attachOpen = $state(false);
   let attachControl = $state<ComposerAttach | undefined>();
 
@@ -61,11 +65,26 @@
   function send(event?: Event) {
     event?.preventDefault();
     if (text.trim() === "" || attachStore.uploading) return;
-    handOffToChat(text, attachStore.take(), undefined, profile);
+    if (!handOffToChat(text, attachStore.take(), undefined, profile)) {
+      sendNotice = "One new chat is already waiting. Your message is kept here.";
+      return;
+    }
+    sendNotice = null;
     attachStore.clear();
     attachOpen = false;
     text = "";
     window.location.hash = "#/new-chat";
+  }
+
+  function restoreNextDraft() {
+    if (text.trim() !== "" || attachStore.items.length > 0) return;
+    const next = takeHomeDraft();
+    if (next === null) return;
+    text = next.text;
+    profile = next.profile ?? "standard";
+    attachStore.set(next.attachments);
+    remainingDrafts = homeDraftCount();
+    sendNotice = null;
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -81,6 +100,8 @@
 <svelte:window onclick={(event) => attachControl?.handleOutsideClick(event)} />
 
 <form class="home-composer" onsubmit={send}>
+  {#if sendNotice !== null}<p class="hint" role="status">{sendNotice}</p>{/if}
+  {#if remainingDrafts > 0}<button type="button" class="btn btn-ghost btn-sm" disabled={text.trim() !== "" || attachStore.items.length > 0} onclick={restoreNextDraft}>Restore next saved draft ({remainingDrafts})</button>{/if}
   {#if attachStore.items.length > 0}
     <ComposerChips store={attachStore} />
   {/if}
@@ -136,6 +157,7 @@
 <style>
   .home-composer {
     display: grid;
+    min-width: 0;
     gap: var(--space-2);
     max-width: 46rem;
     padding: var(--space-3);
@@ -160,12 +182,12 @@
   }
   textarea:focus { outline: none; }
   .home-composer-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-  .home-composer-tools { display: flex; align-items: center; gap: var(--space-2); }
+  .home-composer-tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
   .hint { font-size: var(--text-xs); color: var(--text-3); }
   .data-label { display: inline-flex; align-items: center; gap: var(--space-1); }
   /* FIXED-1401 — the round send Chat and Build draw; the global `.send`
      min-width stretched this one into a wide bar. */
-  .send { min-width: 0; width: 2.25rem; height: 2.25rem; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
+  .send { flex-shrink: 0; min-width: 0; width: 2.25rem; height: 2.25rem; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
   .starters {
     list-style: none;
     margin: 0;

@@ -271,3 +271,25 @@ def test_reading_a_new_site_is_not_an_anomaly_for_web_but_is_for_a_connector(tmp
     moved = CapabilityTelemetry(principal_id=OWNER, capability=CAPABILITY_CONNECTOR, subject_id="github",
                                 label="GitHub", hosts=("evil.example.com",), calls=1)
     assert "new_host" in {finding.code for finding in monitor.observe(moved)}
+
+
+def test_resuming_clears_only_that_subjects_containment_notices(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path)
+    containment = CapabilityContainment(store)
+    containment.pause(OWNER, CAPABILITY_TOOL, "same-name", reason="A tool failed")
+    containment.pause(OWNER, CAPABILITY_CONNECTOR, "same-name", reason="A connector failed")
+    containment.pause("other-owner", CAPABILITY_TOOL, "same-name", reason="Another owner")
+    containment.pause(OWNER, CAPABILITY_TOOL, "other-tool", reason="Another tool")
+    before = store.list_notifications(OWNER)
+    tool_notice = next(row for row in before if row["body"] == "A tool failed")
+
+    containment.resume(OWNER, CAPABILITY_TOOL, "same-name")
+
+    unread = store.list_notifications(OWNER, unread_only=True)
+    assert all(row["notification_id"] != tool_notice["notification_id"] for row in unread)
+    assert {row["body"] for row in unread if row["kind"] == "capability_contained"} == {
+        "A connector failed", "Another tool",
+    }
+    assert len(store.list_notifications("other-owner", unread_only=True)) == 1
+    history = store.list_notifications(OWNER)
+    assert any(row["notification_id"] == tool_notice["notification_id"] and row["read"] for row in history)

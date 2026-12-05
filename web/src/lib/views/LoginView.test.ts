@@ -145,6 +145,25 @@ describe("LoginView", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in failed. Check the username and password, then try again.");
   });
 
+  it("blames the host, not the password, when sign-in fails on the server", async () => {
+    stubFetch({ ...HEALTH_OK, "POST /api/auth/login": { __status: 503, ok: false } });
+    render(LoginView, { props: { onAuthenticated } });
+    await fillCredentials();
+    await fireEvent.click(screen.getByRole("button", { name: "Unlock Raiker" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your password was not the problem");
+  });
+
+  it("says Raiker could not be reached when sign-in gets no answer", async () => {
+    stubFetch({ ...HEALTH_OK });
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/api/auth/login") ? Promise.reject(new TypeError("Failed to fetch")) : served(input, init)));
+    render(LoginView, { props: { onAuthenticated } });
+    await fillCredentials();
+    await fireEvent.click(screen.getByRole("button", { name: "Unlock Raiker" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Raiker could not be reached");
+  });
+
   it("says when sign-in was refused for too many attempts, not that the password was wrong", async () => {
     stubFetch({ ...HEALTH_OK, "POST /api/auth/login": { __status: 429, ok: false, reason_code: "rate_limited" } });
     render(LoginView, { props: { onAuthenticated } });
@@ -168,6 +187,24 @@ describe("LoginView", () => {
     await fireEvent.input(codeInput, { target: { value: "123456" } });
     await fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith("prin_owner"));
+  });
+
+  it("keeps the MFA form and entered code after a verification error", async () => {
+    stubFetch({
+      ...HEALTH_OK,
+      "POST /api/auth/login": { stage: "mfa_required", principal_id: "", token: null, ticket: "ticket_1" },
+      "POST /api/auth/mfa/verify": { __status: 503 },
+    });
+    render(LoginView, { props: { onAuthenticated } });
+    await fillCredentials();
+    await fireEvent.click(screen.getByRole("button", { name: "Unlock Raiker" }));
+    const code = await screen.findByLabelText("Authentication code");
+    await fireEvent.input(code, { target: { value: "123456" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Raiker could not verify the code right now");
+    expect(code).toHaveValue("123456");
+    expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
+    expect(onAuthenticated).not.toHaveBeenCalled();
   });
 
   it("registers the first account directly from the first-run CTA and validates confirmation", async () => {
@@ -237,6 +274,50 @@ describe("LoginView", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Unlock Raiker" })).toBeInTheDocument());
     expect(screen.getByText("Your password was changed. Unlock with the new one.")).toHaveAttribute("role", "status");
+  });
+
+  it("keeps the recovery form and explains how to reconcile a lost reset response", async () => {
+    stubFetch({
+      ...HEALTH_OK,
+      "POST /api/auth/password-recovery/begin": { ok: true, ticket: "recovery_1" },
+      "POST /api/auth/password-recovery/complete": { __status: 503 },
+    });
+    render(LoginView, { props: { onAuthenticated } });
+    await fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    await fireEvent.input(screen.getByLabelText("Username"), { target: { value: "owner" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Begin recovery" }));
+    const code = await screen.findByLabelText("Recovery verification code");
+    const password = screen.getByLabelText("New password");
+    await fireEvent.input(code, { target: { value: "123456" } });
+    await fireEvent.input(password, { target: { value: "new-password" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The password reset could not be confirmed");
+    expect(code).toHaveValue("123456");
+    expect(password).toHaveValue("new-password");
+    await fireEvent.click(screen.getByRole("button", { name: "Return to unlock" }));
+    expect(screen.getByRole("heading", { name: "Unlock Raiker" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toHaveValue("owner");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  it("keeps a move file selected without retaining the passphrase after an uncertain import", async () => {
+    stubFetch({
+      ...HEALTH_OK,
+      "GET /api/auth/bootstrap-status": { can_register: true },
+      "POST /api/move/import": { __status: 503 },
+    });
+    render(LoginView, { props: { onAuthenticated } });
+    await fireEvent.click(await screen.findByTestId("move-import-open"));
+    const file = new File(["fixture"], "test.raikermove");
+    const fileInput = screen.getByLabelText<HTMLInputElement>("Move file");
+    await fireEvent.change(fileInput, { target: { files: [file] } });
+    const passphrase = screen.getByLabelText("Passphrase");
+    await fireEvent.input(passphrase, { target: { value: "temporary passphrase" } });
+    expect(screen.getByRole("button", { name: "Open and move in" })).toBeEnabled();
+    await fireEvent.submit(screen.getByTestId("move-import-form"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The move could not be confirmed");
+    expect(fileInput.files?.[0]).toBe(file);
+    await waitFor(() => expect(passphrase).toHaveValue(""));
   });
 
   it("supports password visibility with an accessible toggle", async () => {

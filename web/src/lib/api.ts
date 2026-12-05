@@ -19,12 +19,12 @@ import type { ApprovalMode } from "./approvalMode";
 import type { MemoryRecallMode } from "./memoryRecallMode";
 import { restoreSession } from "./api/auth";
 import { rememberServedModelNames } from "./modelPresentation";
-import { request, requestBlob } from "./api/core";
+import { call, request, requestBlob } from "./api/core";
 // OPT-02 — every ordinary JSON operation's wrapper is generated
 // (scripts/api_contract.py); streams, downloads and the few calls that shape a
 // body stay written here.
 import { contract } from "./generated/apiContract";
-import type { PersonaRequest, VoiceSettingsRequest } from "./generated/apiContract";
+import type { MemoryMaintenanceRequest, PersonaRequest, VoiceSettingsRequest } from "./generated/apiContract";
 import type {
   CreateStandingGrantRequest,
   SettingsView,
@@ -35,6 +35,9 @@ import type {
   ModelPriceRequest,
   RemoteAccessConfigBody,
   TaskCreateRequest,
+  TaskDraftUpdateRequest,
+  PresetRequest,
+  SkillDraftDecisionRequest,
 } from "./generated/apiContract";
 
 // The endpoint catalogue. Transport, sign-in and streaming live under ./api/;
@@ -42,7 +45,7 @@ import type {
 export { ApiError, getToken, hasToken, setCsrfToken, setToken } from "./api/core";
 export { connect, health, createInstance, recoveryBackups, recoveryRestore, restoreSession, auth } from "./api/auth";
 export type { HealthView, LoginResult } from "./api/auth";
-export { streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "./api/streaming";
+export { followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "./api/streaming";
 
 export type { SettingsView };
 
@@ -102,6 +105,23 @@ export const api = {
     contract.putSettings(
       expectedRevision === null ? { settings } : { settings, expected_revision: expectedRevision, base },
     ),
+  // ── MCP elicitation — a connected server's question, mid-call ──
+  // The answers go to that server only; nothing here stores them.
+  elicitations: (sessionId: string) =>
+    request<{ questions: ElicitationQuestion[] }>(
+      `/api/sessions/${encodeURIComponent(sessionId)}/elicitations`,
+    ),
+  answerElicitation: (
+    questionId: string,
+    action: "accept" | "decline" | "cancel",
+    content?: Record<string, unknown>,
+  ) =>
+    call<{ question_id: string; action: string }>(
+      "POST",
+      `/api/elicitations/${encodeURIComponent(questionId)}`,
+      { body: content === undefined ? { action } : { action, content } },
+    ),
+
   // ── Dictation's runtime (BUG-256) ──
   // Reading contacts nothing. Probing contacts only the address the owner
   // typed. Transcribing sends one clip and gets one transcript back; the audio
@@ -843,6 +863,10 @@ export const api = {
     contract.buildSkill({ name, description, body, command_trigger: command_trigger || null }),
   renameSkill: (id: string, name: string) => contract.renameSkill(id, { name }),
   setSkillActive: (id: string, active: boolean) => contract.setSkillActive(id, { active }),
+  // 06 §3 — exact sender bindings, and where one sender's message would land.
+  setChannelSenderRoutes: (pairingId: string, routes: { sender_id: string; project_id: string; session_id?: string | null }[], revision?: string | null) =>
+    contract.setChannelSenderRoutes(pairingId, { routes, expected_revision: revision ?? null }),
+  previewChannelRoute: (pairingId: string, senderId: string) => contract.previewChannelRoute(pairingId, { sender_id: senderId }),
   setChannelRouting: (
     pairingId: string,
     settings: {
@@ -978,8 +1002,14 @@ export const api = {
     },
   ) => contract.decideMemoryProposal(id, body),
   // QUI-F20 — the owner's correction, filed as a memory proposal.
-  proposeCorrectionMemory: (body: { text: string; session_id: string; turn_id?: string | null }) =>
-    contract.proposeMemoryFromCorrection(body),
+  proposeCorrectionMemory: (body: {
+    text: string;
+    session_id: string;
+    turn_id?: string | null;
+    scope?: "user" | "project";
+  }) => contract.proposeMemoryFromCorrection(body),
+  // Review 07 §2 — replace an approved fact with the owner's new wording.
+  correctMemory: (id: string, text: string, reason: string) => contract.correctMemory(id, { text, reason }),
   memoryHistory: (id: string) => contract.getMemoryHistory(id),
   changeMemoryScope: (
     id: string,
@@ -1027,8 +1057,9 @@ export const api = {
   // Memory as linked Markdown in a folder (an Obsidian vault); null stops it.
   setMemoryVault: (path: string | null) => contract.setMemoryVault({ path }),
   syncMemoryVault: () => contract.syncMemoryVault(),
-  // Merge near-copies of the same fact (the newest is kept).
-  consolidateMemories: () => contract.consolidateMemories(),
+  // Review 07 §4 — a maintenance preview, then only the changes the owner picks.
+  memoryMaintenancePreview: () => contract.memoryMaintenancePreview(),
+  applyMemoryMaintenance: (body: MemoryMaintenanceRequest) => contract.applyMemoryMaintenance(body),
   // Raiker Notes — the owner's linked-Markdown notebook.
   notes: {
     list: () => contract.listNotes(),
@@ -1037,6 +1068,7 @@ export const api = {
       contract.saveNote({ path, content, expected_mtime: expectedMtime }),
     create: (path: string, content = "") => contract.createNote({ path, content }),
     trash: (path: string) => contract.trashNote({ path }),
+    restore: (trashed: string, path: string) => contract.restoreNote({ trashed, path }),
     rename: (from: string, to: string) => contract.renameNote({ from, to }),
     backlinks: (path: string) => contract.noteBacklinks({ path }),
     linkMention: (source: string, line: number, target: string) => contract.linkNoteMention({ source, line, target }),
@@ -1137,6 +1169,10 @@ export const api = {
   codeMapPaths: (fragment: string, limit = 12) => contract.getCodeMapPaths({ q: fragment, limit }),
   // ADR-0005 — composer personas.
   personas: () => contract.listPersonas(),
+  // 06 §5 — project agent presets: versioned, project-bound, granting nothing.
+  presets: (projectId: string) => contract.listPresets(projectId),
+  createPreset: (projectId: string, body: PresetRequest) => contract.createPreset(projectId, body),
+  setSessionPreset: (sessionId: string, presetId: string | null) => contract.setSessionPreset(sessionId, { preset_id: presetId }),
   createPersona: (body: PersonaRequest) => contract.createPersona(body),
   updatePersona: (personaId: string, body: PersonaRequest) => contract.updatePersona(personaId, body),
   deletePersona: (personaId: string) => contract.deletePersona(personaId),
@@ -1286,6 +1322,14 @@ export const api = {
   // BUG-64 — creation alone does not execute model-proposed work. This is the
   // owner's separate, explicit intent to make one parked task due now.
   runTask: (taskId: string) => contract.runTask(taskId),
+  // 06 §1 — a routine saved switched off: edited here, then activated only
+  // after the host's checks (schedule, model, destination) pass.
+  updateTaskDraft: (taskId: string, body: TaskDraftUpdateRequest) => contract.updateTaskDraft(taskId, body),
+  activateTaskDraft: (taskId: string) => contract.activateTaskDraft(taskId),
+  // 06 §2 — a procedure drafted from one settled turn; published only on approval.
+  draftSkillFromTurn: (sessionId: string, turnId: string) => contract.draftSkillFromTurn(sessionId, turnId),
+  listSkillDrafts: () => contract.listSkillDrafts(),
+  decideSkillDraft: (candidateId: string, body: SkillDraftDecisionRequest) => contract.decideSkillDraft(candidateId, body),
   // BUG-25 — ask the host to continue one parked scheduled run now. The
   // scheduler does this on its own tick; this is the owner's retry for when
   // automatic continuation could not proceed, and it runs the same path.
@@ -1380,3 +1424,29 @@ export const api = {
       SET_DECISION_MODE[mode](capability, expected === undefined ? { reason } : { reason, expected_mode: expected }),
     ),
 };
+
+/** One field of a connected server's form (MCP elicitation). */
+export interface ElicitationField {
+  name: string;
+  kind: "string" | "number" | "integer" | "boolean" | "enum" | "multi";
+  label: string;
+  description: string;
+  required: boolean;
+  default: unknown;
+  options: { value: unknown; label: string }[];
+  format: string | null;
+  minimum: number | null;
+  maximum: number | null;
+  min_length: number | null;
+  max_length: number | null;
+}
+
+/** A connected server's question waiting on the owner, mid-call. */
+export interface ElicitationQuestion {
+  question_id: string;
+  session_id: string;
+  server: string;
+  message: string;
+  fields: ElicitationField[];
+  expires_in_s: number;
+}

@@ -27,10 +27,12 @@ class SessionManager:
         title: str | None = None,
         user_id: str | None = None,
         origin: str = "chat",
+        project_id: str | None = None,
     ) -> SessionRecord:
         session_id = session_id or new_id("sess_")
         self.store.create_session(
-            session_id, self.workspace_root, title=title, user_id=user_id, origin=origin
+            session_id, self.workspace_root, title=title, user_id=user_id, origin=origin,
+            project_id=project_id,
         )
         return SessionRecord(
             session_id=session_id, project_root=self.workspace_root, status="open", title=title
@@ -42,6 +44,7 @@ class SessionManager:
         *,
         user_id: str | None = None,
         origin: str = "chat",
+        project_id: str | None = None,
     ) -> SessionRecord:
         """Load a session, or open one that records where it came from.
 
@@ -55,8 +58,8 @@ class SessionManager:
             loaded = self.load_session(session_id)
             if loaded is not None:
                 return loaded
-            return self.create_session(session_id, user_id=user_id, origin=origin)
-        return self.create_session(user_id=user_id, origin=origin)
+            return self.create_session(session_id, user_id=user_id, origin=origin, project_id=project_id)
+        return self.create_session(user_id=user_id, origin=origin, project_id=project_id)
 
     def load_session(self, session_id: str) -> SessionRecord | None:
         row = self.store.load_session(session_id)

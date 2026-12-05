@@ -100,6 +100,44 @@ describe("ToolControlBoard", () => {
 });
 
 describe("shared page feedback", () => {
+  it("marks only the successfully viewed subject, not another task in the same list", async () => {
+    setToken("control-token");
+    window.history.replaceState(null, "", "#/work?tab=tasks&task=t1");
+    const fetch = stubFetch({
+      "GET /api/notifications": ["t1", "t2"].map(id => ({ notification_id: id, kind: "task_finished", subject_id: id, title: id, body: "Done", read: false, created_at: "2026-12-04T00:00:00Z" })),
+      "POST /api/notifications/t1/read": { ok: true },
+    });
+    render(NotificationCenter);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/read"))).toHaveLength(0);
+    const { announceNoticeSubjectViewed } = await import("../noticeDestination");
+    announceNoticeSubjectViewed({ kind: "task", id: "t1" });
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/notifications/t1/read", expect.anything()));
+    expect(fetch).not.toHaveBeenCalledWith("/api/notifications/t2/read", expect.anything());
+    window.history.replaceState(null, "", "#/home");
+  });
+  it("retries a failed automatic read acknowledgement on the next refresh", async () => {
+    setToken("control-token");
+    window.history.replaceState(null, "", "#/approvals?item=apr_retry");
+    const answers: Record<string, unknown> = {
+      "GET /api/notifications": [{ notification_id: "retry-read", kind: "approval_pending", subject_id: "apr_retry", title: "Approval needed", body: "Review", read: false, created_at: "2026-12-04T00:00:00Z" }],
+      "POST /api/notifications/retry-read/read": { __status: 503 },
+    };
+    const fetch = stubFetch(answers);
+    render(NotificationCenter);
+    const { announceNoticeSubjectViewed } = await import("../noticeDestination");
+    announceNoticeSubjectViewed({ kind: "approval", id: "apr_retry" });
+    const writes = () => fetch.mock.calls.filter(([url]) => String(url).endsWith("/retry-read/read"));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    answers["POST /api/notifications/retry-read/read"] = { ok: true };
+    const { announceNoticesChanged } = await import("../noticeDestination");
+    announceNoticesChanged();
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(writes()).toHaveLength(2);
+    window.history.replaceState(null, "", "#/home");
+  });
   it("renders a compact error state", () => {
     render(PageState, { state: "error", title: "Could not load sessions", detail: "Retry from the server." });
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load sessions");
@@ -154,12 +192,12 @@ describe("shared page feedback", () => {
       ),
     );
     // A finished run lands on the work, not on a list about it.
-    expect(window.location.hash).toBe("#/tasks");
+    expect(window.location.hash).toBe("#/observe?tab=notifications&notice=ntf_1");
   });
 
   // BUG-309 — on Approvals the dock held "Approval needed" over the queue
   // listing that approval, and its count link was drawn across the table.
-  it("on the page a notice is about, shows the others and marks that one read", async () => {
+  it("does not mark approvals read simply because the queue is open", async () => {
     setToken("control-token");
     window.location.hash = "#/approvals";
     const fetchMock = stubFetch({
@@ -176,12 +214,11 @@ describe("shared page feedback", () => {
     expect(strip).not.toHaveTextContent("Approval needed");
     // Only one notice is left to show, so there is no count to draw anywhere.
     expect(screen.queryByRole("link", { name: /unread notices/ })).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
+    await new Promise(resolve => setTimeout(resolve, 0));
+      expect(fetchMock).not.toHaveBeenCalledWith(
         expect.stringContaining("/api/notifications/ntf_a/read"),
         expect.objectContaining({ method: "POST" }),
-      ),
-    );
+      );
     window.location.hash = "";
   });
 

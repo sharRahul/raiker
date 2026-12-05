@@ -167,6 +167,15 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "That persona no longer exists, so the message was not sent as it.",
     remediation: "Choose another persona with @, or send without one.",
   },
+  preset_user_unknown: {
+    plain: "Raiker could not tell which account these presets belong to.",
+    remediation: "Sign out and sign in again, then try again.",
+  },
+  task_not_draft: {
+    plain: "This routine is already on, so it is no longer a draft.",
+    remediation: "Reopen Tasks to see it as it is now.",
+  },
+  task_title_required: { plain: "A routine needs a name.", remediation: "Type a name, then save again." },
   persona_user_unknown: {
     plain: "Raiker could not tell which account these personas belong to.",
     remediation: "Sign out and sign in again, then try again.",
@@ -279,6 +288,14 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   // or beside the control that meets it; tests/test_route_reason_copy.py fails
   // when a route adds one without it.
   // Approvals and questions.
+  attach_path_inside_workspace: { plain: "That folder is inside Raiker's own data folder.", remediation: "Choose a folder outside it, such as one in your home folder." },
+  attach_root_already_used: { plain: "Another project already uses that folder.", remediation: "Open that project, or choose a different folder." },
+  attach_failed: { plain: "Raiker could not attach that folder.", remediation: "Check that it still exists, then try again." },
+  invalid_brain_source_path: { plain: "That is not a folder path Raiker can use.", remediation: "Choose the folder with Browse." },
+  brain_grant_requires_absolute_path: { plain: "The folder needs a full path.", remediation: "Choose the folder with Browse, or type the full path." },
+  brain_grant_not_found: { plain: "That folder does not exist.", remediation: "Check the path, or choose the folder with Browse." },
+  brain_grant_not_a_directory: { plain: "That path is a file, not a folder.", remediation: "Choose the folder that contains it." },
+  brain_grant_is_runtime_directory: { plain: "That is one of Raiker's own folders.", remediation: "Choose a folder of your own." },
   approval_not_found: { plain: "This approval no longer exists.", remediation: "Reopen Approvals to see what is still waiting." },
   approval_is_a_question: { plain: "This item is a question, not an approval.", remediation: "Answer it with one of its options." },
   approval_is_not_a_question: { plain: "This item is an approval, not a question.", remediation: "Approve or reject it instead." },
@@ -319,6 +336,13 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   control_command_stale: { plain: "A newer control for this turn arrived first, so this one was ignored.", remediation: "Nothing more is needed." },
   control_command_sequence_invalid: { plain: "The control arrived out of order.", remediation: "Reload the conversation and try again." },
   interrupt_target_not_found: { plain: "The turn to interrupt has already ended.", remediation: "Nothing more is needed." },
+  elicitation_not_found: { plain: "That question is no longer waiting.", remediation: "The server stopped waiting or it was already answered." },
+  elicitation_content_invalid: { plain: "The answer was not in the form the server asked for.", remediation: "Check the fields and send it again." },
+  elicitation_content_unknown_field: { plain: "The answer had a field the server did not ask for.", remediation: "Send only the fields shown." },
+  elicitation_field_required: { plain: "A required field is empty.", remediation: "Fill in every field marked required." },
+  elicitation_field_invalid: { plain: "One of the answers does not fit what the server asked for.", remediation: "Check the highlighted field and send it again." },
+  elicitation_action_invalid: { plain: "That is not a way to answer this question.", remediation: "Send, decline or cancel it." },
+  live_turn_not_found: { plain: "Nothing is running in this conversation now.", remediation: "Its saved history is shown as it is." },
   retry_source_not_in_session: { plain: "The answer to retry is not in this conversation.", remediation: "Open the conversation it belongs to and retry there." },
   // Things that are gone.
   session_not_found: { plain: "This conversation no longer exists.", remediation: "Open another one from Chats." },

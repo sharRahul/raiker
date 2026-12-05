@@ -16,8 +16,7 @@ import type { Component } from "svelte";
  *
  * No-flash navigation is preserved two ways: every loaded module is cached, so
  * a second visit to a route resolves synchronously; and `prefetchRoutes()` warms
- * the whole map when the browser is next idle after sign-in, so in practice the
- * first visit is synchronous too. The dynamic `import()` calls below are static
+ * Work and Approvals after sign-in. Other views load when opened. The dynamic imports are static
  * string literals rather than a computed path, which is what lets the bundler
  * emit one stable chunk per route.
  */
@@ -95,17 +94,13 @@ export function loadRoute(route: LazyRouteId): Promise<RouteComponent> {
 }
 
 /**
- * Warm every route chunk when the browser is next idle.
- *
- * This is what keeps navigation feeling identical to the single-chunk build:
- * the cost moves off the critical path rather than onto the first click. A
- * chunk that fails to prefetch is simply not cached — the route loads it again
- * on demand and reports its own failure there.
+ * Warm the two destinations that let an owner resume work or answer a decision.
+ * A failed warm-up is retried by the usual route loader when opened.
  */
 export function prefetchRoutes(): void {
   if (typeof window === "undefined") return;
   const warm = () => {
-    for (const route of Object.keys(LOADERS) as LazyRouteId[]) {
+    for (const route of ["work", "approvals"] as const) {
       void loadRoute(route).catch(() => undefined);
     }
   };

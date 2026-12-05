@@ -18,13 +18,18 @@
  */
 import { routeFromHash } from "./nav";
 
+export const SESSION_ROUTE_CHANGED = "raiker:session-route-changed";
+
 /** The same hash with `session=` set, or removed when there is no session. */
 export function hashWithSession(hash: string, sessionId: string | null): string {
   const withoutHash = hash.startsWith("#") ? hash.slice(1) : hash;
   const [path, query = ""] = withoutHash.split("?", 2);
   const params = new URLSearchParams(query);
   if (sessionId === null || sessionId === "") params.delete("session");
-  else params.set("session", sessionId);
+  else {
+    params.delete("new");
+    params.set("session", sessionId);
+  }
   const rest = params.toString();
   return rest === "" ? `#${path}` : `#${path}?${rest}`;
 }
@@ -43,4 +48,5 @@ export function rememberSessionInRoute(route: string, sessionId: string | null):
   if (next === hash) return;
   const { pathname, search } = window.location;
   window.history.replaceState(window.history.state, "", `${pathname}${search}${next}`);
+  window.dispatchEvent(new Event(SESSION_ROUTE_CHANGED));
 }

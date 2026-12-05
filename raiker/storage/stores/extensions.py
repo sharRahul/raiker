@@ -875,6 +875,15 @@ class ExtensionStore:
             )
             return cursor.rowcount > 0
 
+    def set_channel_sender_routes(self: SQLiteStore, pairing_id: str, routes_json: str) -> bool:
+        """06 §3 — replace the pairing's exact sender bindings as one owner decision."""
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "UPDATE channel_pairings SET sender_routes_json = ? WHERE pairing_id = ?",
+                (routes_json, pairing_id),
+            )
+            return cursor.rowcount > 0
+
     def set_channel_pairing_destination(
         self: SQLiteStore, pairing_id: str, delivery_url: str | None
     ) -> bool:
@@ -1261,6 +1270,40 @@ class ExtensionStore:
                 candidate.created_at,
             ),
         )
+
+    def get_skill_candidate(self: SQLiteStore, candidate_id: str) -> dict[str, Any] | None:
+        row = self._row("SELECT * FROM skill_candidates WHERE candidate_id = ?", (candidate_id,))
+        return dict(row) if row else None
+
+    def settle_skill_candidate(
+        self: SQLiteStore,
+        candidate_id: str,
+        *,
+        status: str,
+        name: str,
+        description: str,
+        source_workflow_json: str,
+        expected_status: str = "proposed",
+    ) -> bool:
+        """06 §2 — record the owner's decision on a waiting draft, once."""
+        with self.connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE skill_candidates
+                SET status = ?, name = ?, description = ?, source_workflow_json = ?
+                WHERE candidate_id = ? AND status = ?
+                """,
+                (status, name, description, source_workflow_json, candidate_id, expected_status),
+            )
+            return cursor.rowcount == 1
+
+    def turn_tool_names(self: SQLiteStore, turn_id: str) -> list[str]:
+        """The tools one turn ran to completion, by name, once each."""
+        rows = self._rows(
+            "SELECT DISTINCT tool_name FROM tool_actions WHERE turn_id = ? AND status = 'executed' ORDER BY tool_name",
+            (turn_id,),
+        )
+        return [str(row["tool_name"]) for row in rows]
 
     def list_skill_candidates(
         self: SQLiteStore, status: str | None = None, limit: int = 50

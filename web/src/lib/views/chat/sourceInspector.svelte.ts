@@ -57,6 +57,12 @@ export class SourceInspector {
    */
   artifactNotice = $state<{ attachmentId: string; text: string } | null>(null);
 
+  private sourceRequest = 0;
+  private previewRequest = 0;
+
+  private ledgerRequest = 0;
+  private artifactDownloadRequest = 0;
+
   constructor(
     /** The conversation the pane reads from; nothing opens without one. */
     private readonly session: () => string | null,
@@ -78,8 +84,17 @@ export class SourceInspector {
   openFile = async (attachmentId: string, filename: string) => {
     const openedSession = this.session();
     if (openedSession === null) return;
+    const request = ++this.previewRequest;
+    this.sourceRequest += 1;
+    const current = () => request === this.previewRequest && this.session() === openedSession;
     this.beforeOpen();
     this.releaseObjectUrl();
+    this.source = null;
+    this.sourceLoading = false;
+    this.openSourceId = null;
+    this.openSourceTurnId = null;
+    this.downloadState = "idle";
+    this.downloadError = null;
     this.inspecting = { attachmentId, filename };
     this.preview = null;
     this.previewError = null;
@@ -88,31 +103,41 @@ export class SourceInspector {
       const result = await api.attachmentPreview(openedSession, attachmentId);
       // A second chip clicked while this was in flight wins; drop the late one
       // rather than overwriting the file the user is now looking at.
-      if (this.inspecting?.attachmentId !== attachmentId) return;
+      if (!current()) return;
       this.preview = result;
       // PDFs and images are the two kinds whose content is bytes rather than
       // JSON; everything else is already in the preview.
       const bytesPath = result.pdf_url ?? result.image_url;
       if (bytesPath !== null) {
         const url = await api.attachmentPreviewObjectUrl(bytesPath);
-        if (this.inspecting?.attachmentId === attachmentId) {
+        if (current()) {
           this.objectUrl = url;
         } else {
           URL.revokeObjectURL?.(url);
         }
       }
     } catch (e) {
-      if (this.inspecting?.attachmentId !== attachmentId) return;
+      if (!current()) return;
       this.previewError =
         e instanceof ApiError && e.status === 404
           ? "This file is no longer available in this conversation."
           : "This file did not open. It is still attached to the conversation. Choose it again.";
     } finally {
-      if (this.inspecting?.attachmentId === attachmentId) this.previewLoading = false;
+      if (current()) this.previewLoading = false;
     }
   };
 
+  reset = () => {
+    this.artifactDownloadRequest += 1;
+    this.artifactNotice = null;
+    this.ledgerRequest += 1;
+    this.turnSources = [];
+    this.close();
+  };
+
   close = () => {
+    this.sourceRequest += 1;
+    this.previewRequest += 1;
     this.releaseObjectUrl();
     this.inspecting = null;
     this.preview = null;
@@ -131,12 +156,16 @@ export class SourceInspector {
    * something to resolve against by the time the answer finishes rendering.
    */
   refreshTurnSources = async (id: string) => {
+    if (this.session() !== id) return;
+    const request = ++this.ledgerRequest;
+    const current = () => request === this.ledgerRequest && this.session() === id;
     try {
-      this.turnSources = (await api.sessionSources(id)).sources;
+      const result = await api.sessionSources(id);
+      if (current()) this.turnSources = result.sources;
     } catch {
       // The ledger is provenance for an answer that already arrived. Losing it
       // must not cost the transcript, so the chips simply do not appear.
-      this.turnSources = [];
+      if (current()) this.turnSources = [];
     }
   };
 
@@ -151,11 +180,17 @@ export class SourceInspector {
   openSource = async (source: TurnSourceView, quote = "") => {
     const opened = this.session();
     if (opened === null || !source.openable) return;
+    const fileLoading = source.attachment_id !== "" ? this.openFile(source.attachment_id, source.title) : null;
+    const request = ++this.sourceRequest;
+    const current = () => request === this.sourceRequest && this.session() === opened
+      && this.openSourceId === source.source_id && this.openSourceTurnId === source.turn_id;
     this.openSourceId = source.source_id;
     this.openSourceTurnId = source.turn_id;
     if (source.attachment_id !== "") {
-      await this.openFile(source.attachment_id, source.title);
+      await fileLoading;
+      if (!current()) return;
     } else {
+      this.previewRequest += 1;
       this.beforeOpen();
       this.releaseObjectUrl();
       this.inspecting = { attachmentId: "", filename: source.title };
@@ -167,9 +202,9 @@ export class SourceInspector {
     this.sourceLoading = true;
     try {
       const resolved = await api.turnSourceExcerpt(opened, source.turn_id, source.source_id, quote);
-      if (this.openSourceId === source.source_id) this.source = resolved;
+      if (current()) this.source = resolved;
     } catch {
-      if (this.openSourceId === source.source_id) {
+      if (current()) {
         this.source = {
           status: "source_deleted",
           kind: source.kind,
@@ -185,7 +220,7 @@ export class SourceInspector {
         };
       }
     } finally {
-      if (this.openSourceId === source.source_id) this.sourceLoading = false;
+      if (current()) this.sourceLoading = false;
     }
   };
 
@@ -202,20 +237,24 @@ export class SourceInspector {
   };
 
   openGeneratedFile = async (attachmentId: string, label: string) => {
-    await this.openFile(attachmentId, label);
     const session = this.session();
-    if (session === null || this.inspecting?.attachmentId !== attachmentId) return;
+    if (session === null) return;
+    const fileLoading = this.openFile(attachmentId, label);
+    const request = this.sourceRequest;
+    const current = () => request === this.sourceRequest && this.session() === session;
+    await fileLoading;
+    if (!current()) return;
     this.sourceLoading = true;
     try {
       const resolved = await api.attachmentProvenance(session, attachmentId);
-      if (this.inspecting?.attachmentId === attachmentId) this.source = resolved;
+      if (current()) this.source = resolved;
     } catch {
       // Provenance is supplementary to the file itself. A failure leaves the
       // preview intact and simply shows no source panel rather than replacing a
       // readable document with an error.
-      if (this.inspecting?.attachmentId === attachmentId) this.source = null;
+      if (current()) this.source = null;
     } finally {
-      if (this.inspecting?.attachmentId === attachmentId) this.sourceLoading = false;
+      if (current()) this.sourceLoading = false;
     }
   };
 
@@ -223,6 +262,8 @@ export class SourceInspector {
   downloadArtifact = async (attachmentId: string, label: string) => {
     const session = this.session();
     if (session === null) return;
+    const request = ++this.artifactDownloadRequest;
+    const current = () => request === this.artifactDownloadRequest && this.session() === session;
     try {
       const blob = await api.attachmentDownload(session, attachmentId);
       const url = URL.createObjectURL(blob);
@@ -231,8 +272,9 @@ export class SourceInspector {
       anchor.download = label || "download";
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
-      this.artifactNotice = null;
+      if (current()) this.artifactNotice = null;
     } catch (e) {
+      if (!current()) return;
       this.artifactNotice = {
         attachmentId,
         text:
@@ -247,6 +289,9 @@ export class SourceInspector {
     const session = this.session();
     if (this.inspecting === null || session === null) return;
     const { attachmentId, filename } = this.inspecting;
+    const downloadName = this.preview?.filename || filename || "download";
+    const request = this.previewRequest;
+    const current = () => request === this.previewRequest && this.session() === session;
     this.downloadState = "working";
     this.downloadError = null;
     try {
@@ -254,11 +299,12 @@ export class SourceInspector {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = this.preview?.filename || filename || "download";
+      anchor.download = downloadName;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
-      this.downloadState = "done";
+      if (current()) this.downloadState = "done";
     } catch (e) {
+      if (!current()) return;
       this.downloadState = "idle";
       this.downloadError =
         e instanceof ApiError && e.status === 404

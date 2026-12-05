@@ -83,6 +83,9 @@
 
   let list = $state<DesignDocumentList | null>(null);
   let listError = $state<string | null>(null);
+  let failedOpenId = $state<string | null>(null);
+  let documentRead = 0;
+  let checkChanges = $state(false);
   let open = $state<DesignDocumentView | null>(null);
   let frameId = $state<string | null>(null);
   let selectedId = $state<string | null>(null);
@@ -141,6 +144,7 @@
   }
 
   async function createDocument() {
+    if (busy) return;
     busy = true;
     notice = null;
     try {
@@ -152,7 +156,8 @@
       await loadList();
       show(made);
     } catch (error) {
-      notice = designFailure("The design was not created", error);
+      notice = failure("Creating the design was not confirmed", "Your title and frame size are kept.", "Check the design list before creating it again.", error);
+      await loadList();
     } finally {
       busy = false;
     }
@@ -166,13 +171,20 @@
   }
 
   async function openDocument(documentId: string, keepNotice = false) {
+    const read = ++documentRead;
+    failedOpenId = null;
     if (!keepNotice) notice = null;
     try {
-      show(await contract.readDesignDocument(documentId));
+      const loaded = await contract.readDesignDocument(documentId);
+      if (read !== documentRead) return;
+      show(loaded);
+      checkChanges = false;
       selectedId = null;
       rail = "inspect";
       void refreshRail();
     } catch (error) {
+      if (read !== documentRead) return;
+      failedOpenId = documentId;
       notice = designFailure("The design could not be opened", error, "It is unchanged.");
     }
   }
@@ -184,7 +196,7 @@
    * the document and says so, rather than retrying blind over someone's work.
    */
   async function apply(operations: DesignOperation[], select: string | null = selectedId): Promise<boolean> {
-    if (open === null || operations.length === 0) return false;
+    if (open === null || busy || checkChanges || operations.length === 0) return false;
     busy = true;
     notice = null;
     try {
@@ -198,7 +210,10 @@
       return true;
     } catch (error) {
       const code = error instanceof ApiError ? error.reasonCode : null;
-      notice = designFailure("That change was not saved", error);
+      checkChanges = !(error instanceof ApiError) || error.status >= 500 || error.status === 408;
+      notice = checkChanges
+        ? failure("Saving the change was not confirmed", "It may already be applied.", "Check the saved design before making the edit again.", error)
+        : designFailure("That change was not saved", error);
       // Reloaded so the next change is made against what is really there; the
       // notice stays, because the owner needs to know why their change did not land.
       if (code?.startsWith("design_version_conflict")) await openDocument(open.document_id, true);
@@ -921,7 +936,8 @@
       await contract.exportDesignFrame(open.document_id, { frame_id: frame.id, format: exportFormat, scale: exportScale });
       await refreshRail();
     } catch (error) {
-      notice = designFailure("The export was not made", error, "No file was written.");
+      notice = failure("The export could not be confirmed", "It may already be listed under Exports.", "Check Exports before making it again.", error);
+      await refreshRail();
     } finally {
       busy = false;
     }
@@ -930,13 +946,21 @@
   const FORMAT_LABEL: Record<string, string> = { png: "PNG", pdf: "PDF (raster)", vector_pdf: "PDF (vector)", svg: "SVG", json: "JSON", pptx: "Slides (PowerPoint)", docx: "Document (Word)" };
 
   async function download(item: DesignExportView) {
-    const blob = await api.designExportBlob(item.export_id);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `raiker-design-${item.frame_id}-v${item.version}.${item.format === "vector_pdf" ? "pdf" : item.format}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notice = null;
+    try {
+      const blob = await api.designExportBlob(item.export_id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `raiker-design-${item.frame_id}-v${item.version}.${item.format === "vector_pdf" ? "pdf" : item.format}`;
+      try {
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (error) {
+      notice = failure("The design download could not be confirmed", "The export is still available in the list.", "Check downloads before trying again.", error);
+    }
   }
 
   async function handOff() {
@@ -1173,6 +1197,11 @@
 
 <div class="documents" data-testid="design-documents">
   {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
+  {#if failedOpenId}
+    <button type="button" class="btn btn-soft btn-sm" onclick={() => { if (failedOpenId) void openDocument(failedOpenId); }}>Retry opening design</button>
+  {:else if checkChanges && open}
+    <button type="button" class="btn btn-soft btn-sm" onclick={() => { if (open) void openDocument(open.document_id); }}>Check saved design</button>
+  {/if}
 
   {#if open === null}
     <section class="start" aria-label="Designs">
@@ -1250,7 +1279,7 @@
     </section>
   {:else}
     <header class="doc-head">
-      <button type="button" class="back" onclick={() => { open = null; void loadList(); }}>
+      <button type="button" class="back" disabled={busy} onclick={() => { ++documentRead; open = null; checkChanges = false; failedOpenId = null; void loadList(); }}>
         <Icon name="chevron-left" size="sm" />All designs
       </button>
       <input class="doc-name" type="text" value={open.title} aria-label="Design name" onchange={rename} maxlength="120" />

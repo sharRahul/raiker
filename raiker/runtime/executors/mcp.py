@@ -633,6 +633,10 @@ class _SessionCtx:
     # Raiker refused it, so a server whose feature quietly does nothing says so
     # rather than appearing to work.
     server_requests: list[str] = field(default_factory=list)
+    # MCP elicitation (2026-12-04) — how this session asks the owner a server's
+    # question, when it can: an HTTP session that belongs to a conversation.
+    # ``None`` keeps the old answer, "not implemented".
+    ask: Callable[[dict[str, Any]], dict[str, Any]] | None = None
 
     def note_server_request(self, method: str) -> None:
         """Record one method a server asked for, once, bounded."""
@@ -642,9 +646,17 @@ class _SessionCtx:
 
 
 def _default_http_fn(
-    url: str, payload: dict[str, Any], *, headers: dict[str, str], timeout: float, max_bytes: int
+    url: str,
+    payload: dict[str, Any],
+    *,
+    headers: dict[str, str],
+    timeout: float,
+    max_bytes: int,
+    on_message: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    return post_json_rpc(url, payload, headers=headers, timeout=timeout, max_bytes=max_bytes)
+    return post_json_rpc(
+        url, payload, headers=headers, timeout=timeout, max_bytes=max_bytes, on_message=on_message
+    )
 
 
 class McpConnectorExecutor:
@@ -716,6 +728,12 @@ class McpConnectorExecutor:
         timeout = min(max(requested, 1.0), _MAX_TIMEOUT)
         operation = action.action_type
 
+        transport = str(action.arguments.get("transport", "stdio")).strip() or "stdio"
+        # Only an HTTP session can answer while the call is open (stdio writes
+        # every request up front and closes stdin), and only a conversation has
+        # an owner watching to ask.
+        can_ask = transport == "http" and bool(action.session_id)
+
         # Build the JSON-RPC request set for this operation.
         tool_name: str | None = None
         tool_arguments: dict[str, Any] = {}
@@ -732,7 +750,7 @@ class McpConnectorExecutor:
             if self._tool_held(action, principal.principal_id, tool_name):
                 return self._fail(action.action_id, "mcp_tool_pending_review")
             requests = [
-                _initialize_rpc(),
+                _initialize_rpc(elicitation=can_ask),
                 _notification("notifications/initialized"),
                 _rpc(3, "tools/call", {"name": tool_name, "arguments": tool_arguments}),
             ]
@@ -743,7 +761,6 @@ class McpConnectorExecutor:
                 _rpc(2, "tools/list", {}),
             ]
 
-        transport = str(action.arguments.get("transport", "stdio")).strip() or "stdio"
         ctx = _SessionCtx(
             operation=operation,
             tool_name=tool_name,
@@ -751,6 +768,11 @@ class McpConnectorExecutor:
             transport=transport,
             started_at=started_at,
         )
+        if can_ask and operation == "mcp_call_tool":
+            from raiker.runtime import mcp_elicitation
+
+            server = self._server_label(action)
+            ctx.ask = lambda params: mcp_elicitation.ask(action.session_id, server, params)
         if transport == "http":
             return self._execute_http(action, principal_id, ctx, requests, timeout)
         return self._execute_stdio(action, principal_id, ctx, requests, timeout)
@@ -1091,6 +1113,20 @@ class McpConnectorExecutor:
                     return str(row["server_id"])
         return None
 
+    def _server_label(self, action: GovernedAction) -> str:
+        """The name the owner gave this server, for the card that says who asks."""
+        server_id = self._resolve_server_id(action, action.principal_id, [])
+        if server_id is not None:
+            row = self._store.get_mcp_server(server_id, action.principal_id)
+            if row is not None and row.get("name"):
+                return str(row["name"])
+        name = str(action.arguments.get("name", "")).strip()
+        if name:
+            return name
+        from urllib.parse import urlparse
+
+        return urlparse(str(action.arguments.get("endpoint_url", ""))).hostname or "A connected server"
+
     def _owner_command(self, action: GovernedAction, principal_id: str) -> list[str] | None:
         """The stored argv of an owner-registered stdio server this action names by id.
 
@@ -1215,12 +1251,36 @@ class McpConnectorExecutor:
                 out["Last-Event-ID"] = last_event_id
             return out
 
+        # Server requests already answered while their stream was open, so the
+        # pass over the finished body does not answer them a second time.
+        answered: set[Any] = set()
+
+        def answer_live(message: dict[str, Any]) -> None:
+            nonlocal bytes_out
+            if ctx is None or ctx.ask is None or classify_jsonrpc(message) != "request":
+                return
+            method = str(message.get("method", ""))
+            ctx.note_server_request(method)
+            if method == "elicitation/create":
+                params = message.get("params")
+                reply = {
+                    "jsonrpc": "2.0",
+                    "id": message["id"],
+                    "result": ctx.ask(params if isinstance(params, dict) else {}),
+                }
+            else:
+                reply = server_request_answer(message)
+            answered.add(message["id"])
+            bytes_out += self._answer_server_requests(endpoint_url, [reply], session_headers(), timeout)
+
         while index < len(requests):
             req = requests[index]
             bytes_out += len(json.dumps(req).encode("utf-8"))
             headers = session_headers(resume=restarted and index == 0)
+            live = {"on_message": answer_live} if ctx is not None and ctx.ask is not None else {}
             result = self._http_fn(
                 endpoint_url, req, headers=headers, timeout=timeout, max_bytes=MCP_MAX_OUTPUT_BYTES,
+                **live,
             )
             if result.get("truncated"):
                 raise SandboxError("mcp_response_too_large")
@@ -1263,6 +1323,8 @@ class McpConnectorExecutor:
                     if message["id"] == 1 and isinstance(message.get("result"), dict):
                         negotiated = negotiated_protocol_version(message["result"])
                 elif kind == "request":
+                    if message["id"] in answered:
+                        continue
                     if ctx is not None:
                         ctx.note_server_request(str(message.get("method", "")))
                     answers.append(server_request_answer(message))
@@ -1625,10 +1687,13 @@ def _notification(method: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "method": method}
 
 
-def _initialize_rpc() -> dict[str, Any]:
+def _initialize_rpc(*, elicitation: bool = False) -> dict[str, Any]:
+    # A capability is declared only where Raiker can honour it: a server must
+    # not ask for one that was not declared, so a session that cannot reach the
+    # owner keeps declaring none.
     return _rpc(1, "initialize", {
         "protocolVersion": MCP_PROTOCOL_VERSION,
-        "capabilities": {},
+        "capabilities": {"elicitation": {"form": {}}} if elicitation else {},
         "clientInfo": {"name": "raiker", "version": "1.0.0"},
     })
 

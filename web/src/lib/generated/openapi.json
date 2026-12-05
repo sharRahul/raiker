@@ -3823,6 +3823,9 @@
             "title": "Reply Delivery",
             "type": "string"
           },
+          "route_rule": {
+            "$ref": "#/components/schemas/ChannelRoutePreview"
+          },
           "routed": {
             "title": "Routed",
             "type": "boolean"
@@ -4145,6 +4148,13 @@
             },
             "title": "Sender Labels",
             "type": "object"
+          },
+          "sender_routes": {
+            "items": {
+              "$ref": "#/components/schemas/SenderRoute"
+            },
+            "title": "Sender Routes",
+            "type": "array"
           },
           "senders": {
             "items": {
@@ -4525,6 +4535,70 @@
         "title": "ChannelReplySent",
         "type": "object"
       },
+      "ChannelRoutePreview": {
+        "description": "06 §3 — where a message from one sender would land, and why.",
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "sender",
+              "pairing"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "rule",
+          "sender_id",
+          "project_id",
+          "session_id",
+          "revision",
+          "reason_code"
+        ],
+        "title": "ChannelRoutePreview",
+        "type": "object"
+      },
       "ChannelRouteScope": {
         "description": "UX-MSG-05 — what the stored route actually does, stated by the server.\n\nCodes rather than prose, so the page words them and cannot claim a scope\nthe receiver does not enforce.",
         "properties": {
@@ -4678,6 +4752,129 @@
           "routing_mode"
         ],
         "title": "ChannelRoutingSet",
+        "type": "object"
+      },
+      "ChannelSenderRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sender_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Sender Id",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "sender_id",
+          "project_id"
+        ],
+        "title": "ChannelSenderRoute",
+        "type": "object"
+      },
+      "ChannelSenderRouteView": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "sender_id",
+          "project_id",
+          "session_id"
+        ],
+        "title": "ChannelSenderRouteView",
+        "type": "object"
+      },
+      "ChannelSenderRoutesRequest": {
+        "additionalProperties": false,
+        "description": "06 §3 — every exact sender binding on one pairing, replaced at once.",
+        "properties": {
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelSenderRoute"
+            },
+            "maxItems": 50,
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "title": "ChannelSenderRoutesRequest",
+        "type": "object"
+      },
+      "ChannelSenderRoutesSet": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "pairing_id": {
+            "title": "Pairing Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelSenderRouteView"
+            },
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "pairing_id",
+          "routes",
+          "revision"
+        ],
+        "title": "ChannelSenderRoutesSet",
         "type": "object"
       },
       "ChannelSendersRequest": {
@@ -9090,6 +9287,15 @@
         "additionalProperties": false,
         "description": "QUI-F20 — the owner's correction, offered as a memory proposal.",
         "properties": {
+          "scope": {
+            "default": "project",
+            "enum": [
+              "user",
+              "project"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "string"
@@ -9128,6 +9334,16 @@
             "title": "Ok",
             "type": "boolean"
           },
+          "similar_memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimilarMemory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -9136,7 +9352,8 @@
         "required": [
           "ok",
           "candidate_id",
-          "text"
+          "text",
+          "similar_memory"
         ],
         "title": "CorrectionProposed",
         "type": "object"
@@ -12380,6 +12597,236 @@
           "token"
         ],
         "title": "ElevatedTokenView",
+        "type": "object"
+      },
+      "ElicitationAnswerRequest": {
+        "additionalProperties": false,
+        "description": "The owner's answer to a connected server's question (MCP elicitation).",
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "decline",
+              "cancel"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ElicitationAnswerRequest",
+        "type": "object"
+      },
+      "ElicitationAnswered": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "action"
+        ],
+        "title": "ElicitationAnswered",
+        "type": "object"
+      },
+      "ElicitationField": {
+        "properties": {
+          "default": {
+            "title": "Default"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Length"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "min_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Length"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ElicitationOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "label",
+          "description",
+          "required",
+          "default",
+          "options",
+          "format",
+          "minimum",
+          "maximum",
+          "min_length",
+          "max_length"
+        ],
+        "title": "ElicitationField",
+        "type": "object"
+      },
+      "ElicitationList": {
+        "description": "Questions a connected server waits on the owner to answer (MCP elicitation).",
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ElicitationQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "questions"
+        ],
+        "title": "ElicitationList",
+        "type": "object"
+      },
+      "ElicitationOption": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ElicitationOption",
+        "type": "object"
+      },
+      "ElicitationQuestion": {
+        "properties": {
+          "expires_in_s": {
+            "title": "Expires In S",
+            "type": "integer"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ElicitationField"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "server": {
+            "title": "Server",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "session_id",
+          "server",
+          "message",
+          "fields",
+          "expires_in_s"
+        ],
+        "title": "ElicitationQuestion",
         "type": "object"
       },
       "EmbeddingBackendSet": {
@@ -20599,6 +21046,132 @@
         "title": "LoginResultView",
         "type": "object"
       },
+      "MaintenanceChange": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "merge",
+              "archive"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "keep_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Id"
+          },
+          "memory_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Memory Id",
+            "type": "string"
+          },
+          "revision": {
+            "maxLength": 100,
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "memory_id",
+          "revision"
+        ],
+        "title": "MaintenanceChange",
+        "type": "object"
+      },
+      "MaintenanceDuplicateGroup": {
+        "properties": {
+          "keep": {
+            "$ref": "#/components/schemas/MaintenanceItem"
+          },
+          "merge": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceItem"
+            },
+            "title": "Merge",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keep",
+          "merge"
+        ],
+        "title": "MaintenanceDuplicateGroup",
+        "type": "object"
+      },
+      "MaintenanceItem": {
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "memory_id": {
+            "title": "Memory Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "memory_id",
+          "text",
+          "scope",
+          "source",
+          "revision",
+          "expires_at"
+        ],
+        "title": "MaintenanceItem",
+        "type": "object"
+      },
+      "MaintenanceSkip": {
+        "properties": {
+          "memory_id": {
+            "title": "Memory Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "memory_id",
+          "reason"
+        ],
+        "title": "MaintenanceSkip",
+        "type": "object"
+      },
       "ManagedFile": {
         "description": "A file in Raiker's catalogue, and how far its index has got.",
         "properties": {
@@ -21883,29 +22456,6 @@
         "title": "McpToolsApproved",
         "type": "object"
       },
-      "MemoriesConsolidated": {
-        "properties": {
-          "groups": {
-            "title": "Groups",
-            "type": "integer"
-          },
-          "merged": {
-            "title": "Merged",
-            "type": "integer"
-          },
-          "ok": {
-            "title": "Ok",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "ok",
-          "merged",
-          "groups"
-        ],
-        "title": "MemoriesConsolidated",
-        "type": "object"
-      },
       "MemoryArchived": {
         "properties": {
           "archived": {
@@ -22694,6 +23244,83 @@
           "damaged_vector_count"
         ],
         "title": "MemoryIntegrity",
+        "type": "object"
+      },
+      "MemoryMaintenanceApplied": {
+        "properties": {
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceSkip"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "applied",
+          "skipped"
+        ],
+        "title": "MemoryMaintenanceApplied",
+        "type": "object"
+      },
+      "MemoryMaintenancePreview": {
+        "properties": {
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceDuplicateGroup"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "expired": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceItem"
+            },
+            "title": "Expired",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "duplicates",
+          "expired"
+        ],
+        "title": "MemoryMaintenancePreview",
+        "type": "object"
+      },
+      "MemoryMaintenanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceChange"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "MemoryMaintenanceRequest",
         "type": "object"
       },
       "MemoryPinned": {
@@ -26048,6 +26675,24 @@
         "title": "NoteResolved",
         "type": "object"
       },
+      "NoteRestored": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "path"
+        ],
+        "title": "NoteRestored",
+        "type": "object"
+      },
       "NoteSearchHit": {
         "properties": {
           "line": {
@@ -27890,6 +28535,144 @@
           "contribution_kinds"
         ],
         "title": "PluginsView",
+        "type": "object"
+      },
+      "PresetList": {
+        "properties": {
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/PresetView"
+            },
+            "title": "Presets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "presets"
+        ],
+        "title": "PresetList",
+        "type": "object"
+      },
+      "PresetRequest": {
+        "additionalProperties": false,
+        "description": "06 §5 — a project preset: a persona and/or a model. No tools, no grants.",
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_profile": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Profile"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PresetRequest",
+        "type": "object"
+      },
+      "PresetView": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Profile"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
+          },
+          "preset_id": {
+            "title": "Preset Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "preset_id",
+          "version",
+          "project_id",
+          "name",
+          "persona_id",
+          "model_profile",
+          "model",
+          "created_at"
+        ],
+        "title": "PresetView",
         "type": "object"
       },
       "PriceSet": {
@@ -30160,6 +30943,21 @@
       "RecalledMemory": {
         "description": "An approved memory a turn of this conversation was given, as Raiker knows it now.",
         "properties": {
+          "changed_since_turn": {
+            "title": "Changed Since Turn",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "memory_id": {
             "title": "Memory Id",
             "type": "string"
@@ -30168,8 +30966,20 @@
             "title": "Pinned",
             "type": "boolean"
           },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
           "scope": {
             "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
             "type": "string"
           },
           "text": {
@@ -30186,7 +30996,12 @@
           "turn_id",
           "text",
           "scope",
-          "pinned"
+          "pinned",
+          "reason",
+          "source",
+          "revision",
+          "changed_since_turn",
+          "expires_at"
         ],
         "title": "RecalledMemory",
         "type": "object"
@@ -32690,6 +33505,36 @@
         "title": "SelectedChoice",
         "type": "object"
       },
+      "SenderRoute": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "sender_id",
+          "project_id",
+          "session_id"
+        ],
+        "title": "SenderRoute",
+        "type": "object"
+      },
       "ServerCheck": {
         "description": "Whether a local or custom server is set up for agent work (tool calling, context).",
         "properties": {
@@ -33069,6 +33914,54 @@
         "title": "SessionPins",
         "type": "object"
       },
+      "SessionPresetRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "preset_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Id"
+          }
+        },
+        "title": "SessionPresetRequest",
+        "type": "object"
+      },
+      "SessionPresetSet": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PresetView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "preset"
+        ],
+        "title": "SessionPresetSet",
+        "type": "object"
+      },
       "SessionProfileSet": {
         "properties": {
           "ok": {
@@ -33307,6 +34200,30 @@
             "default": false,
             "title": "Pinned",
             "type": "boolean"
+          },
+          "preset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Preset Id"
+          },
+          "preset_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Preset Version"
           },
           "project_id": {
             "anyOf": [
@@ -34500,6 +35417,217 @@
           "deleted"
         ],
         "title": "SkillDeleted",
+        "type": "object"
+      },
+      "SkillDraft": {
+        "description": "06 §2 — a procedure drafted from one settled turn, waiting for review.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested Tools",
+            "type": "array"
+          },
+          "turn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Id"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "name",
+          "description",
+          "body",
+          "session_id",
+          "turn_id",
+          "suggested_tools",
+          "status",
+          "skill_id",
+          "created_at"
+        ],
+        "title": "SkillDraft",
+        "type": "object"
+      },
+      "SkillDraftDecided": {
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "candidate_id",
+          "status",
+          "skill_id"
+        ],
+        "title": "SkillDraftDecided",
+        "type": "object"
+      },
+      "SkillDraftDecisionRequest": {
+        "additionalProperties": false,
+        "description": "06 §2 — the owner's decision on a drafted skill, with any edits.",
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "decision": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "SkillDraftDecisionRequest",
+        "type": "object"
+      },
+      "SkillDraftList": {
+        "properties": {
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/SkillDraft"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "drafts"
+        ],
+        "title": "SkillDraftList",
+        "type": "object"
+      },
+      "SkillDraftSaved": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/SkillDraft"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "draft"
+        ],
+        "title": "SkillDraftSaved",
         "type": "object"
       },
       "SkillInstalled": {
@@ -35785,6 +36913,11 @@
             "title": "Description",
             "type": "string"
           },
+          "draft": {
+            "default": false,
+            "title": "Draft",
+            "type": "boolean"
+          },
           "max_run_minutes": {
             "anyOf": [
               {
@@ -35975,6 +37108,103 @@
           "attempts"
         ],
         "title": "TaskDetailView",
+        "type": "object"
+      },
+      "TaskDraftUpdateRequest": {
+        "additionalProperties": false,
+        "description": "06 §1 — edits to a routine draft. Left out keeps the stored value.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Profile"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence"
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "TaskDraftUpdateRequest",
         "type": "object"
       },
       "TaskEventView": {
@@ -42941,6 +44171,55 @@
         "summary": "Set Channel Paused"
       }
     },
+    "/api/channels/pairings/{pairing_id}/route-preview": {
+      "get": {
+        "description": "06 §3 — where a message from ``sender_id`` would land, and which rule says so.",
+        "operationId": "preview_channel_route_api_channels_pairings__pairing_id__route_preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "title": "Pairing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sender_id",
+            "required": true,
+            "schema": {
+              "title": "Sender Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelRoutePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Channel Route"
+      }
+    },
     "/api/channels/pairings/{pairing_id}/routing": {
       "put": {
         "operationId": "set_channel_routing_api_channels_pairings__pairing_id__routing_put",
@@ -42988,6 +44267,56 @@
           }
         },
         "summary": "Set Channel Routing"
+      }
+    },
+    "/api/channels/pairings/{pairing_id}/sender-routes": {
+      "put": {
+        "description": "06 §3 — exact bindings: one verified sender to one project and conversation.",
+        "operationId": "set_channel_sender_routes_api_channels_pairings__pairing_id__sender_routes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "title": "Pairing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelSenderRoutesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelSenderRoutesSet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Channel Sender Routes"
       }
     },
     "/api/channels/pairings/{pairing_id}/senders": {
@@ -47337,6 +48666,56 @@
           }
         },
         "summary": "Get Recovery Matrix"
+      }
+    },
+    "/api/elicitations/{question_id}": {
+      "post": {
+        "description": "Answer, decline or cancel one question. The answers go to the server that\nasked and nowhere else: this route stores and logs nothing of them.",
+        "operationId": "answer_elicitation_api_elicitations__question_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElicitationAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElicitationAnswered"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Elicitation"
       }
     },
     "/api/environment": {
@@ -52247,25 +53626,6 @@
         "summary": "Set Ask Before Remembering"
       }
     },
-    "/api/memory/consolidate": {
-      "post": {
-        "description": "Merge near-copies of the same fact; older copies are superseded, never deleted.",
-        "operationId": "consolidate_memories_api_memory_consolidate_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemoriesConsolidated"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Consolidate Memories"
-      }
-    },
     "/api/memory/conversation-index/rebuild": {
       "post": {
         "description": "MEM-09's repair for a drifted conversation index.",
@@ -52900,6 +54260,62 @@
           }
         },
         "summary": "Enable Local Meaning Search"
+      }
+    },
+    "/api/memory/maintenance": {
+      "get": {
+        "description": "Review 07 §4 — near-copies and expired memories, with sources. Changes nothing.",
+        "operationId": "memory_maintenance_preview_api_memory_maintenance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryMaintenancePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Memory Maintenance Preview"
+      },
+      "post": {
+        "description": "Review 07 §4 — apply the picked changes; a stale one is skipped and named.",
+        "operationId": "apply_memory_maintenance_api_memory_maintenance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryMaintenanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryMaintenanceApplied"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Memory Maintenance"
       }
     },
     "/api/memory/observations": {
@@ -56144,6 +57560,47 @@
         "summary": "Resolve Note Link"
       }
     },
+    "/api/notes/restore": {
+      "post": {
+        "description": "Undo a trash: move ``trashed`` back to ``path`` if nothing is there now.",
+        "operationId": "restore_note_api_notes_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteRestored"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Note"
+      }
+    },
     "/api/notes/search": {
       "get": {
         "operationId": "search_notes_api_notes_search_get",
@@ -56584,6 +58041,56 @@
           }
         },
         "summary": "List Plugins"
+      }
+    },
+    "/api/presets/{preset_id}": {
+      "put": {
+        "description": "Save a new version. Conversations keep the version they recorded.",
+        "operationId": "update_preset_api_presets__preset_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "title": "Preset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preset"
       }
     },
     "/api/projects": {
@@ -57461,6 +58968,92 @@
           }
         },
         "summary": "Move Project"
+      }
+    },
+    "/api/projects/{project_id}/presets": {
+      "get": {
+        "operationId": "list_presets_api_projects__project_id__presets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Presets"
+      },
+      "post": {
+        "operationId": "create_preset_api_projects__project_id__presets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Preset"
       }
     },
     "/api/projects/{project_id}/restore": {
@@ -59179,6 +60772,46 @@
         "summary": "Get Session Context Usage"
       }
     },
+    "/api/sessions/{session_id}/elicitations": {
+      "get": {
+        "description": "Questions a connected server is waiting on the owner to answer, mid-call.\n\nSee :mod:`raiker.runtime.mcp_elicitation` for the rules a question is held to.",
+        "operationId": "list_elicitations_api_sessions__session_id__elicitations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElicitationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Elicitations"
+      }
+    },
     "/api/sessions/{session_id}/export": {
       "post": {
         "description": "Render this conversation as a downloadable file.\n\nAuthorised by the session boundary, redacted before rendering, audited after\nit succeeds. The response is the document itself; nothing about the request\ngrants access the caller did not already have.",
@@ -59317,6 +60950,54 @@
         "summary": "Set Session Incognito"
       }
     },
+    "/api/sessions/{session_id}/live-turn": {
+      "get": {
+        "description": "Rejoin a turn that is still running, for a page that reloaded mid-turn.\n\nReplays the turn's events from ``after`` and then follows it live, in the\nsame SSE shape as ``POST /api/prompts/stream``. Only the conversation's\nowner may follow it; a conversation with nothing running is a 404, so the\npage simply loads the saved history.",
+        "operationId": "follow_live_turn_api_sessions__session_id__live_turn_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Follow Live Turn"
+      }
+    },
     "/api/sessions/{session_id}/paused-turns": {
       "get": {
         "description": "Turns in this conversation the owner paused and has not resumed (RU-14).",
@@ -59445,6 +61126,56 @@
           }
         },
         "summary": "Get Session Plan"
+      }
+    },
+    "/api/sessions/{session_id}/preset": {
+      "put": {
+        "description": "Switch the conversation's preset; its next turns use that version.",
+        "operationId": "set_session_preset_api_sessions__session_id__preset_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionPresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPresetSet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Session Preset"
       }
     },
     "/api/sessions/{session_id}/profile": {
@@ -59845,6 +61576,55 @@
         "summary": "Get Turn Receipt"
       }
     },
+    "/api/sessions/{session_id}/turns/{turn_id}/skill-draft": {
+      "post": {
+        "description": "Draft a reusable procedure from one settled turn. Nothing is installed.",
+        "operationId": "draft_skill_from_turn_api_sessions__session_id__turns__turn_id__skill_draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDraftSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Skill From Turn"
+      }
+    },
     "/api/sessions/{session_id}/turns/{turn_id}/sources/{source_id}/excerpt": {
       "get": {
         "description": "Open one cited source at the passage the turn used (C4).\n\nResolution is re-run now rather than served from what was true at capture\ntime: a file that has since changed answers ``source_changed``, an\nattachment this account may no longer read answers ``not_authorized``, and\nneither is dressed up as the passage it used to be.\n\n``quote`` is the answer sentence the citation marker terminated, when the\ncaller opened this from an inline marker rather than from the strip. It\nlocates the run inside a source the turn read whole, and it is used for\nexactly one thing — finding an offset — so a caller cannot use it to read\nanything the source does not already contain.",
@@ -60189,6 +61969,74 @@
           }
         },
         "summary": "Verify Setup"
+      }
+    },
+    "/api/skill-drafts": {
+      "get": {
+        "operationId": "list_skill_drafts_api_skill_drafts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDraftList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Skill Drafts"
+      }
+    },
+    "/api/skill-drafts/{candidate_id}/decision": {
+      "post": {
+        "description": "Publish a draft as a skill, or reject it. Publishing grants no tool.",
+        "operationId": "decide_skill_draft_api_skill_drafts__candidate_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillDraftDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDraftDecided"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Skill Draft"
       }
     },
     "/api/skills": {
@@ -61076,6 +62924,46 @@
         "summary": "Get Task Detail"
       }
     },
+    "/api/tasks/{task_id}/activate": {
+      "post": {
+        "description": "06 §1 — switch a routine draft on, once its schedule, model and destination check out.\n\nThe same checks the routine doctor shows; a blocked one refuses with its\nreason, and the draft stays a draft.",
+        "operationId": "activate_task_draft_api_tasks__task_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Task Draft"
+      }
+    },
     "/api/tasks/{task_id}/delivery": {
       "delete": {
         "description": "QUI-F06 — stop sending this routine's results to a channel. Home and its conversation keep them.",
@@ -61154,6 +63042,56 @@
           }
         },
         "summary": "Task Doctor"
+      }
+    },
+    "/api/tasks/{task_id}/draft": {
+      "put": {
+        "description": "06 §1 — edit a routine draft. Only a draft: a live routine is not rewritten here.",
+        "operationId": "update_task_draft_api_tasks__task_id__draft_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskDraftUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Task Draft"
       }
     },
     "/api/tasks/{task_id}/receipt": {

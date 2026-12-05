@@ -4,25 +4,14 @@ Found while finishing RU-J4 and RU-J5 on the local Qwen3.5 9B
 ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-30-ru-j4-and-ru-j5-on-local-qwen35-9b)).
 Fixed in the same round: FIXED-1632 to FIXED-1639.
 
-- **The command palette's *New chat* continues the last conversation.** It
-  opens `#/new-chat`, which Chat reads as *show the conversation I last had*;
-  only Chat's own **New chat** button starts a fresh one. The palette entry
-  (and Home's composer, which uses the same address) should carry a fresh-chat
-  signal that `ChatView` honours.
-- **Containment notices outlive their Resume.** After **Resume** in Settings →
-  Security → Monitored capabilities, the *Local execution paused* and *Tool
-  paused … (outside_workspace)* notices stay on screen across pages.
-- **Sandbox changes lists `.raiker · protected path` as *Not applied*.** A
-  project under `~/Raiker Projects` shows a `.raiker` row the owner can do
-  nothing with beside the two real files.
-- **The answer claimed a memory was kept while its approval waited.** With
-  Memory store off, Qwen3.5 wrote *I'll remember both of these preferences*
-  beside a card saying nothing would be stored. The runtime should hold such a
-  claim to the action's real state, as it already does for file changes.
-- **A new Build chat is filed under its project only after its first leg.**
-  The turn carries the project from the start (Build sends `project_id`), but
-  `session_project_changed` lands after the first approval; harmless since
-  FIXED-1638, but the session list briefly shows it unfiled.
+- **New chat entry points — repaired 2026-12-03.** Palette and desktop commands now carry a fresh-conversation request through the normal navigation guards. Chat and Build clear the previous draft and attachments; the marker clears once a session exists so reload continues that session. Home's message handoff remains its separate existing path.
+- **Containment notices after Resume — repaired 2026-12-03.** Resuming marks that owner and capability subject's obsolete pause/stop notices read, retains the history, and refreshes the shared notification UI. Other subjects and owners remain unaffected.
+- ~~**Sandbox changes lists `.raiker · protected path` as *Not applied*.**~~
+  Checked 2026-12-04: already repaired. Protected paths are left out of the
+  *Not applied* rows and named once in a *Never copied back* note
+  (`TaskWorkspaceReview.svelte`).
+- **Premature memory claim while approval waited — repaired 2026-12-03.** Chat and Build now use the runtime’s settled pending-decision message instead of preferring earlier streamed narration. The Memory-store-off scenario passed deterministic UI/runtime checks and a live local Qwen proposal: the turn parked, no tool completed, and no approved memory was stored. Transient model text during streaming is not a verified action outcome.
+- **New Build chats are filed at creation.** The gateway passes the selected project to session creation before tracking the first turn. The browser no longer files the chat with a follow-up request.
 - **SB-1: the Windows account boundary keeps three code gaps** (carried from
   2026-11-29). With logon rights denied (SB-1-LOGON-01), `--account-status`
   still lists `persistent_account_profile`, `explicit_descendant_acl`,
@@ -49,7 +38,7 @@ and the release checksums
 
 ## Open RU qualification — review 2026-11-28
 
-The repository is synced with `origin/main`. RU-11, RU-12 and RU-15 already
+This section records the 2026-11-28 review. RU-11, RU-12 and RU-15 already
 have completed implementation and dated live evidence in the
 [ready-to-use plan](READY_TO_USE_PLAN.md#status--2026-11-25). This review fixes
 the phantom-session and Memory-banner regressions from RU-12
@@ -62,7 +51,13 @@ The remaining requested work is still open:
 | RU-03 | Restricted-account isolation gaps and the native setup journey; retain refusal until containment is qualified. |
 | RU-05 | Production MXC adapter, resource limits and lifecycle qualification; the probe alone is not the adapter. |
 | RU-07 | Full repository, Apply and push journey with only the intended push approval. |
-| RU-17 | Portable encrypted export/import, exclusion of provider credentials and first-run restoration. Existing local recovery is not portable migration. |
+
+**Reconciled 2026-12-04:** RU-17 is complete, not an open implementation gap.
+Settings → Backups creates a passphrase-sealed move file; first run opens it,
+re-keys the workspace and asks for provider credentials again. The dated
+two-host qualification and implementation are recorded under
+[RU-17](READY_TO_USE_PLAN.md#status--2026-11-25) and
+[FIXED-1597](FIXED_ITEMS.md#fixed-1597--raiker-could-not-be-moved-to-another-machine).
 
 ## RU-07 Build journey on Windows — found 2026-11-29
 
@@ -470,7 +465,7 @@ to the host. What still blocks release, by component:
 | Background, interactive and PTY execution | Background runs and terminals on Linux (Bubblewrap), Windows' restricted account, the macOS sandbox accounts and WSL2. A POSIX background run is started under the detached supervisor and survives a restart of Raiker, downloads included (the supervisor holds the proxy) | `NativeSandboxProof.features`, `conpty_windows.rs`, `boundary_unix.rs` `attach_terminal`, `supervisor.py` | Windows terminal measured on Windows 11 as the account (`tests/test_sandbox_terminal.py`); Linux pipe-to-terminal relay measured in WSL2 Ubuntu under Bubblewrap; macOS awaits CI | Windows: a pool of four accounts (measured on Windows 11: runs in two copies overlap on different accounts and cannot read each other's copy), so a fifth concurrent copy waits; no restart reattachment on Windows (the supervisor needs an authenticated named-pipe design); terminal size is fixed at 120x30 on Windows; a prompt without a trailing newline shows only when more output arrives (the redactor releases whole lines) | Yes |
 | Plugin code, local MCP stdio | Run in the native sandbox: the script's folder is copied into a throwaway folder and runs with no network; hosts without an enforced boundary refuse | `sandboxed_program.py`, `mcp.py`, `sandbox.run_command` | `tests/test_mcp_sandbox.py`, `tests/test_plugin_sandbox.py` (real boundary, Windows 11 restricted account) | A server or plugin sees only its own folder, so one that reads the project (a file-system server) cannot; it has no network even with downloads on; on Windows its interpreter must be a system install (the project's `.venv` and a per-user Python are out of the account's reach) | Yes |
 | Model conversion | Runs on Linux from an owner-installed llama.cpp (`RAIKER_LLAMA_CPP_DIR`); refused elsewhere and without one | `raiker/models/conversion.py` `NativeConversionRunner` | `model_conversion_native_toolchain_required` (none named), `model_conversion_platform_unsupported` (Windows, macOS) | Ship llama.cpp's converter and quantizer with Raiker (the converter needs its Python requirements); on Windows and macOS mount or stage the model read-only for the sandbox | No (refused, not unsandboxed) |
-| WSL2 backend | Opt-in, the admin-free option on Windows (Claude Code's own model). Set up without elevation from Ubuntu Base 24.04.4 (checksum verified); interop measured inside the sandbox against an outside control | `wsl_windows.rs`, `wsl_paths.rs` | Measured on Windows 11 (2026-11-02): every observation enforced including `windows_interop`; commands and a terminal run through `CommandService` | Package the static (musl) Linux runner in the installer (built in CI) and offer Ubuntu Base download from Settings with its checksum; hosted Windows runners cannot run WSL2, so evidence stays from owners' machines | No for native-Windows path |
+| WSL2 backend | Opt-in, the admin-free option on Windows (external coding assistant's own model). Set up without elevation from Ubuntu Base 24.04.4 (checksum verified); interop measured inside the sandbox against an outside control | `wsl_windows.rs`, `wsl_paths.rs` | Measured on Windows 11 (2026-11-02): every observation enforced including `windows_interop`; commands and a terminal run through `CommandService` | Package the static (musl) Linux runner in the installer (built in CI) and offer Ubuntu Base download from Settings with its checksum; hosted Windows runners cannot run WSL2, so evidence stays from owners' machines | No for native-Windows path |
 | Runner publisher signing | Package-relative SHA-256 is integrity, not authenticity. Raiker now reports `publisher_verified` when the installed runner's Authenticode signature matches a publisher and key pinned in its own code (`runner_publisher.py`), never a file beside the binary; the packaging workflow already signs with Apple, Authenticode and Linux identities when their secrets exist and refuses a required one that is missing | `runner_publisher.py`, `.github/workflows/desktop-package.yml` | `runner_trust: package_relative_integrity` (no release certificate yet; pins empty) | Owner: obtain release certificates, add them as repository secrets, and pin the Authenticode subject and key SHA-256 (and the Apple team ID) in `runner_publisher.py`; then require `publisher_verified` in release builds | Yes |
 
 The full inventory and checklist are in
@@ -608,7 +603,7 @@ tiny model from ggerganov/whisper.cpp, and the upstream JFK WAV sample.
 
 Open defects originally found while executing
 [the live manual test plan](TESTING.md) against a running
-`raiker-web` on **2026-07-26**, hosted Anthropic `claude-haiku-4-5-20251001`.
+`raiker-web` on **2026-07-26**, hosted Anthropic `<provider-model-id>`.
 
 Each entry states what was observed, the reproduction, the root cause in code,
 and the proposed fix. Every deferred item found by the FIXED-01 through FIXED-48
@@ -1120,6 +1115,16 @@ push and pull-request steps as owner approvals, named merge as never allowed,
 and kept scheduling disabled without a selected consented repository. RR-40
 therefore remains open; no external repository was changed in this run.
 
+**2026-12-05 — checked against a reference agent's `cron/` and
+`gateway/cron_fire.py`.** Nothing in the runner is missing by that model: what
+the reference agent guards with a durable claim before a fire runs, drain-visible
+admissions, and missed-run bookkeeping, Raiker's task scheduler already does
+with its `queued → claimed` generation fence (`fence_task_claim`), the run
+lease (`beat_task_run`, `settle_lapsed_runs`) and `settle_interrupted_runs`
+after a restart. The open part is still only RR-40's live run, which pushes a
+branch and opens a pull request on a GitHub repository — an outward action
+the owner runs (or explicitly asks for) on a consented repository.
+
 ---
 
 ## BUG-348 — The Design canvas is edited by keyboard and inspector only, and five DW requirements are still partial
@@ -1341,7 +1346,7 @@ and the document was deleted. Still open from it:
   an action (its tool, risk and targets), and a Permissions row is a capability
   that covers many tools, so rules are made where an action is in front of the
   owner: **Allow for this task…** on an approval, or a suggestion on
-  Approvals. This follows Hermes, whose *Always allow…* sits on the approval
+  Approvals. This follows reference personal agent, whose *Always allow…* sits on the approval
   card. Permissions links to where rules are listed (Memory › Controls,
   Settings › Security), but does not make one.
 * **A rule naming an email recipient is shown redacted.** The API's privacy
@@ -1374,7 +1379,7 @@ These reshape the tool set itself; doing them one by one would be undone by the 
 | TOOL-99 | Text editor (`text_editor_20250728`, `_20250124`), client | Merge `write_file`, `edit_file`, `apply_patch` into one editor tool with commands (the `insert_line` and `cell` parts shipped). |
 | TOOL-102 | Tool definition properties | The refactor's tool manifest carries these: strict schemas, examples, deferral and caller limits per tool |
 | TOOL-110 | `terminal`: `terminal`, `process_manage` | One execution tool with a *where* argument chosen from the owner's configured backends |
-| TOOL-111 | `file`: `read_file`, `write_file`, `patch`, `search_files` | Hermes does it with four tools; a reference point for consolidating Raiker's six |
+| TOOL-111 | `file`: `read_file`, `write_file`, `patch`, `search_files` | reference personal agent does it with four tools; a reference point for consolidating Raiker's six |
 | TOOL-130 | Approvals, checkpoints, toolset profiles | **Named toolsets per surface and posture** as the refactor's unit: Chat, Build, Design, a routine and a subagent each get a declared set |
 | TOOL-96 | MCP connector (`mcp_toolset`, beta), server | Keep MCP in the broker; adopt the per-tool allow and defer settings in each connection's manifest |
 
@@ -1386,7 +1391,7 @@ Each reaches outside the broker's current reach: a browser, the desktop, payment
 |---|---|---|
 | TOOL-100 | Computer use (`computer_toolset_20260801`; betas `computer_20251124`, `computer_20250124`), client | A governed desktop-control toolset for the desktop shell, every action shown live and stoppable, off unless the owner turns it on |
 | TOOL-101 | Browser use (`browser_toolset_20260801`), client | A governed browser toolset (see the matrix: all three agents have one) |
-| TOOL-108 | Claude in Chrome, Cowork (Claude apps) | The browser toolset (TOOL-101) first in the desktop shell's own window, not the owner's profile |
+| TOOL-108 | external assistant in Chrome, external desktop assistant (external assistant apps) | The browser toolset (TOOL-101) first in the desktop shell's own window, not the owner's profile |
 | TOOL-113 | `browser`: `browser_exec`, `browser_cdp`, `browser_dialog`, `browser_vault` | Browser toolset (matrix row); credentials from the vault filled by the broker, never shown to the model |
 | TOOL-141 | Browser subagent | The browser toolset as its own subagent, the main turn seeing only its summary |
 | TOOL-142 | Sentinel | A second, model-free policy check on every egress and connector write, outside the agent's process |
@@ -1444,13 +1449,13 @@ Each is a surface or a loop larger than one tool, with its own design to settle.
 | TOOL-04 | `TaskCreate`, `TaskUpdate`, `TaskGet`, `TaskList`, `TaskStop` | An owner per plan item and stopping a running item (`blocked_by` shipped, FIXED-1202). |
 | TOOL-47 | `SendUserFile` | `create_document` already attaches; a *render now* hint for images and HTML |
 | TOOL-60 | `Artifact` (publish, read, list, open, pin, delete, quickstart), `ArtifactComments`, `ArtifactData` | The Library (QUI-F15) as a place for pages Raiker makes, with comments, private by default |
-| TOOL-61 | `Claude_Docs` (`batch`, `create`, `read`, `update`, `query`, `export`, `delete`, `guide`) | Documents in the Library that a turn can edit section by section, with history |
+| TOOL-61 | `<external-reference identifier>` (`batch`, `create`, `read`, `update`, `query`, `export`, `delete`, `guide`) | Documents in the Library that a turn can edit section by section, with history |
 | TOOL-62 | `pdf-viewer` (`display_pdf`, `interact`, `list_pdfs`) | PDF annotation and form filling in Design or Chat, asked before a signed file leaves |
 | TOOL-66 | `ReportFindings` | Build's patch review (`review_patch`) as typed findings the transcript draws |
 | TOOL-74 | `ShowOnboardingRolePicker` | A role choice in the setup conversation (QUI-W02) that pre-selects starters and connectors |
 | TOOL-75 | `Artifact` `quickstart` and types | Templates in Design and the Library |
 | TOOL-97 | Memory (`memory_20250818`), client | A scheduled consolidation pass over Memory (merge duplicates, retire stale facts) that proposes its changes in Suggestions |
-| TOOL-105 | Research (Claude apps) | A research mode in Chat: a bounded plan of searches, shown as it runs, ending in a cited document. `web_search` depth `extended` (FIXED-1235) is its first step. |
+| TOOL-105 | Research (external assistant apps) | A research mode in Chat: a bounded plan of searches, shown as it runs, ending in a cited document. `web_search` depth `extended` (FIXED-1235) is its first step. |
 | TOOL-115 | `vision`: `vision_analyze`; `video`: `video_analyze` | `video_analyze` for an attached clip |
 | TOOL-119 | `memory`: `memory`; `session_search`: `session_search`; `context_engine` | A *save this?* nudge after a long task, landing in Suggestions; summaries on `conversation_search` hits |
 | TOOL-120 | `skills`: `skills_list`, `skill_view`, `skill_manage` | The model drafts a skill from a finished task, proposed to the owner, never installed by itself |
@@ -1814,7 +1819,7 @@ required: the same two checks on an AMD GPU with the Vulkan build.
 ## Untested hosted profiles have documented, unmeasured output limits
 
 2026-11-08: Anthropic, OpenAI, OpenRouter, Ollama and LM Studio were measured
-with the owner's keys and set (FIXED-1344). 2026-11-14: Gemini, DeepSeek, Groq,
+with the owner's keys and set (FIXED-1344). 2026-11-14: Gemini, reference harness, Groq,
 Mistral, xAI and Cerebras declare 8,192 and Together, Fireworks, NVIDIA NIM and
 Hugging Face 4,096
 ([FIXED-1435](FIXED_ITEMS.md#fixed-1435--ten-hosted-profiles-still-stopped-answers-at-1024-tokens)),
@@ -1928,8 +1933,8 @@ connection-activity span and external destinations during the navigation
 sweep). Attribute those calls and define auditable recording boundaries for
 idle periods before closing local-only egress; retain the failed report.
 
-FIXED-1375 additionally prevents an unconnected ChatGPT status read from
-starting Codex App Server. The failed egress captures remain failed; rerun
+FIXED-1375 additionally prevents an unconnected hosted assistant status read from
+starting subscription client App Server. The failed egress captures remain failed; rerun
 against the exact frozen candidate after this change. RPM extracted-host smoke
 and onboarding passed; one separate Setup window test crashed its renderer
 before passing in isolation. Preserve that first failure and investigate if
@@ -1983,21 +1988,21 @@ newer scan error (FIXED-1380), and redirected CP1252 CLI help crashing
 (FIXED-1379). Existing broad recovery, provider and installer gates remain.
 Full Windows mypy now passes all 1,285 files after FIXED-1382. This is type-check portability evidence; Windows pinned-handle promotion and the existing sandbox security gates remain open.
 
-## ChatGPT subscription — owner-signed-in turn not yet qualified
+## hosted assistant subscription — owner-signed-in turn not yet qualified
 
-**Severity: Medium. Area: Models / ChatGPT subscription. Status: Open — found
-2026-11-14 while fixing [FIXED-1390](FIXED_ITEMS.md#fixed-1390--chatgpt-sign-in-opened-a-browser-on-the-server-and-could-not-complete)
-to [FIXED-1393](FIXED_ITEMS.md#fixed-1393--chatgpt-turns-timed-out-leaked-codex-processes-and-lost-the-limit-windows).**
+**Severity: Medium. Area: Models / hosted assistant subscription. Status: Open — found
+2026-11-14 while fixing [FIXED-1390](FIXED_ITEMS.md#fixed-1390--hosted-assistant-sign-in-opened-a-browser-on-the-server-and-could-not-complete)
+to [FIXED-1393](FIXED_ITEMS.md#fixed-1393--hosted-assistant-turns-timed-out-leaked-subscription-client-processes-and-lost-the-limit-windows).**
 
-The real codex-cli 0.169 App Server issued a device code and a browser
+The real <subscription-client identifier> 0.169 App Server issued a device code and a browser
 authorize page through Raiker, and the protocol fixes are covered against a
 schema-faithful fake. Completing a sign-in, adopting the plan, listing the
 signed-in catalogue, running a turn through Raiker's `text_json` tool mode and
-recording `account/rateLimits/updated` all need the owner's own ChatGPT
-subscription and were not run. Also unverified: the Windows `codex.ps1`
+recording `account/rateLimits/updated` all need the owner's own hosted assistant
+subscription and were not run. Also unverified: the Windows `<subscription-client identifier>`
 launcher path and the npm-prefix search on macOS and Windows.
 
-**Required evidence.** On the owner's PC: Sign in with ChatGPT (browser and
+**Required evidence.** On the owner's PC: Sign in with hosted assistant (browser and
 code), choose a model, send one Chat turn and one tool-using Build turn, read
 the limit windows on the card, Switch account, Sign out.
 
@@ -2206,7 +2211,9 @@ Run record: [WEB_APP_LIVE_TEST](../architecture/WEB_APP_LIVE_TEST.md#result--202
   one install below a recognised toolchain store is reachable read-only. It failed `mcp_command_not_found` (since
   2026-11-25 the failure says why: [FIXED-1545](FIXED_ITEMS.md#fixed-1545--an-mcp-program-in-the-home-folder-read-as-missing-with-no-reason)): the
   sandbox does not mount the home folder, by design. `round-2026-09-04`'s MCP
-  case needs a host whose Python is outside the home folder.
+  case needs a host whose Python is outside the home folder; since 2026-12-05
+  it skips by name when the card reports that limit, as `b9` does without its
+  workspace (not yet re-run live).
 * **`b9` live spec** still needs a git repository workspace (`RAIKER_LIVE_WORKSPACE`);
   since 2026-11-25 it skips by name without one ([FIXED-1551](FIXED_ITEMS.md#fixed-1551--the-otlp-live-case-failed-wherever-no-collector-was-running)).
 * ~~**Three parallel Python shards exhausted this host's 7.6 GB `/tmp`**~~ Closed 2026-11-25:
@@ -2295,7 +2302,7 @@ FIXED-1526 to FIXED-1529.
   then a Windows owner who needs Windows-only toolchains has no boundary for
   *commands*. MCP servers no longer wait on it: since
   [FIXED-1561](FIXED_ITEMS.md#fixed-1561--an-owner-could-not-add-a-local-mcp-server-and-none-could-drive-an-application)
-  an owner-added server runs as the owner, as in Claude Code and Codex.
+  an owner-added server runs as the owner, as in external coding assistant and subscription client.
 * **Ollama Cloud answered HTTP 402.** `gpt-oss:20b-cloud`, connected through
   **Add model › On this computer › Ollama**, refused the first turn with
   `provider_quota_exhausted:http_402`; Raiker said the account has no credit or
@@ -2315,8 +2322,13 @@ FIXED-1526 to FIXED-1529.
   0.6 (`raiker/context/meaning_search.py`) therefore finds nothing with this
   model, while the built-in `nomic-embed-text` v1.5 scored the Kyoto chat 0.62.
   The Library's relative rule (FIXED-1525) has the right shape but its 0.52
-  floor is v1.5's too. A per-model floor, or a floor read from the score spread,
-  is needed before either search moves; not changed this round.
+  floor is v1.5's too. *Conversation search repaired 2026-12-04:* its cutoff is
+  now read from the field — 0.6, or lower when a chat stands at least 0.2 above
+  the median candidate and above 0.3 (`meaning_search._cutoff`), tested with
+  the measured v2-moe and v1.5 scores. *Library repaired 2026-12-05:* measured
+  with v2-moe on twelve Library items (related 0.25–0.47, unrelated 0.09–0.27),
+  0.52 found nothing; the floor now drops to the field median + 0.15 (never below
+  0.2), which leaves v1.5 at 0.52 (`tests/test_library_meaning_floor.py`).
 
 ## 2026-11-26 round — found, not fixed
 
@@ -2347,3 +2359,22 @@ round; what follows could not be finished in it.
   *Machine checks*, but neither is a *Set up by first run* line with its page.
 * **RU-09 — the ten-minute first answer.** Closed 2026-11-29: Linux in
   6 min 10 s and Windows in 1 min 50 s from the account.
+
+## 2026-12-05 review acceptance — remaining work
+
+Run record: [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-05-local-provider-acceptance).
+
+* **Build duplicate-send recovery.** The gateway refuses a second send for a
+  conversation already running. Chat restores the draft and rejoins the active
+  turn. Build needs the equivalent behavior and a two-window desktop case.
+* **Replay truncation disclosure.** Replay retains the final answer after the
+  buffer fills, but the dropped-event count stays on the host. Send an explicit
+  gap marker so the UI can explain missing activity.
+* **Build follow-up entry points.** Make this a routine and project preset
+  selection are wired into Chat. The matching Build controls need the same
+  owner, project and model checks and live acceptance.
+* **Restart and semantic recall qualification.** Startup marks interrupted
+  turns and unknown approval outcomes for owner recovery. The planned durable
+  stream replay and crash-point matrix remain open. The offline recall bench
+  exists. The same-corpus comparison on installed local and hosted embedders
+  still needs recorded scores.

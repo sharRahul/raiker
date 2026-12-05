@@ -3,6 +3,7 @@
 // `ApiError`. Nothing here names an endpoint (OPT-02).
 
 // Bearer token held in memory only — never localStorage/sessionStorage (security requirement).
+import { resetListNavigation } from "../listNavigation";
 let token: string | null = null;
 
 /**
@@ -19,6 +20,7 @@ let token: string | null = null;
 let csrfToken: string | null = null;
 
 export function setToken(value: string | null): void {
+  if (value === null || value !== token) resetListNavigation();
   token = value;
 }
 

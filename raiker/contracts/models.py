@@ -573,6 +573,9 @@ EVENT_TYPES = {
     "channel_message_received",
     "channel_message_routed",
     "channel_routing_changed",
+    "channel_sender_routes_changed",
+    "restart_outcome_unknown",
+    "turn_interrupted_by_restart",
     "channel_paused",
     "channel_resumed",
     "channel_delivery_reviewed",
@@ -1164,6 +1167,9 @@ class ConnectorProfile:
 
 
 TASK_STATUSES = {
+    # 06 §1 — a routine saved from a conversation, not yet switched on. The
+    # scheduler claims only `queued`, so a draft never runs.
+    "draft",
     "queued",
     "running",
     # A granted approval being replayed into a run that parked on it (BUG-25).

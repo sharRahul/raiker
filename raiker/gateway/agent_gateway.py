@@ -26,6 +26,8 @@ from raiker.contracts.streaming import FINAL, StreamEvent
 from raiker.events.summaries import checkpoint_created_summary, turn_closed_summary
 from raiker.events.types import make_event
 from raiker.events.writer import EventLogWriter
+from raiker.gateway import turn_admission, turn_replay
+from raiker.gateway.turn_replay import ReplayTurn
 from raiker.hooks.contracts import HookInput, HookOutcome
 from raiker.hooks.dispatcher import HookDispatcher
 from raiker.hooks.handlers.prompt import prompt_runner
@@ -370,10 +372,12 @@ class AgentGateway:
         # could only ever offer "open in chat" — including for a session whose
         # repository, approvals and diffs live in Build. The fact was already on
         # the envelope and simply was not written down.
+        selected_project = prompt_envelope.prompt.metadata.get("project_id")
         self.sessions.get_or_create(
             prompt_envelope.session_id,
             user_id=self._owner_user_id,
             origin=surface,
+            project_id=selected_project if surface == "build" and isinstance(selected_project, str) else None,
         )
         self.sessions.track_turn(
             prompt_envelope.session_id,
@@ -557,6 +561,21 @@ class AgentGateway:
                 "turn did not start: two turns writing one checkout would change each other's "
                 "files. Wait for it to finish, or create a worktree for this work from the "
                 "repository menu and run it there."
+            ),
+            client=prompt_envelope.client,
+        )
+
+    def _turn_in_progress_refusal(self, prompt_envelope: PromptEnvelope) -> AgentResponse:
+        """Another turn holds this conversation (:mod:`turn_admission`)."""
+        return AgentResponse(
+            request_id=prompt_envelope.request_id,
+            session_id=prompt_envelope.session_id,
+            turn_id=prompt_envelope.turn_id,
+            status="failed",
+            message=(
+                "This conversation is already answering a message — from this window or "
+                "another one — so this one was not sent. It is still in the composer; send "
+                "it once the current answer finishes."
             ),
             client=prompt_envelope.client,
         )
@@ -970,20 +989,27 @@ class AgentGateway:
             return refusal
         if refusal := self._concurrent_build_refusal(prompt_envelope):
             return refusal
-        identity = await self._aprepare_turn(prompt_envelope)
-        response: AgentResponse | None = None
+        session_id, turn_id = prompt_envelope.session_id, prompt_envelope.turn_id
+        if not turn_admission.claim(session_id, turn_id):
+            return self._turn_in_progress_refusal(prompt_envelope)
         try:
-            response = await self.runtime.ahandle(prompt_envelope, identity=identity)
-            return await self._afinalize_turn(prompt_envelope, response)
+            identity = await self._aprepare_turn(prompt_envelope)
+            response: AgentResponse | None = None
+            try:
+                response = await self.runtime.ahandle(prompt_envelope, identity=identity)
+                return await self._afinalize_turn(prompt_envelope, response)
+            finally:
+                if response is None or response.status != "needs_approval":
+                    self.machine_identities.finish(identity)
         finally:
-            if response is None or response.status != "needs_approval":
-                self.machine_identities.finish(identity)
+            turn_admission.release(session_id, turn_id)
 
     async def _astream_detached(  # type: ignore[no-untyped-def]
         self,
         source,
         finish,
         settle,
+        live: ReplayTurn | None = None,
     ):
         """Stream a turn that finishes whether or not the client keeps reading.
 
@@ -1027,15 +1053,27 @@ class AgentGateway:
                     if event.kind == FINAL and event.response is not None:
                         final = event.response
                         continue
+                    if live is not None:
+                        live.add(event)
                     if listening:
                         await queue.put(event)
                 finalized = await finish(final)
                 final = finalized
+                if live is not None:
+                    live.add(StreamEvent(kind=FINAL, response=finalized))
                 if listening:
                     await queue.put(StreamEvent(kind=FINAL, response=finalized))
             finally:
-                settle(final)
-                await queue.put(None)
+                # Settlement writes task state and may raise. Whatever it does,
+                # the replay must close and the reader must get its sentinel, or
+                # an attached page and every rejoined follower wait forever on a
+                # turn that has already ended (review 05 §6).
+                try:
+                    settle(final)
+                finally:
+                    if live is not None:
+                        live.close()
+                    await queue.put(None)
 
         async def drain() -> None:
             """Empty the queue for a turn nobody is reading any more."""
@@ -1101,53 +1139,76 @@ class AgentGateway:
                 response=refusal,
             )
             return
-        identity = await self._aprepare_turn(prompt_envelope)
-        tasks = TaskManager(self.store, self.writer)
-        task = tasks.create_task(
-            session_id=prompt_envelope.session_id,
-            title="Chat turn",
-            objective="Governed chat turn",
-            parent_turn_id=prompt_envelope.turn_id,
-        )
+        session_id, turn_id = prompt_envelope.session_id, prompt_envelope.turn_id
+        if not turn_admission.claim(session_id, turn_id):
+            yield StreamEvent(
+                kind=FINAL,
+                event_type=turn_admission.TURN_IN_PROGRESS,
+                payload={"reason_code": turn_admission.TURN_IN_PROGRESS},
+                response=self._turn_in_progress_refusal(prompt_envelope),
+            )
+            return
+        # Held until the turn settles; anything that raises before the detached
+        # stream takes over must give the conversation back itself.
+        handed_over = False
+        try:
+            identity = await self._aprepare_turn(prompt_envelope)
+            tasks = TaskManager(self.store, self.writer)
+            task = tasks.create_task(
+                session_id=prompt_envelope.session_id,
+                title="Chat turn",
+                objective="Governed chat turn",
+                parent_turn_id=prompt_envelope.turn_id,
+            )
 
-        async def source():  # type: ignore[no-untyped-def]
-            async for event in self.runtime.astream_handle(prompt_envelope, identity=identity):
-                current = tasks.get_task(task.task_id)
-                if current is not None and current.status == "cancelled":
-                    yield StreamEvent(
-                        kind=FINAL,
-                        response=AgentResponse(
-                            request_id=prompt_envelope.request_id,
-                            session_id=prompt_envelope.session_id,
-                            turn_id=prompt_envelope.turn_id,
-                            # B17/C13 — a turn the owner stopped is `stopped`,
-                            # not `failed`. The runtime did what it was told;
-                            # saying it failed put the blame in the wrong place
-                            # and made Chat render the owner's own decision as
-                            # an error.
-                            status="stopped",
-                            message="Stopped by user at a safe boundary.",
-                            client=prompt_envelope.client,
-                        ),
-                    )
-                    return
-                yield event
+            async def source():  # type: ignore[no-untyped-def]
+                async for event in self.runtime.astream_handle(prompt_envelope, identity=identity):
+                    current = tasks.get_task(task.task_id)
+                    if current is not None and current.status == "cancelled":
+                        yield StreamEvent(
+                            kind=FINAL,
+                            response=AgentResponse(
+                                request_id=prompt_envelope.request_id,
+                                session_id=prompt_envelope.session_id,
+                                turn_id=prompt_envelope.turn_id,
+                                # B17/C13 — a turn the owner stopped is `stopped`,
+                                # not `failed`. The runtime did what it was told;
+                                # saying it failed put the blame in the wrong place
+                                # and made Chat render the owner's own decision as
+                                # an error.
+                                status="stopped",
+                                message="Stopped by user at a safe boundary.",
+                                client=prompt_envelope.client,
+                            ),
+                        )
+                        return
+                    yield event
 
-        async def finish(final: AgentResponse | None) -> AgentResponse:
-            assert final is not None
-            return await self._afinalize_turn(prompt_envelope, final)
+            async def finish(final: AgentResponse | None) -> AgentResponse:
+                assert final is not None
+                return await self._afinalize_turn(prompt_envelope, final)
 
-        def settle(final: AgentResponse | None) -> None:
-            if final is None or final.status != "needs_approval":
-                self.machine_identities.finish(identity)
-            current = tasks.get_task(task.task_id)
-            if current is not None and current.status != "cancelled":
-                if final is None or final.status == "failed":
-                    tasks.fail_task(task.task_id, final.message if final is not None else "stream ended")
-                else:
-                    tasks.complete_task(task.task_id, final.message)
+            def settle(final: AgentResponse | None) -> None:
+                try:
+                    if final is None or final.status != "needs_approval":
+                        self.machine_identities.finish(identity)
+                    current = tasks.get_task(task.task_id)
+                    if current is not None and current.status != "cancelled":
+                        if final is None or final.status == "failed":
+                            tasks.fail_task(task.task_id, final.message if final is not None else "stream ended")
+                        else:
+                            tasks.complete_task(task.task_id, final.message)
+                finally:
+                    turn_admission.release(session_id, turn_id)
 
-        async for event in self._astream_detached(source(), finish, settle):
+            # A reloaded page rejoins this turn through `turn_replay` (GET
+            # /api/sessions/{id}/live-turn) instead of only seeing it once it ends.
+            live = turn_replay.begin(prompt_envelope.session_id, prompt_envelope.turn_id)
+            handed_over = True
+        finally:
+            if not handed_over:
+                turn_admission.release(session_id, turn_id)
+        async for event in self._astream_detached(source(), finish, settle, live):
             yield event
 
     # ── B2: resume a turn that was parked for an approval ────────────────────
@@ -1387,7 +1448,8 @@ class AgentGateway:
 
         # A resumed turn is the continuation of work the owner already approved,
         # so it has even less business ending because a browser tab moved on.
-        async for event in self._astream_detached(source, finish, settle):
+        live = turn_replay.begin(envelope.session_id, envelope.turn_id)
+        async for event in self._astream_detached(source, finish, settle, live):
             yield event
 
     def submit_prompt(self, envelope: PromptEnvelope | dict[str, object]) -> AgentResponse:

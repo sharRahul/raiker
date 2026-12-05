@@ -14,7 +14,8 @@ import { failure } from "../../errorCopy";
  *   removes nothing from the transcript, which is why the notice says so
  *   rather than asking for a confirmation.
  *
- * Moved, not changed: every message and refusal is the one the view printed.
+ * Session resets and newer actions invalidate older reads. A branch opens
+ * only while the owner remains on the page that requested it.
  */
 import { compressNotice } from "../../threadInsights";
 import { api } from "../../api";
@@ -29,6 +30,9 @@ export class TurnContinuity {
   rewindCheckpointId = $state<string | null>(null);
   compactingTurn = $state<string | null>(null);
 
+  private originRequest = 0;
+  private actionRequest = 0;
+
   constructor(
     private readonly session: () => string | null,
     /** No continuity action starts while a turn is streaming. */
@@ -39,15 +43,43 @@ export class TurnContinuity {
     private readonly closeSidePanel: () => void,
   ) {}
 
-  loadBranchOrigin = async (id: string | null) => {
-    if (id === null) {
-      this.branchOrigin = null;
-      return;
+  reset = () => {
+    this.originRequest += 1;
+    this.actionRequest += 1;
+    this.branchOrigin = null;
+    this.branchingTurn = null;
+    this.rewindingTurn = null;
+    this.compactingTurn = null;
+    this.rewindCheckpointId = null;
+    this.notify(null);
+  };
+
+  closeRewind = () => {
+    if (this.rewindingTurn !== null) {
+      this.actionRequest += 1;
+      this.rewindingTurn = null;
     }
+    this.rewindCheckpointId = null;
+  };
+
+  private startAction() {
+    this.branchingTurn = null;
+    this.rewindingTurn = null;
+    this.compactingTurn = null;
+    return ++this.actionRequest;
+  }
+
+  loadBranchOrigin = async (id: string | null) => {
+    if (id !== this.session()) return;
+    const request = ++this.originRequest;
+    const current = () => request === this.originRequest && id === this.session();
+    this.branchOrigin = null;
+    if (id === null) return;
     try {
       const origin = await api.conversationBranchOrigin(id);
-      this.branchOrigin = origin.source_session_id ? origin : null;
+      if (current()) this.branchOrigin = origin.source_session_id ? origin : null;
     } catch {
+      if (!current()) return;
       // Lineage is context, not content: a failed read leaves the banner off
       // rather than claiming the conversation is a root when that is unknown.
       this.branchOrigin = null;
@@ -57,10 +89,15 @@ export class TurnContinuity {
   branchFromTurn = async (turnId: string) => {
     const session = this.session();
     if (session === null || this.streaming()) return;
+    const request = this.startAction();
+    const current = () => request === this.actionRequest && session === this.session();
+    const startedHash = window.location.hash;
+    const stillHere = () => current() && !this.streaming() && window.location.hash === startedHash;
     this.branchingTurn = turnId;
     this.notify(null);
     try {
       const checkpoints = await api.checkpoints(session);
+      if (!stillHere()) return;
       const point = checkpoints.find((checkpoint) => checkpoint.turn_id === turnId);
       if (point === undefined) {
         // No checkpoint means no state to seed a branch from. Saying so is the
@@ -69,23 +106,28 @@ export class TurnContinuity {
         return;
       }
       const branch = await api.branchConversation(point.checkpoint_id);
+      if (!stillHere()) return;
       window.location.hash = `#/new-chat?session=${encodeURIComponent(branch.session_id)}`;
     } catch (error) {
+      if (!current()) return;
       this.notify(
         failure("That conversation was not branched", "This conversation is unchanged.", "Try again.", error),
       );
     } finally {
-      this.branchingTurn = null;
+      if (current()) this.branchingTurn = null;
     }
   };
 
   rewindFromTurn = async (turnId: string) => {
     const session = this.session();
     if (session === null || this.streaming()) return;
+    const request = this.startAction();
+    const current = () => request === this.actionRequest && session === this.session();
     this.rewindingTurn = turnId;
     this.notify(null);
     try {
       const checkpoints = await api.checkpoints(session);
+      if (!current() || this.streaming()) return;
       const point = checkpoints.find((checkpoint) => checkpoint.turn_id === turnId);
       if (point === undefined) {
         this.notify("No checkpoint was written for that turn, so there is nothing to rewind to.");
@@ -94,28 +136,32 @@ export class TurnContinuity {
       this.closeSidePanel();
       this.rewindCheckpointId = point.checkpoint_id;
     } catch (error) {
+      if (!current()) return;
       this.notify(
         failure("This conversation's checkpoints could not be read", "Rewind is unavailable for now.", "Reopen the conversation to read them again.", error),
       );
     } finally {
-      this.rewindingTurn = null;
+      if (current()) this.rewindingTurn = null;
     }
   };
 
   compactThroughTurn = async (turnId: string) => {
     const session = this.session();
     if (session === null || this.streaming()) return;
+    const request = this.startAction();
+    const current = () => request === this.actionRequest && session === this.session();
     this.compactingTurn = turnId;
     this.notify(null);
     try {
       const result = await api.compactConversation(session, turnId);
-      this.notify(compressNotice(result));
+      if (current()) this.notify(compressNotice(result));
     } catch (error) {
+      if (!current()) return;
       this.notify(
         failure("That range was not summarised", "The conversation is unchanged.", "Try again.", error),
       );
     } finally {
-      this.compactingTurn = null;
+      if (current()) this.compactingTurn = null;
     }
   };
 }

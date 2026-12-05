@@ -60,14 +60,38 @@
     item.run();
   }
 
+  /**
+   * Where the menu sits, in viewport pixels. Fixed, not absolute: a list that
+   * rounds its corners with `overflow: hidden` (Projects, 2026-12-05) cut the
+   * menu off below its row, leaving one half-visible item. Measured from the
+   * trigger on every open, flipped above it when the space below is short.
+   */
+  let place = $state<{ top: number; left: number } | null>(null);
+
   $effect(() => {
-    if (!open || menu === undefined) return;
+    if (!open || menu === undefined || trigger === undefined) return;
     // Re-measure on every open: the row may have scrolled since the last one.
+    const anchor = trigger.getBoundingClientRect();
     const box = menu.getBoundingClientRect();
     // The edge that clips it: a dialog the row sits in, or the page.
     const limit =
       root?.closest<HTMLElement>('[role="dialog"], .content')?.getBoundingClientRect().left ?? 0;
-    if (box.left < limit + 8) align = "start";
+    align = anchor.right - box.width < limit + 8 ? "start" : "end";
+    const left = align === "end" ? anchor.right - box.width : anchor.left;
+    const below = anchor.bottom + 4;
+    const top = below + box.height > window.innerHeight - 8 && anchor.top - box.height - 4 > 8
+      ? anchor.top - box.height - 4
+      : below;
+    place = { top, left: Math.max(8, left) };
+    // A fixed menu would stay put while its row scrolls away: close instead.
+    const close = () => (open = false);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      place = null;
+    };
   });
 
   $effect(() => {
@@ -107,6 +131,9 @@
       <div
         class="overflow-menu menu-surface"
         data-align={align}
+        style:top={place ? `${place.top}px` : undefined}
+        style:left={place ? `${place.left}px` : undefined}
+        style:visibility={place ? undefined : "hidden"}
         role="menu"
         aria-label={`${label} actions`}
         bind:this={menu}
@@ -134,9 +161,7 @@
     padding: 0.25rem 0.4rem;
   }
   .overflow-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
+    position: fixed;
     z-index: var(--z-popover);
     width: max-content;
     min-width: 12rem;
@@ -144,9 +169,5 @@
     gap: 1px;
     padding: 0.25rem;
     text-align: left;
-  }
-  .overflow-menu[data-align="start"] {
-    right: auto;
-    left: 0;
   }
 </style>

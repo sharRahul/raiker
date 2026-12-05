@@ -3,7 +3,7 @@ from __future__ import annotations
 import fnmatch
 import os
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -560,8 +560,15 @@ def post_json_rpc(
     headers: dict[str, str] | None = None,
     max_bytes: int = 200_000,
     timeout: float = 15.0,
+    on_message: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict:
     """POST a JSON-RPC ``payload`` to an owner-added MCP endpoint.
+
+    ``on_message``, when given, is handed each JSON-RPC message of a
+    ``text/event-stream`` answer **as it arrives**, while the stream is still
+    open — so a server that asks the client something mid-call (elicitation)
+    can be answered before it gives up waiting. The whole body is still
+    returned as before.
 
     Returns status, the bounded response body text, and the response headers
     (lower-cased) — the latter so the caller can carry an ``Mcp-Session-Id``
@@ -621,9 +628,13 @@ def post_json_rpc(
         opener = _mcp_opener(trust)
         try:
             with opener.open(request, timeout=timeout) as resp:  # noqa: S310
-                data = resp.read(max_bytes + 1)
                 status_code = resp.status if hasattr(resp, "status") else 200
                 resp_headers = {str(k).lower(): str(v) for k, v in resp.headers.items()}
+                streaming = "text/event-stream" in resp_headers.get("content-type", "").lower()
+                if on_message is not None and streaming:
+                    data = _read_event_stream(resp, max_bytes, on_message)
+                else:
+                    data = resp.read(max_bytes + 1)
         except urllib.error.HTTPError as exc:
             data = exc.read(max_bytes + 1) if hasattr(exc, "read") else b""
             status_code = exc.code
@@ -646,6 +657,40 @@ def post_json_rpc(
             "truncated": truncated,
         }
     raise SandboxError("mcp_remote_too_many_redirects")
+
+
+def _read_event_stream(
+    resp: Any, max_bytes: int, on_message: Callable[[dict[str, Any]], None]
+) -> bytes:
+    """Read an SSE body line by line, dispatching each complete event's JSON.
+
+    Bounded exactly as a buffered read is: at most ``max_bytes + 1`` bytes are
+    kept, so the caller's truncation check still applies.
+    """
+    import json as _json
+
+    kept = bytearray()
+    data_lines: list[str] = []
+    while len(kept) <= max_bytes:
+        raw = resp.readline(max_bytes + 1 - len(kept) if len(kept) < max_bytes else 1)
+        if not raw:
+            break
+        kept.extend(raw)
+        line = raw.decode("utf-8", errors="replace").rstrip('\r\n')
+        if line == "":
+            if data_lines:
+                payload = '\n'.join(data_lines)
+                data_lines.clear()
+                try:
+                    message = _json.loads(payload)
+                except ValueError:
+                    continue
+                if isinstance(message, dict):
+                    on_message(message)
+            continue
+        if line.startswith("data:"):
+            data_lines.append(line[6:] if line[5:6] == " " else line[5:])
+    return bytes(kept)
 
 
 def delete_mcp_session(

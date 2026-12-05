@@ -83,6 +83,9 @@ human authorizer, runtime authority, or other literal actor.
 | `skills_indexed` | A turn advertised the owner's active skills to the model (count and names only — bodies are loaded on demand by `skill_load`) |
 | `instruction_files_loaded` | A Build turn carried the reviewed RAIKER.md files it follows (scopes, states, character counts and digest prefixes only — never the text or a path) |
 | `channel_routing_changed` | The owner replaced a pairing's stored inbound route, target, owner identity, or relay choice |
+| `restart_outcome_unknown` | Boot found an approved action still running after a restart; settled as failed with its outcome unknown, never retried (review item 8) |
+| `turn_interrupted_by_restart` | Boot found a turn still running after a restart; settled as failed so Retry can ask again (review item 8) |
+| `channel_sender_routes_changed` | The owner replaced a pairing's exact sender bindings to a project and conversation (06 §3) |
 | `channel_paused` | The owner paused a channel (DEC-14 step 10): messages are still received and recorded, no work starts, nothing is delivered or relayed |
 | `channel_resumed` | The owner resumed a paused channel |
 | `mcp_server_secret_set` | The owner gave one local MCP server a secret (DEC-15 step 2); the payload names the variable, never its value |

@@ -352,7 +352,7 @@ describe("visual rubric", () => {
     // button above its neighbour is not an overlay.
     const LAYERS = [
       "--z-raised", "--z-popover", "--z-popover-panel", "--z-docked",
-      "--z-panel", "--z-scrim", "--z-modal", "--z-palette", "--z-alert",
+      "--z-panel", "--z-scrim", "--z-modal", "--z-palette", "--z-toast", "--z-alert",
     ];
     for (const layer of LAYERS) {
       expect(stylesheet, `app.css does not declare ${layer}`).toContain(`${layer}:`);
@@ -365,6 +365,8 @@ describe("visual rubric", () => {
     expect(value("--z-popover")).toBeGreaterThan(value("--z-docked"));
     expect(value("--z-popover-panel")).toBeGreaterThan(value("--z-popover"));
     expect(value("--z-panel")).toBeGreaterThan(value("--z-popover-panel"));
+    expect(value("--z-toast")).toBeGreaterThan(value("--z-palette"));
+    expect(value("--z-alert")).toBeGreaterThan(value("--z-toast"));
 
     const files = [
       ...readdirSync(VIEWS).filter((name) => name.endsWith(".svelte")).map((name) => resolve(VIEWS, name)),

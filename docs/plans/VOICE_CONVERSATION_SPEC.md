@@ -342,7 +342,7 @@ A calm panel that docks over the chat, so the transcript stays readable:
   was spoken.
 - **Privacy line:** *"On this device · Whisper small · Kokoro"*. If the
   thinking model is hosted it says so: *"Your words are sent as text to
-  Claude."*
+  external assistant."*
 - **Approvals:** a needed approval stops speech, plays a short tone, says
   *"I need your OK on screen,"* and shows the normal approval card. It is never
   approved by voice.

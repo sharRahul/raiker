@@ -53,3 +53,8 @@ describe("rememberSessionInRoute", () => {
     expect(routeStateFromHash(window.location.hash).sessionId).toBeNull();
   });
 });
+
+
+it("clears fresh-conversation intent once the new session has been created", () => {
+  expect(hashWithSession("#/new-chat?new=request-1", "session-1")).toBe("#/new-chat?session=session-1");
+});

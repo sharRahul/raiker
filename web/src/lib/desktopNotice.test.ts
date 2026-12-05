@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { announceResponseReady } from "./desktopNotice";
+import { announceResponseReady, testDesktopNotice } from "./desktopNotice";
 import { applyUiPrefs, uiPrefs } from "./prefs.svelte";
 
 class FakeNotification {
   static permission = "granted";
   static shown: { title: string; body: string }[] = [];
+  static latest: FakeNotification | undefined;
   onclick: (() => void) | null = null;
+  onshow: (() => void) | null = null;
+  onerror: (() => void) | null = null;
   constructor(title: string, options: { body: string }) {
+    FakeNotification.latest = this;
     FakeNotification.shown.push({ title, body: options.body });
   }
   close() {}
@@ -19,8 +23,31 @@ function hidden(value: boolean) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   FakeNotification.shown = [];
+  FakeNotification.latest = undefined;
   hidden(false);
+});
+
+describe("desktop delivery checks", () => {
+  it("distinguishes display confirmation, rejection and no acknowledgement", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("Notification", FakeNotification);
+    applyUiPrefs({ "notification.desktop": true });
+    const sample = { title: "Test", body: "", tag: "test" };
+
+    const confirmed = testDesktopNotice(sample);
+    FakeNotification.latest?.onshow?.();
+    await expect(confirmed).resolves.toBe("shown");
+
+    const rejected = testDesktopNotice(sample);
+    FakeNotification.latest?.onerror?.();
+    await expect(rejected).resolves.toBe("failed");
+
+    const unconfirmed = testDesktopNotice(sample);
+    await vi.advanceTimersByTimeAsync(4_000);
+    await expect(unconfirmed).resolves.toBe("unconfirmed");
+  });
 });
 
 describe("QUI-F05 Response ready", () => {

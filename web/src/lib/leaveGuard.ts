@@ -37,14 +37,20 @@ export function registerLeaveGuard(guard: LeaveGuard): () => void {
  * follows the link once the answer is yes.
  */
 export function mayLeave(nextHash: string): boolean | Promise<boolean> {
-  const asking: Promise<boolean>[] = [];
-  for (const guard of guards) {
-    const answer = guard(nextHash);
-    if (answer === false) return false;
-    if (answer !== true) asking.push(answer);
+  const registered = [...guards];
+  function consult(start: number): boolean | Promise<boolean> {
+    for (let index = start; index < registered.length; index += 1) {
+      const guard = registered[index];
+      if (!guards.has(guard)) continue;
+      const answer = guard(nextHash);
+      if (answer === false) return false;
+      if (answer !== true) {
+        return answer.then((go) => go ? consult(index + 1) : false);
+      }
+    }
+    return true;
   }
-  if (asking.length === 0) return true;
-  return Promise.all(asking).then((answers) => answers.every(Boolean));
+  return consult(0);
 }
 
 let allowed: string | null = null;

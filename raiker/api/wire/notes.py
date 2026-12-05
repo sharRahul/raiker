@@ -105,5 +105,10 @@ class NoteTrashed(TypedDict):
     trashed: str
 
 
+class NoteRestored(TypedDict):
+    ok: bool
+    path: str
+
+
 class NoteResolved(TypedDict):
     path: str | None

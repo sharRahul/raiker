@@ -158,7 +158,16 @@ test("a connected MCP server says what each of its tools takes (backlog #16, MCP
   // Test is the handshake. It is what reads `tools/list`, and before this round
   // it kept the names from that answer and dropped the schemas beside them.
   await card.getByRole("button", { name: "Test" }).click();
-  await expect(page.getByText(/tool\(s\)/).first()).toBeVisible({ timeout: 60_000 });
+  // FIXED-1545 — the sandbox never mounts the home folder, so on a host whose
+  // only Python lives there (a per-user install) the example cannot start, and
+  // the card says exactly that. That is the host, not this case: skip by name.
+  const listed = page.getByText(/tool\(s\)/).first();
+  const homeOnly = page.getByText(/does not see your home folder/).first();
+  await expect(listed.or(homeOnly)).toBeVisible({ timeout: 60_000 });
+  test.skip(
+    await homeOnly.isVisible(),
+    "this host's Python is inside the home folder, which the sandbox does not mount; install one outside it",
+  );
 
   // The reviewed echo template declares `text` as required on `echo`, and an
   // object with no properties on `workspace_ping`. Both are on the card, and

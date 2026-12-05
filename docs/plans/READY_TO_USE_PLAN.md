@@ -25,7 +25,13 @@ something simpler.
 | Goals, tasks, schedules | Raiker can run as an **always-on host**, and **Pause interrupts a step that is already running**. |
 | Devices | Windows and Linux desktops; macOS after the first release (RU-23); a phone app is a later plan. |
 
-## Where Raiker stands (2026-11-16)
+## Historical baseline (2026-11-16)
+
+This table records the original baseline, not current release readiness. The
+dated per-item status table below supersedes it: the 0.9.0 personal beta was
+published on 2026-11-29, and RU-17 portable migration is implemented and
+qualified on two hosts. Installation instructions live in
+[Getting started](../guide/getting-started.md#install-the-desktop-app).
 
 | Fact | Evidence |
 |---|---|
@@ -64,13 +70,13 @@ build is still owed for every item (the regular-use journeys in
 | RU-13 Always-on host | **Done** | Supervised Windows logon task ([FIXED-1619](FIXED_ITEMS.md#fixed-1619--windows-could-not-keep-raiker-running-or-restart-it-and-setup-needed-a-terminal)) and `systemd --user` with lingering on Linux, with the desktop-started host handed to systemd ([FIXED-1625](FIXED_ITEMS.md#fixed-1625--on-linux-keep-raiker-running-stopped-at-sign-out-and-supervised-nothing)); on both, a routine ran and was delivered with no window open and the host survived a sign-out and a reboot ([Windows](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-29-ru-13-supervised-windows-host), [Linux](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-29-ru-13-on-linux)) | Local-model routines delivered late after a cold load, and the tray after sign-out: in TO_BE_FIXED |
 | RU-14 Pause and Resume a running step | **Done** | A Chat turn parks at its next safe boundary and Resume re-enters the same turn ([FIXED-1599](FIXED_ITEMS.md#fixed-1599--pause-could-not-interrupt-a-running-turn)); live RT-PAUSE-01–05 on Linux and Windows ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-28-ru-14-on-windows)); Pause and Resume in Build ([FIXED-1604](FIXED_ITEMS.md#fixed-1604--build-could-not-pause-a-running-turn)) | Pause freezes the running command, sandboxed descendants included ([FIXED-1609](FIXED_ITEMS.md#fixed-1609--pause-waited-for-a-running-command-to-finish), [FIXED-1611](FIXED_ITEMS.md#fixed-1611--pause-did-not-freeze-a-sandboxed-command)); a goal step running a two-minute command paused, frozen and resumed to the uninterrupted result live on Linux ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-29-ru-14-live-goal-step-pause-on-linux)). Follow-ups in TO_BE_FIXED |
 | RU-15 Raiker as an MCP server | Done | `raiker mcp-serve`: seven read-only tools over stdio, each read governed and audited ([FIXED-1590](FIXED_ITEMS.md#fixed-1590--other-agents-could-not-reach-raikers-memory-notes-or-tasks)) | Writes over MCP need an approval channel the caller can wait on; not planned |
-| RU-16 Import another agent's setup | Done | `AGENTS.md`/`CLAUDE.md`/`.cursorrules` ([FIXED-1536](FIXED_ITEMS.md#fixed-1536--a-projects-agentsmd-or-claudemd-was-ignored), [FIXED-1542](FIXED_ITEMS.md#fixed-1542--a-projects-cursorrules-was-ignored)), Hermes and Markdown memory ([FIXED-1541](FIXED_ITEMS.md#fixed-1541--another-agents-markdown-memory-could-not-be-imported)), Claude Desktop / Cursor `mcpServers` paste ([FIXED-1561](FIXED_ITEMS.md#fixed-1561--an-owner-could-not-add-a-local-mcp-server-and-none-could-drive-an-application)) ; the `.cursor/rules` folder ([FIXED-1569](FIXED_ITEMS.md#fixed-1569--a-projects-cursorrules-folder-was-ignored)); ChatGPT and Claude `conversations.json` ([FIXED-1572](FIXED_ITEMS.md#fixed-1572--chatgpt-and-claude-conversation-exports-could-not-be-imported)) | — |
+| RU-16 Import another agent's setup | Done | `AGENTS.md`/`legacy project instruction file`/`.cursorrules` ([FIXED-1536](FIXED_ITEMS.md#fixed-1536--a-projects-agentsmd-or-legacy-project-instruction-file-was-ignored), [FIXED-1542](FIXED_ITEMS.md#fixed-1542--a-projects-cursorrules-was-ignored)), reference personal agent and Markdown memory ([FIXED-1541](FIXED_ITEMS.md#fixed-1541--another-agents-markdown-memory-could-not-be-imported)), external assistant Desktop / Cursor `mcpServers` paste ([FIXED-1561](FIXED_ITEMS.md#fixed-1561--an-owner-could-not-add-a-local-mcp-server-and-none-could-drive-an-application)) ; the `.cursor/rules` folder ([FIXED-1569](FIXED_ITEMS.md#fixed-1569--a-projects-cursorrules-folder-was-ignored)); hosted assistant and external assistant `conversations.json` ([FIXED-1572](FIXED_ITEMS.md#fixed-1572--hosted-assistant-and-external-assistant-conversation-exports-could-not-be-imported)) | — |
 | RU-17 Move to another machine | Done | Passphrase-sealed move file from Settings → Backups, opened by first run's *I have a backup*; re-keyed on arrival, provider keys asked for again ([FIXED-1597](FIXED_ITEMS.md#fixed-1597--raiker-could-not-be-moved-to-another-machine)); live two-host journey passes | — |
 | RU-21 A project for Build has a folder | Done | Bare commands run in the project ([FIXED-1549](FIXED_ITEMS.md#fixed-1549--a-projects-command-with-no-folder-ran-at-the-workspace-root)); **Create project** makes `~/Raiker Projects/<name>` ([FIXED-1559](FIXED_ITEMS.md#fixed-1559--a-new-project-had-no-folder-outside-raikers-data)); RT-1125-11 | RU-J4 on a published build |
 | RU-22 Build runs declared checks | **Done** | The runtime proposes each declared check the model did not run ([FIXED-1558](FIXED_ITEMS.md#fixed-1558--build-left-declared-checks-to-the-model)); the card says what verifies ([FIXED-1554](FIXED_ITEMS.md#fixed-1554--not-verified-did-not-say-how-to-verify)); RU-J4 ends *Verified* on both turns live on a local Qwen3.5 9B after a resumed turn kept its project and surface ([FIXED-1638](FIXED_ITEMS.md#fixed-1638--a-build-turn-lost-its-project-once-the-owner-accepted-a-change), [record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-30-ru-j4-and-ru-j5-on-local-qwen35-9b)) | — |
 
 **Also done on 2026-11-25, outside the RU list:** MCP servers the owner adds run
-as the owner, outside the command sandbox, as in Claude Code and Codex, so they
+as the owner, outside the command sandbox, as in external coding assistant and subscription client, so they
 can drive applications on Windows too (FIXED-1561); a local Ollama is reached
 through its own API with a context sized to the request (FIXED-1556); an
 interpreter a toolchain manager installed in the home folder is reachable,
@@ -83,34 +89,34 @@ own quota; the published-build live journeys RU-J1 to RU-J5.
 ## What the reference agents do
 
 **Lifecycle review, 2026-11-28:** checked the requested references again before
-repairing the startup/restart boundary. [Claude's desktop documentation](https://code.claude.com/docs/en/desktop)
+repairing the startup/restart boundary. external assistant's desktop documentation
 and [Cursor's Cloud Agents](https://cursor.com/docs/cloud-agent) distinguish
-the client from where work runs. [ChatGPT scheduled tasks](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)
-and [Perplexity Computer](https://www.perplexity.ai/en-GB/hub/workshops/introducing-perplexity-computer)
-document scheduled work; [Meta's own Muse page](https://ai.meta.com/muse/)
-now provides a first-party background-work reference. [Hermes gateway internals](https://hermes-agent.nousresearch.com/docs/developer-guide/gateway-internals)
-and its [setup source](https://github.com/NousResearch/hermes-agent/blob/main/hermes_cli/gateway_setup_service.py)
+the client from where work runs. hosted assistant scheduled tasks
+and external assistant Computer
+document scheduled work; Meta's own reference workspace assistant page
+now provides a first-party background-work reference. reference personal agent gateway internals
+and its setup source
 explicitly distinguish a running gateway from an installed service. Raiker's
 decision follows that distinction: a Startup file is not a supervisor, and
 matching registration is not logout/reboot evidence. These references do not
 substitute for Raiker's own containment and lifecycle tests.
 
 Reviewed 2026-11-16 from each product's own documentation where it is public,
-and from its source where it is open. Claude, ChatGPT, Cursor, Perplexity and
-Meta Muse are closed products, so only their documentation (and, for Meta
-Muse, press coverage) can be read. **Hermes Agent** (MIT) and the **OpenAI
-Codex** Windows sandbox (`openai/codex`, `codex-rs/windows-sandbox-rs`) are open
+and from its source where it is open. external assistant, hosted assistant, Cursor, external assistant and
+external assistant are closed products, so only their documentation (and, for Meta
+reference workspace assistant, press coverage) can be read. **reference personal agent** (MIT) and the **OpenAI
+subscription client** Windows sandbox (`<subscription-client identifier>`, `<subscription-client identifier>`) are open
 source and were read at source level.
 
 | Reference | What was found | What Raiker takes |
 |---|---|---|
-| **Claude Code** — [sandboxing](https://code.claude.com/docs/en/sandboxing), [permissions](https://code.claude.com/docs/en/permissions), [memory](https://code.claude.com/docs/en/memory) | Seatbelt on macOS, Bubblewrap on Linux and WSL2; no native Windows sandbox. Six permission modes (`default`/Manual, `acceptEdits`, `plan`, `auto` with a classifier, `dontAsk`, `bypassPermissions`). Memory is `CLAUDE.md` (owner-written, and it reads `AGENTS.md`) plus **auto memory** Claude writes and the owner can open and edit. | Postures that separate *whether* a tool runs from *what it can reach* (RU-07); reading `AGENTS.md`/`CLAUDE.md` as reviewed instructions (RU-16); a readable, editable memory summary (RU-11). Not taken: a classifier as the authority, a bypass mode. |
-| **OpenAI Codex (ChatGPT)** — [Windows sandbox docs](https://learn.chatgpt.com/docs/windows/windows-sandbox), [design post](https://openai.com/index/building-codex-windows-sandbox/), source | Native Windows sandbox, recommended over WSL2. Three modes: `mxc` (Windows' own process isolation, Windows 11 24H2+), `elevated` (dedicated lower-privilege sandbox users, filesystem boundaries and firewall rules, one administrator-approved setup) and `unelevated` (a restricted token derived from the user, ACL rules, weaker network isolation). | Raiker's restricted-account boundary **is** the `elevated` design; it becomes Windows' default with its setup in Raiker (RU-03). MXC is re-evaluated (RU-05). The `unelevated` design is not a default because it cannot contain the network. |
-| **ChatGPT** — [memory help](https://help.openai.com/en/articles/8590148-memory-faq) | Memory updates itself and shows a readable, editable summary; it references past chats; one switch, Temporary Chat for none. | One memory page that reads as a summary, one switch, Incognito (RU-10, RU-11). |
+| **external coding assistant** — sandboxing, permissions, memory | Seatbelt on macOS, Bubblewrap on Linux and WSL2; no native Windows sandbox. Six permission modes (`default`/Manual, `acceptEdits`, `plan`, `auto` with a classifier, `dontAsk`, `bypassPermissions`). Memory is `legacy project instruction file` (owner-written, and it reads `AGENTS.md`) plus **auto memory** external assistant writes and the owner can open and edit. | Postures that separate *whether* a tool runs from *what it can reach* (RU-07); reading `AGENTS.md`/`legacy project instruction file` as reviewed instructions (RU-16); a readable, editable memory summary (RU-11). Not taken: a classifier as the authority, a bypass mode. |
+| **OpenAI subscription client (hosted assistant)** — Windows sandbox docs, design post, source | Native Windows sandbox, recommended over WSL2. Three modes: `mxc` (Windows' own process isolation, Windows 11 24H2+), `elevated` (dedicated lower-privilege sandbox users, filesystem boundaries and firewall rules, one administrator-approved setup) and `unelevated` (a restricted token derived from the user, ACL rules, weaker network isolation). | Raiker's restricted-account boundary **is** the `elevated` design; it becomes Windows' default with its setup in Raiker (RU-03). MXC is re-evaluated (RU-05). The `unelevated` design is not a default because it cannot contain the network. |
+| **hosted assistant** — [memory help](https://help.openai.com/en/articles/8590148-memory-faq) | Memory updates itself and shows a readable, editable summary; it references past chats; one switch, Temporary Chat for none. | One memory page that reads as a summary, one switch, Incognito (RU-10, RU-11). |
 | **Cursor** — [docs](https://docs.cursor.com/get-started/concepts) | A few agent modes, project rules in `.cursor/rules`, background agents with local-to-cloud hand-off; general memories were folded into rules. | Rules imported like RAIKER.md (RU-16); Raiker's always-on host is its background agent (RU-13). |
-| **Perplexity** — [assistants with memory](https://www.perplexity.ai/en-GB/hub/blog/introducing-ai-assistants-with-memory), [scheduled tasks](https://testingcatalog.com/perplexity-adds-scheduled-tasks-feature-for-pro-and-enterprise-users) | Answers with sources; memory on/off with incognito; scheduled searches; "Brain" remembers the agent's own work (what failed, what was corrected). | Sources already ship. Memory of Raiker's own work is a P2 item (RU-12). |
-| **Meta Muse** — [launch](https://thenextweb.com/news/meta-muse-personal-ai-agent-launch), [Muse Spark](https://engadget.com/ai/metas-muse-spark-model-brings-reasoning-capabilities-to-the-meta-ai-app-161456684.html) (press coverage; no first-party text was reachable) | A named personal agent that keeps working after the app closes, in an isolated cloud machine, paying through an agent wallet; coverage names trust as the barrier. | Always-on work on the owner's own machine (RU-13); every action said before and recorded after. Not taken: holding the owner's card. |
-| **Hermes Agent** — [source](https://github.com/NousResearch/hermes-agent), [docs](https://hermes-agent.nousresearch.com/docs/) | Native Windows installer (PowerShell) as well as Linux/macOS; six terminal backends (local, Docker, SSH, Modal, Daytona, Vercel Sandbox); `hermes setup`, `hermes doctor`; an always-on gateway (Telegram, Discord, Slack, WhatsApp, Signal, email); memory in `MEMORY.md` and `USER.md` plus FTS5 session search; `AGENTS.md` for workspace instructions; `/stop` or a new message interrupts; `hermes import-agent` imports from Claude Code, Codex and Cursor. | Health with fixes (RU-08); the always-on host with chat-app reach (RU-13); importing another agent's instructions and memory (RU-16). Not taken: Docker as the default boundary. |
+| **external assistant** — assistants with memory, scheduled tasks | Answers with sources; memory on/off with incognito; scheduled searches; "Brain" remembers the agent's own work (what failed, what was corrected). | Sources already ship. Memory of Raiker's own work is a P2 item (RU-12). |
+| **external assistant** — launch, reference workspace assistant (press coverage; no first-party text was reachable) | A named personal agent that keeps working after the app closes, in an isolated cloud machine, paying through an agent wallet; coverage names trust as the barrier. | Always-on work on the owner's own machine (RU-13); every action said before and recorded after. Not taken: holding the owner's card. |
+| **reference personal agent** — source, docs | Native Windows installer (PowerShell) as well as Linux/macOS; six terminal backends (local, Docker, SSH, Modal, Daytona, Vercel Sandbox); `reference personal agent setup`, `reference personal agent doctor`; an always-on gateway (Telegram, Discord, Slack, WhatsApp, Signal, email); memory in `MEMORY.md` and `USER.md` plus FTS5 session search; `AGENTS.md` for workspace instructions; `/stop` or a new message interrupts; `reference personal agent import-agent` imports from external coding assistant, subscription client and Cursor. | Health with fixes (RU-08); the always-on host with chat-app reach (RU-13); importing another agent's instructions and memory (RU-16). Not taken: Docker as the default boundary. |
 
 ## The plan
 
@@ -156,8 +162,8 @@ Mac to qualify, is RU-23 and does not gate ready to use (owner decision,
 
 **RU-05 · WSL2 and MXC as options. P2, M.** WSL2 stays available under
 **Advanced** for Linux toolchains on Windows. Re-evaluate Microsoft's MXC with
-Raiker's probe: Codex now recommends MXC on Windows 11 24H2+, which supersedes
-the 2026-10-30 note that no source tied Codex to it
+Raiker's probe: subscription client now recommends MXC on Windows 11 24H2+, which supersedes
+the 2026-10-30 note that no source tied subscription client to it
 ([MXC evaluation](../architecture/NATIVE_SANDBOX_MIGRATION.md#windows-mxc-evaluation-2026-10-30)).
 *Done when* MXC's probe result is recorded; it is offered only if every
 mandatory observation is enforced.
@@ -241,12 +247,12 @@ every memory has provenance, scope, retention and a review step; recall is
 local by default (`nomic-embed-text`), Incognito withholds everything, and
 forgetting is the owner's alone. It is **at par** on recall breadth: approved
 memories, search of past conversations by words and by meaning (FTS5 and
-embeddings, as in Hermes Agent and ChatGPT's chat-history reference), the
+embeddings, as in reference personal agent and hosted assistant's chat-history reference), the
 Library and RAIKER.md. It is **behind** on ease: proposals need a visit to
-Memory, there is no readable summary (ChatGPT, Claude auto memory), five tabs
+Memory, there is no readable summary (hosted assistant, external assistant auto memory), five tabs
 plus a Settings section, three hidden steps for search by meaning, and it does
-not read `AGENTS.md`/`CLAUDE.md`. It also does not remember its own work
-(Perplexity Brain, Hermes Agent's self-written skills).
+not read `AGENTS.md`/`legacy project instruction file`. It also does not remember its own work
+(external assistant Brain, reference personal agent's self-written skills).
 
 **RU-10 · Keep or skip, where the answer is. P1, S.** A memory Raiker proposes
 appears under the answer as *Remember: "…"* with **Keep** and **Not this**;
@@ -292,18 +298,18 @@ memory combines Obsidian's layer (linked Markdown with properties, wikilinks and
 block ids, readable and editable by any tool) with Hindsight's (atomic facts,
 entities, and recall by words, meaning, graph and time). It uses neither
 product: the vault is plain files, and recall stays in Raiker's governed store.
-Taken from Hermes Agent: scan memory writes for injection and invisible
+Taken from reference personal agent: scan memory writes for injection and invisible
 characters, and keep memory bounded. Not taken yet:
 - **Hindsight's rank fusion (RRF).** Raiker's weighted fusion is calibrated by
   the recall evaluation corpus, so switching means re-calibrating first.
 - ~~**Hindsight's `reflect` and observation consolidation.**~~ (done without a model call, FIXED-1592)
-- ~~**Hermes's frozen per-session memory snapshot**~~ (done, FIXED-1592), which keeps the prompt
+- ~~**reference personal agent's frozen per-session memory snapshot**~~ (done, FIXED-1592), which keeps the prompt
   cache warm. A forget must still take effect immediately, so the snapshot
   would need invalidating whenever a memory changes.
 
 **Decision 2026-11-27 — almost no memory approvals.** Raiker keeps the owner's
 own words and evidence-backed lessons without asking and shows each with Undo,
-as ChatGPT does; it still asks for the model's own sentences, personal
+as hosted assistant does; it still asks for the model's own sentences, personal
 identifiers and check fixes, and **Ask before remembering** restores approval
 for everything. This replaces "nothing is stored until Keep" for RU-10.
 
@@ -345,19 +351,19 @@ Pause freezes a running command and Resume thaws it, with the 30-minute limit ([
 
 ### F. Interoperability
 
-**RU-15 · Raiker as an MCP server. P2, M.** Other agents (Claude, ChatGPT,
-Cursor, Hermes Agent) can call Raiker's memory search, Library and tasks over
+**RU-15 · Raiker as an MCP server. P2, M.** Other agents (external assistant, hosted assistant,
+Cursor, reference personal agent) can call Raiker's memory search, Library and tasks over
 MCP; every call enters the same gateway, approvals and audit.
 *Done 2026-11-28:* `raiker mcp-serve` ([FIXED-1590](FIXED_ITEMS.md#fixed-1590--other-agents-could-not-reach-raikers-memory-notes-or-tasks)).
 
-**RU-16 · Import another agent's setup. P1, M.** Read `AGENTS.md`, `CLAUDE.md`
+**RU-16 · Import another agent's setup. P1, M.** Read `AGENTS.md`, `legacy project instruction file`
 and `.cursor/rules` as RAIKER.md does — reviewed by digest before use — and
-import memories and conversations from ChatGPT and Claude exports, and Hermes
+import memories and conversations from hosted assistant and external assistant exports, and reference personal agent
 Agent's `MEMORY.md`/`USER.md`, as suggestions to review.
-*Progress 2026-11-25:* a project root's `AGENTS.md` or `CLAUDE.md` is read
-when it has no `RAIKER.md` ([FIXED-1536](FIXED_ITEMS.md#fixed-1536--a-projects-agentsmd-or-claudemd-was-ignored)); Hermes Agent's `MEMORY.md`/`USER.md` and Markdown bullet lists import
+*Progress 2026-11-25:* a project root's `AGENTS.md` or `legacy project instruction file` is read
+when it has no `RAIKER.md` ([FIXED-1536](FIXED_ITEMS.md#fixed-1536--a-projects-agentsmd-or-legacy-project-instruction-file-was-ignored)); reference personal agent's `MEMORY.md`/`USER.md` and Markdown bullet lists import
 through Memory's review ([FIXED-1541](FIXED_ITEMS.md#fixed-1541--another-agents-markdown-memory-could-not-be-imported)); `.cursor/rules` and the
-ChatGPT and Claude exports are open.
+hosted assistant and external assistant exports are open.
 
 **RU-17 · Move Raiker to another machine. P1, M.** An encrypted export of
 workspace, settings and personas, imported by first run's *I have a backup*;
@@ -535,7 +541,7 @@ chat. Release qualification still requires a live run on the published build.
   memory policy is preserved. RU-12's live two-task qualification remains separate.
 
 - **2026-11-27 (Memory vault)** — memory as linked Markdown any tool can read
-  and edit (Obsidian layer), recall by time (Hindsight's fourth leg), and Hermes
+  and edit (Obsidian layer), recall by time (Hindsight's fourth leg), and reference personal agent
   Agent's injection scan before anything is kept without asking (FIXED-1587).
 - **2026-11-27 (Almost no approvals)** — Raiker keeps trusted memories itself
   with Undo; lessons are model-recorded on verified evidence, fix declared
@@ -601,6 +607,6 @@ chat. Release qualification still requires a live run on the published build.
   RU-07, RU-08 and RU-16 advanced; MCP servers the owner adds run as the owner.
 - **2026-11-16** — Opened from the reference review. Rewritten the same day
   with the owner's direction: a native Windows sandbox without WSL2 (the
-  restricted-account boundary, matching Codex's `elevated` design), strict but
+  restricted-account boundary, matching subscription client's `elevated` design), strict but
   simple permissions, the memory verdict, an always-on host and a Pause that
   interrupts a running step.

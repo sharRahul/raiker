@@ -26,6 +26,19 @@ export function announceNoticesChanged(): void {
 /** The record every notice is kept in, whatever its kind. */
 export const NOTICE_RECORD = "#/observe?tab=notifications";
 
+export function noticeReturnLink(hash: string): string | null {
+  const query = new URLSearchParams(hash.split("?", 2)[1] ?? "");
+  const from = query.get("fromNotice");
+  if (!from) return null;
+  return `${NOTICE_RECORD}&notice=${encodeURIComponent(from)}${query.get("noticeFilter") === "unread" ? "&filter=unread" : ""}`;
+}
+
+export function noticeJourney(notice: RaikerNotification, unreadOnly = false): string {
+  const destination = noticeDestination(notice);
+  if (destination.startsWith(NOTICE_RECORD)) return destination;
+  return `${destination}${destination.includes("?") ? "&" : "?"}fromNotice=${encodeURIComponent(notice.notification_id)}${unreadOnly ? "&noticeFilter=unread" : ""}`;
+}
+
 /** Kinds with a page of their own. Everything else lands on the record. */
 const DESTINATIONS: Record<string, string> = {
   approval_pending: "#/approvals",
@@ -39,8 +52,30 @@ const DESTINATIONS: Record<string, string> = {
 };
 
 /** The page a notice of this kind opens. */
-export function noticeDestination(kind: string): string {
-  return DESTINATIONS[kind] ?? NOTICE_RECORD;
+export function noticeDestination(notice: string | RaikerNotification): string {
+  if (typeof notice === "string") return DESTINATIONS[notice] ?? NOTICE_RECORD;
+  const subject = notice.subject_id;
+  if (subject && /^[A-Za-z0-9_.:-]{1,256}$/.test(subject)) {
+    if (notice.kind === "task_finished" || notice.kind === "task_failed") return `#/work?tab=tasks&task=${encodeURIComponent(subject)}`;
+    if (["approval_pending", "critical_approval_pending", "question_pending"].includes(notice.kind)) return `#/approvals?item=${encodeURIComponent(subject)}`;
+  }
+  if (notice.kind === "search_index_damaged") return DESTINATIONS.search_index_damaged;
+  return `${NOTICE_RECORD}&notice=${encodeURIComponent(notice.notification_id)}`;
+}
+
+export function noticeActionLabel(notice: RaikerNotification): string {
+  const destination = noticeDestination(notice);
+  if (destination.startsWith("#/work?tab=tasks")) return "Open task";
+  if (destination.startsWith("#/approvals?item=")) return "Review approval";
+  if (notice.kind === "search_index_damaged") return "Open repair";
+  return "Open notification record";
+}
+
+export const NOTICE_SUBJECT_VIEWED = "raiker:notice-subject-viewed";
+export interface NoticeSubject { kind: "task" | "approval"; id: string }
+/** Emitted only after the owning detail successfully loads, not on a list visit. */
+export function announceNoticeSubjectViewed(subject: NoticeSubject): void {
+  window.dispatchEvent(new CustomEvent(NOTICE_SUBJECT_VIEWED, { detail: subject }));
 }
 
 /** The route part of an address: `#/tasks?task=t1` → `#/tasks`. */
@@ -55,8 +90,14 @@ function routeOf(hash: string): string {
  * read because the owner happened to open the record would be a guess.
  */
 export function answeredByPage(notification: RaikerNotification, hash: string): boolean {
-  const destination = DESTINATIONS[notification.kind];
-  return destination !== undefined && routeOf(hash) === destination;
+  if (!notification.subject_id) return false;
+  const path = routeOf(hash);
+  const query = new URLSearchParams(hash.split("?", 2)[1] ?? "");
+  if (["task_finished", "task_failed"].includes(notification.kind)) {
+    return (path === "#/tasks" || (path === "#/work" && query.get("tab") === "tasks")) && query.get("task") === notification.subject_id;
+  }
+  return ["approval_pending", "critical_approval_pending", "question_pending"].includes(notification.kind)
+    && path === "#/approvals" && query.get("item") === notification.subject_id;
 }
 
 /**

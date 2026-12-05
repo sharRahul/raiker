@@ -277,6 +277,19 @@ class InstanceRuntime:
                 _LOG.info("settled %d channel delivery(ies) a restart left unsettled", unknown)
         except Exception as exc:  # noqa: BLE001 — boot must not depend on this
             _LOG.warning("channel-delivery recovery failed: %s", type(exc).__name__)
+        # Review item 8 — a Chat or Build turn, and an approved action it had
+        # claimed, die with the process. Settled, explained, never replayed.
+        try:
+            from raiker.runtime.restart_recovery import settle_after_restart
+
+            report = settle_after_restart(SQLiteStore(self.workspace_root))
+            if report["turns"] or report["approvals"]:
+                _LOG.info(
+                    "settled %d turn(s) and %d approved action(s) a restart interrupted",
+                    len(report["turns"]), len(report["approvals"]),
+                )
+        except Exception as exc:  # noqa: BLE001 — boot must not depend on this
+            _LOG.warning("turn recovery failed: %s", type(exc).__name__)
 
     # ── lifecycle ───────────────────────────────────────────────────────────
 

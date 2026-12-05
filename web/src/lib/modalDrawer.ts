@@ -22,6 +22,15 @@ const focusableSelector = [
   "select:not([disabled])", "textarea:not([disabled])", "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+/**
+ * A control hidden by CSS (e.g. a phone-only Back button on a desktop) cannot
+ * take focus; picking it as "first" left focus behind the dialog.
+ */
+function rendered(element: HTMLElement): boolean {
+  if (typeof element.checkVisibility === "function") return element.checkVisibility();
+  return getComputedStyle(element).display !== "none";
+}
+
 export function activateModalDrawer(options: ModalDrawerOptions): DeactivateModalDrawer {
   if (active !== null) {
     const previous = active;
@@ -42,7 +51,7 @@ export function activateModalDrawer(options: ModalDrawerOptions): DeactivateModa
   }
 
   const focusables = () => Array.from(options.container.querySelectorAll<HTMLElement>(focusableSelector))
-    .filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+    .filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true" && rendered(element));
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {

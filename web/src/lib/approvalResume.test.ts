@@ -1,3 +1,4 @@
+import { api } from "./api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   alreadyResumedElsewhere,
@@ -9,6 +10,7 @@ import {
 import { stubFetch } from "./test-helpers";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -179,4 +181,36 @@ describe("approvalResume — BUG-24", () => {
       }),
     ).not.toThrow();
   });
+});
+
+it.each(["switched", "disposed", "no longer parked"])("drops a pending resume poll when its owner is %s", async (change) => {
+  vi.useFakeTimers();
+  let session = "sess_1";
+  let parked = true;
+  let complete!: (value: Awaited<ReturnType<typeof api.resumableTurns>>) => void;
+  vi.spyOn(api, "resumableTurns").mockReturnValueOnce(new Promise((resolve) => { complete = resolve; }));
+  const resumed: string[] = [];
+  const watcher = watchForResumableTurns({ sessionId: () => session, hasParkedTurn: () => parked, onResume: (turn) => { resumed.push(turn.turn_id); } });
+  if (change === "switched") session = "sess_2";
+  else if (change === "disposed") watcher.stop();
+  else parked = false;
+  complete({ session_id: "sess_1", turns: [{ ...TURN, queue_position: 1, queue_total: 1 }] });
+  await vi.advanceTimersByTimeAsync(1);
+  watcher.stop();
+  expect(resumed).toEqual([]);
+});
+
+it("does not report an old poll failure on the newly selected conversation", async () => {
+  vi.useFakeTimers();
+  let session = "sess_1";
+  let fail!: (error: Error) => void;
+  vi.spyOn(api, "resumableTurns").mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject; }));
+  const availability: boolean[] = [];
+  const watcher = watchForResumableTurns({ sessionId: () => session, hasParkedTurn: () => true, onResume: () => {}, onChannelUnavailable: (value) => { availability.push(value); } });
+  availability.length = 0;
+  session = "sess_2";
+  fail(new Error("Old connection failed"));
+  await vi.advanceTimersByTimeAsync(1);
+  watcher.stop();
+  expect(availability).toEqual([]);
 });

@@ -87,3 +87,35 @@ def test_an_embedder_that_names_no_space_is_never_cached() -> None:
     meaning_search.rank_by_meaning("Japan holiday", candidates, embed)
     meaning_search.rank_by_meaning("Japan holiday", candidates, embed)
     assert len(calls) == 4
+
+
+def _scored(scores: dict[str, float]):  # type: ignore[no-untyped-def]
+    """An embedder whose cosine against the query is the given score per chat."""
+    import math
+
+    def embed(text: str) -> list[float] | None:
+        for key, score in scores.items():
+            if key in text:
+                return [score, math.sqrt(max(0.0, 1 - score * score))]
+        return [1.0, 0.0]  # the query
+
+    return embed
+
+
+def test_a_model_that_scores_everything_lower_still_finds_the_related_chat(tmp_path: Path) -> None:
+    """Measured with nomic-embed-text-v2-moe: related 0.38/0.51, unrelated 0.05-0.16."""
+    store = SQLiteStore(tmp_path)
+    scores = {"kyoto": 0.38, "tokyo": 0.51, "tax": 0.08, "boiler": 0.05, "garden": 0.16, "car": 0.12}
+    for key in scores:
+        _chat(store, key, key.title(), f"Notes about {key} things")
+    found = meaning_matches(store, "Japan holiday", _scored(scores), user_id=None)
+    assert [row["session_id"] for row in found] == ["tokyo", "kyoto"]
+
+
+def test_a_flat_field_admits_nothing_below_the_threshold(tmp_path: Path) -> None:
+    """v1.5-like: unrelated chats score up to 0.48, and none stands out."""
+    store = SQLiteStore(tmp_path)
+    scores = {"tax": 0.44, "boiler": 0.48, "garden": 0.42, "car": 0.45}
+    for key in scores:
+        _chat(store, key, key.title(), f"Notes about {key} things")
+    assert meaning_matches(store, "Japan holiday", _scored(scores), user_id=None) == []

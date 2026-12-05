@@ -22,6 +22,7 @@ from raiker.api.wire.notes import (
     NoteBacklinks,
     NoteGraph,
     NoteResolved,
+    NoteRestored,
     NoteSearchHit,
     NotesIndex,
     NoteTrashed,
@@ -131,6 +132,18 @@ async def trash_note(request: Request, path: str, auth_data: tuple[ApiSession, P
     except NotesError as error:
         raise _refuse(error) from error
     answer = cast(NoteTrashed, {"ok": True, "trashed": trashed})
+    return serialize_dto(answer)
+
+
+@router.post("/api/notes/restore")
+async def restore_note(request: Request, body: dict[str, Any], auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    """Undo a trash: move ``trashed`` back to ``path`` if nothing is there now."""
+    _, vault, _ = _vault(request, auth_data)
+    try:
+        restored = await asyncio.to_thread(vault.restore, str(body.get("trashed", "")), str(body.get("path", "")))
+    except NotesError as error:
+        raise _refuse(error) from error
+    answer = cast(NoteRestored, {"ok": True, "path": restored})
     return serialize_dto(answer)
 
 

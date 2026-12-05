@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SecurityLogin from "./SecurityLogin.svelte";
-import { setToken } from "../../api";
+import { auth, setToken } from "../../api";
 import ConfirmDialog from "../../components/ConfirmDialog.svelte";
 
 afterEach(() => {
@@ -154,7 +154,7 @@ describe("Security settings", () => {
     });
   });
 
-  it("shows the one-time recovery codes enrollment issues", async () => {
+  it("holds the enrollment dialog open while saving and keeps recovery codes until acknowledged", async () => {
     stub({
       "GET /api/settings": () => ({ settings: {}, status: { vault: "configured_valid", mfa_enrolled: false, username: "alice" } }),
       "GET /api/security/credentials": () => [],
@@ -168,12 +168,23 @@ describe("Security settings", () => {
     });
     render(SecurityLogin);
     const dialog = await openRow("Two-step sign-in", "Turn on");
+    let complete!: (value: Awaited<ReturnType<typeof auth.enrollMfa>>) => void;
+    const enroll = vi.spyOn(auth, "enrollMfa").mockImplementation(() => new Promise(resolve => { complete = resolve; }));
     await fireEvent.click(dialog.getByRole("button", { name: "Enroll in MFA" }));
-
+    expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+    await fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    complete({
+      secret: "S", provisioning_uri: "otpauth://totp/fixture",
+      backup_codes: ["aaaa-1111", "bbbb-2222"],
+    });
     const codes = await screen.findByRole("list", { name: "Recovery codes" });
     expect(codes).toHaveTextContent("aaaa-1111");
     expect(codes).toHaveTextContent("bbbb-2222");
     expect(screen.getByText(/they are not shown again/)).toBeInTheDocument();
+    await fireEvent.click(dialog.getByRole("button", { name: "I saved these codes" }));
+    expect(screen.queryByRole("list", { name: "Recovery codes" })).toBeNull();
+    enroll.mockRestore();
   });
 
   it("lists and revokes a standing approval grant", async () => {
@@ -345,3 +356,30 @@ describe("Security settings", () => {
   });
 });
 
+
+
+it("refreshes the shared notices after resuming a capability", async () => {
+  const { NOTICES_CHANGED } = await import("../../noticeDestination");
+  let noticesChanged = false;
+  const changed = () => { noticesChanged = true; };
+  window.addEventListener(NOTICES_CHANGED, changed);
+  let state = "paused";
+  const subject = () => ({ capability: "tool", subject_id: "web_fetch", label: "Web fetch",
+    capability_label: "Tool", state, reason: state === "paused" ? "Repeated failures" : "",
+    failure_streak: 0, last_failure_code: "", source: "owner", finding_id: null,
+    contained_at: null, probe_after: null, updated_at: "2026-12-03T10:00:00Z" });
+  stub({
+    "GET /api/settings": () => ({ settings: {}, status: { username: "owner", vault: "ok" } }),
+    "GET /api/security/containment": () => ({ subjects: [subject()], capabilities: [], contained: state === "paused" ? 1 : 0 }),
+    "POST /api/security/containment/tool/web_fetch/resume": () => { state = "active"; return subject(); },
+  });
+  try {
+    render(SecurityLogin);
+    const dialog = await openRow("Monitored capabilities", "Manage");
+    await fireEvent.click(await dialog.findByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Pause" })).toBeInTheDocument());
+    expect(noticesChanged).toBe(true);
+  } finally {
+    window.removeEventListener(NOTICES_CHANGED, changed);
+  }
+});

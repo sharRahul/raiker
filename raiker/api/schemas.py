@@ -199,12 +199,25 @@ class AuthSessionRequest:
     as_principal: str | None = None
 
 
+class MaintenanceChange(StrictRequest):
+    action: Literal["merge", "archive"]
+    memory_id: str = Field(min_length=1, max_length=200)
+    revision: str = Field(max_length=100)
+    keep_id: str | None = Field(default=None, max_length=200)
+
+
+class MemoryMaintenanceRequest(StrictRequest):
+    changes: list[MaintenanceChange] = Field(min_length=1, max_length=500)
+
+
 class CorrectionMemoryRequest(StrictRequest):
     """QUI-F20 — the owner's correction, offered as a memory proposal."""
 
     text: str
     session_id: str
     turn_id: str | None = None
+    #: Review 07 §2 — "user" (about the owner, every project) or "project".
+    scope: Literal["user", "project"] = "project"
 
 
 class LibraryPinRequest(StrictRequest):
@@ -412,6 +425,9 @@ class TaskCreateRequest(StrictModelRequest):
     # rather than accepted and quietly run as Chat.
     surface: Literal["chat", "build", "design"] = "chat"
     attachments: list[dict[str, Any]] | None = None
+    # 06 §1 — saved switched off, for the owner to review. Its model, project
+    # and destination are checked when it is activated, not now.
+    draft: bool = False
     # UX-TASK-02 — a repeating schedule's terms: the IANA zone it was composed
     # in, the last instant it may run, and what a missed slot does. Refused on a
     # task that does not repeat, rather than stored and never read.
@@ -427,6 +443,19 @@ class TaskCreateRequest(StrictModelRequest):
     # own gates.
     deliver_to: str | None = Field(default=None, max_length=64)
     deliver_consent: bool = False
+
+
+class TaskDraftUpdateRequest(StrictModelRequest):
+    """06 §1 — edits to a routine draft. Left out keeps the stored value."""
+
+    title: str | None = Field(default=None, max_length=240)
+    description: str | None = None
+    scheduled_at: str | None = None
+    recurrence: str | None = None
+    timezone: str | None = None
+    project_id: str | None = None
+    model_profile: str | None = None
+    model: str | None = None
 
 
 class TaskRunLimitRequest(StrictModelRequest):
@@ -701,6 +730,28 @@ class SkillUrlRequest(StrictRequest):
     """A published skill's URL, to verify or to import."""
 
     url: str
+
+
+class PresetRequest(StrictRequest):
+    """06 §5 — a project preset: a persona and/or a model. No tools, no grants."""
+
+    name: str = Field(min_length=1, max_length=80)
+    persona_id: str | None = Field(default=None, max_length=200)
+    model_profile: str | None = Field(default=None, max_length=200)
+    model: str | None = Field(default=None, max_length=200)
+
+
+class SessionPresetRequest(StrictRequest):
+    preset_id: str | None = Field(default=None, max_length=200)
+
+
+class SkillDraftDecisionRequest(StrictRequest):
+    """06 §2 — the owner's decision on a drafted skill, with any edits."""
+
+    decision: Literal["approved", "rejected"]
+    name: str | None = Field(default=None, max_length=64)
+    description: str | None = Field(default=None, max_length=1024)
+    body: str | None = Field(default=None, max_length=8000)
 
 
 class BuildSkillRequest(StrictRequest):
@@ -1104,6 +1155,19 @@ class ChannelTestDeliveryRequest(StrictRequest):
     text: str = "Raiker test delivery."
 
 
+class ChannelSenderRoute(StrictRequest):
+    sender_id: str = Field(min_length=1, max_length=256)
+    project_id: str = Field(min_length=1, max_length=200)
+    session_id: str | None = Field(default=None, max_length=200)
+
+
+class ChannelSenderRoutesRequest(StrictRequest):
+    """06 §3 — every exact sender binding on one pairing, replaced at once."""
+
+    routes: list[ChannelSenderRoute] = Field(default_factory=list, max_length=50)
+    expected_revision: str | None = None
+
+
 class ChannelDestinationRequest(StrictRequest):
     """Bind, or with ``None`` clear, a webhook channel's delivery URL."""
 
@@ -1404,3 +1468,10 @@ class PromoteTaskWorkspaceRequest(StrictRequest):
     #: versions. Each must be a current conflict; any other conflict refuses.
     overwrite: list[str] = Field(default_factory=list)
 
+
+
+class ElicitationAnswerRequest(StrictRequest):
+    """The owner's answer to a connected server's question (MCP elicitation)."""
+
+    action: Literal["accept", "decline", "cancel"]
+    content: dict[str, Any] | None = None

@@ -22,19 +22,33 @@ export class InlineSources {
   excerpt = $state<TurnSourceExcerptView | null>(null);
   loading = $state(false);
 
+  private ledgerRequest = 0;
+  private excerptRequest = 0;
+
   constructor(private readonly session: () => string | null) {}
 
   refresh = async (id: string) => {
+    if (this.session() !== id) return;
+    const request = ++this.ledgerRequest;
+    const current = () => request === this.ledgerRequest && this.session() === id;
     try {
-      this.turnSources = (await api.sessionSources(id)).sources;
+      const result = await api.sessionSources(id);
+      if (current()) this.turnSources = result.sources;
     } catch {
       // Provenance for an answer that already arrived: losing it must not cost
       // the transcript, so the chips simply do not appear.
-      this.turnSources = [];
+      if (current()) this.turnSources = [];
     }
   };
 
+  reset = () => {
+    this.ledgerRequest += 1;
+    this.turnSources = [];
+    this.close();
+  };
+
   close = () => {
+    this.excerptRequest += 1;
     this.openSourceId = null;
     this.openSourceTurnId = null;
     this.excerpt = null;
@@ -51,17 +65,19 @@ export class InlineSources {
       this.close();
       return;
     }
+    const request = ++this.excerptRequest;
+    const current = () => request === this.excerptRequest && this.session() === session && this.isOpen(source);
     this.openSourceId = source.source_id;
     this.openSourceTurnId = source.turn_id;
     this.excerpt = null;
     this.loading = true;
     try {
       const resolved = await api.turnSourceExcerpt(session, source.turn_id, source.source_id, quote);
-      if (this.isOpen(source)) this.excerpt = resolved;
+      if (current()) this.excerpt = resolved;
     } catch {
-      if (this.isOpen(source)) this.excerpt = null;
+      if (current()) this.excerpt = null;
     } finally {
-      if (this.isOpen(source)) this.loading = false;
+      if (current()) this.loading = false;
     }
   };
 

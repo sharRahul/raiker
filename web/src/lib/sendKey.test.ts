@@ -22,6 +22,9 @@ describe("send key (QUI-C04)", () => {
   it("never sends mid-composition", () => {
     expect(isSendKeystroke(key({ isComposing: true }), "enter")).toBe(false);
   });
+  it.each(["enter", "mod_enter"] as const)("does not send an IME commit key in %s mode", (mode) => {
+    expect(isSendKeystroke(key({ keyCode: 229, ctrlKey: true }), mode)).toBe(false);
+  });
   it("names the keys in the hint and the shortcut map", () => {
     expect(sendHint("enter")).toBe("Enter to send · Shift + Enter for a new line");
     expect(sendHint("mod_enter")).toMatch(/\+ Enter to send · Enter for a new line$/);

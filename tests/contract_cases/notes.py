@@ -30,12 +30,19 @@ def _save(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     return "/api/notes/note", {"path": "Ideas.md", "content": "edited\n", "expected_mtime": note["mtime"]}
 
 
+def _restore(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    _seed(ws)
+    trashed = client.delete("/api/notes/note?path=Ideas.md", headers=h).json()["trashed"]
+    return "/api/notes/restore", {"trashed": trashed, "path": "Ideas.md"}
+
+
 CASES: Cases = {
     ("GET", "/api/notes"): _seeded("/api/notes"),  # type: ignore[dict-item]
     ("GET", "/api/notes/note"): _seeded("/api/notes/note?path=Ideas.md"),  # type: ignore[dict-item]
     ("PUT", "/api/notes/note"): _save,
     ("POST", "/api/notes/note"): _seeded(("/api/notes/note", {"path": "New.md", "content": "# New\n"})),  # type: ignore[dict-item]
     ("DELETE", "/api/notes/note"): _seeded("/api/notes/note?path=Ideas.md"),  # type: ignore[dict-item]
+    ("POST", "/api/notes/restore"): _restore,
     ("POST", "/api/notes/rename"): _seeded(("/api/notes/rename", {"from": "Projects/Raiker.md", "to": "Projects/App.md"})),  # type: ignore[dict-item]
     ("GET", "/api/notes/backlinks"): _seeded("/api/notes/backlinks?path=Projects/Raiker.md"),  # type: ignore[dict-item]
     ("POST", "/api/notes/link-mention"): _seeded(("/api/notes/link-mention", {"source": "Ideas.md", "line": 0, "target": "Projects/Raiker.md"})),  # type: ignore[dict-item]

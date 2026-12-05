@@ -607,7 +607,7 @@ describe("WorkbenchView", () => {
     expect(within(list).getByText("No default model is chosen.")).toBeInTheDocument();
     expect(within(list).getByText("Raiker is not accepting work right now.")).toBeInTheDocument();
     expect(screen.queryByText("Runtime issues")).toBeNull();
-    expect(within(list).getByRole("link", { name: "Choose a model" })).toHaveAttribute("href", "#/models");
+    expect(within(list).getByRole("link", { name: "Choose a model" })).toHaveAttribute("href", "#/models?tab=add");
     expect(within(list).getByRole("link", { name: "Open diagnostics" })).toHaveAttribute(
       "href",
       "#/observe?tab=diagnostics",
@@ -720,7 +720,7 @@ describe("WorkbenchView Home layout (QUI-H01)", () => {
     const continueLink = await screen.findByRole("link", { name: "Continue Draft the quarterly note" });
     expect(continueLink).toHaveAttribute("href", "#/new-chat?session=sess_1");
     expect(screen.queryByText("Older note")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All threads (2)" })).toHaveAttribute("href", "#/search-chat");
+    expect(screen.getByRole("link", { name: "All chats (2)" })).toHaveAttribute("href", "#/search-chat");
     expect(screen.getByText(/3 turns · updated/)).toBeInTheDocument();
   });
 
@@ -730,7 +730,7 @@ describe("WorkbenchView Home layout (QUI-H01)", () => {
     render(WorkbenchView);
     const row = await screen.findByTestId("home-decision");
     expect(within(row).getByText("Review write file")).toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: "Decide" })).toHaveAttribute("href", "#/approvals");
+    expect(within(row).getByRole("link", { name: "Review approval" })).toHaveAttribute("href", `#/approvals?item=${APPROVAL.approval_id}`);
     expect(screen.queryByText(/send email/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View all 2 decisions" })).toHaveAttribute("href", "#/approvals");
   });

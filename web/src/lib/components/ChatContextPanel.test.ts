@@ -45,7 +45,7 @@ describe("ChatContextPanel (QUI-C07)", () => {
   });
 
   it("lists the memories the turns were given, each once, with a way to Memory", async () => {
-    const memory = { memory_id: "m1", turn_id: "t1", text: "Prefers metric units", scope: "user", pinned: true };
+    const memory = { memory_id: "m1", turn_id: "t1", text: "Prefers metric units", scope: "user", pinned: true, reason: "search", source: "owner", revision: "", changed_since_turn: false, expires_at: null };
     render(ChatContextPanel, {
       props: { files: [FILE], memories: [memory], plan: null, sources: [], activity: [], onclose: () => {} },
     });

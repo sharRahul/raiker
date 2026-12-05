@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
 import ToolActivity from "./ToolActivity.svelte";
@@ -30,4 +30,20 @@ describe("ToolActivity — an approval that expired (RT-QUI-31)", () => {
     render(ToolActivity, { rows: [{ ...WAITING, state: "failed" }], expiredActions: new Set(["act_1"]) });
     expect(screen.getByText("not done — no decision")).toBeInTheDocument();
   });
+});
+
+it("collapses completed calls while leaving decisions and failures visible", async () => {
+  render(ToolActivity, { rows: [
+    { ...WAITING, actionId: "read1", label: "Read report", state: "success" },
+    { ...WAITING, actionId: "read2", label: "Read notes", state: "success" },
+    WAITING,
+    { ...WAITING, actionId: "failed", label: "Check output", state: "failed", reasons: ["file missing"] },
+  ] });
+  const summary = screen.getByText("2 tool calls completed");
+  const details = summary.closest("details");
+  expect(details).not.toHaveAttribute("open");
+  expect(screen.getByText("waiting for your decision").closest("details")).toBeNull();
+  expect(screen.getByText("Check output").closest("details")).toBeNull();
+  await fireEvent.click(summary);
+  expect(details).toHaveAttribute("open");
 });

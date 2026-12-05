@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
@@ -17,10 +17,18 @@ from raiker.api.dependencies import refusal, require_human
 from raiker.api.dependencies import workspace_root as _ws
 from raiker.api.redaction import redact_response_body
 from raiker.api.routes_settings import load_answer_style, load_composer_approval_mode
-from raiker.api.schemas import InterruptRequest, PromptRequest, serialize_dto
+from raiker.api.schemas import (
+    ElicitationAnswerRequest,
+    InterruptRequest,
+    PromptRequest,
+    serialize_dto,
+)
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.sessions import (
     CommandStopRequested,
+    ElicitationAnswered,
+    ElicitationList,
+    ElicitationQuestion,
     InterruptResult,
     StopAllResult,
     StopFailure,
@@ -46,12 +54,14 @@ from raiker.contracts.models import (
 from raiker.contracts.streaming import FINAL, StreamEvent
 from raiker.events.types import make_event
 from raiker.events.writer import EventLogWriter
+from raiker.gateway import turn_replay
 from raiker.gateway.agent_gateway import AgentGateway
 from raiker.models.readiness import (
     ModelNotReady,
     ModelReadinessService,
     ProviderCatalogueProbe,
 )
+from raiker.runtime import mcp_elicitation
 from raiker.runtime.attachments import (
     DOCX_MEDIA_TYPE,
     PDF_MEDIA_TYPE,
@@ -526,11 +536,25 @@ async def _prepare_turn(
     could, so both arrive as its final event. Neither decides anything here.
     """
     workspace = _ws(request)
+    existing: dict[str, Any] | None = None
     if body.session_id:
         existing = SQLiteStore(workspace).load_session(body.session_id)
         if existing is not None and existing.get("user_id") != principal.delegated_by_user_id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown session")
     turn_project_id = _resolve_turn_project(body, workspace, principal)
+    # 06 §5 — a conversation's preset fills what the composer left unset: its
+    # persona, else its model. It grants nothing; policy is read for the turn.
+    if body.session_id and existing is not None and existing.get("preset_id"):
+        from raiker.presets import session_preset
+
+        preset_store = SQLiteStore(workspace)
+        preset_user = preset_store.principal_user_id(session.principal_id)
+        preset = session_preset(preset_store, preset_user, existing) if preset_user else None
+        if preset is not None and not (body.persona_id or "").strip() and not (body.model_profile or "").strip():
+            if preset.persona_id:
+                body = dataclasses.replace(body, persona_id=preset.persona_id)
+            if preset.model_profile:
+                body = dataclasses.replace(body, model_profile=preset.model_profile, model=preset.model or "")
     persona = _turn_persona(workspace, session.principal_id, body)
     if persona is not None and persona.model_profile and not (body.model_profile or "").strip():
         # The persona's default model, held to readiness and the execution
@@ -705,6 +729,85 @@ async def stream_prompt(
             )
 
     return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+@router.get("/api/sessions/{session_id}/live-turn")
+async def follow_live_turn(
+    session_id: str,
+    request: Request,
+    after: int = 0,
+    _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> StreamingResponse:
+    """Rejoin a turn that is still running, for a page that reloaded mid-turn.
+
+    Replays the turn's events from ``after`` and then follows it live, in the
+    same SSE shape as ``POST /api/prompts/stream``. Only the conversation's
+    owner may follow it; a conversation with nothing running is a 404, so the
+    page simply loads the saved history.
+    """
+    _session, principal = _auth_data
+    store = SQLiteStore(_ws(request))
+    user_id = store.principal_user_id(principal.principal_id)
+    owned = store.load_session(session_id)
+    live = turn_replay.current(session_id)
+    if owned is None or owned.get("user_id") != user_id or live is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "live_turn_not_found")
+    # A turn that settled in the last few seconds is still served (review 05
+    # §1): a page that read history just before finalisation would otherwise
+    # get a 404 here and never see the answer. Its FINAL carries the turn id,
+    # so the page merges it once against the snapshot it already holds.
+
+    async def gen() -> AsyncIterator[str]:
+        async for _index, event in live.follow(after):
+            yield _sse(event, session_id=live.session_id, turn_id=live.turn_id)
+
+    return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+def _owned_session(request: Request, principal: Principal, session_id: str) -> bool:
+    store = SQLiteStore(_ws(request))
+    owned = store.load_session(session_id)
+    return owned is not None and owned.get("user_id") == store.principal_user_id(principal.principal_id)
+
+
+@router.get("/api/sessions/{session_id}/elicitations")
+async def list_elicitations(
+    session_id: str,
+    request: Request,
+    _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Questions a connected server is waiting on the owner to answer, mid-call.
+
+    See :mod:`raiker.runtime.mcp_elicitation` for the rules a question is held to.
+    """
+    _session, principal = _auth_data
+    if not _owned_session(request, principal, session_id):
+        raise refusal(status.HTTP_404_NOT_FOUND, "session_not_found")
+    answer: ElicitationList = {"questions": cast(list[ElicitationQuestion], mcp_elicitation.pending(session_id))}
+    return serialize_dto(answer)
+
+
+@router.post("/api/elicitations/{question_id}")
+async def answer_elicitation(
+    question_id: str,
+    body: ElicitationAnswerRequest,
+    request: Request,
+    _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Answer, decline or cancel one question. The answers go to the server that
+    asked and nowhere else: this route stores and logs nothing of them."""
+    _session, principal = _auth_data
+    require_human(principal)
+    question = mcp_elicitation.lookup(question_id)
+    if question is None or not _owned_session(request, principal, question.session_id):
+        raise refusal(status.HTTP_404_NOT_FOUND, "elicitation_not_found")
+    try:
+        answered = cast(ElicitationAnswered, mcp_elicitation.answer(question_id, body.action, body.content))
+    except LookupError:
+        raise refusal(status.HTTP_404_NOT_FOUND, "elicitation_not_found") from None
+    except ValueError as exc:
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc).partition(":")[0]) from None
+    return serialize_dto(answered)
 
 
 #: DEC-22 steps 1–2 — what a client may call itself, and how far it may count.

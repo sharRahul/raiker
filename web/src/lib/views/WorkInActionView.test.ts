@@ -40,7 +40,8 @@ describe("WorkInActionView", () => {
     render(WorkInActionView);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/couldn't load live work/i);
-    expect(alert).toHaveTextContent(/\(HTTP 404[,)].*(Reload the page|Press Refresh)\./);
+    expect(alert).toHaveTextContent(/\(HTTP 404[,)].*Choose Refresh to try again\./);
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
   });
 
   it("shows real subagent assignment, task progress, and waiting schedules", async () => {

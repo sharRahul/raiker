@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toastState } from "./lib/toast.svelte";
+import { resetBeside } from "./lib/besideChat.svelte";
 import App from "./App.svelte";
 import { BOOTSTRAP_ROUTES, stubFetch } from "./lib/test-helpers";
 
@@ -7,6 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.location.hash = "";
   localStorage.removeItem("raiker.navigation.desktop");
+  resetBeside();
 });
 
 // Drive the lock screen: fill credentials and submit so the app shell mounts.
@@ -336,4 +339,228 @@ describe("App shell", () => {
     expect(screen.queryByRole("navigation", { name: /primary/i })).not.toBeInTheDocument();
     expect(screen.getByText(/I cannot reach Raiker/i)).toBeInTheDocument();
   });
+});
+
+
+it.each(["palette", "desktop"])("starts a fresh conversation from %s instead of continuing the previous chat", async (entry) => {
+  window.location.hash = "#/new-chat?session=prior";
+  stubFetch({ ...BOOTSTRAP_ROUTES, "GET /api/sessions/prior": {
+    session: { session_id: "prior", title: "Previous conversation" },
+    turns: [{ turn_id: "previous-turn", session_id: "prior", turn_type: "prompt", status: "completed",
+      prompt_text: "Previous question", summary: "Previous answer", created_at: "2026-12-03T10:00:00Z", completed_at: "2026-12-03T10:00:01Z" }],
+    parked_approvals: [],
+  } });
+  render(App);
+  await signIn();
+  await screen.findByText("Previous answer");
+  await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Unsent draft for previous chat" } });
+  if (entry === "desktop") {
+    const { handleDesktopCommand } = await import("./lib/desktopShell");
+    handleDesktopCommand("new-chat");
+  } else {
+    await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const search = await screen.findByRole("textbox", { name: /search everything/i });
+    await fireEvent.input(search, { target: { value: "New chat" } });
+    await fireEvent.click(screen.getByRole("option", { name: /^New chat/ }));
+  }
+  await waitFor(() => expect(screen.queryByText("Previous answer")).not.toBeInTheDocument());
+  expect(screen.getByLabelText("Prompt")).toHaveValue("");
+  expect(window.location.hash).not.toContain("session=prior");
+});
+
+
+it("starts a new Build conversation from the palette", async () => {
+  window.location.hash = "#/build?session=prior-build";
+  stubFetch({ ...BOOTSTRAP_ROUTES, "GET /api/sessions/prior-build": {
+    session: { session_id: "prior-build", title: "Previous build" },
+    turns: [{ turn_id: "previous-build-turn", session_id: "prior-build", turn_type: "prompt", status: "completed",
+      prompt_text: "Previous build request", summary: "Previous build answer", created_at: "2026-12-03T10:00:00Z", completed_at: "2026-12-03T10:00:01Z" }],
+    parked_approvals: [],
+  } });
+  render(App);
+  await signIn();
+  await screen.findByText("Previous build answer");
+  await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  const search = await screen.findByRole("textbox", { name: /search everything/i });
+  await fireEvent.input(search, { target: { value: "New build session" } });
+  await fireEvent.click(screen.getByRole("option", { name: /^New build session/ }));
+  await waitFor(() => expect(screen.queryByText("Previous build answer")).not.toBeInTheDocument());
+  expect(screen.getByLabelText("Describe the change")).toHaveValue("");
+  expect(window.location.hash).not.toContain("session=prior-build");
+});
+
+
+function runningChatSetup() {
+  window.location.hash = "#/new-chat";
+  const ready = { profile_id: "test-ready", provider: "ollama", model: "test-model", selected: true, configured: true, ready: true, readiness_state: "ready" };
+  stubFetch({ ...BOOTSTRAP_ROUTES, "GET /api/models": { profiles: [ready], chat_profiles: [ready] },
+    "GET /api/work-threads": [
+      { session_id: "working-session", title: "Current work", kind: "chat", archived: false, updated_at: "2026-12-03T11:00:00Z" },
+      { session_id: "other-session", title: "Other conversation", kind: "chat", archived: false, updated_at: "2026-12-03T10:00:00Z" },
+    ],
+    "GET /api/sessions/other-session": { session: { session_id: "other-session", title: "Other conversation", incognito: false }, turns: [] },
+    "GET /api/sessions/working-session": { session: { session_id: "working-session", title: "Current work", incognito: false }, turns: [] },
+  });
+}
+
+const workingFinal = (message: string): import("./lib/apiTypes").StreamEvent => ({ kind: "final", text: "", event_type: "", payload: {}, session_id: "working-session", response: {
+  request_id: "request-working", session_id: "working-session", turn_id: "turn-working", status: "completed", message,
+  events_path: null, checkpoint_path: null, approval: null, last_event_id: null, client: null, content_parts: [], schema_version: "1.0",
+} });
+
+async function startWorkingTurn() {
+  const modelApi = await import("./lib/api");
+  const handle: { emit: (event: import("./lib/apiTypes").StreamEvent) => void; finish: () => void } = { emit: () => {}, finish: () => {} };
+  const stream = vi.spyOn(modelApi, "streamPrompt").mockImplementation(async (_body, onEvent) => {
+    handle.emit = onEvent;
+    onEvent({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "working-session", response: null });
+    await new Promise<void>((resolve) => { handle.finish = resolve; });
+  });
+  render(App);
+  await signIn();
+  await fireEvent.input(await screen.findByLabelText("Prompt"), { target: { value: "Keep working in this chat" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(stream).toHaveBeenCalled());
+  await waitFor(() => expect(window.location.hash).toContain("session=working-session"));
+  return { stream, handle };
+}
+
+// Per-conversation ownership, after a reference agent's desktop: a running turn
+// belongs to its conversation, so another one opens at once and the first
+// keeps running out of view.
+it("opens another conversation while a turn runs, and the running one comes back live", async () => {
+  runningChatSetup();
+  const { stream, handle } = await startWorkingTurn();
+  try {
+    window.location.hash = "#/new-chat?session=other-session";
+    await waitFor(() => expect(screen.getByRole("link", { name: "Other conversation" })).toHaveAttribute("aria-current", "page"));
+    expect(screen.queryByRole("button", { name: "Open when finished" })).toBeNull();
+    expect(screen.queryByText("Keep working in this chat")).toBeNull();
+    expect(screen.getByRole("link", { name: "Current work Running" })).not.toHaveAttribute("aria-current");
+
+    window.location.hash = "#/new-chat?session=working-session";
+    expect(await screen.findByText("Keep working in this chat")).toBeInTheDocument();
+    handle.emit(workingFinal("The original work finished."));
+    handle.finish();
+    expect(await screen.findByText("The original work finished.")).toBeInTheDocument();
+  } finally { stream.mockRestore(); }
+});
+
+it("a turn finishing out of view leaves the open conversation alone and says so", async () => {
+  runningChatSetup();
+  const { stream, handle } = await startWorkingTurn();
+  try {
+    window.location.hash = "#/new-chat?session=other-session";
+    await waitFor(() => expect(screen.getByRole("link", { name: "Other conversation" })).toHaveAttribute("aria-current", "page"));
+    handle.emit(workingFinal("The original work finished."));
+    handle.finish();
+    await waitFor(() => expect(toastState.current?.message).toMatch(/finished\.$/));
+    expect(window.location.hash).toContain("session=other-session");
+    expect(screen.queryByText("The original work finished.")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("link", { name: "Current work" })).toBeInTheDocument());
+  } finally { stream.mockRestore(); }
+});
+
+// Pin beside — one more conversation next to the main one, with its own turn.
+it("pins a conversation beside the main one, runs it there, and makes it main", async () => {
+  runningChatSetup();
+  const modelApi = await import("./lib/api");
+  const handle: { emit: (event: import("./lib/apiTypes").StreamEvent) => void; finish: () => void } = { emit: () => {}, finish: () => {} };
+  const stream = vi.spyOn(modelApi, "streamPrompt").mockImplementation(async (body, onEvent) => {
+    handle.emit = onEvent;
+    expect(body.session_id).toBe("other-session");
+    onEvent({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "other-session", response: null });
+    await new Promise<void>((resolve) => { handle.finish = resolve; });
+  });
+  try {
+    render(App);
+    await signIn();
+    await fireEvent.click(await screen.findByRole("button", { name: "Open Other conversation beside" }));
+    const pane = await screen.findByRole("complementary", { name: "Pinned conversation" });
+    await waitFor(() => expect(screen.getAllByLabelText("Prompt")).toHaveLength(2));
+
+    await fireEvent.input(within(pane).getByLabelText("Prompt"), { target: { value: "Work beside" } });
+    await fireEvent.click(within(pane).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+    expect(await within(pane).findByText("Work beside")).toBeInTheDocument();
+    // The main Chat and the address bar are the main conversation's alone.
+    expect(within(screen.getByRole("main")).queryByText("Work beside")).toBeNull();
+    expect(window.location.hash).not.toContain("other-session");
+
+    // Make main: the running turn moves with its conversation.
+    await fireEvent.click(within(pane).getByRole("button", { name: "Make main" }));
+    await waitFor(() => expect(window.location.hash).toContain("session=other-session"));
+    expect(await within(screen.getByRole("main")).findByText("Work beside")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Pinned conversation" })).toBeNull());
+    handle.emit({ ...workingFinal("Done beside."), session_id: "other-session", response: { ...(workingFinal("").response as object), session_id: "other-session", message: "Done beside." } as never });
+    handle.finish();
+    expect(await within(screen.getByRole("main")).findByText("Done beside.")).toBeInTheDocument();
+  } finally { stream.mockRestore(); }
+});
+
+it("on a narrow window the two conversations are tabs, one shown at a time", async () => {
+  runningChatSetup();
+  render(App);
+  await signIn();
+  await fireEvent.click(await screen.findByRole("button", { name: "Open Other conversation beside" }));
+  await screen.findByRole("complementary", { name: "Pinned conversation" });
+  const tabs = screen.getByRole("tablist", { name: "Conversations on screen" });
+  const main = within(tabs).getByRole("tab", { name: "Main" });
+  const beside = within(tabs).getByRole("tab", { name: "Pinned beside" });
+  // Opening beside shows the pinned one; the layout's media rule hides the
+  // other by this marker (checked at width in the mocked browser suite).
+  const row = document.querySelector(".work-row.split") as HTMLElement;
+  expect(beside).toHaveAttribute("aria-selected", "true");
+  expect(row.dataset.focus).toBe("beside");
+  await fireEvent.click(main);
+  expect(main).toHaveAttribute("aria-selected", "true");
+  expect(beside).toHaveAttribute("aria-selected", "false");
+  expect(row.dataset.focus).toBe("main");
+  // Closing the pane takes its tabs with it.
+  await fireEvent.click(screen.getByRole("button", { name: "Close pinned conversation" }));
+  await waitFor(() => expect(screen.queryByRole("tablist", { name: "Conversations on screen" })).toBeNull());
+});
+
+it("closing the pinned conversation mid-turn leaves its turn running", async () => {
+  runningChatSetup();
+  const modelApi = await import("./lib/api");
+  let aborted = false;
+  const handle: { emit: (event: import("./lib/apiTypes").StreamEvent) => void; finish: () => void } = { emit: () => {}, finish: () => {} };
+  const stream = vi.spyOn(modelApi, "streamPrompt").mockImplementation(async (_body, onEvent, signal) => {
+    handle.emit = onEvent;
+    signal?.addEventListener("abort", () => { aborted = true; });
+    onEvent({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "other-session", response: null });
+    await new Promise<void>((resolve) => { handle.finish = resolve; });
+  });
+  try {
+    render(App);
+    await signIn();
+    await fireEvent.click(await screen.findByRole("button", { name: "Open Other conversation beside" }));
+    const pane = await screen.findByRole("complementary", { name: "Pinned conversation" });
+    await waitFor(() => expect(within(pane).getByLabelText("Prompt")).toBeInTheDocument());
+    await fireEvent.input(within(pane).getByLabelText("Prompt"), { target: { value: "Keep going" } });
+    await fireEvent.click(within(pane).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
+
+    await fireEvent.click(within(pane).getByRole("button", { name: "Close pinned conversation" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Pinned conversation" })).toBeNull());
+
+    // The turn was not stopped by closing its pane, and the main Chat is untouched.
+    expect(aborted).toBe(false);
+    expect(within(screen.getByRole("main")).queryByText("Keep going")).toBeNull();
+    handle.emit({ ...workingFinal("Finished while closed."), session_id: "other-session", response: { ...(workingFinal("").response as object), session_id: "other-session", message: "Finished while closed." } as never });
+    handle.finish();
+    expect(within(screen.getByRole("main")).queryByText("Finished while closed.")).toBeNull();
+  } finally { stream.mockRestore(); }
+});
+
+it("closing the pinned conversation leaves the main one as it was", async () => {
+  runningChatSetup();
+  render(App);
+  await signIn();
+  await fireEvent.click(await screen.findByRole("button", { name: "Open Current work beside" }));
+  const pane = await screen.findByRole("complementary", { name: "Pinned conversation" });
+  await fireEvent.click(within(pane).getByRole("button", { name: "Close pinned conversation" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Pinned conversation" })).toBeNull());
+  expect(screen.getAllByLabelText("Prompt")).toHaveLength(1);
 });

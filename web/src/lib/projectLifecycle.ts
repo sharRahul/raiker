@@ -97,7 +97,11 @@ export function describeDeletion(preview: ProjectDeletionPreview): {
       );
     }
   } else {
-    keeps.push(`The folder ${preview.root_label}. It is yours; Raiker does not touch it.`);
+    keeps.push(
+      preview.root_label
+        ? `The folder ${preview.root_label}. It is yours; Raiker does not touch it.`
+        : "Its folder. It is yours; Raiker does not touch it.",
+    );
   }
   if (preview.descendants > 0) {
     keeps.push(

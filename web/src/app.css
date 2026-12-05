@@ -379,6 +379,8 @@
   --z-scrim: 70;
   --z-modal: 71;
   --z-palette: 90;
+  /* A toast reports an outcome over everything except the STOP switch. */
+  --z-toast: 100;
   --z-alert: 120;
 }
 

@@ -111,7 +111,7 @@ incomplete*). What exists:
 - Plugins, hooks and MCP servers Raiker generates run in the native sandbox and
   are refused on hosts without an enforced boundary. **Since 2026-11-25** an MCP
   server the owner adds by its command runs as the owner, outside the command
-  sandbox, as Claude Code and Codex run one, governed by per-tool acceptance,
+  sandbox, as external coding assistant and subscription client run one, governed by per-tool acceptance,
   the decision mode or a per-server allow, approvals and audit (FIXED-1561,
   FIXED-1562). On Windows, WSL2 is used by itself when it is set up and the
   owner never chose (FIXED-1563).
@@ -206,7 +206,7 @@ integrity limitation (`runner_publisher.py`).
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| MD-1 | Cloud and local provider connections | 🟡 | P0 | S | **2026-11-07:** providers outside the six are tagged *Experimental* in Models › Add ([FIXED-1315](FIXED_ITEMS.md#fixed-1315--the-betas-labels-and-limits-were-not-visible-where-the-owner-decides-beta-plan-1-2-3-6-8-9)). Anthropic, OpenRouter, OpenAI and Ollama (a cloud model) passed live through the UI ([run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-beta-release-plan-round)). The managed llama.cpp engine passed live on the owner's NVIDIA GPU ([RT-GPU-02](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)). **2026-11-08:** all five owner-reachable providers completed a live Chat turn that lists the workspace with a tool: Anthropic (`claude-haiku-5-5`, with a workspace ID), OpenAI (`gpt-5-nano`, after [FIXED-1343](FIXED_ITEMS.md#fixed-1343--every-openai-gpt-5-model-was-refused-and-read-as-cannot-execute)), OpenRouter, Ollama (`gpt-oss:20b-cloud`) and LM Studio (`qwen/qwen3-8b`, 32K context, on the GPU). Output limits were measured per provider ([FIXED-1344](FIXED_ITEMS.md#fixed-1344--hosted-and-local-server-profiles-stopped-answers-at-1024-tokens)). Still required: the same on the release commit |
+| MD-1 | Cloud and local provider connections | 🟡 | P0 | S | **2026-11-07:** providers outside the six are tagged *Experimental* in Models › Add ([FIXED-1315](FIXED_ITEMS.md#fixed-1315--the-betas-labels-and-limits-were-not-visible-where-the-owner-decides-beta-plan-1-2-3-6-8-9)). Anthropic, OpenRouter, OpenAI and Ollama (a cloud model) passed live through the UI ([run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-beta-release-plan-round)). The managed llama.cpp engine passed live on the owner's NVIDIA GPU ([RT-GPU-02](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)). **2026-11-08:** all five owner-reachable providers completed a live Chat turn that lists the workspace with a tool: Anthropic (`<provider-model-id>`, with a workspace ID), OpenAI (`gpt-5-nano`, after [FIXED-1343](FIXED_ITEMS.md#fixed-1343--every-openai-gpt-5-model-was-refused-and-read-as-cannot-execute)), OpenRouter, Ollama (`gpt-oss:20b-cloud`) and LM Studio (`qwen/qwen3-8b`, 32K context, on the GPU). Output limits were measured per provider ([FIXED-1344](FIXED_ITEMS.md#fixed-1344--hosted-and-local-server-profiles-stopped-answers-at-1024-tokens)). Still required: the same on the release commit |
 | MD-2 | llama.cpp native install, deploy, GPU config | 🟡 | P0 | S | PR #246 repaired automatic source-only stable-release selection; the `llama-cpp.yml` live jobs passed on Windows, macOS and Linux. **2026-11-07:** NVIDIA passed on the owner's RTX 4080 SUPER: Raiker recommended and installed the CUDA build (b12192) and served a model entirely on the GPU ([run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)). Still required: AMD (Vulkan), plus fresh signed-installer validation on the release candidate. **AMD (Vulkan) moved to beta.2 (owner, 2026-11-08);** the NVIDIA run is the beta.1 evidence. |
 | MD-3 | GGUF downloads, integrity, inference | ✅ | — | — | **2026-11-07:** every written file is checked against the hub's LFS SHA-256 (or Git blob id) and removed on a mismatch ([FIXED-1313](FIXED_ITEMS.md#fixed-1313--a-downloaded-gguf-was-never-checked-against-the-bytes-the-hub-publishes-md-3)). Live RT-GPU-02: a Hugging Face GGUF pinned to a revision, verified, served on the GPU and answering in Chat; it found and fixed every auto-sized turn being refused ([FIXED-1319](FIXED_ITEMS.md#fixed-1319--every-turn-to-a-local-gguf-sized-on-auto-was-refused-with-a-bare-http-400-md-3-found-on-the-owners-gpu), [run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)) |
 | MD-4 | Detection, readiness, selection, fallback | ✅ | — | — | Model decision service, readiness ledger and fallback sequence (FIXED items) |
@@ -219,7 +219,7 @@ integrity limitation (`runner_publisher.py`).
 - Every provider row shows one state word (*Ready*, *Needs key*, *Not running*,
   *Rate-limited until 14:32*) with one action button.
 - When a fallback answers, the turn receipt says so in the turn: *"Answered by
-  Llama 3.2 3B (local) because Claude was rate-limited."*
+  Llama 3.2 3B (local) because external assistant was rate-limited."*
 
 ---
 
@@ -472,7 +472,7 @@ a fresh install.
   identity-linked key and its Workspace ID, typed from the run's environment
   only. A scan after the run found neither in any file, log or commit; the key
   file and workspaces were deleted.
-- **Model:** `claude-haiku-4-5-20251001` (the specs' default).
+- **Model:** `<provider-model-id>` (the specs' default).
 
 | Spec | Area | Result |
 |---|---|---|
@@ -654,7 +654,7 @@ passed. Full Voice V1, seven real-model journeys, live OAuth revocation,
 30-minute exact-candidate all-feature egress, signed candidate qualification
 and owner sign-off retain their gates. No beta scope decision was changed.
 
-The egress follow-through also found an unrequested ChatGPT status sidecar
+The egress follow-through also found an unrequested hosted assistant status sidecar
 (FIXED-1375): unconnected status reads are now passive, with explicit owner
 actions for sign-in and adoption. The failed egress receipts remain attached;
 MM-5 is still partial pending a fresh exact-candidate recording.
@@ -1030,8 +1030,8 @@ capture metadata is retained beside them as `source-manifest.json`.
 ### Reference decisions
 
 The package change follows RPM's documented [payload compression flags](https://rpm.org/docs/latest/man/rpm-payloadflags.7).
-The containment review also consulted [Claude Code's filesystem/network sandbox guidance](https://code.claude.com/docs/en/sandboxing)
-and [Hermes Agent's security boundary documentation](https://github.com/NousResearch/hermes-agent/blob/main/SECURITY.md).
+The containment review also consulted external coding assistant's filesystem/network sandbox guidance
+and reference personal agent's security boundary documentation.
 These references inform implementation review; none supplies Raiker's test
 evidence, licences, sign-off or authorization to widen beta scope.
 
@@ -1059,14 +1059,14 @@ The corrected startup guard alone does not close MM-5.
 
 ### Sidecar status and RPM payload follow-through
 
-The navigation sweep also exercised ChatGPT subscription status, which started
-the installed Codex App Server before this Raiker profile had connected it.
+The navigation sweep also exercised hosted assistant subscription status, which started
+the installed subscription client App Server before this Raiker profile had connected it.
 FIXED-1375 makes an unconnected status read passive (`not_connected`) and
 retains explicit sign-in/adoption. This corrects another unsolicited-network
 path; it does not retroactively approve either failed capture or establish
 that every external address in them came from this process. Local evidence:
-`passive-codex.xml` (22 tests), `codex-contracts-locked.log` (5 contract cases),
-`passive-codex-mypy.txt` and `passive-codex-web-check-final.log`. API generation
+`<subscription-client identifier>` (22 tests), `<subscription-client identifier>` (5 contract cases),
+`<subscription-client identifier>` and `<subscription-client identifier>`. API generation
 was verified under the locked Python 3.12 build environment; the workspace's
 Python 3.14 renders some existing optional-union inventory names differently.
 
@@ -1205,7 +1205,7 @@ observations use UDP, fail with ENETUNREACH, and close without a send on the
 same thread before close.
 `Probe receipt`.
 This is not a zero-public-address-syscall claim. The earlier threat-feed,
-ChatGPT sidecar and Electron public-request failures are retained in the
+hosted assistant sidecar and Electron public-request failures are retained in the
 historical receipts; no destinations or timestamps were removed to obtain approval.
 
 **MM-5 stays partial:** this credential-free navigation profile does not cover
@@ -1596,7 +1596,7 @@ first-run window test crashed its renderer on its first attempt and passed an
 isolated fresh-profile retry. This is Ubuntu payload evidence, not Fedora RPM
 installation acceptance. Both attempts are retained in the run record.
 
-FIXED-1375 prevents unconnected ChatGPT status reads from starting Codex App
+FIXED-1375 prevents unconnected hosted assistant status reads from starting subscription client App
 Server. Candidate egress qualification must include that correction and a
 fresh recording; earlier failed reports are not superseded by unit tests.
 

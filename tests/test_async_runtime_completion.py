@@ -148,6 +148,7 @@ def test_ollama_factory_sends_tools_and_parses_native_tool_call() -> None:
                 "done_reason": "stop",
                 "prompt_eval_count": 40,
                 "eval_count": 7,
+                "load_duration": 1_234_500_000,
             },
         )
 
@@ -178,6 +179,7 @@ def test_ollama_factory_sends_tools_and_parses_native_tool_call() -> None:
     assert response.tool_calls[0].tool_name == "list_directory"
     assert response.tool_calls[0].arguments == {"path": "."}
     assert response.usage == {"prompt_tokens": 40, "completion_tokens": 7, "total_tokens": 47}
+    assert response.model_load_ms == 1234
 
 
 def test_ollama_streams_ndjson_into_the_same_events() -> None:
@@ -186,7 +188,7 @@ def test_ollama_streams_ndjson_into_the_same_events() -> None:
         {"message": {"role": "assistant", "content": "Hel"}, "done": False},
         {"message": {"role": "assistant", "content": "lo"}, "done": False},
         {"message": {"role": "assistant", "content": ""}, "done": True, "done_reason": "stop",
-         "prompt_eval_count": 5, "eval_count": 2},
+         "prompt_eval_count": 5, "eval_count": 2, "load_duration": 21_000_000},
     ]
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -212,6 +214,16 @@ def test_ollama_streams_ndjson_into_the_same_events() -> None:
     kinds = [event.event_type for event in events]
     assert kinds == ["reasoning_delta", "text_delta", "text_delta", "usage", "finish"]
     assert "".join(event.text_delta for event in events) == "Hello"
+    assert events[-1].metadata["model_load_ms"] == 21
+
+
+def test_ollama_load_duration_distinguishes_zero_from_missing() -> None:
+    from raiker.models.providers.ollama_native import load_duration_ms
+
+    assert load_duration_ms({"load_duration": 0}) == 0
+    assert load_duration_ms({"load_duration": 2_100_000_000}) == 2100
+    for value in (None, -1, True, "1000000"):
+        assert load_duration_ms({"load_duration": value}) is None
 
 
 def test_ollama_context_steps_up_with_the_request_and_stops_at_the_model() -> None:

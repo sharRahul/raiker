@@ -225,7 +225,7 @@ test("RT-1118-06 a conversation's record opens in Work › Threads", async ({ pa
   await page.goto(`${BASE}/#/sessions?session=${encodeURIComponent(first.session_id)}`);
   await expect(page.getByRole("tablist", { name: "Work" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("tab", { name: "Threads", selected: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "← All threads" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "← Back to chats" })).toBeVisible();
   await expect(page.getByText("Loading sessions…")).toHaveCount(0, { timeout: 30_000 });
   await capture(page, `${OUT}/06-session-record-in-threads.png`);
   await page.goto(`${BASE}/#/observe`);

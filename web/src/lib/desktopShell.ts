@@ -1,3 +1,5 @@
+import { requestNewConversation } from "./conversationStart";
+
 /**
  * Raiker in its desktop window.
  *
@@ -78,6 +80,17 @@ export function desktopBridge(): DesktopBridge | null {
   return bridge !== undefined && bridge.bridgeVersion === 1 ? bridge : null;
 }
 
+/**
+ * Open one of Raiker's own places (`#/…`) in a window of its own: a desktop
+ * window through the shell, or a new tab in a browser.
+ */
+export function openPlaceInNewWindow(hash: string): void {
+  if (!hash.startsWith("#/")) return;
+  const bridge = desktopBridge();
+  if (bridge?.openWindow) bridge.openWindow(hash);
+  else window.open(`${window.location.pathname}${window.location.search}${hash}`, "_blank", "noopener");
+}
+
 /** True when this page is running in Raiker's desktop window. */
 export function inDesktopShell(): boolean {
   return desktopBridge() !== null;
@@ -85,6 +98,10 @@ export function inDesktopShell(): boolean {
 
 /** Act on one command; returns whether it was recognised. */
 export function handleDesktopCommand(command: string): boolean {
+  if (command === "new-chat") {
+    requestNewConversation("chat");
+    return true;
+  }
   const route = COMMAND_ROUTES[command as DesktopCommand];
   if (route !== undefined) {
     window.location.hash = route;

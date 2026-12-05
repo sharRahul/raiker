@@ -14,6 +14,8 @@
   let { sessionId = null }: { sessionId?: string | null } = $props();
   let events = $state<EventEntry[] | null>(null);
   let loadError = $state<string | null>(null);
+  let eventRead = 0;
+  let eventScope = "";
 
   // BUG-254 — a connected subscription states how much of its own window is
   // left as part of a turn. Shown here because this is where an owner comes to
@@ -62,16 +64,22 @@
   }
 
   async function load() {
+    const request = ++eventRead;
+    const options = {
+      session_id: sessionFilter.trim() || undefined,
+      event_type: typeFilter.trim() || undefined,
+      limit: Number(limit) || 100,
+    };
+    const scope = JSON.stringify(options);
+    if (eventScope !== scope) events = null;
+    eventScope = scope;
     loadError = null;
     try {
-      events = await api.events({
-        session_id: sessionFilter.trim() || undefined,
-        event_type: typeFilter.trim() || undefined,
-        limit: Number(limit) || 100,
-      });
+      const listed = await api.events(options);
+      if (request === eventRead) events = listed;
     } catch (e) {
-      events = null;
-      loadError = failure("Activity could not be read", "Nothing was changed.", "Reload the page.", e);
+      if (request !== eventRead) return;
+      loadError = failure("Activity could not be read", events === null ? "Nothing was changed." : "Showing the last successful read for this filter.", "Retry the audit log.", e);
     }
   }
 
@@ -246,13 +254,15 @@
 
 {#if loadError}
   <PageState state="error" title="Couldn't load events" detail={loadError} />
-{:else if events === null}
+  <button type="button" class="btn btn-sm" onclick={load}>Retry audit log</button>
+{/if}
+{#if events === null && !loadError}
   <PageState state="loading" title="Loading events…" />
-{:else if events.length === 0}
+{:else if events?.length === 0 && !loadError}
   <div class="card">
     <EmptyState icon="activity" title="No events match" body="Nothing in the governed record matches these filters." />
   </div>
-{:else}
+{:else if events?.length}
   <!-- UX-5 — a table wider than the screen scrolls sideways; the region takes
        focus so a keyboard can scroll it too (axe scrollable-region-focusable). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

@@ -42,6 +42,7 @@
   let notice = $state<string | null>(null);
   let fieldError = $state<string | null>(null);
   let dialogElement = $state<HTMLDialogElement>();
+  let manifestRequest = 0;
 
   onMount(() => {
     const returnFocus = document.activeElement instanceof HTMLElement
@@ -51,30 +52,39 @@
       if (typeof dialogElement.showModal === "function") dialogElement.showModal();
       else dialogElement.setAttribute("open", "");
     }
-    return () => returnFocus?.focus();
+    const dialog = dialogElement;
+    return () => {
+      manifestRequest++;
+      if (dialog?.open && typeof dialog.close === "function") dialog.close();
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    };
   });
 
   function cancel(event: Event) {
     event.preventDefault();
-    onclose();
+    if (!busy) onclose();
   }
 
   function backdrop(event: MouseEvent) {
-    if (event.target === event.currentTarget) onclose();
+    if (!busy && event.target === event.currentTarget) onclose();
   }
 
   async function load() {
+    const request = ++manifestRequest;
     loading = true;
+    manifest = null;
     loadError = null;
     try {
-      manifest = await api.sessionExportManifest(sessionId);
+      const loaded = await api.sessionExportManifest(sessionId);
+      if (request === manifestRequest) manifest = loaded;
     } catch (error) {
+      if (request !== manifestRequest) return;
       loadError =
         error instanceof ApiError && error.status === 404
           ? "This conversation is no longer available to export."
-          : "What this conversation contains could not be read, so nothing was exported. Close this dialog and choose Export again.";
+          : "What this conversation contains could not be read. Choose Try again to check it.";
     } finally {
-      loading = false;
+      if (request === manifestRequest) loading = false;
     }
   }
 
@@ -94,14 +104,17 @@
   }
 
   async function run() {
-    if (busy) return;
+    if (busy || !manifest) return;
+    const target = sessionId;
+    const filename = downloadName();
     busy = true;
     notice = null;
     fieldError = null;
     try {
-      await api.exportSession(sessionId, format, downloadName());
-      notice = `Exported as ${downloadName()}. Check your downloads.`;
+      await api.exportSession(target, format, filename);
+      if (target === sessionId) notice = `Exported as ${filename}. Check your downloads.`;
     } catch (error) {
+      if (target !== sessionId) return;
       // Field-level rather than generic: the owner needs to know whether the
       // format was refused, the conversation vanished, or the runtime is down.
       if (error instanceof ApiError && error.reasonCode === "export_format_unsupported") {
@@ -109,7 +122,7 @@
       } else if (error instanceof ApiError && error.status === 404) {
         fieldError = "This conversation is no longer available to export.";
       } else {
-        fieldError = `The export did not finish. Nothing was saved. ${NOT_ANSWERING}`;
+        fieldError = `The download could not be confirmed. Check your downloads before exporting again. ${NOT_ANSWERING}`;
       }
     } finally {
       busy = false;
@@ -126,7 +139,7 @@
 >
     <header>
       <h2 id="export-title">Export conversation</h2>
-      <button type="button" class="icon-btn" aria-label="Close" onclick={onclose}><Icon name="x" size="sm" /></button>
+      <button type="button" class="icon-btn" aria-label="Close" disabled={busy} onclick={onclose}><Icon name="x" size="sm" /></button>
     </header>
 
     {#if loading}
@@ -184,7 +197,7 @@
           <Icon name="file" size="sm" /> Print / Save as PDF
         </button>
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost btn-sm" onclick={onclose}>Close</button>
+        <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={onclose}>Close</button>
         <button type="button" class="btn btn-primary btn-sm" disabled={busy} onclick={() => void run()}>
           {busy ? "Exporting…" : "Export"}
         </button>

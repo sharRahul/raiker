@@ -138,6 +138,26 @@ class ContextBundle(View):
                     ids.append(text)
         return ids
 
+    def recalled_memory_reasons(self) -> dict[str, str]:
+        """Review 07 §1 — why each recalled memory reached this turn.
+
+        ``brief`` is the always-given brief, ``search`` matched this message,
+        ``inherited`` came with the conversation this one continues. The first
+        reason a memory was included for wins, matching the id order.
+        """
+        reasons: dict[str, str] = {}
+        for item in self.included_items:
+            source_type = item.source.source_type
+            if source_type not in {"memory_brief", "memory_recall"}:
+                continue
+            direct = item.metadata.get("memory_ids")
+            inherited = item.metadata.get("inherited_memory_ids")
+            for memory_id in direct if isinstance(direct, list) else []:
+                reasons.setdefault(str(memory_id), "brief" if source_type == "memory_brief" else "search")
+            for memory_id in inherited if isinstance(inherited, list) else []:
+                reasons.setdefault(str(memory_id), "inherited")
+        return reasons
+
     def recalled_session_ids(self) -> list[str]:
         """Session dependencies of the ambient context that survived budgeting."""
         ids: list[str] = []

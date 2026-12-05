@@ -89,3 +89,34 @@ def test_managed_local_slots_leave_room_for_a_thinking_model() -> None:
     items = profiles.get("profiles", profiles)
     local = [p for p in (items if isinstance(items, list) else items.values()) if p.get("provider") in ("llama.cpp", "mlx")]
     assert local and all(int(p["max_tokens"]) >= 8192 for p in local)
+
+
+def test_an_empty_answer_gets_one_retry_without_changing_context(tmp_path: Path) -> None:
+    router = FakeRouter([ModelResponse(text="", finish_reason="stop"), DONE])
+    orchestrator = _orchestrator(tmp_path, router)
+    response = _handle(orchestrator, _envelope("list the folder"))
+    assert response.status == "completed"
+    assert response.message == "Listed it."
+    assert router.calls == 2
+    assert router.seen_messages[0] == router.seen_messages[1]
+
+
+def test_repeated_empty_answers_fail_instead_of_claiming_done(tmp_path: Path) -> None:
+    router = FakeRouter([ModelResponse(text="  ", finish_reason="stop")])
+    orchestrator = _orchestrator(tmp_path, router)
+    response = _handle(orchestrator, _envelope("explain this"))
+    assert router.calls == 2
+    assert response.status == "failed"
+    assert "returned no answer" in response.message
+
+
+def test_retrying_an_empty_answer_never_replays_a_completed_tool(tmp_path: Path) -> None:
+    router = FakeRouter([_calls(GOOD), ModelResponse(text="", finish_reason="stop"), DONE])
+    orchestrator = _orchestrator(tmp_path, router)
+    envelope = _envelope("list the folder")
+    response = _handle(orchestrator, envelope)
+    assert response.status == "completed"
+    assert response.message == "Listed it."
+    assert router.calls == 3
+    assert _events(orchestrator, envelope.session_id).count("tool_completed") == 1
+    assert router.seen_messages[1] == router.seen_messages[2]

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChannelSenderRoutes from "../components/ChannelSenderRoutes.svelte";
   /**
    * Messaging — where Raiker meets you somewhere other than this browser.
    *
@@ -684,6 +685,15 @@
             <!-- DEC-14 step 7 — the dead-letter list: deliveries that did not
                  arrive, or may not have. Marking one reviewed takes it off this
                  list and changes nothing else; nothing is ever sent again. -->
+            {#if profile.pairing_id && (profile.senders ?? []).length > 0}
+              <ChannelSenderRoutes
+                pairingId={profile.pairing_id}
+                senders={profile.senders ?? []}
+                routes={profile.sender_routes ?? []}
+                revision={profile.revision}
+                onsaved={loadChannels}
+              />
+            {/if}
             {#if (profile.deliveries_to_review ?? []).length > 0}
               <section
                 class="receipts review-list"

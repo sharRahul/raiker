@@ -88,3 +88,25 @@ it("says a location is gone rather than showing it as empty", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(/gone, or Raiker cannot read it/);
   expect(screen.getByRole("button", { name: "Use" })).toBeDisabled();
 });
+
+it("leaves the workspace out of the top level for a field that must be outside it", async () => {
+  vi.spyOn(api, "hostPaths").mockResolvedValue(
+    listing({
+      entries: [
+        { name: "Raiker workspace", path: "C:\\ws", is_directory: true },
+        { name: "Home", path: "C:\\Users\\me", is_directory: true },
+      ],
+    }),
+  );
+  render(PathPicker, { props: { outsideWorkspace: true, onchoose: vi.fn(), onclose: vi.fn() } });
+
+  expect(await screen.findByRole("button", { name: "Home" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Raiker workspace" })).toBeNull();
+});
+
+it("tells a folder with no subfolders apart from an empty one", async () => {
+  vi.spyOn(api, "hostPaths").mockResolvedValue(listing({ path: "C:\\repo", parent: "C:\\" }));
+  render(PathPicker, { props: { start: "C:\\repo", onchoose: vi.fn(), onclose: vi.fn() } });
+
+  expect(await screen.findByText("No folders inside. You can still use this one.")).toBeInTheDocument();
+});

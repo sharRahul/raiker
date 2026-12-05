@@ -12,6 +12,7 @@
 // redesign cannot silently outrun it.
 import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./capture";
+import { contractDefault } from "./contractDefault";
 import { HOME_GREETING } from "./home";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
@@ -53,6 +54,286 @@ const imageModel = {
   selected: false, supports_reasoning: false, supports_reasoning_effort: false,
   reasoning_effort_values: [] as string[],
 };
+
+test("polish three: a missing page offers search with management aliases", async ({ page }) => {
+  await page.goto("http://127.0.0.1:8765/#/obsolete-page");
+  await expect(page.getByRole("heading", { name: "Page not found", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Find a page", exact: true }).click();
+  const search = page.getByRole("textbox", { name: "Search everything" });
+  await search.fill("providers");
+  await expect(page.getByRole("option", { name: /^Models/ })).toBeVisible();
+});
+
+test("polish three: provider reconnect contains focus in the sign-in dialog", async ({ page }) => {
+  await page.goto("http://127.0.0.1:8765/#/models?reconnect=anthropic-hosted");
+  const dialog = page.locator('[aria-labelledby="signin-title"]');
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let index = 0; index < 12; index++) {
+      await page.keyboard.press(key);
+      expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+    }
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add model", exact: true })).toBeVisible();
+});
+
+test("polish three: notification return retains the unread filter after an unavailable task", async ({ page }) => {
+  await page.route("**/api/notifications", route => route.fulfill({ json: [
+    { notification_id: "return-notice", kind: "task_failed", subject_id: "missing-task", title: "Review follow-up", body: "It needs attention.", read: false, created_at: "2026-12-04T00:00:00Z" },
+  ] }));
+  await page.route("**/api/tasks/missing-task", route => route.fulfill({ status: 404, json: {} }));
+  await page.goto("http://127.0.0.1:8765/#/observe?tab=notifications");
+  await page.getByRole("button", { name: /^Unread/ }).click();
+  await page.getByRole("link", { name: "Open task: Review follow-up" }).click();
+  await expect(page.getByText("That task is not on this account's board.")).toBeVisible();
+  await page.getByRole("link", { name: /Back to notifications/ }).click();
+  await expect(page.getByRole("button", { name: /^Unread/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Review follow-up", { exact: true })).toBeVisible();
+});
+
+test("polish two: populated Notes saves before leaving and retains failed edits", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  let text = "# Alpha\n\nA note with useful content.";
+  let failed = false;
+  let release: (() => void) | null = null;
+  const note = () => ({ path: "Alpha.md", name: "Alpha", content: text, mtime: 1, properties: {}, tags: [], aliases: [], headings: [], tasks: [], links: [], links_updated: 0 });
+  await page.route("**/api/notes**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/notes") return route.fulfill({ json: { root: "Notes", notes: [{ path: "Alpha.md", name: "Alpha", mtime: 1, size: 40 }], tags: [] } });
+    if (path.endsWith("/backlinks")) return route.fulfill({ json: { path: "Alpha.md", linked: [], unlinked: [] } });
+    if (path.endsWith("/graph")) return route.fulfill({ json: { nodes: [], edges: [], unresolved: [] } });
+    if (path.endsWith("/note") && route.request().method() === "GET") return route.fulfill({ json: note() });
+    if (path.endsWith("/note") && route.request().method() === "PUT") {
+      if (failed) return route.fulfill({ status: 503, json: { detail: { reason_code: "unavailable" } } });
+      await new Promise<void>(resolve => { release = resolve; });
+      text = route.request().postDataJSON().content;
+      return route.fulfill({ json: note() });
+    }
+    throw new Error(`Unmocked Notes request: ${route.request().method()} ${path}`);
+  });
+  await page.goto("http://127.0.0.1:8765/#/notes?note=Alpha.md");
+  const content = page.getByRole("region", { name: "Note content" });
+  await expect(content.getByRole("article")).toContainText("useful content");
+  await expect(page.getByRole("main")).toHaveCount(1);
+  await content.getByRole("button", { name: "Edit", exact: true }).click();
+  await content.getByRole("textbox", { name: "Note text" }).fill("Saved before leaving");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(content.getByRole("status")).toHaveText("Saving…");
+  expect(release).not.toBeNull();
+  release!();
+  await expect(page.locator("header .page-title")).toHaveText("Home");
+  await page.goto("http://127.0.0.1:8765/#/notes?note=Alpha.md");
+  await expect(content.getByRole("article")).toContainText("Saved before leaving");
+  failed = true;
+  await content.getByRole("button", { name: "Edit", exact: true }).click();
+  await content.getByRole("textbox", { name: "Note text" }).fill("Keep this failed draft");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(content.getByRole("alert")).toContainText("The note was not saved");
+  await expect(content.getByRole("textbox", { name: "Note text" })).toHaveValue("Keep this failed draft");
+  await expect(content.getByRole("button", { name: "Save note" })).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await closeMobileNavigation(page);
+  for (const button of await content.locator(".head-actions button").all()) {
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(391);
+  }
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+    await capture(page, join(shots, `polish-two-notes-${theme}.png`));
+  }
+  expect((await new AxeBuilder({ page }).include('section[aria-label="Note content"]').analyze()).violations.filter(item => ["serious", "critical"].includes(item.impact ?? ""))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("polish two: populated notification history opens exact subjects and marks one read", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  let read = false;
+  await page.route("**/api/notifications", route => route.fulfill({ json: [
+    { notification_id: "notice-task", kind: "task_failed", subject_id: "task-report", title: "Report needs review", body: "Open the exact run.", read, created_at: "2026-12-04T00:00:00Z" },
+    { notification_id: "notice-approval", kind: "approval_pending", subject_id: "approval-report", title: "Review the proposed change", body: "An approval is waiting.", read: false, created_at: "2026-12-04T00:00:00Z" },
+    { notification_id: "notice-old", kind: "security_alert", subject_id: null, title: "Earlier record", body: "Already read.", read: true, created_at: "2026-12-03T00:00:00Z" },
+  ] }));
+  await page.route("**/api/notifications/notice-task/read", route => { read = true; return route.fulfill({ json: { ok: true } }); });
+  await page.goto("http://127.0.0.1:8765/#/observe?tab=notifications");
+  const panel = page.locator("#panel-notifications");
+  await expect(panel.getByRole("link", { name: "Open task: Report needs review" })).toHaveAttribute("href", "#/work?tab=tasks&task=task-report&fromNotice=notice-task");
+  await expect(panel.getByRole("link", { name: "Review approval: Review the proposed change" })).toHaveAttribute("href", "#/approvals?item=approval-report&fromNotice=notice-approval");
+  await panel.getByRole("button", { name: /^Unread/ }).click();
+  await expect(panel.getByText("Earlier record", { exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Mark read: Report needs review" }).click();
+  await expect(panel.getByText("Report needs review", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText("Review the proposed change", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: /^All notifications/ }).click();
+  await expect(panel.getByText("Earlier record", { exact: true })).toBeVisible();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await closeMobileNavigation(page);
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      await capture(page, join(shots, `polish-two-notifications-${width}-${theme}.png`));
+    }
+    expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  expect((await new AxeBuilder({ page }).include("#panel-notifications").analyze()).violations.filter(item => ["serious", "critical"].includes(item.impact ?? ""))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("polish two: Chats restores filters, paged rows, last opened row and scroll on Back", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const threads = Array.from({ length: 100 }, (_, index) => ({ session_id: `retain-${index}`, kind: "chat", origin: "chat", title: `Retention conversation ${index}`, project_id: "retain-project", project_name: "Retention", tags: [], pinned: false, archived: false, updated_at: "2026-12-04T00:00:00Z", turn_count: 2 }));
+  await page.route("**/api/work-threads/page*", route => {
+    const cursor = new URL(route.request().url()).searchParams.get("cursor");
+    return route.fulfill({ json: { threads: cursor ? threads.slice(50) : threads.slice(0, 50), total: 100, next_cursor: cursor ? null : "next", projects: [{ value: "retain-project", label: "Retention", count: 100 }], kinds: [{ value: "chat", count: 100 }], archived_count: 0, active_count: 100 } });
+  });
+  await page.route("**/api/sessions/retain-80", route => route.fulfill({ json: { session: { session_id: "retain-80", title: "Retention conversation 80" }, turns: [], parked_approvals: [] } }));
+  await page.route("**/api/sessions/retain-80/attachments", route => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/sessions/retain-80/sources*", route => route.fulfill({ json: { sources: [] } }));
+  await page.route("**/api/sessions/retain-80/recall*", route => route.fulfill({ json: { memories: [], disclosures: [] } }));
+  await page.goto("http://127.0.0.1:8765/#/work?tab=threads");
+  await page.getByRole("searchbox", { name: "Search chat history" }).fill("Retention");
+  await page.getByRole("button", { name: "Chats", exact: true }).click();
+  const filtered = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/work-threads/page" && url.searchParams.get("query") === "Retention"
+      && url.searchParams.get("project_id") === "retain-project" && url.searchParams.get("kind") === "chat";
+  });
+  await page.getByLabel("Filter by project").selectOption("retain-project");
+  await filtered;
+  await expect(page.getByRole("button", { name: "Load more", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Load more", exact: true }).click();
+  const link = page.locator('a[href="#/new-chat?session=retain-80"]');
+  await expect(link).toBeVisible();
+  await link.scrollIntoViewIfNeeded();
+  const before = await page.locator("main#main").evaluate(element => element.scrollTop);
+  await link.click();
+  await expect(page.getByLabel("Prompt", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("searchbox", { name: "Search chat history" })).toHaveValue("Retention");
+  await expect(page.getByLabel("Filter by project")).toHaveValue("retain-project");
+  await expect(page.getByRole("button", { name: "Chats", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(link).toContainText("Last opened");
+  await expect.poll(async () => Math.abs(await page.locator("main#main").evaluate(element => element.scrollTop) - before)).toBeLessThan(8);
+  expect(errors).toEqual([]);
+});
+
+test("polish two: Projects restores expanded rows, selection, section and scroll", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const projects = Array.from({ length: 70 }, (_, index) => ({ project_id: `retained-project-${index}`, name: `Retained ${index}`, root_subpath: `projects/retained-${index}`, revision: "1", parent_id: null, path: `/retained-${index}/`, created_at: "2026-12-04T00:00:00Z", is_archived: false, session_count: 0, selected: false }));
+  await page.route("**/api/projects", route => route.fulfill({ json: { projects, active_project_id: null } }));
+  await page.route("**/api/projects/tree", route => route.fulfill({ json: [] }));
+  await page.route("**/api/projects/retained-project-65", route => route.fulfill({ json: { project: projects[65], context: { instructions: "Saved instructions", checks: [], memory_enabled: false }, sessions: [], checkpoints: [] } }));
+  await page.route("**/api/projects/retained-project-65/files", route => route.fulfill({ json: { files: [], provenance: {} } }));
+  await page.route("**/api/projects/retained-project-65/limits", route => route.fulfill({ json: { project_id: "retained-project-65", limits: { repositories: [], web_domains: [], connections: [] }, summary: [] } }));
+  await page.goto("http://127.0.0.1:8765/#/work?tab=projects");
+  await page.getByRole("button", { name: "Show 20 more" }).click();
+  await page.getByRole("button", { name: "Open project Retained 65", exact: true }).click();
+  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.locator("main#main").evaluate(element => { element.scrollTop = 900; element.dispatchEvent(new Event("scroll")); });
+  const before = await page.locator("main#main").evaluate(element => element.scrollTop);
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.locator("header .page-title")).toHaveText("Home");
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Retained 65", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Work", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Open project Retained 65", exact: true })).toBeAttached();
+  await expect.poll(async () => Math.abs(await page.locator("main#main").evaluate(element => element.scrollTop) - before)).toBeLessThan(8);
+  expect(errors).toEqual([]);
+});
+
+test("polish: Add model contains keyboard focus and restores its opener", async ({ page }) => {
+  await page.goto("http://127.0.0.1:8765/#/models");
+  const opener = page.getByRole("button", { name: "Add model", exact: true });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Add model", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("searchbox")).toBeFocused();
+  for (let index = 0; index < 35; index++) {
+    await page.keyboard.press("Tab");
+    expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+  }
+  for (let index = 0; index < 35; index++) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+  }
+  await capture(page, join(shots, "polish-model-dialog.png"));
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test("polish: notifications show errors, retry and open history without diagnostics", async ({ page }) => {
+  let failed = true;
+  await page.route("**/api/notifications", route => route.fulfill(failed
+    ? { status: 503, json: { detail: { reason_code: "unavailable" } } }
+    : { json: [{ notification_id: "polish-notice", kind: "security_alert", title: "Review the completed report", body: "The record is available.", read: false, created_at: "2026-12-04T00:00:00Z" }] }));
+  await page.route("**/api/diagnostics", route => route.fulfill({ status: 503, json: {} }));
+  await page.goto("http://127.0.0.1:8765/#/new-chat");
+  await page.getByRole("button", { name: /^Notifications/ }).click();
+  const panel = page.getByRole("region", { name: "Notification panel" });
+  await expect(panel.getByRole("alert")).toContainText("Notifications could not be read");
+  await expect(panel.getByText("Nothing to review.")).toHaveCount(0);
+  await capture(page, join(shots, "polish-notifications-error.png"));
+  failed = false;
+  await panel.getByRole("button", { name: "Retry notifications" }).click();
+  await expect(panel.getByText("Review the completed report")).toBeVisible();
+  await panel.getByRole("link", { name: "View all notifications" }).click();
+  await expect(page.getByRole("heading", { name: "Notification history" })).toBeVisible();
+  await expect(page.locator("#panel-notifications").getByText("Review the completed report")).toBeVisible();
+  failed = true;
+  await page.goto("http://127.0.0.1:8765/#/new-chat");
+  await expect(page.getByLabel("Prompt", { exact: true })).toBeVisible();
+  await page.goto("http://127.0.0.1:8765/#/observe?tab=notifications");
+  await expect(page.locator("#panel-notifications").getByRole("alert")).toContainText("Notification history could not be read");
+  failed = false;
+  await page.getByRole("button", { name: "Retry notifications" }).click();
+  await expect(page.locator("#panel-notifications").getByText("Review the completed report")).toBeVisible();
+});
+
+test("polish: Security actions fit narrow screens and Enter on Cancel cancels", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/api/security/**", route => route.fulfill({ status: 503, json: {} }));
+  await page.route("**/api/remote-access", route => route.fulfill({ status: 503, json: {} }));
+  await page.route("**/api/backups", route => route.fulfill({ json: { key_fingerprint: "current", backups: [], retired_key_fingerprints: [] } }));
+  await page.route("**/api/standing-grants*", route => route.fulfill({ json: { grants: [] } }));
+  await page.route("**/api/auth/sessions", route => route.fulfill({ json: [{ session_id: "device-other", current: false, revoked: false, scope: "control", origin: "local", client_hint: "Other browser", mfa_verified: false, created_at: "2026-12-04T00:00:00Z" }] }));
+  let signouts = 0;
+  await page.route("**/api/auth/sessions/revoke-others", route => { signouts++; return route.fulfill({ json: { ok: true, revoked: 1 } }); });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("http://127.0.0.1:8765/#/settings?tab=security");
+    await closeMobileNavigation(page);
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+    for (const button of await page.locator(".setting-row button").all()) {
+      const box = await button.boundingBox();
+      if (!box) continue;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    }
+    expect(await page.locator("main#main").evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      await capture(page, join(shots, `polish-security-${width}-${theme}.png`));
+    }
+  }
+  await page.getByText("Signed-in devices", { exact: true }).locator("..").getByRole("button", { name: "Manage" }).click();
+  await page.getByRole("button", { name: "Sign out all other devices" }).click();
+  const confirm = page.getByRole("dialog", { name: "Sign out every other device?" });
+  await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(confirm).toHaveCount(0);
+  expect(signouts).toBe(0);
+  expect(errors).toEqual([]);
+});
 
 test("permissions refinement visual inventory", async ({ page }) => {
   const stage = process.env.RAIKER_UI_CAPTURE_STAGE ?? "after";
@@ -117,7 +398,21 @@ test("permissions remain usable at doubled zoom", async ({ page }) => {
   await capture(page, join(shots, "permissions-zoom-200.png"));
 });
 
+// POL-10 — every mocked scenario fails on an uncaught renderer error, not only
+// the ones that remembered to listen. A page that throws can still lay out.
+const pageErrors = new WeakMap<Page, string[]>();
+const unrouted = new WeakMap<Page, Set<string>>();
+test.afterEach(async ({ page }) => {
+  const missing = [...(unrouted.get(page) ?? [])].sort().join(", ");
+  expect(pageErrors.get(page) ?? [], `uncaught page errors; requests answered only by the contract default: ${missing}`).toEqual([]);
+});
+
 test.beforeEach(async ({ page }) => {
+  const thrown: string[] = [];
+  pageErrors.set(page, thrown);
+  const defaulted = new Set<string>();
+  unrouted.set(page, defaulted);
+  page.on("pageerror", error => thrown.push(`${error.message} @ ${(error.stack ?? "").split(String.fromCharCode(10)).slice(1, 3).join(" <")}`));
   await page.addInitScript(() => {
     class FakeRecorder {
       state = "inactive";
@@ -141,12 +436,16 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith("/api/")) {
       const path = url.pathname;
-      let body: unknown = {};
+      const unset = {};
+      let body: unknown = unset;
       if (path === "/api/health") body = { status: "ok" };
       else if (path === "/api/auth/bootstrap-status") body = { can_register: false };
       else if (path === "/api/auth/login") body = { stage: "session", principal_id: "principal_owner", token: "test-token", ticket: null };
       else if (path === "/api/runtime-mode") body = { mode_name: "local_single_user_runtime", status: "active", allowed_modes: ["local_single_user_runtime"] };
-      else if (path === "/api/diagnostics") body = { summary: {}, counts: {}, readiness: {}, missing_config: [], provider_health: [] };
+      // First run is finished in this fixture; the contract's default for a
+      // fresh host is "required", which would open the setup journey.
+      else if (path === "/api/setup") body = { ...(contractDefault("GET", path) as object), owner_principal_id: "principal_owner", status: "complete", stage: "finish" };
+      else if (path === "/api/diagnostics") body = { ...(contractDefault("GET", path) as object), summary: {}, counts: {}, readiness: {}, missing_config: [], provider_health: [] };
       else if (path === "/api/projects") body = { projects: [], active_project_id: null };
       else if (path === "/api/settings") {
         if (route.request().method() === "PUT") {
@@ -164,10 +463,16 @@ test.beforeEach(async ({ page }) => {
         max_audio_bytes: 12_582_912,
       };
       else if (path === "/api/speech/transcribe") body = { text: "check the repository" };
-      else if (path === "/api/code-repos") body = { repositories: [], active_repo_id: null };
+      else if (path === "/api/code/repos") body = { repos: [], selected_repo_id: null, github_gate_state: "disabled", github_decision_mode: "deny", github_token_configured: false, note: "" };
       else if (path === "/api/host") body = { state: "running", detail: "Raiker is running.", pid: 4242, waiting: [], background_work: 0, service: { supported: true, registered: false, mechanism: "systemd --user", label: "raiker.service" } };
       else if (path === "/api/tasks") body = [];
       else if (path === "/api/notifications") body = [];
+      else if (path === "/api/notifications/delivery") body = { quiet_hours: { enabled: false, start: "22:00", end: "07:00", timezone: "UTC", active: false, ends_at: null, next_starts_at: null, critical_in_app: true, critical_desktop: true }, decisions_interrupt: true, categories: [], held: [] };
+      else if (path === "/api/model-operations") body = { items: [] };
+      else if (path === "/api/command-runs") body = { runs: [] };
+      else if (path === "/api/goals/suggestion") body = { suggestion: null };
+      else if (path === "/api/memory/proposals" || path === "/api/memory/remembered") body = [];
+      else if (/\/api\/sessions\/[^/]+\/turns\/[^/]+\/(outcome|receipt)$/.test(path)) return route.fulfill({ status: 404, json: { detail: { reason_code: "turn_record_not_found" } } });
       else if (path === "/api/sessions") body = [];
       // C18 — Workbench's "Continue working" reads threads rather than
       // sessions: the owner's conversations *and* the threads a routine is
@@ -265,6 +570,10 @@ test.beforeEach(async ({ page }) => {
         activity: [{ event_id: "evt_1", event_type: "hook_decision", session_id: "sess_1", timestamp: new Date().toISOString(), summary: "deny" }],
         activity_counts: { hook_decision: 1 },
       };
+      if (body === unset) {
+        defaulted.add(`${route.request().method()} ${path}`);
+        body = contractDefault(route.request().method(), path);
+      }
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
       return;
     }
@@ -683,6 +992,186 @@ test("a dismiss scrim stays a scrim when the pointer is on it", async ({ page })
   );
 });
 
+test("populated and failed secondary pages fit narrow layouts in both themes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let failRead = true;
+  await page.route(/\/api\/memory(?:\?|$)/, route => route.fulfill(failRead ? { status: 503, json: {} } : { json: [{
+    memory_id: "mem-layout", text: "Keep this project’s status reports concise.", scope: "project:alpha",
+    sensitivity: "normal", memory_type: "project", created_at: "2026-12-04T00:00:00Z", tags: ["style"],
+    source: "agent", provenance: { source_session_id: "sess_x" }, confidence: 0.9, trust_score: 0.8,
+    retention: "until_forget", approval_state: "approved", pinned: false, search_enabled: true, expires_at: null,
+  }] }));
+  await page.route("**/api/memory/settings", route => route.fulfill({ json: { incognito: false } }));
+  await page.goto("http://127.0.0.1:8765/#/memory?tab=memories");
+  await closeMobileNavigation(page);
+  const retry = page.getByRole("button", { name: "Retry memory" });
+  await expect(retry).toBeVisible();
+  failRead = false;
+  await retry.click();
+  await expect(page.getByText("Keep this project’s status reports concise.")).toBeVisible();
+  const main = page.locator("main#main");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+    await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    await capture(page, join(shots, `phase-memory-${theme}.png`));
+  }
+  await page.goto("http://127.0.0.1:8765/#/connections?tab=advanced&kind=hooks");
+  await closeMobileNavigation(page);
+  await expect(page.getByText("invalid_json:2:5")).toBeVisible();
+  await expect(page.getByText("Can deny or ask")).toBeVisible();
+  await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test("cold Home startup defers the speech runtime", async ({ page }) => {
+  const client = await page.context().newCDPSession(page);
+  await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const requested = new Set<string>();
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/assets/")) requested.add(path);
+  });
+  const started = Date.now();
+  await page.goto("http://127.0.0.1:8765/#/home");
+  await page.reload();
+  await page.getByLabel("Username").fill("owner");
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+  const unlockStarted = Date.now();
+  await page.getByRole("button", { name: /unlock/i }).click();
+  await expect(page.getByRole("textbox", { name: "Ask Raiker" })).toBeEnabled();
+  const unlockMs = Date.now() - unlockStarted;
+  const readyMs = Date.now() - started;
+  await page.evaluate(() => new Promise<void>(resolve => window.requestIdleCallback(() => resolve())));
+  await page.waitForLoadState("networkidle");
+  const assets = [...requested];
+  expect(assets.some(asset => /\/index-[^/]+\.js$/.test(asset))).toBe(true);
+  expect(assets.filter(asset => asset.endsWith(".wasm"))).toEqual([]);
+  expect(assets.filter(asset => /\/(DesignView|SettingsView|StateGalleryView)-/.test(asset))).toEqual([]);
+  await test.info().attach("cold-startup", { body: JSON.stringify({ readyMs, unlockMs, assetCount: assets.length, assets }, null, 2), contentType: "application/json" });
+  await page.goto("http://127.0.0.1:8765/#/design");
+  await expect(page.getByRole("heading", { name: "Design", exact: true })).toBeVisible();
+  await expect.poll(() => [...requested].some(asset => /\/DesignView-.*\.js$/.test(asset))).toBe(true);
+});
+
+test("polish four: narrow subpages recover, announce their destination and preserve history", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("http://127.0.0.1:8765/#/settings?tab=retired");
+  await closeMobileNavigation(page);
+  await expect(page.getByText("This Settings section is unavailable.", { exact: false })).toBeVisible();
+  const rail = page.getByRole("navigation", { name: "Settings sections" });
+  await rail.getByRole("button", { name: "Advanced" }).click();
+  await page.getByRole("button", { name: "Model serving", exact: true }).click();
+  await expect(page).toHaveTitle("Model serving · Raiker");
+  await page.goBack();
+  await expect(page).toHaveTitle("Runtime · Raiker");
+  await page.goForward();
+  await expect(page).toHaveTitle("Model serving · Raiker");
+  for (const hash of ["#/settings?tab=advanced", "#/observe?tab=notifications", "#/models?tab=retired"]) {
+    await page.goto("http://127.0.0.1:8765/" + hash);
+    await closeMobileNavigation(page);
+    const main = page.locator("main#main");
+    await expect(main).toBeVisible();
+    await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await expect(page).toHaveTitle("Models · Raiker");
+  await expect(page.getByText("This Models tab is unavailable.", { exact: false })).toBeVisible();
+});
+
+test("polish four: a narrow form focuses its first invalid field and restores its opener", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 430 });
+  await page.goto("http://127.0.0.1:8765/#/settings?tab=security");
+  await closeMobileNavigation(page);
+  const opener = page.getByRole("heading", { name: "Password", exact: true }).locator("..").getByRole("button", { name: "Change" });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Change password" });
+  const current = dialog.getByLabel("Current password");
+  await expect(current).toBeFocused();
+  await dialog.getByRole("button", { name: "Change password" }).click();
+  await expect(current).toBeFocused();
+  await current.fill("mock-current");
+  await dialog.getByRole("button", { name: "Change password" }).click();
+  await expect(dialog.getByLabel("New password")).toBeFocused();
+  const box = await dialog.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test("polish four: Chats keeps rows while refreshing and retries the same query", async ({ page }) => {
+  const thread = { session_id: "retry-chat", kind: "chat", origin: "chat", title: "Retained conversation", tags: [], pinned: false, archived: false, updated_at: "2026-12-04T00:00:00Z", turn_count: 2 };
+  let fail = true;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/work-threads/page*", async route => {
+    if (new URL(route.request().url()).searchParams.get("query") === "Retained" && fail) {
+      await pending;
+      return route.fulfill({ status: 503, json: {} });
+    }
+    return route.fulfill({ json: { threads: [thread], total: 2, next_cursor: "next", projects: [], kinds: [], archived_count: 0, active_count: 2 } });
+  });
+  await page.goto("http://127.0.0.1:8765/#/work?tab=threads");
+  const more = page.getByRole("button", { name: "Load more", exact: true });
+  const query = page.getByRole("searchbox", { name: "Search chat history" });
+  await expect(more).toBeEnabled();
+  await query.fill("Retained");
+  await expect(more).toBeDisabled();
+  await expect(page.getByText("Updating results…")).toBeVisible();
+  await expect(page.getByText("Retained conversation", { exact: true })).toBeVisible();
+  release();
+  const retry = page.getByRole("button", { name: "Retry search" });
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  await expect(query).toHaveValue("Retained");
+  await expect(more).toBeEnabled();
+});
+
+test("polish four: Library retries the same search with its filter intact", async ({ page }) => {
+  const item = { item_id: "retry-doc", kind: "document", title: "Retained document", detail: "Report", created_at: "2026-12-04T00:00:00Z", project_id: null, project_name: null, session_id: null, href: "#/new-chat", external: false, download_url: null, block: null };
+  let attempts = 0;
+  await page.route("**/api/library*", route => {
+    const query = new URL(route.request().url()).searchParams.get("q");
+    if (query === "Retained" && ++attempts === 1) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: { items: [item] } });
+  });
+  await page.goto("http://127.0.0.1:8765/#/work?tab=library");
+  const search = page.getByRole("searchbox", { name: "Search the Library" });
+  const filter = page.getByRole("button", { name: "Documents", exact: true });
+  await filter.click();
+  await search.fill("Retained");
+  await page.getByRole("button", { name: "Retry search" }).click();
+  await expect(page.getByText("Retained document", { exact: true })).toBeVisible();
+  await expect(search).toHaveValue("Retained");
+  await expect(filter).toHaveAttribute("aria-pressed", "true");
+  expect(attempts).toBe(2);
+});
+
+test("polish four: a failed notification write leaves it unread with an actionable error", async ({ page }) => {
+  let read = false;
+  let fail = true;
+  await page.route("**/api/notifications", route => route.fulfill({ json: [
+    { notification_id: "retry-notice", kind: "security_alert", title: "Review the report", body: "Report ready.", read, created_at: "2026-12-04T00:00:00Z" },
+  ] }));
+  await page.route("**/api/notifications/retry-notice/read", route => {
+    if (fail) return route.fulfill({ status: 503, json: {} });
+    read = true;
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("http://127.0.0.1:8765/#/new-chat");
+  await page.getByRole("button", { name: /^Notifications/ }).click();
+  const panel = page.getByRole("region", { name: "Notification panel" });
+  const mark = panel.getByRole("button", { name: "Mark all read" });
+  await mark.click();
+  await expect(panel.getByRole("alert")).toContainText("Try Mark all read again");
+  await expect(mark).toBeEnabled();
+  fail = false;
+  await mark.click();
+  await expect(mark).toHaveCount(0);
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
 test("Settings presents one section rail rather than a wall of fields", async ({ page }) => {
   await page.goto("http://127.0.0.1:8765/#/settings");
   // Scoped to the content region: the top bar carries the same page name, and an
@@ -808,6 +1297,16 @@ test("new-account Home opens with a composer over the board", async ({ page }) =
   await expect(gaps.getByRole("link", { name: "Open diagnostics" })).toBeVisible();
   await expect(page.getByText("Runtime issues", { exact: true })).toHaveCount(0);
   await capture(page, join(shots, "workbench-dashboard-redesign.png"));
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await closeMobileNavigation(page);
+    const send = page.getByRole("button", { name: "Send", exact: true });
+    const box = await send.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await capture(page, join(shots, `home-responsive-${width}.png`));
+  }
 });
 
 test("desktop view audit covers every route, Models tab, and Settings section", async ({ page }) => {
@@ -1008,6 +1507,8 @@ test("imported image is the source of a Design edit", async ({ page }) => {
   await composer.getByLabel("Import image").setInputFiles({ name: "reference.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aE8AAAAASUVORK5CYII=", "base64") });
   await expect(composer.getByRole("button", { name: "Edit" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Make it cinematic" })).toBeVisible();
+  const preview = page.locator('img[src*="/api/images/imported_1/bytes"]').first();
+  await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await capture(page, join(shots, "design-active-imported.png"));
   await composer.getByRole("button", { name: "Edit" }).click();
   await expect.poll(() => submitted?.source_generation_id).toBe("imported_1");
@@ -1269,4 +1770,139 @@ test("UX-2 — Chat, Build and Design share one composer grammar, in one order",
   expect(build).toEqual(grammar);
   expect(design).toEqual(grammar.filter((item) => design.includes(item)));
   expect(design).toEqual(["prompt", "Add to this turn", "Tools", "context", "Dictate", "primary"]);
+});
+
+
+test("conversation-first navigation starts fresh and identifies the selected chat", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/work-threads*", (route) => route.fulfill({ json: [
+    { session_id: "nav-trip", kind: "chat", title: "Plan a weekend in Edinburgh", updated_at: "2026-12-03T11:00:00Z", archived: false },
+    { session_id: "nav-proposal", kind: "chat", title: "Review the project proposal", updated_at: "2026-12-03T10:00:00Z", archived: false },
+  ] }));
+  await page.route("**/api/sessions/nav-trip", (route) => route.fulfill({ json: {
+    session: { session_id: "nav-trip", title: "Plan a weekend in Edinburgh" },
+    turns: [{ turn_id: "nav-turn", session_id: "nav-trip", turn_type: "prompt", status: "completed",
+      prompt_text: "Help me plan the weekend", summary: "Your weekend plan is ready to review.", created_at: "2026-12-03T11:00:00Z", completed_at: "2026-12-03T11:00:01Z" }],
+    parked_approvals: [],
+  } }));
+  await page.route("**/api/sessions/nav-trip/attachments", (route) => route.fulfill({ json: { session_id: "nav-trip", files: [] } }));
+  await page.route("**/api/sessions/nav-trip/sources*", (route) => route.fulfill({ json: { session_id: "nav-trip", sources: [] } }));
+  await page.route("**/api/sessions/nav-trip/recall*", (route) => route.fulfill({ json: { session_id: "nav-trip", memories: [], disclosures: [] } }));
+  await page.goto("http://127.0.0.1:8765/#/home");
+  await expect(page.getByRole("heading", { name: HOME_GREETING })).toBeVisible();
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("http://127.0.0.1:8765/#/new-chat?session=nav-trip");
+    await expect(page.getByText("Your weekend plan is ready to review.")).toBeVisible();
+    await expect(page.getByText(/This conversation did not load/)).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("navigation", { name: "Work mode" })).toHaveCount(width < 1024 ? 1 : 0);
+    if (width < 1024) await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    else if (width < 1280) await page.getByRole("button", { name: "Expand navigation", exact: true }).click();
+    const nav = page.getByRole("navigation", { name: "All navigation" });
+    await expect.poll(() => nav.evaluate((el) => el.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
+    await expect(nav.getByRole("link", { name: "Plan a weekend in Edinburgh" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "All chats" })).toBeVisible();
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+      await capture(page, join(shots, `conversation-navigation-${width}-${theme}.png`));
+    }
+    await nav.getByRole("button", { name: "New chat", exact: true }).click();
+    await expect(page.getByText("Your weekend plan is ready to review.")).toHaveCount(0);
+    await expect(page.getByLabel("Prompt", { exact: true })).toHaveValue("");
+    if (width < 1024) await expect(page.getByRole("button", { name: "Open navigation", exact: true })).toBeVisible();
+    expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});
+
+test("Chat and Build rewind panels keep the reviewed checkpoint and fit desktop and phone widths", async ({ page }) => {
+  const browserErrors: string[] = [];
+  page.on("pageerror", (error) => browserErrors.push(error.stack ?? error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/sessions/continuity-session", (route) => route.fulfill({ json: {
+    session: { session_id: "continuity-session", title: "Review the report" },
+    turns: [{ turn_id: "continuity-turn", session_id: "continuity-session", turn_type: "prompt", status: "completed", prompt_text: "Update the report", summary: "The report is ready to review.", created_at: "2026-12-03T11:00:00Z", completed_at: "2026-12-03T11:00:01Z" }], parked_approvals: [],
+  } }));
+  await page.route("**/api/sessions/continuity-session/attachments", (route) => route.fulfill({ json: { session_id: "continuity-session", files: [] } }));
+  await page.route("**/api/sessions/continuity-session/sources*", (route) => route.fulfill({ json: { session_id: "continuity-session", sources: [] } }));
+  await page.route("**/api/sessions/continuity-session/recall*", (route) => route.fulfill({ json: { session_id: "continuity-session", memories: [], disclosures: [] } }));
+  await page.route("**/api/checkpoints?*", (route) => route.fulfill({ json: [{ checkpoint_id: "continuity-cp", session_id: "continuity-session", turn_id: "continuity-turn", task_id: null, checkpoint_type: "file_edit", created_at: "2026-12-03T11:00:00Z", summary: "Before the report edit", last_event_id: null, can_restore_state: true, can_restore_files: true }] }));
+  await page.route("**/api/checkpoints/continuity-cp/restore-plan", (route) => route.fulfill({ json: {
+    status: "restore_plan", checkpoint_id: "continuity-cp", session_id: "continuity-session", checkpoint_created_at: "2026-12-03T11:00:00Z", can_execute: true, requires_approval: true, restore_content_count: 1, delete_count: 0, skip_count: 0, changed_count: 1, touches_other_principal: false,
+    files: [{ workspace_path: "reports/project-report.md", op: "restore_content", pre_image_sha256: "old", pre_image_size: 40, current_sha256: "new", current_size: 60, changed: true, changed_by_other_principal: false }],
+  } }));
+  const requests: string[] = [];
+  await page.route("**/api/checkpoints/continuity-cp/restore", (route) => {
+    requests.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { status: "approval_required", approval_id: "approval-rewind", action_id: "action-rewind", checkpoint_id: "continuity-cp", critical: false, executes_action: false, restore_content_count: 1, delete_count: 0, skip_count: 0 } });
+  });
+  for (const surface of ["build", "new-chat"]) {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("http://127.0.0.1:8765/#/" + surface + "?session=continuity-session");
+      await closeMobileNavigation(page);
+      const active = page.locator('[data-work-surface="' + (surface === "new-chat" ? "chat" : "build") + '"]');
+      await expect(active.getByText("The report is ready to review.")).toBeVisible();
+      const more = active.getByRole("button", { name: "More actions for this message" }).first();
+      await more.focus();
+      await more.click();
+      await expect(more).toHaveAttribute("aria-expanded", "true");
+      await active.getByRole("menuitem", { name: /Rewind to before this/ }).click();
+      const panel = page.getByRole("complementary", { name: "Before you restore" });
+      await expect(panel.getByText("reports/project-report.md")).toBeVisible();
+      const ask = panel.getByRole("button", { name: "Ask to restore", exact: true });
+      await expect(ask).toBeDisabled();
+      const box = await panel.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+      expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await capture(page, join(shots, "rewind-" + surface + "-" + width + ".png"));
+      const violations = (await new AxeBuilder({ page }).include('aside[aria-label="Before you restore"]').analyze()).violations.filter((item) => item.impact === "serious" || item.impact === "critical");
+      expect(violations).toEqual([]);
+      await panel.getByRole("checkbox", { name: "I have read what this would change." }).check();
+      await ask.click();
+      await expect(panel.getByText(/Raised as approval/)).toBeVisible();
+      await expect(panel.getByRole("status")).toContainText("Nothing has changed yet.");
+      await panel.getByRole("button", { name: "Close details" }).click();
+      await expect(panel).toHaveCount(0);
+    }
+  }
+  expect(requests).toEqual(Array(4).fill("/api/checkpoints/continuity-cp/restore"));
+  expect(browserErrors).toEqual([]);
+});
+
+// Pin beside on a narrow window: the two conversations share the space as tabs,
+// and only the selected one is on screen (`App.svelte`'s max-width 1099px rule).
+test("a pinned conversation becomes a tab on a narrow window", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/api/sessions/pinned-1", route => route.fulfill({ json: { session: { session_id: "pinned-1", title: "Pinned work" }, turns: [], parked_approvals: [] } }));
+  await page.route("**/api/sessions/pinned-1/attachments", route => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/sessions/pinned-1/sources*", route => route.fulfill({ json: { sources: [] } }));
+  await page.route("**/api/sessions/pinned-1/recall*", route => route.fulfill({ json: { memories: [], disclosures: [] } }));
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("http://127.0.0.1:8765/#/new-chat");
+  await expect(page.getByLabel("Prompt", { exact: true })).toBeVisible();
+  // What Recent chats' "Open beside" sends.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("raiker:open-beside", { detail: { sessionId: "pinned-1" } })));
+
+  const tabs = page.getByRole("tablist", { name: "Conversations on screen" });
+  await expect(tabs).toBeVisible();
+  const pane = page.getByRole("complementary", { name: "Pinned conversation" });
+  await tabs.getByRole("tab", { name: "Main" }).click();
+  await expect(pane).toBeHidden();
+  await expect(page.locator("main#main")).toBeVisible();
+  await tabs.getByRole("tab", { name: "Pinned beside" }).click();
+  await expect(pane).toBeVisible();
+  await expect(page.locator("main#main")).toBeHidden();
+  // Full width for the one on screen, not a squeezed column.
+  const box = await pane.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(500);
+
+  // A wide window shows both side by side and no tabs.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(tabs).toBeHidden();
+  await expect(pane).toBeVisible();
+  await expect(page.locator("main#main")).toBeVisible();
+  expect(errors).toEqual([]);
 });

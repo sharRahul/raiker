@@ -308,10 +308,38 @@ MAX_PATH_ENTRIES = 500
 _HIDDEN_BY_CONVENTION = {"$RECYCLE.BIN", "System Volume Information", "__pycache__"}
 
 
+#: GetDriveTypeW answers from the mount table, not the disk. A network share
+#: or an empty card reader can take a minute to open, so say which it is.
+_DRIVE_KINDS = {2: " (removable)", 4: " (network)", 5: " (optical)"}
+
+
+def _drive_kind(letter: str) -> str:
+    with suppress(Exception):
+        import ctypes
+
+        kind = int(ctypes.windll.kernel32.GetDriveTypeW(f"{letter}:\\"))  # type: ignore[attr-defined]
+        return _DRIVE_KINDS.get(kind, "")
+    return ""
+
+
 def _drive_roots() -> list[HostPathEntry]:
     """The top level of this machine: drive letters on Windows, ``/`` elsewhere."""
     if os.name == "nt":
         roots: list[HostPathEntry] = []
+        # Which letters exist, from the kernel's bitmask, without touching a
+        # disk: asking each root in turn woke sleeping drives, and the picker's
+        # first listing took a minute on the test PC (2026-12-05).
+        mask = 0
+        with suppress(Exception):
+            import ctypes
+
+            mask = int(ctypes.windll.kernel32.GetLogicalDrives())  # type: ignore[attr-defined]
+        if mask:
+            return [
+                {"name": f"{letter}:{_drive_kind(letter)}", "path": f"{letter}:\\", "is_directory": True}
+                for index, letter in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+                if mask & (1 << index)
+            ]
         for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
             drive = Path(f"{letter}:\\")
             # `exists()` on an empty optical drive can block; `is_dir()` on the

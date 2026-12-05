@@ -80,10 +80,35 @@ class MemoryVaultSynced(TypedDict):
     added: int
 
 
-class MemoriesConsolidated(TypedDict):
+class MaintenanceItem(TypedDict):
+    memory_id: str
+    text: str
+    scope: str
+    source: str
+    revision: str
+    expires_at: str | None
+
+
+class MaintenanceDuplicateGroup(TypedDict):
+    keep: MaintenanceItem
+    merge: list[MaintenanceItem]
+
+
+class MemoryMaintenancePreview(TypedDict):
     ok: bool
-    merged: int
-    groups: int
+    duplicates: list[MaintenanceDuplicateGroup]
+    expired: list[MaintenanceItem]
+
+
+class MaintenanceSkip(TypedDict):
+    memory_id: str
+    reason: str
+
+
+class MemoryMaintenanceApplied(TypedDict):
+    ok: bool
+    applied: list[str]
+    skipped: list[MaintenanceSkip]
 
 
 class AskBeforeRememberingSet(TypedDict):
@@ -106,6 +131,8 @@ class CorrectionProposed(TypedDict):
     ok: bool
     candidate_id: str
     text: str
+    #: The approved memory this one repeats or may contradict, if any.
+    similar_memory: SimilarMemory | None
 
 
 class RelationshipScan(TypedDict):

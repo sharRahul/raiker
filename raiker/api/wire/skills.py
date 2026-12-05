@@ -56,3 +56,35 @@ class SkillDeleted(TypedDict):
     ok: bool
     skill_id: str
     deleted: bool
+
+
+class SkillDraft(TypedDict):
+    """06 §2 — a procedure drafted from one settled turn, waiting for review."""
+
+    candidate_id: str
+    name: str
+    description: str
+    body: str
+    session_id: str | None
+    turn_id: str | None
+    suggested_tools: list[str]
+    status: str
+    skill_id: str | None
+    created_at: str
+
+
+class SkillDraftSaved(TypedDict):
+    ok: bool
+    draft: SkillDraft
+
+
+class SkillDraftList(TypedDict):
+    ok: bool
+    drafts: list[SkillDraft]
+
+
+class SkillDraftDecided(TypedDict):
+    ok: bool
+    candidate_id: str
+    status: str
+    skill_id: str | None

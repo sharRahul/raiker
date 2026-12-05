@@ -5,7 +5,7 @@
 Bubblewrap; Windows uses the native
 [restricted-account sandbox](WINDOWS_RESTRICTED_ACCOUNT_SANDBOX.md) by default —
 no WSL2 — set up from Raiker Setup behind one UAC prompt (the same design as
-OpenAI Codex's `elevated` Windows sandbox), with the
+OpenAI subscription client's `elevated` Windows sandbox), with the
 [WSL2 backend](#wsl2-backend-2026-11-01-runner-side-implemented-measurement-incomplete)
 as an option for Linux toolchains and AppContainer retired as an execution
 boundary; macOS uses the [sandbox account](#macos-sandbox-account-2026-11-01-implemented-measured-on-macos-15-ci),
@@ -67,7 +67,7 @@ programs Raiker or the owner chose, with arguments Raiker builds.
 | `tools/git.py` | `git` | Raiker builds every argv | Trusted, hardened: hooks path, fsmonitor and every filter driver neutralised; task copies hold no `.git`, so agent code cannot configure one |
 | `github/local_methods.py` | `gh auth token`, `git credential fill` | Raiker, fixed argv, owner-selected | Trusted (reads the owner's own credential, only when selected) |
 | `models/slot_runtime.py` | `llama-server` / MLX servers on loopback | Owner-installed runtime and model | Trusted owner infrastructure; never handed agent input as code |
-| `models/codex_app_server.py` | The owner's Codex CLI app server | Owner-installed | Trusted owner infrastructure (stdio JSON-RPC) |
+| `<subscription-client identifier>` | The owner's subscription client app server | Owner-installed | Trusted owner infrastructure (stdio JSON-RPC) |
 | `notify/approval_notifier.py` | The owner's notification command | Owner configuration; arguments are redacted metadata | Trusted owner configuration; agents edit task copies, never Raiker's settings |
 | `storage/sqlcipher_probe.py` | Raiker's own interpreter, probing SQLCipher | Raiker, fixed argv | Trusted |
 | `execution/windows_authenticode.py` | PowerShell `Get-AuthenticodeSignature` | Raiker, fixed argv | Trusted (verifies a downloaded file) |
@@ -415,7 +415,7 @@ CI run. Seatbelt's downloads rule is still unmeasured.
 **Measured on Windows 10.0.26300.9818, WSL 2.5.7.0 (2026-11-01):**
 `wsl --version` reported kernel 6.6.87.1-1; `wsl -l -q` listed Ubuntu
 and docker-desktop, with no RaikerSandbox. The requested branch was deleted
-after PR #240 merged; `git fetch origin refs/pull/240/head:refs/heads/claude/zealous-edison-puad15`
+after PR #240 merged; `git fetch origin refs/pull/240/head:<external-reference identifier>`
 restored its head locally. `cargo build -p raiker-command-runner` in `native/`
 succeeded. `gh run download 41342084307 -n wsl-linux-runner -D %TEMP%\raiker-measure-runner`
 retrieved the latest PR Desktop package artifact; Git's `file.exe` reported
@@ -673,11 +673,11 @@ output so the agent can name the host to ask for.
 The historical assessment below is retained as a decision record, not current
 SDK or Windows support guidance.
 
-> **Superseded in part, 2026-11-16.** OpenAI's Codex Windows sandbox
+> **Superseded in part, 2026-11-16.** OpenAI's subscription client Windows sandbox
 > documentation now names `mxc` as its recommended mode on Windows 11 24H2+
 > (build 26100.9278 or later), with `elevated` and `unelevated` as fallbacks
-> ([Codex Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)).
-> The statement below that no source ties Codex to MXC is therefore out of date.
+> (subscription client Windows sandbox).
+> The statement below that no source ties subscription client to MXC is therefore out of date.
 > The decision stands until Raiker's own probe measures MXC: RU-05 in the
 > [ready-to-use plan](../plans/READY_TO_USE_PLAN.md).
 
@@ -685,7 +685,7 @@ Microsoft MXC is public (`github.com/microsoft/mxc`). It is a cross-platform
 execution-container project whose default Windows backend is itself
 AppContainer-based, with an experimental Hyper-V Windows Sandbox backend. Its
 README states that no MXC profile should currently be treated as a security
-boundary, and no source found ties Codex's Windows sandbox to MXC: OpenAI
+boundary, and no source found ties subscription client's Windows sandbox to MXC: OpenAI
 describes its own sandbox as a custom design. Decision: do not adopt MXC; keep
 and harden Raiker's AppContainer + Job Object runner. Revisit when MXC claims a
 security boundary. Licence and supported Windows versions were not assessed,

@@ -48,6 +48,8 @@
   let busy = $state(false);
   let dialogError = $state<string | null>(null);
   let environments = $state<ExecutionEnvironmentsView | null>(null);
+  let environmentsError = $state<string | null>(null);
+  let loading = $state(false);
   let environmentKind = $state<"ssh" | "daytona">("ssh");
   let environmentName = $state("");
   let host = $state("");
@@ -63,17 +65,24 @@
   // never reported as running — the card says it could not be read instead.
   const running = $derived(mode !== null && mode.status === "active");
 
+  // Each read fails on its own: an unreadable environment list must not hide
+  // the execution status, and either gets a Retry beside it.
   async function load() {
+    loading = true;
     loadError = null;
-    try {
-      mode = await api.runtimeMode();
-      try {
-        environments = await api.executionEnvironments();
-      } catch { environments = null; }
-    } catch (e) {
+    environmentsError = null;
+    const [modeRead, environmentsRead] = await Promise.allSettled([api.runtimeMode(), api.executionEnvironments()]);
+    if (modeRead.status === "fulfilled") mode = modeRead.value;
+    else {
       mode = null;
-      loadError = failure("Execution status could not be read", "Whether the agent accepts new work is unconfirmed.", "Refresh this page before starting work.", e);
+      loadError = failure("Execution status could not be read", "Whether the agent accepts new work is unconfirmed.", "Retry before starting work.", modeRead.reason);
     }
+    if (environmentsRead.status === "fulfilled") environments = environmentsRead.value;
+    else {
+      environments = null;
+      environmentsError = failure("The environment list could not be read", "Configured environments are unchanged.", "Retry.", environmentsRead.reason);
+    }
+    loading = false;
   }
   async function saveEnvironment() {
     busy = true; notice = null;
@@ -278,6 +287,7 @@
   </div>
   {#if loadError}
     <p class="error" role="alert">{loadError}</p>
+    <button type="button" class="btn btn-ghost btn-sm" disabled={loading} onclick={() => void load()}>Retry</button>
   {:else if mode === null}
     <p class="description" role="status">Reading where work runs…</p>
   {:else}
@@ -302,6 +312,10 @@
 
 <section class="settings-card environment-settings">
   <div class="card-heading"><h3>Local, remote, and cloud environments</h3></div>
+  {#if environmentsError}
+    <p class="error" role="alert">{environmentsError}</p>
+    <button type="button" class="btn btn-ghost btn-sm" disabled={loading} onclick={() => void load()}>Retry environments</button>
+  {/if}
   {#if environments}
     <div class="environment-grid">
       {#each environments.environments as environment}

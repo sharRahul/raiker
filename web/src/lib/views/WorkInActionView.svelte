@@ -22,7 +22,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
     try {
       brain = await api.brain();
     } catch (error) {
-      loadError = failure("Running work could not be read", "Running work is not affected.", "Reload the page.", error);
+      loadError = failure("Running work could not be read", brain === null ? "Live status is unknown." : "Showing the last successful read.", "Choose Refresh to try again.", error);
     } finally {
       refreshing = false;
     }
@@ -165,9 +165,10 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 
 {#if loadError}
   <PageState state="error" title="Couldn't load live work" detail={loadError} />
-{:else if brain === null}
+{/if}
+{#if brain === null && !loadError}
   <PageState state="loading" title="Loading live work…" />
-{:else if view === "list"}
+{:else if brain !== null && view === "list"}
   <!-- REM-LIVE — the non-animated equivalent: the same nodes, the same
        statuses, the same stored progress, and a direct link to each task's own
        detail. Nothing here is derived from anything the floor does not already
@@ -229,7 +230,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
       </table>
     {/if}
   </section>
-{:else}
+{:else if brain !== null}
   <section class="card floor" aria-label="Agent workstations">
     <div class="floor-head"><h2>Workstations</h2><p>Each character is a recorded subagent. Their movement reflects stored status only.</p></div>
     {#if agents.length}

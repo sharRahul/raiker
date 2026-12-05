@@ -364,16 +364,16 @@ before an executor can act.
 
 ## Tool capability matrix
 
-Carried here from the agent tool inventory when it closed on 2026-10-26; its open items are in [TO_BE_FIXED.md](../plans/TO_BE_FIXED.md#agent-tool-inventory--open-items-document-closed-2026-10-26). It is the starting point for the tools refactor: each row is one capability family, with how Claude (Claude Code and the Claude API, 2026-10-25), Nous Research's Hermes Agent and Meta's Muse provide it, and what Raiker has. **Gap** means none of Raiker's tools covers it.
+Carried here from the agent tool inventory when it closed on 2026-10-26; its open items are in [TO_BE_FIXED.md](../plans/TO_BE_FIXED.md#agent-tool-inventory--open-items-document-closed-2026-10-26). It is the starting point for the tools refactor: each row is one capability family, with how external assistant (external coding assistant and the external assistant API, 2026-10-25),  reference personal agent and reference workspace assistant provide it, and what Raiker has. **Gap** means none of Raiker's tools covers it.
 
-| Capability | Claude | Hermes Agent | Muse | Raiker today |
+| Capability | external assistant | reference personal agent | reference workspace assistant | Raiker today |
 |---|---|---|---|---|
 | Shell and processes | `Bash` (background, notices), `bash` | `terminal`, `process_manage`, six backends | Terminal in the VM | `run_command`, `shell`, `background_run`, `remote_execute`, `cloud_execute` |
 | Files | `Read`, `Write`, `Edit`, `Glob`, `Grep`, `NotebookEdit`; `text_editor` | `read_file`, `write_file`, `patch`, `search_files` | VM file system | `read_file`, `write_file`, `edit_file` (with notebook cells), `apply_patch`, `glob`, `grep`, `list_directory`, `stat_path`, `diff_files` |
 | Code search | `Grep`, `Glob` | `search_files` | — | `code_map_search`, `code_map_references` |
 | Sandboxed code | `code_execution`, programmatic calling | `execute_code` (RPC) | VM | `cloud_execute` — no programmatic calling (**gap**) |
 | Web search and fetch | `web_search`, `web_fetch`, Research | `web_search`, `web_extract`, `x_search` | Browsing | `web_search` (with an extended depth), `web_fetch` (with a question), `web_extract` |
-| Browser | Browser use, Claude in Chrome | `browser_exec`, `browser_cdp`, `browser_dialog`, `browser_vault` | Browser subagent | **Gap** |
+| Browser | Browser use, external assistant in Chrome | `browser_exec`, `browser_cdp`, `browser_dialog`, `browser_vault` | Browser subagent | **Gap** |
 | Desktop control | Computer use | `computer_use` | — | **Gap** |
 | Vision and media | Image input | `vision_analyze`, `video_analyze`, `image_generate`, `video_generate` | Image generation | Image input only |
 | Voice | — | `text_to_speech`, transcription | — | **Gap** |
@@ -387,15 +387,15 @@ Carried here from the agent tool inventory when it closed on 2026-10-26; its ope
 | Work tracking | — | `kanban_*` | Goals | `create_task`, `assign_session_project` |
 | Git and GitHub | GitHub MCP (TOOL-20 – TOOL-31) | Through the terminal | Through the terminal | `git_*`, `github_read`, `github_write` |
 | Connectors | MCP, connector directory, deferred loading | MCP, `manage_connections`, plugins | Connectors with read and write grants | `connector_read`, `connector_write`, `gmail_read`, `gcal_read`, `slack_read` |
-| Messaging surfaces | Slack (Claude Tag) | Gateway for 17 platforms | WhatsApp | **Gap** |
+| Messaging surfaces | Slack (external assistant Tag) | Gateway for 17 platforms | WhatsApp | **Gap** |
 | Documents and artifacts | Artifacts, Docs, file creation | `desktop_preview`, `annotate_preview` | Documents, interactive artifacts | `create_document` |
 | Policy and approvals | Permission modes, hooks | Approval modes, DM pairing, toolset profiles | Sentinel, approval scopes, surrogate credentials | Broker, approvals, standing rules, vault |
 | Audit and recovery | Transcript | Checkpoints | Event log, export | Events, checkpoints, Diagnostics |
 
 ### What the matrix suggests
 
-* **Toolsets as the unit.** Hermes composes named toolsets per surface;
-  Claude declares toolsets with members switched on or off. Raiker can declare
+* **Toolsets as the unit.** reference personal agent composes named toolsets per surface;
+  external assistant declares toolsets with members switched on or off. Raiker can declare
   one set per surface and posture (Chat, Build, Design, a routine, a subagent)
   instead of filtering one flat list (TOOL-130, TOOL-102).
 * **Fewer, broader core tools; everything else deferred.** All three keep a
@@ -404,8 +404,8 @@ Carried here from the agent tool inventory when it closed on 2026-10-26; its ope
   (TOOL-99, TOOL-110, TOOL-111).
 * **The shared gaps are browser, desktop control, programmatic calling and a
   messaging surface.** Each is in at least two of the three agents.
-* **Policy outside the agent.** Muse's Sentinel and surrogate credentials, and
-  Hermes's approval floors, keep the decision out of the model's process
+* **Policy outside the agent.** reference workspace assistant's Sentinel and surrogate credentials, and
+  reference personal agent's approval floors, keep the decision out of the model's process
   (TOOL-142, TOOL-144); Raiker's broker is the place for both.
 
 ### Suggested order

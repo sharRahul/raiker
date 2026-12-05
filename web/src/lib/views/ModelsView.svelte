@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { MODEL_SERVING_TABS, MODEL_USAGE_TABS } from "../nav";
+  import { dialogKeyboard } from "../dialogKeyboard";
   import { failure } from "../errorCopy";
   import { MODEL_ADD_SOURCES } from "../modelNavigation";
   import { askConfirm } from "../confirm.svelte";
@@ -108,17 +110,15 @@
   let models = $state<ModelsData | null>(null);
   // An old address that named the Add tab, or the Hugging Face one, opens the
   // dialog on that step.
-  const SERVING_TABS = ["runtime", "routing", "library", "downloads", "activity"];
-  const USAGE_TABS = ["usage", "pricing"];
   function applyRequestedTab(requested: string | null) {
     if (requested === null) return;
     // What serves models and what they cost moved to Settings › Advanced.
-    if (SERVING_TABS.includes(requested)) {
+    if (MODEL_SERVING_TABS.includes(requested)) {
       const panel = requested === "library" ? "library"
         : requested === "downloads" || requested === "activity" ? "activity"
         : requested === "routing" ? "advanced" : null;
       window.location.replace(`#/settings?tab=advanced&kind=models${panel ? `&modelsPanel=${panel}` : ""}`);
-    } else if (USAGE_TABS.includes(requested)) {
+    } else if (MODEL_USAGE_TABS.includes(requested)) {
       window.location.replace("#/settings?tab=advanced&kind=usage");
     } else if (requested === "add" || requested === "posture") openAdd(requestedSource());
     else if (requested === "huggingface" || requested === "discover") openAdd("huggingface");
@@ -459,6 +459,7 @@
     signInGuidance = null;
   }
   function closeSignIn() {
+    if (signInSaving) return;
     signInFor = null;
     signInApiKey = "";
     signInAdminApiKey = "";
@@ -1122,6 +1123,20 @@
   });
 
   onMount(load);
+  let reconnectAddress = $state(window.location.hash);
+  onMount(() => {
+    const follow = () => { reconnectAddress = window.location.hash; };
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  });
+  $effect(() => {
+    if (!reconnectAddress.startsWith("#/models?")) return;
+    const requested = new URLSearchParams(reconnectAddress.split("?", 2)[1]).get("reconnect");
+    if (!requested || !models?.profiles.some(profile => profile.profile_id === requested)) return;
+    history.replaceState(history.state, "", "#/models");
+    reconnectAddress = "#/models";
+    openSignIn(requested);
+  });
 
   /**
    * Owner decision, 2026-10-04 — Raiker re-checks a model chosen on a local
@@ -2046,9 +2061,11 @@
       aria-modal="true"
       aria-labelledby="signin-title"
       tabindex="-1"
+      aria-busy={signInSaving}
+      use:dialogKeyboard={closeSignIn}
       style={`--brand:${b.tint}`}
     >
-      <button class="close" aria-label="Close" onclick={closeSignIn}><Icon name="x" size="sm" /></button>
+      <button class="close" aria-label="Close" disabled={signInSaving} onclick={closeSignIn}><Icon name="x" size="sm" /></button>
       <div class="signin-logo">
         <ProviderLogo provider={signInProfile.provider} size={44} />
       </div>
@@ -2219,7 +2236,7 @@
         >
           {signInSaving ? "Connecting…" : "Connect"}
         </button>
-        <button type="button" class="btn btn-ghost" onclick={closeSignIn}
+        <button type="button" class="btn btn-ghost" disabled={signInSaving} onclick={closeSignIn}
           >Cancel</button
         >
       </div>

@@ -38,7 +38,7 @@ with the first, and wrong where it did not:
   redirects, re-sending the `Authorization` header to wherever a response
   pointed, after the allowlist had been checked on the first URL only.
 - **A second consent switch.** It sat in front of a decision the owner had
-  already made by connecting a provider, which `HANDOFF.md` → "Security
+  already made by connecting a provider, which `SECURITY_AND_POLICY.md` → "Security
   posture" rejects.
 
 ### Comparable personal-agent setup

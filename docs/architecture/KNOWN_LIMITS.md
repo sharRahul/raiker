@@ -99,7 +99,11 @@ alternative would be worse.
   budget of 60 messages per sender per minute. Routing is owner-stored and
   defaults to record-only; side questions have no tools, active turns require an
   exact owner/target binding, and channel approval responses are separately off,
-  exact and single-use. Critical and connector-write approvals remain local.
+  exact and single-use: when on, a turn the owner started from Telegram or
+  Signal that stops on an approval sends that chat a code per request, and only
+  the owner's own `approve <code>` / `deny <code>` answers it (2026-12-05,
+  after a reference agent's `gateway/approval_actor.py`). Critical and
+  connector-write approvals remain local.
 
   **MCP: what Raiker does not use of the revision it speaks.** Raiker offers
   `2026-07-28` and accepts three older revisions; every content-block shape
@@ -108,8 +112,8 @@ alternative would be worse.
   and a connection held open between turns (a standing inbound channel needs its
   own answer to what may arrive unattended); **remote OAuth** (remote servers
   take an owner token named by `auth_ref`); **MCP Apps** (above);
-  **elicitation** and **sampling** wired to a person (both reach Raiker, are
-  answered `-32601` and named on the server's card); and `server/discover`.
+  **URL-mode elicitation**, **sampling** and `server/discover`. Supported
+  remote form questions can reach the owner during a Chat or Build turn.
   A server offering any of these is told so on its card rather than silently
   degraded. Retired from the defect ledger as BUG-234 on 2026-10-18, its
   interface outcome having been met by FIXED-378.
@@ -126,13 +130,18 @@ alternative would be worse.
   counts. If the control arm fails, the result is **not proven**, and nothing
   turns green on it. All six, and the probe's own outbound destination, are on
   the environment card with a **Re-measure boundary** button.
-- **That sandbox is foreground-only, and the card says so.** Inside the native
-  sandbox, PTY and raw input, background execution, persistent sessions,
+- **Background runs and terminals in that sandbox follow the measurement.**
+  Inside the native sandbox, background execution, a terminal and raw input are
+  offered only where the probe measured that stopping a run takes its whole
+  process tree with it (Bubblewrap, WSL2 Bubblewrap, the Windows restricted
+  account, the macOS account pool); anywhere else — plain Seatbelt, an
+  AppContainer, a probe whose control arm failed — the sandbox stays
+  foreground-only, because a detached child could outlive it (decided
+  2026-12-05, `tests/test_native_background_decision.py`). Persistent sessions,
   filtered domain egress, credential quarantine, SSH and Daytona are **not
-  built** — its capability set comes from the host probe, and none of them has
-  been measured inside an AppContainer. They are absent from the interface
-  rather than shown disabled, because a disabled control implies it is one
-  setting away. Each has its reason recorded in [`plans/TO_BE_FIXED.md`](../plans/TO_BE_FIXED.md) →
+  built** inside it. Missing capabilities are absent from the interface rather
+  than shown disabled, because a disabled control implies it is one setting
+  away. Each has its reason recorded in [`plans/TO_BE_FIXED.md`](../plans/TO_BE_FIXED.md) →
   BUG-194. `local_native` remains explicit host access with reduced isolation
   and is still the default selection; **there**, background execution, a POSIX
   terminal and restart reattachment are built, and each environment card lists
@@ -408,12 +417,12 @@ on the shipped build, not estimated.
   reuses its selected owner/scope/model index until that revision changes. Small
   spaces retain exact cosine ranking and large ones use bounded approximate
   lookup followed by exact score re-ranking.
-- **A natural-language question drops the lexical half of retrieval
-  altogether.** Terms shorter than three characters are discarded and the rest
-  are combined with an implicit `AND`, so *"Kubernetes rollout"* matches and
-  *"how does the Kubernetes rollout work"* matches nothing — the longer and more
-  natural the question, the likelier every term must appear in one memory. The
-  vector half still answers, and it is lexical too.
+- ~~**A natural-language question drops the lexical half of retrieval
+  altogether.**~~ **Fixed.** Function words are dropped before the match
+  (BUG-243), and when every remaining word together finds nothing, memory
+  recall (BUG-313), conversation search and file search (2026-12-04, after
+  the scoped search fallback) ask again with the words OR-ed and keep only
+  rows holding at least two thirds of them, marked as partial matches.
 - **Entity relationships are evidence-bound and reviewed; nothing expires by
   itself.** Approved memory and conversation evidence now creates owner-scoped
   entity/relationship proposals, and only accepted proposals reach graph recall
@@ -527,10 +536,20 @@ on the shipped build, not estimated.
   `2025-06-18`, `2025-03-26` and `2024-11-05` are accepted when a server answers
   with one of them; a revision Raiker does not implement is refused rather than
   guessed at. **Extensions → MCP** states the revision each server negotiated.
-  What Raiker uses of that revision is still the bounded session — `initialize`,
-  `tools/list`, `tools/call`. Streamable-HTTP session semantics, structured tool
-  output, resource links, elicitation and the `server/discover` RPC are not
-  implemented, and remote transport still has no OAuth flow; the `http`
+  What Raiker uses of that revision is the bounded session — `initialize`,
+  `tools/list`, `tools/call` — with Streamable-HTTP session ids and resumable
+  event streams, and every result shape (text, structured output, images,
+  embedded resources and resource links, which are named and never followed;
+  BUG-234). **Form elicitation** is implemented for remote (HTTP) servers
+  called from a conversation (2026-12-04): the stream is read as it arrives,
+  the server's question appears in Chat or Build naming the server, and the
+  answers go to that server only — never to the transcript, event log or
+  monitor. Forms asking for a password, key, token or card number are declined
+  unshown, and an unanswered question is cancelled after five minutes. A stdio
+  server cannot be answered mid-call (its session writes every request up front
+  and closes stdin), so it is still told the capability is not implemented, as
+  are URL-mode elicitation, sampling and `server/discover`. Remote transport
+  still has no OAuth flow. The `http`
   transport is Raiker's own bounded client rather than the spec's. That client
   classifies its destination — the owner's own machine, their own network, or the
   public internet — requires TLS off the first two, pins a public name to an

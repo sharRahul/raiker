@@ -268,7 +268,7 @@
 </section>
 
 {#if panel === "configure" && status}
-  <FormDialog title="Remote access" onclose={() => (panel = null)}>
+  <FormDialog title="Remote access" busy={busy || restarting} onclose={() => (panel = null)}>
     {#if step === "choose"}
       <p class="sub">How should your other devices reach Raiker?</p>
       <div class="choices" role="radiogroup" aria-label="Connection method">

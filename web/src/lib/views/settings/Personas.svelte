@@ -150,7 +150,7 @@
 </section>
 
 {#if editing !== null}
-  <FormDialog title={editing === "new" ? "Add persona" : `Edit @${name || "persona"}`} onclose={() => { if (!saving) editing = null; }}>
+  <FormDialog title={editing === "new" ? "Add persona" : `Edit @${name || "persona"}`} busy={saving} onclose={() => { if (!saving) editing = null; }}>
     <label>
       Name
       <input class="settings-input" bind:value={name} placeholder="DataAnalyst" autocomplete="off" spellcheck="false" />

@@ -202,7 +202,7 @@ test("deleting a managed project counts what goes and asks for the password (UX-
   await expect(dialog.getByText(/^The folder .* from this computer/)).toBeVisible();
   await expect(dialog.getByText(/1 project inside it/)).toBeVisible();
   const remove = dialog.getByRole("button", { name: "Delete project" });
-  await dialog.getByLabel("Project name to confirm deletion").fill(PARENT);
+  await dialog.getByLabel(/^Type .* to confirm$/).fill(PARENT);
   await expect(remove).toBeDisabled();
   await capture(page, `${SHOTS}/06-delete-counts-and-step-up.png`);
 

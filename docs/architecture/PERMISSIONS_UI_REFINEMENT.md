@@ -120,12 +120,12 @@ documentation, not claims of access to their private source code.
 
 | Reference | Applied decision |
 |---|---|
-| [Claude permissions](https://code.claude.com/docs/en/permissions) | Reviewable scoped rules; Deny and Ask retain precedence over Allow |
-| [ChatGPT app permissions](https://help.openai.com/en/articles/20001495-managing-app-permissions-in-chatgpt) | Separate account access from approval settings and consequential confirmation |
+| external assistant permissions | Reviewable scoped rules; Deny and Ask retain precedence over Allow |
+| hosted assistant app permissions | Separate account access from approval settings and consequential confirmation |
 | [Cursor security](https://cursor.com/docs/agent/security) | Sensitive actions require explicit approval; disclose actual access boundaries |
-| [Meta Muse guidance and approval](https://www.meta.com/en-gb/help/superintelligence/1385290430137537/) | Task-local decisions with details on demand and centrally reviewable permissions |
-| [Perplexity Personal Computer](https://www.perplexity.ai/personal-computer-setup) | Name connected folders/apps and the boundary of the requested task |
-| [Hermes approval source](https://github.com/NousResearch/hermes-agent/blob/main/tools/approval.py) | Shared decision engine and explicit task/session scope across transports |
+| [external assistant guidance and approval](https://www.meta.com/en-gb/help/superintelligence/1385290430137537/) | Task-local decisions with details on demand and centrally reviewable permissions |
+| external assistant Personal Computer | Name connected folders/apps and the boundary of the requested task |
+| reference personal agent approval source | Shared decision engine and explicit task/session scope across transports |
 | [Apple Design skill](https://github.com/dickwu/apple-design-skill/blob/main/SKILL.md) | Apply layout hierarchy, settings, privacy, accessibility and disclosure guidance to Svelte/Electron |
 | [Impeccable](https://github.com/pbakaus/impeccable/blob/main/.agents/skills/impeccable/SKILL.md), [distill](https://github.com/pbakaus/impeccable/blob/main/.agents/skills/impeccable/reference/distill.md), [clarify](https://github.com/pbakaus/impeccable/blob/main/.agents/skills/impeccable/reference/clarify.md), [site](https://impeccable.style/) | Remove repeated information, preserve decision-critical content, verify rendered results |
 

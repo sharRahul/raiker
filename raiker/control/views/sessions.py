@@ -54,6 +54,9 @@ class SessionView(View):
     # the composer sends with each turn; it grants nothing.
     conversation_profile: str = "standard"
     incognito: bool = False
+    # 06 §5 — the project preset and the exact version this conversation uses.
+    preset_id: str | None = None
+    preset_version: int | None = None
 
 
 def _stored_content_parts(summary: Any) -> tuple[ContentPartView, ...]:

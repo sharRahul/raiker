@@ -54,6 +54,9 @@
     compacting = false,
     onrewind,
     rewinding = false,
+    onremember,
+    onroutine,
+    onskill,
   }: {
     text: string;
     disabled?: boolean;
@@ -68,12 +71,20 @@
     /** Omitted where there is no checkpoint to rewind to. */
     onrewind?: () => void;
     rewinding?: boolean;
+    /** Review 07 §2 — omitted where nothing durable may be kept (Incognito). */
+    onremember?: () => void;
+    /** 06 §1 — omitted where nothing durable may be kept (Incognito). */
+    onroutine?: () => void;
+    /** 06 §2 — omitted for Incognito and for a turn still running. */
+    onskill?: () => void;
   } = $props();
 
   let copied = $state<"idle" | "copied" | "failed">("idle");
   let moreOpen = $state(false);
   let moreEl = $state<HTMLDivElement | undefined>();
-  const hasMore = $derived(onbranch !== undefined || oncompact !== undefined || onrewind !== undefined);
+  const hasMore = $derived(
+    onbranch !== undefined || oncompact !== undefined || onrewind !== undefined || onremember !== undefined || onroutine !== undefined || onskill !== undefined,
+  );
 
   function closeMore() {
     moreOpen = false;
@@ -188,6 +199,59 @@
               <span>
                 <strong>{rewinding ? "Reading checkpoint…" : "Rewind to before this"}</strong>
                 <em>Previews the file changes, then asks for approval.</em>
+              </span>
+            </button>
+          {/if}
+          {#if onremember}
+            <p class="more-group" aria-hidden="true">Memory</p>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={disabled}
+              onclick={() => {
+                closeMore();
+                onremember();
+              }}
+            >
+              <Icon name="spark" size="sm" />
+              <span>
+                <strong>Remember this</strong>
+                <em>Choose the wording, who it is about and how long it lasts.</em>
+              </span>
+            </button>
+          {/if}
+          {#if onroutine}
+            <p class="more-group" aria-hidden="true">Routines</p>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={disabled}
+              onclick={() => {
+                closeMore();
+                onroutine();
+              }}
+            >
+              <Icon name="tasks" size="sm" />
+              <span>
+                <strong>Make this a routine</strong>
+                <em>Saves a draft in Tasks, switched off until you review it.</em>
+              </span>
+            </button>
+          {/if}
+          {#if onskill}
+            <button
+              type="button"
+              role="menuitem"
+              disabled={disabled}
+              onclick={() => {
+                closeMore();
+                onskill();
+              }}
+            >
+              <Icon name="capabilities" size="sm" />
+              <span>
+                <strong>Save as a skill</strong>
+                <em>Drafts the steps for review in Memory › Suggestions. Nothing is installed yet.</em>
               </span>
             </button>
           {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { announceNoticeSubjectViewed } from "../noticeDestination";
   import ShowMore from "../components/ShowMore.svelte";
   import { PAGE_SIZE, page } from "../pagination";
   import WorkMeta from "../components/WorkMeta.svelte";
@@ -41,6 +42,7 @@
   import GuideLink from "../components/GuideLink.svelte";
   import TaskHistory from "../components/TaskHistory.svelte";
   import RoutineCheck from "../components/RoutineCheck.svelte";
+  import RoutineDraft from "../components/RoutineDraft.svelte";
   import { taskDetailHref } from "../taskHistory";
   import { createAttachmentStore, wireAttachments } from "../composerAttachments.svelte";
   import { createFileDrop } from "../fileDrop.svelte";
@@ -49,7 +51,7 @@
   import type { RoutineDelivery } from "../generated/apiContract";
   import { api, ApiError } from "../api";
   import { resumeRun, runAgain, startRunNow, stopRun } from "../taskLifecycle";
-  import { taskActionLabel, taskActions, taskPhase, taskPhaseLabel, type TaskAction } from "../taskPhase";
+  import { queuedRunDueAt, taskActionLabel, taskActions, taskPhase, taskPhaseLabel, type TaskAction } from "../taskPhase";
   import { forgetSurfaceModel, rememberSurfaceModel, surfaceModel, type Surface } from "../surfaceModel.svelte";
   import { takeScheduleRequest } from "../scheduleHandoff";
   import { SCHEDULE_TEMPLATES, firstRunValue, takeTaskDraft, type TaskDraft } from "../taskDrafts";
@@ -293,6 +295,8 @@
   // or stopped.
   const active = $derived((tasks ?? []).filter((task) => ACTIVE_TASK_STATES.includes(task.status)));
   const scheduled = $derived(active.filter((task) => task.scheduled_at));
+  // 06 §1 — routines saved switched off, waiting for the owner's review.
+  const drafts = $derived((tasks ?? []).filter((task) => task.status === "draft"));
   // A settled child of open work is listed under its parent, with the rest of
   // that parent's delegated work, rather than a second time down here.
   const openIds = $derived(new Set(active.map((task) => task.task_id)));
@@ -300,6 +304,7 @@
     (tasks ?? []).filter(
       (task) =>
         !ACTIVE_TASK_STATES.includes(task.status) &&
+        task.status !== "draft" &&
         !(task.parent_task_id && openIds.has(task.parent_task_id)),
     ),
   );
@@ -432,6 +437,7 @@
       if (generation !== detailGeneration) return;
       detail = view;
       detailError = null;
+      announceNoticeSubjectViewed({ kind: "task", id });
     } catch (error) {
       if (generation !== detailGeneration) return;
       detail = null;
@@ -600,8 +606,9 @@
   let deliverTo = $state("");
 
   async function createTask() {
-    if (!title.trim() || !objective.trim() || modelBlocked || attachStore.uploading || (wantsStartTime && !scheduledAt) || endsBeforeFirst) return;
+    if (creating || !title.trim() || !objective.trim() || modelBlocked || attachStore.uploading || (wantsStartTime && !scheduledAt) || endsBeforeFirst) return;
     creating = true; notice = null; noticeHref = null;
+    const savedSchedule = wantsStartTime;
     const attachments = wireAttachments(attachStore.take());
     try {
       await api.createTask({
@@ -624,7 +631,7 @@
       // The model stays chosen: it is a choice about how this owner plans work,
       // not part of the draft just filed, and clearing it left the next task's
       // Create button disabled behind "No model is chosen".
-      notice = "Saved to your work queue.";
+      notice = savedSchedule ? "Schedule saved. The next run appears in Tasks." : "Saved to your work queue.";
       attachStore.clear();
       await load();
     } catch (error) {
@@ -808,6 +815,14 @@
   {#if loadError}<PageState state="error" title="Couldn't load tasks" detail={loadError} />
   {:else if tasks === null}<PageState state="loading" title="Loading tasks…" lines={3} />
   {:else}
+    {#if drafts.length > 0}
+      <section class="work-list drafts" aria-labelledby="draft-routines">
+        <h3 id="draft-routines">Drafts</h3>
+        {#each drafts as task (task.task_id)}
+          <div class="card"><RoutineDraft {task} onChanged={(updated) => replaceTask(updated)} /></div>
+        {/each}
+      </section>
+    {/if}
     {#if rows.length === 0}<div class="card">
         <EmptyState
           icon="tasks"
@@ -830,6 +845,7 @@
           {@const task = row.task}
           {@const pending = blockedBy(task)}
           {@const children = delegated(task)}
+          {@const queuedDueAt = queuedRunDueAt(task)}
           <article class="card task" style={`--depth:${row.depth}`}>
             <div class="task-main">
               <div class="task-title">
@@ -921,6 +937,9 @@
             {:else if outcome(task)}
               <p class="outcome" role="status">{outcome(task)}</p>
             {/if}
+            {#if queuedDueAt}
+              <p class="blocked">Due <time datetime={queuedDueAt.toISOString()}>{localDateTime(queuedDueAt)}</time> · Still queued. Open the task and choose <strong>Will it run?</strong> to check the scheduler and model.</p>
+            {/if}
             {#if task.delivery_state === "failed"}
               <!-- DEC-12 step 5 — whether the owner was told is a separate fact
                    from whether the work worked. A completed run whose notice did
@@ -1011,6 +1030,7 @@
                         : "btn btn-danger btn-sm"}
                     onclick={() => act(task, action)}
                     disabled={busyTask === task.task_id}
+                    title={action === "run_again" ? "Creates a new task and keeps this run’s history." : undefined}
                     >{busyTask === task.task_id ? busyLabel(action) : taskActionLabel(action)}</button
                   >
                 {/each}
@@ -1343,7 +1363,11 @@
     {/snippet}
 
     {#snippet hint()}
-      {title ? `Filed as “${title}”` : "Describe the work to begin"}
+      {#if upcoming[0]}
+        Next run: {localDateTime(upcoming[0])} · {scheduleZone()}
+      {:else}
+        {title ? `Filed as “${title}”` : "Describe the work to begin"}
+      {/if}
     {/snippet}
   </Composer>
 

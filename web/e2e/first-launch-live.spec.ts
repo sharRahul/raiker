@@ -113,7 +113,7 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   await expect(title).toHaveText(/^Setup is saved\./, { timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Choose a model" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Ways to start" }).getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByText("Kept in Threads as “Getting started”.")).toBeVisible();
+  await expect(page.getByText("Kept in Chats as “Getting started”.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Set up backup" })).toBeVisible();
   await capture(page, `${SHOTS}/19-setup-first-task.png`);
 

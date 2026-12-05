@@ -30,6 +30,11 @@ function notice(kind: string): RaikerNotification {
 }
 
 describe("noticeDestination", () => {
+  it("opens the exact task or approval, and retains unknown subjects in history", () => {
+    expect(noticeDestination({ ...notice("task_finished"), subject_id: "task_a" })).toBe("#/work?tab=tasks&task=task_a");
+    expect(noticeDestination({ ...notice("approval_pending"), subject_id: "apr_a" })).toBe("#/approvals?item=apr_a");
+    expect(noticeDestination(notice("security_alert"))).toBe(NOTICE_RECORD + "&notice=ntf_security_alert");
+  });
   it("sends a notice to the page that answers it, and everything else to the record", () => {
     expect(noticeDestination("approval_pending")).toBe("#/approvals");
     expect(noticeDestination("critical_approval_pending")).toBe("#/approvals");
@@ -40,10 +45,12 @@ describe("noticeDestination", () => {
 
 // BUG-309 — the dock repeated the approval the Approvals queue was listing.
 describe("answeredByPage", () => {
-  it("is true only on the page a notice would open", () => {
-    expect(answeredByPage(notice("approval_pending"), "#/approvals")).toBe(true);
-    expect(answeredByPage(notice("critical_approval_pending"), "#/approvals?tab=pending")).toBe(true);
-    expect(answeredByPage(notice("task_finished"), "#/tasks?task=t1")).toBe(true);
+  it("requires the exact subject rather than its parent list", () => {
+    expect(answeredByPage({ ...notice("approval_pending"), subject_id: "a1" }, "#/approvals?item=a1")).toBe(true);
+    expect(answeredByPage({ ...notice("task_finished"), subject_id: "t1" }, "#/work?tab=tasks&task=t1")).toBe(true);
+    expect(answeredByPage({ ...notice("task_finished"), subject_id: "t1" }, "#/tasks?task=t2")).toBe(false);
+    expect(answeredByPage({ ...notice("approval_pending"), subject_id: "a1" }, "#/approvals")).toBe(false);
+    expect(answeredByPage(notice("critical_approval_pending"), "#/approvals?tab=pending")).toBe(false);
     expect(answeredByPage(notice("approval_pending"), "#/tasks")).toBe(false);
     expect(answeredByPage(notice("task_finished"), "#/approvals")).toBe(false);
   });

@@ -6,7 +6,8 @@
  * button is the dangerous one, and looks different in every browser. Every
  * question now goes through `askConfirm`, which the shell answers with one
  * dialog (`ConfirmDialog.svelte`): the question, what it affects, **Cancel**
- * and the action named on its own button. Enter confirms, Esc cancels.
+ * and the action named on its own button. Each button owns Enter/Space;
+ * Enter in a valid text field submits and Esc cancels.
  */
 export interface ConfirmRequest {
   /** The question, as a sentence: "Delete “Weekly review”?" */

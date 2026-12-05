@@ -53,7 +53,7 @@
   {:else if sessionId}
     <!-- QUI-L11 — a conversation's record (its turns, events and evidence),
          moved here from Diagnostics › Sessions; Chats is one link away. -->
-    <p class="back"><a href="#/work?tab=threads">← All threads</a></p>
+    <p class="back"><a href="#/work?tab=threads">← Back to chats</a></p>
     <div class="record-only">
       <SessionsView {sessionId} />
     </div>

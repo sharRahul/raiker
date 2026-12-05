@@ -778,12 +778,16 @@ class TestMemoryApi:
             turn_id="turn_recall",
             principal_id=OWNER,
             memory_ids=[kept, dropped],
+            reasons={kept: "search", dropped: "brief"},
         )
 
         recall = client.get("/api/sessions/sess_recall/recall", headers=headers)
         assert recall.status_code == 200, recall.text
         assert [m["memory_id"] for m in recall.json()["memories"]] == [kept, dropped]
         assert recall.json()["memories"][0]["text"] == "Backups go to the encrypted NAS."
+        # Review 07 §1 — why each reached the turn, and unchanged so far.
+        assert [m["reason"] for m in recall.json()["memories"]] == ["search", "brief"]
+        assert recall.json()["memories"][0]["changed_since_turn"] is False
 
         corrected = client.put(
             f"/api/memory/{kept}", json={"text": "Backups go to the offsite vault."}, headers=headers
@@ -797,3 +801,95 @@ class TestMemoryApi:
         after = client.get("/api/sessions/sess_recall/recall", headers=headers).json()["memories"]
         assert [m["memory_id"] for m in after] == [kept]
         assert after[0]["text"] == "Backups go to the offsite vault."
+        # The answer saw the old wording; the strip says it has changed since.
+        assert after[0]["changed_since_turn"] is True
+
+
+class TestRememberThisProposal:
+    """Review 07 §2 — "Remember this": scope, Incognito, and near-duplicates."""
+
+    def _session(self, service: DashboardService, workspace: Path, session_id: str = "sess_rem") -> str:
+        user_id = service.store.principal_user_id(OWNER)
+        service.store.create_session(session_id, str(workspace), user_id=user_id)
+        return session_id
+
+    def test_user_scope_is_a_preference_and_project_scope_a_project_fact(
+        self, service: DashboardService, workspace: Path
+    ) -> None:
+        sid = self._session(service, workspace)
+        mine = service.propose_memory_from_correction(
+            "Call me Sam.", session_id=sid, turn_id="t1", acting_principal_id=OWNER, scope="user"
+        )
+        here = service.propose_memory_from_correction(
+            "This repo uses tabs.", session_id=sid, turn_id="t2", acting_principal_id=OWNER
+        )
+        assert mine.ok and here.ok
+        rows = {
+            row["candidate_id"]: row
+            for row in service.store.list_memory_candidates(owner_principal_id=OWNER)
+        }
+        assert rows[mine.data["candidate_id"]]["scope"] == "user"
+        assert rows[mine.data["candidate_id"]]["memory_type"] == "preference"
+        assert rows[here.data["candidate_id"]]["scope"] == "project"
+        assert service.propose_memory_from_correction(
+            "x", session_id=sid, turn_id=None, acting_principal_id=OWNER, scope="team"
+        ).reason_code == "invalid_memory_scope"
+
+    def test_an_incognito_conversation_cannot_be_remembered(
+        self, service: DashboardService, workspace: Path
+    ) -> None:
+        sid = self._session(service, workspace)
+        user_id = service.store.principal_user_id(OWNER)
+        assert service.store.set_session_incognito(sid, True, user_id or "")
+        refused = service.propose_memory_from_correction(
+            "Call me Sam.", session_id=sid, turn_id="t1", acting_principal_id=OWNER
+        )
+        assert refused.reason_code == "incognito_conversation"
+        assert service.store.list_memory_candidates(owner_principal_id=OWNER) == []
+
+    def test_a_near_duplicate_names_the_memory_it_repeats(
+        self, service: DashboardService, workspace: Path
+    ) -> None:
+        existing = _seed_memory(service.store, workspace, text="The user prefers tabs over spaces.")
+        sid = self._session(service, workspace)
+        result = service.propose_memory_from_correction(
+            "The user prefers tabs over spaces!", session_id=sid, turn_id="t1", acting_principal_id=OWNER
+        )
+        assert result.ok
+        assert result.data["similar_memory"]["memory_id"] == existing
+        fresh = service.propose_memory_from_correction(
+            "Deploys happen on Fridays.", session_id=sid, turn_id="t1", acting_principal_id=OWNER
+        )
+        assert fresh.data["similar_memory"] is None
+
+    def test_asking_again_from_the_same_turn_rewords_the_pending_proposal(
+        self, service: DashboardService, workspace: Path
+    ) -> None:
+        sid = self._session(service, workspace)
+        first = service.propose_memory_from_correction(
+            "Call me Samuel.", session_id=sid, turn_id="t1", acting_principal_id=OWNER
+        )
+        again = service.propose_memory_from_correction(
+            "Call me Sam.", session_id=sid, turn_id="t1", acting_principal_id=OWNER, scope="user"
+        )
+        assert again.ok and again.data["candidate_id"] == first.data["candidate_id"]
+        row = service.store.get_memory_candidate(again.data["candidate_id"], owner_principal_id=OWNER)
+        assert row is not None and row["text"] == "Call me Sam." and row["scope"] == "user"
+
+    def test_an_approved_taught_fact_says_the_owner_told_it_and_keeps_its_turn(
+        self, service: DashboardService, workspace: Path
+    ) -> None:
+        sid = self._session(service, workspace)
+        proposed = service.propose_memory_from_correction(
+            "Call me Sam.", session_id=sid, turn_id="t9", acting_principal_id=OWNER, scope="user"
+        )
+        decided = service.decide_memory_proposal(
+            proposed.data["candidate_id"], decision="approved", edited_text=None, reason=None,
+            expected_decision="deferred", acting_principal_id=OWNER,
+        )
+        assert decided.ok
+        memory = get_memory(decided.data["memory_id"], workspace_root=workspace, owner_principal_id=OWNER)
+        assert memory is not None
+        assert memory.source == "owner"
+        assert memory.provenance.get("source_session_id") == sid, memory.provenance
+        assert memory.provenance.get("source_turn_id") == "t9"

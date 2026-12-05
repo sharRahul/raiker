@@ -12,6 +12,11 @@ const MEMORIES = [
     text: "Backups go to the encrypted NAS.",
     scope: "project:alpha",
     pinned: false,
+    reason: "search",
+    source: "owner",
+    revision: "2026-12-01T00:00:00Z",
+    changed_since_turn: false,
+    expires_at: null,
   },
 ];
 
@@ -100,5 +105,30 @@ describe("RecallStrip", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(oncorrect).toHaveBeenCalledWith(MEMORIES[0], "Backups go to the offsite vault.");
+  });
+
+  // Review 07 §1 — why it was used, where it came from, and whether it changed.
+  it("says why a memory was used, its scope and source, and links to where it came from", async () => {
+    render(RecallStrip, {
+      props: {
+        memories: [{ ...MEMORIES[0], changed_since_turn: true }],
+        onforget: vi.fn(),
+        oncorrect: vi.fn(),
+      },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: /Remembered 1/ }));
+    expect(screen.getByTestId("recall-why")).toHaveTextContent(
+      "Matched what you asked · This project only · Source: you told Raiker",
+    );
+    expect(screen.getByText(/Corrected since this answer/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Where from" })).toHaveAttribute("href", "#/memory?record=mem_1");
+  });
+
+  it("says plainly when an older answer recorded no reason", async () => {
+    render(RecallStrip, {
+      props: { memories: [{ ...MEMORIES[0], reason: "" }], onforget: vi.fn(), oncorrect: vi.fn() },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: /Remembered 1/ }));
+    expect(screen.getByTestId("recall-why")).toHaveTextContent(/was not recorded for this older answer/);
   });
 });

@@ -93,6 +93,30 @@ class ChannelTestDelivered(TypedDict):
     provider_message_id: NotRequired[str | None]
 
 
+class ChannelSenderRouteView(TypedDict):
+    sender_id: str
+    project_id: str
+    session_id: str | None
+
+
+class ChannelSenderRoutesSet(TypedDict):
+    ok: bool
+    pairing_id: str
+    routes: list[ChannelSenderRouteView]
+    revision: str
+
+
+class ChannelRoutePreview(TypedDict):
+    """06 §3 — where a message from one sender would land, and why."""
+
+    rule: Literal["sender", "pairing"]
+    sender_id: str
+    project_id: str | None
+    session_id: str | None
+    revision: str
+    reason_code: str | None
+
+
 class InboundRoute(TypedDict):
     """What the stored route did with an inbound message; message fields grant nothing."""
 
@@ -108,6 +132,8 @@ class InboundRoute(TypedDict):
     #: owner's chat, held for the owner because it carries sensitive
     #: information, or refused (the receipt says why).
     reply_delivery: NotRequired[Literal["delivered", "held", "failed"]]
+    #: 06 §3 — the rule that chose where it landed, and the revision it was read from.
+    route_rule: NotRequired[ChannelRoutePreview]
 
 
 class ChannelInboundAccepted(InboundRoute):

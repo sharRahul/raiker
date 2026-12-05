@@ -49,6 +49,10 @@ def servers(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, str]]:
 
     class _Redirect(BaseHTTPRequestHandler):
         def _any(self) -> None:
+            # Drain the request body first: closing a socket with unread data
+            # makes Windows send a reset, which the client sees as an aborted
+            # connection instead of the 302 under test.
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
             self.send_response(302)
             self.send_header("Location", target_url)
             self.end_headers()

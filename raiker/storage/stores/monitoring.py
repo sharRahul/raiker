@@ -324,6 +324,18 @@ class MonitoringStore:
         )
         return [dict(row) for row in rows]
 
+    def mark_subject_notifications_read(
+        self: SQLiteStore, principal_id: str, *, kind: str, subject_id: str,
+        titles: tuple[str, str],
+    ) -> None:
+        """Resolve one subject's superseded notices while retaining their history."""
+        self._execute(
+            """UPDATE notifications SET read = 1
+               WHERE principal_id = ? AND kind = ? AND subject_id = ?
+                 AND title IN (?, ?) AND read = 0""",
+            (principal_id, kind, subject_id, *titles),
+        )
+
     def mark_notification_read(self: SQLiteStore, notification_id: str, principal_id: str) -> bool:
         """Owner-scoped mark-as-read. Returns False if the row is missing or owned
         by another principal (isolation)."""

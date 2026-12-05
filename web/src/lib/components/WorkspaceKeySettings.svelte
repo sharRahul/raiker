@@ -147,7 +147,7 @@
 {/if}
 
 {#if panel === "rotate"}
-  <FormDialog title={discarding ? "Discard the retired key" : "Rotate the workspace key"} onclose={() => (panel = null)}>
+  <FormDialog title={discarding ? "Discard the retired key" : "Rotate the workspace key"} {busy} onclose={() => (panel = null)}>
     {#if discarding}
       <p class="sub" data-testid="workspace-key-discard-note">
         Backups made with key {discarding} can no longer be verified or restored once it is discarded.

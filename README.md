@@ -40,11 +40,12 @@ standard installation needs **no development environment and no manual
 dependency setup**: no Python, Node.js, Git, package manager or terminal. The
 Raiker engine is bundled inside the application.
 
-1. Open the [latest Raiker release](https://github.com/sharRahul/Raiker/releases/latest).
-   *None is published yet (2026-11-16); until one is, use the installers
-   attached to the **Desktop package** workflow runs under Actions. Publishing
-   personal pre-releases is the first step of the
-   [ready-to-use plan](docs/plans/READY_TO_USE_PLAN.md).*
+1. Open [Raiker releases](https://github.com/sharRahul/Raiker/releases), which
+   includes personal beta pre-releases. The installation guide links to the
+   [published 0.9.0 beta](docs/guide/getting-started.md#install-the-desktop-app)
+   and explains its platform signature prompts. Use the release's installers
+   and checksums; see the [ready-to-use status](docs/plans/READY_TO_USE_PLAN.md)
+   for remaining platform qualification.
 2. Download the installer for your computer (table below).
 3. Run the installer.
 4. Follow the guided setup: create your local account, check what your device
@@ -285,7 +286,7 @@ FTS5), and both packages provide the same module. More: [Managing the host](docs
 |---|---|
 | On this computer | Ollama, LM Studio, llama.cpp (managed GGUF), MLX on Apple silicon |
 | Your own network | vLLM and any OpenAI-compatible endpoint on your LAN or home lab |
-| Hosted | Anthropic, OpenAI, Google Gemini, OpenRouter, ChatGPT subscription through OpenAI's Codex client (browser or device-code sign-in), and other OpenAI-compatible providers |
+| Hosted | Anthropic, OpenAI, Google Gemini, OpenRouter, hosted subscription through a local sign-in client (browser or device-code sign-in), and other OpenAI-compatible providers |
 
 Raiker detects a local runtime that is already installed. If you want local
 models and have none, Models links to the runtime's official download; Raiker

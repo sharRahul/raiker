@@ -1,6 +1,6 @@
 // The full route list lives in the adaptive drawer so every governed route
 // stays available when phone and tablet controls take over.
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Sidebar from "./Sidebar.svelte";
 import { NAV_ITEMS, SIDEBAR_GROUPS } from "../nav";
@@ -9,6 +9,7 @@ import { stubFetch } from "../test-helpers";
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
+  window.location.hash = "";
 });
 
 describe("Sidebar navigation", () => {
@@ -169,4 +170,48 @@ describe("Sidebar recent chats", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole("list", { name: "Recent chats" })).toBeNull();
   });
+});
+
+
+it("starts a fresh chat from the visible sidebar action", async () => {
+  stubFetch({ "GET /api/work-threads": [] });
+  render(Sidebar, { current: "memory" });
+  await fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+  expect(window.location.hash).toMatch(/^#\/new-chat\?new=/);
+});
+
+it("marks only the selected recent conversation and follows session route updates", async () => {
+  window.location.hash = "#/new-chat?session=s1";
+  stubFetch({ "GET /api/work-threads": [
+    { session_id: "s1", title: "Trip plan", kind: "chat", updated_at: "2026-12-03T10:00:00Z", archived: false },
+    { session_id: "s2", title: "Draft proposal", kind: "chat", updated_at: "2026-12-03T11:00:00Z", archived: false },
+  ] });
+  render(Sidebar, { current: "new-chat" });
+  const first = await screen.findByRole("link", { name: "Trip plan" });
+  const second = screen.getByRole("link", { name: "Draft proposal" });
+  expect(first).toHaveAttribute("aria-current", "page");
+  expect(second).not.toHaveAttribute("aria-current");
+  const { rememberSessionInRoute } = await import("../sessionRoute");
+  rememberSessionInRoute("new-chat", "s2");
+  await waitFor(() => expect(second).toHaveAttribute("aria-current", "page"));
+  expect(first).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("link", { name: "All chats" })).toHaveAttribute("href", "#/work?tab=threads");
+});
+
+it("shows Build work status and links a pending approval to its turn", async () => {
+  const { recordRecentTurnStatus, recentTurnStatus } = await import("../recentTurnStatus.svelte");
+  stubFetch({ "GET /api/work-threads": [
+    { session_id: "status-build", title: "Fix report", origin: "build", kind: "chat", updated_at: "2026-12-03T10:00:00Z", archived: false },
+  ] });
+  render(Sidebar, { current: "home" });
+  try {
+    recordRecentTurnStatus("status-build", [{ streaming: true, error: null, response: null }]);
+    expect(await screen.findByRole("link", { name: "Fix report Running" })).toHaveAttribute("href", "#/build?session=status-build");
+    recordRecentTurnStatus("status-build", [{ streaming: false, error: null, response: { status: "needs_approval", turn_id: "t1" } }]);
+    expect(await screen.findByRole("link", { name: "Fix report Waiting for approval" })).toHaveAttribute("href", "#/build?session=status-build&turn=t1");
+    recordRecentTurnStatus("status-build", [{ streaming: false, error: null, response: { status: "failed", turn_id: "t1" } }]);
+    expect(await screen.findByRole("link", { name: "Fix report Failed" })).toHaveAttribute("href", "#/build?session=status-build&turn=t1");
+  } finally {
+    recentTurnStatus.delete("status-build");
+  }
 });

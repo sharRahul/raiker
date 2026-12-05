@@ -14,6 +14,14 @@ The gateway does not execute tools or replay workflows. A model tool call is sti
 
 ## Shared retry and fallback policy
 
+Chat and Build read saved session detail before attaching to
+`GET /api/sessions/{session_id}/live-turn`. The authenticated route checks
+session ownership, then projects the gateway's in-process stream as SSE.
+The buffer caps deltas and lives for the host process. The route returns 404
+once the turn is settled. Clients that miss settlement may need to refresh
+the saved history. The buffer supplies live UI continuity. Durable crash
+resume and replay-gap handling remain open.
+
 ModelAttempts in raiker/models/attempts.py is used by regular and streaming runtime calls. Each configured candidate receives at most one additional transport attempt. Authentication, policy, capability, quota, rate-limit and circuit-open refusals do not earn a generic transport retry. Credential-pool rotation remains the separate, bounded response to a throttled or spent key.
 
 Retries and fallbacks stop after visible text, reasoning or tool output. A failed partial response remains partial; Raiker does not splice a different provider's answer into it. Internal tool-less retries and backup-key attempts re-read connection state and validate current runtime policy. A changed or deleted saved connection aborts that request; a new request resolves the current configuration. Tool-less retries rebuild the provider after reauthorization so environment-backed credentials and endpoints are refreshed too.

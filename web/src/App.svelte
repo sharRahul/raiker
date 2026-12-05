@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { noticeReturnLink } from "./lib/noticeDestination";
+  import { SESSION_ROUTE_CHANGED } from "./lib/sessionRoute";
+  import { newConversationRequestFromHash } from "./lib/conversationStart";
+  import { onMount, tick } from "svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import Topbar from "./lib/components/Topbar.svelte";
   import AllPagesDialog from "./lib/components/AllPagesDialog.svelte";
@@ -8,10 +11,12 @@
   import ResponsivePage from "./lib/components/ResponsivePage.svelte";
   import {
     DEFAULT_ROUTE,
+    SUBPAGE_FALLBACKS,
     navItem,
     projectFromHash,
     routeFromHash,
     tabFromHash,
+    unavailableSubpage,
   } from "./lib/nav";
   import { routeStateFromHash } from "./lib/routeState";
   import { api } from "./lib/api";
@@ -38,8 +43,12 @@
   import ModelOperationTray from "./lib/components/ModelOperationTray.svelte";
   import HelpPanel from "./lib/components/HelpPanel.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
+  import ToastHost from "./lib/components/ToastHost.svelte";
+  import BesidePane from "./lib/components/BesidePane.svelte";
+  import { besideChat, openBeside } from "./lib/besideChat.svelte";
+  import { showToast } from "./lib/toast.svelte";
   import { helpPartFromHash, helpSlugFromHash, isHelpAddress, openHelp } from "./lib/help.svelte";
-  import { movedSettingsAddress } from "./lib/settingsSections";
+  import { ADVANCED_SETTINGS, advancedSettingFromHash, movedSettingsAddress, settingsSection } from "./lib/settingsSections";
 
   let current = $state(
     typeof window === "undefined"
@@ -66,6 +75,21 @@
   // long-running, and stepping over to Approvals must not throw it away.
   let buildVisited = $state(false);
   const activeItem = $derived(navItem(current));
+  let visibleHash = $state(typeof window === "undefined" ? "" : window.location.hash);
+  const missingSubpage = $derived(unavailableSubpage(visibleHash));
+  const workTitles: Record<string, string> = { threads: "Chats", goals: "Goals", tasks: "Tasks", projects: "Projects", library: "Library" };
+  $effect(() => {
+    let title = activeItem.label;
+    if (current === "not-found") title = "Page not found";
+    if (current === "observe" && currentTab === "notifications") title = "Notifications";
+    if (current === "work") title = workTitles[currentTab ?? "threads"] ?? title;
+    if (current === "settings" && currentTab && !missingSubpage) {
+      title = currentTab === "advanced"
+        ? ADVANCED_SETTINGS.find(item => item.id === advancedSettingFromHash(visibleHash))?.label ?? title
+        : settingsSection(currentTab)?.label ?? title;
+    }
+    document.title = `${title} · Raiker`;
+  });
   let compactNavigation = $state(false);
   let desktopNavigationOpen = $state(true);
   // QUI-L14 — a 1,024–1,279 px window draws the sidebar as its 64 px icon rail.
@@ -93,6 +117,7 @@
   // anywhere, including from inside a field, because that is the one shortcut
   // people expect to work while they are typing.
   let paletteOpen = $state(false);
+  let notificationReturn = $state(noticeReturnLink(window.location.hash));
   let paletteTrigger = $state<HTMLElement | null>(null);
   let appMain = $state<HTMLElement>();
   const pageLayout = $derived(
@@ -144,6 +169,47 @@
    */
   let principal = $state("—");
   let projects = $state<ProjectsList | null>(null);
+  let newConversationRequest = $state(newConversationRequestFromHash(window.location.hash));
+  // Pin beside — one more conversation next to Chat or Build (`besideChat.svelte.ts`).
+  let besideSwapping = $state(false);
+  const besideShown = $derived(
+    besideChat.sessionId !== null && (current === "new-chat" || current === "build"),
+  );
+  /**
+   * Make the pinned conversation the main one and pin the main one in its
+   * place. Each pane hands a running turn over through the ownership registry
+   * (`chatOwnership.ts`) before the other takes it, so nothing that is still
+   * streaming is dropped or opened twice.
+   */
+  async function swapBeside() {
+    const pinned = besideChat.sessionId;
+    if (pinned === null || besideSwapping) return;
+    const main = current === "new-chat" ? continuedSessionId : null;
+    besideSwapping = true;
+    await tick();
+    window.location.hash = `#/new-chat?session=${encodeURIComponent(pinned)}`;
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    besideSwapping = false;
+    if (main !== null && main !== pinned) openBeside(main);
+    else besideChat.sessionId = null;
+    besideChat.focused = "main";
+  }
+  // "Open beside" from Recent chats or a chat's menu.
+  onMount(() => {
+    const onOpen = (event: Event) => {
+      const id = (event as CustomEvent<{ sessionId: string }>).detail?.sessionId;
+      if (!id) return;
+      if (current === "new-chat" && id === continuedSessionId) {
+        showToast("That conversation is already the main one.");
+        return;
+      }
+      openBeside(id);
+      if (current !== "new-chat" && current !== "build") window.location.hash = "#/new-chat";
+    };
+    window.addEventListener("raiker:open-beside", onOpen);
+    return () => window.removeEventListener("raiker:open-beside", onOpen);
+  });
   let continuedSessionId = $state<string | null>(
     typeof window === "undefined"
       ? null
@@ -205,6 +271,8 @@
     const movedAtStart = movedSettingsAddress(window.location.hash);
     if (movedAtStart !== null) window.location.replace(movedAtStart);
     let shownHash = window.location.hash;
+    const syncShownHash = () => { shownHash = window.location.hash; };
+    window.addEventListener(SESSION_ROUTE_CHANGED, syncShownHash);
     const handler = () => {
       if (isHelpAddress(window.location.hash)) {
         openHelp(helpSlugFromHash(window.location.hash), helpPartFromHash(window.location.hash));
@@ -239,10 +307,13 @@
       // not open.
       allPagesOpen = false;
       current = routeFromHash(window.location.hash);
+      visibleHash = window.location.hash;
+      notificationReturn = noticeReturnLink(window.location.hash);
       currentTab = tabFromHash(window.location.hash);
       currentFilter = routeStateFromHash(window.location.hash).filter;
       currentRecord = routeStateFromHash(window.location.hash).recordId;
       continuedSessionId = routeStateFromHash(window.location.hash).sessionId;
+      newConversationRequest = newConversationRequestFromHash(window.location.hash);
       anchoredTurnId = routeStateFromHash(window.location.hash).turnId;
       openTaskId = routeStateFromHash(window.location.hash).taskId;
       // Route changes move focus to the main landmark so keyboard and screen
@@ -280,6 +351,7 @@
     prefetchRoutes();
     return () => {
       window.removeEventListener("hashchange", handler);
+      window.removeEventListener(SESSION_ROUTE_CHANGED, syncShownHash);
       window.removeEventListener("keydown", openPalette);
       window.removeEventListener(DESKTOP_COMMAND_EVENT, onDesktopCommand);
       navigationQuery?.removeEventListener("change", updateNavigationMode);
@@ -411,7 +483,7 @@
     />
     <div class="app-main" bind:this={appMain}>
       <Topbar
-        title={activeItem.label}
+        title={current === "not-found" ? "Page not found" : activeItem.label}
         hint={activeItem.hint}
         {current}
         quietHeader={pageLayout === "work-surface"}
@@ -440,6 +512,13 @@
           paletteOpen = true;
         }}
       />
+      {#if besideShown}
+        <div class="beside-tabs" role="tablist" aria-label="Conversations on screen">
+          <button type="button" role="tab" aria-selected={besideChat.focused === "main"} onclick={() => (besideChat.focused = "main")}>Main</button>
+          <button type="button" role="tab" aria-selected={besideChat.focused === "beside"} onclick={() => (besideChat.focused = "beside")}>Pinned beside</button>
+        </div>
+      {/if}
+      <div class="work-row" class:split={besideShown} data-focus={besideChat.focused}>
       <main id="main" class="content" tabindex="-1">
         <!-- The topbar already shows the route title + hint; the page itself
            opens with its own lead so nothing is said twice. -->
@@ -447,7 +526,8 @@
           {#if chatVisited}
             <div hidden={current !== "new-chat"}>
               <ChatView
-                sessionId={current === "new-chat" ? continuedSessionId : null}
+                sessionId={current === "new-chat" && newConversationRequest === null ? continuedSessionId : null}
+                newConversationRequest={current === "new-chat" ? newConversationRequest : null}
                 anchoredTurnId={current === "new-chat" ? anchoredTurnId : null}
                 {projects}
                 onProjectsChanged={refreshProjects}
@@ -458,7 +538,8 @@
           {#if buildVisited}
             <div hidden={current !== "build"}>
               <BuildView
-                sessionId={current === "build" ? continuedSessionId : null}
+                sessionId={current === "build" && newConversationRequest === null ? continuedSessionId : null}
+                newConversationRequest={current === "build" ? newConversationRequest : null}
                 anchoredTurnId={current === "build" ? anchoredTurnId : null}
                 {projects}
                 onProjectsChanged={refreshProjects}
@@ -466,7 +547,20 @@
               />
             </div>
           {/if}
-          {#if current === "home"}
+          {#if (current === "work" && currentTab === "tasks") || current === "approvals"}
+            {#if notificationReturn}<p><a href={notificationReturn}>← Back to notifications</a></p>{/if}
+          {/if}
+          {#if missingSubpage}
+            <p role="status">{SUBPAGE_FALLBACKS[missingSubpage]}</p>
+          {/if}
+          {#if current === "not-found"}
+            <section aria-labelledby="page-not-found">
+              <h2 id="page-not-found">Page not found</h2>
+              <p>This link may be outdated.</p>
+              <a class="btn btn-primary" href="#/home">Go home</a>
+              <button class="btn btn-ghost" type="button" onclick={(event) => { paletteTrigger = event.currentTarget; paletteOpen = true; }}>Find a page</button>
+            </section>
+          {:else if current === "home"}
             <WorkbenchView />
           {:else if current === "work"}
             <LazyRoute
@@ -534,6 +628,15 @@
           {/if}
         </ResponsivePage>
       </main>
+      {#if besideShown}
+        <BesidePane
+          sessionId={besideSwapping ? null : besideChat.sessionId}
+          {projects}
+          onProjectsChanged={refreshProjects}
+          onswap={() => void swapBeside()}
+        />
+      {/if}
+      </div>
     </div>
   </div>
   <ModelSetupDialog />
@@ -542,6 +645,7 @@
   <ModelOperationTray />
   <HelpPanel {current} />
   <ConfirmDialog />
+  <ToastHost />
 {/if}
 
 <style>
@@ -565,6 +669,38 @@
     /* Flex items refuse to shrink below their content unless told otherwise;
        without this the column grows past the shell and takes the scroll with it. */
     min-height: 0;
+  }
+  .work-row {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+  }
+  .work-row > :global(.content) { flex: 1; min-width: 0; }
+  .work-row.split > :global(.beside-pane) { flex: 0 0 min(34rem, 42%); }
+  .beside-tabs { display: none; }
+  /* A narrow window shares the space as tabs instead of squeezing two columns. */
+  @media (max-width: 1099px) {
+    .beside-tabs {
+      display: flex;
+      gap: var(--space-1);
+      padding: var(--space-2) var(--content-gutter) 0;
+      background: var(--bg);
+    }
+    .beside-tabs button {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: none;
+      padding: var(--space-1) var(--space-2);
+      color: var(--text-2);
+      font: inherit;
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+    .beside-tabs button[aria-selected="true"] { color: var(--text-1); border-bottom-color: var(--accent); }
+    .work-row.split[data-focus="main"] > :global(.beside-pane) { display: none; }
+    .work-row.split[data-focus="beside"] > :global(.content) { display: none; }
+    .work-row.split > :global(.beside-pane) { flex: 1; border-left: 0; }
   }
   .content {
     flex: 1;

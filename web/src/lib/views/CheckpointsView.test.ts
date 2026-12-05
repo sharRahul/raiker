@@ -51,7 +51,8 @@ describe("CheckpointsView", () => {
     render(CheckpointsView);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/couldn't load checkpoints/i);
-    expect(alert).toHaveTextContent(/\(HTTP 404[,)].*(Reload the page|Press Refresh)\./);
+    expect(alert).toHaveTextContent(/\(HTTP 404[,)].*Retry Recovery\./);
+    expect(screen.getByRole("button", { name: "Retry Recovery" })).toBeEnabled();
   });
 
   it("renders a timeline with session, turn, and task context — metadata only", async () => {

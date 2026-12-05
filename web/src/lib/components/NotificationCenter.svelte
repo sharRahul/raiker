@@ -30,13 +30,15 @@
   import { uiPrefs } from "../prefs.svelte";
   import {
     NOTICES_CHANGED,
+    NOTICE_SUBJECT_VIEWED,
     NOTICE_RECORD,
     announceNoticesChanged,
     answeredByPage,
-    noticeDestination,
+    noticeJourney,
     shownByApprovalCard,
     onNoticeRecord,
   } from "../noticeDestination";
+  import type { NoticeSubject } from "../noticeDestination";
 
   /** How often unread notices are re-read. The record is not urgent; a notice
    *  about work that finished is still true a minute later. */
@@ -49,10 +51,16 @@
   // `window.location.hash` is not reactive, and a notice must leave the moment
   // the owner arrives at the page that answers it, however they got there.
   let hash = $state(typeof window !== "undefined" ? window.location.hash : "");
+  let viewedSubject = $state<NoticeSubject | null>(null);
   $effect(() => {
-    const follow = () => (hash = window.location.hash);
+    const follow = () => { hash = window.location.hash; viewedSubject = null; };
+    const viewed = (event: Event) => { hash = window.location.hash; viewedSubject = (event as CustomEvent<NoticeSubject>).detail; };
     window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
+    window.addEventListener(NOTICE_SUBJECT_VIEWED, viewed);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+      window.removeEventListener(NOTICE_SUBJECT_VIEWED, viewed);
+    };
   });
 
   /**
@@ -185,13 +193,22 @@
   let marking = new Set<string>();
   $effect(() => {
     const answered = unread.filter(
-      (item) => answeredByPage(item, hash) && !marking.has(item.notification_id),
+      (item) => viewedSubject !== null && viewedSubject.id === item.subject_id
+        && (viewedSubject.kind === "task" ? ["task_finished", "task_failed"].includes(item.kind) : ["approval_pending", "critical_approval_pending", "question_pending"].includes(item.kind))
+        && answeredByPage(item, hash) && !marking.has(item.notification_id),
     );
     if (answered.length === 0) return;
     for (const item of answered) marking.add(item.notification_id);
     void Promise.allSettled(
       answered.map((item) => api.markNotificationRead(item.notification_id)),
-    ).then(() => announceNoticesChanged());
+    ).then((results) => {
+      results.forEach((result, index) => {
+        // A refused acknowledgement remains eligible at the next read or
+        // navigation. Do not announce an all-failed batch into a retry loop.
+        if (result.status === "rejected") marking.delete(answered[index].notification_id);
+      });
+      if (results.some((result) => result.status === "fulfilled")) announceNoticesChanged();
+    });
   });
 
   /**
@@ -245,12 +262,11 @@
    * owner lands on the record rather than on a banner they have to ignore.
    */
   async function open(notification: RaikerNotification) {
-    window.location.hash = noticeDestination(notification.kind);
+    window.location.hash = noticeJourney(notification);
     try {
       await api.markNotificationRead(notification.notification_id);
     } catch {
-      // The navigation already happened and the record is still the record.
-      // A failed mark leaves the notice unread, which is the truth.
+      noticeActionErrors = { ...noticeActionErrors, [notification.notification_id]: "Couldn’t mark this notification as read. Try again from notification history." };
     }
     announceNoticesChanged();
   }
@@ -262,16 +278,22 @@
    * page. Dismissing marks it read through the same route opening uses; the
    * record keeps it.
    */
+  let dismissing = $state<string[]>([]);
+  let noticeActionErrors = $state<Record<string, string>>({});
   async function dismiss(notification: RaikerNotification) {
-    notifications = notifications.map((item) =>
-      item.notification_id === notification.notification_id ? { ...item, read: true } : item,
-    );
+    const id = notification.notification_id;
+    if (dismissing.includes(id)) return;
+    dismissing = [...dismissing, id];
+    delete noticeActionErrors[id];
     try {
-      await api.markNotificationRead(notification.notification_id);
+      await api.markNotificationRead(id);
+      notifications = notifications.map((item) => item.notification_id === id ? { ...item, read: true } : item);
+      announceNoticesChanged();
     } catch {
-      // The next poll shows it again if the mark did not land, which is the truth.
+      noticeActionErrors[id] = "Couldn’t dismiss this notification. Try again.";
+    } finally {
+      dismissing = dismissing.filter(value => value !== id);
     }
-    announceNoticesChanged();
   }
 
   /**
@@ -333,7 +355,7 @@
         tag: item.notification_id,
         // C10 — clicking a notice about background work should land on the
         // work. Only for the kinds that have somewhere to land.
-        route: noticeDestination(item.kind),
+        route: noticeJourney(item),
       });
     }
   });
@@ -407,9 +429,13 @@
         class="dismiss"
         aria-label={`Dismiss: ${newest.title}`}
         title="Mark read"
+        disabled={dismissing.includes(newest.notification_id)}
         onclick={() => void dismiss(newest)}><Icon name="x" size="sm" /></button
       >
     </div>
+    {#if noticeActionErrors[newest.notification_id]}
+      <p class="notice-action-error" role="alert">{noticeActionErrors[newest.notification_id]}</p>
+    {/if}
     {#if visible.length > 1}
       <!-- Inside the card, on its surface: drawn beside it, the link read as
            part of whatever page was underneath (BUG-309 found it across a
@@ -419,7 +445,9 @@
   </section>
 {/if}
 
+
 <style>
+  .notice-action-error { margin: var(--space-2) var(--space-3); color: var(--text-1); }
   /**
    * Docked rather than in the flow, and the reason is measurable.
    *

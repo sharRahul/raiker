@@ -36,6 +36,12 @@
      * relative to it — which is the only thing such a field can accept.
      */
     insideWorkspace = false,
+    /**
+     * For a field that must be *outside* the workspace (attaching a project
+     * folder). The top level then leaves the workspace out instead of offering
+     * it first, as the one place the host would refuse.
+     */
+    outsideWorkspace = false,
     title = "Choose a folder",
     onchoose,
     onclose,
@@ -43,6 +49,7 @@
     start?: string;
     mode?: "folder" | "file";
     insideWorkspace?: boolean;
+    outsideWorkspace?: boolean;
     title?: string;
     onchoose: (path: string) => void;
     onclose: () => void;
@@ -53,6 +60,13 @@
   let failure = $state<string | null>(null);
   let selected = $state<string | null>(null);
   let dialogElement = $state<HTMLDialogElement>();
+  const entries = $derived(
+    listing === null
+      ? []
+      : outsideWorkspace && listing.path === ""
+        ? listing.entries.filter((entry) => entry.path !== listing!.workspace_root)
+        : listing.entries,
+  );
 
   // At the top of the machine there is nothing to choose — a drive letter is
   // somewhere to go, not somewhere to attach. Everywhere else the folder being
@@ -162,11 +176,11 @@
     <p class="muted" role="status">Reading…</p>
   {:else if listing !== null && listing.missing}
     <p class="error" role="alert">That location is gone, or Raiker cannot read it.</p>
-  {:else if listing !== null && listing.entries.length === 0}
-    <p class="muted">Nothing here.</p>
+  {:else if listing !== null && entries.length === 0}
+    <p class="muted">{mode === "file" ? "This folder is empty." : "No folders inside. You can still use this one."}</p>
   {:else if listing !== null}
     <ul class="entries">
-      {#each listing.entries as entry (entry.path)}
+      {#each entries as entry (entry.path)}
         <li>
           <button
             type="button"

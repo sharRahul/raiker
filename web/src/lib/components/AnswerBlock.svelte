@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showToast } from "../toast.svelte";
   /**
    * One drawn block of an answer, with its toolbar (Quiet UI 04, Block
    * toolbar): **Chart · Table** on a chart, **Show as text**, **Copy**, and
@@ -47,7 +48,7 @@
     if (!onpin || pinning) return;
     pinning = true;
     try {
-      say(await onpin());
+      showToast(await onpin());
     } catch {
       say(pinned ? "Could not unpin. It is still in the Library; try again." : "Could not pin. Nothing was added to the Library; try again.");
     } finally {
@@ -91,7 +92,7 @@
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      say("Copied");
+      showToast("Copied");
     } catch {
       say("Could not copy: the browser did not allow it. Select the text and copy it instead.");
     }

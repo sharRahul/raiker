@@ -116,7 +116,7 @@ describe("attentionItems", () => {
     const gap = items.find((item) => item.id === "missing-config:0");
     expect(gap?.title).toBe("No default model is chosen");
     expect(gap?.linkLabel).toBe("Choose a model");
-    expect(gap?.href).toBe("#/models");
+    expect(gap?.href).toBe("#/models?tab=add");
     expect(gap?.technical).toBe("No model profile is selected.");
   });
 

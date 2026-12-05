@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, NotRequired
+from typing import Any, Literal, NotRequired
 
 from typing_extensions import TypedDict
 
@@ -152,6 +152,46 @@ class SessionDetail(View):
     session: SessionView
     turns: tuple[TurnView, ...]
     parked_approvals: list[ParkedApproval] = field(default_factory=list)
+
+
+class ElicitationOption(TypedDict):
+    value: Any
+    label: str
+
+
+class ElicitationField(TypedDict):
+    name: str
+    kind: str
+    label: str
+    description: str
+    required: bool
+    default: Any
+    options: list[ElicitationOption]
+    format: str | None
+    minimum: float | None
+    maximum: float | None
+    min_length: int | None
+    max_length: int | None
+
+
+class ElicitationQuestion(TypedDict):
+    question_id: str
+    session_id: str
+    server: str
+    message: str
+    fields: list[ElicitationField]
+    expires_in_s: int
+
+
+class ElicitationList(TypedDict):
+    """Questions a connected server waits on the owner to answer (MCP elicitation)."""
+
+    questions: list[ElicitationQuestion]
+
+
+class ElicitationAnswered(TypedDict):
+    question_id: str
+    action: str
 
 
 class SessionPinned(TypedDict):
@@ -402,6 +442,15 @@ class RecalledMemory(TypedDict):
     text: str
     scope: str
     pinned: bool
+    #: Why it reached the turn: "brief", "search", "inherited", or "" for a
+    #: turn recorded before reasons were kept.
+    reason: str
+    #: How the memory came to be (owner words, a lesson, an import, ...).
+    source: str
+    revision: str
+    #: Corrected since this turn was given it.
+    changed_since_turn: bool
+    expires_at: str | None
 
 
 class TurnMemoryDisclosure(TypedDict):

@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { ConversationLease } from "../conversationLease.svelte";
+  import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
+  import { ConversationNavigation } from "../conversationNavigation.svelte";
   import type { ProjectInstructionFilesView } from "../generated/apiContract";
   import { contract } from "../generated/apiContract";
   import { onPermissionsChanged } from "../permissionSync";
-  import { isSendKeystroke, runningSendHint, sendHint } from "../sendKey";
+  import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint } from "../sendKey";
   import { uiPrefs } from "../prefs.svelte";
   import { askConfirm } from "../confirm.svelte";
   import { shownInline } from "../inlineDecisions.svelte";
@@ -40,6 +43,7 @@
     rememberExplorerWidth,
   } from "../buildExplorer";
   import Badge from "../components/Badge.svelte";
+  import ServerQuestionCard from "../components/ServerQuestionCard.svelte";
   import PostureControl from "../components/PostureControl.svelte";
   import ModelPicker from "../components/ModelPicker.svelte";
   import ModelReadinessStrip from "../components/ModelReadinessStrip.svelte";
@@ -56,6 +60,7 @@
   import ReasoningBlock from "../components/ReasoningBlock.svelte";
   import BuildOutcome from "../components/BuildOutcome.svelte";
   import BuildTargetChip from "../components/BuildTargetChip.svelte";
+  import { recordRecentTurnStatus } from "../recentTurnStatus.svelte";
   import ToolActivity from "../components/ToolActivity.svelte";
   import { turnFailureMessage } from "../turnFailure";
   import { retryConfirmation, retryConsequence } from "../conversationCommands";
@@ -68,9 +73,10 @@
   import SourceChips from "../components/SourceChips.svelte";
   import SourceExcerptPanel from "../components/SourceExcerptPanel.svelte";
   import { densityGap, workSurface } from "../workSurface";
-  import { api, ApiError, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
+  import { api, ApiError, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
   import { ComposerLookups } from "../composerLookups.svelte";
   import { ApprovalReview } from "./build/approvalReview.svelte";
+  import { TurnContinuity } from "./chat/turnContinuity.svelte";
   import { InlineSources } from "./build/inlineSources.svelte";
   import {
     classifyResumeFailure,
@@ -209,12 +215,14 @@
     // code map that follows the selected repository) be re-read rather than
     // shown as it stood before a visit to Permissions.
     visible = true,
+    newConversationRequest = null,
   }: {
     sessionId?: string | null;
     anchoredTurnId?: string | null;
     projects?: ProjectsList | null;
     onProjectsChanged?: () => void;
     visible?: boolean;
+    newConversationRequest?: string | null;
   } = $props();
 
   // C16 — leaving the surface ends the turn's audio. See the matching comment in
@@ -336,6 +344,17 @@
   let sandboxRefresh = $state(0);
   // B17/C13, 03 execution states — Stop, follow-ups and the running clock.
   const runningTurn = new RunningTurn();
+  // One window sends to a conversation at a time, as in Chat.
+  const lease = new ConversationLease();
+  $effect(() => lease.watch(sessionId));
+  onMount(() => {
+    const leave = () => lease.release();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      lease.dispose();
+    };
+  });
   let sessionId = $state<string | null>(null);
   // Build runs the same governed turns as Chat against the same providers, so
   // it gets the same read-only context and spend panel rather than a variant.
@@ -390,15 +409,39 @@
   let historyError = $state<string | null>(null);
   let historyLoading = $state(false);
 
-  async function loadHistory(id: string) {
+  let historyRequest = 0;
+
+  async function loadHistory(id: string, rejoin = true) {
+    const request = ++historyRequest;
+    historyError = null;
     historyLoading = true;
-    sources.close();
+    sources.reset();
+    review.reset();
     // B18 — a preflight belongs to one conversation. Left open across a load
     // it would describe a checkpoint from a conversation no longer on screen.
-    rewindCheckpointId = null;
+    continuity.reset();
     landedAnchor = null;
+    // A Build conversation still running out of view comes back with its live
+    // turns at once; the stored record cannot hold what is still streaming.
+    const live = takeParkedConversation<BuildTurn>(id);
+    if (live !== null) {
+      nextId = live.nextId;
+      turns = live.turns;
+      streaming = turns.some((turn) => turn.streaming);
+      historyLoading = false;
+      void scrollToEnd();
+      try {
+        await sources.refresh(id);
+        if (request !== historyRequest || sessionId !== id) return;
+        await review.load();
+      } catch {
+        // Sources and review fill in on the next turn; the live transcript is what matters.
+      }
+      return;
+    }
     try {
       const detail = await api.session(id);
+      if (request !== historyRequest || sessionId !== id) return;
       const parked = parkedByTurn(detail);
       // Number the restored turns from 1 so the next turn continues after
       // them; resetting after the map reused a restored turn's id (a
@@ -409,15 +452,19 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
+      if (rejoin) void rejoinLiveTurn(id, request);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
+      if (request !== historyRequest || sessionId !== id) return;
       await sources.refresh(id);
+      if (request !== historyRequest || sessionId !== id) return;
       await review.load();
       // MEM-08 — a link that named an exchange lands on it, through the effect
       // below rather than here, so a second link into the same conversation is
       // honoured too.
       if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd();
     } catch (e) {
+      if (request !== historyRequest || sessionId !== id) return;
       historyError = failure(
         "This conversation did not load",
         "Nothing in it was changed.",
@@ -425,7 +472,82 @@
         e,
       );
     } finally {
-      historyLoading = false;
+      if (request === historyRequest && sessionId === id) historyLoading = false;
+    }
+  }
+
+  /**
+   * Rejoin a Build turn still running in this task after a reload or in a new
+   * window: the server replays what it has produced, then follows it live.
+   * The same rejoin Chat does; nothing running leaves the history as loaded.
+   */
+  let rejoining: AbortController | null = null;
+  async function rejoinLiveTurn(id: string, request: number): Promise<void> {
+    rejoining?.abort();
+    const controller = new AbortController();
+    rejoining = controller;
+    let turn: BuildTurn | null = null;
+    // What the snapshot already showed for this turn, kept so a stream that
+    // breaks mid-replay cannot take a settled answer off the screen.
+    let saved = null as { response: BuildTurn["response"]; events: BuildTurn["events"] } | null;
+    let settled = false;
+    let ended = false;
+    try {
+      await followLiveTurn(
+        id,
+        (event) => {
+          if (request !== historyRequest || sessionId !== id) {
+            controller.abort();
+            return;
+          }
+          if (turn === null) {
+            const turnId = typeof event.turn_id === "string" ? event.turn_id : null;
+            let found = turnId === null ? undefined : turns.find((candidate) => candidate.response?.turn_id === turnId);
+            if (found === undefined) {
+              turns = [
+                ...turns,
+                { id: nextId++, prompt: "", mode, attachments: [], events: [], response: null, streaming: true, error: null },
+              ];
+              found = turns[turns.length - 1];
+            } else {
+              saved = { response: found.response, events: found.events };
+              found.response = null;
+              found.events = [];
+              found.streaming = true;
+            }
+            turn = found;
+            streaming = true;
+          }
+          if (event.kind === "final" && event.response !== null) {
+            settled = true;
+            turn.response = event.response;
+          }
+          else if (event.kind === "error") turn.error = event.text || "An error occurred.";
+          else turn.events = [...turn.events, event];
+        },
+        controller.signal,
+      );
+      ended = !controller.signal.aborted;
+    } catch {
+      // Nothing running, or the page moved on: the saved history stands.
+    } finally {
+      if (rejoining === controller) rejoining = null;
+      if (turn !== null) {
+        const current = turn as BuildTurn;
+        const keep = saved as typeof saved;
+        if (!settled && keep !== null) {
+          current.response = keep.response;
+          current.events = keep.events;
+        }
+        current.streaming = false;
+        if (request === historyRequest) streaming = turns.some((candidate) => candidate.streaming);
+      }
+    }
+    // The stream ended without the turn's answer (its buffer gave out, or
+    // finalisation failed): the saved record is the authority, so read it once
+    // more rather than leave a half-written reply on screen (review 05 §5).
+    if (ended && turn !== null && !settled && request === historyRequest && sessionId === id) {
+      void loadHistory(id, false);
     }
   }
 
@@ -445,6 +567,7 @@
       // Chips are a convenience; losing them must not cost the transcript.
       return;
     }
+    if (sessionId !== id) return;
     turns = mergeRestoredChips(turns, attachmentChipsByTurn(files));
   }
 
@@ -453,9 +576,14 @@
     const id = continuedSessionId;
     // Only the prop may retrigger this — see the matching comment in Chat.
     untrack(() => {
-      sessionId = id;
+      if (id !== sessionId) parkRunning();
+      selectWorkspaceSession(id);
       void loadHistory(id);
     });
+  });
+
+  $effect(() => {
+    if (sessionId !== null && !historyLoading && !historyError) recordRecentTurnStatus(sessionId, turns);
   });
 
   // The address bar follows the open conversation, so a reload comes back to
@@ -571,7 +699,7 @@
   }
 
   $effect(() => {
-    if (!visible && filesOpen) closeFiles(false);
+    if (!visible && compactRail && filesOpen) closeFiles(false);
   });
 
   $effect(() => {
@@ -644,7 +772,7 @@
   }
 
   $effect(() => {
-    if (!visible && railOpen) closeRail(false);
+    if (!visible && compactRail && railOpen) closeRail(false);
   });
 
   /*
@@ -1112,7 +1240,6 @@
       : []),
     ...instructionFact,
   ]);
-  let pendingProjectId: string | null = null;
   let projectNotice = $state<string | null>(null);
 
   // ── Approvals raised by this conversation ────────────────────────────
@@ -1315,6 +1442,31 @@
     if (!compactRail) rememberWorkbenchOpen(railOpen);
   });
   let previewPath = $state<string | null>(null);
+  const workspaces = new Map<string, {
+    files: boolean; width: number; review: boolean; tab: ArtifactTab;
+    terminal: boolean; path: string | null; repoId: string | undefined;
+  }>();
+
+  function selectWorkspaceSession(next: string | null) {
+    if (next === sessionId) return;
+    const previous = sessionId;
+    if (previous !== null) {
+      workspaces.set(previous, {
+        files: filesOpen, width: filesWidth, review: railOpen, tab: artifactTab,
+        terminal: commandPaneOpen, path: previewPath, repoId: activeRepo?.repo_id,
+      });
+    }
+    sessionId = next;
+    const saved = next === null ? undefined : workspaces.get(next);
+    if (previous === null && !saved) return;
+    filesOpen = !compactRail && (saved?.files ?? false);
+    filesWidth = saved?.width ?? readExplorerWidth();
+    railOpen = !compactRail && (saved?.review ?? false);
+    artifactTab = saved?.tab ?? "changes";
+    commandPaneOpen = saved?.terminal ?? false;
+    previewPath = saved && saved.repoId === activeRepo?.repo_id ? saved.path : null;
+  }
+
   /** Bumped when a turn ends, so the Changes tab re-reads without a button. */
   let workingTreeRevision = $state(0);
 
@@ -1573,6 +1725,7 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
+    if (isComposingKeystroke(event)) return;
     if (event.key === "Enter" && !event.shiftKey && voiceControl?.active()) {
       event.preventDefault();
       voiceControl.done();
@@ -1639,6 +1792,7 @@
       promptEl?.focus();
       return;
     }
+    if (!lease.held) return;
     const sentDraft = draft;
     const text = sentDraft.text.trim();
     // 03 execution states — while a turn runs, the send key queues a follow-up.
@@ -1678,6 +1832,7 @@
     queueMicrotask(() => autoGrow(promptEl ?? null));
     attachStore.clear();
     streaming = true;
+    let owner = sessionId;
     void scrollToEnd();
     try {
       await streamPrompt(
@@ -1706,6 +1861,8 @@
           attachments: buildAttachments(sentAttachments),
         },
         (event) => {
+          if (typeof event.session_id === "string" && event.session_id !== "") owner = event.session_id;
+          const inView = foreground(turn);
           if (event.kind === "final" && event.response !== null) {
             turn.response = event.response;
             turn.refusal = refusalFromFinal(event);
@@ -1713,7 +1870,9 @@
             // streamed session id: the gateway never created a conversation.
             // Keep the refusal on screen without filing or reading that id.
             turn.preflightRefused = event.session_id === null;
-            if (!turn.preflightRefused) {
+            if (!turn.preflightRefused && !inView) {
+              owner = event.response.session_id;
+            } else if (!turn.preflightRefused) {
               sessionId = event.response.session_id;
               // C6 — the citation markers this answer just wrote need the ledger
               // they resolve against, so it is refreshed with the turn.
@@ -1721,7 +1880,6 @@
               void refreshContextUsage();
               if (plan === null) void loadPlan();
               window.dispatchEvent(new Event("raiker:chats-changed"));
-              void applyPendingProject();
               void review.load();
               void loadInstructionFiles(boundary?.project_id);
             }
@@ -1731,12 +1889,14 @@
               turn.pausedId = String(event.payload.pause_id ?? "") || null;
             }
             const streamed = planFromEvent(event);
-            if (streamed !== null) plan = streamed;
+            if (streamed !== null && inView) plan = streamed;
           }
+          if (!inView) return;
           // B17/C13 — as in Chat: the first streamed chunk names the session, so
           // a first Build turn can be stopped or steered like any later one.
           if (sessionId === null && typeof event.session_id === "string" && event.session_id !== "") {
             sessionId = event.session_id;
+            window.dispatchEvent(new Event("raiker:chats-changed"));
           }
           void scrollToEnd();
         },
@@ -1760,7 +1920,7 @@
       });
     } finally {
       turn.streaming = false;
-      streaming = false;
+      settleTurn(turn, owner);
       sandboxRefresh += 1;
       // BUG-24 — see ChatView: a turn is only genuinely parked once its stream
       // ends, so that is where it asks whether a decision already exists.
@@ -1851,6 +2011,7 @@
           ? "Answered — continuing…"
           : "Approved — continuing…";
     streaming = true;
+    const approvalOwner = sessionId;
     void scrollToEnd();
     try {
       await streamResumeAfterApproval(approvalId, (event) => {
@@ -1858,15 +2019,16 @@
           turn.response = event.response;
           turn.resumeState = null;
           turn.resumeNote = null;
+          if (!foreground(turn)) return;
           void sources.refresh(event.response.session_id);
           void refreshContextUsage();
           void review.load();
         } else {
           turn.events = [...turn.events, event];
           const streamed = planFromEvent(event);
-          if (streamed !== null) plan = streamed;
+          if (streamed !== null && foreground(turn)) plan = streamed;
         }
-        void scrollToEnd();
+        if (foreground(turn)) void scrollToEnd();
       });
     } catch (error) {
       // BUG-24 — losing the race is a success: the turn did continue, in the
@@ -1875,7 +2037,7 @@
       applyResumeFailure(turn, error, code);
     } finally {
       turn.streaming = false;
-      streaming = false;
+      settleTurn(turn, approvalOwner);
       sandboxRefresh += 1;
       // An accepted change is applied by the continuation, not by the turn
       // that proposed it, so this is the moment the working tree moved. Without
@@ -1911,6 +2073,7 @@
     turn.error = null;
     streaming = true;
     runningTurn.sessionId = sessionId;
+    const pausedOwner = sessionId;
     void scrollToEnd();
     try {
       await streamResumePausedTurn(pauseId, (event) => {
@@ -1918,6 +2081,7 @@
           turn.response = event.response;
           turn.resumeState = null;
           turn.resumeNote = null;
+          if (!foreground(turn)) return;
           void sources.refresh(event.response.session_id);
           void refreshContextUsage();
           void review.load();
@@ -1929,9 +2093,9 @@
             turn.pausedId = String(event.payload.pause_id ?? "") || null;
           }
           const streamed = planFromEvent(event);
-          if (streamed !== null) plan = streamed;
+          if (streamed !== null && foreground(turn)) plan = streamed;
         }
-        void scrollToEnd();
+        if (foreground(turn)) void scrollToEnd();
       });
     } catch (error) {
       turn.resumeState = null;
@@ -1945,7 +2109,7 @@
       }
     } finally {
       turn.streaming = false;
-      streaming = false;
+      settleTurn(turn, pausedOwner);
       sandboxRefresh += 1;
       noteWorkingTreeMayHaveChanged();
       void scrollToEnd();
@@ -1998,27 +2162,14 @@
   // actually change, so this resolves the checkpoint the turn wrote and opens
   // the shared funnel. Nothing here restores anything: the funnel raises an
   // approval and a human decision runs it.
-  let rewindCheckpointId = $state<string | null>(null);
-  let rewindingTurn = $state<string | null>(null);
+  onMount(() => () => continuity.reset());
 
-  async function rewindFromTurn(turnId: string) {
-    if (sessionId === null || streaming) return;
-    rewindingTurn = turnId;
-    projectNotice = null;
-    try {
-      const checkpoints = await api.checkpoints(sessionId);
-      const point = checkpoints.find((checkpoint) => checkpoint.turn_id === turnId);
-      if (point === undefined) {
-        projectNotice = "No checkpoint was written for that turn, so there is nothing to rewind to.";
-        return;
-      }
-      rewindCheckpointId = point.checkpoint_id;
-    } catch (error) {
-      projectNotice = failure("This conversation's checkpoints could not be read", "Rewind is unavailable for now.", "Reopen the conversation to read them again.", error);
-    } finally {
-      rewindingTurn = null;
-    }
-  }
+  const continuity = new TurnContinuity(
+    () => sessionId,
+    () => streaming,
+    (text) => { projectNotice = text; },
+    () => {},
+  );
 
   async function scrollToEnd() {
     await tick();
@@ -2053,15 +2204,64 @@
     untrack(() => void landOnAnchor(anchor));
   });
 
+  const conversationNavigation = new ConversationNavigation("build", () => streaming && sessionId === null, () => sessionId);
+  onMount(conversationNavigation.register);
+  $effect(() => {
+    if (!streaming) conversationNavigation.complete();
+  });
+
+  let consumedNewConversation: string | null = null;
+  $effect(() => {
+    const request = newConversationRequest;
+    if (!visible || request === null || request === consumedNewConversation) return;
+    consumedNewConversation = request;
+    untrack(() => newConversation());
+  });
+
+  /**
+   * Per-conversation ownership, as in Chat (after a reference agent's desktop): only
+   * the conversation on screen may move the view; a running one can go to the
+   * background once it has an id, and its stream keeps writing its turns.
+   */
+  function foreground(turn: BuildTurn): boolean {
+    return turns.includes(turn);
+  }
+  function parkRunning(): boolean {
+    if (!streaming) return true;
+    if (sessionId === null) return false;
+    parkConversation(sessionId, { turns, nextId, title: "Build task" });
+    runningTurn.followUps = [];
+    turns = [];
+    streaming = false;
+    return true;
+  }
+  function settleTurn(turn: BuildTurn, owner: string | null): void {
+    if (foreground(turn)) {
+      streaming = turns.some((candidate) => candidate.streaming);
+      return;
+    }
+    if (owner === null) return;
+    settleParked<BuildTurn>(owner, turn.error ? "failed" : turn.response?.status === "needs_approval" ? "needs_approval" : "completed");
+  }
+
   function newConversation() {
-    if (streaming) return;
+    if (streaming && !parkRunning()) {
+      historyError = "Finish or stop the current turn before starting a new conversation.";
+      return;
+    }
     audioSessionCoordinator.stopAll("route");
     resetVoiceProvenance();
+    historyRequest += 1;
+    historyLoading = false;
+    historyError = null;
+    draft.text = "";
+    attachStore.clear();
     turns = [];
-    sessionId = null;
+    sources.reset();
+    selectWorkspaceSession(null);
     review.reset();
     plan = null;
-    rewindCheckpointId = null;
+    continuity.reset();
     anchorNotice = null;
     landedAnchor = null;
     promptEl?.focus();
@@ -2076,22 +2276,12 @@
     projectNotice = null;
     const target = value === "" ? null : value;
     if (sessionId === null) {
-      pendingProjectId = target;
       projectNotice =
         target === null
           ? "This chat will stay outside every project."
           : "This chat will be filed there as soon as it starts.";
       return;
     }
-    await moveSession(target);
-  }
-
-  async function applyPendingProject() {
-    if (sessionId === null) return;
-    if (pendingProjectId === null && projectId === "") return;
-    const target = pendingProjectId ?? (projectId === "" ? null : projectId);
-    pendingProjectId = null;
-    if (target === null) return;
     await moveSession(target);
   }
 
@@ -2148,7 +2338,16 @@
     }
   }
 
+  function belongsToTurn(approval: (typeof review.approvals)[number], turn: BuildTurn): boolean {
+    return Boolean(turn.response?.turn_id && (approval.turn_id === turn.response.turn_id
+      || approval.approval_id === turn.response.approval?.approval_id));
+  }
+
   function answerText(turn: BuildTurn): string {
+    // The runtime may add verified outcomes after the last text delta.
+    if (!turn.streaming && turn.response !== null) {
+      return turn.response.message;
+    }
     const streamed = collectText(turn.events);
     return streamed.trim() !== "" ? streamed : (turn.response?.message ?? "");
   }
@@ -2167,6 +2366,133 @@
   }
 </script>
 
+{#snippet decisions(items: typeof review.approvals)}
+  {#if items.length > 0}
+    <section class="decisions" aria-label="Waiting on you">
+      <h2>Waiting on you</h2>
+      {#each items as approval (approval.approval_id)}
+        <div class="decision" use:shownInline={approval.approval_id}>
+          <div class="decision-head">
+            <span class="decision-title">{humanize(approval.tool_name)}</span>
+            <Badge variant={approvalBadge(approval.status)} label={`${approval.risk_level} risk`} />
+          </div>
+          <p class="decision-meta">
+            {humanize(approval.capability)} · raised {relativeTime(approval.created_at)}
+          </p>
+          {#if approval.tool_name === OWNER_QUESTION_TOOL}
+            <!-- QUI-F02 — a question is answered, never accepted. -->
+            <ClarifyCard
+              approvalId={approval.approval_id}
+              {sessionId}
+              disabled={streaming}
+              onAnswered={(resumable) => {
+                if (resumable) void review.continueAfterAnswer(approval.approval_id);
+                else void review.load();
+              }}
+            />
+          {:else}
+          {#if review.recordOnly[approval.approval_id]}
+            <!-- BUG-346 — said before Accept, not discovered after it: an
+                 owner switch means accepting records the decision only. -->
+            <p class="decision-record-only" role="note" data-testid="decision-record-only">
+              {review.recordOnly[approval.approval_id].replaceAll("**", "")}
+            </p>
+          {/if}
+          {#if review.diffs[approval.approval_id] !== undefined}
+            <!-- B14 — the change, read *and decided* where it was
+                 proposed, including accepting part of it. -->
+            <DiffView
+              diff={review.diffs[approval.approval_id].diff}
+              path={review.diffs[approval.approval_id].path}
+              selectable={approval.status === "pending"}
+              bind:selection={review.hunks[approval.approval_id]}
+            />
+          {/if}
+          <!-- BUG-271 — the reviewer can correct the change as well as
+               narrow it. An edit is a different action, so it denies this
+               proposal and raises theirs; the copy says so rather than
+               letting it read as an amendment. -->
+          {#if review.edits[approval.approval_id] !== undefined}
+            <div class="decision-edit">
+              <label class="sr-only" for={`edit-${approval.approval_id}`}>
+                Your version of this change
+              </label>
+              <textarea
+                id={`edit-${approval.approval_id}`}
+                class="textarea"
+                rows="10"
+                spellcheck="false"
+                disabled={review.busy === approval.approval_id}
+                bind:value={review.edits[approval.approval_id]}
+              ></textarea>
+              <p class="decision-meta">
+                Denies the change above and proposes yours. You will be asked to accept it.
+              </p>
+              <div class="decision-actions">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  disabled={review.busy === approval.approval_id}
+                  onclick={() => review.proposeEdit(approval)}
+                >
+                  Propose as a new change
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  disabled={review.busy === approval.approval_id}
+                  onclick={() =>
+                    (review.edits = { ...review.edits, [approval.approval_id]: undefined })}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          {:else}
+            <div class="decision-actions">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                disabled={review.busy === approval.approval_id}
+                onclick={() => review.resolve(approval, true)}
+              >
+                Accept
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                disabled={review.busy === approval.approval_id}
+                onclick={() => review.resolve(approval, false)}
+              >
+                Reject
+              </button>
+              {#if approval.status === "pending" && review.diffs[approval.approval_id]?.editable}
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  disabled={review.busy === approval.approval_id}
+                  onclick={() =>
+                    (review.edits = {
+                      ...review.edits,
+                      [approval.approval_id]:
+                        review.diffs[approval.approval_id]?.editable ?? "",
+                    })}
+                >
+                  Edit…
+                </button>
+              {/if}
+              <a class="btn btn-ghost btn-sm" href="#/approvals">Open in Approvals</a>
+            </div>
+          {/if}
+          {/if}
+        </div>
+      {/each}
+    </section>
+  {/if}
+{/snippet}
+
+
+
 <svelte:window onclick={onWindowClick} />
 
 <!-- The Work contract. Build shares every term of it with Chat and
@@ -2179,7 +2505,7 @@
   data-density={surface.density}
   class:with-files={filesOpen && !compactRail}
   class:with-rail={(railOpen || artifactZone) && !compactRail}
-  class:with-panel={rewindCheckpointId !== null}
+  class:with-panel={continuity.rewindCheckpointId !== null}
   style={`--explorer-w:${filesWidth}px; --surface-gap:${densityGap(surface.density)}`}
 >
   <!-- B13 — the repository, beside the conversation about it. First column on
@@ -2203,6 +2529,7 @@
       aria-label={compactRail ? "Repository files" : undefined}
       bind:this={filesElement}
     >
+      {#key sessionId}
       <CodeExplorer
         repoId={activeRepo?.repo_id ?? ""}
         repoLabel={activeRepo?.label ?? ""}
@@ -2211,6 +2538,7 @@
         onmention={mentionPath}
         onopen={previewFile}
       />
+      {/key}
       {#if !compactRail}
         <!-- Separator, not decoration: it carries the value it sets, so the
              keyboard can resize what the pointer can drag. This is the ARIA
@@ -2383,7 +2711,12 @@
     {/if}
 
     <div class="thread" bind:this={scrollEl}>
-      {#if historyError !== null}
+      {#if conversationNavigation.pending}
+      <p class="navigation-wait" role="status">The selected conversation will open when this turn finishes.
+        <button type="button" class="btn btn-ghost btn-sm" onclick={conversationNavigation.cancel}>Cancel switch</button>
+      </p>
+    {/if}
+    {#if historyError !== null}
         <p class="error-line" role="alert">{historyError}</p>
       {/if}
       {#if historyLoading}
@@ -2437,9 +2770,9 @@
                 onedit={editPrompt}
                 onretry={(text: string) => retryPrompt(text, toolRows, turn.response?.turn_id ?? null)}
                 onrewind={turn.response?.turn_id
-                  ? () => void rewindFromTurn(turn.response?.turn_id ?? "")
+                  ? () => void continuity.rewindFromTurn(turn.response?.turn_id ?? "")
                   : undefined}
-                rewinding={rewindingTurn === turn.response?.turn_id}
+                rewinding={continuity.rewindingTurn === turn.response?.turn_id}
               />
             {/if}
             {#if turn.attachments.length > 0}
@@ -2456,6 +2789,19 @@
           </div>
 
           <div class="from-raiker">
+            <!-- BUG-207 slices C and D, as in Chat: the model's own reasoning
+                 when the turn produced any, collapsed once the answer starts,
+                 and nothing at all when it produced none. -->
+            <ReasoningBlock
+              text={reasoning}
+              streaming={turn.streaming}
+              notKeptChars={turn.reasoningChars ?? 0}
+            />
+
+            <!-- BUG-206 slice D, as in Chat: every call this turn made, in call
+                 order. Build is where a turn makes the most of them, and where
+                 a silent one was hardest to account for. -->
+            <ToolActivity rows={toolRows} />
             {#if turn.response?.status === "needs_approval" || turn.resumeState}
               <!-- BUG-24 — parity with Chat: the parked turn states its own
                    status and flips the moment a decision lands anywhere. -->
@@ -2480,19 +2826,11 @@
                 {/if}
               </div>
             {/if}
-            <!-- BUG-207 slices C and D, as in Chat: the model's own reasoning
-                 when the turn produced any, collapsed once the answer starts,
-                 and nothing at all when it produced none. -->
-            <ReasoningBlock
-              text={reasoning}
-              streaming={turn.streaming}
-              notKeptChars={turn.reasoningChars ?? 0}
-            />
+            {@render decisions(review.approvals.filter((approval) => belongsToTurn(approval, turn)))}
+            {#if review.notice && review.noticeTurnId && review.noticeTurnId === turn.response?.turn_id}
+              <p class="line-notice" role="status">{review.notice}</p>
+            {/if}
 
-            <!-- BUG-206 slice D, as in Chat: every call this turn made, in call
-                 order. Build is where a turn makes the most of them, and where
-                 a silent one was hardest to account for. -->
-            <ToolActivity rows={toolRows} />
 
             {#if turn.streaming && answer === "" && reasoning === "" && toolRows.length === 0}
               <p class="working" role="status">
@@ -2506,36 +2844,13 @@
               <span class="sr-only" role="status">Running a tool.</span>
             {/if}
 
-            <!-- B17/C13 — as in Chat: a turn the owner stopped says so, rather
-                 than simply ending early. -->
-            {#if !turn.streaming && turn.response?.status === "stopped" && turn.pausedId}
-              <!-- RU-14 — paused, not ended: Resume re-enters this same turn. -->
-              <p class="stopped-line" role="status">
-                Paused at a safe boundary — nothing is running. Resume carries on in this turn, with
-                everything it has done so far.
-              </p>
-              <div class="continue-row">
-                <button
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  disabled={streaming}
-                  onclick={() => void resumePausedTurn(turn)}
-                ><Icon name="play" size="sm" /> Resume</button>
-              </div>
-            {:else if !turn.streaming && turn.response?.status === "stopped"}
-              <p class="stopped-line" role="status">
-                Stopped at your request — this turn ended at a safe boundary and kept what it had
-                already done.
-              </p>
-            {/if}
-
             {#if !turn.streaming && turn.refusal}
               <div class="refusal-line" role="status" data-testid="turn-refusal">
                 <p><strong>{turn.refusal.label}</strong> · {turn.refusal.message}</p>
                 <a class="btn btn-sm" href={turn.refusal.href}>{turn.refusal.action}</a>
               </div>
             {/if}
-            {#if answer !== ""}
+            {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
               <div class="answer">
                 <!-- C6 — `[s1]` becomes a chip only when this turn's ledger has
                      an s1. A marker the model invented stays literal text. -->
@@ -2614,7 +2929,39 @@
             {/if}
 
             {#if copyNotice !== null}<p class="error" role="alert">{copyNotice}</p>{/if}
-            {#if turn.error !== null}<p class="error" role="alert">{turn.error}</p>{/if}
+
+
+            <!-- Reading order, as in Chat (after the reference agent): how the turn ended
+                 and what can be done about it come last, together. -->
+            <!-- B17/C13 — as in Chat: a turn the owner stopped says so, rather
+                 than simply ending early. -->
+            {#if !turn.streaming && turn.response?.status === "stopped" && turn.pausedId}
+              <!-- RU-14 — paused, not ended: Resume re-enters this same turn. -->
+              <p class="stopped-line" role="status">
+                Paused at a safe boundary — nothing is running. Resume carries on in this turn, with
+                everything it has done so far.
+              </p>
+              <div class="continue-row">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  disabled={streaming}
+                  onclick={() => void resumePausedTurn(turn)}
+                ><Icon name="play" size="sm" /> Resume</button>
+              </div>
+            {:else if !turn.streaming && turn.response?.status === "stopped"}
+              <p class="stopped-line" role="status">
+                Stopped at your request — this turn ended at a safe boundary and kept what it had
+                already done.
+              </p>
+            {/if}
+
+            {#if !turn.streaming && (turn.error !== null || turn.response?.status === "failed")}
+              {#if turn.error !== null}<p class="error" role="alert">{turn.error}</p>{/if}
+              {#if turn.prompt.trim() !== "" && turn.response?.status !== "needs_approval"}
+                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || draft.text.trim() !== ""} onclick={() => editPrompt(turn.prompt)}>Edit prompt</button>
+              {/if}
+            {/if}
 
             <!-- REM-CHAT-01 — Build's own governance disclosure is now the
                  shared turn inspector, so a turn answers "how did this happen"
@@ -2655,135 +3002,11 @@
         </article>
       {/each}
 
+      {@render decisions(review.approvals.filter((approval) => !turns.some((turn) => belongsToTurn(approval, turn))))}
+      {#if review.notice && !turns.some((turn) => review.noticeTurnId && review.noticeTurnId === turn.response?.turn_id)}<p class="line-notice" role="status">{review.notice}</p>{/if}
+
       {#if pauseNotice}<p class="line-notice" role="status">{pauseNotice}</p>{/if}
 
-      {#if review.approvals.length > 0}
-        <section class="decisions" aria-labelledby="build-decisions">
-          <h2 id="build-decisions">Waiting on you</h2>
-          <p class="decisions-lead">
-            Raiker re-governs every accepted action before it runs — a recorded decision is never treated as permission
-            it already had. Each decision below reports afterwards whether it was applied or only recorded.
-          </p>
-          {#each review.approvals as approval (approval.approval_id)}
-            <div class="decision" use:shownInline={approval.approval_id}>
-              <div class="decision-head">
-                <span class="decision-title">{humanize(approval.tool_name)}</span>
-                <Badge variant={approvalBadge(approval.status)} label={`${approval.risk_level} risk`} />
-              </div>
-              <p class="decision-meta">
-                {humanize(approval.capability)} · raised {relativeTime(approval.created_at)}
-              </p>
-              {#if approval.tool_name === OWNER_QUESTION_TOOL}
-                <!-- QUI-F02 — a question is answered, never accepted. -->
-                <ClarifyCard
-                  approvalId={approval.approval_id}
-                  {sessionId}
-                  disabled={streaming}
-                  onAnswered={(resumable) => {
-                    if (resumable) void review.continueAfterAnswer(approval.approval_id);
-                    else void review.load();
-                  }}
-                />
-              {:else}
-              {#if review.recordOnly[approval.approval_id]}
-                <!-- BUG-346 — said before Accept, not discovered after it: an
-                     owner switch means accepting records the decision only. -->
-                <p class="decision-record-only" role="note" data-testid="decision-record-only">
-                  {review.recordOnly[approval.approval_id].replaceAll("**", "")}
-                </p>
-              {/if}
-              {#if review.diffs[approval.approval_id] !== undefined}
-                <!-- B14 — the change, read *and decided* where it was
-                     proposed, including accepting part of it. -->
-                <DiffView
-                  diff={review.diffs[approval.approval_id].diff}
-                  path={review.diffs[approval.approval_id].path}
-                  selectable={approval.status === "pending"}
-                  bind:selection={review.hunks[approval.approval_id]}
-                />
-              {/if}
-              <!-- BUG-271 — the reviewer can correct the change as well as
-                   narrow it. An edit is a different action, so it denies this
-                   proposal and raises theirs; the copy says so rather than
-                   letting it read as an amendment. -->
-              {#if review.edits[approval.approval_id] !== undefined}
-                <div class="decision-edit">
-                  <label class="sr-only" for={`edit-${approval.approval_id}`}>
-                    Your version of this change
-                  </label>
-                  <textarea
-                    id={`edit-${approval.approval_id}`}
-                    class="textarea"
-                    rows="10"
-                    spellcheck="false"
-                    disabled={review.busy === approval.approval_id}
-                    bind:value={review.edits[approval.approval_id]}
-                  ></textarea>
-                  <p class="decision-meta">
-                    Denies the change above and proposes yours. You will be asked to accept it.
-                  </p>
-                  <div class="decision-actions">
-                    <button
-                      type="button"
-                      class="btn btn-primary btn-sm"
-                      disabled={review.busy === approval.approval_id}
-                      onclick={() => review.proposeEdit(approval)}
-                    >
-                      Propose as a new change
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      disabled={review.busy === approval.approval_id}
-                      onclick={() =>
-                        (review.edits = { ...review.edits, [approval.approval_id]: undefined })}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              {:else}
-                <div class="decision-actions">
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    disabled={review.busy === approval.approval_id}
-                    onclick={() => review.resolve(approval, true)}
-                  >
-                    Accept
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    disabled={review.busy === approval.approval_id}
-                    onclick={() => review.resolve(approval, false)}
-                  >
-                    Reject
-                  </button>
-                  {#if approval.status === "pending" && review.diffs[approval.approval_id]?.editable}
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      disabled={review.busy === approval.approval_id}
-                      onclick={() =>
-                        (review.edits = {
-                          ...review.edits,
-                          [approval.approval_id]:
-                            review.diffs[approval.approval_id]?.editable ?? "",
-                        })}
-                    >
-                      Edit…
-                    </button>
-                  {/if}
-                  <a class="btn btn-ghost btn-sm" href="#/approvals">Open in Approvals</a>
-                </div>
-              {/if}
-              {/if}
-            </div>
-          {/each}
-          {#if review.notice}<p class="line-notice" role="status">{review.notice}</p>{/if}
-        </section>
-      {/if}
     </div>
 
     <!-- The artifact zone. Expanded, the governed terminal used to
@@ -2821,6 +3044,13 @@
         {/if}
     </div>
 
+    <ServerQuestionCard {sessionId} active={streaming && lease.held} />
+  {#if !lease.held}
+      <p class="lease-note" role="status">
+        This conversation is open in another window, which is where it sends from. This one reads along.
+        <button type="button" class="btn btn-ghost btn-sm" onclick={() => lease.take()}>Send from here</button>
+      </p>
+    {/if}
     <Composer
       ariaLabel="Build composer"
       cardClass="composer-build"
@@ -3079,10 +3309,11 @@
   <!-- B18 — the same rewind funnel Checkpoints opens, asked for at the turn.
        Inside the workspace grid so it takes the right-hand column beside the
        transcript, rather than stacking under the composer. -->
-  <RewindPanel checkpointId={rewindCheckpointId} onclose={() => (rewindCheckpointId = null)} />
+  <RewindPanel checkpointId={continuity.rewindCheckpointId} onclose={continuity.closeRewind} />
 </div>
 
 <style>
+  .navigation-wait { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); margin:var(--space-2) 0; color:var(--text-2); font-size:var(--text-sm); }
   /* MEM-08 — the exchange a link landed on. A brief mark, not a state. */
   :global(.turn.turn-anchored) {
     border-radius: var(--r-md);
@@ -3489,12 +3720,6 @@
     font-size: var(--text-md);
     color: var(--warn);
   }
-  .decisions-lead {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--text-2);
-    line-height: 1.5;
-  }
   .decision {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -3692,4 +3917,13 @@
   }
   .refusal-line p { margin: 0; flex: 1 1 20rem; }
   .refusal-line strong { font-weight: 650; }
+  .lease-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    color: var(--text-2);
+    font-size: var(--text-sm);
+  }
 </style>

@@ -1,9 +1,15 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { requestNewConversation } from "../conversationStart";
+  import { routeStateFromHash } from "../routeState";
+  import { SESSION_ROUTE_CHANGED } from "../sessionRoute";
   import Icon from "./Icon.svelte";
+  import { openPlaceInNewWindow } from "../desktopShell";
   import Logo from "./Logo.svelte";
   import { SIDEBAR_GROUPS, type NavGroup, type NavGroupId } from "../nav";
   import { activateModalDrawer, type DeactivateModalDrawer } from "../modalDrawer";
   import { api } from "../api";
+  import { recentTurnStatus } from "../recentTurnStatus.svelte";
   import { recentChats, type RecentChat } from "../recentChats";
 
   const STORAGE_KEY = "raiker.navigation.groups";
@@ -46,9 +52,19 @@
     expanded = expanded.includes(group.id) ? expanded.filter((id) => id !== group.id) : [...expanded, group.id];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(expanded));
   }
-  // QUI-C06 — the five most recent chats under the Chat row, so going back to a
-  // conversation is one click from anywhere. Work › Threads has the full list.
+  // Recent conversations have their own selected-session state; Work has the full list.
   let chats = $state<RecentChat[]>([]);
+  let activeSessionId = $state<string | null>(null);
+  onMount(() => {
+    const sync = () => { activeSessionId = routeStateFromHash(window.location.hash).sessionId; };
+    sync();
+    window.addEventListener("hashchange", sync);
+    window.addEventListener(SESSION_ROUTE_CHANGED, sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener(SESSION_ROUTE_CHANGED, sync);
+    };
+  });
   async function loadChats() {
     try {
       chats = recentChats(await api.workThreads(20));
@@ -87,6 +103,11 @@
   <button type="button" class="drawer-close btn btn-ghost" onclick={() => closeNavigation()}>Close</button>
   <a class="brand" href="#/home"><Logo size={26} label="" /><span class="brand-text"><span class="brand-name">raiker</span></span></a>
 
+  <button type="button" class="new-chat" aria-label="New chat" title="New chat"
+    onclick={() => { requestNewConversation("chat"); if (compact) closeNavigation(false); }}>
+    <Icon name="plus" size="md" /><span>New chat</span>
+  </button>
+
   <div class="navigation-sections">
     {#each SIDEBAR_GROUPS as group (group.id)}
       <section class="group">
@@ -103,14 +124,6 @@
                   onclick={() => { if (compact) closeNavigation(false); }}>
                   <Icon name={item.icon} size="lg" filled={current === item.id} /><span>{item.label}</span>
                 </a>
-                {#if item.id === "new-chat" && !rail && chats.length > 0}
-                  <ul class="recent-chats" aria-label="Recent chats">
-                    {#each chats as chat (chat.sessionId)}
-                      <li><a href={chat.href} class="recent-chat" title={chat.title}
-                        onclick={() => { if (compact) closeNavigation(false); }}>{chat.title}</a></li>
-                    {/each}
-                  </ul>
-                {/if}
                 </li>
             {/each}
           </ul>
@@ -118,6 +131,25 @@
       </section>
     {/each}
   </div>
+  {#if !rail && chats.length > 0}
+    <section class="recent-section" aria-labelledby="sidebar-recent-heading">
+      <div class="recent-heading"><h2 id="sidebar-recent-heading">Recent chats</h2><a href="#/work?tab=threads">All chats</a></div>
+      <ul class="recent-chats" aria-label="Recent chats">
+        {#each chats as chat (chat.sessionId)}
+          {@const status = recentTurnStatus.get(chat.sessionId)}
+          {@const selected = (current === "new-chat" || current === "build") && activeSessionId === chat.sessionId}
+          <li><a href={status?.turnId ? chat.href + "&turn=" + encodeURIComponent(status.turnId) : chat.href} class="recent-chat" class:active={selected}
+            aria-current={selected ? "page" : undefined}
+            title={chat.title} onclick={() => { if (compact) closeNavigation(false); }}><Icon name="chat" size="sm" /><span>{chat.title}{#if status}<small>{status.label}</small>{/if}</span></a>
+            <!-- Pin beside: open this conversation next to the one on screen. -->
+            <button type="button" class="open-beside" aria-label={`Open ${chat.title} beside`} title="Open beside"
+              onclick={() => { window.dispatchEvent(new CustomEvent("raiker:open-beside", { detail: { sessionId: chat.sessionId } })); if (compact) closeNavigation(false); }}><Icon name="panel" size="sm" /></button>
+            <button type="button" class="open-beside open-window" aria-label={`Open ${chat.title} in a new window`} title="Open in new window"
+              onclick={() => openPlaceInNewWindow(chat.href)}><Icon name="fit" size="sm" /></button></li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 </nav>
 
 <style>
@@ -166,8 +198,28 @@
   /* Grid items size to their content unless told otherwise, which let a long
      title push its row past the sidebar's edge (found live, RT-QUI-04). */
   ul, li { min-width:0; }
-  .recent-chats { margin:2px 0 var(--space-1) 2.1rem; gap:0; }
-  .recent-chat { display:block; padding:.28rem .5rem; border-radius:var(--r-sm); color:var(--text-3); font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:none; }
+  .new-chat { display:flex; align-items:center; gap:.65rem; width:100%; min-height:var(--nav-row-h); margin:var(--space-2) 0 var(--space-4); padding:0 .55rem; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface); color:var(--text-1); font:inherit; font-size:var(--text-sm); font-weight:600; cursor:pointer; }
+  .new-chat:hover { background:var(--sunken); border-color:var(--accent-border); }
+  .sidebar.desktop-hidden .new-chat { justify-content:center; padding-inline:0; }
+  .sidebar.desktop-hidden .new-chat span { display:none; }
+  .recent-section { margin-top:var(--space-5); min-width:0; }
+  .recent-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:0 .55rem var(--space-2); }
+  .recent-heading h2 { margin:0; color:var(--text-3); font-size:var(--text-xs); font-weight:600; }
+  .recent-heading a { color:var(--text-3); font-size:var(--text-xs); text-decoration:none; }
+  .recent-heading a:hover { color:var(--text-1); text-decoration:underline; }
+  .recent-chats { margin:0; gap:2px; }
+  .recent-chats li { position:relative; }
+  .recent-chats li .recent-chat { padding-right:3.6rem; }
+  .open-window { right:1.85rem; }
+  .open-beside { position:absolute; right:.25rem; top:50%; transform:translateY(-50%); display:inline-flex; padding:.25rem; border:0; border-radius:var(--r-sm); background:none; color:var(--text-3); cursor:pointer; opacity:0; }
+  .recent-chats li:hover .open-beside, .open-beside:focus-visible { opacity:1; }
+  .open-beside:hover { background:var(--sunken); color:var(--text-1); }
+  @media (hover: none) { .open-beside { opacity:1; } }
+  .recent-chat small { display:block; color:var(--text-3); font-size:var(--text-xs); }
+  .recent-chat.active { background:var(--nav-selected); color:var(--text-1); }
+  .recent-chat span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .recent-chat :global(svg) { flex-shrink:0; }
+  .recent-chat { display:flex; align-items:center; gap:.55rem; min-height:2.25rem; padding:.35rem .55rem; border-radius:var(--r-sm); color:var(--text-3); font-size:var(--text-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:none; }
   .recent-chat:hover { background:var(--sunken); color:var(--text-1); text-decoration:none; }
   @media (max-width:1023px) {
     .drawer-scrim { display:block; position:fixed; inset:0; z-index:var(--z-scrim); border:0; background:var(--overlay); }

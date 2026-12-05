@@ -7,7 +7,7 @@ describe("StateGalleryView (QUI-G03)", () => {
   it("shows every shared state and switches the theme, then restores the owner's", async () => {
     delete document.documentElement.dataset.theme;
     const view = render(StateGalleryView);
-    for (const name of ["Empty", "Loading", "Working", "Needs permission", "Error", "Done"]) {
+    for (const name of ["Empty", "Loading", "Working", "Needs permission", "Error", "Done", "Pending action", "Long content", "Overlay"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
     expect(screen.getByText("Reading 2 emails from Anna…")).toBeInTheDocument();
@@ -16,6 +16,12 @@ describe("StateGalleryView (QUI-G03)", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
     view.unmount();
     expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("opens the shared form dialog as its overlay specimen", async () => {
+    render(StateGalleryView);
+    await fireEvent.click(screen.getByRole("button", { name: "Open a form dialog" }));
+    expect(screen.getByRole("dialog", { hidden: true, name: "Example form" })).toBeInTheDocument();
   });
 
   it("is a route in development builds", () => {

@@ -59,7 +59,11 @@
       else dialogElement.setAttribute("open", "");
     }
     void load();
-    return () => returnFocus?.focus();
+    const dialog = dialogElement;
+    return () => {
+      if (dialog?.open && typeof dialog.close === "function") dialog.close();
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    };
   });
 
   async function load() {
@@ -201,7 +205,7 @@
         autocomplete="off"
         spellcheck="false"
         disabled={busy}
-        aria-label="Project name to confirm deletion"
+        aria-label={`Type ${project.name} to confirm`}
       />
     </label>
 

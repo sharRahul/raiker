@@ -8,7 +8,7 @@ import type { AgentResponse, StreamEvent } from "../apiTypes";
 import { stubFetch, openComposerAttach, chooseComposerTool } from "../test-helpers";
 import { resetModels } from "../models.svelte";
 import { resetModelSetup, setupDialog } from "../modelReadiness.svelte";
-import { handOffToChat } from "../chatHandoff";
+import { handOffToChat, takeHomeDraft } from "../chatHandoff";
 import { resetWorkProject, setWorkProject, workProject } from "../workProject.svelte";
 import type { ProjectsList } from "../apiTypes";
 import { ApiError } from "../api";
@@ -29,6 +29,7 @@ afterEach(() => {
   resetModels();
   resetModelSetup();
   resetWorkProject();
+  while (takeHomeDraft() !== null) { /* Drain saved drafts between cases. */ }
 });
 
 const DEFAULT_READY_PROFILE = {
@@ -85,6 +86,27 @@ describe("ChatView streaming transcript", () => {
     await screen.findByText(/Invalid prompt: the attachment is missing/);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/api/sessions/sess_invalid"))).toHaveLength(0);
     expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("leaves no sent turn behind when another window's turn holds the conversation", async () => {
+    stubFetch(MODELS_ROUTE);
+    streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (ev: StreamEvent) => void) => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      onEvent({
+        kind: "final", text: "", event_type: "turn_in_progress", payload: {}, session_id: "sess_1",
+        response: { ...finalResponse("This conversation is already answering a message."), status: "failed" },
+      } as StreamEvent);
+    });
+    render(ChatView);
+    const box = screen.getByRole("textbox", { name: /prompt/i });
+    await fireEvent.input(box, { target: { value: "second window" } });
+    await fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+    const note = await screen.findByTestId("not-sent-note");
+    expect(note).toHaveTextContent(/already answering/);
+    expect(box).toHaveValue("second window");
+    // The refused message is back in the composer, not in the transcript.
+    expect(screen.queryByText(/The turn failed/)).not.toBeInTheDocument();
+    expect(screen.queryByText("second window")).not.toBeInTheDocument();
   });
 
   it("preserves the prompt and opens model setup from Send when the selected model is unready", async () => {
@@ -1748,4 +1770,196 @@ describe("ChatView voice conversation (voice spec V2)", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByRole("button", { name: "Talk to Raiker (Preview)" })).toBeNull();
   });
+});
+
+it.each([{ isComposing: true }, { keyCode: 229 }])("keeps command completion unchanged during IME confirmation (%j)", async (ime) => {
+  stubFetch(MODELS_ROUTE);
+  render(ChatView);
+  const box = await screen.findByRole("textbox", { name: /prompt/i });
+  await fireEvent.input(box, { target: { value: "/mo", selectionStart: 3, selectionEnd: 3 } });
+  await screen.findByRole("listbox");
+  await fireEvent.keyDown(box, { key: "Enter", ...ime });
+  expect(box).toHaveValue("/mo");
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
+it("shows the runtime's final outcome instead of an earlier streamed claim", async () => {
+  stubFetch(MODELS_ROUTE);
+  streamPromptMock.mockImplementation(async (_body: unknown, emit: (event: StreamEvent) => void) => {
+    emit({ kind: "text_delta", text: "I saved your changes.", event_type: "", payload: {}, response: null });
+    emit({ kind: "final", text: "", event_type: "", payload: {}, response: {
+      ...finalResponse("The write was refused. No file was changed."), status: "failed",
+    } });
+  });
+  render(ChatView);
+  await fireEvent.input(await screen.findByLabelText("Prompt"), { target: { value: "Save the changes" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText("The write was refused. No file was changed.")).toBeInTheDocument();
+  expect(screen.queryByText("I saved your changes.")).not.toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Edit prompt" }));
+  expect(screen.getByLabelText("Prompt")).toHaveValue("Save the changes");
+  expect(streamPromptMock).toHaveBeenCalledTimes(1);
+});
+
+it.each(["success", "failure"])("ignores a stale %s when switching conversations", async (outcome) => {
+  stubFetch(MODELS_ROUTE);
+  const { api } = await import("../api");
+  let finishOld!: (value: Awaited<ReturnType<typeof api.session>>) => void;
+  let failOld!: (reason: Error) => void;
+  const old = new Promise<Awaited<ReturnType<typeof api.session>>>((resolve, reject) => { finishOld = resolve; failOld = reject; });
+  const detail = (id: string) => ({ session: { session_id: id, title: id }, turns: [{
+    turn_id: "turn_" + id, session_id: id, prompt_text: "Question " + id, summary: "Answer " + id,
+    status: "completed", turn_type: "prompt", created_at: "2026-12-03T10:00:00Z", completed_at: "2026-12-03T10:00:01Z",
+  }], parked_approvals: [] }) as unknown as Awaited<ReturnType<typeof api.session>>;
+  const load = vi.spyOn(api, "session").mockImplementation((id) => id === "old" ? old : Promise.resolve(detail(id)));
+  const view = render(ChatView, { sessionId: "old" });
+  await waitFor(() => expect(load).toHaveBeenCalledWith("old"));
+  await view.rerender({ sessionId: "current" });
+  await screen.findByText("Answer current");
+  if (outcome === "success") finishOld(detail("old")); else failOld(new Error("Old request failed"));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByText("Answer current")).toBeInTheDocument();
+  expect(screen.queryByText("Answer old")).not.toBeInTheDocument();
+  expect(screen.queryByText(/This conversation did not load/)).not.toBeInTheDocument();
+});
+
+
+it("waits for a running turn before switching to another conversation", async () => {
+  window.location.hash = "#/new-chat";
+  stubFetch(MODELS_ROUTE);
+  const { default: ConfirmDialog } = await import("../components/ConfirmDialog.svelte");
+  const { mayLeave } = await import("../leaveGuard");
+  render(ConfirmDialog);
+  let finish!: () => void;
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish = resolve; });
+  });
+  render(ChatView);
+  await fireEvent.input(await screen.findByLabelText("Prompt"), { target: { value: "Keep working" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
+  let allowed = false;
+  const verdict = Promise.resolve(mayLeave("#/new-chat?session=other")).then((go) => { allowed = go; return go; });
+  await fireEvent.click(await screen.findByRole("button", { name: "Open when finished" }));
+  expect(allowed).toBe(false);
+  expect(await screen.findByText("The selected conversation will open when this turn finishes.")).toBeInTheDocument();
+  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Work finished.") });
+  finish();
+  await expect(verdict).resolves.toBe(true);
+  expect(screen.getByText("Work finished.")).toBeInTheDocument();
+});
+
+
+it("starts a Home handoff in a fresh conversation after the active turn finishes", async () => {
+  stubFetch(MODELS_ROUTE);
+  let finish!: () => void;
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementationOnce(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish = resolve; });
+  }).mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    onEvent({ kind: "final", text: "", event_type: "", payload: {}, response: { ...finalResponse("New work finished."), session_id: "new-home-session" } });
+  });
+  render(ChatView);
+  const prompt = screen.getByLabelText("Prompt");
+  await fireEvent.input(prompt, { target: { value: "Original work" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+  await fireEvent.input(prompt, { target: { value: "Unsent follow-up" } });
+  handOffToChat("Separate Home task", [{ kind: "path", label: "brief.md", detail: "brief.md", path: "brief.md" }], undefined, "standard");
+  expect(prompt).toHaveValue("Unsent follow-up");
+  expect(await screen.findByText("Your new chat will start when this turn finishes.")).toBeInTheDocument();
+  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Original work finished.") });
+  finish();
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(2));
+  const sent = streamPromptMock.mock.calls[1][0] as Record<string, unknown>;
+  expect(sent).toMatchObject({ text: "Separate Home task", attachments: [{ type: "path", path: "brief.md" }] });
+  expect(sent.session_id ?? null).toBeNull();
+  expect(screen.queryByText("Original work")).not.toBeInTheDocument();
+  expect(takeHomeDraft()).toMatchObject({ text: "Unsent follow-up" });
+});
+
+it("keeps a cancelled waiting Home message as a draft with its attachments", async () => {
+  stubFetch(MODELS_ROUTE);
+  let finish!: () => void;
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish = resolve; });
+  });
+  const chat = render(ChatView);
+  await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Original work" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  handOffToChat("Keep this Home request", [{ kind: "path", label: "brief.md", detail: "brief.md", path: "brief.md" }]);
+  await fireEvent.click(await screen.findByRole("button", { name: "Keep on Home" }));
+  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Original work finished.") });
+  finish();
+  await screen.findByText("Original work finished.");
+  expect(streamPromptMock).toHaveBeenCalledTimes(1);
+  chat.unmount();
+  const { default: HomeComposer } = await import("../components/HomeComposer.svelte");
+  render(HomeComposer);
+  expect(screen.getByLabelText("Ask Raiker")).toHaveValue("Keep this Home request");
+  expect(screen.getAllByText("brief.md").length).toBeGreaterThan(0);
+});
+
+it("keeps a second Home message editable while another new chat is waiting", async () => {
+  stubFetch(MODELS_ROUTE);
+  let finish!: () => void;
+  streamPromptMock.mockImplementation(async () => {
+    await new Promise<void>((resolve) => { finish = resolve; });
+  });
+  render(ChatView);
+  await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Original work" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+  expect(handOffToChat("First Home message")).toBe(true);
+  await screen.findByText("First Home message");
+  const { default: HomeComposer } = await import("../components/HomeComposer.svelte");
+  const home = render(HomeComposer);
+  await fireEvent.input(screen.getByLabelText("Ask Raiker"), { target: { value: "Second Home message" } });
+  await fireEvent.click(within(home.container).getByRole("button", { name: "Send" }));
+  expect(await screen.findByText("One new chat is already waiting. Your message is kept here.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Ask Raiker")).toHaveValue("Second Home message");
+  expect(streamPromptMock).toHaveBeenCalledTimes(1);
+  await fireEvent.click(screen.getByRole("button", { name: "Keep on Home" }));
+  finish();
+});
+
+it("does not open an old rewind after switching conversations", async () => {
+  stubFetch(MODELS_ROUTE);
+  const { api } = await import("../api");
+  let finish!: (value: Awaited<ReturnType<typeof api.checkpoints>>) => void;
+  const pending = new Promise<Awaited<ReturnType<typeof api.checkpoints>>>((resolve) => { finish = resolve; });
+  vi.spyOn(api, "checkpoints").mockReturnValueOnce(pending);
+  const detail = (id: string) => ({ session: { session_id: id, title: id }, turns: [{
+    turn_id: "turn_" + id, session_id: id, prompt_text: "Question " + id, summary: "Answer " + id,
+    status: "completed", turn_type: "prompt", created_at: "2026-12-03T10:00:00Z", completed_at: "2026-12-03T10:00:01Z",
+  }], parked_approvals: [] }) as unknown as Awaited<ReturnType<typeof api.session>>;
+  vi.spyOn(api, "session").mockImplementation(async (id) => detail(id));
+  const view = render(ChatView, { sessionId: "old" });
+  await screen.findByText("Answer old");
+  await fireEvent.click(screen.getAllByRole("button", { name: "More actions for this message" })[0]);
+  await fireEvent.click(screen.getByRole("menuitem", { name: /Rewind to before this/ }));
+  await view.rerender({ sessionId: "current" });
+  await screen.findByText("Answer current");
+  finish([{ checkpoint_id: "old_checkpoint", session_id: "old", turn_id: "turn_old", task_id: null, checkpoint_type: "tool", created_at: "2026-12-03T10:00:00Z", summary: null, last_event_id: null, can_restore_state: true, can_restore_files: true }]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByText("Answer current")).toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { name: "Before you restore" })).not.toBeInTheDocument();
+});
+
+it("shows the runtime's pending decision instead of a premature memory claim", async () => {
+  stubFetch({ ...MODELS_ROUTE, "GET /api/approvals/resumable": { session_id: "sess_mock", turns: [] } });
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    onEvent({ kind: "text_delta", text: "I'll remember both of these preferences.", event_type: "", payload: {}, response: null });
+    onEvent({ kind: "final", text: "", event_type: "", payload: {}, response: { ...finalResponse("Waiting for your decision. Nothing has run yet."), status: "needs_approval" } });
+  });
+  render(ChatView);
+  await fireEvent.input(await screen.findByLabelText("Prompt"), { target: { value: "Remember that I prefer short answers and metric units." } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(await screen.findByText("Waiting for your decision. Nothing has run yet.")).toBeInTheDocument();
+  expect(screen.queryByText("I'll remember both of these preferences.")).not.toBeInTheDocument();
 });

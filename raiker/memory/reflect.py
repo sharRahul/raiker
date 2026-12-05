@@ -7,21 +7,20 @@ entity graph around it, near-copies collapsed into one fact, and relationships
 that disagree), and the turn's own model writes the answer, citing each fact by
 its ``memory_id``. One tool call, no extra tokens spent on a hidden loop.
 
-**Consolidate.** Keeping memories without asking makes the same fact pile up in
-slightly different words. :func:`consolidate` finds near-copies (the same local
-word check the review cards use: no model, nothing sent anywhere) and keeps the
-newest one; the older copies are *superseded*, not deleted, so their history
-stays readable, as Hindsight refines observations instead of overwriting them.
+**Near-copies.** Keeping memories without asking makes the same fact pile up in
+slightly different words. :func:`near_copy_groups` finds them (the same local
+word check the review cards use: no model, nothing sent anywhere). Memory
+maintenance (``raiker.memory.maintenance``) proposes keeping the newest; the
+owner picks what to merge, and the older copies are *superseded*, not deleted,
+so their history stays readable.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from raiker.contracts.ids import utc_now
 from raiker.memory.near_duplicate import THRESHOLD, _words, similarity
 from raiker.storage.sqlite import SQLiteStore
 
@@ -97,21 +96,13 @@ def reflect(
     }
 
 
-@dataclass(frozen=True)
-class Consolidation:
-    merged: int
-    groups: tuple[tuple[str, tuple[str, ...]], ...]
+def near_copy_groups(rows: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Near-copies of the same fact: newest keeper id -> older copy ids.
 
-
-def consolidate(store: SQLiteStore, *, owner_principal_id: str, limit: int = 2_000) -> Consolidation:
-    """Supersede near-copies of the same fact, keeping the newest of each group."""
-    rows = [
-        row for row in store.list_approved_memory(
-            limit=limit, include_search_disabled=True, owner_principal_id=owner_principal_id
-        )
-        if str(row.get("sensitivity") or "") not in {"secret_like", "credential_like"}
-    ]
-    rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    Same scope and type only (a project lesson is not a personal fact), and the
+    same local word check the review cards use: no model, nothing sent anywhere.
+    """
+    rows = sorted(rows, key=lambda row: str(row.get("created_at") or ""), reverse=True)
     words = {str(row["memory_id"]): _words(str(row.get("text") or "")) for row in rows}
     kept: list[dict[str, Any]] = []
     groups: dict[str, list[str]] = {}
@@ -121,7 +112,6 @@ def consolidate(store: SQLiteStore, *, owner_principal_id: str, limit: int = 2_0
         home = None
         for keeper in kept:
             theirs = words[str(keeper["memory_id"])]
-            # Same scope and type only: a project lesson is not a personal fact.
             if (keeper.get("scope"), keeper.get("memory_type")) != (row.get("scope"), row.get("memory_type")):
                 continue
             if not mine or not theirs or min(len(mine), len(theirs)) / max(len(mine), len(theirs)) < THRESHOLD:
@@ -133,14 +123,13 @@ def consolidate(store: SQLiteStore, *, owner_principal_id: str, limit: int = 2_0
             kept.append(row)
             continue
         groups.setdefault(str(home["memory_id"]), []).append(memory_id)
-    merged = 0
-    now = utc_now()
-    for keeper_id, older in groups.items():
-        for memory_id in older:
-            if store.supersede_approved_memory(memory_id, keeper_id, at=now, owner_principal_id=owner_principal_id):
-                store.record_memory_lifecycle_event(
-                    memory_id, "correct", owner_principal_id,
-                    {"auto": True, "reason": "merged_near_copy", "kept_memory_id": keeper_id},
-                )
-                merged += 1
-    return Consolidation(merged=merged, groups=tuple((k, tuple(v)) for k, v in groups.items()))
+    return groups
+
+
+def consolidatable_rows(store: SQLiteStore, *, owner_principal_id: str, limit: int = 2_000) -> list[dict[str, Any]]:
+    return [
+        row for row in store.list_approved_memory(
+            limit=limit, include_search_disabled=True, owner_principal_id=owner_principal_id
+        )
+        if str(row.get("sensitivity") or "") not in {"secret_like", "credential_like"}
+    ]

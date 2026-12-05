@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from sqlcipher3 import dbapi2 as sqlite3  # type: ignore[import-untyped]
 
 from raiker.contracts.ids import utc_now
+from raiker.storage.stores.conversations import relaxed_rows
 
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
@@ -623,9 +624,19 @@ class KnowledgeStore:
             f"WHERE {' AND '.join(conditions)} "
             f"ORDER BY {ordering} LIMIT ?"
         )
-        with self.connect() as connection:
-            try:
-                rows = connection.execute(sql, params).fetchall()
-            except sqlite3.OperationalError:
-                return []
-        return [dict(row) for row in rows]
+        # The MATCH expression is the second parameter (after the owner).
+        def run(expression: str | None, bound: int) -> list[dict[str, Any]]:
+            bound_params = list(params)
+            if expression is not None:
+                bound_params[1] = expression
+            bound_params[-1] = bound
+            with self.connect() as connection:
+                try:
+                    return [dict(row) for row in connection.execute(sql, bound_params).fetchall()]
+                except sqlite3.OperationalError:
+                    return []
+
+        rows = run(None, limit)
+        if rows or not terms:
+            return rows
+        return relaxed_rows(run, terms, lambda row: str(row.get("text") or ""), limit)

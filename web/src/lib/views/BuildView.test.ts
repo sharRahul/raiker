@@ -829,12 +829,11 @@ describe("Build project filing", () => {
     await fireEvent.input(screen.getByLabelText("Describe the change"), { target: { value: "Start" } });
     await fireEvent.click(sendButton());
 
-    await waitFor(() => {
-      const moved = fetchMock.mock.calls.some(([url]) =>
-        String(url).includes("/api/sessions/sess_build/project"),
-      );
-      expect(moved).toBe(true);
-    });
+    await screen.findByText("Done.");
+    expect(streamPromptMock.mock.calls[0]?.[0]).toMatchObject({ project_id: "proj_1" });
+    expect(fetchMock.mock.calls.some(([url]) =>
+      String(url).includes("/api/sessions/sess_build/project"),
+    )).toBe(false);
   });
 });
 
@@ -1196,7 +1195,11 @@ describe("Build inline diff review", () => {
     expect(await screen.findByText("src/app.py")).toBeInTheDocument();
     expect(await screen.findByText("new()")).toBeInTheDocument();
     expect(await screen.findByText("old()")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+    const turn = screen.getByText("Rename the entry point").closest("article");
+    expect(turn).not.toBeNull();
+    const accept = within(turn!).getByRole("button", { name: "Accept" });
+    const evidence = within(turn!).getByText("Evidence", { exact: false });
+    expect(accept.compareDocumentPosition(evidence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("puts a narrow window's workbench drawer away when an approval is raised", async () => {
@@ -1469,4 +1472,135 @@ describe("Build's turn evidence", () => {
     await fireEvent.click(sendButton());
     expect(await screen.findByText(/1 call · 2 sources/)).toBeInTheDocument();
   });
+});
+
+it.each([{ isComposing: true }, { keyCode: 229 }])("keeps command completion unchanged during IME confirmation (%j)", async (ime) => {
+  stubFetch(baseRoutes());
+  await renderBuildWithProject();
+  const box = await screen.findByRole("textbox");
+  await fireEvent.input(box, { target: { value: "/mo", selectionStart: 3, selectionEnd: 3 } });
+  await screen.findByRole("listbox");
+  await fireEvent.keyDown(box, { key: "Enter", ...ime });
+  expect(box).toHaveValue("/mo");
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
+it("shows the runtime's final outcome instead of an earlier streamed claim", async () => {
+  stubFetch(baseRoutes());
+  streamPromptMock.mockImplementation(async (_body: unknown, emit: (event: StreamEvent) => void) => {
+    emit({ kind: "text_delta", text: "I saved your changes.", event_type: "", payload: {}, response: null });
+    emit({ kind: "final", text: "", event_type: "", payload: {}, response: {
+      ...finalResponse("The write was refused. No file was changed."), status: "failed",
+    } });
+  });
+  await renderBuildWithProject();
+  await fireEvent.input(await screen.findByLabelText("Describe the change"), { target: { value: "Save the changes" } });
+  await fireEvent.click(sendButton());
+  expect(await screen.findByText("The write was refused. No file was changed.")).toBeInTheDocument();
+  expect(screen.queryByText("I saved your changes.")).not.toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Edit prompt" }));
+  expect(screen.getByLabelText("Describe the change")).toHaveValue("Save the changes");
+  expect(streamPromptMock).toHaveBeenCalledTimes(1);
+});
+
+it.each(["success", "failure"])("ignores a stale %s when switching conversations", async (outcome) => {
+  stubFetch(baseRoutes());
+  const { api } = await import("../api");
+  let finishOld!: (value: Awaited<ReturnType<typeof api.session>>) => void;
+  let failOld!: (reason: Error) => void;
+  const old = new Promise<Awaited<ReturnType<typeof api.session>>>((resolve, reject) => { finishOld = resolve; failOld = reject; });
+  const detail = (id: string) => ({ session: { session_id: id, title: id }, turns: [{
+    turn_id: "turn_" + id, session_id: id, prompt_text: "Question " + id, summary: "Answer " + id,
+    status: "completed", turn_type: "prompt", created_at: "2026-12-03T10:00:00Z", completed_at: "2026-12-03T10:00:01Z",
+  }], parked_approvals: [] }) as unknown as Awaited<ReturnType<typeof api.session>>;
+  const load = vi.spyOn(api, "session").mockImplementation((id) => id === "old" ? old : Promise.resolve(detail(id)));
+  const view = render(BuildView, { sessionId: "old" });
+  await waitFor(() => expect(load).toHaveBeenCalledWith("old"));
+  await view.rerender({ sessionId: "current" });
+  await screen.findByText("Answer current");
+  if (outcome === "success") finishOld(detail("old")); else failOld(new Error("Old request failed"));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByText("Answer current")).toBeInTheDocument();
+  expect(screen.queryByText("Answer old")).not.toBeInTheDocument();
+  expect(screen.queryByText(/This conversation did not load/)).not.toBeInTheDocument();
+});
+
+
+it("waits for a running turn before switching to another conversation", async () => {
+  window.location.hash = "#/build";
+  stubFetch(baseRoutes());
+  const { default: ConfirmDialog } = await import("../components/ConfirmDialog.svelte");
+  const { mayLeave } = await import("../leaveGuard");
+  render(ConfirmDialog);
+  let finish!: () => void;
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish = resolve; });
+  });
+  await renderBuildWithProject();
+  await fireEvent.input(await screen.findByLabelText("Describe the change"), { target: { value: "Keep working" } });
+  await fireEvent.click(sendButton());
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
+  let allowed = false;
+  const verdict = Promise.resolve(mayLeave("#/build?session=other")).then((go) => { allowed = go; return go; });
+  await fireEvent.click(await screen.findByRole("button", { name: "Open when finished" }));
+  expect(allowed).toBe(false);
+  expect(await screen.findByText("The selected conversation will open when this turn finishes.")).toBeInTheDocument();
+  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Work finished.") });
+  finish();
+  await expect(verdict).resolves.toBe(true);
+  expect(screen.getByText("Work finished.")).toBeInTheDocument();
+});
+
+it("does not open an old rewind after switching conversations", async () => {
+  stubFetch(MODELS);
+  const { api } = await import("../api");
+  let finish!: (value: Awaited<ReturnType<typeof api.checkpoints>>) => void;
+  const pending = new Promise<Awaited<ReturnType<typeof api.checkpoints>>>((resolve) => { finish = resolve; });
+  vi.spyOn(api, "checkpoints").mockReturnValueOnce(pending);
+  const detail = (id: string) => ({ session: { session_id: id, title: id }, turns: [{
+    turn_id: "turn_" + id, session_id: id, prompt_text: "Question " + id, summary: "Answer " + id,
+    status: "completed", turn_type: "prompt", created_at: "2026-12-03T10:00:00Z", completed_at: "2026-12-03T10:00:01Z",
+  }], parked_approvals: [] }) as unknown as Awaited<ReturnType<typeof api.session>>;
+  vi.spyOn(api, "session").mockImplementation(async (id) => detail(id));
+  const view = render(BuildView, { sessionId: "old" });
+  await screen.findByText("Answer old");
+  await fireEvent.click(screen.getAllByRole("button", { name: "More actions for this message" })[0]);
+  await fireEvent.click(screen.getByRole("menuitem", { name: /Rewind to before this/ }));
+  await view.rerender({ sessionId: "current" });
+  await screen.findByText("Answer current");
+  finish([{ checkpoint_id: "old_checkpoint", session_id: "old", turn_id: "turn_old", task_id: null, checkpoint_type: "tool", created_at: "2026-12-03T10:00:00Z", summary: null, last_event_id: null, can_restore_state: true, can_restore_files: true }]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByText("Answer current")).toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { name: "Before you restore" })).not.toBeInTheDocument();
+});
+
+it("shows the runtime's pending decision instead of a premature memory claim", async () => {
+  stubFetch({ ...baseRoutes(), "GET /api/approvals/resumable": { session_id: "sess_mock", turns: [] } });
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    onEvent({ kind: "text_delta", text: "I'll remember both of these preferences.", event_type: "", payload: {}, response: null });
+    onEvent({ kind: "final", text: "", event_type: "", payload: {}, response: { ...finalResponse("Waiting for your decision. Nothing has run yet."), status: "needs_approval" } });
+  });
+  await renderBuildWithProject();
+  await fireEvent.input(await screen.findByLabelText("Describe the change"), { target: { value: "Remember that I prefer short answers and metric units." } });
+  await fireEvent.click(sendButton());
+  expect(await screen.findByText("Waiting for your decision. Nothing has run yet.")).toBeInTheDocument();
+  expect(screen.queryByText("I'll remember both of these preferences.")).not.toBeInTheDocument();
+});
+
+it("restores each Build conversation's own panel when switching back", async () => {
+  stubFetch(baseRoutes());
+  const { api } = await import("../api");
+  vi.spyOn(api, "session").mockImplementation(async (id) => ({
+    session: { session_id: id, title: id }, turns: [], parked_approvals: [],
+  }) as unknown as Awaited<ReturnType<typeof api.session>>);
+  const view = render(BuildView, { sessionId: "workspace-first" });
+  await waitFor(() => expect(api.session).toHaveBeenCalledWith("workspace-first"));
+  await fireEvent.click(await screen.findByRole("button", { name: "Show background work" }));
+  expect(await screen.findByRole("button", { name: "Hide background work", expanded: true })).toBeInTheDocument();
+  await view.rerender({ sessionId: "workspace-second" });
+  await screen.findByRole("button", { name: "Show background work" });
+  await view.rerender({ sessionId: "workspace-first" });
+  expect(await screen.findByRole("button", { name: "Hide background work", expanded: true })).toBeInTheDocument();
 });

@@ -111,7 +111,7 @@ model-driven mandatory scenarios five times on fresh state; retain every run.
 
 **2026-10-19 — first T-11 / T-12 run.** On a fresh `raiker-web`
 (`scripts/reset_live_workspace.py`), Linux, hosted Anthropic
-`claude-haiku-4-5-20251001` entered through Models,
+`<provider-model-id>` entered through Models,
 [`dw-design-documents-live.spec.ts`](../../web/e2e/dw-design-documents-live.spec.ts)
 passed 6/6: a design edited by typed operations, undone and redone as versions;
 a mobile variant; a previewed design system; an agent proposal that changed
@@ -127,7 +127,7 @@ open until both are met. Remaining gaps: [BUG-348](TO_BE_FIXED.md#bug-348--the-d
 
 **2026-10-20 — second T-11 run (BUG-348 round).** On a fresh `raiker-web`
 (`scripts/reset_live_workspace.py`), Linux, hosted Anthropic
-`claude-haiku-4-5-20251001` entered through Models with its workspace ID,
+`<provider-model-id>` entered through Models with its workspace ID,
 [`dw-design-round-two-live.spec.ts`](../../web/e2e/dw-design-round-two-live.spec.ts)
 passed 7/7:
 

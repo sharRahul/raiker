@@ -84,6 +84,20 @@ function pageOf(
 }
 
 describe("SearchChatView", () => {
+  it("retains its query and scope after visiting a conversation and returning", async () => {
+    stubFetch({
+      "GET /api/work-threads/page": pageOf([thread({ kind: "routine", task_id: "t1" })]),
+      "GET /api/projects": { projects: [] },
+    });
+    const first = render(SearchChatView);
+    await screen.findByRole("button", { name: "Routines" });
+    await fireEvent.input(screen.getByRole("searchbox"), { target: { value: "release" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Routines" }));
+    first.unmount();
+    render(SearchChatView);
+    expect(screen.getByRole("searchbox")).toHaveValue("release");
+    expect(await screen.findByRole("button", { name: "Routines" })).toHaveAttribute("aria-pressed", "true");
+  });
   // A single-turn conversation read "1 turns" in the FTS5 evidence sweep of
   // 2026-08-17. Small, but it is on the row a reader scans to decide whether a
   // hit is worth opening.
@@ -354,7 +368,7 @@ describe("SearchChatView", () => {
     stubFetch({});
     render(SearchChatView);
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/couldn't load your threads/i);
+    expect(alert).toHaveTextContent(/couldn't load your chats/i);
     expect(alert).toHaveTextContent(/Chats could not be read \(HTTP 404/i);
   });
 });

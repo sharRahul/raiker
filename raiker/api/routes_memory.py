@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, Header, Request, status
 
 from raiker.api.dependencies import authenticate as _auth
 from raiker.api.dependencies import refusal
-from raiker.api.schemas import CorrectionMemoryRequest, serialize_dto
+from raiker.api.schemas import CorrectionMemoryRequest, MemoryMaintenanceRequest, serialize_dto
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.memory import (
     AskBeforeRememberingSet,
@@ -30,7 +30,6 @@ from raiker.api.wire.memory import (
     GistDiscarded,
     IncognitoSet,
     LocalMeaningEnabled,
-    MemoriesConsolidated,
     MemoryArchived,
     MemoryCorrected,
     MemoryExport,
@@ -41,6 +40,8 @@ from raiker.api.wire.memory import (
     MemoryImportResult,
     MemoryImportUndone,
     MemoryIntegrity,
+    MemoryMaintenanceApplied,
+    MemoryMaintenancePreview,
     MemoryPinned,
     MemoryProposal,
     MemoryPurged,
@@ -138,12 +139,15 @@ async def propose_memory_from_correction(
         session_id=body.session_id,
         turn_id=body.turn_id,
         acting_principal_id=auth_data[0].principal_id,
+        scope=body.scope,
     )
     if not result.ok:
         code = result.reason_code or "memory_proposal_refused"
         raise refusal(
             status.HTTP_404_NOT_FOUND if code == "session_not_found"
-            else status.HTTP_422_UNPROCESSABLE_CONTENT if code in {"empty_memory_text", "memory_text_too_long"}
+            else status.HTTP_409_CONFLICT if code == "memory_already_proposed"
+            else status.HTTP_422_UNPROCESSABLE_CONTENT
+            if code in {"empty_memory_text", "memory_text_too_long", "invalid_memory_scope"}
             else status.HTTP_403_FORBIDDEN,
             code,
         )
@@ -565,17 +569,33 @@ async def sync_memory_vault(
     return serialize_dto(answer)
 
 
-@router.post("/api/memory/consolidate")
-async def consolidate_memories(
+@router.get("/api/memory/maintenance")
+async def memory_maintenance_preview(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Merge near-copies of the same fact; older copies are superseded, never deleted."""
+    """Review 07 §4 — near-copies and expired memories, with sources. Changes nothing."""
     owner = auth_data[0].principal_id
-    result = await asyncio.to_thread(lambda: _service(request).consolidate_memories(owner))
+    result = await asyncio.to_thread(lambda: _service(request).memory_maintenance_preview(owner))
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
-    answer = cast(MemoriesConsolidated, {"ok": True, **result.data})
+    answer = cast(MemoryMaintenancePreview, {"ok": True, **result.data})
+    return serialize_dto(answer)
+
+
+@router.post("/api/memory/maintenance")
+async def apply_memory_maintenance(
+    body: MemoryMaintenanceRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Review 07 §4 — apply the picked changes; a stale one is skipped and named."""
+    owner = auth_data[0].principal_id
+    changes = [change.model_dump() for change in body.changes]
+    result = await asyncio.to_thread(lambda: _service(request).apply_memory_maintenance(changes, owner))
+    if not result.ok:
+        raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
+    answer = cast(MemoryMaintenanceApplied, {"ok": True, **result.data})
     return serialize_dto(answer)
 
 

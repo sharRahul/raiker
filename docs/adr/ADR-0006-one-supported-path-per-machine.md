@@ -28,12 +28,12 @@ day on a Windows or Linux desktop:
 
 The reference review (sources in the
 [plan](../plans/READY_TO_USE_PLAN.md#what-the-reference-agents-do)) found that
-OpenAI Codex ships a native Windows sandbox and recommends it over WSL2. Its
+OpenAI subscription client ships a native Windows sandbox and recommends it over WSL2. Its
 `elevated` mode — dedicated lower-privilege sandbox users, filesystem
 boundaries and firewall rules, behind one administrator-approved setup — is
-the same design as Raiker's restricted-account boundary. Claude Code sandboxes
+the same design as Raiker's restricted-account boundary. external coding assistant sandboxes
 with Seatbelt and Bubblewrap and separates *whether* a tool runs from *what it
-can reach*. Hermes Agent and Meta Muse keep working after the app closes.
+can reach*. reference personal agent and external assistant keep working after the app closes.
 
 ## Decision
 
@@ -47,7 +47,7 @@ can reach*. Hermes Agent and Meta Muse keep working after the app closes.
 
 AppContainer is retired as an execution boundary. The probe still decides: a
 boundary that does not measure every mandatory observation enforced is
-refused. A restricted token derived from the owner's own account (Codex's
+refused. A restricted token derived from the owner's own account (subscription client's
 `unelevated` mode) needs no administrator but cannot contain the network, so
 it is not a default.
 
@@ -92,7 +92,7 @@ Health adds no authority path. Personal pre-releases are published from green
   boundary already measures enforced natively; WSL2 remains an option.
 - **AppContainer.** Rejected: it fails the `.git` ACL test and blocks Node, Git,
   MSYS and virtualenv Python.
-- **Codex `unelevated` (restricted token, no admin).** Rejected as a default:
+- **subscription client `unelevated` (restricted token, no admin).** Rejected as a default:
   network isolation is environmental, which fails Raiker's egress observation.
 - **Docker or Podman.** Rejected: Raiker removed container backends in favour
   of native boundaries it can probe.

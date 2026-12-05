@@ -347,6 +347,7 @@ class MemoryService:
         session_id: str,
         turn_id: str | None,
         acting_principal_id: str | None,
+        scope: str = "project",
     ) -> ControlResult:
         """QUI-F20 — the owner corrected Raiker; offer the correction as a memory.
 
@@ -366,14 +367,19 @@ class MemoryService:
         user_id = self.store.principal_user_id(acting_principal_id or "")
         if session is None or (session.get("user_id") is not None and str(session["user_id"]) != user_id):
             return ControlResult(ok=False, reason_code="session_not_found")
+        # Review 07 §2 — an Incognito conversation leaves no durable memory.
+        if session.get("incognito"):
+            return ControlResult(ok=False, reason_code="incognito_conversation")
+        if scope not in {"user", "project"}:
+            return ControlResult(ok=False, reason_code="invalid_memory_scope")
         from raiker.memory.candidates import MemoryCandidate
         from raiker.memory.policy import classify_memory_sensitivity
 
         candidate = MemoryCandidate(
             candidate_id=new_id("memcand_"),
             source_event_id=new_id("evt_"),
-            memory_type="project",
-            scope="project",
+            memory_type="preference" if scope == "user" else "project",
+            scope=scope,
             text=clean,
             sensitivity=classify_memory_sensitivity(clean).value,
             confidence=1.0,
@@ -384,8 +390,27 @@ class MemoryService:
             source_role="owner_correction",
             extractor_version="correction-v1",
         )
-        self.store.insert_memory_candidate(candidate, owner_principal_id=acting_principal_id)
-        return ControlResult(ok=True, data={"candidate_id": candidate.candidate_id, "text": clean})
+        candidate_id = candidate.candidate_id
+        if not self.store.insert_memory_candidate(candidate, owner_principal_id=acting_principal_id):
+            # This turn already offered a correction: re-word it while it waits.
+            reused = self.store.reuse_deferred_turn_candidate(
+                candidate, owner_principal_id=acting_principal_id or ""
+            )
+            if reused is None:
+                return ControlResult(ok=False, reason_code="memory_already_proposed")
+            candidate_id = reused
+        # Review 07 §2 — a fact that repeats or contradicts an approved one says
+        # so before it is saved, so the owner can replace it or keep both.
+        from raiker.memory.near_duplicate import nearest_approved
+
+        approved = self.store.list_approved_memory(
+            limit=2_000, include_search_disabled=True, owner_principal_id=acting_principal_id
+        )
+        similar = nearest_approved(clean, approved)
+        return ControlResult(
+            ok=True,
+            data={"candidate_id": candidate_id, "text": clean, "similar_memory": similar},
+        )
 
     def list_remembered_in_session(
         self: DashboardService, session_id: str, acting_principal_id: str | None
@@ -451,14 +476,28 @@ class MemoryService:
             "archived": result.archived, "added": result.added,
         })
 
-    def consolidate_memories(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """Merge near-copies of the same fact: the newest is kept, older copies superseded."""
+    def memory_maintenance_preview(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
+        """Review 07 §4 — what maintenance would change. Reads only."""
         if not self._is_human(acting_principal_id):
             return ControlResult(ok=False, reason_code="not_authorized_human")
-        from raiker.memory.reflect import consolidate
+        from raiker.memory.maintenance import maintenance_preview
 
-        result = consolidate(self.store, owner_principal_id=acting_principal_id or "")
-        return ControlResult(ok=True, data={"merged": result.merged, "groups": len(result.groups)})
+        return ControlResult(
+            ok=True, data=maintenance_preview(self.store, owner_principal_id=acting_principal_id or "")
+        )
+
+    def apply_memory_maintenance(
+        self: DashboardService, changes: list[dict[str, Any]], acting_principal_id: str | None
+    ) -> ControlResult:
+        """Review 07 §4 — apply only the changes the owner picked from a preview."""
+        if not self._is_human(acting_principal_id):
+            return ControlResult(ok=False, reason_code="not_authorized_human")
+        from raiker.memory.maintenance import apply_maintenance
+
+        return ControlResult(
+            ok=True,
+            data=apply_maintenance(self.store, owner_principal_id=acting_principal_id or "", changes=changes),
+        )
 
     def set_ask_before_remembering(
         self: DashboardService, ask: bool, acting_principal_id: str | None
@@ -536,13 +575,15 @@ class MemoryService:
             workspace_root=self.workspace_root,
             scope=str(candidate["scope"]),
             memory_type=str(candidate["memory_type"]),
-            source="human_approved_proposal",
+            # Review 07 §1 — a fact the owner taught from a conversation says
+            # so, and keeps the conversation and turn it came from.
+            source="owner" if candidate.get("source_role") == "owner_correction" else "human_approved_proposal",
             store=self.store,
             owner_principal_id=acting_principal_id,
             governance=MemoryGovernance(
                 source_event_id=str(candidate["source_event_id"]),
-                source_session_id="",
-                source_turn_id=None,
+                source_session_id=str(candidate.get("source_session_id") or ""),
+                source_turn_id=candidate.get("source_turn_id") or None,
                 source_type="memory_proposal",
                 confidence=float(candidate["confidence"]),
                 trust_score=1.0,
@@ -1219,12 +1260,22 @@ class MemoryService:
                 # rather than shown as a tombstone: the transcript is saying
                 # what Raiker knows now, not what it knew then.
                 continue
+            revision_now = entry.updated_at or entry.created_at
+            revision_then = str(row.get("revision") or "")
             memories.append({
                 "memory_id": memory_id,
                 "turn_id": str(row["turn_id"]),
                 "text": entry.text,
                 "scope": entry.scope,
                 "pinned": memory_id in pinned,
+                # Review 07 §1 — why it reached the turn, where it came from,
+                # and whether it has changed since. "" reason: a turn recorded
+                # before reasons were kept, which the transcript says plainly.
+                "reason": str(row.get("reason") or ""),
+                "source": entry.source,
+                "revision": revision_now,
+                "changed_since_turn": bool(revision_then) and revision_then != revision_now,
+                "expires_at": entry.expires_at,
             })
         # MEM-MODE-02 — and which mode and backend each turn ran under, so the
         # transcript can say it even for a turn that recalled nothing.

@@ -610,6 +610,8 @@
       note = drop(note, row.profileId);
       onchanged?.();
       onselected?.(row.profileId, model);
+      // Use is the choice: the picker has done its job once the default is set.
+      if (pickerFor?.profileId === row.profileId) pickerFor = null;
     } catch (error) {
       failure = set(
         failure,
@@ -670,6 +672,14 @@
         // key. Sending the owner to check their network for a credential
         // problem is a wrong instruction, not a vague one, so each cause now
         // names the thing to fix.
+        if (row.kind === "endpoint") {
+          // An endpoint may be another machine: name the address that did not
+          // answer rather than claiming something about this device.
+          const url = (endpoint[row.profileId] ?? "").trim();
+          return url === ""
+            ? `${row.label} did not answer. Save the server's address, then Detect.`
+            : `Nothing answered at ${url}. Check that the server is running and the address is right.`;
+        }
         if (row.kind !== "key") return `${row.label} is not running on this device.`;
         // A governed reason code carries the provider's own detail after a
         // colon (`provider_auth_failed:http_401`), so the family is the prefix.
@@ -1033,10 +1043,18 @@
        owner meets a catalogue for the first time. Its search and its per-model
        switches are the component's, not a second copy of them. -->
   {@const picked = pickerFor}
+  <!-- Modal, not `open`: a transformed ancestor on the setup screen turned
+       `position: fixed` into "fixed to that ancestor", so the picker opened in
+       the middle of a long page, often off screen. The top layer ignores it. -->
   <dialog
     class="picker-dialog"
-    open
     aria-labelledby="matrix-picker-title"
+    {@attach (node: HTMLDialogElement) => {
+      if (node.open) return;
+      if (typeof node.showModal === "function") node.showModal();
+      else node.setAttribute("open", "");
+    }}
+    onclose={() => (pickerFor = null)}
     onclick={(event) => { if (event.target === event.currentTarget) pickerFor = null; }}
   >
     <header>
@@ -1076,6 +1094,7 @@
     color: var(--text-1);
     box-shadow: var(--shadow-2);
   }
+  .picker-dialog::backdrop { background: var(--overlay); }
   .picker-dialog header { display: flex; align-items: center; gap: var(--space-2); }
   .picker-dialog h2 { margin: 0; font-size: var(--text-base); }
   .picker-dialog .close {

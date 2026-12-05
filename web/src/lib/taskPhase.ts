@@ -58,6 +58,7 @@ const STATUS_PHASES: Record<string, TaskPhase> = {
   completed: "completed",
   failed: "failed",
   cancelled: "stopped",
+  draft: "not_started",
 };
 
 /**
@@ -74,6 +75,13 @@ export function taskPhase(task: Pick<TaskView, "status" | "scheduled_at"> & { ph
   if (!task.scheduled_at) return "not_started";
   const due = new Date(task.scheduled_at).getTime();
   return Number.isNaN(due) || due <= now.getTime() ? "queued" : "scheduled";
+}
+
+/** A schedule slot that has passed while the runtime still reports it queued. */
+export function queuedRunDueAt(task: Pick<TaskView, "status" | "scheduled_at" | "phase">, now = new Date()): Date | null {
+  if (!task.scheduled_at || taskPhase(task, now) !== "queued") return null;
+  const due = new Date(task.scheduled_at);
+  return due.getTime() < now.getTime() ? due : null;
 }
 
 /** What an owner may do with this task, in the order the controls are drawn. */

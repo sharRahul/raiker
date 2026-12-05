@@ -84,6 +84,19 @@ async function openProviders() {
 }
 
 describe("first-run setup", () => {
+  it("retries an unavailable setup read in place", async () => {
+    stubFetch({ "GET /api/setup": { __status: 503 } });
+    render(ModelSetupView);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Setup could not be loaded");
+    const retry = screen.getByRole("button", { name: "Retry setup" });
+    stubFetch({
+      "GET /api/setup": { ...required, stage: "welcome" },
+      "GET /api/models": { profiles: [], chat_profiles: [] },
+    });
+    await fireEvent.click(retry);
+    expect(await screen.findByRole("heading", { name: /^Hi, I'm Raiker\./ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry setup" })).toBeNull();
+  });
   it("opens on Hello and saves the name Raiker will call the owner (QUI-W02)", async () => {
     // FIRST-02 — no Account stage after the account exists. QUI-W02 — the
     // stored `welcome` stage is the Hello step of the setup conversation.
@@ -261,6 +274,31 @@ describe("first-run setup", () => {
     expect(await screen.findByText("Anthropic needs its workspace ID")).toBeInTheDocument();
     expect(screen.queryByText(/Anthropic is connected/)).toBeNull();
     expect(screen.getByRole("button", { name: "Add the workspace ID" })).toBeInTheDocument();
+  });
+
+  it("does not call a saved endpoint that answers nothing connected", async () => {
+    stubFetch({
+      "GET /api/setup": required,
+      "GET /api/models": {
+        profiles: [
+          profile({
+            profile_id: "openai-compatible-local", provider: "openai-compatible", local_only: true,
+            requires_network: false, off_machine: false, provider_detected: false,
+            connection_configured: true, configured: true,
+          }),
+        ],
+        chat_profiles: [],
+      },
+      "GET /api/model-library": { roots: [], models: [] },
+      "GET /api/models/openai-compatible-local/provider-models": {
+        status: "unavailable", models: [], reason_code: "provider_unreachable",
+      },
+    });
+    render(ModelSetupView);
+
+    await waitFor(() => expect(screen.queryByText(/is connected/)).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText(/is connected/)).toBeNull();
   });
 
   it("lets model setup be deferred", async () => {

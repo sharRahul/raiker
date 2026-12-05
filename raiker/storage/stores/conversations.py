@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -60,11 +60,16 @@ class ConversationStore:
         title: str | None = None,
         user_id: str | None = None,
         origin: str = "chat",
+        project_id: str | None = None,
     ) -> None:
         now = utc_now()
         # New sessions are stamped with the active project (if any) so project
         # scoping needs no caller changes — an organizing label, not authority.
-        project_id = self.get_active_project(user_id)
+        if project_id is None:
+            project_id = self.get_active_project(user_id)
+        else:
+            project = self.load_project(project_id, user_id) if user_id and project_id else None
+            project_id = project_id if project and not project["is_archived"] else None
         # `origin` records where the session came from ("chat" for a typed
         # conversation, "task" for the server-owned session a task runs in). A
         # provenance label only: it grants nothing and hides nothing, it just
@@ -849,12 +854,30 @@ class ConversationStore:
             f"WHERE {' AND '.join(conditions)} "
             f"ORDER BY {ordering} LIMIT ?"
         )
-        with self.connect() as connection:
-            try:
-                rows = connection.execute(sql, params).fetchall()
-            except sqlite3.OperationalError:
-                return []
-        return [dict(row) for row in rows]
+        def run(expression: str | None, bound: int) -> list[dict[str, Any]]:
+            bound_params = list(params)
+            if expression is not None:
+                bound_params[0] = expression
+            bound_params[-1] = bound
+            with self.connect() as connection:
+                try:
+                    return [dict(row) for row in connection.execute(sql, bound_params).fetchall()]
+                except sqlite3.OperationalError:
+                    return []
+
+        rows = run(None, limit)
+        if rows or not terms:
+            return rows
+        return relaxed_rows(
+            lambda expression, bound: run(expression, bound),
+            terms,
+            # Each side of an exchange is indexed on its own, so a side is
+            # admitted on its own words, not on the other side's.
+            lambda row: str(
+                (row.get("prompt_text") if row.get("role") == "prompt" else row.get("summary")) or ""
+            ),
+            limit,
+        )
 
     def index_event(
         self: SQLiteStore,
@@ -1128,19 +1151,40 @@ class ConversationStore:
     # the turn ran reads as it is now rather than as it was.
 
     def record_turn_recall(
-        self: SQLiteStore, *, session_id: str, turn_id: str, principal_id: str, memory_ids: Sequence[str]
+        self: SQLiteStore,
+        *,
+        session_id: str,
+        turn_id: str,
+        principal_id: str,
+        memory_ids: Sequence[str],
+        reasons: Mapping[str, str] | None = None,
     ) -> None:
         if not memory_ids:
             return
         now = utc_now()
+        ids = [str(memory_id) for memory_id in memory_ids]
         with self.connect() as connection:
+            # The revision each memory was at when the turn was given it, so a
+            # later correction can be told apart from what the answer saw.
+            placeholders = ",".join("?" for _ in ids)
+            revisions = {
+                str(row[0]): str(row[1] or "")
+                for row in connection.execute(
+                    f"SELECT memory_id, COALESCE(updated_at, created_at) FROM approved_memory "
+                    f"WHERE memory_id IN ({placeholders})",
+                    ids,
+                )
+            }
             connection.executemany(
                 """INSERT OR IGNORE INTO turn_recalls
-                   (session_id, turn_id, principal_id, memory_id, ordinal, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
+                   (session_id, turn_id, principal_id, memory_id, ordinal, created_at, reason, revision)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 [
-                    (session_id, turn_id, principal_id, str(memory_id), ordinal, now)
-                    for ordinal, memory_id in enumerate(memory_ids)
+                    (
+                        session_id, turn_id, principal_id, memory_id, ordinal, now,
+                        (reasons or {}).get(memory_id, ""), revisions.get(memory_id, ""),
+                    )
+                    for ordinal, memory_id in enumerate(ids)
                 ],
             )
 
@@ -2390,3 +2434,31 @@ class ConversationStore:
             "UPDATE session_command_grants SET revoked=1 WHERE session_id=? AND principal_id=?",
             (session_id, principal_id),
         )
+
+
+def relaxed_rows(
+    run: Callable[[str, int], list[dict[str, Any]]],
+    terms: list[str],
+    texts: Callable[[dict[str, Any]], str],
+    limit: int,
+) -> list[dict[str, Any]]:
+    """BUG-313's any-word retry, for a search whose every-word match found nothing.
+
+    The same relaxation memory recall uses (and a reference agent's session search):
+    ask again with the words OR-ed, then keep a row only if it holds at least two
+    thirds of them, never fewer than two, in the order the index ranked them.
+    ``run(expression, bound)`` re-runs the caller's own query, so every scoping
+    condition is unchanged.
+    """
+    if len(terms) < 2:
+        return []
+    needed = max(2, -(-2 * len(terms) // 3))
+    admitted: list[dict[str, Any]] = []
+    for record in run(" OR ".join(terms), min(max(limit * 5, 25), 200)):
+        words = set("".join(c if c.isalnum() else " " for c in texts(record)).lower().split())
+        if sum(1 for term in set(terms) if term in words) >= needed:
+            record["recall_match"] = "partial"
+            admitted.append(record)
+            if len(admitted) >= limit:
+                break
+    return admitted

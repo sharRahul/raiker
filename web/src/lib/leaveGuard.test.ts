@@ -36,3 +36,18 @@ describe("leave guards", () => {
     expect(consumeAllowedLeave("#/chat")).toBe(false);
   });
 });
+
+
+it("asks navigation guards in sequence so one dialog cannot cancel another", async () => {
+  let answer!: (go: boolean) => void;
+  let secondAsked = false;
+  const first = registerLeaveGuard(() => new Promise<boolean>((resolve) => { answer = resolve; }));
+  const second = registerLeaveGuard(() => { secondAsked = true; return true; });
+  try {
+    const verdict = mayLeave("#/new-chat?session=next");
+    expect(secondAsked).toBe(false);
+    answer(true);
+    await expect(verdict).resolves.toBe(true);
+    expect(secondAsked).toBe(true);
+  } finally { first(); second(); }
+});

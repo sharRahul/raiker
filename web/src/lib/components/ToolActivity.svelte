@@ -67,11 +67,21 @@
     "denied",
     "refused",
   ]);
+  const groups = $derived.by(() => {
+    const result: Array<{ routine: boolean; rows: typeof shown }> = [];
+    for (const row of shown) {
+      const routine = row.state === "success" && !row.connection && !row.alerts?.length && !row.remediationRoute;
+      const previous = result.at(-1);
+      if (previous?.routine === routine) previous.rows.push(row);
+      else result.push({ routine, rows: [row] });
+    }
+    return result;
+  });
 </script>
 
-{#if rows.length > 0}
+{#snippet list(items: typeof shown)}
   <ul class="tool-activity" aria-label="What Raiker did in this turn">
-    {#each shown as row (row.actionId)}
+    {#each items as row (row.actionId)}
       <li class="tool-row" data-state={row.state} data-family={row.family}>
         <span class="tool-glyph" aria-hidden="true">
           {#if row.state === "running"}
@@ -144,9 +154,23 @@
       </li>
     {/each}
   </ul>
-{/if}
+{/snippet}
+
+{#each groups as group (group.rows[0].actionId)}
+  {#if group.routine}
+    <details class="tool-summary">
+      <summary>{group.rows.length} {group.rows.length === 1 ? "tool call" : "tool calls"} completed</summary>
+      {@render list(group.rows)}
+    </details>
+  {:else}
+    {@render list(group.rows)}
+  {/if}
+{/each}
 
 <style>
+  .tool-summary { margin-block: var(--space-1); color: var(--text-3); font-size: var(--text-xs); }
+  .tool-summary summary { cursor: pointer; padding-block: var(--space-1); }
+  .tool-summary[open] .tool-activity { margin-inline-start: var(--space-3); }
   .tool-activity {
     list-style: none;
     margin: 0 0 0.4rem;

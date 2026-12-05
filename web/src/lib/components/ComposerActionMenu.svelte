@@ -220,6 +220,9 @@
     gap: 1px;
     padding: 0.3rem;
     text-align: left;
+    /* Never sideways: the hints wrap instead (they inherited the shared
+       menu-item `nowrap` and ran off the right edge, 2026-12-05). */
+    overflow-x: hidden;
   }
   .menu-heading {
     margin: 0;
@@ -246,10 +249,12 @@
   }
   .entry-label {
     font-size: var(--text-sm);
+    white-space: normal;
   }
   .entry-hint {
     color: var(--text-3);
     font-size: var(--text-2xs);
+    white-space: normal;
     overflow-wrap: anywhere;
   }
   /* The one toned line, because it is the one that is not ordinary. */

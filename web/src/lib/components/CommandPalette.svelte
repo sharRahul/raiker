@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { requestNewConversation } from "../conversationStart";
   /**
    * One launcher for everything the product can reach.
    *
@@ -84,6 +85,13 @@
     hint: SIDEBAR_ITEM_IDS.includes(item.id) ? item.hint : `${item.hint} · not on the sidebar`,
     icon: item.icon,
     href: `#/${item.id}`,
+    search: ({
+      models: "providers inference model setup api keys",
+      connections: "integrations connectors channels mcp",
+      capabilities: "permissions access limits capabilities",
+      observe: "diagnostics health audit logs recovery",
+      work: "chats threads tasks projects goals library",
+    } as Record<string, string>)[item.id],
   }));
 
   const SETTINGS: Entry[] = (HUB_TABS.settings ?? []).map((section) => ({
@@ -94,6 +102,10 @@
     icon: settingsSection(section)?.icon ?? ("settings" as IconName),
     href: `#/settings?tab=${section}`,
   }));
+  SETTINGS.push({
+    id: "page-notification-history", label: "Notification history", group: "Pages",
+    hint: "Diagnostics", icon: "bell", href: "#/observe?tab=notifications", search: "notifications alerts inbox unread",
+  });
 
   // QUI-L05 — the help articles, read once the palette is first opened.
   let HELP = $state<Entry[]>([]);
@@ -235,7 +247,9 @@
   }
 
   function choose(entry: Entry) {
-    window.location.hash = entry.href;
+    if (entry.id === "cmd-chat") requestNewConversation("chat");
+    else if (entry.id === "cmd-build") requestNewConversation("build");
+    else window.location.hash = entry.href;
     close(false);
   }
 

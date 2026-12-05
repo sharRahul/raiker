@@ -23,6 +23,58 @@ export interface ChatHandoff {
 
 let pending: ChatHandoff | null = null;
 
+/**
+ * Cancelled sends kept for Home. They live in this tab's session storage so a
+ * reload does not lose them; session, not local, storage so the text never
+ * outlives the tab on disk. A thumbnail's object URL dies with the page, so it
+ * is not kept: the attachment itself is already uploaded and stays referenced.
+ */
+const HOME_DRAFTS_KEY = "raiker.home.drafts";
+let memoryDrafts: ChatHandoff[] = [];
+
+function readDrafts(): ChatHandoff[] {
+  try {
+    const raw = sessionStorage.getItem(HOME_DRAFTS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is ChatHandoff =>
+      typeof item === "object" && item !== null && typeof (item as ChatHandoff).text === "string"
+      && Array.isArray((item as ChatHandoff).attachments)) : [];
+  } catch {
+    return memoryDrafts;
+  }
+}
+
+function writeDrafts(drafts: ChatHandoff[]): void {
+  memoryDrafts = drafts;
+  try {
+    if (drafts.length) sessionStorage.setItem(HOME_DRAFTS_KEY, JSON.stringify(drafts));
+    else sessionStorage.removeItem(HOME_DRAFTS_KEY);
+  } catch { /* storage unavailable: kept in memory for this page */ }
+}
+
+/** A cancelled waiting send remains editable on Home. */
+export function keepHandoffOnHome(handoff: ChatHandoff): void {
+  const kept: ChatHandoff = {
+    ...handoff,
+    attachments: handoff.attachments.map((attachment) => {
+      const rest = { ...attachment };
+      delete rest.previewUrl;
+      return rest;
+    }),
+  };
+  writeDrafts([...readDrafts(), kept]);
+}
+
+export function takeHomeDraft(): ChatHandoff | null {
+  const [first, ...rest] = readDrafts();
+  writeDrafts(rest);
+  return first ?? null;
+}
+
+export function homeDraftCount(): number {
+  return readDrafts().length;
+}
+
 export const COMPOSE_EVENT = "raiker:compose";
 
 /**
@@ -34,18 +86,22 @@ export function handOffToChat(
   attachments: ComposerAttachment[] = [],
   title?: string,
   profile?: ConversationProfile,
-): void {
+): boolean {
   const message = text.trim();
-  if (message === "") return;
-  pending = {
+  if (message === "") return false;
+  const previous = pending;
+  const handed: ChatHandoff = {
     text: message,
     attachments: [...attachments],
     ...(title ? { title } : {}),
     ...(profile && profile !== "standard" ? { profile } : {}),
   };
-  window.dispatchEvent(
-    new CustomEvent(COMPOSE_EVENT, { detail: { text: message, sessionId: null, fromHandoff: true } }),
+  pending = handed;
+  const accepted = window.dispatchEvent(
+    new CustomEvent(COMPOSE_EVENT, { cancelable: true, detail: { text: message, sessionId: null, fromHandoff: true } }),
   );
+  if (!accepted && pending === handed) pending = previous;
+  return accepted;
 }
 
 /** Take the waiting message, if any. Reading it clears it. */

@@ -31,7 +31,8 @@
    * through the same decision.
    */
   import { api } from "../../api";
-  import { announceNoticesChanged } from "../../noticeDestination";
+  import { announceNoticesChanged, NOTICE_RECORD } from "../../noticeDestination";
+  import { testDesktopNotice } from "../../desktopNotice";
   import { delivery, localClock, refreshDelivery, watchDelivery } from "../../deliveryPolicy.svelte";
   let { settings, save }: { settings: Record<string, unknown>; save: (p: Record<string, unknown>) => void } =
     $props();
@@ -108,7 +109,8 @@
   let testState = $state<"idle" | "sending" | "error">("idle");
   let testResult = $state<string | null>(null);
 
-  async function sendTest() {
+  async function sendTest(testDesktop = false) {
+    if (testState === "sending") return;
     testState = "sending";
     testResult = null;
     try {
@@ -120,13 +122,34 @@
           ? `Sent and held: quiet hours are on${until ? ` until ${until}` : ""}. It is in the record now and will be in the summary when they end.`
           : notification.in_app_presentation === "muted"
             ? "Sent and recorded without interrupting."
-            : "Sent. It is in the corner of the page and in the record.";
+            : "Sent to notification history. If in-app notices are enabled, look in the corner of Raiker.";
+      if (testDesktop) {
+        permission = typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+        if (notification.desktop_presentation === "quiet_hours") {
+          testResult += " Desktop delivery is held by quiet hours.";
+        } else if (notification.desktop_presentation !== "interrupt" && notification.desktop_presentation !== "critical_exception") {
+          testResult += " Desktop delivery was suppressed by the saved notification policy.";
+        } else if (!desktop) {
+          testResult += " Desktop notifications are turned off.";
+        } else if (permission !== "granted") {
+          testResult += permission === "unsupported"
+            ? " This browser does not support desktop notifications."
+            : " Allow desktop notifications in your browser to test delivery.";
+        } else {
+          const outcome = await testDesktopNotice({ title: notification.title, body: notification.body, tag: notification.notification_id, route: NOTICE_RECORD });
+          testResult += outcome === "shown"
+            ? " The browser reported showing the desktop notification."
+            : outcome === "failed"
+              ? " The browser could not show the desktop notification."
+              : " The browser did not confirm that the desktop notification appeared. Check your notification area.";
+        }
+      }
       testState = "idle";
       announceNoticesChanged();
       void refreshDelivery();
     } catch {
       testState = "error";
-      testResult = "The test notice could not be sent. Nothing was changed.";
+      testResult = "Sending the test notice could not be confirmed. Check notification history before trying again.";
     }
   }
 
@@ -279,6 +302,7 @@
   <button type="button" class="btn btn-sm" disabled={testState === "sending"} onclick={() => void sendTest()}>
     {testState === "sending" ? "Sending…" : "Send a test notice"}
   </button>
+  <button type="button" class="btn btn-soft btn-sm" disabled={testState === "sending"} onclick={() => void sendTest(true)}>Test desktop delivery</button>
   {#if testResult}<p class="state" role="status" data-testid="test-notice-result">{testResult}</p>{/if}
 </section>
 

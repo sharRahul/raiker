@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from raiker.cli.commands import build_prompt_envelope
+from raiker.contracts.ids import utc_now
+from raiker.contracts.models import User
 from raiker.gateway.agent_gateway import AgentGateway
 from raiker.sessions.manager import SessionManager
 from raiker.storage.sqlite import SQLiteStore
@@ -77,3 +79,32 @@ def test_gateway_finalization_events_are_not_runtime_states(
     turn_closed_event = next(event for event in lines if event["event_type"] == "turn_closed")
     assert checkpoint_event["actor"] == "checkpoint_service"
     assert turn_closed_event["actor"] == "agent_gateway"
+
+
+def test_new_build_session_uses_the_selected_project_at_insert(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path)
+    manager = SessionManager(store, tmp_path)
+    now = utc_now()
+    for user_id in ("owner", "other"):
+        store.insert_user(User(user_id=user_id, display_name=user_id, email=f"{user_id}@example.test",
+                               is_active=True, created_at=now, updated_at=now))
+    store.create_project("active", "Active", ".", owner_user_id="owner")
+    store.create_project("chosen", "Chosen", ".", owner_user_id="owner")
+    store.create_project("private", "Private", ".", owner_user_id="other")
+    store.save_active_project("active", "owner")
+
+    for session_id, selection, expected in (
+        ("selected", "chosen", "chosen"),
+        ("unfiled", "", None),
+        ("foreign", "private", None),
+        ("default", None, "active"),
+    ):
+        manager.get_or_create(session_id, user_id="owner", origin="build", project_id=selection)
+        row = store.load_session(session_id)
+        assert row is not None
+        assert row["project_id"] == expected
+
+    manager.get_or_create("selected", user_id="owner", origin="build", project_id="active")
+    row = store.load_session("selected")
+    assert row is not None
+    assert row["project_id"] == "chosen"

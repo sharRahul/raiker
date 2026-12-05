@@ -16,14 +16,22 @@ export class RecallLedger {
   disclosures = $state<TurnMemoryDisclosure[]>([]);
   notice = $state<string | null>(null);
 
+  private refreshRequest = 0;
+  private actionRequest = 0;
+
   constructor(private readonly session: () => string | null) {}
 
   refresh = async (id: string) => {
+    if (this.session() !== id) return;
+    const request = ++this.refreshRequest;
+    const current = () => request === this.refreshRequest && this.session() === id;
     try {
       const recall = await api.sessionRecall(id);
+      if (!current()) return;
       this.memories = recall.memories;
       this.disclosures = recall.disclosures ?? [];
     } catch {
+      if (!current()) return;
       this.memories = [];
       this.disclosures = [];
     }
@@ -31,6 +39,8 @@ export class RecallLedger {
 
   /** A new conversation starts with nothing recalled and nothing to report. */
   reset = () => {
+    this.refreshRequest += 1;
+    this.actionRequest += 1;
     this.memories = [];
     this.disclosures = [];
     this.notice = null;
@@ -47,27 +57,35 @@ export class RecallLedger {
   };
 
   forget = async (memory: RecalledMemory) => {
+    const session = this.session();
+    const action = ++this.actionRequest;
+    const current = () => action === this.actionRequest && this.session() === session;
     this.notice = null;
     try {
       await api.forgetMemory(memory.memory_id);
+      if (!current()) return;
       this.notice = "Forgotten.";
     } catch {
+      if (!current()) return;
       this.notice = "That memory was not forgotten. Raiker still recalls it. Try again, or forget it in Memory.";
     }
-    const session = this.session();
-    if (session !== null) await this.refresh(session);
+    if (current() && session !== null) await this.refresh(session);
   };
 
   correct = async (memory: RecalledMemory, text: string) => {
     if (text === "" || text === memory.text) return;
+    const session = this.session();
+    const action = ++this.actionRequest;
+    const current = () => action === this.actionRequest && this.session() === session;
     this.notice = null;
     try {
       await api.editMemory(memory.memory_id, text);
+      if (!current()) return;
       this.notice = "Corrected.";
     } catch {
+      if (!current()) return;
       this.notice = "That memory was not corrected. The old wording is still kept. Try again, or edit it in Memory.";
     }
-    const session = this.session();
-    if (session !== null) await this.refresh(session);
+    if (current() && session !== null) await this.refresh(session);
   };
 }

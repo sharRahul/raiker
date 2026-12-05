@@ -30,6 +30,7 @@ from raiker.api.schemas import (
     RenameSkillRequest,
     SetSkillActiveRequest,
     SetSkillCommandRequest,
+    SkillDraftDecisionRequest,
     SkillUrlRequest,
     UploadSkillRequest,
     serialize_dto,
@@ -39,12 +40,16 @@ from raiker.api.wire.skills import (
     SkillActiveSet,
     SkillCommandSet,
     SkillDeleted,
+    SkillDraftDecided,
+    SkillDraftList,
+    SkillDraftSaved,
     SkillInstalled,
     SkillList,
     SkillRenamed,
     SkillVerification,
 )
 from raiker.runtime.authority.models import Principal
+from raiker.skills import drafts as skill_drafts
 from raiker.skills.package import MAX_BUNDLE_BYTES
 from raiker.skills.service import SkillsService
 
@@ -259,3 +264,75 @@ async def delete_skill(
 ) -> dict[str, Any]:
     deleted = cast(SkillDeleted, _result(_service(request).delete(auth_data[0].principal_id, skill_id)))
     return serialize_dto(deleted)
+
+
+# 06 §2 — Save as a skill. A draft waits in Memory › Suggestions; only the
+# owner's approval publishes it, through the same build path as any skill.
+_DRAFT_CODES = {
+    "session_not_found": status.HTTP_404_NOT_FOUND,
+    "turn_not_found": status.HTTP_404_NOT_FOUND,
+    "skill_draft_not_found": status.HTTP_404_NOT_FOUND,
+    "incognito_conversation": status.HTTP_409_CONFLICT,
+    "turn_not_settled": status.HTTP_409_CONFLICT,
+    "skill_draft_already_decided": status.HTTP_409_CONFLICT,
+    "skill_name_taken": status.HTTP_409_CONFLICT,
+    "skill_draft_secret_like": status.HTTP_422_UNPROCESSABLE_CONTENT,
+}
+
+
+def _draft_result(result: Any) -> dict[str, Any]:
+    if result.ok:
+        return {"ok": True, **result.data}
+    reason = str(result.reason_code or "")
+    if reason in _DRAFT_CODES:
+        raise refusal(_DRAFT_CODES[reason], reason)
+    return _result(result)
+
+
+@router.post("/api/sessions/{session_id}/turns/{turn_id}/skill-draft")
+async def draft_skill_from_turn(
+    session_id: str,
+    turn_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Draft a reusable procedure from one settled turn. Nothing is installed."""
+    saved = cast(
+        SkillDraftSaved,
+        _draft_result(skill_drafts.draft_from_turn(_service(request), auth_data[0].principal_id, session_id, turn_id)),
+    )
+    return serialize_dto(saved)
+
+
+@router.get("/api/skill-drafts")
+async def list_skill_drafts(
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    listed = cast(SkillDraftList, _draft_result(skill_drafts.list_drafts(_service(request), auth_data[0].principal_id)))
+    return serialize_dto(listed)
+
+
+@router.post("/api/skill-drafts/{candidate_id}/decision")
+async def decide_skill_draft(
+    candidate_id: str,
+    body: SkillDraftDecisionRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Publish a draft as a skill, or reject it. Publishing grants no tool."""
+    decided = cast(
+        SkillDraftDecided,
+        _draft_result(
+            skill_drafts.decide_draft(
+                _service(request),
+                auth_data[0].principal_id,
+                candidate_id,
+                decision=body.decision,
+                name=body.name,
+                description=body.description,
+                body=body.body,
+            )
+        ),
+    )
+    return serialize_dto(decided)

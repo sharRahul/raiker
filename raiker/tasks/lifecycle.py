@@ -58,6 +58,8 @@ STATUS_PHASES: dict[str, str] = {
     "completed": "completed",
     "failed": "failed",
     "cancelled": "stopped",
+    # 06 §1 — a routine saved switched off has not started and will not on its own.
+    "draft": "not_started",
 }
 
 

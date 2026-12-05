@@ -104,7 +104,7 @@ it("puts one decision aside without resolving it", async () => {
   const resolve = vi.spyOn(api, "resolveApproval");
   render(ApprovalPrompt);
 
-  expect(await screen.findByText("1 more")).toBeInTheDocument();
+  expect(await screen.findByText("1 of 2")).toBeInTheDocument();
   await fireEvent.click(screen.getByRole("button", { name: "Decide later" }));
 
   expect(await screen.findByText("Run command")).toBeInTheDocument();
@@ -293,4 +293,59 @@ it("offers no conversation grant for a command a shell would reinterpret", async
   render(ApprovalPrompt);
   expect(await screen.findByRole("button", { name: /Approve once/ })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /in this conversation/ })).toBeNull();
+});
+
+// The decision deck: moving through waiting decisions never decides one.
+it("moves through the deck by arrows, keys and swipe without deciding anything", async () => {
+  vi.spyOn(api, "approvals").mockResolvedValue([
+    approval(),
+    approval({ approval_id: "ap_2", tool_name: "run_command" }),
+    approval({ approval_id: "ap_3", tool_name: "send_email" }),
+  ]);
+  const resolve = vi.spyOn(api, "resolveApproval");
+  render(ApprovalPrompt);
+
+  expect(await screen.findByText("1 of 3")).toBeInTheDocument();
+  expect(screen.getByText("Write file")).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Next decision" }));
+  expect(await screen.findByText("Run command")).toBeInTheDocument();
+  expect(screen.getByText("2 of 3")).toBeInTheDocument();
+
+  const deck = screen.getByRole("region", { name: "Approval needed" });
+  await fireEvent.keyDown(deck, { key: "ArrowRight" });
+  expect(await screen.findByText("Send email")).toBeInTheDocument();
+  await fireEvent.keyDown(deck, { key: "ArrowRight" });
+  expect(await screen.findByText("Write file")).toBeInTheDocument();
+
+  deck.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 300, clientY: 100 }));
+  deck.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 180, clientY: 104 }));
+  expect(await screen.findByText("Run command")).toBeInTheDocument();
+  deck.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 100 }));
+  deck.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 230, clientY: 98 }));
+  expect(await screen.findByText("Write file")).toBeInTheDocument();
+
+  // A short or mostly vertical drag is a scroll, not a move.
+  deck.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 100 }));
+  deck.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 150, clientY: 260 }));
+  expect(screen.getByText("1 of 3")).toBeInTheDocument();
+  expect(resolve).not.toHaveBeenCalled();
+});
+
+it("decides the card in front, and the deck closes up", async () => {
+  const listed = [
+    approval(),
+    approval({ approval_id: "ap_2", tool_name: "run_command" }),
+  ];
+  vi.spyOn(api, "approvals").mockImplementation(async () => [...listed]);
+  const resolve = vi.spyOn(api, "resolveApproval").mockImplementation(async (id) => {
+    listed.splice(listed.findIndex((item) => item.approval_id === id), 1);
+    return { approval_id: id, status: "approved", resume: null } as never;
+  });
+  render(ApprovalPrompt);
+  await fireEvent.click(await screen.findByRole("button", { name: "Next decision" }));
+  expect(await screen.findByText("Run command")).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Don't do this" }));
+  await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_2", expect.objectContaining({ approve: false })));
+  expect(await screen.findByText("Write file")).toBeInTheDocument();
+  expect(screen.queryByText(/of 2/)).toBeNull();
 });

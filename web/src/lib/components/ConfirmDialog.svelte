@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
    * QUI-F10 — the one confirmation dialog. Mounted once by the shell; asked
-   * through `askConfirm` (`confirm.svelte.ts`). Enter confirms, Esc and the
-   * backdrop cancel, and focus starts on the action so Enter means it.
+   * through `askConfirm` (`confirm.svelte.ts`). Buttons own their keyboard
+   * activation; Enter in a valid text field submits. Destructive actions
+   * initially focus Cancel.
    */
   import { onMount } from "svelte";
   import { answerConfirm, confirmState, hostConfirm } from "../confirm.svelte";
@@ -11,6 +12,7 @@
 
   let dialogElement = $state<HTMLDialogElement>();
   let confirmButton = $state<HTMLButtonElement>();
+  let cancelButton = $state<HTMLButtonElement>();
   let inputElement = $state<HTMLInputElement>();
   let returnFocus: HTMLElement | null = null;
   const request = $derived(confirmState.current);
@@ -22,10 +24,11 @@
       if (typeof dialogElement.showModal === "function") dialogElement.showModal();
       else dialogElement.setAttribute("open", "");
     }
-    queueMicrotask(() => (request?.input ? inputElement?.select() : confirmButton?.focus()));
+    queueMicrotask(() => (request?.input ? inputElement?.select() : request?.danger ? cancelButton?.focus() : confirmButton?.focus()));
   });
 
   function finish(answer: boolean): void {
+    if (answer && request?.input?.required && !(request.text ?? "").trim()) return;
     if (dialogElement?.open) {
       if (typeof dialogElement.close === "function") dialogElement.close();
       else dialogElement.removeAttribute("open");
@@ -36,7 +39,11 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.key === "Enter" && !event.isComposing) {
+    if (event.isComposing && event.key === "Enter") {
+      event.preventDefault();
+      return;
+    }
+    if (event.key === "Enter" && event.target === inputElement) {
       event.preventDefault();
       finish(true);
     }
@@ -75,7 +82,7 @@
       </label>
     {/if}
     <div class="actions">
-      <button type="button" class="btn btn-ghost" onclick={() => finish(false)}>Cancel</button>
+      <button type="button" class="btn btn-ghost" bind:this={cancelButton} onclick={() => finish(false)}>Cancel</button>
       <button
         type="button"
         class="btn"

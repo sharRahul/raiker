@@ -3,7 +3,7 @@
 // project selector and no theme toggle: a global project silently retargeted
 // every surface, and a theme is a preference, so both moved to where they are
 // explained (Build and Settings respectively).
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Topbar from "./Topbar.svelte";
 import { stubFetch } from "../test-helpers";
@@ -48,13 +48,12 @@ describe("Topbar scope", () => {
     expect(screen.queryByLabelText(/theme/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the beta feedback route reachable from every page", async () => {
+  it("carries no Beta badge", async () => {
     stubFetch({ "GET /api/notifications": [], "GET /api/approvals": [] });
     render(Topbar, { title: "Chat", hint: "Ask anything" });
 
-    const beta = await screen.findByRole("link", { name: "Beta — send feedback" });
-    expect(beta).toHaveAttribute("href", "#/settings?tab=general#beta-feedback");
-    expect(beta).toHaveAttribute("title", "Beta — send feedback");
+    await screen.findByRole("button", { name: "Notifications" });
+    expect(screen.queryByText("Beta")).not.toBeInTheDocument();
   });
 });
 
@@ -80,6 +79,32 @@ describe("Topbar tooltips", () => {
 });
 
 describe("Topbar notifications", () => {
+  it("offers the full history from the bell", async () => {
+    stubFetch({ "GET /api/notifications": [] });
+    render(Topbar, { title: "Home", hint: "" });
+    await fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(screen.getByRole("link", { name: "View all notifications" })).toHaveAttribute("href", "#/observe?tab=notifications");
+  });
+
+  it("distinguishes an unavailable inbox from an empty one and retries", async () => {
+    const answers: Record<string, unknown> = { "GET /api/notifications": { __status: 503 } };
+    stubFetch(answers);
+    render(Topbar, { title: "Home", hint: "" });
+    await fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Notifications could not be read");
+    expect(screen.queryByText("Nothing to review.")).toBeNull();
+    answers["GET /api/notifications"] = [];
+    await fireEvent.click(screen.getByRole("button", { name: "Retry notifications" }));
+    expect(await screen.findByText("Nothing to review.")).toBeInTheDocument();
+  });
+
+  it("says loading while the first inbox read is pending", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    render(Topbar, { title: "Home", hint: "" });
+    await fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(within(screen.getByRole("region", { name: "Notification panel" })).getByRole("status")).toHaveTextContent("Loading notifications");
+    expect(screen.queryByText("Nothing to review.")).toBeNull();
+  });
   it("shows the unread count on the notifications button", async () => {
     stubFetch({ "GET /api/notifications": NOTIFICATIONS });
     render(Topbar, { title: "New Chat", hint: "Start a conversation" });
@@ -195,16 +220,22 @@ describe("Topbar backup reminder", () => {
     });
     render(Topbar, { title: "Chat", hint: "Ask anything" });
 
-    const reminder = await screen.findByRole("link", { name: /The last backup was 20 days ago\. Make a backup/ });
+    // Not a top-bar control: it counts on the bell and sits in its panel.
+    const bell = await screen.findByRole("button", { name: "Notifications (1 unread)" });
+    expect(screen.queryByRole("link", { name: /Make a backup/ })).not.toBeInTheDocument();
+    await fireEvent.click(bell);
+    const reminder = screen.getByRole("link", { name: /Make a backup/ });
     expect(reminder).toHaveAttribute("href", "#/settings?tab=backups");
-    expect(reminder).toHaveAttribute("title", "The last backup was 20 days ago.");
+    expect(reminder).toHaveTextContent("The last backup was 20 days ago.");
+    expect(screen.queryByText("Nothing to review.")).not.toBeInTheDocument();
   });
 
   it("warns when there is no backup at all", async () => {
     stubFetch({ "GET /api/notifications": [], "GET /api/backups": { key_fingerprint: "kfp", backups: [] } });
     render(Topbar, { title: "Chat", hint: "Ask anything" });
 
-    await screen.findByRole("link", { name: /There is no backup of this workspace yet/ });
+    await fireEvent.click(await screen.findByRole("button", { name: "Notifications (1 unread)" }));
+    expect(screen.getByRole("link", { name: /Make a backup/ })).toHaveTextContent("There is no backup of this workspace yet");
   });
 
   it("stays quiet with a recent verified backup, or when backups cannot be read", async () => {
@@ -228,13 +259,29 @@ describe("Topbar backup reminder", () => {
   it("re-reads when a backup is made on this page", async () => {
     stubFetch({ "GET /api/notifications": [], "GET /api/backups": { key_fingerprint: "kfp", backups: [] } });
     render(Topbar, { title: "Chat", hint: "Ask anything" });
-    await screen.findByRole("link", { name: /Make a backup/ });
+    await screen.findByRole("button", { name: "Notifications (1 unread)" });
 
     stubFetch({
       "GET /api/notifications": [],
       "GET /api/backups": { key_fingerprint: "kfp", backups: [{ backup_id: "bkp_now", created_at: daysAgo(0), state: "verified" }] },
     });
     announceBackupsChanged();
-    await waitFor(() => expect(screen.queryByRole("link", { name: /Make a backup/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument());
   });
+});
+
+
+it("uses the persistent sidebar for desktop modes and keeps the route heading", () => {
+  stubFetch({});
+  render(Topbar, { title: "Chat", hint: "Ask Raiker", current: "new-chat", quietHeader: true, compactNavigation: false });
+  expect(screen.queryByRole("navigation", { name: "Work mode" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Chat", level: 1 })).toBeVisible();
+});
+
+it("keeps mode navigation in the compact header while the drawer is closed", () => {
+  stubFetch({});
+  render(Topbar, { title: "Build", hint: "Build a project", current: "build", quietHeader: true, compactNavigation: true });
+  const modes = screen.getByRole("navigation", { name: "Work mode" });
+  expect(within(modes).getByRole("link", { name: "Build" })).toHaveAttribute("aria-current", "page");
+  expect(within(modes).getByRole("link", { name: "Chat" })).toHaveAttribute("href", "#/new-chat");
 });

@@ -12,6 +12,43 @@ host and dashboard in a native window (`desktop/`,
 gateway; none receives direct tool authority. Paired messaging channels reach
 the gateway as untrusted inbound content, never as an authority.
 
+## Implementation brief
+
+Raiker combines a conversational assistant, a governed agent and an extensible
+local runtime. Owners choose the model backend and control which actions can
+run. All clients use the same policy, approval, typed event and audit paths.
+An absent required gate, credential, executor or approval stops the action.
+Keep credentials in owner-controlled storage and adopt the event catalogue
+before a new event is emitted.
+
+The [security philosophy](SECURITY_AND_POLICY.md#security-philosophy) describes
+owner authority, monitoring and containment. See [implementation status](IMPLEMENTATION_STATUS.md)
+  for shipped boundaries, [the executor specification](RUNTIME_EXECUTORS_SPEC.md)
+for capability status, and [the open defect ledger](../plans/TO_BE_FIXED.md) for
+work still pending.
+
+## Recent implementation changes
+
+- **Turn continuity.** Chat and Build restore history and can follow a running
+  turn through the session live-turn endpoint. The gateway keeps a bounded
+  in-process event buffer. A host restart loses that buffer, and the history to
+  rejoin transition can miss a concurrently settled turn. The session record
+  remains the source of settled history. See [gateway request flow](AI_GATEWAY.md#request-path).
+- **MCP owner questions.** Chat and Build can render a supported form during
+  an active MCP call. The gateway exposes pending questions only through the
+  owner-scoped session and requires a human principal to answer. Answers go
+  to the requesting server. See [extensions](EXTENSIBILITY_MODEL.md#7-current-code-status).
+- **Conversation and Notes state.** A new Build conversation is filed under
+  its selected, valid project at creation. Notes can restore a trashed Markdown
+  file and keep unsaved drafts in browser session storage. Restore currently
+  checks destination availability before moving the file. Concurrent write
+  protection remains open.
+- **Recall and model telemetry.** Conversation and file search can use a
+  minimum-overlap fallback after a strict lexical search produces no results.
+  Conversation semantic search reads the score distribution for sufficiently
+  large candidate sets. The provider adapter records model-load duration when
+  the local runtime reports it in its result.
+
 ## Governed action flow
 
 `client → gateway → per-turn identity issuer → broker verification → policy → RuntimeAuthority → owner-scoped executor → machine-attributed audit/event store`

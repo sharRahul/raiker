@@ -76,7 +76,7 @@ filters and summaries use the same server-confirmed permission state.
 
 ## Configuring something is permission for it
 
-Raiker's stated [security posture](../architecture/HANDOFF.md#security-posture-read-before-adding-any-restriction) is
+Raiker's stated [security posture](../architecture/SECURITY_AND_POLICY.md#security-philosophy) is
 **owner-authoritative and monitored, not prevention-by-restriction**. A gate in
 front of a choice the owner has already, deliberately made is not security — it
 is friction that teaches people to click through warnings.

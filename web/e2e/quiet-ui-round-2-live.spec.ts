@@ -41,7 +41,7 @@ test("RT-QUI-10 — Home offers one thread to continue, with its next step, in o
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card.getByRole("link", { name: /^Continue / })).toHaveCount(1);
   await expect(card.getByText(/turns? · updated/)).toBeVisible();
-  await expect(card.getByRole("link", { name: /^All threads \(\d+\)$/ })).toBeVisible();
+  await expect(card.getByRole("link", { name: /^All chats \(\d+\)$/ })).toBeVisible();
   // QUI-H01 — one 980 px column.
   const width = await page.locator(".workbench").evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeLessThanOrEqual(981);

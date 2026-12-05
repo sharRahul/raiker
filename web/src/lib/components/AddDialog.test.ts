@@ -57,6 +57,52 @@ describe("AddDialog (QUI-L04)", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onclose).toHaveBeenCalledTimes(1);
   });
+
+  it("wraps keyboard focus at both edges", async () => {
+    render(AddDialogHarness);
+    const dialog = screen.getByRole("dialog");
+    const first = screen.getByRole("button", { name: "Close" });
+    const last = screen.getByRole("button", { name: /GitHub/ });
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+    last.focus();
+    await fireEvent.keyDown(last, { key: "Tab" });
+    expect(first).toHaveFocus();
+    await fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(last).toHaveFocus();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("makes the background inert and restores its prior state on unmount", () => {
+    const background = document.createElement("button");
+    document.body.append(background);
+    const { unmount } = render(AddDialogHarness);
+    expect(background.inert).toBe(true);
+    unmount();
+    expect(Boolean(background.inert)).toBe(false);
+    background.remove();
+  });
+
+  it("leaves a sibling modal available and gives its Escape priority", async () => {
+    const onclose = vi.fn();
+    render(AddDialogHarness, { props: { onclose } });
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+    const sibling = document.createElement("div");
+    sibling.setAttribute("role", "dialog");
+    sibling.setAttribute("aria-modal", "true");
+    const input = document.createElement("input");
+    sibling.append(input);
+    document.body.append(sibling);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    input.focus();
+    expect(input).toHaveFocus();
+    expect(Boolean(sibling.inert)).toBe(false);
+    await fireEvent.keyDown(input, { key: "Escape" });
+    expect(onclose).not.toHaveBeenCalled();
+    sibling.remove();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(onclose).toHaveBeenCalledOnce();
+  });
 });
 
 

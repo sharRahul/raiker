@@ -179,3 +179,44 @@ CASES: Cases = {
     ("POST", "/api/checkpoints/{checkpoint_id}/branch"): _checkpoint("/branch", {"title": "Branch"}),
 }
 
+
+
+# ── MCP elicitation: a server's question waiting on the owner ────────────────
+
+_FORM = {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}
+
+
+def _asked(client: TestClient, h: dict[str, str]) -> tuple[str, str]:
+    """A conversation with a server's question pending (answered by the call)."""
+    import threading
+    import time
+
+    from raiker.runtime import mcp_elicitation
+
+    session_id = _session(client, h)
+    threading.Thread(
+        target=mcp_elicitation.ask,
+        args=(session_id, "travel", {"message": "Where to?", "requestedSchema": _FORM}),
+        kwargs={"wait_s": 30},
+        daemon=True,
+    ).start()
+    for _ in range(500):
+        found = mcp_elicitation.pending(session_id)
+        if found:
+            return session_id, str(found[0]["question_id"])
+        time.sleep(0.01)
+    raise AssertionError("no question was asked")
+
+
+def _list_asked(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    return f"/api/sessions/{_asked(client, h)[0]}/elicitations"
+
+
+def _answer_asked(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    return f"/api/elicitations/{_asked(client, h)[1]}", {"action": "accept", "content": {"city": "Porto"}}
+
+
+CASES.update({
+    ("GET", "/api/sessions/{session_id}/elicitations"): _list_asked,
+    ("POST", "/api/elicitations/{question_id}"): _answer_asked,
+})

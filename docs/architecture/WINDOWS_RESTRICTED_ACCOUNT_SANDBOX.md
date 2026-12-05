@@ -36,7 +36,7 @@ reach because Windows does not grant one standard user another's files.
 `CreateProcessWithTokenW`/`CreateProcessAsUserW` need privileges a standard
 user does not hold for an arbitrary token. A *restricted version of the
 caller's own primary token* is the documented exception, which is how OpenAI
-Codex's `unelevated` Windows mode runs without an administrator (corrected
+subscription client's `unelevated` Windows mode runs without an administrator (corrected
 2026-11-16). Raiker does not use it as a default because it cannot contain the
 network ([ADR-0006](../adr/ADR-0006-one-supported-path-per-machine.md)).
 
@@ -114,7 +114,7 @@ and the profile-escape refusal; CI's Windows job now runs setup and requires it.
 
 ## Known gaps (tracked in TO_BE_FIXED.md)
 
-* **Loopback (2026-11-01).** The aim is Claude Code's Linux sandbox: a
+* **Loopback (2026-11-01).** The aim is external coding assistant's Linux sandbox: a
   command reaches the download proxy and servers it started itself, and
   nothing else on the host's `localhost`. Windows Firewall does not filter
   loopback. A first filter at the accept layer, matched on the connecting
@@ -131,7 +131,7 @@ and the profile-escape refusal; CI's Windows job now runs setup and requires it.
   servers), are blocked. **Gaps:** a host service on a dynamic port is
   reachable, and a sandboxed server on a fixed port cannot be reached by the
   command that started it. The WSL2 backend (a private network namespace, the
-  same as Claude Code's Linux sandbox) has neither. The probe reports a
+  same as external coding assistant's Linux sandbox) has neither. The probe reports a
   `loopback` row against an owner listener on a fixed port, and
   `own_loopback`. **Required** for the account boundary: a host set up before this filter refuses (`native_sandbox_not_enforced`) until the owner runs setup again. **Measured on Windows 11
   (2026-11-01, setup rerun with this filter):** every probe row enforced,

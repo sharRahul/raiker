@@ -64,3 +64,4 @@ win1312-probe/
 # live captures go to output/playwright/ (above).
 docs/plans/screenshots/
 docs/plans/evidence/
+docs/reviews/

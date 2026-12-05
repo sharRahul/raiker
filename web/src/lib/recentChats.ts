@@ -23,6 +23,6 @@ export function recentChats(threads: readonly WorkThread[]): RecentChat[] {
     .map((thread) => ({
       sessionId: thread.session_id,
       title: thread.title,
-      href: `#/new-chat?session=${encodeURIComponent(thread.session_id)}`,
+      href: `#/${thread.origin === "build" ? "build" : "new-chat"}?session=${encodeURIComponent(thread.session_id)}`,
     }));
 }

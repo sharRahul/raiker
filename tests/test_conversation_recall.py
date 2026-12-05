@@ -523,3 +523,19 @@ def test_a_hit_names_what_its_conversation_was_about(tmp_path: Path) -> None:
     assert hit["conversation"]["about"] == "Help me plan a week in Kyoto in April."
     assert hit["conversation"]["turns"] == 2
     assert hit["conversation"]["started_at"]
+
+
+def test_a_whole_question_still_finds_the_exchange_that_answers_it(store: SQLiteStore) -> None:
+    """Every word of a natural question is rarely in one exchange. After the
+    every-word match finds nothing, the any-word retry (as memory recall and
+    a reference agent's session search do) keeps exchanges holding two thirds of the
+    words."""
+    _history(store)
+    hits = store.search_conversation_turns("remind me how we rotate the SQLCipher workspace key")
+    assert [hit["turn_id"] for hit in hits] == ["turn_old"]
+    assert hits[0]["recall_match"] == "partial"
+
+
+def test_the_any_word_retry_does_not_admit_a_one_word_overlap(store: SQLiteStore) -> None:
+    _history(store)
+    assert store.search_conversation_turns("rotate tyres before winter driving season") == []

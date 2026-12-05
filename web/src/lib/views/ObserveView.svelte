@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { showToast } from "../toast.svelte";
   import { backgroundIndexCopy, type BackgroundIndexCopy } from "../backgroundIndex";
   import { failure } from "../errorCopy";
   /**
@@ -10,7 +11,8 @@
    * card links to the record that proves its claim, so no status is an opaque
    * coloured dot. The other tabs mount the existing views unchanged.
    */
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { NOTICES_CHANGED, announceNoticesChanged, noticeJourney, noticeActionLabel } from "../noticeDestination";
   import ActivityView from "./ActivityView.svelte";
   import CheckpointsView from "./CheckpointsView.svelte";
   import DiagnosticsView from "./DiagnosticsView.svelte";
@@ -40,6 +42,7 @@
   import { humanize, isAddressableSession, isRedacted, relativeTime, shortId } from "../format";
   import { HUB_TABS } from "../nav";
   import { isActiveTask } from "../statusMaps";
+  import { queuedRunDueAt } from "../taskPhase";
 
   let {
     tab = "overview",
@@ -53,11 +56,88 @@
   let tasks = $state<TaskView[] | null>(null);
   let events = $state<EventEntry[] | null>(null);
   let notifications = $state<RaikerNotification[] | null>(null);
+  let notificationsError = $state<string | null>(null);
+  let notificationsLoading = $state(false);
+  let notificationRead = 0;
+  let unreadOnly = $state(new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("filter") === "unread");
+  let markingNotices = $state<string[]>([]);
+  let noticeErrors = $state<Record<string, string>>({});
+  let noticeStatus = $state("");
+  let noticeList = $state<HTMLUListElement>();
+  const confirmedRead = new Set<string>();
+  const visibleNotices = $derived((notifications ?? []).filter(item => !unreadOnly || !item.read));
+  const unreadCount = $derived((notifications ?? []).filter(item => !item.read).length);
+  let selectedNotice = $state(new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("notice"));
+  let noticeFilters = $state<HTMLDivElement>();
+
+  async function markRead(notification: RaikerNotification) {
+    const id = notification.notification_id;
+    if (markingNotices.includes(id)) return;
+    markingNotices = [...markingNotices, id];
+    delete noticeErrors[id];
+    noticeStatus = "";
+    try {
+      await api.markNotificationRead(id);
+      confirmedRead.add(id);
+      notifications = (notifications ?? []).map(item => item.notification_id === id ? { ...item, read: true } : item);
+      noticeStatus = `Marked read: ${notification.title}`;
+      announceNoticesChanged();
+      if (unreadOnly) { await tick(); noticeFilters?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus(); }
+    } catch (error) {
+      noticeErrors[id] = failure("The notification was not marked read", "It remains unread.", "Try again.", error);
+    } finally {
+      markingNotices = markingNotices.filter(value => value !== id);
+    }
+  }
+
+  let markingAll = $state(false);
+  /** Bulk read through the same per-notice route, so each row keeps its own
+   * failure beside it and nothing is reported read that the host refused. */
+  async function markAllRead() {
+    if (markingAll) return;
+    const targets = (notifications ?? []).filter(item => !item.read && !markingNotices.includes(item.notification_id));
+    if (targets.length === 0) return;
+    markingAll = true;
+    noticeStatus = "";
+    const ids = targets.map(item => item.notification_id);
+    markingNotices = [...markingNotices, ...ids];
+    for (const id of ids) delete noticeErrors[id];
+    const results = await Promise.allSettled(ids.map(id => api.markNotificationRead(id)));
+    const done = new Set<string>();
+    results.forEach((result, index) => {
+      const id = ids[index];
+      if (result.status === "fulfilled") { done.add(id); confirmedRead.add(id); }
+      else noticeErrors[id] = failure("The notification was not marked read", "It remains unread.", "Try again.", result.reason);
+    });
+    notifications = (notifications ?? []).map(item => done.has(item.notification_id) ? { ...item, read: true } : item);
+    markingNotices = markingNotices.filter(value => !ids.includes(value));
+    markingAll = false;
+    const failed = ids.length - done.size;
+    if (failed === 0) {
+      noticeStatus = "";
+      showToast(`Marked ${done.size} notification${done.size === 1 ? "" : "s"} read`);
+    } else {
+      noticeStatus = `Marked ${done.size} of ${ids.length} read; ${failed} remain unread.`;
+    }
+    if (done.size > 0) announceNoticesChanged();
+    if (unreadOnly) { await tick(); noticeFilters?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus(); }
+  }
+
+  $effect(() => {
+    if (!selectedNotice || !noticeList) return;
+    const row = noticeList.querySelector<HTMLElement>(`[data-notice-id="${CSS.escape(selectedNotice)}"]`);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "nearest" });
+  });
   // REM-OBSERVE — containment is the one signal on this page that must never
   // sit below a telemetry delivery error, so the overview reads it itself
   // rather than waiting for the specialist view below to be opened.
   let security = $state<SecurityHealth[] | null>(null);
   let loadError = $state<string | null>(null);
+  let auditError = $state<string | null>(null);
+  let overviewErrors = $state<string[]>([]);
+  let overviewLoading = $state(false);
+  let overviewRequest = 0;
   let offline = $state(false);
   /** When the reads behind this page last came back: the cards' "last checked". */
   let checkedAt = $state<string | null>(null);
@@ -106,6 +186,7 @@
   const activeTasks = $derived(
     (tasks ?? []).filter((task) => isActiveTask(task.status)),
   );
+  const dueTasks = $derived(activeTasks.filter(task => queuedRunDueAt(task) !== null));
   // BUG-239 — a gate the enforcing path would run is not a closed gate. Counting
   // `!runtime_enabled` alone made this tile say "66 closed" on a workspace where
   // `web_fetch` would have fetched, which is the same defect Permissions had.
@@ -159,7 +240,7 @@
       {
         label: "Permissions",
         value:
-          openableGates.length === 0
+          readiness === null ? "Status unavailable" : openableGates.length === 0
             ? "Every capability you can turn on is on"
             : `${openableGates.length} turned off${gatesWithNoExecutor > 0 ? ` · ${gatesWithNoExecutor} with no executor` : ""}`,
         href: "#/capabilities",
@@ -171,14 +252,14 @@
         href: null,
         linkLabel: "",
       },
-      { label: "Decisions", value: live === 0 ? "None waiting" : `${live} waiting`, href: "#/approvals", linkLabel: "Approvals" },
+      { label: "Decisions", value: approvals === null ? "Status unavailable" : live === 0 ? "None waiting" : `${live} waiting`, href: "#/approvals", linkLabel: "Approvals" },
       {
         label: "Background work",
-        value: activeTasks.length === 0 ? "Nothing running" : `${activeTasks.length} running or waiting`,
+        value: tasks === null ? "Status unavailable" : activeTasks.length === 0 ? "Nothing running" : `${activeTasks.length} running or waiting`,
         href: "#/observe?tab=work",
         linkLabel: "Live board",
       },
-      { label: "Notifications", value: unread === 0 ? "All read" : `${unread} unread`, href: "#/observe?tab=notifications", linkLabel: "History" },
+      { label: "Notifications", value: notifications === null ? "Status unavailable" : unread === 0 ? "All read" : `${unread} unread`, href: "#/observe?tab=notifications", linkLabel: "History" },
       ...(backgroundIndex && backgroundIndex.tone !== "attention"
         ? [{ label: "Background indexing", value: backgroundIndex.text, href: "#/settings?tab=advanced&kind=memory-engine", linkLabel: "Memory engine" }]
         : []),
@@ -234,43 +315,55 @@
   }
 
   async function load() {
+    const request = ++overviewRequest;
+    overviewLoading = true;
     loadError = null;
+    auditError = null;
+    overviewErrors = [];
+    void loadNotifications();
+    async function read<T>(result: Promise<T>, accept: (value: T) => void, reject: (error: unknown) => void) {
+      try {
+        const value = await result;
+        if (request === overviewRequest) accept(value);
+      } catch (error) {
+        if (request === overviewRequest) reject(error);
+      }
+    }
+    const unavailable = (label: string) => { overviewErrors = [...overviewErrors, label]; };
+    await Promise.all([
+      read(api.diagnostics(), value => {
+        diagnostics = value;
+        offline = false;
+        checkedAt = new Date().toISOString();
+      }, error => {
+        loadError = error instanceof ApiError ? `Status could not be read (HTTP ${error.status})` : "Could not reach Raiker";
+        offline = !(error instanceof ApiError);
+      }),
+      read(api.runtimeReadiness(), value => { readiness = value; }, () => { readiness = null; unavailable("Readiness"); }),
+      read(Promise.all([api.approvals(), api.lapsedApprovals()]), ([live, lapsed]) => { approvals = [...live, ...lapsed]; }, () => { approvals = null; unavailable("Approvals"); }),
+      read(api.tasks(), value => { tasks = value; }, () => { tasks = null; unavailable("Task status"); }),
+      read(api.events({ limit: 60 }), value => { events = value; }, error => {
+        auditError = failure("Recent audit events could not be read", events === null ? "Recent changes are unknown." : "Showing the last successful read.", "Try checking again.", error);
+      }),
+      read(api.securityHealth(), value => { security = value; }, () => { security = null; }),
+      read(api.memorySettings(), value => { backgroundIndex = backgroundIndexCopy(value.background_index); }, () => { backgroundIndex = null; }),
+    ]);
+    if (request === overviewRequest) overviewLoading = false;
+  }
+
+  async function loadNotifications() {
+    const read = ++notificationRead;
+    notificationsLoading = true;
     try {
-      [diagnostics, readiness, approvals, tasks, events, notifications] = await Promise.all([
-        api.diagnostics(),
-        api.runtimeReadiness(),
-        // Waiting and lapsed together: this page counts the two separately.
-        Promise.all([api.approvals(), api.lapsedApprovals()]).then(([live, lapsed]) => [...live, ...lapsed]),
-        api.tasks(),
-        // Over-fetched because the digest filters: a page of routine
-        // authorization lookups must not be able to empty it.
-        api.events({ limit: 60 }),
-        api.notifications(),
-      ]);
-      offline = false;
-      checkedAt = new Date().toISOString();
-      // Read separately and allowed to fail on its own: a build without the
-      // security-health route must not take the whole overview down, and a
-      // failure here becomes an explicit *unknown* in the attention list
-      // rather than a silent all-clear.
-      try {
-        security = await api.securityHealth();
-      } catch {
-        security = null;
-      }
-      // The background indexer's last pass, read on its own and allowed to
-      // fail: an unread status is simply not listed.
-      try {
-        backgroundIndex = backgroundIndexCopy((await api.memorySettings()).background_index);
-      } catch {
-        backgroundIndex = null;
-      }
+      const listed = await api.notifications();
+      if (read !== notificationRead) return;
+      notifications = listed.map(item => confirmedRead.has(item.notification_id) ? { ...item, read: true } : item);
+      notificationsError = null;
     } catch (error) {
-      // A failed read never invents a green status: the overview says it could
-      // not reach the runtime and offers a retry, rather than showing stale
-      // readiness as if it were current.
-      loadError = error instanceof ApiError ? `Status could not be read (HTTP ${error.status})` : "Could not reach Raiker";
-      offline = !(error instanceof ApiError);
+      if (read !== notificationRead) return;
+      notificationsError = failure("Notification history could not be read", notifications === null ? "Whether anything needs you is unknown." : "The records below may be out of date.", "Retry notifications.", error);
+    } finally {
+      if (read === notificationRead) notificationsLoading = false;
     }
   }
 
@@ -307,7 +400,18 @@
     }
   }
 
-  onMount(load);
+  onMount(() => {
+    void load();
+    const refresh = () => void loadNotifications();
+    const follow = () => {
+      const query = new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "");
+      selectedNotice = query.get("notice");
+      unreadOnly = query.get("filter") === "unread";
+    };
+    window.addEventListener(NOTICES_CHANGED, refresh);
+    window.addEventListener("hashchange", follow);
+    return () => { overviewRequest += 1; notificationRead += 1; window.removeEventListener(NOTICES_CHANGED, refresh); window.removeEventListener("hashchange", follow); };
+  });
 </script>
 
 <TabStrip {tabs} selected={tab} onselect={selectTab} label="Diagnostics sections" />
@@ -318,11 +422,16 @@
       <PageState
         state="error"
         title={offline ? "Raiker is not reachable" : "Couldn't read Raiker's status"}
-        detail={`${loadError}. Nothing was started or changed. Select Refresh once Raiker is back.`}
+        detail={`${loadError}. ${diagnostics === null ? "Runtime status is unknown." : "Status below is from the last successful read."}`}
       />
-    {:else if diagnostics === null}
+      {#if diagnostics === null}
+        <button type="button" class="btn btn-sm" disabled={overviewLoading} onclick={load}>Retry status</button>
+      {/if}
+    {/if}
+    {#if diagnostics === null && !loadError}
       <PageState state="loading" title="Reading status…" />
-    {:else}
+    {/if}
+    {#if diagnostics !== null}
       <!-- QUI-L11 — Diagnostics: what needs attention, one card per issue
            (the problem, what it affects, when it was checked, the safe fix, and
            the runtime's own words under Technical details). Healthy systems,
@@ -334,10 +443,18 @@
           <span class="checked">
             {#if checkedAt}Checked <time datetime={checkedAt}>{relativeTime(checkedAt)}</time>{/if}
           </span>
-          <button type="button" class="btn btn-ghost btn-sm" onclick={load}>
-            <Icon name="refresh" size="sm" /> Check again
+          <button type="button" class="btn btn-ghost btn-sm" disabled={overviewLoading} onclick={load}>
+            <Icon name="refresh" size="sm" /> {overviewLoading ? "Checking…" : "Check again"}
           </button>
         </div>
+        {#if overviewErrors.length > 0}
+          <p class="error" role="alert">Couldn’t read {overviewErrors.join(", ")}. Use Check again to retry.</p>
+        {/if}
+        {#if dueTasks.length > 0}
+          <p class="quiet">{dueTasks.length} scheduled {dueTasks.length === 1 ? "run is" : "runs are"} due and still queued.
+            <a href={dueTasks.length === 1 ? `#/work?tab=tasks&task=${encodeURIComponent(dueTasks[0].task_id)}` : "#/work?tab=tasks"}>Check {dueTasks.length === 1 ? "the task" : "Tasks"}</a>
+          </p>
+        {/if}
         {#if attention.length === 0}
           <!-- NEW-HOME-01's rule, stated in the sentence itself: an all-clear
                names what it covers, so a read that failed cannot hide inside
@@ -387,15 +504,22 @@
         </dl>
       </details>
 
+    {/if}
       <details class="fold">
         <summary>
           <span class="fold-title">What changed</span>
-          <span class="fold-meta">{changes.length === 0 ? "Nothing yet" : `${changes.length} recent`}</span>
+          <span class="fold-meta">{auditError ? "Read unavailable" : events === null ? "Reading…" : `${changes.length} recent`}</span>
           <Icon name="chevron-down" size="sm" />
         </summary>
-        {#if changes.length === 0}
+        {#if auditError}
+          <p class="error" role="alert">{auditError}</p>
+          <button type="button" class="btn btn-sm" disabled={overviewLoading} onclick={load}>Retry recent changes</button>
+        {/if}
+        {#if events === null && !auditError}
+          <p class="quiet" role="status">Reading recent changes…</p>
+        {:else if events !== null && changes.length === 0 && !auditError}
           <p class="quiet">Nothing has changed yet.</p>
-        {:else}
+        {:else if changes.length > 0}
           <ol class="timeline">
             {#each changes as event (event.event_id)}
               <li>
@@ -432,6 +556,7 @@
         {/if}
       </details>
 
+    {#if diagnostics !== null}
       <details class="fold support">
         <summary>
           <span class="fold-title">Share or export</span>
@@ -512,9 +637,19 @@
 {:else}
   <div id="panel-notifications" role="tabpanel" aria-labelledby="tab-notifications">
     <h2 class="section-h">Notification history</h2>
-    {#if notifications === null}
+    <div class="notification-filters" role="group" aria-label="Show notifications" bind:this={noticeFilters}>
+      <button type="button" class="btn btn-ghost btn-sm" aria-pressed={!unreadOnly} onclick={() => (unreadOnly = false)}>All notifications ({notifications?.length ?? 0})</button>
+      <button type="button" class="btn btn-ghost btn-sm" aria-pressed={unreadOnly} onclick={() => (unreadOnly = true)}>Unread ({unreadCount})</button>
+      {#if unreadCount > 0}<button type="button" class="btn btn-ghost btn-sm" disabled={markingAll} onclick={() => void markAllRead()}>{markingAll ? "Marking…" : "Mark all read"}</button>{/if}
+    </div>
+    {#if noticeStatus}<p class="notice-status" role="status">{noticeStatus}</p>{/if}
+    {#if notificationsError}
+      <PageState state="error" title="Notification history could not be read" detail={notificationsError} />
+      <button type="button" class="btn btn-ghost btn-sm" disabled={notificationsLoading} onclick={() => void loadNotifications()}>Retry notifications</button>
+    {/if}
+    {#if notifications === null && !notificationsError}
       <PageState state="loading" title="Loading notifications…" />
-    {:else if notifications.length === 0}
+    {:else if notifications !== null && notifications.length === 0 && !notificationsError}
       <!-- BUG-280 — the one tab in this hub that answered an empty list with a
            bare grey line. Its five siblings, and every other list surface in the
            product, use the shared empty state; this read as an unfinished page
@@ -526,10 +661,12 @@
           body="Approvals, background work and containment write here when they need you."
         />
       </div>
-    {:else}
-      <ul class="notifications">
-        {#each notifications as notification (notification.notification_id)}
-          <li class:unread={!notification.read}>
+    {:else if notifications !== null && unreadOnly && visibleNotices.length === 0 && !notificationsError}
+      <EmptyState icon="bell" title="No unread notifications" body="Read notifications remain in All notifications." />
+    {:else if notifications !== null && visibleNotices.length > 0}
+      <ul class="notifications" bind:this={noticeList}>
+        {#each visibleNotices as notification (notification.notification_id)}
+          <li class:unread={!notification.read} class:highlighted={selectedNotice === notification.notification_id} data-notice-id={notification.notification_id} tabindex="-1">
             <p class="entry-title">{notification.title}</p>
             <p class="entry-detail">{notification.body}</p>
             <p class="entry-meta">
@@ -543,10 +680,12 @@
               {/if}
               <!-- C10 — a notice about background work is only useful if it
                    leads to the work. The card there carries the run's thread. -->
-              {#if notification.kind === "task_finished"}
-                · <a href="#/tasks">Open Tasks</a>
-              {/if}
             </p>
+            <div class="notification-actions">
+              <a class="btn btn-ghost btn-sm" href={noticeJourney(notification, unreadOnly)} aria-label={`${noticeActionLabel(notification)}: ${notification.title}`}>{noticeActionLabel(notification)}</a>
+              {#if !notification.read}<button type="button" class="btn btn-ghost btn-sm" aria-label={`Mark read: ${notification.title}`} disabled={markingNotices.includes(notification.notification_id)} onclick={() => void markRead(notification)}>{markingNotices.includes(notification.notification_id) ? "Marking…" : "Mark read"}</button>{/if}
+            </div>
+            {#if noticeErrors[notification.notification_id]}<p class="notice notice-danger" role="alert">{noticeErrors[notification.notification_id]}</p>{/if}
           </li>
         {/each}
       </ul>
@@ -555,6 +694,11 @@
 {/if}
 
 <style>
+  .notification-filters, .notification-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .notification-filters [aria-pressed="true"] { background: var(--accent-soft); color: var(--text-1); border-color: var(--accent-border); }
+  .notification-actions { margin: var(--space-2) 0 0; }
+  .notifications li.highlighted { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .notice-status { color: var(--text-2); font-size: var(--text-sm); }
   /* FIXED-1411 — the full width its five sibling tabs use; capped at 52rem it
      left half the page empty beside them. Reading width stays on the prose. */
   .overview { display: grid; gap: var(--space-3); }

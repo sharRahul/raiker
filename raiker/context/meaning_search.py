@@ -39,6 +39,22 @@ RELATIVE_FLOOR = 0.52
 RELATIVE_BAND = 0.03
 RELATIVE_LEAD = 0.08
 RELATIVE_MIN_FIELD = 4
+#: The Library floor is v1.5's. Measured 2026-12-05 with
+#: nomic-embed-text-v2-moe on twelve Library items: related items scored
+#: 0.25-0.47, unrelated 0.09-0.27, medians 0.09-0.15, so 0.52 found nothing.
+#: With a full field the floor drops to the median plus this lead (never below
+#: :data:`RELATIVE_MIN_FLOOR`); v1.5 medians sit near 0.4, which keeps 0.52.
+RELATIVE_FIELD_LEAD = 0.15
+RELATIVE_MIN_FLOOR = 0.2
+#: A conversation below :data:`THRESHOLD` is still about the search when it
+#: stands this far above the typical candidate (and above :data:`STANDOUT_FLOOR`).
+#: The fixed threshold is one embedding model's: measured 2026-11-25 with
+#: nomic-embed-text-v2-moe, *Japan holiday* scored 0.38 and 0.51 against two
+#: trips and 0.05-0.16 against unrelated chats, so 0.6 found nothing; with
+#: v1.5 unrelated chats score up to 0.48 and a related one 0.62. Reading the
+#: field covers both.
+STANDOUT_LEAD = 0.2
+STANDOUT_FLOOR = 0.3
 
 Embed = Callable[[str], list[float] | None]
 
@@ -128,14 +144,23 @@ def meaning_matches(
         other = _document_vector(embed, text[:2000])
         if not other:
             continue
-        score = _cosine(vector, other)
-        if score >= THRESHOLD:
-            record["match_snippet"] = prompt[:300]
-            record["match_turn_id"] = ""
-            record["match_kind"] = "meaning"
-            scored.append((score, record))
-    scored.sort(key=lambda pair: pair[0], reverse=True)
-    return [record for _score, record in scored[:MAX_RESULTS]]
+        record["match_snippet"] = prompt[:300]
+        record["match_turn_id"] = ""
+        record["match_kind"] = "meaning"
+        scored.append((_cosine(vector, other), record))
+    cutoff = _cutoff([score for score, _record in scored])
+    kept = [pair for pair in scored if pair[0] >= cutoff]
+    kept.sort(key=lambda pair: pair[0], reverse=True)
+    return [record for _score, record in kept[:MAX_RESULTS]]
+
+
+def _cutoff(scores: list[float]) -> float:
+    """The score a conversation must reach: :data:`THRESHOLD`, or less when the
+    field shows this embedding model scores everything lower."""
+    if len(scores) < RELATIVE_MIN_FIELD:
+        return THRESHOLD
+    typical = sorted(scores)[len(scores) // 2]
+    return min(THRESHOLD, max(STANDOUT_FLOOR, typical + STANDOUT_LEAD))
 
 
 def rank_by_meaning(
@@ -170,8 +195,12 @@ def rank_by_meaning(
             continue
         score = _cosine(vector, other)
         every.append(score)
-        if score >= threshold:
-            scored.append((score, key))
+        scored.append((score, key))
+    floor = threshold
+    if relative and len(every) >= RELATIVE_MIN_FIELD:
+        typical_score = sorted(every)[len(every) // 2]
+        floor = min(threshold, max(RELATIVE_MIN_FLOOR, typical_score + RELATIVE_FIELD_LEAD))
+    scored = [pair for pair in scored if pair[0] >= floor]
     scored.sort(key=lambda pair: pair[0], reverse=True)
     if relative and scored:
         # Short titles score low in absolute terms (measured with

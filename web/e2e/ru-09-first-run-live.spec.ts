@@ -13,6 +13,7 @@ import { expect, test } from "@playwright/test";
 
 import { capturePath } from "./capture";
 import { OWNER_CREDENTIALS } from "./hosted-provider";
+import { sandboxEnforced } from "../src/lib/postures";
 
 const BASE = process.env.RAIKER_LIVE_FIRST_RUN_BASE ?? "http://127.0.0.1:8767";
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
@@ -39,6 +40,8 @@ test("RT-FIRSTRUN-01/02 — This machine lists what to set up; Posture is chosen
   await page.getByLabel("Your name").fill("Rahul");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(title).toHaveText("Where should I think?", { timeout: 30_000 });
+  const sandboxResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/command-sandbox" && response.ok());
+  const modeResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/settings/composer-approval-mode" && response.ok());
   await page.getByRole("button", { name: /^Decide later/ }).click();
 
   // RT-FIRSTRUN-01 — This machine: device checks, then what first run sets up.
@@ -63,10 +66,12 @@ test("RT-FIRSTRUN-01/02 — This machine lists what to set up; Posture is chosen
     await proceed.click();
   }
 
-  // RT-FIRSTRUN-02 — Posture: Ask first chosen; Read-only applied on Continue.
+  // RT-FIRSTRUN-02 — Show the host's available default, then apply Read-only.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   const posture = page.getByTestId("first-run-posture");
-  await expect(posture.getByRole("radio", { name: /^Ask first/ })).toBeChecked();
+  const [sandbox, mode] = await Promise.all([sandboxResponse.then(response => response.json()), modeResponse.then(response => response.json())]);
+  const defaultLabel = mode.approval_mode === "sandbox" && sandboxEnforced(sandbox) ? /^Work in the sandbox/ : /^Ask first/;
+  await expect(posture.getByRole("radio", { name: defaultLabel })).toBeChecked();
   await posture.getByRole("radio", { name: /^Read-only/ }).check();
   await page.screenshot({ path: capturePath(join(SHOTS, "ru-09-posture.png")), fullPage: true });
   await page.getByRole("button", { name: "Continue", exact: true }).click();

@@ -77,6 +77,7 @@ _PREFIXES = {
     "dep_",
     "pg_",
     "skc_",
+    "pst_",
     # An installed skill: a validated SKILL.md document, or a *.skill bundle.
     "skl_",
     "ra_",
@@ -146,6 +147,8 @@ _PREFIXES = {
     "persona_",
     # QUI-F07 — a further named account on one connector.
     "cacct_",
+    # MCP elicitation — a connected server's question waiting on the owner.
+    "elicit_",
 }
 
 

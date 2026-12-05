@@ -133,6 +133,16 @@ _BRIEF_SNAPSHOTS: OrderedDict[tuple[str, str], tuple[str, dict[str, str]]] = Ord
 _BRIEF_SNAPSHOT_LIMIT = 512
 
 
+def _model_load_evidence(milliseconds: int | None) -> dict[str, object]:
+    if milliseconds is None:
+        return {}
+    duration = f"{milliseconds:,} ms" if milliseconds < 1000 else f"{milliseconds / 1000:.2f} s"
+    return {
+        "model_load_ms": milliseconds,
+        "summary": f"Ollama reported {duration} in the model load phase.",
+    }
+
+
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -1220,7 +1230,9 @@ class RuntimeOrchestrator:
                 StreamEvent(kind=LIFECYCLE, event_type=event_type, payload=dict(payload))
             )
 
-    def _record_turn_recall(self, envelope: PromptEnvelope, memory_ids: list[str]) -> None:
+    def _record_turn_recall(
+        self, envelope: PromptEnvelope, memory_ids: list[str], reasons: dict[str, str] | None = None
+    ) -> None:
         """C17 — store this turn's recalled memory ids, if there were any.
 
         Best-effort: recall is an aid to the answer, and a workspace that cannot
@@ -1235,6 +1247,7 @@ class RuntimeOrchestrator:
                 turn_id=envelope.turn_id,
                 principal_id=envelope.user.id,
                 memory_ids=memory_ids,
+                reasons=reasons or {},
             )
 
     def _record_turn_memory_disclosure(
@@ -2627,6 +2640,7 @@ class RuntimeOrchestrator:
                     "tool_call_count": len(response.tool_calls),
                     "text_length": len(response.text),
                     "usage": usage,
+                    **_model_load_evidence(response.model_load_ms),
                 },
             )
             self._record_usage(envelope, provider, model, usage)
@@ -2795,6 +2809,7 @@ class RuntimeOrchestrator:
             tool_deltas: list[dict[str, object]] = []
             finish: str | None = None
             usage: dict[str, object] | None = None
+            model_load_ms: int | None = None
             output_committed = False
             try:
                 reasoning = self._turn_reasoning(envelope, provider, model)
@@ -2832,6 +2847,8 @@ class RuntimeOrchestrator:
                             usage = stream_usage
                         if provider_event.event_type == "finish":
                             finish = provider_event.finish_reason
+                            duration = provider_event.metadata.get("model_load_ms")
+                            model_load_ms = duration if type(duration) is int and duration >= 0 else None
                         # B17/C13 — an owner who presses Stop during a long answer
                         # should not have to wait out the rest of it. The control row
                         # is only *peeked* at here (polled, not per-delta, so this
@@ -2922,6 +2939,7 @@ class RuntimeOrchestrator:
                 tool_calls=self._reconstruct_tool_calls(tool_deltas),
                 usage=usage,
                 reasoning="".join(reasoning_parts),
+                model_load_ms=model_load_ms,
             )
             normalised_usage = summarize_model_usage(response.usage)
             self._event(
@@ -2933,6 +2951,7 @@ class RuntimeOrchestrator:
                     "tool_call_count": len(response.tool_calls),
                     "text_length": len(response.text),
                     "usage": normalised_usage,
+                    **_model_load_evidence(response.model_load_ms),
                 },
             )
             self._record_usage(envelope, provider, model, normalised_usage)
@@ -3046,7 +3065,7 @@ class RuntimeOrchestrator:
         # C17 — the memories this turn was given, recorded against the turn so
         # the transcript can say which ones were used and let the owner correct
         # or forget one there. Ids only; the sentences are read live.
-        self._record_turn_recall(envelope, bundle.recalled_memory_ids())
+        self._record_turn_recall(envelope, bundle.recalled_memory_ids(), bundle.recalled_memory_reasons())
         self._record_turn_memory_disclosure(envelope, bundle.disclosure())
         await self._instructions_loaded_hook(envelope, context_payload)
 
@@ -3591,6 +3610,7 @@ class RuntimeOrchestrator:
         # QUI-A rules — a local model gets one chance to correct a block the
         # runtime refused, and then the answer stands as it is.
         block_retry_used = False
+        empty_answer_retried = False
         declared_checks_started = False
 
         def answer_so_far() -> str:
@@ -3910,6 +3930,21 @@ class RuntimeOrchestrator:
                     answer_segments.append(response.text)
                     answer_segments.append(OUTPUT_LIMIT_CUT_OFF)
                     final_text = answer_so_far()
+                    break
+                if not response.text.strip():
+                    if not empty_answer_retried:
+                        empty_answer_retried = True
+                        self._event(envelope, "model_request_retried", {
+                            "reason_code": "provider_empty_response",
+                        })
+                        # Retry only the model request with the same context. Tools
+                        # already executed remain represented by their results.
+                        continue
+                    status = "failed"
+                    message = "\n\n".join(filter(None, (
+                        answer_so_far(),
+                        "The model returned no answer after a retry. Try again or choose another model.",
+                    )))
                     break
                 due = [] if declared_checks_started else self._declared_checks_due(envelope)
                 if not due:

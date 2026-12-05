@@ -107,7 +107,7 @@
 </section>
 
 {#if editing}
-  <FormDialog title="Project limits" onclose={() => (editing = false)}>
+  <FormDialog title="Project limits" {busy} onclose={() => (editing = false)}>
     <form class="limit-form" onsubmit={save}>
       <p class="sub">One per line. Leave a list empty to not limit that kind.</p>
       <label>

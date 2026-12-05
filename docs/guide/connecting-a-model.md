@@ -5,7 +5,7 @@ authorization — Raiker does not then ask you to satisfy a separate switch, a
 separate allowlist, and a separate key before it will use what you just
 configured.
 
-This follows the project's [security posture](../architecture/HANDOFF.md#security-posture-read-before-adding-any-restriction):
+This follows the project's [security posture](../architecture/SECURITY_AND_POLICY.md#security-philosophy):
 Raiker is **owner-authoritative and monitored, not
 prevention-by-restriction**. Every turn is still policy-checked, audited, and
 stoppable; what changed is that you are not made to prove a choice you already
@@ -377,10 +377,9 @@ and the card's connection and readiness lines already say where it stands.
 
 ### Which hosted providers there are
 
-Anthropic, OpenAI, Gemini and a ChatGPT subscription lead the **Hosted** section.
-Beside them are eight more OpenAI-compatible APIs, each its own card with its own
-key: **DeepSeek**, **Groq**, **Mistral**, **xAI**, **Together AI**,
-**Fireworks**, **NVIDIA NIM** and **Cerebras**. Each card says where its key is
+Anthropic, OpenAI, Gemini and a hosted assistant subscription lead the **Hosted** section.
+Beside them are OpenAI-compatible APIs with separate cards and credentials.
+Each card says where its key is
 issued; each key is sent only to that provider's own API host, as a bearer
 token. **OpenRouter**, **Hugging Face** and **Ollama Cloud** route to many
 models through one key and sit under **Advanced**, with **OpenAI-compatible** for
@@ -394,7 +393,7 @@ calling app.
 
 **How long an answer may be.** Anthropic allows 16,000 output tokens and
 OpenAI, OpenRouter, Ollama and LM Studio 16,384, each measured with a real key.
-Gemini, DeepSeek, Groq, Mistral, xAI and Cerebras allow 8,192, and Together,
+Several hosted profiles allow 8,192, and Together,
 Fireworks, NVIDIA NIM and Hugging Face 4,096 — the limits each provider
 publishes, not yet measured with a key, which is part of why those cards say
 *Experimental*. An OpenAI-compatible server of your own keeps 1,024 until you
@@ -515,7 +514,7 @@ Consent by configuration is scoped, not a blanket opening:
 - A connection for one provider never authorises another, and a fallback model
   needs its own connection.
 - Nothing an agent does can create or change a connection. Only you, signed in,
-  on the Models page (or the ChatGPT sign-in) can.
+  on the Models page (or the hosted assistant sign-in) can.
 - A capability gate you **explicitly** turn off wins over a saved connection.
   Revocation is absolute, or the control would be theatre. **Permissions →
   Hosted models** (and **Home-lab models**) reads **On by connection** while a
@@ -536,7 +535,7 @@ Consent by configuration is scoped, not a blanket opening:
 console — where Google, Microsoft, and Apple sign-in all work — so you can create
 an API key, which you then paste into Raiker.
 
-**A ChatGPT subscription does not include API access.** ChatGPT Plus and Pro are
+**A hosted assistant subscription does not include API access.** hosted assistant Plus and Pro are
 billed separately from the OpenAI API, and no subscription grants a third-party
 application API access on your behalf. If you have Plus or Pro and no API
 credit, calls will fail with a quota error however you signed in. The dialog says
@@ -580,37 +579,35 @@ repeats the "add a workspace" ask for a value you have already given.
 Raiker sends every Anthropic key the way that guide does, as a bearer token, with
 the workspace header only when you have named one.
 
-### Using a ChatGPT subscription instead of a key
+### Using a hosted assistant subscription instead of a key
 
-The **ChatGPT subscription** card is a different path from the OpenAI card, and
-it is not an API key. It talks to OpenAI's **Codex** client installed on this
-machine, over Codex's local App Server. Codex runs the sign-in, holds the
+The hosted subscription flow uses a local sign-in client installed on the
+Raiker host. That client runs sign-in, holds the
 tokens, and knows what your plan includes; Raiker receives the signed-in state,
 the plan name and the model identifiers. Raiker never stores a token, refresh
 token or sign-in secret.
 
-* **Install Codex once.** If Codex is missing, the card shows the one command
-  to run — `npm install -g @openai/codex` — with **Copy** and **Check again**.
+* **Install the sign-in client.** If it is missing, the card shows its install
+  command with **Copy** and **Check again**.
   Raiker also looks where npm, Homebrew, Volta and nvm put the launcher when the
-  desktop app's own `PATH` does not reach it. If Codex lives somewhere else, set
-  `RAIKER_CODEX_PATH` to the `codex` launcher and restart Raiker.
-* **Sign in with ChatGPT** opens the ChatGPT sign-in page in *your* browser.
+  desktop app's own `PATH` does not reach it. Restart Raiker after updating
+  the launcher's location.
+* **Sign in with hosted assistant** opens the hosted assistant sign-in page in *your* browser.
   If no page appears (a blocked pop-up, or Raiker open on another device), use
   **Open sign-in again** or **Use a code instead**.
 * **Sign in with a code** shows a one-time code and the page to type it on.
   This works from any device, and Raiker falls back to it by itself when the
-  local sign-in callback cannot start (for example, another Codex is already
-  signing in). It is the same device-code flow the Codex CLI and Hermes Agent
-  use. The code works once and expires after about fifteen minutes.
+  local sign-in callback cannot start (for example, another subscription client is already
+  signing in). The code works once and expires after about fifteen minutes.
 * Raiker checks every two seconds while you sign in and connects the account
-  only once your sign-in finishes. **Cancel** stops the sign-in. If ChatGPT
+  only once your sign-in finishes. **Cancel** stops the sign-in. If hosted assistant
   refuses it, the card says why instead of waiting.
-* **If Codex is already signed in, Raiker does not use that account until you
+* **If subscription client is already signed in, Raiker does not use that account until you
   say so.** The card says an account is signed in on this device and offers
   **Use this subscription** beside **Use a different account**. Reading the
-  status never connects anything — on a shared machine the account Codex holds
+  status never connects anything — on a shared machine the account subscription client holds
   may not be yours.
-* Once connected the card names the plan — "ChatGPT Plus connected" — and keeps
+* Once connected the card names the plan — "hosted assistant Plus connected" — and keeps
   **Switch account** and **Sign out** available, so an owner with more than one
   plan can move between them.
 * **Choose a model** opens the picker: a search over the whole catalogue, a
@@ -618,7 +615,7 @@ token or sign-in secret.
   this provider's default. The current default is marked rather than offered
   again.
 * Raiker shows how much of your plan's window is left **when the provider says
-  so while a turn runs** — ChatGPT reports a five-hour and a weekly window. It
+  so while a turn runs** — hosted assistant reports a five-hour and a weekly window. It
   is never polled from a portal and never estimated, so a provider that reports
   nothing shows nothing. The figures appear on the provider card and in
   **Diagnostics → Activity**.
@@ -647,7 +644,7 @@ than as zero. To set your own rate:
 
 ```
 PUT /api/models/{profile_id}/price
-{"model": "claude-opus-5", "input_per_mtok": "15", "output_per_mtok": "75"}
+{"model": "<provider-model-id>", "input_per_mtok": "15", "output_per_mtok": "75"}
 ```
 
 Send both rates as `null` to clear the override and fall back to the published

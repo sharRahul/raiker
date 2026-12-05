@@ -24,6 +24,7 @@ import pytest
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.contracts.ids import new_id
 from raiker.contracts.models import ToolAction
+from raiker.execution.workspaces import create_task_workspace, diff_workspace, promote
 from raiker.policy.config import StaticPolicyConfig
 from raiker.policy.engine import PolicyEngine
 from raiker.runtime.authority.models import RiskLevelValue
@@ -298,3 +299,49 @@ def test_a_push_adding_a_credential_is_refused_before_the_owner_is_asked(repo: P
         json.dumps({"exceptions": [exception]}), encoding="utf-8"
     )
     assert git_tools.proposed_push_snapshot(repo, credential_configured=True)["status"] == "success"
+
+
+def test_apply_to_approved_push_uses_the_reviewed_content(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    remote = tmp_path / "remote.git"
+    _git(tmp_path, "init", "--bare", str(remote))
+    pushes: list[list[str]] = []
+    real_run = subprocess.run
+
+    def local_transport(command: Any, *args: Any, **kwargs: Any) -> Any:
+        if "push" in command or "ls-remote" in command:
+            command = list(command)
+            if "push" in command:
+                pushes.append(command.copy())
+            # Keep the production HTTPS target checks and substitute only the wire destination.
+            command[command.index("origin")] = remote.as_uri()
+        return real_run(command, *args, **kwargs)
+
+    monkeypatch.setattr(git_tools.subprocess, "run", local_transport)
+    original = (repo / "app.py").read_text(encoding="utf-8")
+    reviewed = "print('reviewed change')\n"
+    copy = create_task_workspace(repo, tmp_path / "build-copies", "apply-push")
+    (copy.root / "app.py").write_text(reviewed, encoding="utf-8")
+    changes = diff_workspace(copy)
+    assert changes.modified == ("app.py",)
+    assert (repo / "app.py").read_text(encoding="utf-8") == original
+
+    assert promote(copy, changes).modified == ("app.py",)
+    _git(repo, "commit", "-am", "Apply reviewed change")
+    approved = _git(repo, "rev-parse", "main")
+    assert _git(repo, "show", f"{approved}:app.py") == reviewed.strip()
+
+    _propose(repo, "sess_a")
+    assert pushes == []
+    approval_id = _approval_id(repo)
+    store = SQLiteStore(repo)
+    GitCredentialBroker(store, OWNER).grant("session", session_id="sess_a")
+    result = GitPushExecutor(repo, store).execute(
+        _approved_push(approval_id, "sess_a"), human(OWNER, role_ids=())
+    )
+    assert result.ok, result.artifacts
+    (push,) = pushes
+    assert push[-1] == f"{approved}:refs/heads/main"
+    assert _git(remote, "rev-parse", "refs/heads/main") == approved
+    assert _git(remote, "show", "refs/heads/main:app.py") == reviewed.strip()

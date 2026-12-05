@@ -85,7 +85,48 @@
   // raise a desktop alert. Work still waits — muting is not deciding.
   $effect(() => watchDelivery());
   const quiet = $derived(!decisionsInterrupt());
-  const current = $derived(queue[0] ?? null);
+  /**
+   * The decision deck. Several waiting decisions are one stack: the front card
+   * and the next one peeking behind it. Swipe, the arrow keys or the arrows in
+   * the header move through it — and only move. A gesture never decides;
+   * Decline and Allow once stay buttons (a reference agent's card stack keeps the
+   * same rule). Decided cards leave and the deck closes up on the same place.
+   */
+  let index = $state(0);
+  const position = $derived(queue.length === 0 ? 0 : Math.min(index, queue.length - 1));
+  const current = $derived(queue[position] ?? null);
+  let direction = $state<1 | -1>(1);
+
+  function move(step: 1 | -1) {
+    if (queue.length < 2) return;
+    direction = step;
+    index = (position + step + queue.length) % queue.length;
+    failure = null;
+  }
+
+  function onDeckKey(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select")) return;
+    if (event.key === "ArrowRight") { move(1); event.preventDefault(); }
+    else if (event.key === "ArrowLeft") { move(-1); event.preventDefault(); }
+  }
+
+  /** A horizontal swipe of at least this many pixels moves the deck. */
+  const SWIPE_PX = 56;
+  let swipeFrom: { x: number; y: number; id: number } | null = null;
+  function onPointerDown(event: PointerEvent) {
+    if ((event.target as HTMLElement | null)?.closest("button, a, input, textarea")) return;
+    swipeFrom = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  }
+  function onPointerUp(event: PointerEvent) {
+    const from = swipeFrom;
+    swipeFrom = null;
+    if (from === null || from.id !== event.pointerId) return;
+    const dx = event.clientX - from.x;
+    const dy = event.clientY - from.y;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    move(dx < 0 ? 1 : -1);
+  }
 
   async function poll() {
     if (!hasToken()) return;
@@ -288,16 +329,31 @@
 </script>
 
 {#if current !== null && !onApprovals && !quiet}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <section
     class="approval-prompt"
+    class:stacked={queue.length > 1}
     aria-label="Approval needed"
+    aria-roledescription={queue.length > 1 ? "decision deck" : undefined}
     bind:this={card}
     style:bottom="{DOCK_BOTTOM + lift}px"
+    onkeydown={onDeckKey}
+    onpointerdown={onPointerDown}
+    onpointerup={onPointerUp}
+    onpointercancel={() => (swipeFrom = null)}
   >
+    {#key current.approval_id}
+    <div class="face" style:--deck-from="{direction * 1.2}rem">
     <header>
       <Icon name="shield" size="sm" />
       <strong>{isQuestion ? "Question for you" : "Approval needed"}</strong>
-      {#if queue.length > 1}<span class="more">{queue.length - 1} more</span>{/if}
+      {#if queue.length > 1}
+        <span class="deck-nav">
+          <button type="button" class="step" aria-label="Previous decision" onclick={() => move(-1)}><Icon name="chevron-left" size="sm" /></button>
+          <span class="more" aria-live="polite">{position + 1} of {queue.length}</span>
+          <button type="button" class="step" aria-label="Next decision" onclick={() => move(1)}><Icon name="chevron-right" size="sm" /></button>
+        </span>
+      {/if}
       <button type="button" class="dismiss" aria-label="Decide later" onclick={later}>
         <Icon name="x" size="sm" />
       </button>
@@ -334,6 +390,8 @@
         </button>
       {/if}
     {/if}
+    </div>
+    {/key}
   </section>
 {/if}
 
@@ -360,6 +418,43 @@
     background: var(--surface);
     color: var(--text-2);
     box-shadow: var(--shadow-2);
+  }
+  .face {
+    /* Which side the card slides in from; set per move on the element. */
+    --deck-from: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  /* The next decision peeks out behind the front one. */
+  .stacked::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0.6rem -0.42rem;
+    height: 1rem;
+    border: 1px solid var(--warn-border, var(--neutral-border));
+    border-top: 0;
+    border-radius: 0 0 var(--r-md) var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+  }
+  .approval-prompt { touch-action: pan-y; }
+  @media (prefers-reduced-motion: no-preference) {
+    .face { animation: deck-in 180ms ease-out; }
+  }
+  @keyframes deck-in {
+    from { opacity: 0; transform: translateX(var(--deck-from)); }
+  }
+  .deck-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+  .step {
+    border: 0;
+    padding: 0.1rem;
+    background: transparent;
+    color: var(--text-3);
   }
   header {
     display: flex;

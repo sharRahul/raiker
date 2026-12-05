@@ -137,7 +137,7 @@ Browser procedures and dated evidence are stored under [plans](../plans/).
 
 | Topic | Document |
 |---|---|
-| Standing implementation brief | [Handoff](HANDOFF.md) |
+| Standing implementation brief | [Architecture](ARCHITECTURE.md) |
 | Architecture-decision template | [ADR template](ADR_TEMPLATE.md) |
 | Dependency-safe implementation sequence | [Build order](DESIGN_HISTORY.md#build-order-implementation-sequence) |
 | Original phase blueprint | [Full phase implementation blueprint](FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md) |

@@ -6,6 +6,7 @@ import { render, screen, waitFor } from "@testing-library/svelte";
 import { fireEvent } from "@testing-library/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ObserveView from "./ObserveView.svelte";
+import { toastState } from "../toast.svelte";
 import { DIAGNOSTICS, stubFetch, stubFetchPending } from "../test-helpers";
 
 afterEach(() => {
@@ -47,6 +48,70 @@ function gate(partial: Record<string, unknown> = {}) {
 }
 
 describe("ObserveView", () => {
+  it("filters unread notifications and marks one read only after success", async () => {
+    const answers: Record<string, unknown> = routes({
+      "GET /api/notifications": [
+        { notification_id: "n1", kind: "task_failed", subject_id: "t1", title: "Needs review", body: "Check it", read: false, created_at: "2026-12-04T00:00:00Z" },
+        { notification_id: "n2", kind: "task_finished", subject_id: "t2", title: "Already read", body: "Done", read: true, created_at: "2026-12-04T00:00:00Z" },
+      ],
+      "POST /api/notifications/n1/read": { __status: 503 },
+    });
+    stubFetch(answers);
+    render(ObserveView, { props: { tab: "notifications" } });
+    await screen.findByText("Needs review");
+    expect(screen.getByRole("link", { name: "Open task: Needs review" })).toHaveAttribute("href", "#/work?tab=tasks&task=t1&fromNotice=n1");
+    await fireEvent.click(screen.getByRole("button", { name: /^Unread/ }));
+    expect(screen.queryByText("Already read")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Mark read: Needs review" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The notification was not marked read");
+    expect(screen.getByText("Needs review")).toBeInTheDocument();
+    answers["POST /api/notifications/n1/read"] = { ok: true };
+    await fireEvent.click(screen.getByRole("button", { name: "Mark read: Needs review" }));
+    expect(await screen.findByText("No unread notifications")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: /^All notifications/ }));
+    expect(screen.getByText("Already read")).toBeInTheDocument();
+  });
+  it("marks every unread notice read in bulk and keeps a refused one unread beside its error", async () => {
+    const answers: Record<string, unknown> = routes({
+      "GET /api/notifications": [
+        { notification_id: "n1", kind: "task_failed", subject_id: "t1", title: "First", body: "a", read: false, created_at: "2026-12-04T00:00:00Z" },
+        { notification_id: "n2", kind: "task_failed", subject_id: "t2", title: "Second", body: "b", read: false, created_at: "2026-12-04T00:00:00Z" },
+      ],
+      "POST /api/notifications/n1/read": { ok: true },
+      "POST /api/notifications/n2/read": { __status: 503 },
+    });
+    stubFetch(answers);
+    render(ObserveView, { props: { tab: "notifications" } });
+    await screen.findByText("First");
+    await fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Marked 1 of 2 read; 1 remain unread.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The notification was not marked read");
+    expect(screen.getByRole("button", { name: /^Unread \(1\)/ })).toBeInTheDocument();
+    answers["POST /api/notifications/n2/read"] = { ok: true };
+    await fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    await waitFor(() => expect(toastState.current?.message).toBe("Marked 1 notification read"));
+    expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
+  });
+
+  it("reads notification history even when diagnostics fails", async () => {
+    stubFetch(routes({
+      "GET /api/diagnostics": { __status: 503 },
+      "GET /api/notifications": [{ notification_id: "n1", kind: "task_finished", title: "Report finished", body: "Ready", read: false, created_at: "2026-12-04T00:00:00Z" }],
+    }));
+    render(ObserveView, { props: { tab: "notifications" } });
+    expect(await screen.findByText("Report finished")).toBeInTheDocument();
+    expect(screen.queryByText("Loading notifications…")).toBeNull();
+  });
+
+  it("offers a local retry when notification history fails", async () => {
+    const answers = routes({ "GET /api/notifications": { __status: 503 } });
+    stubFetch(answers);
+    render(ObserveView, { props: { tab: "notifications" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Notification history could not be read");
+    answers["GET /api/notifications"] = [];
+    await fireEvent.click(screen.getByRole("button", { name: "Retry notifications" }));
+    expect(await screen.findByText("Nothing has been raised")).toBeInTheDocument();
+  });
   // BUG-239 — a gate the enforcing path would run is not a closed gate.
   // Counting `!runtime_enabled` alone said "2 closed" on a workspace where one
   // of the two would have run, which is the defect Permissions had one surface
@@ -117,10 +182,18 @@ describe("ObserveView", () => {
   it("says the runtime is unreachable instead of showing stale readiness", async () => {
     stubFetch({});
     render(ObserveView, { props: { tab: "overview" } });
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/couldn't read raiker's status/i);
-    expect(alert).toHaveTextContent(/nothing was started or changed/i);
+    await screen.findByText(/couldn't read raiker's status/i);
+    expect(screen.getByText(/runtime status is unknown/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry status" })).toBeInTheDocument();
     expect(screen.queryByText("Ready")).not.toBeInTheDocument();
+  });
+
+  it("keeps runtime health available when recent audit events fail", async () => {
+    stubFetch(routes({ "GET /api/events": { __status: 503 } }));
+    render(ObserveView, { props: { tab: "overview" } });
+    expect(await screen.findByText("What needs attention")).toBeInTheDocument();
+    expect(await screen.findByText(/recent audit events could not be read/i)).toBeInTheDocument();
+    expect(screen.getByText("Health, in detail")).toBeInTheDocument();
   });
 
   it("answers the overview's questions with evidence links", async () => {

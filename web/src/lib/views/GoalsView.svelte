@@ -445,11 +445,17 @@
           <ul class="criteria">
             {#each selected.criteria as criterion (criterion.criterion_id)}
               {@const evidence = evidenceLabel(criterion.evidence_kind)}
+              {@const evidenceSteps = evidence ? selected.steps.filter(step => step.task_id && step.criterion_ids.includes(criterion.criterion_id)) : []}
               <li>
                 <span class="mark" aria-hidden="true">{evidence ? "✓" : "○"}</span>
                 <span><strong>{criterion.text}</strong>{criterion.mandatory ? "" : " (optional)"}
                   <span class="muted small"> — {evidence ? `${evidence}${criterion.evidence_note ? `: ${criterion.evidence_note}` : ""}` : VALIDATOR_LABELS[criterion.validator] ?? criterion.validator}</span>
                 </span>
+                {#if criterion.evidence_kind === "steps_finished" || criterion.evidence_kind === "build_verified"}
+                  {#each evidenceSteps as step (step.step_id)}
+                    {#if step.task_id}<a class="small" href={taskDetailHref(step.task_id)}>Open evidence task for {step.title}</a>{/if}
+                  {/each}
+                {/if}
                 {#if !evidence && selected.allowed_actions.includes("confirm")}
                   <span class="confirm">
                     <input aria-label={`Note for ${criterion.text}`} placeholder="Note (optional)" maxlength="300" bind:value={confirmNotes[criterion.criterion_id]} />

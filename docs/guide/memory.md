@@ -67,7 +67,7 @@ one is not evidence the answer relied on it.
 
 ## What Raiker remembers on its own
 
-Raiker remembers without asking, the way ChatGPT updates its memory: when an
+Raiker remembers without asking, the way hosted assistant updates its memory: when an
 answer finishes, what you said about yourself or your work is kept, and the
 answer shows **Remembered: "…"** with **Undo**. Undo forgets it at once. So do
 lessons from Raiker's own work, shown as **Learned for this project**. You
@@ -112,8 +112,8 @@ a full graph screen, Canvas and Bases-style views are planned separately.
 ### Notes folder and linked memory
 
 Raiker can keep its memory as linked Markdown notes in a folder you choose, such
-as an Obsidian vault. Every tool that reads files can then use it: Claude Code,
-Hermes Agent, a script, or you in Obsidian. No plugin or integration is needed.
+as an Obsidian vault. Every tool that reads files can then use it: external coding assistant,
+reference personal agent, a script, or you in Obsidian. No plugin or integration is needed.
 Choose **Memory › Controls › Notes folder** with a full folder path. This sets
 both the notebook folder and linked memory sync. Without a chosen folder, Notes
 uses `Notes/` beside the workspace data; linked memory export stays off until
@@ -517,15 +517,15 @@ own retention/erasure process; Raiker must not claim that copy vanished early.
 **Memory → Controls → Advanced memory management** exports every
 recallable memory as JSON and takes one back.
 
-It also takes another agent's Markdown memory: Hermes Agent's `MEMORY.md` or
+It also takes another agent's Markdown memory: reference personal agent's `MEMORY.md` or
 `USER.md` (entries separated by a `§` line), or any bullet list such as the notes
-in a `CLAUDE.md`. Each entry becomes one record about you, in the same review as
+in a `legacy project instruction file`. Each entry becomes one record about you, in the same review as
 an export — nothing is stored until you choose **Import**.
 
-And it takes the `conversations.json` from a ChatGPT or Claude data export.
+And it takes the `conversations.json` from a hosted assistant or external assistant data export.
 Each conversation becomes one record to review — where it came from, its title
 and day, and the first thing you asked, up to 300 characters — such as *From
-ChatGPT, “Weekly meal plan” (2026-01-01): I am vegetarian; plan my week of
+hosted assistant, “Weekly meal plan” (2026-01-01): I am vegetarian; plan my week of
 dinners.* Skip the ones not worth remembering before you import.
 
 An import is not a second way into the store: each record goes through the same

@@ -175,18 +175,21 @@ export function watchForResumableTurns(options: WatcherOptions): ResumeWatcher {
     if (disposed || !options.hasParkedTurn()) return;
     const sessionId = options.sessionId();
     if (sessionId === null) return;
+    const current = () => !disposed && options.sessionId() === sessionId && options.hasParkedTurn();
     let turns: ResumableTurn[];
     try {
       turns = (await api.resumableTurns(sessionId)).turns;
+      if (!current()) return;
       options.onChannelUnavailable?.(false);
     } catch {
       // The runtime is unreachable. Say so through the callback rather than
       // silently stopping: the owner needs the manual action offered.
-      options.onChannelUnavailable?.(true);
+      if (current()) options.onChannelUnavailable?.(true);
       return;
     }
     for (const turn of turns) {
-      if (started.has(turn.approval_id)) continue;
+      if (!current()) return;
+      if (turn.session_id !== sessionId || started.has(turn.approval_id)) continue;
       started.add(turn.approval_id);
       void options.onResume(turn);
     }

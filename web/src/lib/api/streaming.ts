@@ -59,19 +59,42 @@ export async function streamResumePausedTurn(
   return streamSse(`/api/paused-turns/${encodeURIComponent(pauseId)}/resume/stream`, null, onEvent, signal);
 }
 
+/**
+ * Rejoin a turn that is still running in a conversation — for a page that
+ * reloaded, or a window that opened, while the answer was being written. The
+ * server replays the turn's events from `after` and then follows it live.
+ * Rejects with a 404 `ApiError` when nothing is running, which callers treat
+ * as "just show the saved history".
+ */
+export async function followLiveTurn(
+  sessionId: string,
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+  after = 0,
+): Promise<void> {
+  return streamSse(
+    `/api/sessions/${encodeURIComponent(sessionId)}/live-turn?after=${after}`,
+    null,
+    onEvent,
+    signal,
+    "GET",
+  );
+}
+
 async function streamSse(
   path: string,
   body: string | null,
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal,
+  method: "GET" | "POST" = "POST",
 ): Promise<void> {
-  const headers = authHeaders(new Headers({ "Content-Type": "application/json" }), "POST");
+  const headers = authHeaders(new Headers({ "Content-Type": "application/json" }), method);
   // Streaming routes go through `instancePath` like every other call, so a
   // dashboard served under /instances/<name> streams from its own instance
   // rather than the default workspace.
   const url = instancePath(path);
   const resp = await fetch(url, {
-    method: "POST",
+    method,
     headers,
     credentials: "same-origin",
     ...(body === null ? {} : { body }),

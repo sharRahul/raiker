@@ -573,7 +573,11 @@ class ProjectService:
             project_id=project_id,
             name=str(project["name"]),
             root_kind=root.kind,
-            root_label=str(project.get("root_label") or "") or _default_root_label(project),
+            # `load_project` rows carry no grant path (only listings do), so an
+            # attached folder's label came back empty: "The folder . It is yours".
+            root_label=str(project.get("root_label") or "")
+            or _default_root_label(project)
+            or (str(root.path) if root.path is not None else ""),
             sessions=counts.get("sessions", 0),
             turns=counts.get("turns", 0),
             tasks=counts.get("tasks", 0),

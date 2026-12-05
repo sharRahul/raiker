@@ -287,7 +287,7 @@ Slice I lifecycle evidence bundles, policy simulations, JSON exports, CLI surfac
 
 > **Status:** adopted design plan, corrected against the codebase as of 2026-07-10.
 > This document supersedes the draft Control Deck plan and the previous web UI direction.
-> Canonical implementation truth remains `docs/architecture/IMPLEMENTATION_STATUS.md` and `docs/architecture/HANDOFF.md`;
+> Canonical implementation truth remains `docs/architecture/IMPLEMENTATION_STATUS.md` and `docs/architecture/ARCHITECTURE.md`;
 > where this plan and the code disagree, the code wins and this plan must be updated.
 
 ---
@@ -368,7 +368,7 @@ This plan defines the target web UI/UX for Raiker's local single-user web surfac
 (`raiker-web` + `web`), designed to scale into the Phase 8 multi-surface vision
 without redesign.
 
-Verified sources: `README.md`, `SECURITY.md`, `docs/architecture/HANDOFF.md`,
+Verified sources: `README.md`, `SECURITY.md`, `docs/architecture/ARCHITECTURE.md`,
 `docs/architecture/IMPLEMENTATION_STATUS.md`, `docs/architecture/FEATURE_COVERAGE_MATRIX.md`,
 `docs/architecture/SECURITY_AND_POLICY.md`, `docs/architecture/DECISION_MODES_SPEC.md`,
 `docs/architecture/CHANNELS_SPEC.md`, `docs/architecture/CHECKPOINTING_AND_REWIND_SPEC.md`,
@@ -381,7 +381,7 @@ the code: `raiker/phase_gates.py` (53 capabilities), `raiker/runtime/executors/_
 `raiker/control/dtos.py` (gate DTO fields), `raiker/runtime/state_machine.py` (19 states),
 `raiker/cli/commands.py` (~80 slash commands), and `web/src` (kept logic layer).
 
-#### The goal this design serves (from `docs/architecture/HANDOFF.md`)
+#### The goal this design serves (from `docs/architecture/ARCHITECTURE.md`)
 
 Raiker is a full-fledged, secure AI agent that connects to **any** backend LLM (local
 llama.cpp, Ollama, LM Studio; home-lab vLLM; hosted Anthropic, OpenAI, Gemini,

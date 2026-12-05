@@ -5171,6 +5171,50 @@ CONVERSATION_INCOGNITO_SQL = """
 ALTER TABLE sessions ADD COLUMN incognito INTEGER NOT NULL DEFAULT 0 CHECK (incognito IN (0, 1));
 """
 
+TURN_RECALL_REASON_MIGRATION_ID = "RAIKER-2138-turn-recall-reason"
+#: Review 07 §1 — why a memory reached a turn, and which revision it was.
+#: ``reason`` is ``brief`` (always given), ``search`` (matched the message) or
+#: ``inherited`` (carried from the conversation this one continues); empty on
+#: turns recorded before this, which the transcript says plainly. ``revision``
+#: is the memory's own updated/created stamp at recall time, so the transcript
+#: can say a memory has been corrected since the answer used it.
+TURN_RECALL_REASON_SQL = """
+ALTER TABLE turn_recalls ADD COLUMN reason TEXT NOT NULL DEFAULT '';
+ALTER TABLE turn_recalls ADD COLUMN revision TEXT NOT NULL DEFAULT '';
+"""
+
+CHANNEL_SENDER_ROUTES_MIGRATION_ID = "RAIKER-2139-channel-sender-routes"
+#: 06 §3 — exact bindings from one verified sender on a pairing to a project
+#: and, optionally, a conversation in it. Owner configuration, part of the
+#: pairing's revision; an inbound message cannot choose or change it.
+CHANNEL_SENDER_ROUTES_SQL = """
+ALTER TABLE channel_pairings ADD COLUMN sender_routes_json TEXT NOT NULL DEFAULT '[]';
+"""
+
+AGENT_PRESETS_MIGRATION_ID = "RAIKER-2140-agent-presets"
+#: 06 §5 — named, versioned project presets: a persona and a model to start a
+#: conversation with. Every edit is a new version row; a conversation records
+#: the version it uses. A preset carries no tool, grant or data scope: what a
+#: turn may do is still decided by policy at the time of the turn.
+AGENT_PRESETS_SQL = """
+CREATE TABLE IF NOT EXISTS agent_presets (
+  preset_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  user_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  persona_id TEXT,
+  model_profile TEXT,
+  model TEXT,
+  archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (preset_id, version)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_presets_project ON agent_presets (user_id, project_id);
+ALTER TABLE sessions ADD COLUMN preset_id TEXT;
+ALTER TABLE sessions ADD COLUMN preset_version INTEGER;
+"""
+
 MEMORY_AUTO_KEEP_MIGRATION_ID = "RAIKER-2137-memory-auto-keep"
 #: Raiker remembers on its own unless the owner asks it to ask first. 0 is the
 #: default: remember, show it under the answer, Undo in one click.
@@ -5480,6 +5524,9 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(MCP_CALL_MODE_MIGRATION_ID, MCP_CALL_MODE_SQL),
     Migration(CONVERSATION_INCOGNITO_MIGRATION_ID, CONVERSATION_INCOGNITO_SQL),
     Migration(MEMORY_AUTO_KEEP_MIGRATION_ID, MEMORY_AUTO_KEEP_SQL),
+    Migration(TURN_RECALL_REASON_MIGRATION_ID, TURN_RECALL_REASON_SQL),
+    Migration(CHANNEL_SENDER_ROUTES_MIGRATION_ID, CHANNEL_SENDER_ROUTES_SQL),
+    Migration(AGENT_PRESETS_MIGRATION_ID, AGENT_PRESETS_SQL),
 )
 
 #: DEC-17 step 8 — how far along the registry this build is, as one number.
