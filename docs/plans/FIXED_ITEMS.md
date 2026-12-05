@@ -1,5 +1,22 @@
 # Fixed items
 
+## FIXED-1647 — A same-second memory edit looked unchanged in the transcript
+
+**Severity: Medium. Area: Memory recall provenance. Status: Fixed 2026-12-05.**
+
+**Observed.** The Linux Python shard reproduced an edit saved in the same
+clock second as the original memory. The transcript showed the corrected text
+but its change indicator stayed off because both timestamps were identical.
+
+**Fixed.** The recall ledger keeps the memory's existing content checksum
+alongside the revision timestamp. The transcript checks both for new records
+and continues to read timestamp-only records.
+
+**Evidence.** `test_recall_is_readable_and_correctable_from_the_transcript`
+pins both writes to the same timestamp and verifies the change indicator.
+The case reproduced the failure before the fix.
+
+
 ## FIXED-1646 — The Web UI and Electron npm audits blocked CI
 
 **Severity: High. Area: Web and desktop dependencies. Status: Fixed 2026-12-05.**
@@ -3347,6 +3364,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1647](#fixed-1647--a-same-second-memory-edit-looked-unchanged-in-the-transcript) | Medium | Memory recall provenance | Fixed 2026-12-05 |
 | [FIXED-1646](#fixed-1646--the-web-ui-and-electron-npm-audits-blocked-ci) | High | Web and desktop dependencies | Fixed 2026-12-05 |
 | [FIXED-1645](#fixed-1645--the-release-lock-carried-a-vulnerable-filelock-version) | High | Release dependencies | Fixed 2026-12-05 |
 | [FIXED-1644](#fixed-1644--static-analysis-stopped-before-ruff-and-mypy) | Medium | CI / storage | Fixed 2026-12-05 |

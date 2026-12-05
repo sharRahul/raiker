@@ -1164,13 +1164,14 @@ class ConversationStore:
         now = utc_now()
         ids = [str(memory_id) for memory_id in memory_ids]
         with self.connect() as connection:
-            # The revision each memory was at when the turn was given it, so a
-            # later correction can be told apart from what the answer saw.
+            # Include the content checksum because a correction can share the
+            # original revision's clock second.
             connection.executemany(
                 """INSERT OR IGNORE INTO turn_recalls
                    (session_id, turn_id, principal_id, memory_id, ordinal, created_at, reason, revision)
                    VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((
-                       SELECT COALESCE(updated_at, created_at) FROM approved_memory WHERE memory_id = ?
+                       SELECT COALESCE(updated_at, created_at) || '|' || COALESCE(content_checksum, '')
+                       FROM approved_memory WHERE memory_id = ?
                    ), ''))""",
                 [
                     (

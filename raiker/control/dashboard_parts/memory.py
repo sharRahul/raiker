@@ -1261,7 +1261,10 @@ class MemoryService:
                 # what Raiker knows now, not what it knew then.
                 continue
             revision_now = entry.updated_at or entry.created_at
-            revision_then = str(row.get("revision") or "")
+            revision_then, _, checksum_then = str(row.get("revision") or "").partition("|")
+            changed_since_turn = bool(revision_then) and revision_then != revision_now
+            if checksum_then:
+                changed_since_turn |= checksum_then != hashlib.sha256(entry.text.encode()).hexdigest()
             memories.append({
                 "memory_id": memory_id,
                 "turn_id": str(row["turn_id"]),
@@ -1274,7 +1277,7 @@ class MemoryService:
                 "reason": str(row.get("reason") or ""),
                 "source": entry.source,
                 "revision": revision_now,
-                "changed_since_turn": bool(revision_then) and revision_then != revision_now,
+                "changed_since_turn": changed_since_turn,
                 "expires_at": entry.expires_at,
             })
         # MEM-MODE-02 — and which mode and backend each turn ran under, so the

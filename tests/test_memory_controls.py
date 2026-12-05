@@ -758,7 +758,7 @@ class TestMemoryApi:
         assert client.get("/api/memory/integrity", headers=headers).json()["clean"] is True
 
     def test_recall_is_readable_and_correctable_from_the_transcript(
-        self, client: TestClient, workspace: Path
+        self, client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """C17 — what was remembered, at the moment it was used.
 
@@ -789,6 +789,9 @@ class TestMemoryApi:
         assert [m["reason"] for m in recall.json()["memories"]] == ["search", "brief"]
         assert recall.json()["memories"][0]["changed_since_turn"] is False
 
+        # A correction can land in the same clock second as the original save.
+        revision = recall.json()["memories"][0]["revision"]
+        monkeypatch.setattr("raiker.memory.store.utc_now", lambda: revision)
         corrected = client.put(
             f"/api/memory/{kept}", json={"text": "Backups go to the offsite vault."}, headers=headers
         )
