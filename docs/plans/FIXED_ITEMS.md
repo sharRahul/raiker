@@ -1,5 +1,20 @@
 # Fixed items
 
+## FIXED-1648 — Channels OpenAPI generation failed on Python 3.11
+
+**Severity: Medium. Area: Channels / API contract. Status: Fixed 2026-12-05.**
+
+**Observed.** The Linux API contract check could not build the schema for the
+nested sender-routing type. Pydantic needs the typing extensions implementation
+of TypedDict on Python 3.11.
+
+**Fixed.** The routing types use `typing_extensions.TypedDict`, preserving
+the wire shape.
+
+**Evidence.** `test_api_contract_generation.py` and
+`test_channel_sender_routes.py` on Python 3.11 with Pydantic 2.14.4.
+
+
 ## FIXED-1647 — A same-second memory edit looked unchanged in the transcript
 
 **Severity: Medium. Area: Memory recall provenance. Status: Fixed 2026-12-05.**
@@ -3364,6 +3379,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1648](#fixed-1648--channels-openapi-generation-failed-on-python-311) | Medium | Channels / API contract | Fixed 2026-12-05 |
 | [FIXED-1647](#fixed-1647--a-same-second-memory-edit-looked-unchanged-in-the-transcript) | Medium | Memory recall provenance | Fixed 2026-12-05 |
 | [FIXED-1646](#fixed-1646--the-web-ui-and-electron-npm-audits-blocked-ci) | High | Web and desktop dependencies | Fixed 2026-12-05 |
 | [FIXED-1645](#fixed-1645--the-release-lock-carried-a-vulnerable-filelock-version) | High | Release dependencies | Fixed 2026-12-05 |

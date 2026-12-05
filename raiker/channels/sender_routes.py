@@ -16,7 +16,9 @@ message falls back to the pairing's own route and the receipt says why.
 from __future__ import annotations
 
 import json
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal
+
+from typing_extensions import TypedDict
 
 from raiker.channels.revision import pairing_revision
 from raiker.storage.sqlite import SQLiteStore
