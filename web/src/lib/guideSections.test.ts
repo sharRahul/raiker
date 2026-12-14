@@ -94,6 +94,8 @@ describe("every page the product navigates to can reach the guide", () => {
       "security-and-privacy",
       // Voice spans Chat (Talk), Settings › Voice and first-run setup.
       "voice",
+      // Headless hosting from a source checkout; reached from the guide index.
+      "wsl-and-vps",
     ]);
     const linked = new Set(mappedRoutes().map((route) => guideSectionFor(route)!.slug));
     const unreachable = [...slugs].filter((slug) => !GENERAL.has(slug) && !linked.has(slug));

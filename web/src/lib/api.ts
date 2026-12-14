@@ -133,7 +133,8 @@ export const api = {
     const query = new URLSearchParams();
     if (language && language !== "auto") query.set("language", language);
     if (cloudProfile) query.set("cloud_profile", cloudProfile);
-    return request<{ text: string }>(`/api/speech/transcribe${query.size ? `?${query}` : ""}`, {
+    const search = query.size ? "?" + query.toString() : "";
+    return request<{ text: string }>(`/api/speech/transcribe${search}`, {
       method: "POST",
       headers: { "Content-Type": clip.type || "audio/wav" },
       body: clip,

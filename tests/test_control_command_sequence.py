@@ -60,7 +60,9 @@ def test_the_same_command_sent_twice_is_applied_once(workspace: Path) -> None:
     first = _post(workspace, **body)
     again = _post(workspace, **body)
 
-    assert first.json()["turn_control"] == {"action": "steer", "queued": 1}  # type: ignore[attr-defined]
+    turn_control = first.json()["turn_control"]  # type: ignore[attr-defined]
+    assert turn_control["action"] == "steer" and turn_control["queued"] == 1
+    assert turn_control["steer_id"].startswith("steer_")
     assert again.status_code == 200 and again.json()["duplicate"] is True  # type: ignore[attr-defined]
     control = SQLiteStore(workspace).take_turn_control("sess_live", OWNER)
     assert control["steer_texts"] == ["shorter please"]

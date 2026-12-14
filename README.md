@@ -4,6 +4,8 @@ Raiker is a local-first personal autonomous AI agent you install on your own com
 
 You choose the models, files, and services Raiker can access. It supports local and hosted models, and actions follow the permissions and approvals you set. See [Security and privacy](docs/guide/security-and-privacy.md).
 
+Raiker runs as a desktop app on Windows, macOS, and Linux; its desktop window, web dashboard and terminal client are available for local, single-owner use. Features without a governed executor fail closed, and hosted multi-user operation is deferred. There is no Raiker cloud account.
+
 ## Install
 
 Download the installer for your platform from [GitHub Releases](https://github.com/sharRahul/raiker/releases), then follow the setup wizard. The desktop installer includes the Raiker engine.
