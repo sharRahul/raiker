@@ -89,6 +89,9 @@ def test_reading_the_choice_contacts_nothing(client: TestClient) -> None:
         "model": "",
         "configured": False,
         "effective": "unavailable",
+        "cloud_profile_id": "",
+        "cloud_model": "",
+        "cloud_label": "",
     }
 
 

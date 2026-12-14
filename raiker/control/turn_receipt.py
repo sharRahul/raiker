@@ -73,6 +73,8 @@ def build_turn_receipt(
     provider: str | None = None
     fallback: dict[str, str] | None = None
     usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
+    timed_tokens = 0
+    timed_ms = 0
 
     for event in events:
         kind = str(event.get("event_type") or "")
@@ -93,6 +95,17 @@ def build_turn_receipt(
                     value = counts.get(key)
                     if isinstance(value, int) and not isinstance(value, bool) and value > 0:
                         usage[key] += value
+                # Speed counts only requests that were streamed and timed, and
+                # only their own output tokens, so one untimed request cannot
+                # inflate or dilute it.
+                generated = counts.get("output_tokens")
+                elapsed = payload.get("generation_ms")
+                if (
+                    isinstance(generated, int) and not isinstance(generated, bool) and generated > 0
+                    and isinstance(elapsed, int) and not isinstance(elapsed, bool) and elapsed > 0
+                ):
+                    timed_tokens += generated
+                    timed_ms += elapsed
         elif kind == "action_proposed":
             action = payload.get("action")
             if isinstance(action, Mapping):
@@ -147,5 +160,8 @@ def build_turn_receipt(
         "reads": reads,
         "changes": changes,
         "left_computer": services,
+        "output_tokens": usage["output_tokens"],
+        # Too short a window says nothing about speed; a quarter second is the floor.
+        "tokens_per_second": round(timed_tokens * 1000 / timed_ms, 1) if timed_ms >= 250 else None,
         "_usage": usage,
     }

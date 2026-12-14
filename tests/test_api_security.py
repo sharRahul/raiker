@@ -155,6 +155,17 @@ class TestRedactionGuard:
         assert redacted["items"][0]["password"] != "supersecret123"
         assert redacted["items"][1]["email"] != "test@example.com"
 
+    def test_redaction_keeps_a_token_rate_a_number(self) -> None:
+        # The turn receipt's speed reached the browser as "***REDACTED***":
+        # the count exemption took integers only, and a rate is a float.
+        from raiker.api.redaction import redact_response_body
+        body = {"output_tokens": 71, "tokens_per_second": 48.2, "token": "48.2", "rate_tokens": float("inf")}
+        redacted = redact_response_body(body)
+        assert redacted["output_tokens"] == 71
+        assert redacted["tokens_per_second"] == 48.2
+        assert redacted["token"] != "48.2"
+        assert redacted["rate_tokens"] != float("inf")
+
     def test_no_secret_keys_in_response(self, client: TestClient, owner_token: str) -> None:
         resp = client.get(
             "/api/capability-gates",

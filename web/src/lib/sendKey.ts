@@ -36,6 +36,14 @@ export function modifierName(): string {
   return isMac() ? "⌘" : "Ctrl";
 }
 
+/**
+ * The key printed on the Send button itself (2026-12-13), so the composer needs
+ * no separate "Enter sends" line under it.
+ */
+export function sendKeyGlyph(mode: SendKey): string {
+  return mode === "mod_enter" ? `${modifierName()} ↵` : "↵";
+}
+
 /** One line naming the send and new-line keys, for a composer's hint and title. */
 export function sendHint(mode: SendKey): string {
   return mode === "mod_enter"

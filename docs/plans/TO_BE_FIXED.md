@@ -1176,7 +1176,7 @@ remain:
 | Requirement | What exists | What is missing |
 |---|---|---|
 | Outcome intake | **Work → Goals** form; from Chat, **Make this a goal** and goals noticed in conversation fill it in ([FIXED-1252](FIXED_ITEMS.md#fixed-1252--the-same-aim-across-conversations-was-never-offered-as-a-goal-qui-f03)) | Asking only for materially missing facts (a Build answer's **Make this a goal** shipped 2026-11-15, FIXED-1456) |
-| Criteria validators | *Met when its steps finish*, *You confirm it*, and *Met when Build's checks pass* — every linked Build step's turn `completed_verified` (2026-11-16, [FIXED-1480](FIXED_ITEMS.md#fixed-1480--a-goal-criterion-could-not-be-met-by-builds-own-verified-checks-bug-355)) | A destination read-back (a sent message or saved event read back) as evidence |
+| Criteria validators | *Met when its steps finish*, *You confirm it*, and *Met when Build's checks pass* — every linked Build step's turn `completed_verified` (2026-11-16, [FIXED-1480](FIXED_ITEMS.md#fixed-1480--a-goal-criterion-could-not-be-met-by-builds-own-verified-checks-bug-355)) | *Met when the destination confirms it* counts GitHub pull request read-backs (2026-12-05, [FIXED-1655](FIXED_ITEMS.md#fixed-1655--a-goal-criterion-could-not-be-met-by-a-destination-read-back)); a sent message or saved event read back is still missing |
 | Leases and recovery | Each step is a task with the task's own claim generation and lease; an interrupted dispatch fails after two minutes rather than re-filing; the host-restart scenario runs in CI (FIXED-1331, 2026-11-08) | A goal-level lease for concurrent coordinators across hosts |
 | Pause | Files nothing new and parks unclaimed steps; a running step finishes its current turn | A pause that reaches a running step's next safe boundary without stopping it |
 
@@ -2364,27 +2364,24 @@ round; what follows could not be finished in it.
 
 Run record: [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-05-local-provider-acceptance).
 
-* **Build duplicate-send recovery.** The gateway refuses a second send for a
-  conversation already running. Chat restores the draft and rejoins the active
-  turn. Build needs the equivalent behavior and a two-window desktop case.
-* **Replay truncation disclosure.** Replay retains the final answer after the
-  buffer fills, but the dropped-event count stays on the host. Send an explicit
-  gap marker so the UI can explain missing activity.
-* **Build follow-up entry points.** Make this a routine and project preset
-  selection are wired into Chat. The matching Build controls need the same
-  owner, project and model checks and live acceptance.
+* **Build duplicate-send recovery.** Fixed in code (FIXED-1650): Build restores
+  the draft and rejoins the active turn. The two-window desktop case is still
+  to be recorded.
+* **Replay truncation disclosure.** Fixed (FIXED-1652): a `replay_gap` marker
+  reaches the page, which says how much activity it missed.
+* **Build follow-up entry points.** Fixed in code (FIXED-1651): Make this a
+  routine and the project preset picker are in Build. Live acceptance remains.
 * **Restart and semantic recall qualification.** Startup marks interrupted
   turns and unknown approval outcomes for owner recovery. The planned durable
-  stream replay and crash-point matrix remain open. The offline recall bench
-  exists. The installed local comparison is now recorded in the
-  [Live Test](../architecture/WEB_APP_LIVE_TEST.md#live-local-semantic-recall).
-  Both local models recalled three irrelevant memories for the unrelated query.
-  Precision tuning and a hosted-embedder comparison remain open.
-
-* **Qwen 2.5 Coder 7B shows tool-call JSON in the answer.** In the
-  [T-04 live run](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-05-disposable-workspace-acceptance),
-  both successful recall answers displayed a literal `memory_reflect` call
-  alongside the normal tool receipt and cited answer. The corrected fact was
-  recalled and the forgotten fact stayed absent. Reproduce at the local
-  provider stream boundary before changing answer parsing, and preserve
-  intentional JSON in replies.
+  stream replay and crash-point matrix (closure plan row C) remain open.
+  Precision tuning is done (FIXED-1653): both local embedders now recall
+  nothing for the unrelated query. A hosted-embedder comparison remains open;
+  it needs an owner-entered key.
+* **Qwen 2.5 Coder 7B shows tool-call JSON in the answer.** Fixed (FIXED-1654),
+  reproduced and rechecked against the installed model.
+* **Goal criteria destination read-back.** Partly fixed (FIXED-1655): GitHub
+  pull request receipts count. Message and calendar read-backs are not
+  recorded yet.
+* **Effective-permissions redesign.** Open. Needs a design decision on the
+  Permissions capability detail (effective mode, scope, consequence, editor
+  entry) before it is built.

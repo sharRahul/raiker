@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { atomicTokenBefore, caretAcrossChip, caretOutOfChip, composerMarkup } from "../composerMarkup";
+  import { DraftUndo } from "../composerUndo";
+  import { untrack } from "svelte";
   /**
    * The composer frame, once.
    *
@@ -74,6 +77,15 @@
     contextWarning?: string | null;
     /** What a drop adds, said inside the dashed drop zone. */
     dropLabel?: string;
+    /** Nothing written yet in an empty conversation: the card sits a little
+     *  larger, as the one thing on the page to do. */
+    empty?: boolean;
+    /** Mark `/command` and `@mention` tokens behind the text as they are typed. */
+    highlightReferences?: boolean;
+    /** Where Enter sends what is written, shown only while there is a draft. */
+    sendTarget?: string;
+    /** Faint text after the draft that Tab (or → at the end) accepts. */
+    suggestion?: string;
   }
 
   let {
@@ -98,15 +110,153 @@
     overlap = false,
     contextWarning = null,
     dropLabel = "Drop documents, data files or images here to add them as context",
+    empty = false,
+    highlightReferences = true,
+    suggestion = "",
+    sendTarget = "",
   }: Props = $props();
+
+  let capped = $state(false);
+  let backdropEl: HTMLDivElement | undefined = $state();
+  // The ghost shows only while the caret sits at the very end of the draft.
+  let caretAtEnd = $state(true);
+  const ghostText = $derived(highlightReferences && caretAtEnd ? (suggestion ?? "") : "");
+  const marked = $derived(highlightReferences ? composerMarkup(value ?? "", ghostText) : "");
+
+  function trackCaret() {
+    if (inputEl) caretAtEnd = inputEl.selectionStart === inputEl.value.length && inputEl.selectionEnd === inputEl.value.length;
+  }
+
+  // Undo for what the view (not the owner's typing) puts in the draft.
+  const draftUndo = new DraftUndo();
+  // A draft restored when the composer mounts is where undo starts, not a change.
+  let lastSeen = untrack(() => value ?? "");
+  let lastTyped: string | null = null;
+  $effect.pre(() => {
+    const now = value ?? "";
+    if (now === lastSeen) return;
+    if (now !== lastTyped) draftUndo.record(lastSeen, now);
+    lastSeen = now;
+  });
+  function noteTyped() {
+    lastTyped = inputEl?.value ?? null;
+    draftUndo.typed();
+  }
+  /** A finished reference behaves as one piece: Backspace removes all of it. */
+  function atomicBackspace(event: KeyboardEvent) {
+    if (!highlightReferences || event.key !== "Backspace" || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !inputEl) return;
+    if (inputEl.selectionStart !== inputEl.selectionEnd) return;
+    const span = atomicTokenBefore(inputEl.value, inputEl.selectionStart ?? 0);
+    if (span === null) return;
+    event.preventDefault();
+    inputEl.setSelectionRange(span.start, span.end);
+    // execCommand keeps it on the undo stack, so Ctrl+Z puts the token back.
+    if (!(typeof document.execCommand === "function" && document.execCommand("delete"))) {
+      const text = inputEl.value;
+      value = text.slice(0, span.start) + text.slice(span.end);
+    }
+  }
+
+  /** ← and → cross a chip in one press; Shift extends the selection across it. */
+  function chipArrows(event: KeyboardEvent) {
+    if (!highlightReferences || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || !inputEl) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const direction = event.key === "ArrowLeft" ? -1 : 1;
+    const { selectionStart: start, selectionEnd: end, selectionDirection } = inputEl;
+    if (start === null || end === null) return;
+    if (!event.shiftKey && start !== end) return;
+    const backward = selectionDirection === "backward";
+    const anchor = backward ? end : start;
+    const focus = event.shiftKey ? (backward ? start : end) : start;
+    const target = caretAcrossChip(inputEl.value, focus, direction);
+    if (target === null) return;
+    event.preventDefault();
+    if (!event.shiftKey) inputEl.setSelectionRange(target, target);
+    else if (target < anchor) inputEl.setSelectionRange(target, anchor, "backward");
+    else inputEl.setSelectionRange(anchor, target, "forward");
+    trackCaret();
+  }
+
+  /** A click inside a chip puts the caret at its nearer edge, never mid-token. */
+  function snapOutOfChip() {
+    if (!highlightReferences || !inputEl || inputEl.selectionStart !== inputEl.selectionEnd) return;
+    const target = caretOutOfChip(inputEl.value, inputEl.selectionStart ?? 0);
+    if (target !== null) inputEl.setSelectionRange(target, target);
+  }
+
+  function undoKeys(event: KeyboardEvent) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing) return;
+    const key = event.key.toLowerCase();
+    const redo = (key === "z" && event.shiftKey) || (key === "y" && !event.shiftKey);
+    if (key !== "z" && !redo) return;
+    const restored = redo ? draftUndo.redo(value ?? "") : draftUndo.undo(value ?? "");
+    if (restored === null) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // Restoring is not a new change to record.
+    lastSeen = restored;
+    value = restored;
+  }
+
+  // Listeners of its own, so a view's `inputProps` handlers never replace them.
+  // Capture on keydown: the ghost is taken before a view's Tab handling sees it.
+  $effect(() => {
+    const el = inputEl;
+    if (!el) return;
+    const events = ["keyup", "click", "select", "input", "focus"] as const;
+    for (const name of events) el.addEventListener(name, trackCaret);
+    el.addEventListener("keydown", acceptGhost, { capture: true });
+    el.addEventListener("keydown", undoKeys, { capture: true });
+    el.addEventListener("keydown", atomicBackspace, { capture: true });
+    el.addEventListener("keydown", chipArrows, { capture: true });
+    el.addEventListener("mouseup", snapOutOfChip);
+    el.addEventListener("input", noteTyped, { capture: true });
+    return () => {
+      for (const name of events) el.removeEventListener(name, trackCaret);
+      el.removeEventListener("keydown", acceptGhost, { capture: true });
+      el.removeEventListener("keydown", undoKeys, { capture: true });
+      el.removeEventListener("keydown", atomicBackspace, { capture: true });
+      el.removeEventListener("keydown", chipArrows, { capture: true });
+      el.removeEventListener("mouseup", snapOutOfChip);
+      el.removeEventListener("input", noteTyped, { capture: true });
+    };
+  });
+
+  /** Tab, or → at the end, takes the ghost completion; anything else leaves it. */
+  function acceptGhost(event: KeyboardEvent) {
+    if (ghostText === "" || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== "Tab" && event.key !== "ArrowRight") return;
+    if (!inputEl) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    inputEl.focus();
+    // execCommand keeps the insertion on the undo stack; fall back to a plain set.
+    if (!(typeof document.execCommand === "function" && document.execCommand("insertText", false, ghostText))) {
+      value = (value ?? "") + ghostText;
+    }
+  }
+
+  function syncScroll() {
+    if (backdropEl && inputEl) backdropEl.scrollTop = inputEl.scrollTop;
+  }
 
   // Re-measure on draft changes, including restored or programmatically populated drafts.
   $effect(() => {
     if (!inputEl || typeof value !== "string") return;
     const cap = promptCapPx(inputEl);
     inputEl.style.maxHeight = `${cap}px`;
+    // Measure at natural height, then put the old height back before setting
+    // the new one, so the CSS transition has two lengths to move between
+    // (from `auto` it would snap).
+    const before = inputEl.style.height;
     inputEl.style.height = "auto";
-    inputEl.style.height = `${Math.min(inputEl.scrollHeight, cap)}px`;
+    const natural = inputEl.scrollHeight;
+    inputEl.style.height = before;
+    void inputEl.offsetHeight;
+    inputEl.style.height = `${Math.min(natural, cap)}px`;
+    capped = natural > cap;
+    syncScroll();
   });
 </script>
 
@@ -124,6 +274,8 @@
     aria-label={ariaLabel}
     class:drop-active={dropActive}
     class:context-warn={contextWarning !== null}
+    class:running={turnActive}
+    class:empty
     {...dropHandlers}
   >
     {@render above?.()}
@@ -134,7 +286,13 @@
     {/if}
 
     <label for={inputId} class="sr-only">{inputLabel}</label>
-    <div class="composer-upper">
+    <div class="composer-upper" class:capped>
+      {#if highlightReferences}
+        <!-- Behind the text, never over it: the same characters, invisible,
+             with reference tokens tinted. It scrolls with the textarea. -->
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+        <div class="prompt-backdrop" aria-hidden="true" bind:this={backdropEl}>{@html marked}</div>
+      {/if}
       <textarea
         id={inputId}
         class="prompt-input"
@@ -143,6 +301,7 @@
         rows="2"
         spellcheck="true"
         lang="en-US"
+        onscroll={syncScroll}
         {...inputProps}
       ></textarea>
     </div>
@@ -165,9 +324,18 @@
       <p class="context-warning" role="status"><span aria-hidden="true">⚠</span> {contextWarning}</p>
     {/if}
 
-    {@render footer?.()}
+    <!-- 2026-12-13 — where the message goes and what Enter does share one
+         row: left and right of the same line, not two lines stacked. -->
+    <div class="composer-foot">
+      {@render footer?.()}
 
-    {#if hint}<p class="shortcut-hint">{@render hint()}</p>{/if}
+      <!-- One status at a time under the bar: a guardrail sentence replaces the
+           key hint rather than stacking another line under it. -->
+      {#if hint && contextWarning === null}<p class="shortcut-hint">{@render hint()}</p>
+      {:else if sendTarget !== "" && contextWarning === null && (value ?? "").trim() !== ""}
+        <p class="shortcut-hint send-target" data-testid="send-target">{sendTarget}</p>
+      {/if}
+    </div>
   </div>
 </form>
 
@@ -257,6 +425,99 @@
     .composer-card { transition: none; }
     .composer-card.context-warn { animation: none; }
   }
+  /* While a turn runs the card itself says so: a slow light travels its top
+     edge, so "is it working?" reads from the composer without the transcript. */
+  .composer-card.running {
+    border-color: var(--accent-border);
+  }
+  .composer-card.running::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: var(--space-4);
+    right: var(--space-4);
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: running-sweep 1.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes running-sweep {
+    from { background-position: -40% 0; }
+    to { background-position: 140% 0; }
+  }
+  .composer-card.empty {
+    padding: var(--space-5, 1.25rem);
+  }
+  .composer-card.empty .prompt-input {
+    min-height: 3.6rem;
+  }
+  /* The reference backdrop must lay text out exactly as the textarea does. */
+  .composer-upper {
+    position: relative;
+  }
+  .prompt-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    padding: 0;
+    margin: 0;
+    border: none;
+    color: transparent;
+    font: inherit;
+    font-size: var(--text-md);
+    line-height: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: normal;
+    scrollbar-gutter: stable;
+    pointer-events: none;
+  }
+  .prompt-backdrop :global(mark.ref) {
+    color: transparent;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent-border);
+  }
+  /* A finished reference reads as a chip: a fuller pill whose padding is a
+     shadow spread, so the text above it never moves. */
+  .prompt-backdrop :global(mark.ref-chip) {
+    border-radius: 999px;
+    background: var(--accent-soft);
+    box-shadow:
+      0 0 0 3px var(--accent-soft),
+      0 0 0 4px var(--accent-border);
+  }
+  .prompt-backdrop :global(mark.ref-code),
+  .prompt-backdrop :global(mark.ref-fence) {
+    background: var(--sunken);
+    box-shadow: none;
+  }
+  .prompt-backdrop :global(mark.ref-fence) {
+    border-radius: 0;
+  }
+  .prompt-backdrop :global(mark.ref-link) {
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--accent-border);
+    border-radius: 0;
+  }
+  /* The ghost is the one part of the backdrop that is meant to be read. */
+  .prompt-backdrop :global(.ghost) {
+    color: var(--text-3);
+  }
+  /* At the five-line cap the top edge fades, so it reads as "more above". */
+  .composer-upper.capped .prompt-input,
+  .composer-upper.capped .prompt-backdrop {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 0.9rem);
+    mask-image: linear-gradient(to bottom, transparent 0, black 0.9rem);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .composer-card.running::after { animation: none; background-size: 100% 100%; opacity: 0.5; }
+    .prompt-input { transition: none !important; }
+  }
   /* Upper area: the prompt, and nothing else — the per-turn controls sit below,
      where every composer keeps the model chip. */
   .composer-upper {
@@ -277,6 +538,15 @@
     font: inherit;
     font-size: var(--text-md);
     min-height: 2.6rem;
+    position: relative;
+    z-index: 1;
+    padding: 0;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    scrollbar-gutter: stable;
+    /* The box grows and shrinks with the draft instead of snapping. */
+    transition: height 120ms ease-out;
   }
   .prompt-input:focus-visible { outline: none; box-shadow: none; }
   .prompt-input::placeholder {
@@ -328,6 +598,15 @@
     margin: 0;
     text-align: right;
   }
+  .composer-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+  .composer-foot:empty { display: none; }
+  .composer-foot > .shortcut-hint { margin-left: auto; }
   /* The hint's content comes from the view's snippet, so it carries the view's
      scope and not this component's — these have to be global to reach it. */
   :global(.shortcut-hint code) {
@@ -358,6 +637,12 @@
 
   :global(.design-composer .send), :global(.chat-composer .send), :global(.composer-build .send) { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; padding: 0; border-radius: 50%; }
   :global(.design-composer .send-label), :global(.chat-composer .send-label), :global(.composer-build .send-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* 2026-12-13 — at rest on a wide screen, Send names itself and its key
+     ("Send ↵"), so no separate "Enter sends" line is needed under the bar.
+     Compact widths keep the circle (the media rules below hide the label). */
+  :global(.composer-card .send.has-key) { width: auto; padding: 0 0.95rem; border-radius: var(--r-pill); gap: 0.35rem; }
+  :global(.composer-card .send.has-key .send-label) { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  :global(.composer-card .send.has-key :is(svg, .icon)) { display: none; }
 
   /* Kept after the base rules so compact declarations win without changing a
      single desktop selector. */
@@ -392,6 +677,10 @@
        accessible name, and hiding it that way left every composer's primary
        action nameless at phone width — found by the 2026-10-03 live round,
        where Build's Run could not be found by its name at 390 px. */
+    :global(.composer-card .send.has-key) { width: 2.5rem; padding: 0; border-radius: 50%; }
+    :global(.composer-card .send.has-key :is(svg, .icon)) { display: inline-block; }
+    :global(.composer-card .send.has-key .send-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    :global(.composer-card .send .send-key) { display: none; }
     :global(.composer-card .send-label) {
       position: absolute;
       width: 1px;

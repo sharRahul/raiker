@@ -251,7 +251,11 @@ export function recommendedPath(
     (profile) =>
       profile.local_only &&
       profile.provider_detected === true &&
-      profile.configured === true &&
+      // 2026-12-14 — a runtime answering on loopback (Ollama, LM Studio) is
+      // the cheapest path even before a model is chosen: choosing one is what
+      // the recommendation is for. An installed-only runtime still has to name
+      // a model it has.
+      (profile.configured === true || profile.provider_running === true) &&
       isReachableProfile(profile),
   );
   if (detected) {

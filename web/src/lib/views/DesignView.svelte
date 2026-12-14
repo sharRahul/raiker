@@ -47,8 +47,10 @@
   import { designPrimaryAction, MAX_DESIGN_VARIATIONS } from "../designAssets";
   import { routeStateFromHash } from "../routeState";
   import { densityGap, workSurface } from "../workSurface";
-  import { api, ApiError } from "../api";
-  import type { AgentResponse } from "../apiTypes";
+  import { api, ApiError, streamPrompt } from "../api";
+  import TurnStatusLine from "../components/TurnStatusLine.svelte";
+  import { collectText } from "../turnPhases";
+  import type { AgentResponse, StreamEvent } from "../apiTypes";
   import { alreadyResumedElsewhere, watchForResumableTurns, type ResumeWatcher } from "../approvalResume";
   import { contract } from "../generated/apiContract";
   import { providerName } from "../format";
@@ -92,6 +94,12 @@
   let gates = $state<CapabilityGate[]>([]);
   let models = $state<ModelsView | null>(null);
   let busy = $state(false);
+  /** What is being made, shown on the placeholder while the provider works. */
+  let generatingPrompt = $state("");
+  const generatingAspect = $derived.by(() => {
+    const match = /^(\d+)x(\d+)$/.exec(String(size ?? ""));
+    return match ? `${match[1]} / ${match[2]}` : "1 / 1";
+  });
   let failure = $state<string | null>(null);
   let threadEl = $state<HTMLDivElement | undefined>();
   let promptEl = $state<HTMLTextAreaElement | undefined>();
@@ -100,7 +108,9 @@
   let importing = $state(false);
   let promptSelectionStart = $state(0);
   let promptSelectionEnd = $state(0);
-  let speechRuntime = $state<"local" | "unavailable">("unavailable");
+  let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
+  let speechCloudLabel = $state("");
+  let speechCloudProfile = $state("");
   let voiceActive = $state(false);
 
   function trackPromptSelection() {
@@ -184,6 +194,9 @@
    * spliced into the prompt on their behalf.
    */
   let research = $state<{ question: string; answer: string; turnId: string } | null>(null);
+  /** The research turn's events while it streams, and the answer they have written so far. */
+  let researchEvents = $state<StreamEvent[]>([]);
+  const researchStreamed = $derived(collectText(researchEvents));
   let researching = $state(false);
   let researchError = $state<string | null>(null);
   let retryResearch = $state<{ ask: string; subject: string; projectId: string | null } | null>(null);
@@ -505,12 +518,30 @@
     researching = true;
     researchError = null;
     try {
-      const response = await api.submitPrompt({
+      const body = {
         text: ask + subject,
-        surface: "design",
+        surface: "design" as const,
         ...(nextProject ? { project_id: nextProject } : {}),
         ...(researchSession ? { session_id: researchSession } : {}),
-      });
+      };
+      // Streamed, so the findings are written in front of the owner (and the
+      // status line says what is being read) instead of a "Reading sources…"
+      // line that sits still for the whole turn. A host without the stream
+      // route answers the same request in one piece.
+      let response: AgentResponse | null = null;
+      let streamError: string | null = null;
+      researchEvents = [];
+      try {
+        await streamPrompt(body, (event) => {
+          if (event.kind === "final" && event.response !== null) response = event.response;
+          else if (event.kind === "error") streamError = event.text || "The research turn failed.";
+          else researchEvents.push(event);
+        });
+      } catch (error) {
+        if (!(error instanceof ApiError && [404, 405].includes(error.status) && researchEvents.length === 0)) throw error;
+        response = await api.submitPrompt(body);
+      }
+      if (response === null) throw new Error(streamError ?? "The research answer did not arrive.");
       await recordResearchResponse(response, subject);
     } catch (error) {
       const refused = error instanceof ApiError && [400, 401, 403, 422, 429].includes(error.status);
@@ -680,6 +711,7 @@
     const sentDraft = draft;
     const sentText = sentDraft.text;
     busy = true;
+    generatingPrompt = sentText.trim();
     failure = null;
     // REM-DESIGN-02 — what this request made, so it can be put on the canvas
     // rather than at the top of a list. Declared out here because the reload
@@ -831,7 +863,11 @@
   }
 
   onMount(async () => {
-    void api.speechRuntime().then((result) => { speechRuntime = result.runtime.effective; }).catch(() => {});
+    void api.speechRuntime().then(({ runtime }) => {
+      speechRuntime = runtime.effective;
+      speechCloudLabel = runtime.cloud_label ?? "";
+      speechCloudProfile = runtime.cloud_profile_id ?? "";
+    }).catch(() => {});
     await load();
     if (arrivedWith.projectId !== null) {
       try {
@@ -946,6 +982,18 @@
       onrevert={revertAsset}
     />
     {/if}
+    {#if busy}
+      <!-- The image being made has a place on the canvas from the moment it is
+           asked for: a sized placeholder with the prompt, instead of only a
+           disabled button. Replaced by the image when the thread reloads. -->
+      <figure class="generating-tile" role="status" aria-live="polite" data-testid="design-generating">
+        <div class="generating-shape" style={`aspect-ratio: ${generatingAspect}`}><span class="generating-sheen"></span></div>
+        <figcaption>
+          <span class="generating-label">{selectedId ? "Editing the image" : variations > 1 ? `Making ${variations} images` : "Making the image"}…</span>
+          <span class="generating-prompt">{generatingPrompt}</span>
+        </figcaption>
+      </figure>
+    {/if}
   </div>
 
   {#if researching || research !== null || researchError !== null}
@@ -971,7 +1019,10 @@
         {/if}
       </p>
       {#if researching}
-        <p class="research-body">Reading sources…</p>
+        <div class="research-body research-answer">
+          <TurnStatusLine events={researchEvents} streaming={true} />
+          {#if researchStreamed !== ""}<Markdown text={researchStreamed} streaming />{/if}
+        </div>
       {/if}
       {#if !researching && researchError}
         <p class="research-body error" role="alert">{researchError}</p>
@@ -1250,6 +1301,8 @@
         selectionStart={promptSelectionStart}
         selectionEnd={promptSelectionEnd}
         runtime={speechRuntime}
+        cloudLabel={speechCloudLabel}
+        cloudProfile={speechCloudProfile}
         disabled={busy}
         onchange={onVoiceDraft}
         onactivechange={(active) => (voiceActive = active)}
@@ -1478,4 +1531,44 @@
   }
   .preview-note .pill { padding:.05rem .45rem; border:1px solid var(--warn); border-radius:var(--r-pill); color:var(--warn); font-weight:600; }
   .preview-note { display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-2); color:var(--text-3); font-size:var(--text-xs); }
+  .generating-tile {
+    margin: var(--space-3) 0;
+    max-width: 22rem;
+    display: grid;
+    gap: var(--space-2);
+    animation: raiker-enter var(--motion-enter, 200ms) var(--ease-enter, ease-out) both;
+  }
+  .generating-shape {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-height: 22rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .generating-sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, var(--accent-soft) 50%, transparent 70%);
+    background-size: 220% 100%;
+    animation: generating-sweep 1.6s linear infinite;
+  }
+  @keyframes generating-sweep {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+  }
+  .generating-tile figcaption { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
+  .generating-label { color: var(--text-2); font-weight: 600; }
+  .generating-prompt {
+    color: var(--text-3);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .generating-sheen, .generating-tile { animation: none; }
+  }
 </style>

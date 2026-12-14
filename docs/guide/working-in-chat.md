@@ -155,6 +155,11 @@ Each queued follow-up shows as a pill with its words:
 
 Attachments wait for the next turn.
 
+You can edit, reorder or remove instructions while they are queued. Another
+window's edit refreshes the queue, and only a turn event marks an instruction
+*Read*. After a connection drop, Chat follows the same turn from its last event
+and reads the saved conversation if replay cannot provide the answer.
+
 A turn you stopped says so and offers **Continue from last step**. It sends a
 message you can see, asking Raiker to pick up where it stopped. The stopped
 turn's record names the steps that had already finished, so the next turn

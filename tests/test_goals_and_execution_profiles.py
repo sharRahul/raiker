@@ -775,3 +775,72 @@ def test_a_build_verified_criterion_is_met_only_by_a_verified_turn(
     else:
         assert view["status"] == "failed"
         assert view["criteria"][0]["evidence_kind"] is None
+
+
+# --- BUG-355: a destination read-back is evidence ------------------------------
+
+
+@pytest.mark.parametrize(("confirmation", "met"), [("confirmed", True), ("mismatch", False)])
+def test_a_destination_criterion_is_met_only_by_a_confirmed_read_back(
+    workspace: Path,
+    account: tuple[str, str],
+    chain: list[tuple[str, bool]],
+    confirmation: str,
+    met: bool,
+) -> None:
+    from raiker.github.receipts import record_receipt
+
+    client, h = _client(workspace, account)
+    _profile(client, h)
+    project = client.post("/api/projects", json={"name": "Site"}, headers=h)
+    plan = {
+        **PLAN,
+        "project_id": project.json()["project_id"],
+        "criteria": [{"text": "The pull request is open", "mandatory": True, "validator": "destination_confirmed"}],
+        "steps": [{"title": "Open it", "instruction": "Open the pull request.", "surface": "build", "criteria": [0]}],
+    }
+    goal = _act(client, h, _goal(client, h, plan), "accept").json()
+    started = _act(client, h, goal, "start").json()
+    task_id = started["steps"][0]["task_id"]
+    store = SQLiteStore(workspace)
+    task = store.load_task(task_id)
+    assert task is not None
+    owner = goal.get("owner_principal_id") or account[0]
+    session_id = str(getattr(task, "run_session_id", "") or "")
+    if not session_id:
+        session_id = "sess_goal_step"
+        with store.connect() as connection:
+            connection.execute("UPDATE tasks SET run_session_id = ? WHERE task_id = ?", (session_id, task_id))
+    receipt = record_receipt(
+        store, owner_principal_id=owner, repository="o/r", number=7, url="https://github.com/o/r/pull/7",
+        head_branch="fix", base_branch="main", head_sha="abc", state="open", confirmation=confirmation,  # type: ignore[arg-type]
+        session_id=session_id,
+    )
+    # Newer receipts belonging to other conversations cannot displace this proof.
+    with store.connect() as connection:
+        connection.executemany(
+            """INSERT INTO pull_request_receipts (receipt_id, owner_principal_id, repository, number,
+               url, head_branch, base_branch, head_sha, state, confirmation, session_id, created_at)
+               VALUES (?, ?, 'o/r', ?, '', 'fix', 'main', 'abc', 'open', 'confirmed', 'other_session', ?)""",
+            [(f"unrelated_{number}", owner, number, "2099-01-01T00:00:00Z") for number in range(100, 200)],
+        )
+    _settle_task(workspace, task_id, "completed")
+    view = _read(client, h, goal["goal_id"])
+    if met:
+        assert view["status"] == "completed"
+        assert view["criteria"][0]["evidence_kind"] == "destination_confirmed"
+        assert view["criteria"][0]["evidence_ref"] == receipt["receipt_id"]
+    else:
+        assert view["status"] == "failed"
+        assert view["criteria"][0]["evidence_kind"] is None
+
+
+def test_a_destination_criterion_needs_a_step(
+    workspace: Path, account: tuple[str, str], chain: list[tuple[str, bool]]
+) -> None:
+    client, h = _client(workspace, account)
+    _profile(client, h)
+    plan = {**PLAN, "criteria": [{"text": "Sent", "mandatory": True, "validator": "destination_confirmed"}]}
+    plan["steps"] = [{**step, "criteria": []} for step in plan["steps"]]
+    refused = _act(client, h, _goal(client, h, plan), "accept")
+    assert refused.status_code == 422 and "goal_criterion_has_no_step" in refused.text

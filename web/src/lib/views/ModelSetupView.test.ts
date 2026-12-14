@@ -251,6 +251,29 @@ describe("first-run setup", () => {
     expect(screen.getByText(/For sums, tables and code, choose a larger model/)).toBeInTheDocument();
   });
 
+  it("offers a running local model as one press and goes straight to the first task (2026-12-14)", async () => {
+    const fetchMock = stubFetch({
+      "GET /api/setup": required,
+      "GET /api/models": {
+        profiles: [
+          profile({ profile_id: "ollama-local", provider: "ollama", provider_detected: true, provider_running: true, configured: false }),
+        ],
+        chat_profiles: [],
+      },
+      "GET /api/model-library": { roots: [], models: [] },
+      "GET /api/models/ollama-local/provider-models": { status: "available", models: ["llama3:latest", "qwen3:8b"], reason_code: null },
+      "PUT /api/model-selection": { profile_id: "ollama-local", model: "llama3:latest" },
+      "POST /api/models/ollama-local/readiness": { ready: true },
+    });
+    render(ModelSetupView);
+    const use = await screen.findByRole("button", { name: /^Use Llama 3/ });
+    expect(screen.getByRole("button", { name: "Choose from 2 models" })).toBeInTheDocument();
+    await fireEvent.click(use);
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes("/api/model-selection") && (init as RequestInit)?.method === "PUT")).toBe(true),
+    );
+  });
+
   it("does not call a stored key that lists nothing connected (BUG-332)", async () => {
     stubFetch({
       "GET /api/setup": required,

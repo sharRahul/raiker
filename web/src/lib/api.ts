@@ -45,7 +45,7 @@ import type {
 export { ApiError, getToken, hasToken, setCsrfToken, setToken } from "./api/core";
 export { connect, health, createInstance, recoveryBackups, recoveryRestore, restoreSession, auth } from "./api/auth";
 export type { HealthView, LoginResult } from "./api/auth";
-export { followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "./api/streaming";
+export { flushStreamEvents, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "./api/streaming";
 
 export type { SettingsView };
 
@@ -129,17 +129,16 @@ export const api = {
   speechRuntime: () => contract.readSpeechRuntime(),
   saveSpeechRuntime: (change: SpeechRuntimeChange) => contract.writeSpeechRuntime(change),
   probeSpeechRuntime: (change: SpeechRuntimeChange = {}) => contract.probeSpeechRuntime(change),
-  transcribeSpeech: (clip: Blob, language?: string) =>
-    request<{ text: string }>(
-      language && language !== "auto"
-        ? `/api/speech/transcribe?language=${encodeURIComponent(language)}`
-        : "/api/speech/transcribe",
-      {
-        method: "POST",
-        headers: { "Content-Type": clip.type || "audio/wav" },
-        body: clip,
-      },
-    ),
+  transcribeSpeech: (clip: Blob, language?: string, cloudProfile?: string) => {
+    const query = new URLSearchParams();
+    if (language && language !== "auto") query.set("language", language);
+    if (cloudProfile) query.set("cloud_profile", cloudProfile);
+    return request<{ text: string }>(`/api/speech/transcribe${query.size ? `?${query}` : ""}`, {
+      method: "POST",
+      headers: { "Content-Type": clip.type || "audio/wav" },
+      body: clip,
+    });
+  },
 
   // ── Voice (voice spec V1) ──
   // Status contacts nothing; install runs as a model operation; speak returns

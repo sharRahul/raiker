@@ -70,3 +70,39 @@ def test_the_reference_embedder_relates_meaning_not_words() -> None:
 
     assert cosine(reference_embed("my kitten"), reference_embed("the cat")) > 0.9
     assert cosine(reference_embed("my kitten"), reference_embed("dentist appointment")) == 0.0
+
+
+def test_an_anisotropic_space_recalls_nothing_for_an_unrelated_question(
+    tmp_path: Path, seed_account: Any
+) -> None:
+    """2026-12-05 live finding: in a real embedding space every memory scores
+    somewhat like every question, so a positive cosine admitted unrelated
+    memories. A shared offset reproduces that; a match must stand out."""
+    import math
+
+    from raiker.memory.semantic_benchmark import REFERENCE_BACKEND, BenchmarkMode
+
+    # The offset that puts two unrelated sentences near 0.45, as LM Studio's
+    # Nomic v1.5 did for the live unrelated query.
+    offset = math.sqrt(0.8 / REFERENCE_BACKEND.dimensions)
+
+    def offset_embed(text: str) -> list[float]:
+        base = reference_embed(text)
+        shifted = [value + offset for value in base]
+        norm = math.sqrt(sum(value * value for value in shifted)) or 1.0
+        return [value / norm for value in shifted]
+
+    mode = BenchmarkMode("anisotropic", REFERENCE_BACKEND, lambda backend, query: offset_embed(query), offset_embed)
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    bootstrap_owner("bootstrap", "Bootstrap", workspace_root=workspace)
+    owner, _ = seed_account(workspace, "owner")
+    stranger, _ = seed_account(workspace, "stranger")
+    report = run_semantic_benchmark(
+        store=SQLiteStore(workspace), workspace_root=workspace, owner=owner, stranger=stranger, modes=(mode,)
+    )
+    (shifted,) = report.modes
+    cases = {case.case_id: case for case in shifted.cases}
+    assert cases["unrelated-query"].recalled == (), cases["unrelated-query"]
+    assert shifted.paraphrase_recall_at_k == 1.0, shifted.cases
+    assert shifted.false_positive_count == 0, shifted.cases

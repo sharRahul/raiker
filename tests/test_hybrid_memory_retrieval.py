@@ -8,6 +8,7 @@ from raiker.memory.retrieval import HybridRetrievalWeights, retrieve_hybrid_memo
 from raiker.memory.store import MemoryGovernance, write_memory
 from raiker.storage.sqlite import SQLiteStore
 from raiker.vector import LOCAL_EMBEDDING_MODEL, VectorIndex, embed_text
+from raiker.vector.backends import EmbeddingBackend
 
 
 def test_hybrid_retrieval_deduplicates_governed_lexical_vector_and_graph_hits(tmp_path: Path) -> None:
@@ -43,6 +44,30 @@ def test_hybrid_retrieval_rejects_negative_weights() -> None:
         assert str(error) == "invalid_hybrid_retrieval_weights"
     else:
         raise AssertionError("negative weights must fail closed")
+
+
+def test_semantic_retrieval_keeps_an_exact_match_in_a_dense_corpus(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path)
+    backend = EmbeddingBackend("test", "local_model", "test:dense", 2)
+    governance = MemoryGovernance("evt", "sess", None, "test", 1, 1, "until_forget", "approved", "test")
+    texts = ("The cat is Miso.", "The cat likes cardboard.", "The cat sleeps upstairs.", "The cat ignores strings.")
+    vectors = ([1.0, 0.0], [0.98, 0.20], [0.97, 0.24], [0.90, 0.44])
+    for text, embedding in zip(texts, vectors, strict=True):
+        memory = write_memory(text, workspace_root=tmp_path, store=store, governance=governance)
+        vector_id = new_id("vec_")
+        store.insert_vector_record(VectorRecord(
+            vector_id, VectorIndex.compute_content_hash(text), text, backend.model_label,
+            backend.dimensions, memory.scope, memory.sensitivity, utc_now(), json.dumps(embedding),
+        ))
+        store.link_memory_projection(memory.memory_id, "vector", vector_id, backend.model_label)
+
+    found = retrieve_hybrid_memory(
+        store=store, query="Which feline name was chosen?", embedding_backend=backend,
+        query_embedder=lambda _backend, _query: vectors[0],
+    )
+    assert len(found) == 3
+    assert found[0].text == texts[0]
+    assert found[0].sources == ("vector",)
 
 
 def test_a_question_recalls_the_memory_that_answers_it(tmp_path: Path) -> None:

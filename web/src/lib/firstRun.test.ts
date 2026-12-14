@@ -118,6 +118,20 @@ describe("what the model stage recommends", () => {
     expect(recommended?.label).toContain("installed here");
   });
 
+  it("recommends a running runtime before any model is chosen (2026-12-14)", () => {
+    const recommended = recommendedPath([
+      profile({ profile_id: "ollama-local", provider_detected: true, provider_running: true, configured: false }),
+    ]);
+    expect(recommended?.profileId).toBe("ollama-local");
+    expect(recommended?.label).toBe("Ollama is running here");
+  });
+
+  it("still needs a model from a runtime that is only installed", () => {
+    expect(
+      recommendedPath([profile({ profile_id: "llama-cpp", provider_detected: true, provider_running: null, configured: false })]),
+    ).toBeNull();
+  });
+
   /**
    * BUG-340 — a running Ollama listed a cloud model, and setup said its models
    * never leave this device. The device claim is earned from the service's own

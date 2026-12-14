@@ -58,6 +58,13 @@ class HybridRetrievalWeights:
 #: each anchor is a separate neighborhood query, and because a query that names
 #: five entities is asking a broad question the lexical leg answers better.
 _MAX_GRAPH_ANCHORS = 3
+#: How far above the corpus median a semantic match must score to count as
+#: recalled. Calibrated on the installed local embedders (2026-12-05: Nomic
+#: Embed Text v2 MoE on Ollama and v1.5 on LM Studio): unrelated questions sat
+#: at most 0.13 above the median, genuine paraphrases at least 0.17.
+SEMANTIC_STANDOUT = 0.15
+#: A near-identical vector remains evidence in a corpus of related memories.
+SEMANTIC_NEAR_MATCH = 0.95
 
 #: Embeds a query in a named space. Injected rather than imported so the
 #: egress-gated path stays where the capability check is — this module never
@@ -183,7 +190,18 @@ def retrieve_hybrid_memory(
             load=load_vectors,
         )
     )
+    # Precision: in a semantic space every memory scores somewhat like every
+    # question, so a positive cosine alone admitted three unrelated memories
+    # for an unrelated query on both local models. A semantic match now has to
+    # stand out from what this query scores against the corpus at large.
+    floor = 0.0
+    if hits and query_vector is not None and backend.semantic:
+        baseline = cache.baseline(query_vector)
+        if baseline is not None:
+            floor = max(floor, min(SEMANTIC_NEAR_MATCH, baseline + SEMANTIC_STANDOUT))
     for hit in hits:
+        if float(hit["score"]) < floor:
+            continue
         # `search` returns the top *k* by similarity with no floor, so on a small
         # or unrelated corpus it returns every memory in scope, including the ones
         # that share no token with the query at all. Admitting those puts

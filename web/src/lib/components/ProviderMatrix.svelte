@@ -138,6 +138,29 @@
     ready: boolean;
   }
 
+  // 2026-12-14 — type to filter. Twenty-odd providers are a wall; the owner
+  // usually knows the name they want. Matches name, id and where the key lives.
+  let providerQuery = $state("");
+  const CONNECTS: Record<Row["kind"], string> = {
+    detect: "On this computer · no key",
+    gguf: "Model file on disk",
+    endpoint: "Server address",
+    subscription: "Existing subscription",
+    key: "API key",
+  };
+  function groupHas(group: "local" | "subscription" | "key"): boolean {
+    return shownRows.some((row) =>
+      group === "local" ? row.kind === "gguf" || row.kind === "detect" || row.kind === "endpoint" : row.kind === group,
+    );
+  }
+  const shownRows = $derived.by<Row[]>(() => {
+    const q = providerQuery.trim().toLowerCase();
+    if (q === "") return rows;
+    return rows.filter((row) =>
+      [row.label, row.provider, row.source, CONNECTS[row.kind]].some((text) => text.toLowerCase().includes(q)),
+    );
+  });
+
   // One row per provider. llama.cpp publishes four identical slot profiles (four
   // models can serve at once); the row is the provider, so it takes the first and
   // says so, rather than showing the same runtime four times.
@@ -741,17 +764,33 @@
 </script>
 
 <div class="provider-matrix">
+  {#if rows.length > 6}
+    <div class="provider-filter">
+      <label class="sr-only" for="provider-filter-input">Find a provider</label>
+      <input id="provider-filter-input" type="search" placeholder="Find a provider — Ollama, OpenAI, Anthropic…"
+        bind:value={providerQuery} autocomplete="off" data-testid="provider-filter"
+        onkeydown={(event) => { if (event.key === "Escape" && providerQuery !== "") { event.stopPropagation(); providerQuery = ""; } }} />
+      <span class="sr-only" role="status" aria-live="polite">
+        {providerQuery.trim() === "" ? "" : `${shownRows.length} ${shownRows.length === 1 ? "provider" : "providers"} match`}
+      </span>
+    </div>
+    {#if shownRows.length === 0}
+      <p class="note" data-testid="provider-filter-empty">No provider matches “{providerQuery.trim()}”. Any server that speaks the OpenAI API can be added under <strong>OpenAI-compatible</strong>.</p>
+    {/if}
+  {/if}
+  {#if groupHas("local")}
   <div class="group-head">
     <h3>On this machine</h3>
     <p>No account and no network. Raiker asks each local model server what it is serving.</p>
   </div>
+  {/if}
 
-  {#each rows.filter((row) => row.kind === "gguf" || row.kind === "detect" || row.kind === "endpoint") as row (row.profileId)}
+  {#each shownRows.filter((row) => row.kind === "gguf" || row.kind === "detect" || row.kind === "endpoint") as row (row.profileId)}
     <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
         <div>
-          <strong>{rowTitle(row)}</strong>
+          <strong>{rowTitle(row)}</strong><span class="connects">{CONNECTS[row.kind]}</span>
           <small>{row.source}</small>
         </div>
       </div>
@@ -869,16 +908,18 @@
     </article>
   {/each}
 
+  {#if groupHas("subscription")}
   <div class="group-head">
     <h3>With your ChatGPT subscription</h3>
     <p>Sign in through the local Codex client. Raiker never asks for or stores your ChatGPT token.</p>
   </div>
+  {/if}
 
-  {#each rows.filter((row) => row.kind === "subscription") as row (row.profileId)}
+  {#each shownRows.filter((row) => row.kind === "subscription") as row (row.profileId)}
     <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
-        <div><strong>{rowTitle(row)}</strong><small>{row.source}</small></div>
+        <div><strong>{rowTitle(row)}</strong><span class="connects">{CONNECTS[row.kind]}</span><small>{row.source}</small></div>
       </div>
       <div class="controls">
         {#if isConnected(row)}
@@ -926,6 +967,7 @@
     </article>
   {/each}
 
+  {#if groupHas("key")}
   <div class="group-head">
     <h3>With an API key</h3>
     <p>
@@ -934,13 +976,14 @@
       is stored.
     </p>
   </div>
+  {/if}
 
-  {#each rows.filter((row) => row.kind === "key") as row (row.profileId)}
+  {#each shownRows.filter((row) => row.kind === "key") as row (row.profileId)}
     <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
         <div>
-          <strong>{rowTitle(row)}</strong>
+          <strong>{rowTitle(row)}</strong><span class="connects">{CONNECTS[row.kind]}</span>
           <small>{row.source}</small>
         </div>
       </div>
@@ -1233,4 +1276,7 @@
       justify-content: flex-start;
     }
   }
+  .provider-filter { margin-bottom: 0.75rem; }
+  .provider-filter input { width: 100%; }
+  .connects { font-size: var(--text-xs); color: var(--text-3); margin-left: 0.4rem; white-space: nowrap; }
 </style>

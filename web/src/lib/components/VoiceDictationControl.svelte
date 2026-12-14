@@ -35,6 +35,7 @@
 </script>
 
 <script lang="ts">
+  import { createOnDeviceRecognitionAdapter, installOnDeviceSpeech, forgetOnDeviceStatus, pageOnDeviceStatus, type OnDeviceStatus } from "../speech/onDevice";
   import { onMount } from "svelte";
   import { api } from "../api";
   import {
@@ -67,6 +68,8 @@
     selectionEnd = selectionStart,
     disabled = false,
     runtime = "unavailable",
+    cloudLabel = "",
+    cloudProfile = "",
     adapter = undefined,
     coordinator = audioSessionCoordinator,
     onchange,
@@ -87,7 +90,10 @@
      * A fact about this install, not a preference: `local` when the owner has
      * set a transcription runtime up on this machine, `unavailable` otherwise.
      */
-    runtime?: "unavailable" | "local";
+    runtime?: "unavailable" | "local" | "cloud";
+    /** 2026-12-14 — the hosted service named in the disclosure when `runtime` is cloud. */
+    cloudLabel?: string;
+    cloudProfile?: string;
     /** Overridden in tests; otherwise chosen from `runtime`. */
     adapter?: VoiceRecognitionAdapter;
     coordinator?: AudioSessionCoordinator;
@@ -115,35 +121,101 @@
   const disclosureId = `${ownerId}-disclosure`;
   const unavailableId = `${ownerId}-unavailable`;
 
-  /**
-   * The on-device runtime, built once and only when it is the one in use.
-   *
-   * It closes over `api.transcribeSpeech`, which is the only thing here that
-   * leaves the page — and it goes to Raiker's own host, which forwards it to the
-   * address the owner configured and nowhere else.
-   */
+  // Bind the recording to the disclosed destination when the microphone opens.
+  let recordingCloudProfile = "";
+  let recordingAdapter: VoiceRecognitionAdapter | undefined;
   const localAdapter = createLocalTranscriptionAdapter(
     browserTranscriptionPorts((wav, chosen) =>
-      api.transcribeSpeech(wav, chosen).then((result) => result.text),
+      api.transcribeSpeech(wav, chosen, recordingCloudProfile).then((result) => result.text),
     ),
   );
 
-  const activeAdapter = $derived(adapter ?? localAdapter);
+  /** Raiker's host transcribes: its own engine, or the cloud service the owner chose. */
+  const serverRuntime = $derived(runtime === "local" || runtime === "cloud");
+
+  /**
+   * 2026-12-14 — with no engine set up, the browser's own recognition is used
+   * if, and only if, it reports it can run on this device. Checked once.
+   */
+  let deviceStatus = $state<OnDeviceStatus | "unknown" | "checking">("unknown");
+  /**
+   * Asked only when the owner clicks a microphone that has no engine — never
+   * on page load. Some Chromium builds crash the renderer on this call, so it
+   * must stay behind an explicit action and never run where an engine exists.
+   */
+  async function checkDeviceSpeech() {
+    if (adapter !== undefined || serverRuntime || deviceStatus !== "unknown") return;
+    deviceStatus = "checking";
+    deviceStatus = await pageOnDeviceStatus();
+    // The owner clicked to dictate: once the browser says it can do that on
+    // this device, dictation simply starts.
+    if (deviceStatus === "available" && setupOpen) {
+      closeSetup(false);
+      start();
+    }
+  }
+  let deviceInstalling = $state(false);
+  const usingDevice = $derived(adapter === undefined && runtime === "unavailable" && deviceStatus === "available");
+  let deviceAdapter: ReturnType<typeof createOnDeviceRecognitionAdapter> | null = null;
+  function onDevice() {
+    deviceAdapter ??= createOnDeviceRecognitionAdapter();
+    return deviceAdapter;
+  }
+  async function useDeviceSpeech() {
+    deviceInstalling = true;
+    const installed = await installOnDeviceSpeech();
+    forgetOnDeviceStatus();
+    deviceStatus = installed ? await pageOnDeviceStatus() : "unavailable";
+    deviceInstalling = false;
+    if (deviceStatus === "available") {
+      closeSetup(false);
+      start();
+    }
+  }
+
+  const activeAdapter = $derived(adapter ?? (usingDevice ? onDevice() : localAdapter));
 
   const localPage = typeof window !== "undefined" && isLocalVoicePage(window.location.origin);
-  const supported = $derived((adapter !== undefined || (runtime === "local" && localPage)) && activeAdapter.supported());
+  const supported = $derived(
+    (adapter !== undefined || (serverRuntime && localPage) || usingDevice) && activeAdapter.supported(),
+  );
 
   const disclosure = $derived(
-    "Audio is transcribed by the speech runtime on this machine. Raiker does not retain it.",
+    runtime === "cloud"
+      ? `Audio is sent to ${cloudLabel || "the cloud service you chose"} to be transcribed, with your own key. Raiker does not retain it. Change this in Settings › Voice.`
+      : usingDevice
+        ? "Audio is recognised by this browser on this device. Nothing is sent anywhere."
+        : "Audio is transcribed by the speech runtime on this machine. Raiker does not retain it.",
   );
 
   const unavailableReason = $derived(
-    runtime === "local" && localPage
+    serverRuntime && localPage
       ? "Dictation is unavailable because this browser cannot record audio. You can keep typing."
-      : runtime === "local"
+      : serverRuntime
         ? "Dictation is available only when Raiker is opened on this device. You can keep typing."
-        : "Set up a local speech engine under Models → Local to use dictation. You can keep typing.",
+        : "Voice needs a speech engine on this computer. Set it up once and you can dictate and talk to Raiker; nothing leaves this machine. You can keep typing.",
   );
+
+  let setupOpen = $state(false);
+  let micButton = $state<HTMLButtonElement | null>(null);
+  let rootEl = $state<HTMLDivElement | null>(null);
+  function closeSetup(refocus: boolean) {
+    setupOpen = false;
+    if (refocus) micButton?.focus();
+  }
+  $effect(() => {
+    if (!setupOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); closeSetup(true); } };
+    const onDown = (event: PointerEvent) => { if (rootEl && !rootEl.contains(event.target as Node)) closeSetup(false); };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onDown, true);
+    };
+  });
+  /** No speech engine is installed here, as opposed to a browser that cannot record. */
+  const needsEngine = $derived(!serverRuntime);
 
   function transcriptText(includeInterim: boolean) {
     return [finalized, includeInterim ? interim : ""].filter(Boolean).join(" ");
@@ -197,6 +269,9 @@
   function start() {
     if (disabled || !supported || listening) return;
     const turn = ++generation;
+    const sessionAdapter = activeAdapter;
+    recordingAdapter = sessionAdapter;
+    recordingCloudProfile = runtime === "cloud" ? cloudProfile || "unavailable" : "";
     localResultReceived = false;
     errorMessage = "";
     noticeMessage = "";
@@ -214,7 +289,7 @@
     try {
       coordinator.startRecognition(
         ownerId,
-        () => activeAdapter.start("auto", {
+        () => sessionAdapter.start("auto", {
           interim(text) {
             if (turn !== generation) return;
             interim = text.trim();
@@ -222,10 +297,10 @@
           },
           final(text) {
             if (turn !== generation) return;
-            if (runtime === "local" && localResultReceived) return;
+            if (serverRuntime && localResultReceived) return;
             const segment = text.trim();
             if (!segment) return;
-            if (runtime === "local") localResultReceived = true;
+            if (serverRuntime) localResultReceived = true;
             finalized = [finalized, segment].filter(Boolean).join(" ");
             interim = "";
             updateDraft(false);
@@ -266,7 +341,7 @@
             setListening(false);
           },
         }),
-        () => activeAdapter.abort(),
+        () => sessionAdapter.abort(),
       );
     } catch {
       setListening(false);
@@ -290,6 +365,14 @@
     if (code === "speech_runtime_not_configured") return "The speech runtime is no longer set up. Add one under Models → Local.";
     if (code === "speech_runtime_unreachable") return "The speech runtime on this machine did not answer. Check that it is running.";
     if (code === "speech_runtime_refused") return "The speech runtime refused the recording. Check that it serves transcription.";
+    if (code === "speech_cloud_not_connected") return "The cloud transcription service is no longer connected. Reconnect it under Models, or switch it off in Settings › Voice.";
+    if (code === "speech_cloud_key_rejected") return "The cloud transcription service rejected your key. Update it under Models.";
+    if (code === "speech_cloud_rate_limited") return "The cloud transcription service is busy or out of quota. Try again shortly.";
+    if (code === "speech_cloud_revoked") return "Hosted models are switched off, so dictation is not sent to the cloud. Turn them on, or set up voice on this computer.";
+    if (code === "speech_cloud_selection_changed") return "The transcription service changed. Reopen this page before recording again.";
+    if (code === "speech_cloud_unreachable" || code === "speech_cloud_timeout") return "The cloud transcription service did not answer. Check your connection and try again.";
+    if (code === "speech_cloud_refused") return "The cloud transcription service refused the recording. Try again, or switch services in Settings › Voice.";
+    if (code === "speech_cloud_destination_refused") return "The cloud transcription destination is unavailable for this connection. Check its address under Models.";
     if (code === "speech_audio_too_large") return "That recording is too long to transcribe. Dictate in shorter passes.";
     if (code === "network") {
       return "The speech runtime on this machine could not be reached. Finalized words were kept; you can keep typing.";
@@ -299,13 +382,13 @@
 
   export function done() {
     if (!listening) return false;
-    if (runtime === "local" || adapter === undefined) {
+    if (serverRuntime || adapter === undefined) {
       // The clip is only complete once recording stops, and the transcript
       // arrives afterwards through `final`. Releasing the coordinator here would
       // abort the recording that is about to be transcribed, so the turn is left
       // running until `end` or `error` reports how it went.
       phase = "transcribing";
-      activeAdapter.stop();
+      recordingAdapter?.stop();
       return true;
     }
     preserveFinalized();
@@ -365,7 +448,7 @@
   });
 </script>
 
-<div class="voice-control">
+<div class="voice-control" bind:this={rootEl}>
   {#if listening}
     <span class="listening" role="status"
       ><span class="live-dot"></span>{phase === "transcribing" ? "Transcribing…" : "Listening…"}</span
@@ -387,13 +470,43 @@
       type="button"
       class="voice-button"
       aria-label="Dictate"
+      bind:this={micButton}
       aria-describedby={supported ? disclosureId : `${unavailableId} ${disclosureId}`}
       title={showPrivacy ? "Dictate into the editable prompt" : (supported ? disclosure : unavailableReason)}
-      disabled={disabled || !supported}
-      onclick={start}
+      disabled={disabled}
+      aria-disabled={!supported}
+      aria-expanded={!supported ? setupOpen : undefined}
+      class:unavailable={!supported}
+      onclick={() => {
+        if (supported) return start();
+        setupOpen = !setupOpen;
+        if (setupOpen) void checkDeviceSpeech();
+      }}
     >
       <Icon name="mic" size="sm" />
     </button>
+    {#if setupOpen && !supported}
+      <!-- 2026-12-14 — a mic that cannot listen yet says why and offers the
+           way to fix it, instead of sitting greyed out with a hover tooltip. -->
+      <div class="voice-setup menu-surface" role="dialog" aria-label="Voice is not set up" data-testid="voice-setup">
+        <p>{unavailableReason}</p>
+        <div class="voice-setup-actions">
+          {#if needsEngine}
+            <a class="btn btn-primary btn-sm" href="#/settings?tab=voice" onclick={() => (setupOpen = false)}>Set up voice</a>
+          {/if}
+          {#if needsEngine && deviceStatus === "checking"}
+            <span class="voice-setup-checking" role="status">Checking this browser…</span>
+          {:else if needsEngine && deviceStatus === "downloadable"}
+            <!-- The browser can recognise on this device once it fetches its
+                 language pack; recognition itself never leaves the machine. -->
+            <button type="button" class="btn btn-ghost btn-sm" data-testid="voice-use-device" disabled={deviceInstalling} onclick={useDeviceSpeech}>
+              {deviceInstalling ? "Downloading…" : "Use this browser's on-device speech"}
+            </button>
+          {/if}
+          <button type="button" class="btn btn-ghost btn-sm" onclick={() => (setupOpen = false)}>Not now</button>
+        </div>
+      </div>
+    {/if}
   {/if}
 
   {#if !showPrivacy && (showTrigger || listening)}
@@ -428,6 +541,25 @@
   .voice-button:hover:not(:disabled) { border-color: var(--accent-border); color: var(--accent); }
   .voice-button.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
   .voice-button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .voice-button.unavailable { opacity: 0.6; }
+  .voice-setup {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    z-index: var(--z-popover);
+    width: min(22rem, 80vw);
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
+    font-size: var(--text-sm);
+    color: var(--text-2);
+  }
+  .voice-setup p { margin: 0 0 0.6rem; }
+  .voice-setup-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .voice-setup-actions :global(.btn) { white-space: nowrap; }
+  .voice-setup-checking { color: var(--text-3); font-size: var(--text-sm); align-self: center; }
   .voice-button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .listening { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--accent); font-size: var(--text-xs); font-weight: 700; }
   .live-dot { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: currentColor; animation: voice-pulse 1.2s ease-in-out infinite; }

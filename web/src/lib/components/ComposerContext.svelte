@@ -74,7 +74,10 @@
       ...facts.filter((fact) => fact.short).map((fact) => fact.short as string),
       // FIXED-1397 — labelled: a bare "0%" on the bar said nothing about what
       // it measured.
-      ...(usedPercent === null ? [] : [`${Math.round(usedPercent)}% context`]),
+      // 2026-12-13 — "0% context" before anything is sent says nothing; the
+      // figure appears once the turn has something in it. The inspector
+      // still shows the exact estimate.
+      ...(usedPercent === null || Math.round(usedPercent) === 0 ? [] : [`${Math.round(usedPercent)}% context`]),
     ].join(" · "),
   );
 
@@ -98,15 +101,15 @@
   });
 </script>
 
-{#if summary !== ""}
+{#if summary !== "" || usedPercent !== null || open}
   <div class="context-line" bind:this={root}>
     <button
       type="button"
       class="context-summary"
       aria-haspopup="dialog"
       aria-expanded={open}
-      aria-label={`Context for this turn: ${summary}`}
-      title={`What this turn will see: ${summary}`}
+      aria-label={summary === "" ? "Context for this turn" : `Context for this turn: ${summary}`}
+      title={summary === "" ? "What this turn will see" : `What this turn will see: ${summary}`}
       {disabled}
       bind:this={trigger}
       onclick={() => {
@@ -114,7 +117,7 @@
         if (open) onopen?.();
       }}
     >
-      <span class="summary-text">{summary}</span>
+      <span class="summary-text">{summary === "" ? "Context" : summary}</span>
     </button>
 
     {#if open}

@@ -810,6 +810,36 @@ describe("ChatView streaming transcript", () => {
     });
   });
 
+  it("sends the failed turn's attachment again and leaves the current composer intact", async () => {
+    stubFetch(MODELS_ROUTE);
+    streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (ev: StreamEvent) => void) => {
+      onEvent({
+        kind: "final", text: "", payload: {}, event_type: "response_completed", session_id: "sess_1",
+        response: { ...finalResponse("Failed to read"), status: "failed" },
+      });
+    });
+    render(ChatView);
+    await openComposerAttach();
+    const path = screen.getByLabelText("Attachment path");
+    await fireEvent.input(path, { target: { value: "docs/original.md" } });
+    await fireEvent.click(screen.getByText("Attach"));
+    const box = screen.getByRole("textbox", { name: /prompt/i });
+    await fireEvent.input(box, { target: { value: "Read this" } });
+    await fireEvent.keyDown(box, { key: "Enter" });
+    const sendAgain = await screen.findByRole("button", { name: "Send again" });
+    await openComposerAttach();
+    await fireEvent.input(screen.getByLabelText("Attachment path"), { target: { value: "docs/next.md" } });
+    await fireEvent.click(screen.getByText("Attach"));
+    await fireEvent.input(box, { target: { value: "My next draft" } });
+    await fireEvent.click(sendAgain);
+    await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(2));
+    expect(streamPromptMock.mock.calls[1][0]).toMatchObject({
+      text: "Read this", retry_of_turn_id: "turn_1", attachments: [{ type: "path", path: "docs/original.md" }],
+    });
+    expect(box).toHaveValue("My next draft");
+    expect(screen.getByText("docs/next.md")).toBeInTheDocument();
+  });
+
   // QUI-C08 — scrolling up to read stops the transcript following the answer,
   // and Jump to latest brings it back.
   it("offers Jump to latest once the owner scrolls away from the bottom", async () => {
@@ -1216,7 +1246,8 @@ describe("ChatView streaming transcript", () => {
     await fireEvent.input(box, { target: { value: "help me plan this" } });
     await fireEvent.keyDown(box, { key: "Enter" });
 
-    expect(await screen.findByText("Thinking…")).toBeInTheDocument();
+    // The live line names the phase the runtime reported, in plain words.
+    expect(await screen.findByText("Gathering context…")).toBeInTheDocument();
     expect(screen.queryByText("internal intent payload")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Raiker's thinking")).not.toBeInTheDocument();
     expect(screen.queryByText("See what Raiker is thinking")).not.toBeInTheDocument();

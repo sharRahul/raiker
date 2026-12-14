@@ -230,7 +230,7 @@
       ) ?? selectedProfile
     );
   });
-  const label = $derived(active ? profileModelName(active) : "Not selected");
+  const label = $derived(active ? profileModelName(active) : "Choose a model");
 
   function select(profile: ModelProfile) {
     const selectsDefault =
@@ -564,8 +564,9 @@
   .model-choice {
     font: inherit;
   }
+  /* 2026-12-13 — the chip is as wide as its name: a 9.5rem floor with the
+     chevron pushed to the far edge left a gap that read as a second control. */
   .model-trigger {
-    min-width: 9.5rem;
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
@@ -591,9 +592,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .model-trigger :global(svg) {
-    margin-left: auto;
   }
   .model-menu {
     position: absolute;
@@ -881,4 +879,13 @@
     padding: 0;
   }
   .reset-default:disabled { color: var(--text-3); cursor: default; }
+  /* One compact pill for model and effort: a long model name ends in an
+     ellipsis (the full name is in the menu and the accessible name) rather
+     than pushing the composer's bar onto a second row. */
+  .model-trigger > span:not(.model-effort):not(:global(.provider-logo)) {
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 </style>

@@ -33,6 +33,8 @@
   import Badge from "../components/Badge.svelte";
   import Icon from "../components/Icon.svelte";
   import HomeComposer from "../components/HomeComposer.svelte";
+  import MorningBriefOffer from "../components/MorningBriefOffer.svelte";
+  import { MORNING_BRIEF_OFFER_KEY, showBriefOffer } from "../morningBrief";
   import { homeFact, homeGreeting, weekOutcomes } from "../homeSummary";
   import { markVersionSeen, versionToAnnounce } from "../whatsNew";
   import PageState from "../components/PageState.svelte";
@@ -66,6 +68,11 @@
   // its own, not only the conversations the owner typed. One read answers both.
   let sessions = $state<WorkThread[] | null>(null);
   let tasks = $state<TaskView[] | null>(null);
+  /** The morning brief offer: once, after first run, until answered on this device. */
+  let briefAnswered = $state<string | null>(
+    typeof localStorage === "undefined" ? null : (() => { try { return localStorage.getItem(MORNING_BRIEF_OFFER_KEY); } catch { return null; } })(),
+  );
+  const briefOffer = $derived(tasks !== null && showBriefOffer(briefAnswered, tasks.map((task) => task.title ?? "")));
   let approvals = $state<ApprovalView[] | null>(null);
   // DEC-02 — the server's attention feed. Approvals and blocked work keep their
   // own tiles below; the feed adds what has no tile — a proposed memory, a
@@ -426,6 +433,10 @@
        starts work in one step and opens it in Chat. QUI-H02 — on a first day
        the four starters sit under it, and nothing else does. -->
   <HomeComposer showStarters={tasks !== null && !hasActivity} />
+
+  {#if briefOffer}
+    <MorningBriefOffer onsaved={() => (briefAnswered = "answered")} />
+  {/if}
 
   {#if notice}<p class="notice" role="status">
       {notice}

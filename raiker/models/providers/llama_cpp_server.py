@@ -179,9 +179,32 @@ _ANSWER_BLOCKS = frozenset(
 )
 _FENCED_CALL = re.compile(r"```raiker:([a-z][a-z0-9_]*)(.*?)```", re.DOTALL)
 _KEY_VALUE = re.compile(r'([a-z_][a-z0-9_]*)=("(?:[^"\\]|\\.)*"|\S+)')
+_MARKDOWN_FENCE_LINE = re.compile(r"^ {0,3}(`{3,}|~{3,})([^\r\n]*)(?:\r?\n|\Z)", re.MULTILINE)
 
 
-def _parse_fenced_tool_calls(text: str) -> list[ToolCallProposal]:
+def _json_call_span(text: str, start: int, end: int) -> tuple[int, int]:
+    opening: re.Match[str] | None = None
+    for fence in _MARKDOWN_FENCE_LINE.finditer(text, 0, start):
+        if opening is None:
+            opening = fence
+        elif fence[1][0] == opening[1][0] and len(fence[1]) >= len(opening[1]) and not fence[2].strip():
+            opening = None
+    if (
+        opening is None or opening[1] != "```" or opening[2].strip() not in {"", "json"}
+        or text[opening.end():start].strip()
+    ):
+        return start, end
+    closing = _MARKDOWN_FENCE_LINE.search(text, end)
+    if (
+        closing is not None and not text[end:closing.start()].strip() and not closing[2].strip()
+        and closing[1][0] == opening[1][0] and len(closing[1]) >= len(opening[1])
+    ):
+        # Keep the following newline so adjacent Markdown blocks stay separate.
+        return opening.start(1), closing.end(2)
+    return start, end
+
+
+def _parse_fenced_tool_calls(text: str) -> list[tuple[ToolCallProposal, tuple[int, int]]]:
     """BD-5 — a small model's ``raiker:<tool> key=value`` fence, read as the call it meant.
 
     A local 7B model shown Raiker's typed-answer fences wrote tool calls in the
@@ -189,8 +212,9 @@ def _parse_fenced_tool_calls(text: str) -> list[ToolCallProposal]:
     tool name is validated against the turn's tools and every argument is
     governed exactly like a native call. Answer blocks are never read as calls.
     """
-    calls: list[ToolCallProposal] = []
-    for name, rest in _FENCED_CALL.findall(text):
+    calls: list[tuple[ToolCallProposal, tuple[int, int]]] = []
+    for match in _FENCED_CALL.finditer(text):
+        name, rest = match.groups()
         if name in _ANSWER_BLOCKS:
             continue
         arguments: dict[str, object] = {}
@@ -199,23 +223,27 @@ def _parse_fenced_tool_calls(text: str) -> list[ToolCallProposal]:
             if isinstance(value, str) and value.lstrip("-").isdigit():
                 value = int(value)
             arguments[key] = value
-        calls.append(ToolCallProposal(call_id=new_call_id(), tool_name=name, arguments=arguments))
+        call = ToolCallProposal(call_id=new_call_id(), tool_name=name, arguments=arguments)
+        calls.append((call, match.span()))
     return calls
 
 
 def _parse_text_json_tool_calls(text: str) -> list[ToolCallProposal]:
     """Defensive parse of a ``{"tool": ..., "arguments": {...}}`` block from plain text."""
+    return [call for call, _span in _parse_text_tool_calls_with_spans(text)]
 
+
+def _parse_text_tool_calls_with_spans(text: str) -> list[tuple[ToolCallProposal, tuple[int, int]]]:
+    """Return the selected calls and their character ranges in the model response."""
     fenced = _parse_fenced_tool_calls(text)
     if fenced:
         return fenced
-    snippet = text.strip()
-    start = snippet.find("{")
-    end = snippet.rfind("}")
+    start = text.find("{")
+    end = text.rfind("}")
     if start == -1 or end == -1 or end <= start:
         return []
     try:
-        parsed = json.loads(snippet[start : end + 1])
+        parsed = json.loads(text[start : end + 1])
     except json.JSONDecodeError:
         return []
     if not isinstance(parsed, dict):
@@ -224,4 +252,4 @@ def _parse_text_json_tool_calls(text: str) -> list[ToolCallProposal]:
     arguments = parsed.get("arguments")
     if not isinstance(name, str) or not name or not isinstance(arguments, dict):
         return []
-    return [ToolCallProposal(call_id=new_call_id(), tool_name=name, arguments=arguments)]
+    return [(ToolCallProposal(call_id=new_call_id(), tool_name=name, arguments=arguments), _json_call_span(text, start, end + 1))]

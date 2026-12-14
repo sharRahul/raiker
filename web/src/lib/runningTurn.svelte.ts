@@ -9,13 +9,15 @@
  * Every state a follow-up shows is one the runtime reported. It is *pending*
  * while a brand-new chat waits for its session id, *queued*
  * once the host accepted it, *read* only when the turn's stream carries a
- * `turn_steered` lifecycle event for it (the runtime drains the queue in
- * order, so the n-th event is the n-th accepted follow-up), and *unread* when
+ * `turn_steered` lifecycle event for its ID, and *unread* when
  * the turn ended first — the runtime drops a leftover steer at the start of
  * the next turn, so it was not, and will not be, read.
  */
 import { api, ApiError } from "./api";
+import { flushStreamEvents } from "./api/streaming";
+import { request } from "./api/core";
 import type { StreamEvent } from "./apiTypes";
+import type { QueuedSteers } from "./generated/apiContract";
 import { failure } from "./errorCopy";
 
 export type FollowUpState = "pending" | "queued" | "read" | "unread";
@@ -23,6 +25,7 @@ export type FollowUpState = "pending" | "queued" | "read" | "unread";
 export interface FollowUp {
   readonly id: number;
   readonly text: string;
+  readonly steerId?: string;
   state: FollowUpState;
 }
 
@@ -60,6 +63,8 @@ export class RunningTurn {
   followUps = $state<FollowUp[]>([]);
   startedAt = $state<number | null>(null);
   private nextId = 1;
+  private generation = 0;
+  private readSteerIds: string[] = [];
 
   get ready(): boolean {
     return this.sessionId !== null && this.sessionId !== "";
@@ -67,6 +72,8 @@ export class RunningTurn {
 
   /** A new turn: nothing queued, nothing stopping, the clock from now. */
   begin(now: number = Date.now()): void {
+    this.generation += 1;
+    this.readSteerIds = [];
     this.followUps = [];
     this.stopping = false;
     this.pausing = false;
@@ -77,6 +84,7 @@ export class RunningTurn {
 
   /** The turn settled: what it read has done its job; anything still queued was never read. */
   end(): void {
+    this.generation += 1;
     this.followUps = this.followUps
       .filter((item) => item.state !== "read")
       .map((item) => (item.state === "queued" || item.state === "pending" ? { ...item, state: "unread" as const } : item));
@@ -86,14 +94,18 @@ export class RunningTurn {
     this.frozen = false;
   }
 
-  /** Mark follow-ups read, oldest first, as far as the stream says. */
+  /** Mark only entries the stream names. Older hosts report a count instead. */
   observe(events: readonly StreamEvent[]): void {
-    let read = steersRead(events);
-    if (read === 0) return;
+    const steered = events.filter((event) => event.kind === "lifecycle" && event.event_type === "turn_steered");
+    this.readSteerIds = steered.flatMap((event) => typeof event.payload.steer_id === "string" ? [event.payload.steer_id] : []);
+    let legacyRead = steered.length - this.readSteerIds.length;
     let changed = false;
     const next = this.followUps.map((item) => {
-      if (read === 0 || item.state === "unread" || item.state === "pending") return item;
-      read -= 1;
+      if (item.state === "unread" || item.state === "pending") return item;
+      if (item.steerId === undefined) {
+        if (legacyRead === 0) return item;
+        legacyRead -= 1;
+      } else if (!this.readSteerIds.includes(item.steerId)) return item;
       if (item.state === "read") return item;
       changed = true;
       return { ...item, state: "read" as const };
@@ -101,11 +113,108 @@ export class RunningTurn {
     if (changed) this.followUps = next;
   }
 
+  /**
+   * A page that rejoined a running turn shows the follow-ups already queued
+   * for it. The queue is the host's, so a reload or a second window reads the
+   * same instructions the first one sent; they are added as Queued after
+   * whatever this page already knows about.
+   */
+  async adoptQueued(): Promise<void> {
+    if (!this.ready) return;
+    const session = this.sessionId as string;
+    try {
+      const answer = await request<QueuedSteers>(`/api/sessions/${encodeURIComponent(session)}/steers`);
+      if (this.sessionId !== session) return;
+      this.applyQueue(answer);
+    } catch {
+      /* An older host, or nothing queued: the page shows what it sent itself. */
+    }
+  }
+
+  /**
+   * Edit, reorder or remove follow-ups the turn has not read yet. `next` is
+   * the new order of the queued items, with each item's new words ("" removes
+   * it). The host applies it only if its queue is still what this page shows;
+   * if the turn read one meanwhile, the page re-reads and says so.
+   */
+  async editQueued(next: readonly { id: number; text: string }[]): Promise<boolean> {
+    if (!this.ready || this.busy) return false;
+    const queued = this.followUps.filter((item) => item.state === "queued");
+    const kept = next.map((item) => ({ ...item, text: item.text.trim() })).filter((item) => item.text !== "");
+    const session = this.sessionId as string;
+    const generation = this.generation;
+    const current = () => this.sessionId === session && this.generation === generation;
+    const path = `/api/sessions/${encodeURIComponent(session)}/steers`;
+    this.busy = true;
+    this.error = null;
+    try {
+      let body: object = { expected: queued.map((item) => item.text), queued: kept.map((item) => item.text) };
+      if (queued.some((item) => item.steerId !== undefined)) {
+        const snapshot = await request<QueuedSteers>(path);
+        if (!current()) return false;
+        if (snapshot.revision_id === undefined || snapshot.items?.length !== queued.length ||
+          snapshot.items.some((item, index) => item.steer_id !== queued[index].steerId)) {
+          this.applyQueue(snapshot);
+          this.error = "The follow-up queue changed. Showing what is waiting now.";
+          return false;
+        }
+        body = { revision_id: snapshot.revision_id, items: kept.flatMap((item) => {
+          const prior = queued.find((entry) => entry.id === item.id);
+          return prior === undefined ? [] : [{
+            steer_id: prior.steerId,
+            ...(prior.text === item.text ? {} : { text: item.text }),
+          }];
+        }) };
+      }
+      const answer = await request<QueuedSteers>(path, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!current()) return false;
+      this.applyQueue(answer, kept);
+      return true;
+    } catch (error) {
+      if (!current()) return false;
+      this.error = failure("The follow-up edit could not be saved", "The queue may have changed.", "Try again.", error);
+      const still = await request<QueuedSteers>(path).catch(() => null);
+      if (current() && still !== null) {
+        this.applyQueue(still);
+        if (error instanceof ApiError && error.reasonCode === "steer_queue_moved") {
+          this.error = "The follow-up queue changed. Showing what is waiting now.";
+        }
+      }
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private applyQueue(
+    answer: QueuedSteers,
+    legacyItems: readonly Pick<FollowUp, "id" | "text">[] = this.followUps.filter((item) => item.state === "queued"),
+  ): void {
+    const others = this.followUps.filter((item) => item.state !== "queued");
+    if (answer.items === undefined) {
+      this.followUps = [...others, ...reconcileQueued(legacyItems, answer.queued, () => this.nextId++)];
+      return;
+    }
+    const items = answer.items.flatMap((item) => {
+      const known = this.followUps.find((local) => local.steerId === item.steer_id);
+      if (known?.state === "read" || known?.state === "unread") return [];
+      const state = this.readSteerIds.includes(item.steer_id) ? "read" : "queued";
+      return [{ id: known?.id ?? this.nextId++, steerId: item.steer_id, text: item.text, state } satisfies FollowUp];
+    });
+    this.followUps = [...others, ...items];
+  }
+
   dismiss(id: number): void {
     this.followUps = this.followUps.filter((item) => item.id !== id);
   }
 
   async stop(reason = "user stopped this turn (composer)"): Promise<void> {
+    // Paint what already arrived before the boundary, so it stays on this side of it.
+    flushStreamEvents();
     if (!this.ready || this.busy || this.stopping) return;
     this.busy = true;
     this.error = null;
@@ -173,6 +282,7 @@ export class RunningTurn {
    * the id arrives. A follow-up typed in that first second is never dropped.
    */
   async steer(text: string): Promise<boolean> {
+    flushStreamEvents();
     const words = text.trim();
     if (words === "") return false;
     if (!this.ready) {
@@ -200,14 +310,17 @@ export class RunningTurn {
     this.busy = true;
     this.error = null;
     try {
-      await api.interrupt({
+      const answer = await api.interrupt({
         session_id: this.sessionId as string,
         all: true,
         action_type: "steer",
         reason: "user steered this turn (composer)",
         steer_text: item.text,
       });
-      this.followUps = this.followUps.map((held) => (held.id === id ? { ...held, state: "queued" as const } : held));
+      const steerId = answer?.turn_control?.steer_id;
+      this.followUps = this.followUps.map((held) => (held.id === id ? {
+        ...held, steerId, state: steerId !== undefined && this.readSteerIds.includes(steerId) ? "read" : "queued",
+      } : held));
       return true;
     } catch (e) {
       // Not taken: the pill says Not read, so its words can still be used.
@@ -222,4 +335,25 @@ export class RunningTurn {
       this.busy = false;
     }
   }
+}
+
+/**
+ * The server's queue after a refused edit, mapped back onto this page's items.
+ *
+ * The server's order wins. Items whose words still wait keep their ids; words
+ * this page never showed (another window added or rewrote them) arrive as new
+ * items. A snapshot cannot say why another entry disappeared.
+ */
+export function reconcileQueued(
+  local: readonly { id: number; text: string }[],
+  server: readonly string[],
+  nextId: () => number,
+): FollowUp[] {
+  const pool = [...local];
+  return server.map((text) => {
+    const at = pool.findIndex((item) => item.text === text);
+    if (at === -1) return { id: nextId(), text, state: "queued" as const };
+    const [item] = pool.splice(at, 1);
+    return { id: (item as { id: number }).id, text, state: "queued" as const };
+  });
 }

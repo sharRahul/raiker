@@ -38,6 +38,13 @@ export function fallbackReason(receipt: TurnReceipt): string | null {
   return `${providerName(fallback.after_provider)} ${FALLBACK_REASONS[base] ?? "failed"}`;
 }
 
+/** "48 tok/s" — streamed output speed, first token to finish — or null when unmeasured. */
+export function tokensPerSecond(receipt: Pick<TurnReceipt, "tokens_per_second">): string | null {
+  const rate = receipt.tokens_per_second;
+  if (rate === null || rate === undefined || !(rate > 0)) return null;
+  return `${rate >= 100 ? Math.round(rate) : rate.toFixed(rate >= 10 ? 0 : 1)} tok/s`;
+}
+
 export function receiptParts(receipt: TurnReceipt): string[] {
   const parts: string[] = [];
   if (receipt.model) {
@@ -48,6 +55,8 @@ export function receiptParts(receipt: TurnReceipt): string[] {
   // cost when there is one. "No charge", "cost not known" and "nothing else
   // left this computer" are the normal case and stay in the expanded rows;
   // anything unusual (a fallback, a change, another destination) stays here.
+  const speed = tokensPerSecond(receipt);
+  if (speed) parts.push(speed);
   if (receipt.cost_basis === "priced" && receipt.cost_usd !== null) {
     parts.push(`≈ ${formatCost(String(receipt.cost_usd), "USD") ?? `$${receipt.cost_usd}`}`);
   }
@@ -77,6 +86,13 @@ export function receiptRows(receipt: TurnReceipt): { label: string; value: strin
   rows.push({ label: "Model", value: receipt.model ? `${modelName(receipt.model)}${provider}` : "Not recorded" });
   const why = fallbackReason(receipt);
   if (why) rows.push({ label: "Fallback", value: `Answered by a fallback because ${why}.` });
+  const speed = tokensPerSecond(receipt);
+  if (speed) {
+    rows.push({
+      label: "Speed",
+      value: `${speed.replace("tok/s", "tokens a second")} while writing, ${receipt.output_tokens.toLocaleString()} tokens in all.`,
+    });
+  }
   rows.push({
     label: "Cost",
     value:
@@ -121,6 +137,9 @@ function asTurn(receipt: TaskReceipt): TurnReceipt {
     reads: receipt.reads,
     changes: receipt.changes,
     left_computer: receipt.left_computer,
+    output_tokens: 0,
+    // Speed is per turn; a task's sum of turns has none.
+    tokens_per_second: null,
   };
 }
 

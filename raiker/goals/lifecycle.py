@@ -74,7 +74,13 @@ STEP_SETTLED = frozenset({"done", "failed", "stopped", "blocked"})
 #: step's turn was classified ``completed_verified`` — each check the project
 #: declared ran, exactly as written, after the last change, and passed — by
 #: Raiker's own records, not by the model's claim.
-VALIDATORS = ("steps_finish", "owner_confirms", "build_verified")
+#: ``destination_confirmed`` (BUG-355) is a destination read-back: every linked
+#: step wrote somewhere outside Raiker and the destination itself confirmed what
+#: was written when Raiker read it back. Today that is a GitHub pull request
+#: (its receipt, BR-12); a step whose write was not confirmed is not evidence.
+VALIDATORS = ("steps_finish", "owner_confirms", "build_verified", "destination_confirmed")
+#: Validators met from Raiker's own records, which therefore need a linked step.
+RECORD_VALIDATORS = frozenset({"steps_finish", "build_verified", "destination_confirmed"})
 
 #: Task status → the step state it means, and the waiting reason if it waits.
 TASK_TO_STEP: dict[str, tuple[str, str]] = {

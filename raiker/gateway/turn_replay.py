@@ -20,12 +20,23 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
-from raiker.contracts.streaming import FINAL, StreamEvent
+from raiker.contracts.streaming import FINAL, LIFECYCLE, StreamEvent
 
 #: How long a finished turn stays readable, for a reload that lands just after it ends.
 KEEP_FINISHED_S = 30.0
 #: A runaway turn cannot hold more than this many events in memory.
 MAX_EVENTS = 20_000
+#: The lifecycle event a rejoined reader gets where replayed activity is missing.
+REPLAY_GAP = "replay_gap"
+
+
+def gap_event(dropped: int, *, final: bool) -> StreamEvent:
+    """Say how much activity a rejoined reader will not see, and that the answer still follows."""
+    return StreamEvent(
+        kind=LIFECYCLE,
+        event_type=REPLAY_GAP,
+        payload={"dropped_events": dropped, "max_events": MAX_EVENTS, "final": final},
+    )
 
 
 @dataclass
@@ -68,11 +79,21 @@ class ReplayTurn:
         raised) simply stops, and the page reloads the saved record.
         """
         index = max(0, after)
+        told = False
         while True:
             while index < len(self.events):
                 yield index, self.events[index]
                 index += 1
+            # The buffer filled: what came after it is not replayed. Say so
+            # once where the gap starts, and again with the final count just
+            # before the answer, so the page can explain the missing activity
+            # rather than show a transcript that silently skips it.
+            if self.final is None and self.dropped > 0 and not told:
+                told = True
+                yield len(self.events), gap_event(self.dropped, final=False)
             if self.final is not None:
+                if self.dropped > 0:
+                    yield len(self.events), gap_event(self.dropped, final=True)
                 yield len(self.events), self.final
                 return
             if self.done:

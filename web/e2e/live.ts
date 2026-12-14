@@ -18,7 +18,8 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { useHostedModel } from "./hosted-provider";
+import { chooseModelForTurn, keepModelAvailable, useHostedModel } from "./hosted-provider";
+import { modelName } from "../src/lib/modelPresentation";
 
 /** The running `raiker-web` a live round drives. */
 export const LIVE_BASE = process.env.RAIKER_LIVE_BASE ?? "http://127.0.0.1:8765";
@@ -39,12 +40,52 @@ export const ANTHROPIC_MODEL =
  * empty key into the dialog would fail three steps later on a readiness check,
  * reading as a provider that refused rather than a round that was not given one.
  */
+/**
+ * A local runtime the round may use instead of a hosted key: `ollama` or
+ * `lm-studio`, with RAIKER_LIVE_LOCAL_MODEL naming an installed model. A spec
+ * whose subject is the composer or the stream, not Anthropic, then runs with no
+ * credential at all.
+ */
+export const LOCAL_PROVIDER = process.env.RAIKER_LIVE_LOCAL_PROVIDER ?? "";
+export const LOCAL_MODEL = process.env.RAIKER_LIVE_LOCAL_MODEL ?? "";
+/** True when the round has some model to answer with, hosted or local. */
+export const HAS_LIVE_MODEL = ANTHROPIC_KEY !== "" || (LOCAL_PROVIDER !== "" && LOCAL_MODEL !== "");
+
+/** Select the local runtime on Models, keep `model`, and pick it for the next turn. */
+export async function useLocalModel(page: Page, base: string = LIVE_BASE): Promise<Locator> {
+  const runtime = LOCAL_PROVIDER === "lm-studio" ? "LM Studio" : "Ollama";
+  await page.goto(`${base}/#/models?tab=add&source=local`);
+  const row = page.locator(".local-row").filter({ has: page.getByRole("heading", { name: runtime, exact: true }) }).first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  const select = row.getByRole("button", { name: "Select", exact: true });
+  if (await select.isVisible()) await select.click();
+  await keepModelAvailable(page, row, LOCAL_MODEL);
+  await page.goto(`${base}/#/new-chat`);
+  const labels = [LOCAL_MODEL, modelName(LOCAL_MODEL)].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  await chooseModelForTurn(page, new RegExp(labels.join("|"), "i"));
+  // A local model has no Test button; its readiness is recorded by a first turn
+  // and the composer's own "Check again". Done here so a spec's turns start ready.
+  await page.getByLabel("Prompt", { exact: true }).fill("Reply with the single word: ready");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const check = page.getByRole("dialog").getByRole("button", { name: "Check again", exact: true });
+  const answer = page.locator(".message-bubble-raiker").last();
+  await expect(check.or(answer)).toBeVisible({ timeout: 120_000 });
+  if (await check.isVisible()) await check.click();
+  await expect(answer).not.toBeEmpty({ timeout: 180_000 });
+  await expect(page.locator(".md-live")).toHaveCount(0, { timeout: 180_000 });
+  // Leave the page where a fresh spec expects it: an empty new conversation.
+  await page.getByRole("button", { name: "New chat", exact: true }).first().click();
+  await expect(page.locator(".message-bubble-raiker")).toHaveCount(0, { timeout: 30_000 });
+  return row;
+}
+
 export async function useAnthropic(
   page: Page,
   base: string = LIVE_BASE,
   model: string = ANTHROPIC_MODEL,
 ): Promise<Locator> {
-  expect(ANTHROPIC_KEY, "set RAIKER_LIVE_ANTHROPIC_KEY").not.toBe("");
+  if (ANTHROPIC_KEY === "" && LOCAL_PROVIDER !== "" && LOCAL_MODEL !== "") return useLocalModel(page, base);
+  expect(ANTHROPIC_KEY, "set RAIKER_LIVE_ANTHROPIC_KEY, or RAIKER_LIVE_LOCAL_PROVIDER and RAIKER_LIVE_LOCAL_MODEL").not.toBe("");
   return useHostedModel(page, base, {
     provider: "Anthropic",
     keyLabel: "Anthropic API key",

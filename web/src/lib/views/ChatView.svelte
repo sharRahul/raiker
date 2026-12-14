@@ -3,7 +3,7 @@
   import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
   import { ConversationNavigation } from "../conversationNavigation.svelte";
   import { onPermissionsChanged } from "../permissionSync";
-  import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint } from "../sendKey";
+  import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint, sendKeyGlyph } from "../sendKey";
   import { addPin, withPins, type PromptPin } from "../promptPins";
   import { contextWarning, estimateDraftTokens } from "../tokenEstimate";
   import { uiPrefs } from "../prefs.svelte";
@@ -34,6 +34,10 @@
   import ExportConversationDialog from "../components/ExportConversationDialog.svelte";
   import ConversationIncognito from "../components/ConversationIncognito.svelte";
   import { densityGap, workSurface } from "../workSurface";
+  import TurnStatusLine from "../components/TurnStatusLine.svelte";
+  import { composerEscape } from "../composerEscape";
+  import { PromptHistory } from "../composerHistory";
+  import { ghostCompletion } from "../composerMarkup";
   import { api, ApiError, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
   import { contract, type PersonaView } from "../generated/apiContract";
   import { goalTitle, requestGoalDraft } from "../goalHandoff";
@@ -104,7 +108,7 @@
   import {
     applyMention,
     autoGrow,
-    matchCommands,
+    commandMenuItems,
     mentionAt,
     slashFragment,
     stripSlashToken,
@@ -112,7 +116,7 @@
   import { composerMenu } from "../composerCapabilities";
   import { setWorkProject, workProject } from "../workProject.svelte";
   import { readReadiness, refreshReadCapabilities } from "../readCapabilities.svelte";
-  import { collectText } from "../turnPhases";
+  import { collectText, replayGap, replayGapNote } from "../turnPhases";
   import { relativeTime } from "../format";
   import { backgroundLabel, backgroundSummary, hasBackgroundWork, type BackgroundSummary } from "../backgroundWork";
   import {
@@ -125,7 +129,7 @@
   import { rememberSessionInRoute } from "../sessionRoute";
   import { evidenceLink, forgetTurnInRoute, revealTurn } from "../turnAnchor";
   import { hasSteps, planFromEvent } from "../agentPlan";
-  import { collectReasoning, hasRunningTool, stoppedAnswer, toolActivity, turnOutcome, workingLine, type ToolCallRow, refusalFromFinal, type TurnRefusal } from "../chatPresentation";
+  import { collectReasoning, stoppedAnswer, toolActivity, turnOutcome, workingLine, type ToolCallRow, refusalFromFinal, type TurnRefusal } from "../chatPresentation";
   import { turnFailureMessage } from "../turnFailure";
   import { retryConfirmation, retryConsequence } from "../conversationCommands";
   import {
@@ -251,7 +255,9 @@
   // BUG-256 — which speech runtime dictation will use. Read once on mount and
   // defaulted to the browser, so a composer that cannot reach the host still
   // offers dictation rather than nothing.
-  let speechRuntime = $state<"unavailable" | "local">("unavailable");
+  let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
+  let speechCloudLabel = $state("");
+  let speechCloudProfile = $state("");
   /** Voice spec V2 — whether Talk is offered, and how the conversation is set up. */
   let voiceTalk = $state<{ handsFree: boolean; bargeIn: boolean; endSilenceMs: number; engines: string } | null>(null);
   let talking = $state(false);
@@ -688,9 +694,17 @@
   let contextControlEl: HTMLDivElement | undefined = $state();
   // The backend will replace this conservative presentation estimate with
   // provider-reported usage when available. It is intentionally labeled.
-  const estimatedContextTokens = $derived(
-    Math.ceil(turns.reduce((count, turn) => count + turn.prompt.length + answerText(turn).length, 0) / 4),
+  // S6 — finished turns are summed once and only the running turn per paint:
+  // the finished sum reads no streaming turn's events, so a token does not
+  // re-run it.
+  const settledContextChars = $derived(
+    turns.reduce((count, turn) => (turn.streaming ? count : count + turn.prompt.length + answerText(turn).length), 0),
   );
+  const liveContextChars = $derived.by(() => {
+    const live = turns.find((turn) => turn.streaming);
+    return live ? live.prompt.length + answerText(live).length : 0;
+  });
+  const estimatedContextTokens = $derived(Math.ceil((settledContextChars + liveContextChars) / 4));
 
   // Attachments for the next prompt. The rules, the limits and the upload path
   // are shared with Build (`composerAttachments.svelte.ts`) so a file behaves
@@ -1080,6 +1094,8 @@
     void refreshReadCapabilities();
     void api.speechRuntime().then((view) => {
       speechRuntime = view.runtime.effective;
+      speechCloudLabel = view.runtime.cloud_label ?? "";
+      speechCloudProfile = view.runtime.cloud_profile_id ?? "";
     }).catch(() => {});
     // Voice spec V2 — Talk appears once listening and speaking are installed.
     void api.voiceStatus().then((view) => {
@@ -1238,7 +1254,6 @@
     // breaks mid-replay cannot take a settled answer off the screen.
     let saved = null as { response: ChatTurn["response"]; events: ChatTurn["events"] } | null;
     let settled = false;
-    let ended = false;
     try {
       await followLiveTurn(
         id,
@@ -1264,6 +1279,8 @@
             }
             turn = found;
             streaming = true;
+            // The host holds what was queued for this turn; show it here too.
+            void runningTurn.adoptQueued();
           }
           if (event.kind === "final" && event.response !== null) {
             settled = true;
@@ -1271,13 +1288,12 @@
           } else if (event.kind === "error") {
             turn.error = event.text || "An error occurred.";
           } else {
-            turn.events = [...turn.events, event];
+            turn.events.push(event);
           }
           void scrollToEnd();
         },
         controller.signal,
       );
-      ended = !controller.signal.aborted;
     } catch {
       // Nothing running, or the page moved on: the saved history stands.
     } finally {
@@ -1296,7 +1312,7 @@
     // The stream ended without the turn's answer (its buffer gave out, or
     // finalisation failed): the saved record is the authority, so read it once
     // more rather than leave a half-written reply on screen (review 05 §5).
-    if (ended && turn !== null && !settled && request === historyRequest && sessionId === id) {
+    if (!controller.signal.aborted && turn !== null && !settled && request === historyRequest && sessionId === id) {
       void loadHistory(id, false);
     }
   }
@@ -1412,7 +1428,11 @@
   // QUI-C07 — the context panel: closed by default, opened from the header.
   let contextPanelOpen = $state(false);
   const contextFiles = $derived(filesInUse(turns.map((turn) => turn.attachments)));
-  const contextActivity = $derived(turns.flatMap((turn) => toolActivity(turn.events)));
+  const settledActivity = $derived(turns.flatMap((turn) => (turn.streaming ? [] : toolActivity(turn.events))));
+  const contextActivity = $derived.by(() => {
+    const live = turns.filter((turn) => turn.streaming).flatMap((turn) => toolActivity(turn.events));
+    return live.length === 0 ? settledActivity : [...settledActivity, ...live];
+  });
   // The calls whose approval expired with no decision: their tool row says
   // *not done* beside the Safety card's *Not done: no decision*.
   let expiredActions = $state<ReadonlySet<string>>(new Set());
@@ -1507,54 +1527,57 @@
   async function submit(
     retryOf: string | null = null,
     spoken: { text: string; onText: (answerSoFar: string) => void } | null = null,
+    retry: { text: string; attachments: ComposerAttachment[] } | null = null,
   ): Promise<string> {
-    if (spoken === null && voiceControl?.active()) {
+    const fromComposer = spoken === null && retry === null;
+    const startingSession = sessionId;
+    if (fromComposer && voiceControl?.active()) {
       voiceControl.done();
       promptEl?.focus();
       return "not_sent";
     }
-    const sentDraft = spoken === null ? draft : { text: spoken.text };
-    const typed = sentDraft.text.trim();
+    const typed = (retry?.text ?? spoken?.text ?? draft.text).trim();
     // 03 execution states — while a turn runs, the send key queues what was
     // typed as a follow-up for it. Only text: attachments wait for the next turn.
-    if (streaming && spoken === null) {
+    if (streaming && fromComposer) {
       if (typed !== "" && (await runningTurn.steer(typed))) {
         draft.text = "";
         queueMicrotask(() => autoGrow(promptEl ?? null));
       }
       return "not_sent";
     }
-    if (typed === "" || streaming || attachStore.uploading || incognitoBusy || !lease.held) return "not_sent";
+    if (typed === "" || streaming || (fromComposer && attachStore.uploading) || incognitoBusy || !lease.held) return "not_sent";
     // Pinned answers ride as quoted context above what was typed (QUI-C04).
-    const text = spoken === null ? withPins(typed, promptPins) : typed;
+    const text = retry?.text ?? (fromComposer ? withPins(typed, promptPins) : typed);
     // QUI-Q04 — Send is never a dead button. With no usable model the press
     // opens the dialog that fixes it, and the draft stays where it is.
     if (modelBlocked) {
       // QUI-C05 — and the message is sent once a model is ready, unless the
       // owner changes it or cancels. The line under the composer says so.
-      if (spoken === null) sendWhenReady = text;
+      if (fromComposer) sendWhenReady = text;
       openModelSetup(null, modelReadiness);
       return "not_sent";
     }
-    sendWhenReady = null;
+    if (fromComposer) sendWhenReady = null;
     const voiceState = {
       dictated: voiceDictated,
       typedBefore: voiceTypedBefore,
       editedAfter: voiceEditedAfter,
     };
     // Voice spec V2 — a turn said aloud in the conversation panel.
-    const inputMode = spoken !== null ? "spoken" : inputModeForDraft(voiceState);
+    const inputMode = spoken !== null ? "spoken" : fromComposer ? inputModeForDraft(voiceState) : "typed";
     audioSessionCoordinator.stopAll("submit");
     // Careful's capabilities are normally read already; only a send that
     // races the read waits for it.
     const sentModes = await profileModes();
+    if (retry !== null && (sessionId !== startingSession || streaming || !lease.held)) return "not_sent";
     if (sentModes === null) {
       exportNotice =
         "Raiker could not read your permissions, so Careful could not be applied. Nothing was sent; your message is still here.";
       return "not_sent";
     }
     // A spoken turn carries only what was said; attachments stay in the composer.
-    const sentAttachments = spoken === null ? attachStore.take() : [];
+    const sentAttachments = retry?.attachments ?? (fromComposer ? attachStore.take() : []);
     turns = [
       ...turns,
       {
@@ -1573,7 +1596,7 @@
     // bypass Svelte 5's signals and the transcript would never re-render.
     const turn = turns[turns.length - 1];
     notSent = null;
-    if (spoken === null) {
+    if (fromComposer) {
       draft.text = "";
       resetVoiceProvenance();
     }
@@ -1582,14 +1605,14 @@
     // ever typed into it.
     menuKind = "none";
     queueMicrotask(() => autoGrow(promptEl ?? null));
-    if (spoken === null) {
+    if (fromComposer) {
       attachStore.clear();
       promptPins = [];
     }
     // ADR-0005 — one persona per turn; its default model, when it has one,
     // is what the turn asks for (held to readiness and the profile server-side).
-    const sentPersona = chosenPersona;
-    chosenPersona = null;
+    const sentPersona = retry === null ? chosenPersona : null;
+    if (retry === null) chosenPersona = null;
     const personaModel = sentPersona?.model_profile ? sentPersona : null;
     streaming = true;
     let owner = sessionId;
@@ -1619,7 +1642,7 @@
             // one-in-flight rule): the message was not sent, so it goes back
             // into the composer unless the owner has started typing again.
             if (event.event_type === "turn_in_progress") {
-              if (spoken === null && draft.text.trim() === "") draft.text = typed;
+              if (fromComposer && draft.text.trim() === "") draft.text = typed;
               // Nothing was sent, so nothing stays in the transcript: the note
               // beside the composer says why, and the answer that is running
               // is followed here so this window shows it too.
@@ -1654,9 +1677,9 @@
             }
           } else if (event.kind === "error") {
             turn.error = event.text || "An error occurred.";
-            turn.events = [...turn.events, event];
+            turn.events.push(event);
           } else {
-            turn.events = [...turn.events, event];
+            turn.events.push(event);
             if (event.kind === "lifecycle" && event.event_type === "turn_paused") {
               turn.pausedId = String(event.payload.pause_id ?? "") || null;
             }
@@ -1679,11 +1702,13 @@
       if (e instanceof ApiError && e.reasonCode === "model_not_ready") {
         turns = turns.filter((candidate) => candidate !== turn);
         if (spoken !== null) return "not_sent";
-        if (sentDraft.text === "") sentDraft.text = text;
-        voiceDictated = voiceState.dictated;
-        voiceTypedBefore = voiceState.typedBefore;
-        voiceEditedAfter = voiceState.editedAfter;
-        attachStore.set(sentAttachments);
+        if (fromComposer) {
+          if (draft.text === "") draft.text = text;
+          voiceDictated = voiceState.dictated;
+          voiceTypedBefore = voiceState.typedBefore;
+          voiceEditedAfter = voiceState.editedAfter;
+          attachStore.set(sentAttachments);
+        }
         await refreshModels();
         openModelSetup(activeProfile);
         return "not_sent";
@@ -1785,11 +1810,7 @@
   const slashItems = $derived.by<MenuItem[]>(() => {
     const fragment = menuKind === "slash" ? slashFragment(draft.text, caret()) : null;
     if (fragment === null) return [];
-    return matchCommands("chat", fragment, lookups.slashCommands).map((command) => ({
-      id: command.name,
-      label: `/${command.name}`,
-      detail: command.summary,
-    }));
+    return commandMenuItems("chat", fragment, lookups.slashCommands);
   });
   // ADR-0005 — `@` lists the owner's personas first, then files.
   let mentionFragment = $state("");
@@ -2006,14 +2027,18 @@
     void submit();
   }
 
-  async function retryPrompt(text: string, rows: ToolCallRow[] = [], sourceTurnId: string | null = null) {
-    if (streaming || text.trim() === "") return;
+  async function retryPrompt(source: ChatTurn, rows: ToolCallRow[]) {
+    if (streaming || source.prompt.trim() === "") return;
+    const owner = sessionId;
     const consequence = retryConsequence(rows);
     if (consequence.repeats && !(await askConfirm({ title: retryConfirmation(consequence), confirmLabel: "Ask again" }))) return;
-    draft.text = text;
+    if (sessionId !== owner || !turns.includes(source)) return;
     // DEC-22 step 3 — the new turn names the one it asks again, so the record
     // says these are one request tried twice rather than two requests.
-    void submit(sourceTurnId);
+    await submit(source.preflightRefused ? null : source.response?.turn_id ?? null, null, {
+      text: source.prompt,
+      attachments: source.attachments.filter((attachment) => attachment.source !== "generated"),
+    });
   }
 
   /** Bring the turn a Retry asked again into view. */
@@ -2043,6 +2068,8 @@
     if (runningTurn.error !== null) exportNotice = `Stop was not sent. The turn is still running. ${NOT_ANSWERING}`;
   }
 
+  const promptHistory = new PromptHistory();
+
   function onKeydown(e: KeyboardEvent) {
     if (isComposingKeystroke(e)) return;
     if (e.key === "Enter" && !e.shiftKey && voiceControl?.active()) {
@@ -2050,6 +2077,21 @@
       voiceControl.done();
       promptEl?.focus();
       return;
+    }
+    // Escape with no menu open: stop a running turn from an empty composer,
+    // or clear the draft on a quick second press (undoable with Ctrl+Z).
+    if (e.key === "Escape" && menuKind === "none" && !e.isComposing) {
+      const outcome = composerEscape({
+        input: promptEl,
+        draft: draft.text,
+        running: streaming,
+        stop: () => void stopRunningTurn(),
+        clear: () => (draft.text = ""),
+      });
+      if (outcome !== "none") {
+        e.preventDefault();
+        return;
+      }
     }
     // An open menu owns the arrows, Enter, Tab and Escape — otherwise Enter
     // would send the half-typed `/mo` the owner is picking from.
@@ -2075,6 +2117,17 @@
           chooseMenuItem(menuItems[menuActive]);
           return;
         }
+      }
+    }
+    // Earlier prompts, at the edges of the box (no menu open, no modifier).
+    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && menuKind === "none" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && promptEl) {
+      const recalled = promptHistory.step(e.key, turns.map((turn) => turn.prompt), draft.text, { start: promptEl.selectionStart, end: promptEl.selectionEnd });
+      if (recalled !== null) {
+        e.preventDefault();
+        draft.text = recalled;
+        const el = promptEl;
+        queueMicrotask(() => el.setSelectionRange(recalled.length, recalled.length));
+        return;
       }
     }
     // QUI-C04 — Enter (or Ctrl/⌘ + Enter, if chosen) submits; anything else is a new line.
@@ -2500,7 +2553,7 @@
         } else if (event.kind === "error") {
           turn.error = event.text || "The continuation reported an error.";
         } else {
-          turn.events = [...turn.events, event];
+          turn.events.push(event);
           const streamed = planFromEvent(event);
           if (streamed !== null && foreground(turn)) plan = streamed;
         }
@@ -2559,7 +2612,7 @@
         } else if (event.kind === "error") {
           turn.error = event.text || "The resumed turn reported an error.";
         } else {
-          turn.events = [...turn.events, event];
+          turn.events.push(event);
           if (event.kind === "lifecycle" && event.event_type === "turn_paused") {
             turn.pausedId = String(event.payload.pause_id ?? "") || null;
           }
@@ -2955,7 +3008,7 @@
               text={turn.prompt}
               disabled={streaming}
               onedit={editPrompt}
-              onretry={(text: string) => retryPrompt(text, toolRows, turn.response?.turn_id ?? null)}
+              onretry={() => retryPrompt(turn, toolRows)}
               onbranch={turn.response?.turn_id
                 ? () => void continuity.branchFromTurn(turn.response?.turn_id ?? "")
                 : undefined}
@@ -3091,7 +3144,7 @@
                   onDecided={(approved, resumable) => {
                     if (resumable) void resumeParkedTurn(turn.response?.approval?.approval_id ?? "", approved ? "approved" : "rejected");
                   }}
-                  onAskAgain={() => retryPrompt(turn.prompt, toolRows, turn.response?.turn_id ?? null)}
+                  onAskAgain={() => retryPrompt(turn, toolRows)}
                   onExpired={(actionId) => markExpired(actionId)}
                 />
                 {/if}
@@ -3114,14 +3167,9 @@
           {/if}
 
 
-          {#if turn.streaming && answer === "" && reasoning === "" && toolRows.length === 0}
-            <p class="streaming-label" role="status">
-              <span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="shimmer-text">Thinking…</span>
-            </p>
-          {:else if turn.streaming && answer === "" && hasRunningTool(toolRows)}
-            <span class="sr-only" role="status">Running a tool.</span>
-          {/if}
+          <!-- One live line for what the turn is doing now; it settles into a
+               summary of the tools it used once the turn ends. -->
+          <TurnStatusLine events={turn.events} streaming={turn.streaming} toolCount={turn.streaming ? 0 : toolRows.length} />
 
           {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
             <!-- QUI-F02 — a turn parked on a question shows its card below;
@@ -3356,10 +3404,15 @@
             {/if}
           {/if}
 
+          {#if replayGap(turn.events) !== null}<p class="lease-note" role="status" data-testid="replay-gap-note">{replayGapNote(replayGap(turn.events) ?? 0)}</p>{/if}
           {#if !turn.streaming && (turn.error !== null || turn.response?.status === "failed")}
             {#if turn.error !== null}<p class="error-line" role="alert">{turn.error}</p>{/if}
             {#if turn.prompt.trim() !== "" && turn.response?.status !== "needs_approval"}
-              <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || draft.text.trim() !== ""} onclick={() => editPrompt(turn.prompt)}>Edit prompt</button>
+              <div class="failure-actions">
+                <!-- 2026-12-14 — recovery is one press: the same message again. -->
+                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming} onclick={() => void retryPrompt(turn, toolRows)}><Icon name="refresh" size="sm" /> Send again</button>
+                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || draft.text.trim() !== ""} onclick={() => editPrompt(turn.prompt)}>Edit prompt</button>
+              </div>
             {/if}
           {/if}
 
@@ -3479,6 +3532,11 @@
     }}
     onsubmit={() => void submit()}
     turnActive={streaming}
+    empty={turns.length === 0 && !historyLoading && draft.text === ""}
+    suggestion={streaming ? "" : ghostCompletion(draft.text, turns.map((turn) => turn.prompt))}
+    sendTarget={streaming
+      ? "Enter adds this to the running turn. Raiker reads it at the next safe boundary."
+      : ""}
     overlap
     contextWarning={composerWarning}
   >
@@ -3663,6 +3721,8 @@
             selectionEnd={promptSelectionEnd}
             language={speechLanguage}
             runtime={speechRuntime}
+              cloudLabel={speechCloudLabel}
+              cloudProfile={speechCloudProfile}
             disabled={streaming}
             onchange={onVoiceDraft}
             onfinalized={() => (voiceDictated = true)}
@@ -3671,6 +3731,7 @@
           />
 
           <RunSendButton
+            keyHint={sendKeyGlyph(uiPrefs.sendKey)}
             pausable
             {streaming}
             hasText={draft.text.trim() !== ""}
@@ -3761,6 +3822,7 @@
 </div>
 
 <style>
+  .failure-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .handoff-wait { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-2); margin:var(--space-2) 0; padding:var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); color:var(--text-2); font-size:var(--text-sm); }
   .handoff-wait > div { min-width:0; flex:1; }
   .handoff-wait p { margin:var(--space-1) 0 0; }
@@ -4162,62 +4224,10 @@
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
   }
-  /* While text streams, the newest block fades in and a soft caret marks where
-     the next words will land. */
-  .is-streaming :global(.markdown > *:last-child) {
-    animation: block-in 220ms var(--ease) both;
-  }
-  .is-streaming :global(.markdown > *:last-child)::after {
-    content: "";
-    display: inline-block;
-    width: 0.5em;
-    height: 1em;
-    margin-left: 0.15em;
-    vertical-align: -0.12em;
-    border-radius: 2px;
-    background: var(--accent);
-    opacity: 0.55;
-    animation: caret-blink 1s steps(2, start) infinite;
-  }
-  @keyframes block-in {
-    from { opacity: 0.25; }
-    to { opacity: 1; }
-  }
-  @keyframes caret-blink {
-    to { visibility: hidden; }
-  }
-  .thinking-dots { display: inline-flex; gap: 3px; align-items: center; }
-  .thinking-dots i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: dot-bounce 1.1s var(--ease) infinite;
-  }
-  .thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
-  .thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes dot-bounce {
-    0%, 70%, 100% { transform: translateY(0); opacity: 0.35; }
-    35% { transform: translateY(-3px); opacity: 1; }
-  }
-  .shimmer-text {
-    background: linear-gradient(90deg, var(--text-3) 0%, var(--text-1) 50%, var(--text-3) 100%);
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: shimmer 1.8s linear infinite;
-  }
-  @keyframes shimmer {
-    from { background-position: 100% 0; }
-    to { background-position: -100% 0; }
-  }
+  /* The writing caret and the settle-once fade live in Markdown.svelte: the
+     tail re-renders per frame, so an animation on it here restarted every token. */
   @media (prefers-reduced-motion: reduce) {
-    .message-bubble-raiker,
-    .is-streaming :global(.markdown > *:last-child),
-    .thinking-dots i,
-    .shimmer-text { animation: none; }
-    .shimmer-text { color: var(--text-3); background: none; }
+    .message-bubble-raiker { animation: none; }
   }
   /* Quiet UI 04 — a chart is drawn to a 640-unit box and scaled to fit. In a
      bubble that shrinks to its content it was scaled down until its labels
@@ -4226,15 +4236,6 @@
   .message-group-raiker:has(:global(.answer-block:is([data-block="chart"], [data-block="compare"], [data-block="figures"]))),
   .message-bubble-raiker:has(:global(.answer-block:is([data-block="chart"], [data-block="compare"], [data-block="figures"]))) {
     align-self: stretch;
-  }
-  .streaming-label {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin: 0 0 0.3rem;
-    color: var(--text-3);
-    font-size: var(--text-sm);
-    font-weight: 650;
   }
   .bubble-text {
     margin: 0;

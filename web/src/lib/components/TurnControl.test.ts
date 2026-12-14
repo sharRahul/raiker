@@ -254,4 +254,63 @@ describe("FollowUpPills", () => {
     expect(onuse).toHaveBeenCalledWith("and cite it");
     expect(control.followUps.map((item) => item.id)).toEqual([1]);
   });
+
+  it("edits, reorders and removes queued follow-ups through the host's queue", async () => {
+    const fetchMock = stubFetch({ "PUT /api/sessions/sess_1/steers": { queued: ["second", "first, edited"] } });
+    const control = turnFor("sess_1");
+    control.followUps = [
+      { id: 1, text: "first", state: "queued" },
+      { id: 2, text: "second", state: "queued" },
+    ];
+    render(FollowUpPills, { control, onuse: vi.fn() });
+    await fireEvent.click(screen.getByRole("button", { name: 'Edit "first"' }));
+    const input = screen.getByRole("textbox", { name: "Edit follow-up" });
+    await fireEvent.input(input, { target: { value: "first, edited" } });
+    // Reorder from the model directly: one host call carries the whole new queue.
+    await control.editQueued([
+      { id: 2, text: "second" },
+      { id: 1, text: "first, edited" },
+    ]);
+    const put = fetchMock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "PUT");
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({
+      expected: ["first", "second"],
+      queued: ["second", "first, edited"],
+    });
+    expect(control.followUps.map((item) => item.text)).toEqual(["second", "first, edited"]);
+  });
+
+  it("does not report a removed follow-up as read when an edit conflicts", async () => {
+    stubFetch({
+      "PUT /api/sessions/sess_1/steers": { __status: 409, detail: { reason_code: "steer_queue_moved" } },
+      "GET /api/sessions/sess_1/steers": { queued: ["second"] },
+    });
+    const control = turnFor("sess_1");
+    control.followUps = [
+      { id: 1, text: "first", state: "queued" },
+      { id: 2, text: "second", state: "queued" },
+    ];
+    expect(await control.editQueued([{ id: 2, text: "second" }])).toBe(false);
+    expect(control.followUps.map((item) => [item.text, item.state])).toEqual([["second", "queued"]]);
+    expect(control.error).toMatch(/queue changed/);
+  });
+
+  it("reorders by revision and ID without submitting displayed redactions", async () => {
+    const items = [
+      { steer_id: "steer_a", text: "[REDACTED_TOKEN]" },
+      { steer_id: "steer_b", text: "second" },
+    ];
+    const fetchMock = stubFetch({
+      "GET /api/sessions/sess_1/steers": { revision_id: "rev1", items, queued: items.map((item) => item.text) },
+      "PUT /api/sessions/sess_1/steers": { revision_id: "rev2", items: [...items].reverse(), queued: ["second", "[REDACTED_TOKEN]"] },
+    });
+    const control = turnFor("sess_1");
+    await control.adoptQueued();
+    expect(await control.editQueued([...control.followUps].reverse())).toBe(true);
+    const put = fetchMock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "PUT");
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({
+      revision_id: "rev1", items: [{ steer_id: "steer_b" }, { steer_id: "steer_a" }],
+    });
+    control.observe([{ ...steered(), payload: { steer_id: "steer_a" } }]);
+    expect(control.followUps.map((item) => [item.steerId, item.state])).toEqual([["steer_b", "queued"], ["steer_a", "read"]]);
+  });
 });

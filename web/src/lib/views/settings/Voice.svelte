@@ -18,6 +18,7 @@
   import { api, ApiError } from "../../api";
   import type { ModelOperationView, VoiceComponentView, VoiceStatus, VoiceTestResult } from "../../generated/apiContract";
   import { formatBytes } from "../../projectLifecycle";
+  import CloudTranscription from "./CloudTranscription.svelte";
 
   let status = $state<VoiceStatus | null>(null);
   let loadError = $state<string | null>(null);
@@ -379,6 +380,8 @@
       </p>
     </section>
   {/if}
+
+  <CloudTranscription />
 
   {#if notice}<p class="notice" class:error={notice.kind === "error"} role="status">{notice.text}</p>{/if}
 {/if}

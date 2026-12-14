@@ -47,6 +47,11 @@ class TurnReceipt(TypedDict):
     changes: list[TurnReceiptLine]
     #: Where anything beyond the model request went: service names, deduplicated.
     left_computer: list[str]
+    #: Tokens the model wrote across the turn, as its provider counted them.
+    output_tokens: int
+    #: Streamed output tokens per second, first token to finish; ``None`` when
+    #: no request was streamed and timed (or too briefly to say).
+    tokens_per_second: float | None
 
 
 class TaskReceipt(TypedDict):
@@ -187,6 +192,19 @@ class ElicitationList(TypedDict):
     """Questions a connected server waits on the owner to answer (MCP elicitation)."""
 
     questions: list[ElicitationQuestion]
+
+
+class QueuedSteer(TypedDict):
+    steer_id: str
+    text: str
+
+
+class QueuedSteers(TypedDict):
+    """Follow-ups the owner queued for the running turn that it has not read yet, oldest first."""
+
+    queued: list[str]
+    revision_id: NotRequired[str]
+    items: NotRequired[list[QueuedSteer]]
 
 
 class ElicitationAnswered(TypedDict):
@@ -565,6 +583,7 @@ class TurnControl(TypedDict):
 
     action: Literal["stop", "steer", "pause", "resume"]
     queued: int
+    steer_id: NotRequired[str]
     #: RU-14 — commands of this turn frozen by Pause (0 when none was running).
     frozen_commands: NotRequired[int]
     #: RU-14 — commands a Resume let continue.

@@ -30,3 +30,14 @@ export const STARTERS: readonly Starter[] = [
   { id: "fix-bug", label: "Fix a bug in a repository", icon: "code", kind: "route", href: "#/build" },
   { id: "make-image", label: "Make an image", icon: "design", kind: "route", href: "#/design" },
 ];
+
+/**
+ * An empty Build's ways to start: each fills the composer for the owner to
+ * edit, the same rule as Chat's — nothing sends on its own.
+ */
+export const BUILD_STARTERS: readonly Extract<Starter, { kind: "prompt" }>[] = [
+  { id: "build-explain", label: "Explain this repository", icon: "code", kind: "prompt", prompt: "Read this repository and explain how it is organised, where the entry points are and how to run its tests." },
+  { id: "build-fix", label: "Fix a failing test", icon: "warning", kind: "prompt", prompt: "Run the tests, find the first failure and fix its cause. Show me the change before anything else." },
+  { id: "build-feature", label: "Add a small feature", icon: "plus", kind: "prompt", prompt: "Add this feature: " },
+  { id: "build-review", label: "Review my changes", icon: "check", kind: "prompt", prompt: "Review the uncommitted changes in this repository for bugs and missing tests." },
+];

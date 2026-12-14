@@ -14,7 +14,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { pickAnyThinkingLevel, setThinkingEffort, signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE, ANTHROPIC_KEY as KEY, useAnthropic } from "./live";
+import { LIVE_BASE as BASE, HAS_LIVE_MODEL, useAnthropic } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright");
 
@@ -24,7 +24,7 @@ let context: BrowserContext;
 let page: Page;
 
 test.beforeAll(async ({ browser }) => {
-  test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is required for this live suite.");
+  test.skip(!HAS_LIVE_MODEL, "needs RAIKER_LIVE_ANTHROPIC_KEY or a local model (RAIKER_LIVE_LOCAL_PROVIDER, RAIKER_LIVE_LOCAL_MODEL).");
   // Bootstrap is sign-in, the first-run wizard, a provider connection and a
   // real readiness probe against the provider's API. The default 30s hook
   // budget covers none of that on a cold workspace.
@@ -41,7 +41,7 @@ test.afterAll(async () => {
 
 test("the Chat composer offers only commands Chat can run", async () => {
   await page.goto(`${BASE}/#/new-chat`);
-  const prompt = page.getByLabel("Prompt");
+  const prompt = page.getByLabel("Prompt", { exact: true });
   await expect(prompt).toBeVisible({ timeout: 30_000 });
 
   await prompt.fill("/");
@@ -67,7 +67,7 @@ test("the Chat composer offers only commands Chat can run", async () => {
 
 test("the keyboard map opens from the composer and lists real bindings", async () => {
   await page.goto(`${BASE}/#/new-chat`);
-  const prompt = page.getByLabel("Prompt");
+  const prompt = page.getByLabel("Prompt", { exact: true });
   await expect(prompt).toBeVisible({ timeout: 30_000 });
 
   await prompt.fill("/shortcuts");
@@ -122,12 +122,13 @@ test("an @ mention says why it cannot complete rather than showing an empty menu
 
 test("a real turn runs, and its prompt can be copied, edited and retried", async () => {
   await page.goto(`${BASE}/#/new-chat`);
-  const prompt = page.getByLabel("Prompt");
+  const prompt = page.getByLabel("Prompt", { exact: true });
   await expect(prompt).toBeVisible({ timeout: 30_000 });
 
   await prompt.fill("Reply with exactly the word: acknowledged");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText(/acknowledged/i).first()).toBeVisible({ timeout: 120_000 });
+  // In the answer, not the prompt, which contains the same word.
+  await expect(page.locator(".message-bubble-raiker").last()).toContainText(/acknowledged/i, { timeout: 120_000 });
 
   // C14 — the three message actions on the owner's own prompt.
   await expect(page.getByRole("button", { name: "Copy this message" })).toBeAttached();
@@ -157,12 +158,12 @@ const RETENTION = /Keep the model's working with the turn/;
 
 async function openPrivacy(): Promise<void> {
   await page.goto(`${BASE}/#/settings?tab=privacy`);
-  await expect(page.getByRole("checkbox", { name: RETENTION })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("switch", { name: RETENTION })).toBeVisible({ timeout: 30_000 });
 }
 
 async function setRetention(want: boolean): Promise<void> {
   await openPrivacy();
-  const toggle = page.getByRole("checkbox", { name: RETENTION });
+  const toggle = page.getByRole("switch", { name: RETENTION });
 
   // The controls render before the settings read resolves, so the state read
   // straight after navigation can be the empty default rather than the owner's
@@ -192,7 +193,7 @@ async function setRetention(want: boolean): Promise<void> {
   await page.goto(`${BASE}/#/home`);
   await openPrivacy();
   await expect
-    .poll(async () => page.getByRole("checkbox", { name: RETENTION }).isChecked(), {
+    .poll(async () => page.getByRole("switch", { name: RETENTION }).isChecked(), {
       timeout: 30_000,
     })
     .toBe(want);
@@ -233,7 +234,7 @@ test("a thinking turn's working is kept, and a re-opened turn still shows it", a
   await setRetention(true);
 
   await page.goto(`${BASE}/#/new-chat`);
-  const prompt = page.getByLabel("Prompt");
+  const prompt = page.getByLabel("Prompt", { exact: true });
   await expect(prompt).toBeVisible({ timeout: 30_000 });
 
   // Start a genuinely new conversation. Chat stays mounted across routes, so a
@@ -241,7 +242,7 @@ test("a thinking turn's working is kept, and a re-opened turn still shows it", a
   // in — and this scenario re-opens the turn *by its title*, which is the first
   // prompt of its conversation. **New chat** is the control that makes the turn's
   // own prompt that title.
-  const newChat = page.getByRole("button", { name: "New chat" });
+  const newChat = page.getByRole("button", { name: "New chat", exact: true }).first();
   if ((await newChat.isVisible()) && (await newChat.isEnabled())) {
     await newChat.click();
     await expect(prompt).toBeVisible({ timeout: 30_000 });
@@ -259,7 +260,7 @@ test("a thinking turn's working is kept, and a re-opened turn still shows it", a
         (await composer.getByRole("button", { name: /^Model for this turn:/ }).textContent()) ?? "",
       { timeout: 30_000 },
     )
-    .not.toMatch(/Not selected/);
+    .not.toMatch(/Choose a model/);
   const declared = await setThinkingEffort(composer, page, "");
   test.skip(!declared, "the pinned model declares no reasoning setting");
   const chosen = await pickAnyThinkingLevel(composer, page);

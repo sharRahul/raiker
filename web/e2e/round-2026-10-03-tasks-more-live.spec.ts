@@ -51,7 +51,7 @@ async function composeOnTasks(page: Page, instruction: string) {
   await settled(page);
   // Each Work composer carries its own model choice; Tasks is asked like Chat is.
   const picker = page.getByRole("group", { name: "Plan work" }).getByRole("button", { name: /^Model for this turn:/ });
-  if (/Not selected/.test((await picker.getAttribute("aria-label")) ?? (await picker.textContent()) ?? "")) {
+  if (/Choose a model/.test((await picker.getAttribute("aria-label")) ?? (await picker.textContent()) ?? "")) {
     await chooseModelForTurn(page, HAIKU, "Plan work");
   }
   await page.getByLabel("What should Raiker do?").fill(instruction);

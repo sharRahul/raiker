@@ -5275,6 +5275,39 @@ CREATE TABLE IF NOT EXISTS local_runtime_deployments (
 );
 """
 
+LIVE_TOPIC_REVISIONS_MIGRATION_ID = "live-topic-revisions"
+
+
+def _live_topic_revisions_sql() -> str:
+    # Counters move with the write transaction, including progress updates
+    # that share a timestamp and changes made outside the API process.
+    statements = ["""
+CREATE TABLE IF NOT EXISTS live_topic_revisions (topic TEXT PRIMARY KEY, revision INTEGER NOT NULL);
+INSERT OR IGNORE INTO live_topic_revisions VALUES ('tasks', 0), ('goals', 0), ('routines', 0);
+"""]
+    for topic, tables in {
+        "tasks": ("tasks",),
+        "goals": ("goals", "goal_events", "goal_criteria", "goal_steps"),
+        "routines": ("hosted_routines", "scheduled_routines", "routine_deliveries", "tasks"),
+    }.items():
+        for table in tables:
+            for op in ("INSERT", "UPDATE", "DELETE"):
+                when = ""
+                if topic == "routines" and table == "tasks":
+                    rows = {"INSERT": ("NEW",), "UPDATE": ("OLD", "NEW"), "DELETE": ("OLD",)}[op]
+                    scheduled = " OR ".join(
+                        f"{row}.schedule_anchor IS NOT NULL OR {row}.scheduled_at IS NOT NULL" for row in rows
+                    )
+                    when = f" WHEN {scheduled}"
+                statements.append(f"""
+CREATE TRIGGER IF NOT EXISTS live_topic_{topic}_{table}_{op.lower()}
+AFTER {op} ON {table}{when} BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = '{topic}';
+END;
+""")
+    return "\n".join(statements)
+
+
 MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(PHASE_2_MIGRATION_ID, PHASE_2_MIGRATION_SQL),
     Migration(MODEL_SESSION_RESOLVED_MODEL_MIGRATION_ID, MODEL_SESSION_RESOLVED_MODEL_SQL),
@@ -5527,6 +5560,7 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(TURN_RECALL_REASON_MIGRATION_ID, TURN_RECALL_REASON_SQL),
     Migration(CHANNEL_SENDER_ROUTES_MIGRATION_ID, CHANNEL_SENDER_ROUTES_SQL),
     Migration(AGENT_PRESETS_MIGRATION_ID, AGENT_PRESETS_SQL),
+    Migration(LIVE_TOPIC_REVISIONS_MIGRATION_ID, _live_topic_revisions_sql()),
 )
 
 #: DEC-17 step 8 — how far along the registry this build is, as one number.

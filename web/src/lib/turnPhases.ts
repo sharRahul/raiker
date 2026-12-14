@@ -93,13 +93,23 @@ export function groupPhases(events: StreamEvent[]): PhaseRow[] {
  * avoids blank trailing paragraphs for tool-only requests.
  */
 export function collectText(events: StreamEvent[]): string {
-  let text = "";
-  let paragraphPending = false;
-  // Where the current model request's text began, so a corrected-block retry
-  // can take it back (below).
-  let requestStart = 0;
+  // Streaming calls this on every frame, and several derived values call it
+  // per turn. Re-joining thousands of deltas each time made a long answer
+  // quadratic. The fold is append-only, so it resumes from where it stopped
+  // as long as the prefix it saw is still the prefix (same first and last
+  // event objects — true both for in-place pushes and for `[...events, e]`).
+  const first = events[0];
+  if (first === undefined) return "";
+  const cached = textFolds.get(first);
+  let state: TextFold =
+    cached !== undefined && cached.count <= events.length && events[cached.count - 1] === cached.last
+      ? cached
+      : { count: 0, last: first, text: "", paragraphPending: false, requestStart: 0 };
+  if (state.count === events.length) return state.text;
+  let { text, paragraphPending, requestStart } = state;
 
-  for (const ev of events) {
+  for (let i = state.count; i < events.length; i += 1) {
+    const ev = events[i];
     if (ev.kind === "lifecycle" && ev.event_type === "model_request_started") {
       if (text.length > 0) paragraphPending = true;
       requestStart = text.length;
@@ -126,7 +136,40 @@ export function collectText(events: StreamEvent[]): string {
     text += ev.text;
   }
 
+  state = { count: events.length, last: events[events.length - 1], text, paragraphPending, requestStart };
+  textFolds.set(first, state);
   return text;
+}
+
+interface TextFold {
+  count: number;
+  last: StreamEvent;
+  text: string;
+  paragraphPending: boolean;
+  requestStart: number;
+}
+const textFolds = new WeakMap<StreamEvent, TextFold>();
+
+/**
+ * A rejoined turn whose replay buffer filled: how much activity this page did
+ * not receive. The answer still arrives; only the events between are missing.
+ * The last marker wins, because the host sends the final count before the answer.
+ */
+export function replayGap(events: StreamEvent[]): number | null {
+  let dropped: number | null = null;
+  for (const ev of events) {
+    if (ev.kind === "lifecycle" && ev.event_type === "replay_gap") {
+      const count = Number(ev.payload?.dropped_events);
+      if (Number.isFinite(count) && count > 0) dropped = count;
+    }
+  }
+  return dropped;
+}
+
+/** The sentence a page shows for a replay gap. */
+export function replayGapNote(dropped: number): string {
+  const what = dropped === 1 ? "1 step of activity" : `${dropped.toLocaleString()} steps of activity`;
+  return `This page rejoined a long turn and missed ${what}. The answer is complete; reload the conversation to see the full record.`;
 }
 
 /** A short, plain-English summary of a single lifecycle event for the timeline. */
@@ -183,6 +226,8 @@ export function summarizeEvent(ev: StreamEvent): string {
       // "Refused" rather than "denied": the call was refused, the turn was not.
       return `Policy refused ${str(p.tool_name)}${reasons ? ` — ${reasons}` : ""}. The other calls in this batch were decided separately.`;
     }
+    case "replay_gap":
+      return `Rejoined part-way: ${str(p.dropped_events)} event(s) were not replayed to this page.`;
     case "verification_started":
       return "Verification started.";
     case "verification_completed":
@@ -200,3 +245,38 @@ function verificationSummary(p: Record<string, unknown>): string {
 function str(v: unknown): string {
   return v === undefined || v === null ? "" : String(v);
 }
+
+/**
+ * One line that says what a running turn is doing now, changing in place:
+ * "Thinking", "Reading notes.md", "Writing", "Reconnecting…". The newest
+ * meaningful event wins; text arriving after a tool means it is writing again.
+ */
+export function liveStatus(events: StreamEvent[]): { label: string; tone: "work" | "warn" } {
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    const ev = events[i];
+    if (ev.kind === "lifecycle" && ev.event_type === "stream_reconnecting") {
+      const attempt = Number(ev.payload?.attempt ?? 1);
+      return { label: attempt > 1 ? `Connection dropped — reconnecting (try ${attempt})…` : "Connection dropped — reconnecting…", tone: "warn" };
+    }
+    if (ev.kind === "text_delta" && ev.text !== "") return { label: "Writing", tone: "work" };
+    if (ev.kind === "tool") {
+      const payload = ev.payload ?? {};
+      const label = typeof payload.label === "string" && payload.label !== "" ? payload.label : typeof payload.tool_name === "string" ? payload.tool_name : "a tool";
+      const action = typeof payload.action === "string" && payload.action !== "" ? ` ${payload.action}` : "";
+      if (ev.event_type === "tool_started") return { label: `${label}${action}`.trim(), tone: "work" };
+      return { label: "Thinking", tone: "work" };
+    }
+    if (ev.kind === "lifecycle") {
+      const phase = phaseForEvent(ev.event_type);
+      if (phase !== null) return { label: LIVE_PHASE[phase], tone: "work" };
+    }
+  }
+  return { label: "Thinking", tone: "work" };
+}
+
+const LIVE_PHASE: Record<PhaseId, string> = {
+  gather: "Gathering context",
+  plan: "Planning",
+  act: "Working",
+  verify: "Checking the result",
+};

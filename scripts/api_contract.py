@@ -78,6 +78,9 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         # MCP elicitation — a connected server's question to the owner, mid-call.
         ("GET", "/api/sessions/{session_id}/elicitations"),
         ("POST", "/api/elicitations/{question_id}"),
+        # Follow-ups the owner queued for the running turn, read back by a reloaded page.
+        ("GET", "/api/sessions/{session_id}/steers"),
+        ("PUT", "/api/sessions/{session_id}/steers"),
         # RAIKER.md — reviewed instruction files.
         ("GET", "/api/projects/{project_id}/instruction-files"),
         ("PUT", "/api/projects/{project_id}/instruction-files"),

@@ -22,15 +22,20 @@ from raiker.api.schemas import SpeechRuntimeRequest, serialize_dto
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.models import SpeechProbe, SpeechRuntime
 from raiker.contracts.ids import utc_now
+from raiker.models.connections import get_model_connection
+from raiker.models.policy_state import HOSTED_MODEL_GATE, gate_explicitly_disabled
 from raiker.models.speech_runtime import (
+    CLOUD_TRANSCRIPTION,
     MAX_AUDIO_BYTES,
     SpeechRuntimeError,
     SpeechRuntimeSettings,
+    cloud_transcription_endpoint,
     normalise_endpoint,
     parse_settings,
     read_audio,
     silent_probe_clip,
     transcribe,
+    transcribe_cloud,
 )
 from raiker.storage.sqlite import SQLiteStore
 
@@ -138,14 +143,38 @@ async def write_speech_runtime(
     except SpeechRuntimeError as exc:
         raise _refuse(exc.reason) from exc
     model = current.model if body.model is None else body.model.strip()
+    cloud = current.cloud_profile_id if body.cloud_profile_id is None else body.cloud_profile_id.strip()
+    cloud_model = current.cloud_model if body.cloud_model is None else body.cloud_model.strip()
+    if cloud:
+        if cloud not in CLOUD_TRANSCRIPTION:
+            raise _refuse("speech_cloud_unknown_provider")
+        # Consent is the provider connection the owner already made; choosing a
+        # service with no key would only fail on first use, so it fails here.
+        store = SQLiteStore(ws)
+        if gate_explicitly_disabled(store, HOSTED_MODEL_GATE, principal.principal_id):
+            raise _refuse("speech_cloud_revoked", status.HTTP_403_FORBIDDEN)
+        connection = get_model_connection(store, principal.principal_id, cloud)
+        if not (connection or {}).get("api_key"):
+            raise _refuse("speech_cloud_not_connected")
+        try:
+            cloud_transcription_endpoint(cloud, connection)
+        except SpeechRuntimeError as exc:
+            raise _refuse(exc.reason) from exc
 
     blob = _settings_blob(ws, principal.principal_id)
-    blob["voice"] = {
+    existing = blob.get("voice")
+    section: dict[str, Any] = dict(existing) if isinstance(existing, dict) else {}
+    section.update({
         "transcription_endpoint": endpoint,
         "transcription_model": model,
-    }
+        "transcription_cloud_profile_id": cloud,
+        "transcription_cloud_model": cloud_model,
+    })
+    blob["voice"] = section
     SQLiteStore(ws).put_user_settings(principal.principal_id, json.dumps(blob), utc_now())
-    settings = SpeechRuntimeSettings(endpoint=endpoint, model=model)
+    settings = SpeechRuntimeSettings(
+        endpoint=endpoint, model=model, cloud_profile_id=cloud, cloud_model=cloud_model
+    )
     answer: SpeechRuntime = {"runtime": settings.to_dict(), "max_audio_bytes": MAX_AUDIO_BYTES}
     return serialize_dto(answer)
 
@@ -185,7 +214,7 @@ async def probe_speech_runtime(
 
 
 @router.post("/api/speech/transcribe")
-async def transcribe_clip(request: Request) -> dict[str, Any]:
+async def transcribe_clip(request: Request, cloud_profile: str = "") -> dict[str, Any]:
     """One clip in, one transcript out. Nothing in between reaches the disk.
 
     The clip arrives as the raw request body rather than a multipart upload.
@@ -197,6 +226,10 @@ async def transcribe_clip(request: Request) -> dict[str, Any]:
     _session, principal = AuthMiddleware(_ws(request)).authenticate(request)
     _require_local(request, _session)
     settings = load_speech_runtime(_ws(request), principal.principal_id)
+    # An older client or Talk requests local transcription. Cloud dictation
+    # names the service shown before recording and fails if the choice changed.
+    if cloud_profile:
+        return await _transcribe_in_cloud(request, principal.principal_id, cloud_profile)
     if not settings.configured:
         # Voice spec V1 — with no hand-configured server, dictation uses the
         # managed Whisper engine when the owner's voice profile has it.
@@ -221,4 +254,54 @@ async def transcribe_clip(request: Request) -> dict[str, Any]:
         )
     except SpeechRuntimeError as exc:
         raise _refuse(exc.reason, status.HTTP_502_BAD_GATEWAY) from exc
+    return {"text": text}
+
+
+async def _transcribe_in_cloud(
+    request: Request, principal_id: str, cloud_profile: str
+) -> dict[str, Any]:
+    """2026-12-14 — the owner's opt-in hosted transcription, under their own gates.
+
+    Checked again on every clip, not only when chosen: switching hosted models
+    off, or disconnecting the provider, stops dictation leaving the machine at
+    once rather than at the next visit to Settings.
+    """
+    ws = _ws(request)
+    store = SQLiteStore(ws)
+    if gate_explicitly_disabled(store, HOSTED_MODEL_GATE, principal_id):
+        raise _refuse("speech_cloud_revoked", status.HTTP_403_FORBIDDEN)
+    settings = load_speech_runtime(ws, principal_id)
+    if not settings.cloud or settings.cloud_profile_id != cloud_profile:
+        raise _refuse("speech_cloud_selection_changed", status.HTTP_409_CONFLICT)
+    try:
+        clip = await read_audio(request.stream())
+    except SpeechRuntimeError as exc:
+        raise _refuse(exc.reason, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE) from exc
+    if not clip:
+        raise _refuse("speech_audio_missing")
+    # The owner can turn off hosted transcription while a recording uploads.
+    settings = load_speech_runtime(ws, principal_id)
+    if not settings.cloud or settings.cloud_profile_id != cloud_profile:
+        raise _refuse("speech_cloud_selection_changed", status.HTTP_409_CONFLICT)
+    if gate_explicitly_disabled(store, HOSTED_MODEL_GATE, principal_id):
+        raise _refuse("speech_cloud_revoked", status.HTTP_403_FORBIDDEN)
+    connection = get_model_connection(store, principal_id, cloud_profile)
+    content_type = request.headers.get("content-type") or "audio/wav"
+    try:
+        text = await transcribe_cloud(
+            settings.cloud_profile_id,
+            connection,
+            clip,
+            model=settings.cloud_model,
+            filename=_clip_name(content_type),
+            content_type=content_type,
+            language=request.query_params.get("language"),
+        )
+    except SpeechRuntimeError as exc:
+        code = (
+            status.HTTP_422_UNPROCESSABLE_CONTENT
+            if exc.reason in {"speech_cloud_not_connected", "speech_cloud_destination_refused"}
+            else status.HTTP_502_BAD_GATEWAY
+        )
+        raise _refuse(exc.reason, code) from exc
     return {"text": text}

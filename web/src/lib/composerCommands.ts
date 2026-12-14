@@ -36,6 +36,11 @@ export interface SlashCommand {
   /** One line, in the owner's language, describing what running it does. */
   readonly summary: string;
   /**
+   * 2026-12-13 — what may follow the command, shown after its name in the
+   * menu (`[first message]`). Only for text the command really keeps.
+   */
+  readonly args?: string;
+  /**
    * What the surface should do. Handled by the view, because these are the
    * view's own controls — this module decides *which* commands exist, never
    * what a control means.
@@ -71,7 +76,7 @@ export interface SlashCommand {
  * repository list.
  */
 const SHARED: readonly SlashCommand[] = [
-  { name: "new", summary: "Start a new conversation", action: "new" },
+  { name: "new", summary: "Start a new conversation", action: "new", args: "[first message]" },
   { name: "model", summary: "Choose the model for this surface", action: "model" },
   { name: "attach", summary: "Attach a file or a workspace path", action: "attach" },
   { name: "context", summary: "Show what is in the context window", action: "context" },
@@ -106,6 +111,55 @@ const BUILD_ONLY: readonly SlashCommand[] = [
   { name: "terminal", summary: "Open the governed terminal", action: "terminal" },
   { name: "repos", summary: "Choose the repository to work in", action: "repos" },
 ];
+
+/**
+ * 2026-12-13 — the menu's group headings, in the order they are shown. A
+ * command's group follows from its action, so a new command lands in a group
+ * without a second list to keep in step.
+ */
+const GROUP_OF: Record<SlashCommand["action"], string> = {
+  new: "Conversation",
+  compress: "Conversation",
+  export: "Conversation",
+  insights: "Conversation",
+  context: "Conversation",
+  stop: "Turn",
+  plan: "Turn",
+  "mode-plan": "Turn",
+  "mode-edit": "Turn",
+  "mode-auto": "Turn",
+  model: "Model and files",
+  attach: "Model and files",
+  repos: "Model and files",
+  terminal: "Model and files",
+  approvals: "Work",
+  schedule: "Work",
+  tasks: "Work",
+  shortcuts: "Help",
+  skill: "Your skills",
+};
+const GROUP_ORDER = ["Conversation", "Turn", "Model and files", "Work", "Your skills", "Help"];
+
+export function commandGroup(command: SlashCommand): string {
+  return GROUP_OF[command.action] ?? "Your skills";
+}
+
+/** The menu rows for a fragment: grouped, then by name inside each group. */
+export function commandMenuItems(
+  surface: ComposerSurface,
+  fragment: string,
+  ownerCommands: readonly SlashCommand[] = [],
+): { id: string; label: string; hint?: string; detail: string; group: string }[] {
+  return matchCommands(surface, fragment, ownerCommands)
+    .map((command) => ({
+      id: command.name,
+      label: `/${command.name}`,
+      ...(command.args ? { hint: command.args } : {}),
+      detail: command.summary,
+      group: commandGroup(command),
+    }))
+    .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+}
 
 export function slashCommands(surface: ComposerSurface): readonly SlashCommand[] {
   const own = surface === "build" ? BUILD_ONLY : CHAT_ONLY;

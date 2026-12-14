@@ -48,6 +48,7 @@
   import { besideChat, openBeside } from "./lib/besideChat.svelte";
   import { showToast } from "./lib/toast.svelte";
   import { helpPartFromHash, helpSlugFromHash, isHelpAddress, openHelp } from "./lib/help.svelte";
+  import ConnectionBanner from "./lib/components/ConnectionBanner.svelte";
   import { ADVANCED_SETTINGS, advancedSettingFromHash, movedSettingsAddress, settingsSection } from "./lib/settingsSections";
 
   let current = $state(
@@ -438,6 +439,8 @@
 </script>
 
 <a class="skip-link" href="#main">Skip to content</a>
+
+{#if authState === "ready"}<ConnectionBanner />{/if}
 
 {#if authState !== "ready" && current === "quick-entry"}
   <!-- Quick Entry before sign-in: the 560×120 window cannot hold the lock

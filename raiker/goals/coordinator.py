@@ -43,6 +43,7 @@ from raiker.goals import store as goal_store
 from raiker.goals.lifecycle import (
     ACTIVE_STATES,
     REASONS,
+    RECORD_VALIDATORS,
     SETTLED_STATES,
     STEP_SETTLED,
     allowed_actions,
@@ -231,7 +232,7 @@ class GoalCoordinator:
             raise GoalError("goal_model_not_configured")
         linked = {cid for step in goal["steps"] for cid in step["criterion_ids"]}
         for criterion in goal["criteria"]:
-            if criterion["validator"] in {"steps_finish", "build_verified"} and criterion["criterion_id"] not in linked:
+            if criterion["validator"] in RECORD_VALIDATORS and criterion["criterion_id"] not in linked:
                 # It could never be met: no step would ever count as its evidence.
                 raise GoalError("goal_criterion_has_no_step", criterion["criterion_id"])
             if criterion["validator"] == "build_verified" and any(
@@ -728,11 +729,47 @@ class GoalCoordinator:
             proofs.append(turn_id)
         return proofs
 
+    def _destination_confirmed(self, owner: str, steps: list[dict[str, Any]]) -> list[str] | None:
+        """BUG-355 — the read-back receipts proving every step's write landed, or ``None``.
+
+        A step counts only when its own conversation holds a destination
+        receipt the destination confirmed on read-back (a GitHub pull request
+        whose number, head and base GitHub reported back as written). A write
+        GitHub did not confirm, or a step that wrote nowhere, is not evidence.
+        """
+        from raiker.github.receipts import list_receipts
+
+        proofs: list[str] = []
+        for step in steps:
+            task = self.store.load_task(str(step.get("task_id") or "")) if step.get("task_id") else None
+            session_id = str(getattr(task, "run_session_id", "") or "") if task is not None else ""
+            if not session_id:
+                return None
+            confirmed = list_receipts(self.store, owner, session_id=session_id, confirmation="confirmed", limit=1)
+            if not confirmed:
+                return None
+            proofs.append(str(confirmed[0]["receipt_id"]))
+        return proofs
+
     def _auto_evidence(self, goal: dict[str, Any]) -> None:
-        """Deterministic evidence: ``steps_finish`` and ``build_verified`` criteria."""
+        """Deterministic evidence: ``steps_finish``, ``build_verified`` and ``destination_confirmed``."""
         owner = str(goal.get("owner_principal_id") or goal.get("owner") or "")
         with self.store.connect() as connection:
             for criterion in goal["criteria"]:
+                if criterion["validator"] == "destination_confirmed" and not criterion.get("evidence_kind"):
+                    linked = [s for s in goal["steps"] if criterion["criterion_id"] in s["criterion_ids"]]
+                    if not linked or not all(s["state"] == "done" for s in linked) or not owner:
+                        continue
+                    receipts = self._destination_confirmed(owner, linked)
+                    if receipts is None:
+                        continue
+                    connection.execute(
+                        "UPDATE goal_criteria SET evidence_kind = 'destination_confirmed', evidence_ref = ?, "
+                        "verified_at = ? WHERE goal_id = ? AND criterion_id = ?",
+                        (",".join(receipts), utc_now(), goal["goal_id"], criterion["criterion_id"]),
+                    )
+                    criterion["evidence_kind"] = "destination_confirmed"
+                    continue
                 if criterion["validator"] == "build_verified" and not criterion.get("evidence_kind"):
                     linked = [s for s in goal["steps"] if criterion["criterion_id"] in s["criterion_ids"]]
                     if not linked or not all(s["state"] == "done" for s in linked) or not owner:

@@ -1906,3 +1906,217 @@ test("a pinned conversation becomes a tab on a narrow window", async ({ page }) 
   await expect(page.locator("main#main")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+/**
+ * Streaming look and feel, through the real UI. The whole SSE body arrives at
+ * once (a route cannot trickle), which is the worst burst a provider can send:
+ * the steady reveal must still write it out progressively, the caret must sit
+ * in the live text, settled blocks must keep their elements, and the finished
+ * answer must be the same elements with the caret gone.
+ */
+test("a streamed answer is revealed steadily, keeps its blocks and settles without a flash", async ({ page }) => {
+  const sentence = "Raiker writes this answer a little at a time, so it reads as a steady flow rather than a lurch. ";
+  const first = "## Plan\n\n" + sentence.repeat(3);
+  const second = "\n\n- one step\n- another step\n\n" + sentence.repeat(6);
+  const response = {
+    request_id: "req_stream", session_id: "sess_stream", turn_id: "turn_stream", status: "completed",
+    message: first + second, events_path: null, checkpoint_path: null,
+    client: { type: "web_ui", name: "raiker-web", version: "0" }, approval: null,
+    last_event_id: "evt_1", schema_version: "1.0",
+  };
+  const frame = (event: Record<string, unknown>) =>
+    `data: ${JSON.stringify({ text: "", event_type: "", payload: {}, response: null, session_id: "sess_stream", turn_id: "turn_stream", ...event })}\n\n`;
+  await page.route("**/api/prompts/stream", async (route) => {
+    const body =
+      frame({ kind: "lifecycle", event_type: "plan_created" }) +
+      frame({ kind: "text_delta", text: first }) +
+      frame({ kind: "text_delta", text: second }) +
+      frame({ kind: "final", response });
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body });
+  });
+  // Hold the final back long enough to watch the reveal: the route above sends
+  // everything, so this checks the pacing, not the network.
+  const chat = page.getByLabel("Prompt", { exact: true });
+  await chat.fill("Show me a streamed answer");
+  await chat.press("Enter");
+
+  const bubble = page.locator(".message-bubble-raiker").last();
+  await expect(bubble.locator(".markdown .md-block").first()).toBeVisible();
+  const heading = bubble.locator(".markdown h2").first();
+  await expect(heading).toHaveText("Plan");
+  const headingHandle = await heading.elementHandle();
+  await capture(page, join(shots, "streaming-chat-midstream.png"));
+
+  await expect(bubble).toContainText("another step");
+  await expect(bubble.locator(".md-live")).toHaveCount(0, { timeout: 10_000 });
+  // The same element survived the finish: no end-of-turn re-render.
+  expect(await headingHandle?.evaluate((node) => node.isConnected)).toBe(true);
+  await capture(page, join(shots, "streaming-chat-finished.png"));
+});
+
+test("an empty Build offers ways to start that fill the composer", async ({ page }) => {
+  await page.getByRole("navigation", { name: "All navigation" }).getByRole("link", { name: "Build" }).click();
+  const starters = page.getByRole("list", { name: "Ways to start a build" });
+  await expect(starters).toBeVisible();
+  await starters.getByRole("button", { name: "Fix a failing test" }).click();
+  await expect(page.getByLabel("Describe the change")).toHaveValue(/Run the tests/);
+  await capture(page, join(shots, "build-starters.png"));
+});
+
+test("the composer tints code and offers an earlier prompt as a ghost that Tab takes", async ({ page }) => {
+  const response = {
+    request_id: "req_g", session_id: "sess_g", turn_id: "turn_g", status: "completed", message: "Done.",
+    events_path: null, checkpoint_path: null, client: { type: "web_ui", name: "raiker-web", version: "0" },
+    approval: null, last_event_id: "evt_1", schema_version: "1.0",
+  };
+  await page.route("**/api/prompts/stream", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: `data: ${JSON.stringify({ kind: "final", text: "", event_type: "", payload: {}, session_id: "sess_g", turn_id: "turn_g", response })}\n\n`,
+    }),
+  );
+  const chat = page.getByLabel("Prompt", { exact: true });
+  await chat.fill("Summarise the release notes for `v2`");
+  await chat.press("Enter");
+  await expect(page.locator(".message-bubble-raiker").last()).toContainText("Done.");
+
+  await chat.fill("");
+  await chat.pressSequentially("Summ");
+  const ghost = page.locator(".prompt-backdrop .ghost");
+  await expect(ghost).toHaveText("arise the release notes for `v2`");
+  await capture(page, join(shots, "composer-ghost.png"));
+  await chat.press("Tab");
+  await expect(chat).toHaveValue("Summarise the release notes for `v2`");
+  await expect(ghost).toHaveCount(0);
+  await expect(page.locator(".prompt-backdrop mark.ref-code")).toHaveText("`v2`");
+  // Taking the ghost is one undoable step: Ctrl+Z gives back what was typed.
+  await chat.press("Control+z");
+  await expect(chat).toHaveValue("Summ");
+});
+
+test("composer: a view's change is undoable, a finished mention deletes whole, and the send key is on Send", async ({ page }) => {
+  await page.getByRole("navigation", { name: "All navigation" }).getByRole("link", { name: "Build" }).click();
+  const build = page.getByLabel("Describe the change");
+  await build.pressSequentially("fix it");
+  // 2026-12-13 — the key is printed on Send; no separate "Enter sends" line.
+  await expect(page.getByTestId("send-target")).toHaveCount(0);
+  await expect(page.locator('button[data-mode="send"]:visible').first()).toContainText("↵");
+
+  // A starter replaces the draft from outside the browser's undo; Ctrl+Z still takes it back.
+  await page.getByRole("list", { name: "Ways to start a build" }).getByRole("button", { name: "Fix a failing test" }).click();
+  await expect(build).toHaveValue(/^Run the tests/);
+  await build.press("Control+z");
+  await expect(build).toHaveValue("fix it");
+  await build.press("Control+Shift+z");
+  await expect(build).toHaveValue(/^Run the tests/);
+
+  // A finished @mention is one piece for Backspace, and Ctrl+Z restores it.
+  await build.fill("");
+  await build.pressSequentially("read @src/app.ts ");
+  await build.press("Backspace");
+  await expect(build).toHaveValue("read ");
+  await build.press("Control+z");
+  await expect(build).toHaveValue("read @src/app.ts ");
+  // While still typing a mention, Backspace removes one character.
+  await build.fill("read @src/ap");
+  await build.press("End");
+  await build.press("Backspace");
+  await expect(build).toHaveValue("read @src/a");
+});
+
+test("composer: a finished reference is a chip the caret crosses in one step", async ({ page }) => {
+  await page.getByRole("navigation", { name: "All navigation" }).getByRole("link", { name: "Build" }).click();
+  const build = page.getByLabel("Describe the change");
+  await build.pressSequentially("read @src/app.ts now");
+  const caret = () => build.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd]);
+
+  // Drawn as a pill; one still being typed is not.
+  await expect(page.locator(".prompt-backdrop mark.ref-chip")).toHaveText("@src/app.ts");
+  await build.pressSequentially(" @lib");
+  await expect(page.locator(".prompt-backdrop mark.ref-mention:not(.ref-chip)")).toHaveText("@lib");
+
+  // ← and → jump the whole chip; Shift+← selects all of it.
+  await build.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(16, 16));
+  await build.press("ArrowLeft");
+  expect(await caret()).toEqual([5, 5]);
+  await build.press("ArrowRight");
+  expect(await caret()).toEqual([16, 16]);
+  await build.press("Shift+ArrowLeft");
+  expect(await caret()).toEqual([5, 16]);
+
+  // A click lands at the chip's nearer edge, never inside the token.
+  const box = (await page.locator(".prompt-backdrop mark.ref-chip").boundingBox())!;
+  await page.mouse.click(box.x + 4, box.y + box.height / 2);
+  expect(await caret()).toEqual([5, 5]);
+});
+
+const finishedSetup = {
+  owner_principal_id: "principal_owner", status: "in_progress", stage: "finish",
+  selected_model: "claude-sonnet-4-5", model_deferred: false,
+};
+
+test("setup ends on an obvious Go to Home, with no morning brief question", async ({ page }) => {
+  await page.route("**/api/setup", route => route.fulfill({ json: { ...(contractDefault("GET", "/api/setup") as object), ...finishedSetup } }));
+  await page.goto("http://127.0.0.1:8765/#/model-setup");
+  const home = page.getByTestId("setup-go-home");
+  await expect(home).toBeVisible();
+  await expect(home).toHaveClass(/primary/);
+  await expect(page.getByText("morning brief", { exact: false })).toHaveCount(0);
+  // The finish step fades in; let it settle so the capture shows the real contrast.
+  await page.waitForTimeout(1500);
+  await capture(page, join(shots, "setup-finish-go-home.png"));
+});
+
+test("Home offers a morning brief: sources first, then one repeating routine", async ({ page }) => {
+  await page.route("**/api/connections", route => route.fulfill({ json: { connector_egress_allowlist_configured: true, connectors: [
+    { connector_id: "gmail", display_name: "Gmail", credential_configured: true, capability: "", gate_state: "", capability_enabled: true, decision_mode: "ask", credential_env: "", egress_host: "", egress_allowed: true, actions: [], kind: "service" },
+  ] } }));
+  let created: Record<string, unknown> | null = null;
+  const attempts: { key: string | undefined; body: unknown }[] = [];
+  await page.route("**/api/tasks", route => {
+    if (route.request().method() !== "POST") return route.fulfill({ json: [] });
+    created = route.request().postDataJSON() as Record<string, unknown>;
+    attempts.push({ key: route.request().headers()["idempotency-key"], body: created });
+    if (attempts.length === 1) return route.abort("connectionreset");
+    return route.fulfill({ json: { task_id: "task_brief", title: "Morning brief" } });
+  });
+  await page.goto("http://127.0.0.1:8765/#/home");
+  const offer = page.getByTestId("home-morning-brief");
+  await expect(offer.getByRole("heading", { name: "Start each day with a morning brief" })).toBeVisible();
+  await expect(offer.getByTestId("brief-role-email")).toContainText("Not connected");
+  await expect(offer.getByTestId("brief-role-calendar").getByRole("link", { name: "Connect Outlook" })).toHaveAttribute("href", "#/connections?add=outlook");
+  await expect(offer.getByTestId("brief-role-chat").getByRole("link", { name: "Connect Slack" })).toBeVisible();
+  await expect(offer.getByRole("link", { name: "MCP server" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=mcp");
+  await expect(offer.getByRole("link", { name: "plugin" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=plugins");
+  await capture(page, join(shots, "home-morning-brief-offer.png"));
+  await offer.locator('input[type="time"]').fill("08:15");
+  await offer.getByLabel("Morning brief days").selectOption("daily");
+  await offer.getByRole("button", { name: "Set up morning brief" }).click();
+  await expect(offer.getByRole("alert")).toContainText("could not confirm");
+  await offer.getByRole("button", { name: "Set up morning brief" }).click();
+  await expect(page.getByTestId("home-morning-brief-saved")).toContainText("08:15, every day");
+  expect(attempts[0]?.key).toBeTruthy();
+  expect(attempts).toEqual([attempts[0], attempts[0]]);
+  expect(created).toMatchObject({ title: "Morning brief", recurrence: "daily", surface: "chat", missed_runs: "skip" });
+  expect(String((created as unknown as { description: string }).description)).toContain("morning-brief skill");
+  const first = new Date(String((created as unknown as { scheduled_at: string }).scheduled_at));
+  expect([first.getHours(), first.getMinutes()]).toEqual([8, 15]);
+  await page.evaluate(() => { window.location.hash = "#/tasks"; });
+  await page.evaluate(() => { window.location.hash = "#/home"; });
+  await expect(page.locator('section.workbench[data-ready="true"]')).toBeVisible();
+  await expect(page.getByTestId("home-morning-brief")).toHaveCount(0);
+});
+
+test("Home's morning brief offer stays away once declined", async ({ page }) => {
+  let posted = false;
+  await page.route("**/api/tasks", route => { if (route.request().method() === "POST") posted = true; return route.fulfill({ json: [] }); });
+  await page.goto("http://127.0.0.1:8765/#/home");
+  await page.getByTestId("home-morning-brief").getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByTestId("home-morning-brief")).toHaveCount(0);
+  await page.evaluate(() => { window.location.hash = "#/tasks"; });
+  await page.evaluate(() => { window.location.hash = "#/home"; });
+  await expect(page.locator('section.workbench[data-ready="true"]')).toBeVisible();
+  await expect(page.getByTestId("home-morning-brief")).toHaveCount(0);
+  expect(posted).toBe(false);
+});

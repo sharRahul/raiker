@@ -110,7 +110,7 @@ async function proveModelReady(page: Page): Promise<boolean> {
           .trim(),
       { timeout: 60_000 },
     )
-    .not.toMatch(/Not selected/);
+    .not.toMatch(/Choose a model/);
   if (!(await setUp.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false))) {
     // No strip means the model is already proven, which is the state this helper
     // exists to reach.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,10 @@ def is_token_count_field(key: str, value: Any) -> bool:
     # whole "tokens" word in it, holding an integer or null, is a count.
     if lower not in NON_SECRET_TOKEN_COUNT_KEYS and not _TOKENS_WORD.search(lower):
         return False
+    # A rate (`tokens_per_second: 48.2`) is a number for the same reason a count
+    # is: no float carries a credential. Redacting it sent the receipt a string.
+    if isinstance(value, float):
+        return math.isfinite(value)
     return value is None or (isinstance(value, int) and not isinstance(value, bool))
 
 

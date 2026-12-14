@@ -31,7 +31,7 @@ The release criteria behind this page are in the
 | Local GGUF models on the llama.cpp engine Raiker installs | **Included** | See [The llama.cpp engine Raiker manages](connecting-a-model.md#the-llamacpp-engine-raiker-manages) |
 | Build (coding agent) | **Included, limited** | Works in an isolated copy of your project. If you edit a file the copy also changed, **Apply** shows both versions and waits until you choose **Overwrite** for it |
 | Running commands | **Included where confirmed** | Raiker checks its sandbox on your computer at start. Where any protection cannot be confirmed, commands are turned off: the composer says *Commands unavailable here* and Build's **Run** waits, while Plan and Propose still work. Commands never fall back to running unprotected |
-| Voice dictation and read-aloud | **Included, limited** | On-device only. Until the managed speech engines land, dictation needs a local transcription server you set up yourself |
+| Voice dictation and read-aloud | **Included, limited** | Managed and configured local speech engines. Composer dictation can opt into OpenAI or Groq. See [Voice](voice.md) for setup and audio routing. |
 | Talking with Raiker (hands-free conversation) | **Preview** | Off by default; see the [voice plan](../plans/VOICE_CONVERSATION_SPEC.md) |
 | Design documents and exports | **Included** | Image generation is **Preview** until a real provider round trip is verified |
 | Supported connections (GitHub, email, calendar, web search, local MCP) | **Included** | Others are marked *Experimental* and ask for an extra confirmation |

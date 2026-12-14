@@ -27,6 +27,9 @@ import { FRAME_MS, createSegmenter, type Segmenter, type SpeechProbability } fro
 
 export type OrbState = "idle" | "listening" | "hearing" | "thinking" | "speaking" | "paused";
 
+/** Said when a spoken turn ends without an answer; the cause is on screen. */
+export const NO_ANSWER = "Raiker could not answer that. The reason is on screen.";
+
 export const ORB_LABELS: Record<OrbState, string> = {
   idle: "Not listening",
   listening: "Listening",
@@ -193,6 +196,14 @@ export class Conversation {
       if (this.bargeFrames * FRAME_MS >= BARGE_IN_MS) {
         this.bargeFrames = 0;
         this.stopTalking();
+        // 2026-12-14 — in hold-to-talk nothing but a release ends "hearing", so
+        // an interruption there only stops Raiker; the next hold is the turn.
+        // Before this, speaking over an answer left the orb on "Hearing you"
+        // until the owner happened to press Talk again.
+        if (!this.options.handsFree) {
+          this.bargeBuffer = [];
+          return;
+        }
         // The words that interrupted are the start of the next utterance.
         this.segmenter.reset();
         for (const held of this.bargeBuffer) this.segmenter.push(held, 1);
@@ -266,6 +277,14 @@ export class Conversation {
       this.caption("raiker", APPROVAL_LINE);
       await notice.drained();
       if (turn === this.generation) this.state = "paused";
+      return;
+    }
+    // 2026-12-14 — a turn that ends without a word (no model chosen, refused,
+    // failed) says so, instead of leaving "…" and quietly listening again.
+    if (status !== "completed" && answer.text.trim() === "") {
+      answer.text = NO_ANSWER;
+      queue.stop();
+      this.fail(NO_ANSWER);
       return;
     }
     for (const sentence of sentences.finish()) queue.enqueue(sentence);

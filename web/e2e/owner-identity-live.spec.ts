@@ -70,7 +70,7 @@ test("a real turn answers with the owner's name and not with their key", async (
   // Choose the model for this turn from the composer's own menu. A workspace
   // that has never sent a turn opens with none chosen, and Send stays disabled
   // until the exact model has a readiness check (FIXED-133).
-  await page.getByRole("button", { name: /Not selected|Haiku|Model/ }).first().click();
+  await page.getByRole("button", { name: /Choose a model|Haiku|Model/ }).first().click();
   await page.getByRole("menuitemradio", { name: /Haiku/ }).first().click();
 
   // The owner's own question, as reported.

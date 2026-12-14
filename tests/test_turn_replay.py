@@ -113,6 +113,26 @@ def test_the_owner_rejoins_a_running_turn(
     assert kinds[-1] == FINAL and kinds.count(FINAL) == 1
 
 
+def test_a_rejoin_for_one_turn_is_not_served_another(
+    workspace: Path, mark_model_ready: Callable[..., None]
+) -> None:
+    """The first turn ended and another window started a new one: a page
+    rejoining the first must not get the second's events under its prompt."""
+    mark_model_ready(workspace)
+    client = TestClient(create_app(workspace))
+    headers = _headers(client)
+    session_id = client.post("/api/prompts", json={"text": "hello"}, headers=headers).json()["session_id"]
+
+    newer = turn_replay.begin(session_id, "turn-newer")
+    newer.add(StreamEvent(kind=TEXT_DELTA, text="someone else's answer"))
+
+    moved = client.get(f"/api/sessions/{session_id}/live-turn?after=3&turn=turn-original", headers=headers)
+    assert moved.status_code == 404
+    newer.add(_final(session_id, "turn-newer"))
+    served = client.get(f"/api/sessions/{session_id}/live-turn?turn=turn-newer", headers=headers)
+    assert served.status_code == 200
+
+
 def test_a_full_buffer_still_ends_with_the_final_event(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(turn_replay, "MAX_EVENTS", 2)
 
@@ -122,12 +142,58 @@ def test_a_full_buffer_still_ends_with_the_final_event(monkeypatch: pytest.Monke
             turn.add(StreamEvent(kind=TEXT_DELTA, text=text))
         turn.add(_final("s1", "t1"))
         turn.close()
-        seen = [event.kind if event.kind == FINAL else str(event.text) async for _i, event in turn.follow(0)]
+        seen = [
+            event.kind if event.kind == FINAL else event.event_type or str(event.text)
+            async for _i, event in turn.follow(0)
+        ]
         return seen, turn.dropped
 
     seen, dropped = asyncio.run(scenario())
-    assert seen == ["a", "b", FINAL]
+    # The reader is told where activity is missing, and how much, before the answer.
+    assert seen == ["a", "b", turn_replay.REPLAY_GAP, FINAL]
     assert dropped == 2
+
+
+def test_a_live_reader_hears_of_the_gap_once_and_the_final_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(turn_replay, "MAX_EVENTS", 1)
+
+    async def scenario() -> list[dict[str, object]]:
+        turn = turn_replay.begin("s2", "t2")
+        turn.add(StreamEvent(kind=TEXT_DELTA, text="a"))
+        turn.add(StreamEvent(kind=TEXT_DELTA, text="b"))
+        gaps: list[dict[str, object]] = []
+
+        async def read() -> None:
+            async for _i, event in turn.follow(0):
+                if event.event_type == turn_replay.REPLAY_GAP:
+                    gaps.append(dict(event.payload))
+
+        reader = asyncio.create_task(read())
+        await asyncio.sleep(0)
+        for text in ("c", "d", "e"):
+            turn.add(StreamEvent(kind=TEXT_DELTA, text=text))
+            await asyncio.sleep(0)
+        turn.add(_final("s2", "t2"))
+        turn.close()
+        await reader
+        return gaps
+
+    gaps = asyncio.run(scenario())
+    assert gaps == [
+        {"dropped_events": 1, "max_events": 1, "final": False},
+        {"dropped_events": 4, "max_events": 1, "final": True},
+    ]
+
+
+def test_an_untruncated_replay_carries_no_gap_marker() -> None:
+    async def scenario() -> list[str]:
+        turn = turn_replay.begin("s3", "t3")
+        turn.add(StreamEvent(kind=TEXT_DELTA, text="a"))
+        turn.add(_final("s3", "t3"))
+        turn.close()
+        return [event.kind async for _i, event in turn.follow(0)]
+
+    assert asyncio.run(scenario()) == [TEXT_DELTA, FINAL]
 
 
 def test_a_failing_settlement_still_closes_the_stream_and_the_replay(

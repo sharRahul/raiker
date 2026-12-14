@@ -19,6 +19,7 @@ export function browserConversationPorts(
     // Nothing is fetched from a CDN: the model and the runtime's WebAssembly
     // are both served by this Raiker.
     loadVad: () => SileroVad.load(assetUrl("voice/silero_vad.onnx"), { wasmPaths: { wasm: wasmUrl } }),
+    // Talk promises local audio processing. Only the dictation control passes a cloud profile.
     transcribe: async (utterance) => (await api.transcribeSpeech(wavFromSamples(utterance), language)).text,
     send,
     synthesise: (sentence) => api.speakVoice(sentence),

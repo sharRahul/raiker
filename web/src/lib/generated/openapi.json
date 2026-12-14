@@ -30691,6 +30691,141 @@
         "title": "PullRequestReceipt",
         "type": "object"
       },
+      "QueuedSteer": {
+        "properties": {
+          "steer_id": {
+            "title": "Steer Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "steer_id",
+          "text"
+        ],
+        "title": "QueuedSteer",
+        "type": "object"
+      },
+      "QueuedSteerChange": {
+        "additionalProperties": false,
+        "properties": {
+          "steer_id": {
+            "title": "Steer Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "steer_id"
+        ],
+        "title": "QueuedSteerChange",
+        "type": "object"
+      },
+      "QueuedSteers": {
+        "description": "Follow-ups the owner queued for the running turn that it has not read yet, oldest first.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueuedSteer"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "queued": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Queued",
+            "type": "array"
+          },
+          "revision_id": {
+            "title": "Revision Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "QueuedSteers",
+        "type": "object"
+      },
+      "QueuedSteersEdit": {
+        "additionalProperties": false,
+        "description": "Replace the follow-ups still waiting for the running turn.\n\nSend the snapshot's revision and the ordered entries to keep. Omit an\nentry's text to keep the original words, even when its display was redacted.\nOlder clients can still compare and replace the queue by text.",
+        "properties": {
+          "expected": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/QueuedSteerChange"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "queued": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queued"
+          },
+          "revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Id"
+          }
+        },
+        "title": "QueuedSteersEdit",
+        "type": "object"
+      },
       "QuietHoursState": {
         "description": "The owner's quiet-hours terms and where the clock is now, decided server-side.",
         "properties": {
@@ -35950,6 +36085,28 @@
         "additionalProperties": false,
         "description": "The local transcription runtime dictation should use, if any (BUG-256).\n\nBoth fields are optional so a caller can set the address without restating\nthe model, which is the common case: most transcription servers serve one.",
         "properties": {
+          "cloud_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Model"
+          },
+          "cloud_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Profile Id"
+          },
           "endpoint": {
             "anyOf": [
               {
@@ -35979,6 +36136,18 @@
       "SpeechRuntimeView": {
         "description": "The speech runtime the owner set up, and which one the microphone will use.",
         "properties": {
+          "cloud_label": {
+            "title": "Cloud Label",
+            "type": "string"
+          },
+          "cloud_model": {
+            "title": "Cloud Model",
+            "type": "string"
+          },
+          "cloud_profile_id": {
+            "title": "Cloud Profile Id",
+            "type": "string"
+          },
           "configured": {
             "title": "Configured",
             "type": "boolean"
@@ -35986,6 +36155,7 @@
           "effective": {
             "enum": [
               "local",
+              "cloud",
               "unavailable"
             ],
             "title": "Effective",
@@ -36004,7 +36174,10 @@
           "endpoint",
           "model",
           "configured",
-          "effective"
+          "effective",
+          "cloud_profile_id",
+          "cloud_model",
+          "cloud_label"
         ],
         "title": "SpeechRuntimeView",
         "type": "object"
@@ -38725,6 +38898,10 @@
             "title": "Queued",
             "type": "integer"
           },
+          "steer_id": {
+            "title": "Steer Id",
+            "type": "string"
+          },
           "thawed_commands": {
             "title": "Thawed Commands",
             "type": "integer"
@@ -38883,6 +39060,10 @@
             ],
             "title": "Model"
           },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
           "provider": {
             "anyOf": [
               {
@@ -38901,6 +39082,17 @@
             "title": "Reads",
             "type": "object"
           },
+          "tokens_per_second": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Second"
+          },
           "turn_id": {
             "title": "Turn Id",
             "type": "string"
@@ -38916,7 +39108,9 @@
           "cost_basis",
           "reads",
           "changes",
-          "left_computer"
+          "left_computer",
+          "output_tokens",
+          "tokens_per_second"
         ],
         "title": "TurnReceipt",
         "type": "object"
@@ -52268,6 +52462,45 @@
         "summary": "Limit Rule Suggestions"
       }
     },
+    "/api/live/changes": {
+      "get": {
+        "description": "Server-sent ``change`` events, ``{\"topic\": ..., \"version\": ...}``, as records move.",
+        "operationId": "live_changes_api_live_changes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "topics",
+            "required": false,
+            "schema": {
+              "default": "tasks,goals,routines",
+              "title": "Topics",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live Changes"
+      }
+    },
     "/api/local-runtime/llama-cpp": {
       "get": {
         "description": "The engine, this machine's hardware, and every slot's health.",
@@ -60952,7 +61185,7 @@
     },
     "/api/sessions/{session_id}/live-turn": {
       "get": {
-        "description": "Rejoin a turn that is still running, for a page that reloaded mid-turn.\n\nReplays the turn's events from ``after`` and then follows it live, in the\nsame SSE shape as ``POST /api/prompts/stream``. Only the conversation's\nowner may follow it; a conversation with nothing running is a 404, so the\npage simply loads the saved history.",
+        "description": "Rejoin a turn that is still running, for a page that reloaded mid-turn.\n\nReplays the turn's events from ``after`` and then follows it live, in the\nsame SSE shape as ``POST /api/prompts/stream``. Only the conversation's\nowner may follow it; a conversation with nothing running is a 404, so the\npage simply loads the saved history.\n\n``turn`` names the turn the caller is following. When the conversation is\nrunning a different turn by now (the first ended and another window\nstarted one), that is a 404 too: ``after`` is an offset into the named\nturn, and replaying another turn's events from it would attach that\nturn's answer to the wrong prompt.",
         "operationId": "follow_live_turn_api_sessions__session_id__live_turn_get",
         "parameters": [
           {
@@ -60972,6 +61205,22 @@
               "default": 0,
               "title": "After",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "turn",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Turn"
             }
           }
         ],
@@ -61426,6 +61675,94 @@
           }
         },
         "summary": "List Session Sources"
+      }
+    },
+    "/api/sessions/{session_id}/steers": {
+      "get": {
+        "description": "Instructions the owner queued for the running turn that it has not read yet.\n\nThe queue is held by the host, so a page that reloaded (or a second window)\nshows the same follow-ups the first one sent.",
+        "operationId": "queued_steers_api_sessions__session_id__steers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedSteers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queued Steers"
+      },
+      "put": {
+        "description": "Edit, reorder or remove follow-ups the running turn has not read yet.\n\nRefused with 409 ``steer_queue_moved`` when the turn read one of them while\nthe owner was editing; the page re-reads and shows what is left.",
+        "operationId": "edit_queued_steers_api_sessions__session_id__steers_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueuedSteersEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedSteers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Queued Steers"
       }
     },
     "/api/sessions/{session_id}/tags": {
@@ -62539,6 +62876,18 @@
       "post": {
         "description": "One clip in, one transcript out. Nothing in between reaches the disk.\n\nThe clip arrives as the raw request body rather than a multipart upload.\nOne request carries exactly one recording, so the envelope would add a\nserver-side form parser — and a dependency — to describe a single field.\nThe runtime on the far side is still sent a proper multipart form, which is\nwhat it expects; `httpx` builds that without help.",
         "operationId": "transcribe_clip_api_speech_transcribe_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cloud_profile",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Cloud Profile",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -62551,6 +62900,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Transcribe Clip"

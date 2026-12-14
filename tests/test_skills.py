@@ -217,6 +217,7 @@ class TestShippedSkills:
             "algorithm-creator",
             "code-review",
             "mcp-builder",
+            "morning-brief",
             "plugin-dev",
             "security-review",
             "skill-creator",

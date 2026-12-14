@@ -246,3 +246,17 @@ describe("citation markers", () => {
     expect(renderMarkdown("Cited [s1].")).not.toContain("md-cite");
   });
 });
+
+describe("splitStreamingBlocks", () => {
+  it("keeps fences, lists and tables whole and returns the source in order", async () => {
+    const { splitStreamingBlocks } = await import("./markdown");
+    const src = "Intro.\n\n```js\nconst a = 1;\n\nconst b = 2;\n```\n\n- one\n\n- two\n\nTail text";
+    const blocks = splitStreamingBlocks(src);
+    expect(blocks).toEqual(["Intro.", "```js\nconst a = 1;\n\nconst b = 2;\n```", "- one\n\n- two", "Tail text"]);
+    expect(blocks.join("\n\n")).toBe(src);
+  });
+  it("leaves an unfinished fence in the tail", async () => {
+    const { splitStreamingBlocks } = await import("./markdown");
+    expect(splitStreamingBlocks("Hi.\n\n```py\nx = 1\n\ny")).toEqual(["Hi.", "```py\nx = 1\n\ny"]);
+  });
+});

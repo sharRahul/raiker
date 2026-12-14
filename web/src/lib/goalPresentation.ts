@@ -80,11 +80,14 @@ export const VALIDATOR_LABELS: Record<string, string> = {
   // BUG-355 — independent evidence: Raiker's own record that every check the
   // project declared ran after the last change and passed.
   build_verified: "Met when Build's checks pass",
+  // BUG-355 — destination read-back: the place a step wrote to confirmed it.
+  destination_confirmed: "Met when the destination confirms it (GitHub pull requests)",
 };
 
 export function evidenceLabel(kind: string | null | undefined): string | null {
   if (kind === "steps_finished") return "Its steps finished";
   if (kind === "build_verified") return "Build ran your checks after the last change, and they passed";
+  if (kind === "destination_confirmed") return "Read back from where it was sent, and it matched";
   if (kind === "owner_confirmed") return "Confirmed by you";
   return null;
 }

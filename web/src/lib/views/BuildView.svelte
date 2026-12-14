@@ -5,7 +5,7 @@
   import type { ProjectInstructionFilesView } from "../generated/apiContract";
   import { contract } from "../generated/apiContract";
   import { onPermissionsChanged } from "../permissionSync";
-  import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint } from "../sendKey";
+  import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint, sendKeyGlyph } from "../sendKey";
   import { uiPrefs } from "../prefs.svelte";
   import { askConfirm } from "../confirm.svelte";
   import { shownInline } from "../inlineDecisions.svelte";
@@ -73,6 +73,11 @@
   import SourceChips from "../components/SourceChips.svelte";
   import SourceExcerptPanel from "../components/SourceExcerptPanel.svelte";
   import { densityGap, workSurface } from "../workSurface";
+  import TurnStatusLine from "../components/TurnStatusLine.svelte";
+  import { composerEscape } from "../composerEscape";
+  import { PromptHistory } from "../composerHistory";
+  import { ghostCompletion } from "../composerMarkup";
+  import { BUILD_STARTERS } from "../starters";
   import { api, ApiError, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
   import { ComposerLookups } from "../composerLookups.svelte";
   import { ApprovalReview } from "./build/approvalReview.svelte";
@@ -153,6 +158,7 @@
   import { createFileDrop } from "../fileDrop.svelte";
   import ComposerMenu, { type MenuItem } from "../components/ComposerMenu.svelte";
   import MessageActions from "../components/MessageActions.svelte";
+  import PresetPicker from "../components/PresetPicker.svelte";
   import VoiceDictationControl, { type VoiceDictationHandle } from "../components/VoiceDictationControl.svelte";
   import ReadAloudButton from "../components/ReadAloudButton.svelte";
   import ShortcutSheet from "../components/ShortcutSheet.svelte";
@@ -161,14 +167,14 @@
   import {
     applyMention,
     autoGrow,
-    matchCommands,
+    commandMenuItems,
     mentionAt,
     slashFragment,
     stripSlashToken,
   } from "../composerCommands";
   import { composerMenu } from "../composerCapabilities";
   import { readReadiness, refreshReadCapabilities } from "../readCapabilities.svelte";
-  import { collectText, groupPhases, summarizeEvent } from "../turnPhases";
+  import { collectText, groupPhases, replayGap, replayGapNote, summarizeEvent } from "../turnPhases";
   import { collectReasoning, hasRunningTool, stoppedAnswer, toolActivity, workingLine, type ToolCallRow, refusalFromFinal, type TurnRefusal } from "../chatPresentation";
   import { reportForegroundWork } from "../liveWork.svelte";
   import { announceResponseReady } from "../desktopNotice";
@@ -248,6 +254,8 @@
     void readStandingModes();
     void api.speechRuntime().then((view) => {
       speechRuntime = view.runtime.effective;
+      speechCloudLabel = view.runtime.cloud_label ?? "";
+      speechCloudProfile = view.runtime.cloud_profile_id ?? "";
     }).catch(() => {});
     void api.settings().then((view) => {
       speechLanguage = speechLanguagePreference(view.settings["general.speech_language"]);
@@ -330,7 +338,9 @@
   // BUG-256 — which speech runtime dictation will use. Read once on mount and
   // defaulted to the browser, so a composer that cannot reach the host still
   // offers dictation rather than nothing.
-  let speechRuntime = $state<"unavailable" | "local">("unavailable");
+  let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
+  let speechCloudLabel = $state("");
+  let speechCloudProfile = $state("");
   let voiceControl = $state<VoiceDictationHandle | undefined>();
   let voiceDictated = $state(false);
   let voiceTypedBefore = $state(false);
@@ -410,6 +420,46 @@
   let historyLoading = $state(false);
 
   let historyRequest = 0;
+  /** Why the last send did not go out (another window's turn holds the task). */
+  let notSent = $state<string | null>(null);
+  /** 06 §5 — the project preset this Build task's next turns use. */
+  let sessionPresetId = $state<string | null>(null);
+  /**
+   * 06 §1 — "Make this a routine" from Build: the turn's instruction becomes a
+   * switched-off Build draft in Tasks, bound to this project and suggesting
+   * this task's model. The host applies the same owner, project and secret
+   * checks it applies to Chat's drafts, plus Build's rule that a Build task
+   * needs a project; the model is checked when the owner turns it on.
+   */
+  let routineProblem = $state<string | null>(null);
+  async function makeRoutine(prompt: string): Promise<void> {
+    routineProblem = null;
+    const text = prompt.trim();
+    if (text === "") return;
+    if (!projectReady) {
+      routineProblem = "Choose a project first: a Build routine runs inside one.";
+      return;
+    }
+    try {
+      await api.createTask({
+        title: (text.split("\n")[0] ?? text).slice(0, 80),
+        description: text,
+        surface: "build",
+        draft: true,
+        project_id: projectId,
+        ...(modelProfile && model ? { model_profile: modelProfile, model } : {}),
+      });
+      window.location.hash = "#/tasks";
+    } catch (error) {
+      const code = error instanceof ApiError ? error.reasonCode : null;
+      routineProblem =
+        code === "routine_draft_secret_like"
+          ? "Not saved: the instruction looks like it holds a key or password. Remove it and try again."
+          : code === "build_task_requires_project" || (code ?? "").startsWith("unknown_project")
+            ? "Not saved: this project is no longer available. Choose one, then try again."
+            : failure("The routine draft was not saved", "Nothing was scheduled.", "Try again.", error);
+    }
+  }
 
   async function loadHistory(id: string, rejoin = true) {
     const request = ++historyRequest;
@@ -442,6 +492,7 @@
     try {
       const detail = await api.session(id);
       if (request !== historyRequest || sessionId !== id) return;
+      sessionPresetId = detail.session?.preset_id ?? null;
       const parked = parkedByTurn(detail);
       // Number the restored turns from 1 so the next turn continues after
       // them; resetting after the map reused a restored turn's id (a
@@ -491,7 +542,6 @@
     // breaks mid-replay cannot take a settled answer off the screen.
     let saved = null as { response: BuildTurn["response"]; events: BuildTurn["events"] } | null;
     let settled = false;
-    let ended = false;
     try {
       await followLiveTurn(
         id,
@@ -517,17 +567,18 @@
             }
             turn = found;
             streaming = true;
+            // The host holds what was queued for this turn; show it here too.
+            void runningTurn.adoptQueued();
           }
           if (event.kind === "final" && event.response !== null) {
             settled = true;
             turn.response = event.response;
           }
           else if (event.kind === "error") turn.error = event.text || "An error occurred.";
-          else turn.events = [...turn.events, event];
+          else turn.events.push(event);
         },
         controller.signal,
       );
-      ended = !controller.signal.aborted;
     } catch {
       // Nothing running, or the page moved on: the saved history stands.
     } finally {
@@ -546,7 +597,7 @@
     // The stream ended without the turn's answer (its buffer gave out, or
     // finalisation failed): the saved record is the authority, so read it once
     // more rather than leave a half-written reply on screen (review 05 §5).
-    if (ended && turn !== null && !settled && request === historyRequest && sessionId === id) {
+    if (!controller.signal.aborted && turn !== null && !settled && request === historyRequest && sessionId === id) {
       void loadHistory(id, false);
     }
   }
@@ -1511,11 +1562,7 @@
   const slashItems = $derived.by<MenuItem[]>(() => {
     const fragment = menuKind === "slash" ? slashFragment(draft.text, caret()) : null;
     if (fragment === null) return [];
-    return matchCommands("build", fragment, lookups.slashCommands).map((command) => ({
-      id: command.name,
-      label: `/${command.name}`,
-      detail: command.summary,
-    }));
+    return commandMenuItems("build", fragment, lookups.slashCommands);
   });
   const menuItems = $derived(menuKind === "slash" ? slashItems : lookups.mentionItems);
 
@@ -1724,6 +1771,8 @@
     }
   }
 
+  const promptHistory = new PromptHistory();
+
   function onKeydown(event: KeyboardEvent) {
     if (isComposingKeystroke(event)) return;
     if (event.key === "Enter" && !event.shiftKey && voiceControl?.active()) {
@@ -1731,6 +1780,21 @@
       voiceControl.done();
       promptEl?.focus();
       return;
+    }
+    // Escape with no menu open: stop a running turn from an empty composer,
+    // or clear the draft on a quick second press (undoable with Ctrl+Z).
+    if (event.key === "Escape" && menuKind === "none" && !event.isComposing) {
+      const outcome = composerEscape({
+        input: promptEl,
+        draft: draft.text,
+        running: streaming,
+        stop: () => void stopRunningTurn(),
+        clear: () => (draft.text = ""),
+      });
+      if (outcome !== "none") {
+        event.preventDefault();
+        return;
+      }
     }
     // An open menu owns the arrows, Enter, Tab and Escape.
     if (menuKind !== "none" && (menuItems.length > 0 || lookups.mentionNotice !== null)) {
@@ -1762,6 +1826,17 @@
       event.preventDefault();
       setMode(nextBuildMode(mode));
       return;
+    }
+    // Earlier prompts, at the edges of the box (no menu open, no modifier).
+    if ((event.key === "ArrowUp" || event.key === "ArrowDown") && menuKind === "none" && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && promptEl) {
+      const recalled = promptHistory.step(event.key, turns.map((turn) => turn.prompt), draft.text, { start: promptEl.selectionStart, end: promptEl.selectionEnd });
+      if (recalled !== null) {
+        event.preventDefault();
+        draft.text = recalled;
+        const el = promptEl;
+        queueMicrotask(() => el.setSelectionRange(recalled.length, recalled.length));
+        return;
+      }
     }
     if (isSendKeystroke(event, uiPrefs.sendKey)) {
       event.preventDefault();
@@ -1816,6 +1891,7 @@
     // the exact text the turn received.
     const sent = preamble === "" ? text : `${preamble}\n\n${text}`;
     const sentMode = mode;
+    notSent = null;
     const sentAttachments = attachStore.take();
     turns = [
       ...turns,
@@ -1866,6 +1942,19 @@
           if (event.kind === "final" && event.response !== null) {
             turn.response = event.response;
             turn.refusal = refusalFromFinal(event);
+            // Another window's turn holds this task (the gateway's
+            // one-in-flight rule). As in Chat: nothing was sent, so the prompt
+            // and its attachments go back into the composer unless the owner
+            // has started typing again, the turn leaves the transcript, and the
+            // answer that is running is followed here instead.
+            if (event.event_type === "turn_in_progress") {
+              turns = turns.filter((candidate) => candidate !== turn);
+              if (draft.text.trim() === "") draft.text = text;
+              if (attachStore.items.length === 0) attachStore.set(sentAttachments);
+              notSent = event.response.message || "This message was not sent: the task is already answering one.";
+              if (sessionId !== null) void rejoinLiveTurn(sessionId, historyRequest);
+              return;
+            }
             // Preflight refusals carry a response id for correlation, but no
             // streamed session id: the gateway never created a conversation.
             // Keep the refusal on screen without filing or reading that id.
@@ -1884,7 +1973,7 @@
               void loadInstructionFiles(boundary?.project_id);
             }
           } else {
-            turn.events = [...turn.events, event];
+            turn.events.push(event);
             if (event.kind === "lifecycle" && event.event_type === "turn_paused") {
               turn.pausedId = String(event.payload.pause_id ?? "") || null;
             }
@@ -2024,7 +2113,7 @@
           void refreshContextUsage();
           void review.load();
         } else {
-          turn.events = [...turn.events, event];
+          turn.events.push(event);
           const streamed = planFromEvent(event);
           if (streamed !== null && foreground(turn)) plan = streamed;
         }
@@ -2088,7 +2177,7 @@
         } else if (event.kind === "error") {
           turn.error = event.text || "The resumed turn reported an error.";
         } else {
-          turn.events = [...turn.events, event];
+          turn.events.push(event);
           if (event.kind === "lifecycle" && event.event_type === "turn_paused") {
             turn.pausedId = String(event.payload.pause_id ?? "") || null;
           }
@@ -2254,6 +2343,9 @@
     historyRequest += 1;
     historyLoading = false;
     historyError = null;
+    notSent = null;
+    routineProblem = null;
+    sessionPresetId = null;
     draft.text = "";
     attachStore.clear();
     turns = [];
@@ -2591,6 +2683,13 @@
       </div>
 
       <div class="header-actions">
+        {#if routineProblem}<span class="repo-warning" role="alert">{routineProblem}</span>{/if}
+        <!-- 06 §5 — the same project preset choice Chat offers, for this task. -->
+        {#if selectedProject !== null}
+          {#key `${selectedProject.project_id}:${sessionId}:${sessionPresetId}`}
+            <PresetPicker projectId={selectedProject.project_id} {sessionId} currentPresetId={sessionPresetId} {modelProfile} {model} />
+          {/key}
+        {/if}
         <!-- REM-GUIDE — Build shipped `working-in-build.md` and had no way to
              open it, so the one surface with the most to explain was the one
              that could only explain itself inline. -->
@@ -2731,6 +2830,25 @@
             : `Working in ${activeRepo.label}. Describe the change, and pick how much Raiker may do on its own.`}
           serif={true}
         />
+        <!-- Ways to start: each fills the composer to edit; none sends itself. -->
+        <ul class="build-starters" aria-label="Ways to start a build">
+          {#each BUILD_STARTERS as starter (starter.id)}
+            <li>
+              <button
+                type="button"
+                class="build-starter"
+                onclick={() => {
+                  draft.text = starter.prompt;
+                  const el = promptEl;
+                  queueMicrotask(() => {
+                    el?.focus();
+                    el?.setSelectionRange(starter.prompt.length, starter.prompt.length);
+                  });
+                }}
+              ><Icon name={starter.icon} size="sm" /><span>{starter.label}</span></button>
+            </li>
+          {/each}
+        </ul>
       {/if}
 
       {#each turns as turn (turn.id)}
@@ -2773,6 +2891,9 @@
                   ? () => void continuity.rewindFromTurn(turn.response?.turn_id ?? "")
                   : undefined}
                 rewinding={continuity.rewindingTurn === turn.response?.turn_id}
+                onroutine={turn.response?.turn_id && projectReady
+                  ? () => void makeRoutine(turn.prompt)
+                  : undefined}
               />
             {/if}
             {#if turn.attachments.length > 0}
@@ -2850,6 +2971,7 @@
                 <a class="btn btn-sm" href={turn.refusal.href}>{turn.refusal.action}</a>
               </div>
             {/if}
+            <TurnStatusLine events={turn.events} streaming={turn.streaming} />
             {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
               <div class="answer">
                 <!-- C6 — `[s1]` becomes a chip only when this turn's ledger has
@@ -2956,6 +3078,7 @@
               </p>
             {/if}
 
+            {#if replayGap(turn.events) !== null}<p class="lease-note" role="status" data-testid="replay-gap-note">{replayGapNote(replayGap(turn.events) ?? 0)}</p>{/if}
             {#if !turn.streaming && (turn.error !== null || turn.response?.status === "failed")}
               {#if turn.error !== null}<p class="error" role="alert">{turn.error}</p>{/if}
               {#if turn.prompt.trim() !== "" && turn.response?.status !== "needs_approval"}
@@ -3045,6 +3168,12 @@
     </div>
 
     <ServerQuestionCard {sessionId} active={streaming && lease.held} />
+  {#if notSent !== null}
+      <p class="lease-note" role="status" data-testid="not-sent-note">
+        {notSent}
+        <button type="button" class="btn btn-ghost btn-sm" onclick={() => (notSent = null)}>Dismiss</button>
+      </p>
+  {/if}
   {#if !lease.held}
       <p class="lease-note" role="status">
         This conversation is open in another window, which is where it sends from. This one reads along.
@@ -3082,6 +3211,11 @@
       }}
       onsubmit={() => void submit()}
       turnActive={streaming}
+      empty={turns.length === 0 && !historyLoading && draft.text === ""}
+      suggestion={streaming ? "" : ghostCompletion(draft.text, turns.map((turn) => turn.prompt))}
+      sendTarget={streaming
+        ? "Enter adds this to the running turn. Raiker reads it at the next safe boundary."
+        : ""}
     >
       {#snippet above()}
         <FollowUpPills control={runningTurn} onuse={(text) => { draft.text = draft.text.trim() === "" ? text : `${draft.text}\n${text}`; promptEl?.focus(); }} />
@@ -3228,6 +3362,8 @@
               selectionStart={promptSelectionStart}
               selectionEnd={promptSelectionEnd}
               runtime={speechRuntime}
+              cloudLabel={speechCloudLabel}
+              cloudProfile={speechCloudProfile}
               disabled={streaming}
               onchange={onVoiceDraft}
               onfinalized={() => (voiceDictated = true)}
@@ -3240,6 +3376,7 @@
                  never promise more than the turn will do. While a turn runs it
                  is Stop safely, or Queue once a follow-up is typed. -->
             <RunSendButton
+              keyHint={sendKeyGlyph(uiPrefs.sendKey)}
               pausable
               {streaming}
               hasText={draft.text.trim() !== ""}
@@ -3925,5 +4062,35 @@
     margin: 0 0 var(--space-2);
     color: var(--text-2);
     font-size: var(--text-sm);
+  }
+  .build-starters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--space-2);
+    max-width: 40rem;
+    margin: var(--space-3) auto 0;
+    padding: 0;
+    list-style: none;
+  }
+  .build-starter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, color 120ms ease;
+  }
+  .build-starter:hover,
+  .build-starter:focus-visible {
+    border-color: var(--accent-border);
+    color: var(--text-1);
   }
 </style>

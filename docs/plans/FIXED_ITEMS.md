@@ -1,5 +1,127 @@
 # Fixed items
 
+## December review follow-up (2026-12-14)
+
+- Cloud dictation is bound to the named provider's standard origin and uses
+  the guarded model transport. Talk continues to use local transcription.
+- Turn replay uses the original turn ID. If replay ends without the answer,
+  the dashboard reads saved history. Text tool-call filtering preserves the
+  Markdown fences around neighbouring code examples.
+- The live feed reads database revisions updated in the same transaction as
+  task, routine and goal changes. Queued follow-ups use entry IDs and a queue
+  revision. A runtime event confirms when a follow-up was read.
+- Goal destination evidence is looked up by step conversation and confirmation.
+  Morning Brief retries reuse the same task creation request and idempotency key.
+
+
+## FIXED-1655 — A goal criterion could not be met by a destination read-back
+
+**Severity: Medium. Area: Goals. Status: Fixed 2026-12-05 (BUG-355 row).**
+
+**Observed.** Criteria were met by finished steps, Build's verified checks or
+the owner's confirmation. Nothing counted the destination's own read-back of
+what a step wrote.
+
+**Fixed.** A new validator, *Met when the destination confirms it*
+(`destination_confirmed`), is met when every linked step's conversation holds a
+pull request receipt GitHub confirmed on read-back. A mismatched or
+unconfirmed receipt, or a step that wrote nowhere, is not evidence; accepting a
+goal whose such criterion has no step is refused. Message and calendar
+read-backs are not recorded yet, so the validator names GitHub pull requests.
+
+**Evidence.** `test_a_destination_criterion_is_met_only_by_a_confirmed_read_back`
+(confirmed and mismatch) and `test_a_destination_criterion_needs_a_step`.
+
+
+## FIXED-1654 — A local model's tool call showed as raw JSON in the answer
+
+**Severity: Medium. Area: Models / local providers. Status: Fixed 2026-12-05.**
+
+**Observed.** In the T-04 run Qwen 2.5 Coder 7B showed a literal
+`memory_reflect` call beside the receipt. Reproduced at the provider stream
+boundary against the installed model: three of three replies were exactly
+`{"name": "memory_reflect", "arguments": {...}}` as content, with no native
+call. The provider read the call, but had already streamed it as answer text.
+
+**Fixed.** `TextCallHoldback` passes text through until it could be a text tool
+call (`{"name"`/`{"tool"`, or a `raiker:` or `json` fence), releases it the
+moment it cannot, and drops a closed candidate that parses as a call. Both the
+Ollama native and OpenAI-compatible streams use it when text tool calls are
+allowed. Typed answer blocks and code fences stream as before.
+
+**Evidence.** `test_text_call_holdback.py`. Live against the installed
+`qwen2.5-coder:7b`: the recall prompt streamed no text and still proposed
+`memory_reflect`; a prompt asking for a JSON object streamed the JSON whole.
+
+
+## FIXED-1653 — Semantic recall returned unrelated memories for an unrelated question
+
+**Severity: Medium. Area: Memory recall. Status: Fixed 2026-12-05.**
+
+**Observed.** On both installed local embedders a positive cosine was enough to
+recall a memory, and in a real embedding space every sentence scores somewhat
+like every other. The unrelated query recalled three forbidden memories on
+each model, and 44 unexpected recalls across the nine cases.
+
+**Fixed.** A semantic match must stand 0.15 above the query's median
+similarity to the corpus (`SEMANTIC_STANDOUT`), measured over an evenly spaced
+sample. Calibrated on the live models: unrelated queries sat at most 0.13 above
+the median and genuine paraphrases at least 0.17. Lexical, graph and time legs
+are unchanged, and a corpus of fewer than four vectors keeps the positive-only rule.
+
+**Evidence.** Live rerun of the nine-case benchmark: Ollama Nomic v2 MoE and LM
+Studio Nomic v1.5 both 9/9 cases, 3/3 paraphrases, 0 false positives (was 3
+each), unexpected recalls 44 → 2 and 44 → 1. Regression:
+`test_an_anisotropic_space_recalls_nothing_for_an_unrelated_question`, which
+fails without the floor.
+
+
+## FIXED-1652 — A rejoined turn hid that its replay dropped activity
+
+**Severity: Low. Area: Turn recovery. Status: Fixed 2026-12-05.**
+
+**Observed.** A replay buffer that filled kept the final answer, but the
+dropped-event count stayed on the host and the page showed a transcript that
+skipped activity without saying so.
+
+**Fixed.** The replay sends a `replay_gap` lifecycle event once where the gap
+starts and again with the final count just before the answer. Chat and Build
+show how many steps the page missed, and that the answer is complete.
+
+**Evidence.** `test_turn_replay.py` (gap before final, live reader told once,
+no marker when untruncated) and `ChatView.rejoin.test.ts`.
+
+
+## FIXED-1651 — Build had no Make this a routine or project preset
+
+**Severity: Low. Area: Build. Status: Fixed 2026-12-05.**
+
+**Observed.** Both entry points were wired into Chat only.
+
+**Fixed.** A finished Build turn offers **Make this a routine**, saving a
+switched-off Build draft bound to the task's project with its model suggested.
+The host applies Chat's owner, project and secret checks plus Build's rule that
+a Build task needs a project; the model is checked at activation. Build's
+header carries the same project preset picker as Chat.
+
+**Evidence.** `test_a_build_draft_keeps_builds_project_rule` and the Build view
+test that drafts the routine and lists the project's presets.
+
+
+## FIXED-1650 — A second window's Build send lost the draft
+
+**Severity: Medium. Area: Build. Status: Fixed 2026-12-05.**
+
+**Observed.** When another window's turn held the task, the gateway refused the
+send but Build left a failed turn in the transcript and an empty composer.
+
+**Fixed.** As in Chat, the refused turn leaves the transcript, the prompt and
+its attachments return to the composer unless the owner has typed again, a
+note says why, and the window rejoins the running turn.
+
+**Evidence.** Build view test for the `turn_in_progress` refusal. The
+two-window desktop case is still to be recorded.
+
 ## FIXED-1649 — Live Notes and memory tests stalled on ambiguous or obsolete controls
 
 **Severity: Low. Area: Browser acceptance. Status: Fixed 2026-12-05.**
@@ -3395,6 +3517,13 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1656](#fixed-1656--streaming-slowed-and-flickered-as-answers-grew-goals-tasks-and-routines-lagged-behind-the-host) | Medium | Chat / live updates | Fixed 2026-12-14 |
+| [FIXED-1655](#fixed-1655--a-goal-criterion-could-not-be-met-by-a-destination-read-back) | Medium | Goals | Fixed 2026-12-05 |
+| [FIXED-1654](#fixed-1654--a-local-models-tool-call-showed-as-raw-json-in-the-answer) | Medium | Models / local providers | Fixed 2026-12-05 |
+| [FIXED-1653](#fixed-1653--semantic-recall-returned-unrelated-memories-for-an-unrelated-question) | Medium | Memory recall | Fixed 2026-12-05 |
+| [FIXED-1652](#fixed-1652--a-rejoined-turn-hid-that-its-replay-dropped-activity) | Low | Turn recovery | Fixed 2026-12-05 |
+| [FIXED-1651](#fixed-1651--build-had-no-make-this-a-routine-or-project-preset) | Low | Build | Fixed 2026-12-05 |
+| [FIXED-1650](#fixed-1650--a-second-windows-build-send-lost-the-draft) | Medium | Build | Fixed 2026-12-05 |
 | [FIXED-1649](#fixed-1649--live-notes-and-memory-tests-stalled-on-ambiguous-or-obsolete-controls) | Low | Browser acceptance | Fixed 2026-12-05 |
 | [FIXED-1648](#fixed-1648--channels-openapi-generation-failed-on-python-311) | Medium | Channels / API contract | Fixed 2026-12-05 |
 | [FIXED-1647](#fixed-1647--a-same-second-memory-edit-looked-unchanged-in-the-transcript) | Medium | Memory recall provenance | Fixed 2026-12-05 |
@@ -43941,3 +44070,100 @@ the existing requirement; it does not supply missing network observations.
 with an error and writes no report; real-length fixtures still pass and short
 or unexpected-destination fixtures still fail. Nine combined release-inventory
 and audit-verifier tests pass; Ruff passes.
+
+## FIXED-1656 — Streaming slowed and flickered as answers grew; Goals, Tasks and Routines lagged behind the host
+- Composer chips (2026-12-13): a finished `@mention` or leading `/command` is drawn as a pill and behaves as one unit: ← / → cross it in one press, Shift+← / → select all of it, a click inside lands at its nearer edge, Backspace removes it whole. The textarea stays the input (IME, accessibility, every view's selection logic unchanged); the chip is drawn width-neutrally in the backdrop. Evidence: `composerMarkup.test.ts` chips cases, mocked e2e `a finished reference is a chip the caret crosses in one step` (8/8 repeats), vitest 3258 passed, mocked e2e 56/56, svelte-check 0.
+- Live runs on local models (2026-12-13): `e2e/live.ts` `useAnthropic` falls back to a local runtime when no Anthropic key is given (`RAIKER_LIVE_LOCAL_PROVIDER` = `ollama` | `lm-studio`, `RAIKER_LIVE_LOCAL_MODEL`), keeping the model and recording readiness with a first turn. `composer-parity-and-turn-honesty-live` fixed for drift that would fail on any provider: exact `Prompt` label (an answer's *Add answer 1 to the prompt* button also matched), the retention control is a `switch`, *New chat* has two buttons, and the real-turn check now reads the answer rather than the prompt that contains the same word. Evidence: fresh hosts, Ollama `llama3:latest` 7 passed / 1 skipped, LM Studio `qwen/qwen3-8b` 7 passed / 1 skipped (the thinking case skips: neither local profile declares a reasoning setting); `local-provider-acceptance-live` Ollama + LM Studio (`google/gemma-3-4b`) 2/2; `streaming-look-live` passed on Ollama (`llama3:latest`) and on LM Studio (`google/gemma-3-4b`, via the same local switch).
+- Speed in the turn receipt (2026-12-13): the streaming path records `generation_ms` (first output to finish) on `model_request_completed`; `build_turn_receipt` returns `output_tokens` and `tokens_per_second` (timed requests only, ≥250 ms window), and the receipt line reads e.g. *Haiku 4.5 · 48 tok/s · ≈ $0.0143*. The live run found the rate arriving as `"***REDACTED***"`: the response redactor exempted token counts only when they were integers, so `is_token_count_field` now also passes finite floats. Evidence: `tests/test_turn_receipt.py`, `test_redaction_keeps_a_token_rate_a_number`, `turnReceipt.test.ts`; live Ollama `llama3:latest` receipt *Llama 3:latest · 90 tok/s*.
+- Composer trimmed (2026-12-13): where the message goes and the Enter hint share one footer row; *0% context* before anything is used reads *Context* (the figure appears once non-zero; the inspector is unchanged); the model chip is as wide as its name (no 9.5rem floor, chevron beside the name). Evidence: `ComposerContext.test.ts`, updated composer-parity test, vitest 3263 passed, svelte-check 0 errors, mocked e2e 56/56.
+- **Composer and first-run polish (2026-12-13).**
+
+- **First run, voice, recovery and accessibility (2026-12-14).** Slash menu floats above the composer with grouped, icon-led rows. A running local runtime is recommended at setup even before a model is chosen; "Use <model>" pins it as the default and goes straight to the first task (fresh install to first answer: 4 clicks, was about 12). The mic no longer sits greyed out: it opens a "Set up voice" panel (Escape or a click outside closes it). A connection banner says when Raiker stops answering, retries by itself, offers Try now and Copy details, and says when it is back; a failed turn offers "Send again". Axe (WCAG 2.2 AA) is clean on 12 routes in light and dark with reduced motion.
+
+- **Provider filter, fix commands and voice round trip (2026-12-14).** Setup's full provider list filters as you type (name, id, how it connects), labels each row with how it connects, hides empty groups and announces the match count. Failure screens (lock screen, connection banner) list the commands that fix them with one-press copy: a health check spelled for the platform and `raiker-app`. Talk: interrupting in hold-to-talk no longer leaves the orb stuck on "Hearing you", and a spoken turn that ends without an answer says so instead of an empty caption. Live: voice install 60 s; spoken question → transcript → spoken answer → listening in 13 s.
+- **Cloud transcription and on-device browser speech (2026-12-14).** Settings › Voice adds "Transcribe in the cloud": off by default, offering OpenAI (`whisper-1`) or Groq (`whisper-large-v3-turbo`) only once that provider is connected under Models; its key is reused, never asked for again. The host sends the clip to the provider's `/audio/transcriptions` route with a 60 s timeout, one retry on a dropped connection and a 25 MB cap, swaps a model only the other provider serves for this one's default, and checks the hosted-models gate and the connection again on every clip. Refusals are named (key rejected, rate limited, unreachable, gate off), and the microphone's disclosure names the service. With no engine and no cloud choice, clicking the microphone asks the browser whether it can recognise speech *on this device* (`SpeechRecognition.available({processLocally: true})`); if it can, dictation starts with every recognition pinned to the device, and if it needs a language pack the panel offers to fetch it. Plain browser recognition, which streams audio off the device, is still never used, and `voice.test.ts` allows the API in `speech/onDevice.ts` alone. The check runs only on a click because Playwright's Chromium 151 crashes the renderer on that call (Chrome 158 answers normally).
+  - **Model chip.** When no model is chosen it reads "Choose a model" instead of "Not selected". The existing set-up strip on the composer stays as the banner.
+  - **Send key.** At rest on a wide screen, Send reads "Send ↵" (or "Ctrl ↵" when Ctrl + Enter sends). The separate "Enter starts a new conversation" line is gone; the running-turn line stays. Compact widths keep the round button.
+  - **Slash menu.** Commands are grouped (Conversation, Turn, Model and files, Work, Your skills, Help) and `/new` shows its `[first message]` argument.
+  - **Starting is not failing.** The lock screen retries a refused health probe for 45 seconds and says "Raiker is starting." before it ever says it cannot reach Raiker.
+  - **Failure panel.** When Raiker cannot be reached, the lock screen shows the cause, collapsible details (address, attempts, last error, time), where the log is, **Try again** and **Copy details**.
+
+**Severity: Medium. Area: Chat, Build, Design, Goals, Tasks, composer. Status: Fixed 2026-12-13.**
+
+**Observed.** Every streamed chunk copied the turn's whole event list, re-joined
+every text delta, re-parsed the whole answer's markdown and replaced its DOM, so
+a long answer became quadratic, the newest paragraph re-ran its fade on every
+token (a visible pulse) and selected text was dropped mid-stream. The writing
+caret sat below code blocks and lists. A dropped connection ended the stream.
+Design research showed a still "Reading sources…" line for the whole turn and
+image generation showed only a disabled button. Goals polled every 5 s and
+Tasks every 15 s, so a started task could read "queued" for 15 s.
+
+**Fixed.**
+- `api/streaming.ts`: events are delivered once per animation frame (32 ms
+  floor, 250 ms while hidden; final and error immediately); `flushStreamEvents()`
+  runs before stop and steer; a dropped stream rejoins
+  `/api/sessions/{id}/live-turn?after=n` with back-off and says so through a
+  `stream_reconnecting` lifecycle event.
+- `collectText` resumes from where it stopped; `toolActivity` is memoised; the
+  views push events in place instead of copying the list.
+- `Markdown.svelte` (`streaming`): settled blocks render once and keep their
+  elements, only the last block re-renders, the caret sits at the end of the
+  last line (inside code while code streams), and the finished answer keeps the
+  same elements (no end-of-turn re-render).
+- `TurnStatusLine`: one live line for what the turn is doing (phase, the tool
+  running, reconnecting), hidden while words arrive, "Used n tools" after.
+  Tool rows slide in and their glyph settles when they finish.
+- Composer: a sweep on the card while a turn runs, height animates, the top
+  fades at the five-line cap, `/command` and `@mention` tokens are tinted
+  behind the text, a guardrail replaces the key hint instead of stacking,
+  a larger card in an empty conversation, Escape stops a running turn from an
+  empty composer and a quick double Escape clears the draft (undoable),
+  ArrowUp/ArrowDown recall this conversation's prompts.
+- Design research streams with the status line and live markdown; image
+  generation shows a sized placeholder with the prompt.
+- The draft is legible as it is typed (`composerMarkup.ts`): inline code,
+  fenced code lines and links are tinted alongside `/command` and `@mention`,
+  all width-neutral so the tints stay on their text. A draft that starts an
+  earlier prompt of the conversation shows the rest as a faint ghost; Tab, or
+  → at the end, takes it (undoable).
+- Queued follow-ups can be edited, reordered and removed before the turn
+  reads them: `PUT /api/sessions/{id}/steers` replaces the waiting queue only
+  if it is still what the page showed (409 `steer_queue_moved` otherwise, and
+  the page marks the ones already read).
+- Undo covers what a view puts in the draft (starters, recalled prompts,
+  inserted commands and mentions, "Use as next message"): `composerUndo.ts`
+  keeps those on a stack of their own while the browser's undo keeps typing.
+  A finished `@mention` or leading `/command` deletes as one piece with
+  Backspace (undoable); one still being typed edits a character at a time.
+- While there is a draft the composer says where Enter sends it: into the
+  running turn, a new conversation, or this conversation or build.
+- Text that arrives in a burst is revealed at a steady pace (a few characters
+  a frame, never more than about six frames behind; off when motion is reduced).
+- An empty Build offers four starters that fill the composer; the model and
+  effort pill truncates long names instead of wrapping the bar.
+- The follow-up queue is the host's: `GET /api/sessions/{id}/steers` reads
+  what is waiting without consuming it, and a page that rejoins a running turn
+  shows those follow-ups as Queued.
+- `GET /api/live/changes` (`routes_live.py`): per-topic fingerprints read once
+  a second, sending only `{topic, version}`; Goals and Tasks re-read on change,
+  poll only as a fallback, and flash a record whose status moved. Schedule
+  timing, missed-run policy, failures and delivery state move the `routines`
+  version too; Tasks coalesces task and routine changes into one re-read.
+
+**Evidence.** Web unit suite (3,200+ tests) passes, including new cases for
+`splitStreamingBlocks`, streaming `Markdown`, `liveStatus`, `composerEscape`
+and `PromptHistory`; svelte-check 0 errors; live: `e2e/streaming-look-live.spec.ts` against a fresh host on a real local
+Ollama model (Llama 3 8B) passes — the answer grew over many samples, never
+more than one live block, the caret inside it, the status line shown while
+working and gone after, settled blocks the same elements after the finish;
+`round-2026-10-02-contract-live.spec.ts` "Design's Research" passes on the
+same host, now waiting for no live block rather than for the status line (which
+hides while words arrive and so passed mid-answer before); mocked Playwright
+54/54, including the ghost completion and Ctrl+Z restoring the typed text, including a streamed answer through the real UI
+(burst revealed progressively, heading element kept through the finish) and
+the Build starters;
+`tests/test_live_changes.py`, `test_turn_stop_and_steer.py` (queued steers
+read back unconsumed), the API contract generation, response and schema
+tests and `test_turn_replay.py` pass; Ruff and mypy (`--platform linux`) clean
+on the new route.

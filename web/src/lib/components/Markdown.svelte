@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { renderMarkdown } from "../markdown";
+  import { renderMarkdown, renderSettledBlock, splitStreamingBlocks } from "../markdown";
 
   // The one supported caller of `renderMarkdown`. `{@html}` is safe here and
   // only here: the renderer escapes every run of source text *before* it emits
@@ -11,6 +11,7 @@
     citations,
     inAppLinks = false,
     oncite,
+    streaming = false,
   }: {
     text: string;
     muted?: boolean;
@@ -22,13 +23,64 @@
     // a prop rather than a renderer default.
     inAppLinks?: boolean;
     oncite?: (sourceId: string) => void;
+    /** The text is still arriving: render settled blocks once and only the
+     *  last block live, with the writing caret at its end. */
+    streaming?: boolean;
   } = $props();
-  const html = $derived(
-    renderMarkdown(text, {
-      ...(citations ? { citations } : {}),
-      ...(inAppLinks ? { inAppLinks: true } : {}),
-    }),
-  );
+  const options = $derived({
+    ...(citations ? { citations } : {}),
+    ...(inAppLinks ? { inAppLinks: true } : {}),
+  });
+  // An answer that streamed keeps the block layout once it finishes, so the
+  // last frame and the finished answer are the same elements: no re-render
+  // flash, and any text the reader selected mid-stream stays selected.
+  let streamed = $state(false);
+  $effect.pre(() => {
+    if (streaming) streamed = true;
+  });
+  const segmented = $derived(streaming || streamed);
+  const html = $derived(segmented ? "" : renderMarkdown(text, options));
+  // Steady reveal. Providers send text in uneven bursts — nothing for a
+  // moment, then a sentence at once — which reads as lurching. While
+  // streaming, the visible length walks toward what has arrived: a few
+  // characters a frame, faster the further behind it is (it never trails by
+  // more than about six frames), so the flow is even without holding text back.
+  // Off in tests (deterministic DOM) and when motion is reduced.
+  const pace =
+    typeof requestAnimationFrame === "function" &&
+    import.meta.env.MODE !== "test" &&
+    !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let shown = $state(0);
+  let frame = 0;
+  $effect(() => {
+    const target = text.length;
+    if (!streaming || !pace) {
+      shown = target;
+      return;
+    }
+    if (shown > target) shown = target;
+    if (shown === target || frame !== 0) return;
+    const step = () => {
+      frame = 0;
+      const goal = text.length;
+      if (!streaming || shown >= goal) {
+        shown = streaming ? shown : goal;
+        return;
+      }
+      let next = Math.min(goal, shown + Math.max(3, Math.ceil((goal - shown) / 6)));
+      // Never split a surrogate pair.
+      const code = text.charCodeAt(next - 1);
+      if (code >= 0xd800 && code <= 0xdbff && next < goal) next += 1;
+      shown = next;
+      if (shown < goal) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  });
+  $effect(() => () => {
+    if (frame !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
+  });
+  const visible = $derived(streaming && pace ? text.slice(0, shown) : text);
+  const blocks = $derived(segmented ? splitStreamingBlocks(visible) : []);
 
   // BUG-23 — the copy action for rendered code blocks.
   //
@@ -100,9 +152,21 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div class="markdown" class:muted onclick={onWrapperClick}>
-  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-  {@html html}
+<div class="markdown" class:muted class:streaming onclick={onWrapperClick}>
+  {#if segmented}
+    <!-- Keyed by position: a settled block renders once (from memory) and
+         keeps its element; only the last block re-renders while it streams. -->
+    {#each blocks as block, index (index)}
+      {@const live = streaming && index === blocks.length - 1}
+      <div class="md-block" class:md-live={live}>
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+        {@html live ? renderMarkdown(block, options) : renderSettledBlock(block, options)}
+      </div>
+    {/each}
+  {:else}
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html html}
+  {/if}
 </div>
 <span class="sr-only" role="status" aria-live="polite">{announcement}</span>
 
@@ -117,11 +181,52 @@
   /* `{@html}` output is not compiled by Svelte, so every rule below has to be
      :global(). Scoping stays intact because each selector is nested under
      .markdown, which is a scoped class on the wrapper. */
-  .markdown :global(> :first-child) {
+  .markdown :global(> :first-child),
+  .markdown :global(> .md-block:first-child > :first-child) {
     margin-top: 0;
   }
-  .markdown :global(> :last-child) {
+  .markdown :global(> :last-child),
+  .markdown :global(> .md-block:last-child > :last-child) {
     margin-bottom: 0;
+  }
+  .md-block {
+    display: flow-root;
+  }
+  /* The writing caret sits where the next words land: at the end of the last
+     line of text, inside a code block while code is being written, never on a
+     line of its own below a block. */
+  .md-live :global(> :last-child:not(ul):not(ol):not(pre):not(table):not(blockquote))::after,
+  .md-live :global(> :is(ul, ol):last-child > li:last-child)::after,
+  .md-live :global(> blockquote:last-child > :last-child)::after,
+  .md-live :global(> .md-code:last-child code)::after,
+  .md-live :global(> pre:last-child code)::after {
+    content: "";
+    display: inline-block;
+    width: 0.45em;
+    height: 1.05em;
+    margin-left: 0.12em;
+    vertical-align: -0.15em;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0.6;
+    animation: md-caret 1.06s steps(2, start) infinite;
+  }
+  .md-live:empty::after {
+    content: "";
+    display: inline-block;
+    width: 0.45em;
+    height: 1.05em;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0.6;
+    animation: md-caret 1.06s steps(2, start) infinite;
+  }
+  @keyframes md-caret {
+    to { visibility: hidden; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .md-live :global(*)::after,
+    .md-live::after { animation: none !important; }
   }
   .markdown :global(p) {
     margin: 0 0 0.6rem;

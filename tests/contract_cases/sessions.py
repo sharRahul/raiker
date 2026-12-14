@@ -216,7 +216,22 @@ def _answer_asked(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     return f"/api/elicitations/{_asked(client, h)[1]}", {"action": "accept", "content": {"city": "Porto"}}
 
 
+def _queued_steers(_ws: Path, client: TestClient, h: dict[str, str], text: str = "also check the tests") -> str:
+    session_id = _session(client, h)
+    principal = str(client.get("/api/auth/whoami", headers=h).json()["principal_id"])
+    SQLiteStore(_ws).queue_turn_steer(session_id, principal, text=text)
+    return f"/api/sessions/{session_id}/steers"
+
+
+def _edit_steers(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    long_instruction = "a" * 4001
+    path = _queued_steers(_ws, client, h, long_instruction)
+    return path, {"expected": [long_instruction], "queued": ["check the tests first"]}
+
+
 CASES.update({
+    ("GET", "/api/sessions/{session_id}/steers"): _queued_steers,
+    ("PUT", "/api/sessions/{session_id}/steers"): _edit_steers,
     ("GET", "/api/sessions/{session_id}/elicitations"): _list_asked,
     ("POST", "/api/elicitations/{question_id}"): _answer_asked,
 })

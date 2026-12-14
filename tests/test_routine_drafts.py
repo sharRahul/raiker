@@ -124,3 +124,25 @@ def test_no_usable_model_blocks_activation_with_its_reason(client: TestClient) -
     assert blocked.status_code == 409
     assert "draft_blocked:model" in blocked.text and "Choose one in Models" in blocked.text
     assert _task(client, task_id)["status"] == "draft"
+
+
+def test_a_build_draft_keeps_builds_project_rule(client: TestClient) -> None:
+    """Make this a routine from Build: the same owner and project checks as Chat, and Build's own."""
+    no_project = client.post(
+        "/api/tasks",
+        json={"title": "Fix", "description": "Fix the flaky test.", "draft": True, "surface": "build"},
+    )
+    assert no_project.status_code == 422 and "build_task_requires_project" in no_project.text
+    unknown = client.post(
+        "/api/tasks",
+        json={
+            "title": "Fix", "description": "Fix the flaky test.", "draft": True,
+            "surface": "build", "project_id": "proj_missing",
+        },
+    )
+    assert unknown.status_code == 422 and "unknown_project" in unknown.text
+    project = client.post("/api/projects", json={"name": "Site"})
+    assert project.status_code in {200, 201}, project.text
+    draft = _draft(client, surface="build", project_id=project.json()["project_id"])
+    assert draft["status"] == "draft"
+    assert draft["surface"] == "build"

@@ -96,13 +96,20 @@ def record_receipt(
 
 
 def list_receipts(
-    store: Any, owner_principal_id: str, *, repository: str | None = None, limit: int = 20
+    store: Any, owner_principal_id: str, *, repository: str | None = None,
+    session_id: str | None = None, confirmation: Confirmation | None = None, limit: int = 20,
 ) -> list[dict[str, Any]]:
     query = "SELECT * FROM pull_request_receipts WHERE owner_principal_id = ?"
     params: list[Any] = [owner_principal_id]
     if repository:
         query += " AND lower(repository) = lower(?)"
         params.append(repository)
+    if session_id is not None:
+        query += " AND session_id = ?"
+        params.append(session_id)
+    if confirmation is not None:
+        query += " AND confirmation = ?"
+        params.append(confirmation)
     query += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
     params.append(max(1, min(int(limit), 100)))
     with store.connect() as connection:

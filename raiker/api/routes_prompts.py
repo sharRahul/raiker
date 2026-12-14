@@ -21,6 +21,7 @@ from raiker.api.schemas import (
     ElicitationAnswerRequest,
     InterruptRequest,
     PromptRequest,
+    QueuedSteersEdit,
     serialize_dto,
 )
 from raiker.api.sessions import ApiSession
@@ -30,6 +31,7 @@ from raiker.api.wire.sessions import (
     ElicitationList,
     ElicitationQuestion,
     InterruptResult,
+    QueuedSteers,
     StopAllResult,
     StopFailure,
     TaskInterrupted,
@@ -736,6 +738,7 @@ async def follow_live_turn(
     session_id: str,
     request: Request,
     after: int = 0,
+    turn: str | None = None,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> StreamingResponse:
     """Rejoin a turn that is still running, for a page that reloaded mid-turn.
@@ -744,6 +747,12 @@ async def follow_live_turn(
     same SSE shape as ``POST /api/prompts/stream``. Only the conversation's
     owner may follow it; a conversation with nothing running is a 404, so the
     page simply loads the saved history.
+
+    ``turn`` names the turn the caller is following. When the conversation is
+    running a different turn by now (the first ended and another window
+    started one), that is a 404 too: ``after`` is an offset into the named
+    turn, and replaying another turn's events from it would attach that
+    turn's answer to the wrong prompt.
     """
     _session, principal = _auth_data
     store = SQLiteStore(_ws(request))
@@ -751,6 +760,8 @@ async def follow_live_turn(
     owned = store.load_session(session_id)
     live = turn_replay.current(session_id)
     if owned is None or owned.get("user_id") != user_id or live is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "live_turn_not_found")
+    if turn is not None and live.turn_id != turn:
         raise refusal(status.HTTP_404_NOT_FOUND, "live_turn_not_found")
     # A turn that settled in the last few seconds is still served (review 05
     # §1): a page that read history just before finalisation would otherwise
@@ -762,6 +773,73 @@ async def follow_live_turn(
             yield _sse(event, session_id=live.session_id, turn_id=live.turn_id)
 
     return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+@router.get("/api/sessions/{session_id}/steers")
+async def queued_steers(
+    session_id: str,
+    request: Request,
+    _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Instructions the owner queued for the running turn that it has not read yet.
+
+    The queue is held by the host, so a page that reloaded (or a second window)
+    shows the same follow-ups the first one sent.
+    """
+    _session, principal = _auth_data
+    if not _owned_session(request, principal, session_id):
+        raise refusal(status.HTTP_404_NOT_FOUND, "session_not_found")
+    store = SQLiteStore(_ws(request))
+    revision, items = store.turn_steer_queue(session_id, principal.principal_id)
+    return serialize_dto(_steer_queue_view(revision, items))
+
+
+def _steer_queue_view(revision: str, items: list[dict[str, str]]) -> QueuedSteers:
+    return {
+        "revision_id": revision,
+        "queued": [item["text"] for item in items],
+        "items": [{"steer_id": item["steer_id"], "text": item["text"]} for item in items],
+    }
+
+
+@router.put("/api/sessions/{session_id}/steers")
+async def edit_queued_steers(
+    session_id: str,
+    body: QueuedSteersEdit,
+    request: Request,
+    _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Edit, reorder or remove follow-ups the running turn has not read yet.
+
+    Refused with 409 ``steer_queue_moved`` when the turn read one of them while
+    the owner was editing; the page re-reads and shows what is left.
+    """
+    from raiker.storage.stores.conversations import SteerQueueFull
+
+    _session, principal = _auth_data
+    if not _owned_session(request, principal, session_id):
+        raise refusal(status.HTTP_404_NOT_FOUND, "session_not_found")
+    store = SQLiteStore(_ws(request))
+    try:
+        if body.revision_id is not None and body.items is not None and body.expected is None and body.queued is None:
+            snapshot = store.edit_turn_steers(
+                session_id, principal.principal_id, revision_id=body.revision_id,
+                edits=[(item.steer_id, item.text) for item in body.items],
+            )
+            if snapshot is None:
+                raise refusal(status.HTTP_409_CONFLICT, "steer_queue_moved")
+            return serialize_dto(_steer_queue_view(*snapshot))
+        if body.expected is None or body.queued is None or body.revision_id is not None or body.items is not None:
+            raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_steer_queue_edit")
+        result = store.replace_queued_turn_steers(
+            session_id, principal.principal_id, expected=body.expected, replacement=body.queued,
+        )
+    except SteerQueueFull:
+        raise refusal(status.HTTP_429_TOO_MANY_REQUESTS, "steer_queue_full") from None
+    if result is None:
+        raise refusal(status.HTTP_409_CONFLICT, "steer_queue_moved")
+    answer: QueuedSteers = {"queued": result}
+    return serialize_dto(answer)
 
 
 def _owned_session(request: Request, principal: Principal, session_id: str) -> bool:
@@ -908,15 +986,16 @@ async def interrupts(
         if body.action_type == "steer" and (body.steer_text or "").strip():
             from raiker.storage.stores.conversations import SteerQueueFull
 
+            steer_id = new_id("steer_")
             try:
                 queued = store.queue_turn_steer(
-                    body.session_id, principal.principal_id, text=(body.steer_text or "").strip()
+                    body.session_id, principal.principal_id, text=(body.steer_text or "").strip(), steer_id=steer_id,
                 )
             except SteerQueueFull:
                 # DEC-22 step 2 — the turn has not reached a safe boundary to
                 # read the instructions already waiting; nothing was added.
                 raise refusal(status.HTTP_429_TOO_MANY_REQUESTS, "steer_queue_full") from None
-            turn_control = {"action": "steer", "queued": queued}
+            turn_control = {"action": "steer", "queued": queued, "steer_id": steer_id}
         elif body.action_type == "cancel":
             store.request_turn_stop(body.session_id, principal.principal_id, reason=reason)
             turn_control = {"action": "stop", "queued": 0}

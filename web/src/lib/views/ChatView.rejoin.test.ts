@@ -110,6 +110,30 @@ describe("ChatView rejoining a running turn", () => {
     await waitFor(() => expect(screen.getByText("Half written, now done.")).toBeInTheDocument());
   });
 
+  it("says how much activity a truncated replay missed, and still shows the answer", async () => {
+    stubFetch(SESSION);
+    followMock.mockImplementation(async (_id: string, onEvent: (event: StreamEvent) => void) => {
+      onEvent(delta("Part"));
+      onEvent({
+        kind: "lifecycle", text: "", event_type: "replay_gap",
+        payload: { dropped_events: 1200, max_events: 20000, final: true },
+        response: null, session_id: "sess_live", turn_id: "turn_live",
+      } as StreamEvent);
+      onEvent({
+        kind: "final", text: "", event_type: "", payload: {},
+        session_id: "sess_live", turn_id: "turn_live",
+        response: {
+          request_id: "r", session_id: "sess_live", turn_id: "turn_live", status: "completed",
+          message: "Report finished.", events_path: null, checkpoint_path: null,
+        },
+      } as StreamEvent);
+    });
+    render(ChatView, { props: { sessionId: "sess_live" } });
+    const note = await screen.findByTestId("replay-gap-note");
+    expect(note).toHaveTextContent(/missed 1,200 steps of activity/);
+    expect(await screen.findByText("Report finished.")).toBeInTheDocument();
+  });
+
   it("leaves the saved history alone when nothing is running", async () => {
     stubFetch(SESSION);
     followMock.mockRejectedValue(new Error("404"));
@@ -169,6 +193,7 @@ describe("ChatView rejoining a running turn", () => {
     const fetchMock = stubFetch(SESSION);
     followMock.mockImplementation(async (_id: string, onEvent: (event: StreamEvent) => void) => {
       onEvent(delta("Half "));
+      throw new Error("Replay ended before its final event");
     });
     render(ChatView, { props: { sessionId: "sess_live" } });
     await waitFor(() => expect(followMock).toHaveBeenCalledTimes(1));

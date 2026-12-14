@@ -1,7 +1,9 @@
 <script lang="ts">
   import { importMoveFile, moveProblem } from "../move";
-  import { onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import { auth, createInstance, health, ApiError } from "../api";
+  import FixCommands from "../components/FixCommands.svelte";
+  import { unreachableFixCommands } from "../fixCommands";
   import { isRemoteHost } from "../remoteAccess";
   import type { RecoveryRestored } from "../generated/apiContract";
   import Icon from "../components/Icon.svelte";
@@ -17,9 +19,12 @@
   let {
     onAuthenticated,
     runtimeState = "locked",
+    startupGraceMs = 45_000,
   }: {
     onAuthenticated: (principalId: string) => void;
     runtimeState?: RuntimeState;
+    /** How long a refused health probe counts as "starting" before it is a failure. */
+    startupGraceMs?: number;
   } = $props();
 
   let mode = $state<"login" | "register" | "recovery" | "recovery-complete" | "move">("login");
@@ -109,6 +114,9 @@
         sub: "Start the local Raiker server, then try again.",
       };
     }
+    if (starting) {
+      return { title: "Raiker is starting.", sub: "Waiting for the local server to answer. This page carries on by itself." };
+    }
     if (registerIntent) return { title: "Hello! I am Raiker.", sub: "Nice to meet you." };
     if (runtimeReachable === true) {
       return { title: "I am ready when you are.", sub: "Unlock me to get started." };
@@ -129,18 +137,80 @@
     }
   }
 
+  // 2026-12-13 — a server that is still starting is not a failure. The first
+  // probe can land before the local host is listening (a cold start, a
+  // migration, a model warming up), so a refused probe is retried quietly for
+  // startupGraceMs and the screen says "starting" until then. Only when the
+  // whole window passes does it say it cannot reach Raiker.
+  const PROBE_INTERVAL_MS = 2_000;
+  let starting = $state(false);
+  let probeAttempts = $state(0);
+  let probeError = $state("");
+  let failedAt = $state<string | null>(null);
+  let firstFailureAt: number | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let copied = $state(false);
+
+  function failureDetails(): string {
+    return [
+      "Raiker could not be reached from this page.",
+      `Address: ${typeof location !== "undefined" ? location.origin : "unknown"}/api/health`,
+      `Attempts: ${probeAttempts} over ${Math.round(startupGraceMs / 1000)} seconds`,
+      `Last error: ${probeError || "no answer"}`,
+      `Gave up at: ${failedAt ?? "unknown"}`,
+      `Browser: ${typeof navigator !== "undefined" ? navigator.userAgent : "unknown"}`,
+    ].join("\n");
+  }
+
+  async function copyFailureDetails() {
+    try {
+      await navigator.clipboard.writeText(failureDetails());
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {
+      copied = false;
+    }
+  }
+
+  function retryNow() {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+    firstFailureAt = null;
+    probeAttempts = 0;
+    runtimeReachable = null;
+    void probeRuntime();
+  }
+
+  onDestroy(() => {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+  });
+
   async function probeRuntime() {
+    probeAttempts += 1;
     try {
       const view = await health();
+      starting = false;
+      firstFailureAt = null;
       runtimeReachable = true;
       storeState = view.store === "unavailable" ? "unavailable" : "ok";
       storeDetail = view.store === "unavailable" ? (view.detail ?? null) : null;
       storeReason = view.store === "unavailable" ? (view.reason ?? null) : null;
-    } catch {
-      runtimeReachable = false;
+    } catch (cause) {
+      probeError = cause instanceof Error ? cause.message : String(cause);
       storeState = null;
       storeDetail = null;
       storeReason = null;
+      const now = Date.now();
+      firstFailureAt ??= now;
+      if (now - firstFailureAt < startupGraceMs) {
+        starting = true;
+        runtimeReachable = null;
+        retryTimer = setTimeout(() => void probeRuntime(), PROBE_INTERVAL_MS);
+        return;
+      }
+      starting = false;
+      failedAt = new Date(now).toLocaleTimeString();
+      runtimeReachable = false;
     }
   }
 
@@ -390,6 +460,24 @@
         {#if hero}
           <h2 class="hero-title">{hero.title}</h2>
           <p class="hero-sub">{hero.sub}</p>
+        {/if}
+        {#if runtimeReachable === false && runtimeState !== "verification_failed"}
+          <!-- 2026-12-13 — a failure says what happened, shows the evidence,
+               and offers the next step, instead of one line and a dead end. -->
+          <div class="unreachable" data-testid="unreachable">
+            <details>
+              <summary>Details</summary>
+              <pre>{failureDetails()}</pre>
+            </details>
+            <FixCommands commands={unreachableFixCommands(location.origin)} />
+            <p class="unreachable-help">
+              If Raiker runs as a service, its host log says why it stopped. If you started it in a terminal, the error is printed there.
+            </p>
+            <div class="unreachable-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick={retryNow}>Try again</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick={() => void copyFailureDetails()}>{copied ? "Copied" : "Copy details"}</button>
+            </div>
+          </div>
         {/if}
       </div>
     </section>
@@ -661,7 +749,9 @@
               ? "Encrypted store unavailable"
               : runtimeReachable === true
                 ? "Runtime operational"
-                : "Checking…"}
+                : starting
+                  ? "Starting…"
+                  : "Checking…"}
         </span>
       </div>
     </div>
@@ -719,6 +809,11 @@
     font-weight: 800;
     margin: 0;
   }
+  .unreachable { margin-top: var(--space-3); display: grid; gap: var(--space-2); text-align: left; }
+  .unreachable pre { white-space: pre-wrap; font-size: var(--text-xs); color: var(--text-2); background: var(--sunken); border-radius: var(--r-md); padding: var(--space-2); margin: var(--space-1) 0 0; }
+  .unreachable summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-2); }
+  .unreachable-help { margin: 0; font-size: var(--text-xs); color: var(--text-3); }
+  .unreachable-actions { display: flex; gap: var(--space-2); }
   .hero-sub {
     color: var(--text-2);
     font-size: clamp(1.05rem, 2vw, 1.3rem);

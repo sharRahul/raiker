@@ -63,7 +63,9 @@ class GoalCriterionView(TypedDict):
     mandatory: bool
     validator: str
     #: ``steps_finished`` (every linked step finished), ``build_verified`` (every
-    #: linked Build turn was ``completed_verified``) or ``owner_confirmed``.
+    #: linked Build turn was ``completed_verified``), ``destination_confirmed``
+    #: (every linked step's write was confirmed by its destination on read-back)
+    #: or ``owner_confirmed``.
     evidence_kind: str | None
     evidence_ref: str | None
     evidence_note: str | None

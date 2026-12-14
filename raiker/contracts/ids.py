@@ -149,6 +149,7 @@ _PREFIXES = {
     "cacct_",
     # MCP elicitation — a connected server's question waiting on the owner.
     "elicit_",
+    "steer_",
 }
 
 

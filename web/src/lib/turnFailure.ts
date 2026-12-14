@@ -46,5 +46,5 @@ export function turnFailureMessage(
   if (context.produced === true) {
     return "The connection to Raiker ended before this turn finished. What it had already sent is above.";
   }
-  return "The connection to Raiker ended before this turn produced anything. Raiker itself may still be running — check Diagnostics, or send it again.";
+  return "The connection to Raiker ended before this turn produced anything. Raiker itself may still be running; your message is kept, so send it again.";
 }

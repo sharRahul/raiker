@@ -149,3 +149,18 @@ describe("a corrected-block retry streams once (Quiet UI visual answers)", () =>
     ).toBe("I read the file.\n\nFixed block");
   });
 });
+
+describe("liveStatus", () => {
+  const ev = (kind: string, event_type = "", extra: Record<string, unknown> = {}, text = "") =>
+    ({ kind, event_type, text, payload: extra, response: null }) as never;
+  it("follows the newest meaningful event", async () => {
+    const { liveStatus } = await import("./turnPhases");
+    expect(liveStatus([]).label).toBe("Thinking");
+    expect(liveStatus([ev("lifecycle", "plan_created")]).label).toBe("Planning");
+    expect(liveStatus([ev("tool", "tool_started", { label: "Read file", action: "notes.md" })]).label).toBe("Read file notes.md");
+    expect(liveStatus([ev("tool", "tool_started"), ev("text_delta", "", {}, "Hi")]).label).toBe("Writing");
+    const drop = liveStatus([ev("text_delta", "", {}, "Hi"), ev("lifecycle", "stream_reconnecting", { attempt: 2 })]);
+    expect(drop.tone).toBe("warn");
+    expect(drop.label).toContain("try 2");
+  });
+});

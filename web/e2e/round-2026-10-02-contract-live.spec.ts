@@ -114,7 +114,11 @@ test("Design's Research reaches the turn and answers", async ({ page }) => {
 
   const research = page.getByTestId("design-research");
   await expect(research).toBeVisible({ timeout: 30_000 });
-  await expect(research.getByText("Reading sources…")).toBeHidden({ timeout: 240_000 });
+  // Finished means nothing is still being written: no live block (the status
+  // line alone hides while words arrive, so it cannot say the turn ended).
+  await expect(research.locator(".markdown")).not.toBeEmpty({ timeout: 240_000 });
+  await expect(research.locator(".md-live")).toHaveCount(0, { timeout: 240_000 });
+  await expect(research.locator(".turn-status")).toHaveCount(0);
   await expect(research.getByRole("alert")).toHaveCount(0);
   await expect(research.locator(".research-body")).not.toBeEmpty();
   await capture(page, join(SHOTS, "04-design-research-answers.png"));

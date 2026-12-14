@@ -125,3 +125,27 @@ describe("the keyboard map", () => {
     }
   });
 });
+
+describe("slash menu groups and argument hints (2026-12-13)", () => {
+  it("groups the rows and keeps each group together", async () => {
+    const { commandMenuItems } = await import("./composerCommands");
+    const rows = commandMenuItems("chat", "");
+    const groups = rows.map((row) => row.group);
+    // Every group appears as one contiguous run.
+    const runs = groups.filter((group, index) => group !== groups[index - 1]);
+    expect(new Set(runs).size).toBe(runs.length);
+    expect(runs[0]).toBe("Conversation");
+    expect(rows.find((row) => row.id === "model")?.group).toBe("Model and files");
+  });
+
+  it("shows the text /new keeps as its argument", async () => {
+    const { commandMenuItems } = await import("./composerCommands");
+    expect(commandMenuItems("chat", "ne").find((row) => row.id === "new")?.hint).toBe("[first message]");
+  });
+
+  it("files owner skills under Your skills", async () => {
+    const { commandMenuItems } = await import("./composerCommands");
+    const rows = commandMenuItems("chat", "zz", [{ name: "zzdeploy", summary: "Deploy", action: "skill" }]);
+    expect(rows).toEqual([{ id: "zzdeploy", label: "/zzdeploy", detail: "Deploy", group: "Your skills" }]);
+  });
+});

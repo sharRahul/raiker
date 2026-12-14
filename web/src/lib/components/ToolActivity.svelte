@@ -196,6 +196,25 @@
     color: var(--text-3);
     align-self: center;
   }
+  /* A call slides in as it starts (keyed rows: once, never on re-render), and
+     its glyph settles with a short pop when it finishes instead of swapping. */
+  .tool-row {
+    animation: tool-enter 200ms var(--ease, ease-out) both;
+  }
+  .tool-row:not([data-state="running"]) .tool-glyph {
+    animation: tool-settle 220ms var(--ease, ease-out);
+  }
+  @keyframes tool-enter {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes tool-settle {
+    from { transform: scale(0.7); opacity: 0.4; }
+    to { transform: none; opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tool-row, .tool-row .tool-glyph { animation: none !important; }
+  }
   .tool-row[data-state="success"] .tool-glyph { color: var(--text-2); }
   .tool-row[data-state="failed"] .tool-glyph,
   .tool-row[data-state="denied"] .tool-glyph,

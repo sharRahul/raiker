@@ -38,7 +38,12 @@ from raiker.models.providers.http import (
     json_object,
     provider_status_error,
 )
-from raiker.models.providers.llama_cpp_server import _parse_text_json_tool_calls, _parse_tool_calls
+from raiker.models.providers.llama_cpp_server import (
+    _parse_text_json_tool_calls,
+    _parse_text_tool_calls_with_spans,
+    _parse_tool_calls,
+)
+from raiker.models.providers.text_call_holdback import TextCallHoldback
 
 
 def _join(base: str, path: str) -> str:
@@ -237,18 +242,20 @@ def _tool_call_events(raw_calls: dict[int, dict[str, str]]) -> list[ModelStreamE
 
 
 def _streamed_text_tool_calls(
-    mode: str, native: dict[int, dict[str, str]], streamed: list[str]
-) -> list[ModelStreamEvent]:
+    holdback: TextCallHoldback | None, native: dict[int, dict[str, str]]
+) -> tuple[list[ModelStreamEvent], str]:
     """Tool calls a model wrote as text, read only when it made no native call."""
-    if native or mode not in {"text_json", "native_or_text_json", "native_or_json_schema"}:
-        return []
-    return [
+    if holdback is None:
+        return [], ""
+    parsed = [] if native else _parse_text_tool_calls_with_spans(holdback.text)
+    events = [
         ModelStreamEvent(
             event_type="tool_call_delta",
             tool_call_delta={"call_id": call.call_id, "tool_name": call.tool_name, "arguments": call.arguments},
         )
-        for call in _parse_text_json_tool_calls("".join(streamed))
+        for call, _ in parsed
     ]
+    return events, holdback.finish([span for _, span in parsed])
 
 
 #: OpenAI models that reason before answering and accept only the default temperature.
@@ -554,8 +561,10 @@ class AsyncOpenAICompatibleProvider:
         )
 
     async def _ollama_stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:
-        streamed: list[str] = []
         calls: list[ToolCallProposal] = []
+        # A call written as text is held out of the answer (2026-12-05, Qwen
+        # 2.5 Coder showed its own memory_reflect JSON beside the receipt).
+        holdback = TextCallHoldback() if self._text_calls_allowed() else None
         async with self._http.stream(
             "POST",
             _join_origin(self.endpoint, "/api/chat"),
@@ -579,12 +588,17 @@ class AsyncOpenAICompatibleProvider:
                     yield ModelStreamEvent(event_type="reasoning_delta", reasoning_delta=thinking)
                 text = message.get("content")
                 if isinstance(text, str) and text:
-                    streamed.append(text)
-                    yield ModelStreamEvent(event_type="text_delta", text_delta=text)
+                    shown = text if holdback is None else holdback.feed(text)
+                    if shown:
+                        yield ModelStreamEvent(event_type="text_delta", text_delta=shown)
                 calls.extend(ollama_native.tool_calls(message.get("tool_calls"), offset=len(calls)))
                 if decoded.get("done") is True:
-                    if not calls and self._text_calls_allowed():
-                        calls = _parse_text_json_tool_calls("".join(streamed))
+                    if holdback is not None:
+                        parsed = [] if calls else _parse_text_tool_calls_with_spans(holdback.text)
+                        calls.extend(call for call, _ in parsed)
+                        rest = holdback.finish([span for _, span in parsed])
+                        if rest:
+                            yield ModelStreamEvent(event_type="text_delta", text_delta=rest)
                     for call in calls:
                         yield ModelStreamEvent(
                             event_type="tool_call_delta",
@@ -670,7 +684,8 @@ class AsyncOpenAICompatibleProvider:
         finish_emitted = False
         # BD-5 — the streamed answer, kept so a model that wrote its tool call
         # as text (JSON, or a ```raiker:<tool>``` fence) is read once it ends.
-        streamed: list[str] = []
+        holdback = TextCallHoldback() if self._text_calls_allowed() else None
+
         try:
             async with self._http.stream(
                 "POST",
@@ -684,9 +699,11 @@ class AsyncOpenAICompatibleProvider:
                     data = line.removeprefix("data:").strip()
                     if data == "[DONE]":
                         if not finish_emitted:
+                            fallback, rest = _streamed_text_tool_calls(holdback, tool_calls)
+                            if rest:
+                                yield ModelStreamEvent(event_type="text_delta", text_delta=rest)
                             for event in _tool_call_events(tool_calls):
                                 yield event
-                            fallback = _streamed_text_tool_calls(self.tool_call_mode, tool_calls, streamed)
                             for event in fallback:
                                 yield event
                             yield ModelStreamEvent(
@@ -723,8 +740,9 @@ class AsyncOpenAICompatibleProvider:
                     if isinstance(direct_refusal, str) and direct_refusal and direct_refusal not in text:
                         text = f"{text}{direct_refusal}"
                     if text:
-                        streamed.append(text)
-                        yield ModelStreamEvent(event_type="text_delta", text_delta=text)
+                        shown = text if holdback is None else holdback.feed(text)
+                        if shown:
+                            yield ModelStreamEvent(event_type="text_delta", text_delta=shown)
                     # BUG-207 slice B, mirrored. An OpenAI-compatible server that
                     # streams reasoning puts it beside the content under one of
                     # two names — `reasoning_content` (DeepSeek, vLLM, Ollama)
@@ -758,9 +776,11 @@ class AsyncOpenAICompatibleProvider:
                                     current["arguments"] += arguments
                     raw_finish = choice.get("finish_reason")
                     if isinstance(raw_finish, str):
+                        fallback, rest = _streamed_text_tool_calls(holdback, tool_calls)
+                        if rest:
+                            yield ModelStreamEvent(event_type="text_delta", text_delta=rest)
                         for event in _tool_call_events(tool_calls):
                             yield event
-                        fallback = _streamed_text_tool_calls(self.tool_call_mode, tool_calls, streamed)
                         for event in fallback:
                             yield event
                         finish = _finish_reason(

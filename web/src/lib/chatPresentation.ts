@@ -144,7 +144,23 @@ function str(value: unknown): string {
  * ever started — an unperformable proposal, a contained capability — arrives as
  * one event and opens its row already settled.
  */
+const activityMemo = new WeakMap<StreamEvent[], { count: number; last: StreamEvent | undefined; rows: ToolCallRow[] }>();
+
+/**
+ * The tool calls in a turn's events. Memoised by the events list: the context
+ * panel reads this for every turn on every streamed frame, and a finished
+ * turn's list never changes.
+ */
 export function toolActivity(events: StreamEvent[]): ToolCallRow[] {
+  const memo = activityMemo.get(events);
+  const last = events[events.length - 1];
+  if (memo !== undefined && memo.count === events.length && memo.last === last) return memo.rows;
+  const rows = computeToolActivity(events);
+  activityMemo.set(events, { count: events.length, last, rows });
+  return rows;
+}
+
+function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
   const rows: ToolCallRow[] = [];
   const byAction = new Map<string, number>();
   for (const event of events) {

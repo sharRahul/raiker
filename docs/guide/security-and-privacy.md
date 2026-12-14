@@ -204,15 +204,13 @@ The same page is where you choose whether model reasoning is retained.
 Incognito conversations switch off ambient recall for that conversation.
 Voice dictation stores prompt provenance but not microphone audio.
 
-Dictation requires a speech runtime configured under **Models → Local** and a
-Raiker page opened at a loopback address on this device. Without both, dictation
-is unavailable; Raiker does not fall back to browser speech recognition. The
-host accepts only loopback runtime addresses, pins `localhost` to `127.0.0.1`,
-does not follow redirects or inherit proxy settings, and holds recordings in
-memory rather than writing them to disk. Installing a runtime is currently a
-manual step; managed installation is not yet available. Speech API operations
-require an authenticated session and the existing local-request check, which
-rejects forwarded and remote-listener requests.
+The speech API requires an authenticated local browser session. A configured
+local runtime uses a loopback address, and compatible browsers can recognise
+speech on-device. Composer dictation sends audio to OpenAI or Groq only when
+you opt in under **Settings › Voice**. The request uses the named provider's
+standard HTTPS origin and the model transport's destination checks. Raiker
+holds recordings in memory. **Talk** and read-aloud use local audio processing.
+See [Voice](voice.md) for the available setups.
 
 Read aloud goes the same way, without a runtime to install. Some browsers ship
 remote voices alongside the operating system's own and pick one without saying

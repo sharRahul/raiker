@@ -404,6 +404,10 @@ class SpeechRuntimeRequest(StrictModelRequest):
 
     endpoint: str | None = None
     model: str | None = None
+    #: 2026-12-14 — "openai-hosted" or "groq-hosted" to send dictation to that
+    #: service with the owner's existing key; "" turns cloud transcription off.
+    cloud_profile_id: str | None = None
+    cloud_model: str | None = None
 
 
 class TaskCreateRequest(StrictModelRequest):
@@ -1468,6 +1472,25 @@ class PromoteTaskWorkspaceRequest(StrictRequest):
     #: versions. Each must be a current conflict; any other conflict refuses.
     overwrite: list[str] = Field(default_factory=list)
 
+
+
+class QueuedSteerChange(StrictRequest):
+    steer_id: str
+    text: str | None = None
+
+
+class QueuedSteersEdit(StrictRequest):
+    """Replace the follow-ups still waiting for the running turn.
+
+    Send the snapshot's revision and the ordered entries to keep. Omit an
+    entry's text to keep the original words, even when its display was redacted.
+    Older clients can still compare and replace the queue by text.
+    """
+
+    revision_id: str | None = None
+    items: list[QueuedSteerChange] | None = Field(default=None, max_length=32)
+    expected: list[str] | None = Field(default=None, max_length=32)
+    queued: list[str] | None = Field(default=None, max_length=32)
 
 
 class ElicitationAnswerRequest(StrictRequest):

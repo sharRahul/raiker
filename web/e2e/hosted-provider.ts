@@ -796,10 +796,10 @@ export async function chooseModelForTurn(
   // A radio, not a plain item: the menu is a single choice among the models the
   // owner's providers published, and it says so in its roles.
   await menu.getByRole("menuitemradio", { name: model }).first().click();
-  // The trigger reading anything but "Not selected" is the product's own
+  // The trigger reading anything but "Choose a model" is the product's own
   // confirmation that the choice landed. Asserting it here is what stops a
   // silently-missed click becoming a disabled Send three lines later.
   await expect(
-    composer.getByRole("button", { name: /^Model for this turn: (?!Not selected)/ }),
+    composer.getByRole("button", { name: /^Model for this turn: (?!Choose a model)/ }),
   ).toBeVisible({ timeout: 30_000 });
 }

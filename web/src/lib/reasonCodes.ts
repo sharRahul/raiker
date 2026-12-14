@@ -342,6 +342,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   elicitation_field_required: { plain: "A required field is empty.", remediation: "Fill in every field marked required." },
   elicitation_field_invalid: { plain: "One of the answers does not fit what the server asked for.", remediation: "Check the highlighted field and send it again." },
   elicitation_action_invalid: { plain: "That is not a way to answer this question.", remediation: "Send, decline or cancel it." },
+  steer_queue_moved: { plain: "The follow-ups changed while you were editing them.", remediation: "What is still waiting is shown; edit again if you need to." },
   live_turn_not_found: { plain: "Nothing is running in this conversation now.", remediation: "Its saved history is shown as it is." },
   retry_source_not_in_session: { plain: "The answer to retry is not in this conversation.", remediation: "Open the conversation it belongs to and retry there." },
   // Things that are gone.

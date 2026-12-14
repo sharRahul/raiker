@@ -927,6 +927,9 @@ export type { SpeechRuntime };
 export interface SpeechRuntimeChange {
   endpoint?: string;
   model?: string;
+  /** 2026-12-14 — "openai-hosted", "groq-hosted", or "" to turn cloud transcription off. */
+  cloud_profile_id?: string;
+  cloud_model?: string;
 }
 
 export type SpeechRuntimeProbe = SpeechProbe;

@@ -174,4 +174,8 @@ class SpeechRuntimeView(TypedDict):
     endpoint: str
     model: str
     configured: bool
-    effective: Literal["local", "unavailable"]
+    effective: Literal["local", "cloud", "unavailable"]
+    #: 2026-12-14 — the hosted transcription service the owner opted into, if any.
+    cloud_profile_id: str
+    cloud_model: str
+    cloud_label: str

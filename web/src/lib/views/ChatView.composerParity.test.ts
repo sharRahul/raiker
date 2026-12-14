@@ -134,8 +134,9 @@ describe("ChatView composer parity", () => {
     render(ChatView, { projects });
 
     const line = await screen.findByRole("button", { name: /^Context for this turn/ });
-    // A percentage at rest; the token counts one click in.
-    expect(line).toHaveTextContent("%");
+    // Nothing used yet: a quiet "Context", not "0% context". The token counts
+    // stay one click in.
+    expect(line).toHaveTextContent(/^Context$/);
     await fireEvent.click(line);
     expect(await screen.findByText(/of [\d,]+ available/)).toBeInTheDocument();
   });
@@ -332,7 +333,7 @@ describe("ChatView composer parity", () => {
     ).toEqual(["Low", "High"]);
   });
 
-  it("shows Not selected and blocks the prompt when no model is active", async () => {
+  it("shows Choose a model and blocks the prompt when no model is active", async () => {
     stubFetch({
       ...routes(),
       "GET /api/models": { profiles: [], chat_profiles: [] },
@@ -342,10 +343,10 @@ describe("ChatView composer parity", () => {
     });
     render(ChatView, { projects });
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Model for this turn: Not selected" })).toBeInTheDocument());
-    await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Not selected" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model for this turn: Choose a model" })).toBeInTheDocument());
+    await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Choose a model" }));
     expect(screen.queryByRole("group", { name: "Effort" })).not.toBeInTheDocument();
-    await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Not selected" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Choose a model" }));
     await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Hello" } });
     expect(screen.getByText("No model is set up.")).toBeInTheDocument();
     // QUI-Q04 — Send is not a dead button: pressing it opens model setup and
@@ -366,7 +367,7 @@ describe("ChatView composer parity", () => {
       onEvent({ kind: "final", text: "", event_type: "", payload: {}, response: null });
     });
     render(ChatView, { projects });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Model for this turn: Not selected" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model for this turn: Choose a model" })).toBeInTheDocument());
     await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Hello" } });
     await fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Your message will send as soon as a model is ready.")).toBeInTheDocument();
@@ -384,7 +385,7 @@ describe("ChatView composer parity", () => {
   it("does not send a kept message the owner cancelled", async () => {
     stubFetch({ ...routes(), "GET /api/models": { profiles: [], chat_profiles: [] } });
     render(ChatView, { projects });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Model for this turn: Not selected" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model for this turn: Choose a model" })).toBeInTheDocument());
     await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Hello" } });
     await fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await fireEvent.click(await screen.findByRole("button", { name: "Don't send" }));

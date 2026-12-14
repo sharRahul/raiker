@@ -445,7 +445,7 @@ describe("the WAV a local runtime can read", () => {
 });
 
 describe("no browser speech recognition (beta plan VD-2)", () => {
-  it("no source file reads SpeechRecognition or webkitSpeechRecognition", async () => {
+  it("only the on-device module reads SpeechRecognition, and never the webkit one", async () => {
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
     const { join, resolve } = await import("node:path");
     const walk = (dir: string, out: string[] = []): string[] => {
@@ -461,8 +461,14 @@ describe("no browser speech recognition (beta plan VD-2)", () => {
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/(^|[^:])\/\/.*$/gm, "$1")
         .replace(/<!--[\s\S]*?-->/g, "");
-      return /\b(webkit)?SpeechRecognition\b/.test(code);
+      if (/\bwebkitSpeechRecognition\b/.test(code)) return true;
+      // 2026-12-14 — the browser's recognition is allowed only pinned to the
+      // device (`processLocally`), and only from the one module that pins it.
+      return /\bSpeechRecognition\b/.test(code) && !/[\\/]speech[\\/]onDevice\.ts$/.test(file);
     });
     expect(offenders).toEqual([]);
+    const pinned = readFileSync(resolve(process.cwd(), "src/lib/speech/onDevice.ts"), "utf8");
+    expect(pinned).toMatch(/this\.processLocally = true/);
+    expect(pinned).toMatch(/processLocally: true/);
   });
 });

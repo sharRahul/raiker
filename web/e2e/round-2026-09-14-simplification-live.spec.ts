@@ -176,12 +176,12 @@ test("BUG-289 — an unreachable hosted provider gets a remedy an owner has", as
 test("BUG-286 — a fresh composer names nothing, then answers with a real key", async () => {
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
 
-  // Before any model is chosen: the trigger says Not selected, and — the fix —
+  // Before any model is chosen: the trigger says Choose a model, and — the fix —
   // the menu above it no longer opens naming a model nobody picked.
   await page.goto(`${BASE}/#/new-chat`);
   const composer = page.getByRole("group", { name: "Message composer" });
   const trigger = composer.getByRole("button", { name: /^Model for this turn:/ });
-  await expect(trigger).toHaveAccessibleName(/Not selected/, { timeout: 60_000 });
+  await expect(trigger).toHaveAccessibleName(/Choose a model/, { timeout: 60_000 });
   await trigger.click();
   const menu = page.getByRole("menu", { name: "Models" });
   await expect(menu).toBeVisible({ timeout: 30_000 });

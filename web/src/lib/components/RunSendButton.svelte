@@ -20,6 +20,7 @@
     disabled = false,
     title,
     pausable = false,
+    keyHint = "",
   }: {
     streaming: boolean;
     hasText: boolean;
@@ -32,6 +33,8 @@
     title?: string;
     /** RU-14 — offer Pause beside Stop; only where the view can show Resume. */
     pausable?: boolean;
+    /** The send key, printed after the word at rest (e.g. "↵"). Decorative. */
+    keyHint?: string;
   } = $props();
 
   const mode = $derived(!streaming ? "send" : hasText ? "queue" : "stop");
@@ -90,13 +93,23 @@
     <span class="send-label">Queue</span>
   </button>
 {:else}
-  <button type="submit" class="btn btn-primary send" data-mode="send" {disabled} {title} aria-label={label}>
+  <button type="submit" class="btn btn-primary send" class:has-key={keyHint !== ""} data-mode="send" {disabled} {title} aria-label={label}>
     <Icon name={icon} size="sm" />
     <span class="send-label">{label}</span>
+    {#if keyHint}<kbd class="send-key" aria-hidden="true">{keyHint}</kbd>{/if}
   </button>
 {/if}
 
 <style>
+  .send-key {
+    font: inherit;
+    font-size: 0.8em;
+    opacity: 0.72;
+    margin-left: 0.1rem;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
   .run-stop, .run-queue, .run-pause { animation: morph 160ms ease-out 1; }
   @keyframes morph {
     from { transform: scale(0.92); opacity: 0.6; }

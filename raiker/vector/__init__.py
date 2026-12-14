@@ -71,6 +71,25 @@ class VectorIndex:
     def count(self) -> int:
         return len(self._vectors)
 
+    def baseline_similarity(self, query_vector: list[float], sample: int = 64) -> float | None:
+        """The median similarity of *query_vector* to the stored vectors.
+
+        A real embedding model scores every pair of sentences somewhat alike
+        (an unrelated question and memory can sit at 0.4 in an anisotropic
+        space), so an absolute cosine floor means a different thing per model.
+        The median over the corpus is what "unrelated" looks like in this
+        space for this query; a genuine hit stands out from it. Evenly spaced
+        over the ids so a large corpus costs ``sample`` comparisons, not all.
+        None when the corpus is too small for a median to mean anything.
+        """
+        ids = sorted(self._vectors)
+        if len(ids) < 4 or len(query_vector) != self.dimensions:
+            return None
+        step = max(1, len(ids) // max(1, sample))
+        scores = sorted(self._cosine_similarity(query_vector, self._vectors[vid]) for vid in ids[::step])
+        middle = len(scores) // 2
+        return scores[middle] if len(scores) % 2 else (scores[middle - 1] + scores[middle]) / 2
+
     def flush(self) -> dict[str, Any]:
         snapshot = {
             "dimensions": self.dimensions,
@@ -259,3 +278,7 @@ class MemoryVectorIndexCache:
             self._index = index
             self._revision = revision
         return self._index.search(query_vector, top_k)
+
+    def baseline(self, query_vector: list[float]) -> float | None:
+        """The loaded index's median similarity for this query (after a ``search``)."""
+        return None if self._index is None else self._index.baseline_similarity(query_vector)

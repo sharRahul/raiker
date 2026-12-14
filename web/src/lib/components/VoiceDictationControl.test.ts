@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import { createAudioSessionCoordinator, isLocalVoicePage, type RecognitionHandlers, type VoiceRecognitionAdapter } from "../voice";
 import VoiceDictationControl from "./VoiceDictationControl.svelte";
@@ -26,8 +26,16 @@ it("does not start browser recognition when the local runtime is unavailable", a
   vi.stubGlobal("SpeechRecognition", class { start = start; });
   try {
     render(VoiceDictationControl, { draft: "draft", runtime: "unavailable", onchange: vi.fn() });
-    expect(screen.getByRole("button", { name: "Dictate" })).toBeDisabled();
-    expect(screen.getByText(/Models → Local/)).toBeInTheDocument();
+    const mic = screen.getByRole("button", { name: "Dictate" });
+    // 2026-12-14 — not a dead, greyed button: it says why and offers setup.
+    expect(mic).toHaveAttribute("aria-disabled", "true");
+    await fireEvent.click(mic);
+    const panel = screen.getByTestId("voice-setup");
+    expect(panel).toHaveTextContent(/speech engine on this computer/);
+    expect(within(panel).getByRole("link", { name: "Set up voice" })).toHaveAttribute("href", "#/settings?tab=voice");
+    await fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("voice-setup")).not.toBeInTheDocument();
+    expect(mic).toHaveFocus();
     expect(start).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -203,8 +211,8 @@ it("exposes local-processing disclosure and an honest unsupported state", () => 
   render(VoiceDictationControl, { draft: "", language: "auto", adapter, onchange: vi.fn() });
   const disclosure = screen.getByText(/transcribed by the speech runtime on this machine/);
   expect(disclosure).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Dictate" })).toBeDisabled();
-  expect(screen.getByText(/You can keep typing/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Dictate" })).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getAllByText(/You can keep typing/).length).toBeGreaterThan(0);
 });
 
 // ── BUG-256 — the disclosure has to match the runtime that is actually in use ──

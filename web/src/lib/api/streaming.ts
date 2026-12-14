@@ -81,12 +81,166 @@ export async function followLiveTurn(
   );
 }
 
+/** Pending deliveries from every open stream, so a boundary can paint them first. */
+const pendingFlushes = new Set<() => void>();
+
+/**
+ * Deliver every event still waiting for its frame, on every open stream. A
+ * steer, stop or answer boundary calls this before it seals the live turn, so
+ * text the owner was already sent never lands on the far side of the boundary.
+ */
+export function flushStreamEvents(): void {
+  for (const flush of [...pendingFlushes]) flush();
+}
+
+/** The smallest gap between two paints of one stream (ms); longer while hidden. */
+const FRAME_FLOOR_MS = 32;
+const HIDDEN_FLOOR_MS = 250;
+
+/**
+ * Hand events to `onEvent` at most once per animation frame. A provider sends
+ * dozens of small chunks a second; each used to be its own render, its own
+ * markdown pass and its own scroll. Batched, a frame's worth arrive together
+ * and the view renders once. Terminal events (final, error) and anything when
+ * the page has no animation frames flush immediately, keeping order.
+ */
+function frameBatcher(onEvent: (event: StreamEvent) => void): {
+  push: (event: StreamEvent) => void;
+  flush: () => void;
+  close: () => void;
+} {
+  let queue: StreamEvent[] = [];
+  let scheduled = false;
+  let lastFlush = 0;
+  const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : null;
+  const flush = () => {
+    scheduled = false;
+    if (queue.length === 0) return;
+    const batch = queue;
+    queue = [];
+    lastFlush = now();
+    for (const event of batch) onEvent(event);
+  };
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+    const floor = hidden ? HIDDEN_FLOOR_MS : FRAME_FLOOR_MS;
+    const wait = Math.max(0, floor - (now() - lastFlush));
+    const paint = () => (raf !== null && !hidden ? raf(() => scheduled && flush()) : scheduled && flush());
+    if (wait > 0) setTimeout(paint, wait);
+    else paint();
+  };
+  pendingFlushes.add(flush);
+  return {
+    push(event) {
+      queue.push(event);
+      if (raf === null || event.kind === "final" || event.kind === "error") flush();
+      else schedule();
+    },
+    flush,
+    close() {
+      flush();
+      pendingFlushes.delete(flush);
+    },
+  };
+}
+
+function now(): number {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+/** Attempts to rejoin a stream whose connection dropped mid-turn, and their spacing. */
+const RECONNECT_DELAYS_MS = [500, 1000, 2000, 4000];
+
 async function streamSse(
   path: string,
   body: string | null,
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal,
   method: "GET" | "POST" = "POST",
+): Promise<void> {
+  const batch = frameBatcher(onEvent);
+  // Where a dropped connection picks up: the conversation the turn belongs
+  // to, how many of its replayable events arrived, and whether it finished.
+  let session: string | null = null;
+  // The turn this stream is for. A rejoin names it, so the host refuses rather
+  // than serving whichever turn the conversation is running by then.
+  let turn: string | null = path.includes("/live-turn?") ? new URL(path, "http://x").searchParams.get("turn") : null;
+  let received = path.includes("/live-turn?after=") ? Number(new URL(path, "http://x").searchParams.get("after") ?? 0) : 0;
+  let finished = false;
+  const track = (event: StreamEvent) => {
+    if (typeof event.session_id === "string" && event.session_id !== "") session = event.session_id;
+    if (turn === null && typeof event.turn_id === "string" && event.turn_id !== "") turn = event.turn_id;
+    if (event.kind === "final" || event.kind === "error") finished = true;
+    else if (!(event.kind === "lifecycle" && event.event_type === "replay_gap")) received += 1;
+    batch.push(event);
+  };
+  try {
+    try {
+      await readSse(path, body, track, signal, method);
+      if (!finished && !signal?.aborted) throw new Error("The turn stream closed before its final event.");
+    } catch (error) {
+      // A refusal (an HTTP status) is an answer, not a dropped line; only a
+      // broken connection on a turn that had started is worth rejoining.
+      if (error instanceof ApiError || signal?.aborted || session === null || turn === null) throw error;
+      if (!finished && !(await rejoin(session, turn, () => received, () => finished, track, batch.push, signal))) throw error;
+    }
+  } finally {
+    batch.close();
+  }
+}
+
+/**
+ * Follow a dropped turn again from the last event that arrived (the journal
+ * pattern: a cursor, then appends). Says so in the transcript while it tries,
+ * through a lifecycle event the turn's status line reads. Resolves true once
+ * the turn was followed to its end; false when the turn is gone (the caller's
+ * saved-history path then stands).
+ */
+async function rejoin(
+  session: string,
+  turn: string,
+  received: () => number,
+  finished: () => boolean,
+  track: (event: StreamEvent) => void,
+  announce: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  for (const [attempt, delay] of RECONNECT_DELAYS_MS.entries()) {
+    announce({
+      kind: "lifecycle",
+      text: "",
+      event_type: "stream_reconnecting",
+      payload: { attempt: attempt + 1 },
+      response: null,
+      session_id: session,
+    });
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (signal?.aborted) return false;
+    try {
+      await readSse(
+        `/api/sessions/${encodeURIComponent(session)}/live-turn?after=${received()}&turn=${encodeURIComponent(turn)}`,
+        null,
+        track,
+        signal,
+        "GET",
+      );
+      if (finished()) return true;
+    } catch (error) {
+      if (finished()) return true;
+      if (error instanceof ApiError || signal?.aborted) return false;
+    }
+  }
+  return false;
+}
+
+async function readSse(
+  path: string,
+  body: string | null,
+  onEvent: (event: StreamEvent) => void,
+  signal: AbortSignal | undefined,
+  method: "GET" | "POST",
 ): Promise<void> {
   const headers = authHeaders(new Headers({ "Content-Type": "application/json" }), method);
   // Streaming routes go through `instancePath` like every other call, so a

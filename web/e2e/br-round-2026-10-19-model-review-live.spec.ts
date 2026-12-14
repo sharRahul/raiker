@@ -150,7 +150,7 @@ test("the target says writes ask, the review is signed, and a real model reads t
   const chosen = (await composerModel.getAttribute("aria-label")) ?? (await composerModel.textContent()) ?? "";
   // A rerun on the same workspace finds this patch already read by this model.
   const alreadyRead = await modelPart.getByText(/These are its reading, not checks/).isVisible().catch(() => false);
-  if (!alreadyRead && /Not selected/.test(chosen)) {
+  if (!alreadyRead && /Choose a model/.test(chosen)) {
     await modelPart.getByRole("button", { name: /^Ask .+ to review$/ }).click();
     await expect(modelPart.getByRole("alert")).toContainText("Choose a model in the composer first", { timeout: 30_000 });
     await captureElement(modelPart, join(SHOTS, "03a-no-model-chosen.png"));

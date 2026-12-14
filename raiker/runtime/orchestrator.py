@@ -2811,6 +2811,9 @@ class RuntimeOrchestrator:
             usage: dict[str, object] | None = None
             model_load_ms: int | None = None
             output_committed = False
+            # When the first token arrived: generation speed is measured from
+            # here to the finish, so prompt reading and model load are not in it.
+            first_output_at: float | None = None
             try:
                 reasoning = self._turn_reasoning(envelope, provider, model)
                 stream = (
@@ -2827,6 +2830,10 @@ class RuntimeOrchestrator:
                 next_stop_check = time.monotonic() + _STOP_POLL_SECONDS
                 async with contextlib.aclosing(stream):
                     async for provider_event in stream:
+                        if first_output_at is None and (
+                            provider_event.text_delta or provider_event.reasoning_delta or provider_event.tool_call_delta
+                        ):
+                            first_output_at = time.monotonic()
                         if provider_event.text_delta:
                             output_committed = True
                             text_parts.append(provider_event.text_delta)
@@ -2952,6 +2959,11 @@ class RuntimeOrchestrator:
                     "text_length": len(response.text),
                     "usage": normalised_usage,
                     **_model_load_evidence(response.model_load_ms),
+                    **(
+                        {"generation_ms": int((time.monotonic() - first_output_at) * 1000)}
+                        if first_output_at is not None
+                        else {}
+                    ),
                 },
             )
             self._record_usage(envelope, provider, model, normalised_usage)
@@ -3786,12 +3798,16 @@ class RuntimeOrchestrator:
             # anything — every call the model makes afterwards is governed
             # exactly as it was before.
             control = self._take_turn_control(envelope)
-            for steer_text in control["steer_texts"]:
+            steer_ids = control.get("steer_ids", [])
+            for index, steer_text in enumerate(control["steer_texts"]):
                 messages.append(ModelMessage(role="user", content=steer_text))
                 self._event(
                     envelope,
                     "turn_steered",
-                    {"steer_chars": len(steer_text), "boundary": "before_model_call"},
+                    {
+                        "steer_chars": len(steer_text), "boundary": "before_model_call",
+                        **({"steer_id": steer_ids[index]} if index < len(steer_ids) else {}),
+                    },
                 )
             if control["stop_requested"] and control["stop_reason"] == TURN_PAUSE_REASON:
                 # RU-14 — Pause parks the turn here, between its last tool batch

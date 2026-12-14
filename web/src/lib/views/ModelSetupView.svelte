@@ -437,6 +437,56 @@
     });
   });
 
+  /*
+   * 2026-12-14 — zero-friction first run. When the recommendation is a
+   * runtime already serving models here, its models are listed at once and
+   * the first one is offered as a single "Use …" press that pins it and moves
+   * on. The full picker stays one press away.
+   */
+  let quickModels = $state<{ profileId: string; models: string[] } | null>(null);
+  let quickFor: string | null = null;
+  $effect(() => {
+    const rec = recommended;
+    if (rec === null || rec.action !== "choose" || picked !== null) return;
+    const profile = profiles.find((item) => item.profile_id === rec.profileId);
+    if (!profile?.local_only || quickFor === rec.profileId) return;
+    quickFor = rec.profileId;
+    void listCatalogue(rec.profileId).then((outcome) => {
+      if (outcome.ok && outcome.list.status === "available" && outcome.list.models.length > 0) {
+        quickModels = { profileId: rec.profileId, models: outcome.list.models };
+      }
+    });
+  });
+  let quickStarting = $state<string | null>(null);
+  async function useQuickModel(model: string) {
+    if (quickModels === null) return;
+    quickStarting = model;
+    try {
+      // Pin it as the default, exactly as the provider's own picker does;
+      // the setup record alone does not make Chat use it.
+      await api.selectModel(quickModels.profileId, model);
+      await chooseModel(quickModels.profileId, model);
+      // The remaining steps (this machine, voice, the install check, how
+      // Raiker asks) keep their safe defaults; each is in Settings, and Back
+      // from the last step reaches them. Straight to the first task.
+      await save({
+        status: "in_progress",
+        stage: stages[stages.length - 1],
+        selected_profile_id: quickModels.profileId,
+        selected_model: model,
+        model_deferred: false,
+      });
+      quickDefaults = true;
+    } catch {
+      error = "That model could not be chosen. Choose it from the list instead.";
+      pickerRequest = quickModels?.profileId ?? null;
+      showAllProviders = true;
+    } finally {
+      quickStarting = null;
+    }
+  }
+  let quickDefaults = $state(false);
+
   /** Open the providers and put the cursor in the field the recommendation names. */
   async function addWorkspace() {
     const label = recommended ? `${providerName(recommended.provider)} workspace ID` : "";
@@ -780,6 +830,18 @@
             <!-- BUG-332 — the one thing that stands between this key and its
                  models, with the field it names focused. -->
             <button class="primary choose" onclick={() => void addWorkspace()}>Add the workspace ID</button>
+          {:else if !allProvidersOpen && picked === null && quickModels !== null && quickModels.profileId === recommended.profileId}
+            <div class="quick-use">
+              <button class="primary choose" disabled={busy || quickStarting !== null} aria-busy={quickStarting !== null} onclick={() => void useQuickModel(quickModels!.models[0])}>
+                {quickStarting !== null ? `Starting ${modelName(quickStarting)}…` : `Use ${modelName(quickModels.models[0])}`}
+              </button>
+              <button
+                class="quiet"
+                onclick={() => {
+                  pickerRequest = recommended?.profileId ?? null;
+                  showAllProviders = true;
+                }}>{quickModels.models.length > 1 ? `Choose from ${quickModels.models.length} models` : "Other options"}</button>
+            </div>
           {:else if !allProvidersOpen && picked === null}
             <!-- The recommendation asks for a model; the picker that answers it
                  is in the providers below, so it opens them — and, BUG-344, that
@@ -910,6 +972,9 @@
       <!-- QUI-W05 — the first task, in the same conversation. REM-LAUNCH-01:
            what it says is scoped to what was actually set up. -->
       <h2 id="setup-title" class="raiker-line">{modelChosen ? FIRST_TASK_READY : FIRST_TASK_NO_MODEL}</h2>
+      {#if modelChosen && quickDefaults}
+        <p class="note" data-testid="setup-defaults">This machine, voice and approvals use safe defaults. Change them any time in <a href="#/settings">Settings</a>.</p>
+      {/if}
       {#if !modelChosen}
         <p class="note"><a href="#/models?tab=add">Choose a model</a> when you are ready; anything you send now is kept until one is.</p>
       {/if}
@@ -961,13 +1026,14 @@
         {#if !setup.backup_verified_at && !wantsBackup}
           <button class="quiet" onclick={() => (wantsBackup = true)}>Set up backup</button>
         {/if}
-        <button class="quiet" disabled={busy} onclick={() => finish("#/home")}>Go to Home</button>
+        <button class="primary" data-testid="setup-go-home" disabled={busy} onclick={() => finish("#/home")}>Go to Home</button>
       </div>
     {/if}
   </div>
 </section>
 
 <style>
+  .quick-use { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   /* One focused column. The Setup window before sign-in has the same shape
      (desktop/static/setup.css), so installing and setting up read as one flow. */
   .setup-shell { width: min(52rem, 100%); margin: 0 auto; display: grid; align-content: start; gap: clamp(1.5rem, 4vw, 2.5rem); padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) var(--space-6); }

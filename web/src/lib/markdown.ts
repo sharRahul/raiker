@@ -538,3 +538,60 @@ function anchor(href: string, label: string, className?: string): string {
 function unescapeForCheck(text: string): string {
   return text.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 }
+
+const LIST_OR_INDENT = /^(?:\s{2,}|\t|[-+*]\s|\d{1,9}[.)]\s|>|\|)/;
+const FENCE_LINE = /^\s{0,3}(`{3,}|~{3,})/;
+
+/**
+ * Split an answer that is still being written into blocks that will not
+ * change again, plus the one at the end that still might.
+ *
+ * Rendering the whole answer on every chunk re-parsed everything already on
+ * screen and replaced its DOM, which restarted each fade, dropped any text the
+ * reader had selected and made a long answer quadratic. A block is settled
+ * once a blank line closes it outside a code fence and the next line does not
+ * continue it (a list item, an indented line, a quote or a table row would);
+ * settled blocks render once and stay put while only the tail re-renders.
+ * Joined back with blank lines, the blocks are the original source.
+ */
+export function splitStreamingBlocks(source: string): string[] {
+  const lines = source.split("\n");
+  const blocks: string[] = [];
+  let start = 0;
+  let fence: string | null = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const marker = FENCE_LINE.exec(line)?.[1];
+    if (marker !== undefined) {
+      if (fence === null) fence = marker[0];
+      else if (marker[0] === fence) fence = null;
+      continue;
+    }
+    if (fence !== null || line.trim() !== "" || i === start) continue;
+    // A blank line: close the block here if what follows starts a new one.
+    let next = i + 1;
+    while (next < lines.length && lines[next].trim() === "") next += 1;
+    if (next >= lines.length) continue;
+    // A list, quote or table continues across the blank only if the line
+    // before it was part of one; after a paragraph or a fence it starts fresh.
+    if (LIST_OR_INDENT.test(lines[next]) && LIST_OR_INDENT.test(lines[i - 1]) && !FENCE_LINE.test(lines[i - 1])) continue;
+    blocks.push(lines.slice(start, i).join("\n"));
+    start = next;
+    i = next - 1;
+  }
+  blocks.push(lines.slice(start).join("\n"));
+  return blocks;
+}
+
+const settledHtml = new Map<string, string>();
+
+/** `renderMarkdown` for a settled block: rendered once, then served from memory. */
+export function renderSettledBlock(source: string, options: MarkdownOptions = {}): string {
+  const key = `${options.citations ? [...options.citations].join(",") : ""}\u0000${options.inAppLinks ? 1 : 0}\u0000${source}`;
+  const hit = settledHtml.get(key);
+  if (hit !== undefined) return hit;
+  const html = renderMarkdown(source, options);
+  if (settledHtml.size > 400) settledHtml.delete(settledHtml.keys().next().value as string);
+  settledHtml.set(key, html);
+  return html;
+}

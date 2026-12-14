@@ -5924,6 +5924,31 @@ export type PullRequestReceipt = {
   confirmed_at: string | null;
 };
 
+export type QueuedSteer = {
+  steer_id: string;
+  text: string;
+};
+
+export type QueuedSteerChange = {
+  steer_id: string;
+  text?: string | null;
+};
+
+/** Follow-ups the owner queued for the running turn that it has not read yet, oldest first. */
+export type QueuedSteers = {
+  queued: string[];
+  revision_id?: string;
+  items?: QueuedSteer[];
+};
+
+/** Replace the follow-ups still waiting for the running turn. */
+export type QueuedSteersEdit = {
+  revision_id?: string | null;
+  items?: QueuedSteerChange[] | null;
+  expected?: string[] | null;
+  queued?: string[] | null;
+};
+
 /** The owner's quiet-hours terms and where the clock is now, decided server-side. */
 export type QuietHoursState = {
   enabled: boolean;
@@ -6986,6 +7011,8 @@ export type SpeechRuntime = {
 export type SpeechRuntimeRequest = {
   endpoint?: string | null;
   model?: string | null;
+  cloud_profile_id?: string | null;
+  cloud_model?: string | null;
 };
 
 /** The speech runtime the owner set up, and which one the microphone will use. */
@@ -6993,7 +7020,10 @@ export type SpeechRuntimeView = {
   endpoint: string;
   model: string;
   configured: boolean;
-  effective: "local" | "unavailable";
+  effective: "local" | "cloud" | "unavailable";
+  cloud_profile_id: string;
+  cloud_model: string;
+  cloud_label: string;
 };
 
 /** DEC-24 step 2 — the owner's 24-hour spending limit in US dollars; null clears it. */
@@ -7496,6 +7526,7 @@ export type TraySessionRequest = {
 export type TurnControl = {
   action: "stop" | "steer" | "pause" | "resume";
   queued: number;
+  steer_id?: string;
   frozen_commands?: number;
   thawed_commands?: number;
 };
@@ -7530,6 +7561,8 @@ export type TurnReceipt = {
   reads: Record<string, number>;
   changes: TurnReceiptLine[];
   left_computer: string[];
+  output_tokens: number;
+  tokens_per_second: number | null;
 };
 
 /** MD-5 — the candidate a fallback replaced, and the reason code it gave. */
@@ -8986,6 +9019,10 @@ export const contract = {
     call<SessionRenamed>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/rename`, { body }),
   listSessionSources: (sessionId: string, query: { turn_id?: string } = {}) =>
     request<TurnSources>(withQuery(`/api/sessions/${encodeURIComponent(sessionId)}/sources`, query)),
+  queuedSteers: (sessionId: string) =>
+    request<QueuedSteers>(`/api/sessions/${encodeURIComponent(sessionId)}/steers`),
+  editQueuedSteers: (sessionId: string, body: QueuedSteersEdit) =>
+    call<QueuedSteers>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/steers`, { body }),
   setSessionTags: (sessionId: string, body: SetSessionTagsRequest) =>
     call<SessionTagsSet>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/tags`, { body }),
   getBuildTurnOutcome: (sessionId: string, turnId: string) =>

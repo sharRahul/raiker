@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { liveFeed, watchTopic } from "../liveTopics.svelte";
+  import { flashOnChange } from "../flashOnChange";
   import { failure } from "../errorCopy";
   /**
    * PA-D01 / PA-D06 — Work → Goals.
@@ -125,14 +127,23 @@
     void load().then(openFromHash);
     void refreshModels();
     window.addEventListener("hashchange", openFromHash);
-    // A running goal moves on the host's tick; reading it back every few
-    // seconds keeps the page true without a stream the server does not have.
+    // The change feed says when a goal moved, within about a second; the page
+    // re-reads the list and the open goal then. Polling stays as the fallback
+    // for a host or proxy that cannot hold the feed open.
+    stopWatching = watchTopic("goals", () => {
+      if (busy) return;
+      void load();
+      if (selected) void open(selected.goal_id, true);
+    });
     timer = setInterval(() => {
+      if (liveFeed.live) return;
       if (selected && ["running", "waiting"].includes(selected.status) && !busy) void open(selected.goal_id, true);
     }, 5000);
   });
+  let stopWatching: (() => void) | null = null;
   onDestroy(() => {
     window.removeEventListener("hashchange", openFromHash);
+    stopWatching?.();
     if (timer) clearInterval(timer);
   });
 
@@ -399,7 +410,7 @@
       <ul class="goal-list" aria-label="Goals">
         {#each page(list.goals, shownGoals) as goal (goal.goal_id)}
           {@const badge = goalBadge(goal.status)}
-          <li>
+          <li use:flashOnChange={goal.status}>
             <button type="button" class="card card-interactive goal-card" class:selected={selected?.goal_id === goal.goal_id} onclick={() => open(goal.goal_id)} aria-current={selected?.goal_id === goal.goal_id}>
               <span class="goal-title">{goal.title}</span>
               <Badge variant={badge.variant} label={badge.label} />
@@ -451,7 +462,7 @@
                 <span><strong>{criterion.text}</strong>{criterion.mandatory ? "" : " (optional)"}
                   <span class="muted small"> — {evidence ? `${evidence}${criterion.evidence_note ? `: ${criterion.evidence_note}` : ""}` : VALIDATOR_LABELS[criterion.validator] ?? criterion.validator}</span>
                 </span>
-                {#if criterion.evidence_kind === "steps_finished" || criterion.evidence_kind === "build_verified"}
+                {#if criterion.evidence_kind === "steps_finished" || criterion.evidence_kind === "build_verified" || criterion.evidence_kind === "destination_confirmed"}
                   {#each evidenceSteps as step (step.step_id)}
                     {#if step.task_id}<a class="small" href={taskDetailHref(step.task_id)}>Open evidence task for {step.title}</a>{/if}
                   {/each}

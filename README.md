@@ -35,6 +35,11 @@ and [remaining qualification](docs/plans/APPROVAL_REDESIGN.md).
 
 ## Download and install Raiker
 
+The dashboard includes [running-turn controls and reconnection](docs/guide/working-in-chat.md),
+an optional [Morning Brief routine](docs/guide/tasks-and-projects.md), and
+[local voice with opt-in cloud dictation](docs/guide/voice.md). These guides
+describe the current source tree. Published installers may predate these changes.
+
 Raiker is packaged as a desktop application for Windows, macOS and Linux. The
 standard installation needs **no development environment and no manual
 dependency setup**: no Python, Node.js, Git, package manager or terminal. The

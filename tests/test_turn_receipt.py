@@ -150,3 +150,18 @@ def test_a_fallback_answer_names_the_candidate_it_replaced_and_why() -> None:
     assert receipt["fallback"] == {"after_provider": "anthropic", "reason": "provider_rate_limited"}
     plain = build_turn_receipt("t", events[:1], local_providers=frozenset())
     assert plain["fallback"] is None
+
+
+def test_speed_counts_only_streamed_and_timed_requests() -> None:
+    timed = {"event_type": "model_request_completed", "payload": {"usage": {"output_tokens": 200}, "generation_ms": 4000}}
+    untimed = {"event_type": "model_request_completed", "payload": {"usage": {"output_tokens": 900}}}
+    events = [{"event_type": "model_request_started", "payload": {"model": "llama3", "provider": "ollama"}}, timed, untimed]
+    receipt = build_turn_receipt("turn_s", events, local_providers=LOCAL)
+    assert receipt["output_tokens"] == 1100
+    assert receipt["tokens_per_second"] == 50.0
+
+
+def test_no_speed_without_a_long_enough_timed_request() -> None:
+    brief = {"event_type": "model_request_completed", "payload": {"usage": {"output_tokens": 3}, "generation_ms": 40}}
+    assert build_turn_receipt("turn_b", [brief], local_providers=LOCAL)["tokens_per_second"] is None
+    assert build_turn_receipt("turn_n", _model(output_tokens=10), local_providers=LOCAL)["tokens_per_second"] is None

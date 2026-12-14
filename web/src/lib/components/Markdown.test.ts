@@ -55,6 +55,21 @@ describe("Markdown component", () => {
 
   it("renders nothing for an empty answer", () => {
     const { container } = render(Markdown, { props: { text: "" } });
-    expect((container.querySelector(".markdown") as HTMLElement).innerHTML.trim()).toBe("");
+    expect((container.querySelector(".markdown") as HTMLElement).innerHTML.replace(/<!---->/g, "").trim()).toBe("");
+  });
+
+  it("renders settled blocks once and only the tail live while streaming", async () => {
+    const { container, rerender } = render(Markdown, { props: { text: "First para.\n\nSecond", streaming: true } });
+    const settled = container.querySelector(".md-block:not(.md-live)") as HTMLElement;
+    expect(settled.textContent).toContain("First para.");
+    expect(container.querySelector(".md-live")?.textContent).toContain("Second");
+    await rerender({ text: "First para.\n\nSecond grows", streaming: true });
+    // Same element: the settled block was not re-rendered, so nothing restarts.
+    expect(container.querySelector(".md-block")).toBe(settled);
+    expect(container.querySelector(".md-live")?.textContent).toContain("Second grows");
+    // Finishing keeps the same elements and drops the caret.
+    await rerender({ text: "First para.\n\nSecond grows.", streaming: false });
+    expect(container.querySelector(".md-block")).toBe(settled);
+    expect(container.querySelector(".md-live")).toBeNull();
   });
 });

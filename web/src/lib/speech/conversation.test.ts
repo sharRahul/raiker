@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { APPROVAL_LINE, Conversation, NOTHING_HEARD, type ConversationPorts, type TurnHandle } from "./conversation.svelte";
+import { APPROVAL_LINE, Conversation, NO_ANSWER, NOTHING_HEARD, type ConversationPorts, type TurnHandle } from "./conversation.svelte";
 import type { AudioPort } from "./playbackQueue";
 import { FRAME_SAMPLES } from "./vad";
 
@@ -80,9 +80,41 @@ describe("conversation", () => {
     h.turns[0].onText("A long answer begins here. It goes on.");
     await vi.waitFor(() => expect(h.conversation.state).toBe("speaking"));
     for (let i = 0; i < 5; i += 1) h.frame(0.9); // 160 ms of speech
-    await vi.waitFor(() => expect(h.conversation.state).toBe("hearing"));
+    // 2026-12-14 — hold-to-talk: the interruption stops Raiker and waits for
+    // the next hold. It used to sit on "Hearing you" with nothing to end it.
+    await vi.waitFor(() => expect(h.conversation.state).toBe("listening"));
     expect(h.turns[0].cancelled).toBe(true);
     expect(h.stopped).toContain("A long answer begins here.");
+    h.conversation.pressTalk();
+    for (let i = 0; i < 10; i += 1) h.frame(0);
+    h.conversation.releaseTalk();
+    await vi.waitFor(() => expect(h.turns).toHaveLength(2));
+  });
+
+  it("barge-in hands-free: the interrupting words start the next utterance", async () => {
+    const h = harness({ bargeIn: true, handsFree: true });
+    await h.conversation.start();
+    h.conversation.pressTalk();
+    for (let i = 0; i < 10; i += 1) h.frame(0);
+    h.conversation.releaseTalk();
+    await vi.waitFor(() => expect(h.turns).toHaveLength(1));
+    h.turns[0].onText("A long answer begins here. It goes on.");
+    await vi.waitFor(() => expect(h.conversation.state).toBe("speaking"));
+    for (let i = 0; i < 5; i += 1) h.frame(0.9);
+    await vi.waitFor(() => expect(h.conversation.state).toBe("hearing"));
+    expect(h.turns[0].cancelled).toBe(true);
+  });
+
+  it("says when a turn ends without an answer instead of showing an empty caption (2026-12-14)", async () => {
+    const h = harness();
+    await h.conversation.start();
+    h.conversation.pressTalk();
+    for (let i = 0; i < 10; i += 1) h.frame(0);
+    h.conversation.releaseTalk();
+    await vi.waitFor(() => expect(h.turns).toHaveLength(1));
+    h.turns[0].resolve("failed");
+    await vi.waitFor(() => expect(h.conversation.error).toBe(NO_ANSWER));
+    expect(h.conversation.captions[1].text).toBe(NO_ANSWER);
   });
 
   it("an approval is asked for on screen, never by voice", async () => {

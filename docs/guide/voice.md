@@ -1,8 +1,8 @@
 # Voice
 
-Raiker can listen to you and answer aloud entirely on this computer. Audio
-never leaves it. The model that *thinks* is still the one you chose for the
-conversation; voice only changes how you talk to it.
+Raiker can listen and answer aloud on this computer. You can separately opt
+into cloud transcription for composer dictation. The conversation still uses
+the model you chose to answer.
 
 Voice is set up in **Settings › Voice**, or at the optional *Talk to Raiker*
 step of first-run setup.
@@ -69,13 +69,25 @@ for each start, so other programs on the computer cannot use it.
 
 - **Dictation.** The microphone in the composer uses the installed Whisper
   engine. A transcription server you set up yourself under Models still takes
-  precedence.
+  precedence. With no local engine configured, a compatible browser can
+  recognise speech locally using an installed language pack.
 - **Read aloud.** The installed speaking engine reads answers sentence by
   sentence. Without one, read-aloud uses an on-device system voice, never a
   browser or cloud voice.
 - **▶ Preview.** Plays the chosen voice once.
 - **Test.** Speaks a phrase, transcribes it back when listening is installed,
   and shows how many words matched.
+
+### Cloud dictation
+
+Under **Settings › Voice › Transcribe in the cloud**, choose OpenAI or Groq
+after connecting the provider under Models. This is off by default. The
+composer names the provider before recording. Raiker sends the clip in memory
+to the provider's standard HTTPS origin using the saved credential and guarded
+model transport. Connections to alternate origins are refused. Switching off
+cloud dictation, changing the selected provider, or revoking hosted model
+access prevents a pending upload from being sent on that authorization. **Talk**
+continues to transcribe on this device.
 ## Talking to Raiker (Preview)
 
 When listening and speaking are both installed, Chat shows **Talk**. It opens

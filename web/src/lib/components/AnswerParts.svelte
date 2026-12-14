@@ -158,7 +158,7 @@
 </script>
 
 {#if !typed}
-  <Markdown text={streaming ? holdBackBlocks(text) : text} {citations} {oncite} />
+  <Markdown text={streaming ? holdBackBlocks(text) : text} {streaming} {citations} {oncite} />
 {:else}
   {#each parts as part, index (index)}
     {#if part.type === "text"}

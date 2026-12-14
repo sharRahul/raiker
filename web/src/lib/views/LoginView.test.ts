@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LoginView from "./LoginView.svelte";
 import { LOGIN_RESULT, stubFetch } from "../test-helpers";
@@ -96,10 +96,43 @@ describe("LoginView", () => {
         throw new Error("connection refused");
       }),
     );
-    render(LoginView, { props: { onAuthenticated } });
+    render(LoginView, { props: { onAuthenticated, startupGraceMs: 0 } });
     await waitFor(() =>
       expect(screen.getByText("I cannot reach Raiker.")).toBeInTheDocument(),
     );
+  });
+
+  it("says Raiker is starting while a refused probe is inside the startup window", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("connection refused");
+      }),
+    );
+    render(LoginView, { props: { onAuthenticated } });
+    await waitFor(() => expect(screen.getByText("Raiker is starting.")).toBeInTheDocument());
+    expect(screen.queryByText("I cannot reach Raiker.")).not.toBeInTheDocument();
+    expect(screen.getByText("Starting…")).toBeInTheDocument();
+  });
+
+  it("explains an unreachable runtime with details, copy and retry", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new Error("connection refused");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(LoginView, { props: { onAuthenticated, startupGraceMs: 0 } });
+    const panel = await screen.findByTestId("unreachable");
+    expect(within(panel).getByText("raiker-app")).toBeInTheDocument();
+    expect(within(panel).getByTestId("fix-commands")).toHaveTextContent(/api\/health/);
+    expect(panel).toHaveTextContent("Last error: connection refused");
+    await fireEvent.click(screen.getByRole("button", { name: "Copy details" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("/api/health")));
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    const before = fetchMock.mock.calls.length;
+    await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(before));
   });
 
   it("uses an honest busy label while unlocking", async () => {

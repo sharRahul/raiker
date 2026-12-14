@@ -36,6 +36,27 @@ if TYPE_CHECKING:
 #: the turn is not reaching one, and more would only grow its next prompt.
 MAX_QUEUED_STEERS = 20
 
+
+def _decode_steer_queue(raw: str) -> tuple[str, list[dict[str, str]]]:
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        return "empty", []
+    if isinstance(parsed, dict):
+        revision = parsed.get("revision_id")
+        items = parsed.get("items")
+        if isinstance(revision, str) and isinstance(items, list):
+            return revision, [
+                {"steer_id": item["steer_id"], "text": item["text"]}
+                for item in items if isinstance(item, dict)
+                and isinstance(item.get("steer_id"), str) and isinstance(item.get("text"), str)
+            ]
+    if isinstance(parsed, list) and parsed:
+        # Upgrade legacy text-only entries on the next write. Within this
+        # snapshot the index identifies each entry, including duplicate text.
+        return "legacy", [{"steer_id": f"legacy-{index}", "text": str(text)} for index, text in enumerate(parsed)]
+    return "empty", []
+
 #: RU-14 — the reserved stop reason that asks a turn to park rather than end.
 #: Clients cannot send it: the interrupt route writes it only for ``pause``.
 TURN_PAUSE_REASON = "__raiker_owner_pause__"
@@ -1777,7 +1798,9 @@ class ConversationStore:
             )
             return cursor.rowcount == 1
 
-    def queue_turn_steer(self: SQLiteStore, session_id: str, principal_id: str, *, text: str) -> int:
+    def queue_turn_steer(
+        self: SQLiteStore, session_id: str, principal_id: str, *, text: str, steer_id: str | None = None
+    ) -> int:
         """Append one owner instruction for the running turn; returns the queue depth.
 
         Appending rather than replacing is deliberate: an owner who types two
@@ -1788,30 +1811,110 @@ class ConversationStore:
         """
         now = utc_now()
         with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT steer_json FROM turn_controls WHERE session_id = ? AND principal_id = ?",
                 (session_id, principal_id),
             ).fetchone()
-            queued: list[str] = []
-            if row is not None:
-                try:
-                    parsed = json.loads(str(row["steer_json"]))
-                    if isinstance(parsed, list):
-                        queued = [str(item) for item in parsed]
-                except ValueError:
-                    queued = []
+            _, queued = _decode_steer_queue(str(row["steer_json"])) if row is not None else ("empty", [])
             if len(queued) >= MAX_QUEUED_STEERS:
                 raise SteerQueueFull(len(queued))
-            queued.append(text)
+            queued.append({"steer_id": steer_id or new_id("steer_"), "text": text})
             connection.execute(
                 """INSERT INTO turn_controls
                      (session_id, principal_id, stop_requested, stop_reason, steer_json, updated_at)
                    VALUES (?, ?, 0, NULL, ?, ?)
                    ON CONFLICT(session_id, principal_id) DO UPDATE SET
                      steer_json = excluded.steer_json, updated_at = excluded.updated_at""",
-                (session_id, principal_id, json.dumps(queued), now),
+                (session_id, principal_id, json.dumps({"revision_id": new_id("steer_"), "items": queued}), now),
             )
         return len(queued)
+
+    def queued_turn_steers(self: SQLiteStore, session_id: str, principal_id: str) -> list[str]:
+        """The owner's instructions still waiting for the running turn, oldest first."""
+        _, items = self.turn_steer_queue(session_id, principal_id)
+        return [item["text"] for item in items]
+
+    def turn_steer_queue(self: SQLiteStore, session_id: str, principal_id: str) -> tuple[str, list[dict[str, str]]]:
+        """Read the queue and its revision from the same snapshot."""
+        row = self._row(
+            "SELECT steer_json FROM turn_controls WHERE session_id = ? AND principal_id = ?",
+            (session_id, principal_id),
+        )
+        return _decode_steer_queue(str(row["steer_json"])) if row is not None else ("empty", [])
+
+    def replace_queued_turn_steers(
+        self: SQLiteStore,
+        session_id: str,
+        principal_id: str,
+        *,
+        expected: list[str],
+        replacement: list[str],
+    ) -> list[str] | None:
+        """Edit, reorder or remove waiting instructions; None when the queue moved.
+
+        Compare-and-swap: the replacement applies only if the queue still holds
+        exactly ``expected``. If the turn read any of them in the meantime the
+        owner was editing something that is already gone, so nothing changes
+        and the caller re-reads. Bounded like :meth:`queue_turn_steer`.
+        """
+        def replace(_revision: str, items: list[dict[str, str]]) -> list[dict[str, str]] | None:
+            if [item["text"] for item in items] != expected:
+                return None
+            return [{"steer_id": new_id("steer_"), "text": text.strip()} for text in replacement if text.strip()]
+
+        result = self._edit_turn_steers(session_id, principal_id, replace)
+        return None if result is None else [item["text"] for item in result[1]]
+
+    def edit_turn_steers(
+        self: SQLiteStore, session_id: str, principal_id: str, *, revision_id: str, edits: list[tuple[str, str | None]],
+    ) -> tuple[str, list[dict[str, str]]] | None:
+        """Replace the order by ID, preserving server text when an edit omits it."""
+        def apply(revision: str, items: list[dict[str, str]]) -> list[dict[str, str]] | None:
+            by_id = {item["steer_id"]: item for item in items}
+            if revision != revision_id or len({steer_id for steer_id, _ in edits}) != len(edits):
+                return None
+            result: list[dict[str, str]] = []
+            for steer_id, text in edits:
+                original = by_id.get(steer_id)
+                if original is None:
+                    return None
+                if text is None or text.strip() == original["text"]:
+                    result.append(original)
+                elif text.strip():
+                    result.append({"steer_id": new_id("steer_"), "text": text.strip()})
+            return result
+
+        return self._edit_turn_steers(session_id, principal_id, apply)
+
+    def _edit_turn_steers(
+        self: SQLiteStore, session_id: str, principal_id: str,
+        edit: Callable[[str, list[dict[str, str]]], list[dict[str, str]] | None],
+    ) -> tuple[str, list[dict[str, str]]] | None:
+        now = utc_now()
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT steer_json FROM turn_controls WHERE session_id = ? AND principal_id = ?",
+                (session_id, principal_id),
+            ).fetchone()
+            revision, current = _decode_steer_queue(str(row["steer_json"])) if row is not None else ("empty", [])
+            edited = edit(revision, current)
+            if edited is None:
+                return None
+            if len(edited) > MAX_QUEUED_STEERS:
+                raise SteerQueueFull(len(edited))
+            if edited == current:
+                return revision, current
+            revision = new_id("steer_")
+            connection.execute(
+                """INSERT INTO turn_controls (session_id, principal_id, stop_requested, stop_reason, steer_json, updated_at)
+                   VALUES (?, ?, 0, NULL, ?, ?)
+                   ON CONFLICT(session_id, principal_id) DO UPDATE SET
+                     steer_json = excluded.steer_json, updated_at = excluded.updated_at""",
+                (session_id, principal_id, json.dumps({"revision_id": revision, "items": edited}), now),
+            )
+        return revision, edited
 
     def take_turn_control(self: SQLiteStore, session_id: str, principal_id: str) -> dict[str, Any]:
         """Read and clear this conversation's pending controls, atomically.
@@ -1821,6 +1924,7 @@ class ConversationStore:
         reach the model once.
         """
         with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT * FROM turn_controls WHERE session_id = ? AND principal_id = ?",
                 (session_id, principal_id),
@@ -1831,15 +1935,12 @@ class ConversationStore:
                 "DELETE FROM turn_controls WHERE session_id = ? AND principal_id = ?",
                 (session_id, principal_id),
             )
-        try:
-            parsed = json.loads(str(row["steer_json"]))
-            steer = [str(item) for item in parsed] if isinstance(parsed, list) else []
-        except ValueError:
-            steer = []
+        _, steer = _decode_steer_queue(str(row["steer_json"]))
         return {
             "stop_requested": bool(row["stop_requested"]),
             "stop_reason": row["stop_reason"],
-            "steer_texts": steer,
+            "steer_texts": [item["text"] for item in steer],
+            "steer_ids": [item["steer_id"] for item in steer],
         }
 
     def clear_turn_control(self: SQLiteStore, session_id: str, principal_id: str) -> None:

@@ -52,6 +52,7 @@ from raiker.api.routes_knowledge_files import router as knowledge_files_router
 from raiker.api.routes_language import router as language_router
 from raiker.api.routes_library import router as library_router
 from raiker.api.routes_limit_rules import router as limit_rules_router
+from raiker.api.routes_live import router as live_router
 from raiker.api.routes_local_runtime import router as local_runtime_router
 from raiker.api.routes_memory import router as memory_router
 from raiker.api.routes_models import router as models_router
@@ -115,6 +116,9 @@ _REDACTION_EXEMPT_PATHS = frozenset(
         # it came back as `[REDACTED_SECRET]` and no recovery could complete.
         "/api/auth/password-recovery/begin",
         "/api/prompts/stream",
+        # A change feed of topic names and opaque version hashes, held open:
+        # nothing in it to redact, and buffering would hold every event back.
+        "/api/live/changes",
         "/api/tray/session",
         # BUG-268 — the folder picker's listing. A path segment is a
         # high-entropy string with no structure the redactor can distinguish
@@ -742,6 +746,7 @@ def create_app(
     app.include_router(images_router)
     app.include_router(design_router)
     app.include_router(goals_router)
+    app.include_router(live_router)
     app.include_router(library_router)
     app.include_router(remote_access_router)
     app.include_router(project_limits_router)

@@ -365,13 +365,12 @@ creates a turn. Replies can be read aloud on request. Raiker stores prompt
 provenance, not microphone audio. Voice is turn-based, not continuous or
 full-duplex.
 
-Dictation requires a local speech runtime configured under **Models → Local**;
-it is unavailable when no runtime is configured or the page is remote. Read
-aloud stays on this machine too — it uses only a voice the browser reports as
-on-device, and names the language when there is none rather than speaking with a
-voice that may synthesise elsewhere. See
+Composer dictation uses a managed or configured local engine, compatible
+on-device browser recognition, or the cloud service you explicitly select in
+**Settings › Voice**. Hosting dictation through Raiker requires a local browser
+session. Read-aloud uses local synthesis. See [Voice](voice.md) for setup and
 [Security and privacy](security-and-privacy.md#records-and-privacy-choices) for
-what each does with the audio.
+the audio boundary.
 
 For the controls that determine whether an observed action may execute, read
 [Permissions and the runtime](permissions-and-runtime-modes.md).

@@ -14,6 +14,8 @@ const base: TurnReceipt = {
   reads: { file: 2 },
   changes: [],
   left_computer: [],
+  output_tokens: 110,
+  tokens_per_second: null,
 };
 
 describe("QUI-F16 task receipt", () => {
@@ -87,5 +89,17 @@ describe("QUI-F16 a task's receipt", () => {
     expect(
       taskReceiptLine({ task_id: "t", turns: 0, models: [], local: false, cost_usd: null, cost_basis: "free", reads: {}, changes: [], left_computer: [] }),
     ).toBe("Nothing has run yet.");
+  });
+});
+
+describe("tokens per second at the end of a turn", () => {
+  it("joins the receipt line after the model and explains itself in the rows", () => {
+    const fast = { ...base, tokens_per_second: 48.26, output_tokens: 312 };
+    expect(receiptLine(fast)).toBe("Haiku 4.5 · 48 tok/s · ≈ $0.0143 · 2 files read");
+    expect(receiptRows(fast)).toContainEqual({ label: "Speed", value: "48 tokens a second while writing, 312 tokens in all." });
+  });
+  it("shows one decimal below ten and nothing when unmeasured", () => {
+    expect(receiptLine({ ...base, tokens_per_second: 7.44 })).toContain("7.4 tok/s");
+    expect(receiptLine(base)).not.toContain("tok/s");
   });
 });

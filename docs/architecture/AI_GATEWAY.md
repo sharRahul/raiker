@@ -17,10 +17,12 @@ The gateway does not execute tools or replay workflows. A model tool call is sti
 Chat and Build read saved session detail before attaching to
 `GET /api/sessions/{session_id}/live-turn`. The authenticated route checks
 session ownership, then projects the gateway's in-process stream as SSE.
-The buffer caps deltas and lives for the host process. The route returns 404
-once the turn is settled. Clients that miss settlement may need to refresh
-the saved history. The buffer supplies live UI continuity. Durable crash
-resume and replay-gap handling remain open.
+The in-process buffer caps deltas and retains a settled turn briefly. Clients
+reconnect with the original turn ID and an event offset. The host refuses a
+request for a replaced or expired turn. A replay-gap event describes omitted
+activity, and the terminal response is retained separately. Chat and Build
+reload saved history if replay ends without the answer. A host restart clears
+the buffer.
 
 ModelAttempts in raiker/models/attempts.py is used by regular and streaming runtime calls. Each configured candidate receives at most one additional transport attempt. Authentication, policy, capability, quota, rate-limit and circuit-open refusals do not earn a generic transport retry. Credential-pool rotation remains the separate, bounded response to a throttled or spent key.
 

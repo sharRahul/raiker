@@ -14,6 +14,7 @@
    * would send the owner looking for a file that is simply not indexed.
    */
   import Icon from "./Icon.svelte";
+  import type { IconName } from "../icons";
 
   /**
    * Governed refusals are written with Markdown emphasis, because most surfaces
@@ -30,6 +31,8 @@
     id: string;
     /** What the row reads as. */
     label: string;
+    /** What may follow a command, e.g. `[first message]`. */
+    hint?: string;
     /** The quieter second line. Optional — a path needs none. */
     detail?: string;
     /** ADR-0005 — the labelled group this row belongs to (*Personas*, *Files*). */
@@ -56,6 +59,19 @@
   // Group labels only when the list holds more than one group; a list of
   // files alone is already named by its heading.
   const grouped = $derived(new Set(items.map((item) => item.group).filter(Boolean)).size > 1);
+
+  // 2026-12-13 — one icon per command group, so the list scans by shape.
+  const GROUP_ICON: Record<string, IconName> = {
+    Conversation: "chat",
+    Turn: "play",
+    "Model and files": "models",
+    Work: "tasks",
+    "Your skills": "spark",
+    Help: "help",
+  };
+  function rowIcon(item: MenuItem): IconName | null {
+    return item.group ? (GROUP_ICON[item.group] ?? null) : null;
+  }
 </script>
 
 {#if notice !== null}
@@ -70,7 +86,8 @@
   </div>
 {:else if items.length > 0}
   <div class="composer-menu menu-surface">
-    {#if heading}<p class="menu-heading">{heading}</p>{/if}
+    <!-- Group labels already name the rows; the heading would be a second title. -->
+    {#if heading && !grouped}<p class="menu-heading">{heading}</p>{/if}
     <ul role="listbox" aria-label={heading || "Suggestions"}>
       {#each items as item, index (item.id)}
         {#if grouped && item.group && item.group !== items[index - 1]?.group}
@@ -91,7 +108,8 @@
               onchoose(item);
             }}
           >
-            <span class="row-label">{item.label}</span>
+            {#if rowIcon(item)}<span class="row-icon" aria-hidden="true"><Icon name={rowIcon(item)!} size="sm" /></span>{/if}
+            <span class="row-label">{item.label}{#if item.hint}<span class="row-hint">{item.hint}</span>{/if}</span>
             {#if item.detail}<span class="row-detail">{item.detail}</span>{/if}
           </button>
         </li>
@@ -101,8 +119,16 @@
 {/if}
 
 <style>
+  .row-hint { color: var(--text-3); font-weight: 400; margin-left: 0.35em; }
+  /* 2026-12-13 — floats above the composer card instead of filling it, so
+     the prompt and its controls stay in view while the list is open. */
   .composer-menu {
-    margin: 0 0 0.45rem;
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.4rem);
+    z-index: var(--z-popover);
+    width: min(34rem, 100%);
+    margin: 0;
     border: 1px solid var(--border);
     border-radius: var(--r-md);
     background: var(--surface);
@@ -120,15 +146,19 @@
     list-style: none;
     margin: 0;
     padding: 0.2rem;
-    max-height: 14rem;
+    /* About twelve rows before it scrolls, never taller than half the screen. */
+    max-height: min(25rem, 50vh);
     overflow-y: auto;
   }
   .menu-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.5rem;
     width: 100%;
-    padding: 0.3rem 0.45rem;
+    /* One line per command: the global menu-item minimum height made each
+       row a full control tall, so five rows filled the menu. */
+    min-height: 0;
+    padding: 0.32rem 0.5rem;
     border: 0;
     border-radius: var(--r-sm);
     background: transparent;
@@ -146,8 +176,10 @@
   }
   .menu-row:hover { background: var(--sunken); }
   .menu-row.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-  .row-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-icon { display: inline-flex; color: var(--accent); flex: none; }
+  .row-label { flex: none; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row-detail {
+    min-width: 0;
     color: var(--text-3);
     font-size: var(--text-xs);
     font-weight: 400;

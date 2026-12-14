@@ -60,7 +60,15 @@ function shownText(source: string): string[] {
 }
 
 const EVERYWHERE = ["Observability", "journey", "destination", "expedition", "waypoint", "trail", "quest", "arrived"];
-const MCP_PLACES = ["lib/views/ConnectionsView.svelte", "lib/views/ExtensionsView.svelte", "lib/views/McpView.svelte"];
+// The morning brief offer names MCP servers on purpose: it is where Home asks
+// for the calendar, inbox or chat the catalogue does not list, and links
+// straight to MCP servers in Connections.
+const MCP_PLACES = [
+  "lib/views/ConnectionsView.svelte",
+  "lib/views/ExtensionsView.svelte",
+  "lib/views/McpView.svelte",
+  "lib/components/MorningBriefOffer.svelte",
+];
 // The components behind the Developer & runtime sections of SETTINGS_SECTIONS.
 const RUNTIME_PLACES = [
   "lib/views/settings/Runtime.svelte",

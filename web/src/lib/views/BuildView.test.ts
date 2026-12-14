@@ -432,6 +432,53 @@ describe("Build composer modes", () => {
     expect(streamPromptMock.mock.calls[0][0].planning_mode).toBeUndefined();
   });
 
+  it("keeps the draft and leaves no sent turn when another window's turn holds the task", async () => {
+    stubFetch(baseRoutes());
+    streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (ev: StreamEvent) => void) => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      onEvent({
+        kind: "final", text: "", event_type: "turn_in_progress", payload: {}, session_id: "sess_build",
+        response: { ...finalResponse("This conversation is already answering a message."), status: "failed" },
+      } as StreamEvent);
+    });
+    await renderBuildWithProject();
+    const box = await screen.findByLabelText("Describe the change");
+    await fireEvent.input(box, { target: { value: "second window change" } });
+    await fireEvent.click(sendButton());
+    const note = await screen.findByTestId("not-sent-note");
+    expect(note).toHaveTextContent(/already answering/);
+    expect(box).toHaveValue("second window change");
+    expect(screen.queryByText(/The turn failed/)).not.toBeInTheDocument();
+    await fireEvent.click(within(note).getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByTestId("not-sent-note")).not.toBeInTheDocument();
+  });
+
+  it("drafts a switched-off Build routine bound to this project from a finished turn", async () => {
+    const fetchMock = stubFetch(baseRoutes({
+      "GET /api/projects/proj_1/presets": { presets: [{ preset_id: "pre_1", name: "Careful", version: 1 }] },
+      "POST /api/tasks": { task_id: "task_1", status: "draft", surface: "build" },
+    }));
+    respondWith("Done.");
+    await renderBuildWithProject();
+    // The project's presets are offered here, as in Chat.
+    expect(await screen.findByRole("option", { name: "Careful" })).toBeInTheDocument();
+    await fireEvent.input(await screen.findByLabelText("Describe the change"), {
+      target: { value: "Run the nightly lint fix" },
+    });
+    await fireEvent.click(sendButton());
+    await screen.findAllByText("Done.");
+    await fireEvent.click(await screen.findByRole("button", { name: "More actions for this message" }));
+    await fireEvent.click(screen.getByRole("menuitem", { name: /Make this a routine/ }));
+    await waitFor(() => {
+      const posted = fetchMock.mock.calls.find(([url, init]) => String(url).includes("/api/tasks") && init?.method === "POST");
+      expect(posted).toBeDefined();
+      const body = JSON.parse(String(posted?.[1]?.body));
+      expect(body).toMatchObject({ surface: "build", draft: true, project_id: "proj_1" });
+      expect(body.description).toContain("Run the nightly lint fix");
+    });
+    await waitFor(() => expect(window.location.hash).toBe("#/tasks"));
+  });
+
   it("is the Code-minimal composer: no Chat switch, no duplicate capacity chip", async () => {
     stubFetch(baseRoutes());
     await renderBuildWithProject();
@@ -688,14 +735,14 @@ describe("Build model picker", () => {
     });
   });
 
-  it("calls an unavailable choice Not selected", async () => {
+  it("calls an unavailable choice Choose a model", async () => {
     stubFetch(baseRoutes({ "GET /api/models": { ...MODELS, profiles: [], chat_profiles: [] } }));
     await renderBuildWithProject();
 
-    expect(await screen.findByRole("button", { name: "Model for this turn: Not selected" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Model for this turn: Choose a model" })).toBeInTheDocument();
     // No model means no published effort levels, so the Effort section is absent
     // rather than present and empty.
-    await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Not selected" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Choose a model" }));
     expect(screen.queryByRole("group", { name: "Effort" })).not.toBeInTheDocument();
   });
 });

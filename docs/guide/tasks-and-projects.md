@@ -23,6 +23,12 @@ to run**, and — only where there is a choice — **how it runs**.
 A background agent starts now, so **How it runs** is asked under **Now** and
 nowhere else — there is no scheduled variant of it to compose.
 
+**Morning Brief on Home.** Choose a time and a weekday or daily schedule. A
+brief uses the sources its tools can list or search. Outlook supports bounded
+calendar and inbox reads. Google Calendar and Gmail need an MCP server or
+plugin that can list events or search messages. If setup cannot confirm the
+save, retrying submits the same schedule request.
+
 **Start from a template.** While the instruction is empty, three templates sit
 above it: **Morning brief** (every morning: today's calendar, what waits on you,
 what is due), **Weekly inbox tidy** (every Monday: what needs a reply and what

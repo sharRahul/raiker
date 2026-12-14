@@ -297,6 +297,27 @@ class TestInterruptEndpoint:
         raw, _ = ApiSessionStore(workspace).create_session(_OWNER)
         return {"Authorization": f"Bearer {raw}"}
 
+    def test_a_redacted_queue_can_be_reordered_without_rewriting_its_text(self, workspace: Path) -> None:
+        client = self._client(workspace)
+        headers = self._login(workspace)
+        store = SQLiteStore(workspace)
+        store.create_session("sess_live", str(workspace), user_id=store.principal_user_id(_OWNER))
+        text = "Example placeholder " + "AKIA" + "5T3XQ2LMNOPQRSTU"
+        store.queue_turn_steer("sess_live", _OWNER, text=text)
+        store.queue_turn_steer("sess_live", _OWNER, text="Second")
+        path = "/api/sessions/sess_live/steers"
+        snapshot = client.get(path, headers=headers).json()
+        assert snapshot["items"][0]["text"] == "Example placeholder [REDACTED_TOKEN]"
+        order = [{"steer_id": item["steer_id"]} for item in reversed(snapshot["items"])]
+        edited = client.put(path, headers=headers, json={"revision_id": snapshot["revision_id"], "items": order})
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["revision_id"] != snapshot["revision_id"]
+        conflict = client.put(path, headers=headers, json={"revision_id": snapshot["revision_id"], "items": []})
+        assert conflict.status_code == 409
+        consumed = store.take_turn_control("sess_live", _OWNER)
+        assert consumed["steer_texts"] == ["Second", text]
+        assert consumed["steer_ids"] == [item["steer_id"] for item in order]
+
     def test_a_stop_and_a_steer_reach_the_live_turn(self, workspace: Path) -> None:
         """The governed endpoint, not just the store, is what the composer calls."""
         client = self._client(workspace)
@@ -315,7 +336,9 @@ class TestInterruptEndpoint:
             headers=headers,
         )
         assert steered.status_code == 200, steered.text
-        assert steered.json()["turn_control"] == {"action": "steer", "queued": 1}
+        turn_control = steered.json()["turn_control"]
+        _, queued = store.turn_steer_queue("sess_live", _OWNER)
+        assert turn_control == {"action": "steer", "queued": 1, "steer_id": queued[0]["steer_id"]}
 
         stopped = client.post(
             "/api/interrupts",
@@ -447,3 +470,31 @@ def test_stopped_reply_without_steps_is_the_plain_notice() -> None:
     assert stopped_reply("", ["Read file · a.md", "Weather · Paris"]).endswith(
         "Steps already done before the stop: Read file · a.md; Weather · Paris."
     )
+
+
+class TestQueuedSteersAreReadable:
+    def test_queued_instructions_read_back_without_being_consumed(self, workspace: Path) -> None:
+        """A reloaded page shows what it queued; reading must not take it from the turn."""
+        store = SQLiteStore(workspace)
+        assert store.queued_turn_steers("sess_q", "user_q") == []
+        store.queue_turn_steer("sess_q", "user_q", text="first")
+        store.queue_turn_steer("sess_q", "user_q", text="second")
+        assert store.queued_turn_steers("sess_q", "user_q") == ["first", "second"]
+        assert store.queued_turn_steers("sess_q", "user_q") == ["first", "second"]
+        assert store.take_turn_control("sess_q", "user_q")["steer_texts"] == ["first", "second"]
+        assert store.queued_turn_steers("sess_q", "user_q") == []
+
+    def test_editing_the_queue_applies_only_to_what_is_still_waiting(self, workspace: Path) -> None:
+        store = SQLiteStore(workspace)
+        store.queue_turn_steer("sess_e", "user_e", text="one")
+        store.queue_turn_steer("sess_e", "user_e", text="two")
+        assert store.replace_queued_turn_steers(
+            "sess_e", "user_e", expected=["one", "two"], replacement=["two", " ", "one edited"]
+        ) == ["two", "one edited"]
+        assert store.queued_turn_steers("sess_e", "user_e") == ["two", "one edited"]
+        # The turn read them meanwhile: an edit against the old queue changes nothing.
+        store.take_turn_control("sess_e", "user_e")
+        assert store.replace_queued_turn_steers(
+            "sess_e", "user_e", expected=["two", "one edited"], replacement=["two"]
+        ) is None
+        assert store.queued_turn_steers("sess_e", "user_e") == []
