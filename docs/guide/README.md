@@ -58,6 +58,7 @@ If this is your first time using Raiker, read these pages in order:
 | Answer a question Raiker asks mid-task, and read a turn's receipt | [When Raiker asks you a question](working-in-chat.md#when-raiker-asks-you-a-question) and [Reading a reply](working-in-chat.md#reading-a-reply) |
 | Undo a skill Raiker learned or an approval you gave | [Undoing what Raiker learned](memory.md#undoing-what-raiker-learned) |
 | Start Raiker at sign-in, pause it, update it, or remove it | [Managing the Raiker host](managing-the-host.md) |
+| Run the host inside WSL2 or on a VPS you control | [WSL2 and VPS hosting](wsl-and-vps.md) |
 | Build installers, or publish a signed release (maintainers) | [Releasing](releasing.md) |
 | Understand accounts, credentials, audit records, and privacy choices | [Security and privacy](security-and-privacy.md) |
 | Check what is unavailable or deliberately restricted | [Known limits](../architecture/KNOWN_LIMITS.md) |

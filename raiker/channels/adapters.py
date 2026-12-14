@@ -348,7 +348,7 @@ class WebhookAdapter:
 
 # ── Signal ────────────────────────────────────────────────────────────────────
 #
-# Signal has no bot API. Like Hermes Agent, Raiker talks to an owner-run
+# Signal has no bot API. Raiker talks to an owner-run
 # ``signal-cli`` linked as a secondary device on the owner's phone and started
 # in HTTP daemon mode (``signal-cli --account +1… daemon --http 127.0.0.1:8080``):
 # a reply is one JSON-RPC ``send`` to ``/api/v1/rpc``, and messages arrive on

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CONVERSATION_SUMMARY_CHARS, memoriesFromConversationExport, memoriesFromText } from "./memoryImportText";
 
 describe("memoriesFromText (RU-16)", () => {
-  it("reads Hermes Agent's § entries", () => {
+  it("reads § -separated entries", () => {
     const text = "Prefers metric units\n§\nWorks on the Raiker repository\nin Python\n§\n";
     expect(memoriesFromText(text).map((record) => record.text)).toEqual([
       "Prefers metric units",

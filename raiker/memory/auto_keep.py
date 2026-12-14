@@ -57,7 +57,7 @@ def auto_keep_decision(candidate: dict[str, Any], *, asks_first: bool) -> str:
     from raiker.security.injection_scan import scan_untrusted_text
 
     if scan_untrusted_text(str(candidate.get("text") or "")):
-        # Hermes Agent blocks memory writes that read like an injection or carry
+        # Block memory writes that read like an injection or carry
         # invisible characters. A kept memory reaches every later turn, so text
         # that reads like an instruction to the agent waits for the owner.
         return "ask"

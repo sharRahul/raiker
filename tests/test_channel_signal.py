@@ -1,4 +1,4 @@
-"""Signal as a working channel, the way Hermes Agent runs it.
+"""Signal as a working channel, run through an owner-run bridge.
 
 The owner links ``signal-cli`` to their phone and runs ``signal-cli daemon
 --http 127.0.0.1:8080``. Raiker sends with one JSON-RPC ``send`` to

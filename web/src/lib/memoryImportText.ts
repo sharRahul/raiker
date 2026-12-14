@@ -1,7 +1,7 @@
 /**
  * RU-16 — memories written for another agent, read as records to review.
  *
- * Hermes Agent keeps `MEMORY.md` and `USER.md` as entries separated by a line
+ * Some agents keep `MEMORY.md` and `USER.md` as entries separated by a line
  * holding `§`; Claude Code's and Cursor's notes are Markdown bullet lists. Each
  * entry becomes one record with `scope: "user"`, shown in Memory's import review
  * where the owner keeps or skips it — nothing is stored before Import.

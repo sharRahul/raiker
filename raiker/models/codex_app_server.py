@@ -13,7 +13,7 @@ codex-cli 0.169):
 * ``initialize`` is followed by the client's ``initialized`` notification.
 * ``account/login/start`` takes ``{"type": "chatgpt"}`` (browser, a callback on
   ``127.0.0.1:1455``) or ``{"type": "chatgptDeviceCode"}`` (a code typed at the
-  verification page — the flow Hermes Agent uses, which works when the callback
+  verification page — the flow a reference agent uses, which works when the callback
   port is busy or the browser is on another device).
 * ``account/login/completed`` reports success or a failure reason;
   ``account/rateLimits/updated`` carries the subscription's limit windows.

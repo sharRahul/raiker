@@ -3,7 +3,7 @@
 Telegram pushes each update to Raiker's webhook. Signal has no server that
 could: messages arrive at the owner's own ``signal-cli``, linked to their phone
 as a device, and the daemon publishes them as Server-Sent Events on
-``/api/v1/events``. This is the model Hermes Agent uses, and it keeps Signal's
+``/api/v1/events``. This keeps Signal's
 keys in signal-cli rather than in Raiker.
 
 So the host subscribes. This module is only a pump: it connects to the daemon

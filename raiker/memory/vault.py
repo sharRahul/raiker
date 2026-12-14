@@ -1,7 +1,7 @@
 """A memory vault: Raiker's memory as linked Markdown any tool can read.
 
 Obsidian's insight is that plain Markdown files with wikilinks and properties
-are a database every tool already speaks: Claude Code, Hermes Agent and a
+are a database every tool already speaks: Claude Code, other agents and a
 person in Obsidian can all read, link and edit them with no integration at all.
 Hindsight's is that memory is atomic facts plus the entities that connect them.
 The vault is both, kept in step with Raiker's governed store:

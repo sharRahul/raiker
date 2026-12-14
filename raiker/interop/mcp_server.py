@@ -1,7 +1,7 @@
 """RU-15 — Raiker as an MCP server.
 
 ``raiker mcp-serve`` speaks the Model Context Protocol over stdio so another
-agent (Claude, ChatGPT, Cursor, Hermes Agent) can search the owner's memory,
+agent (Claude, ChatGPT, Cursor, other agents) can search the owner's memory,
 notes and past conversations, and list the Library and tasks.
 
 Every tool call enters the same governed path a terminal command does: a

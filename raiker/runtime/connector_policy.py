@@ -14,7 +14,7 @@ A preset only narrows: it is checked after everything that already governs a
 connector action (the connector gate, its decision mode, the manifest's own
 confirmation flag), and can turn an allow into an ask or a refusal, never the
 reverse. It is one row per owner and connection, stored once and read by every
-surface (following Hermes' connector presets and Muse's per-app read-only or
+surface (following reference agents' connector presets and Muse's per-app read-only or
 full actions).
 """
 

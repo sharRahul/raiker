@@ -307,7 +307,7 @@
     if (!file) return;
     try {
       const raw = await file.text();
-      // RU-16 — another agent's Markdown memory (Hermes MEMORY.md/USER.md, a
+      // RU-16 — another agent's Markdown memory (agent MEMORY.md/USER.md, a
       // bullet list) is read as records to review, like an export.
       const read = /\.(md|markdown|txt)$/i.test(file.name) ? memoriesFromText(raw) : (JSON.parse(raw) as unknown);
       // RU-16 — a ChatGPT or Claude export's conversations.json: one record

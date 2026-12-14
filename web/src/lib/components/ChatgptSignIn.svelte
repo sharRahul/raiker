@@ -7,7 +7,7 @@
    * browser or a headless host no browser appeared, the callback never came,
    * and the row waited forever; with Codex installed where a desktop app's
    * PATH does not reach, it said Codex was missing and stopped. This control
-   * follows the pattern Hermes Agent and the Codex CLI use:
+   * follows the pattern a reference agent and the Codex CLI use:
    *
    *   1. Codex missing → the one install command, copyable, and Check again.
    *   2. Browser sign-in → the ChatGPT page opens *here*, with a link in case

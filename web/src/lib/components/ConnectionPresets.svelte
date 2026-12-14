@@ -8,7 +8,7 @@
    * * **Ask before changes** — every change waits for you.
    * * **Custom** — Permissions as set, opened at this connection's permission.
    *
-   * Following Hermes' connector presets and Muse's per-app *read-only* or *full
+   * Following reference agents' connector presets and Muse's per-app *read-only* or *full
    * actions*. A preset only narrows; the runtime enforces it, at the route and
    * again in the connector itself.
    */

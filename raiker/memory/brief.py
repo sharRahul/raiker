@@ -214,7 +214,7 @@ def build_memory_brief(
     join account-level ones. ``lesson_project_id`` admits only that project's
     *lessons* (RU-12): what Raiker's own work taught about the project's
     tooling is recalled there unless its memory is explicitly disabled, the
-    way Claude Code and Hermes keep project memory on, while the project's
+    way Claude Code and other agents keep project memory on, while the project's
     other memories keep their opt-in.
     """
     if not owner_principal_id:

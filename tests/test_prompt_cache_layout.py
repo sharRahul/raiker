@@ -1,7 +1,7 @@
 """Prompt layout for cache reuse: stable head, history, per-turn tail.
 
 A provider reuses a cached prefix only up to the first byte that differs. The
-memory brief is frozen per conversation (Hermes Agent) and the clock and
+memory brief is frozen per conversation and the clock and
 workspace context come after the history, so a long chat stays cheap and fast;
 forgetting a memory still takes effect on the very next turn.
 """

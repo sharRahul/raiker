@@ -356,8 +356,7 @@ into a supported hosted multi-user service.
 
 Running the host this way inside **WSL2** or on a **VPS** you control — a
 systemd unit, an SSH tunnel, or a private VPN address — is walked through in
-the README's
-[Running Raiker under WSL2 or on a VPS](../../README.md#running-raiker-under-wsl2-or-on-a-vps).
+[Running Raiker under WSL2 or on a VPS](wsl-and-vps.md).
 
 ### Remote access
 

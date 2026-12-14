@@ -126,7 +126,7 @@ _STOP_POLL_SECONDS = 1.0
 
 _LOGGER = logging.getLogger("raiker.runtime.orchestrator")
 
-#: Hermes Agent's frozen memory snapshot, one per conversation: (prompt text,
+#: Frozen memory snapshot, one per conversation: (prompt text,
 #: digest of each memory's words). In memory and bounded: a restart only costs
 #: one cache miss, and nothing about memory is written anywhere new.
 _BRIEF_SNAPSHOTS: OrderedDict[tuple[str, str], tuple[str, dict[str, str]]] = OrderedDict()
@@ -1641,7 +1641,7 @@ class RuntimeOrchestrator:
             engine.authority = authority
 
     def _frozen_memory_brief(self, envelope: PromptEnvelope, bundle: ContextBundle) -> str | None:
-        """This conversation's memory brief, frozen at its first turn (Hermes Agent).
+        """This conversation's memory brief, frozen at its first turn.
 
         Reused verbatim while every memory in it is still recalled with the same
         words, so the prompt prefix stays byte-identical and the provider's cache
@@ -3163,7 +3163,7 @@ class RuntimeOrchestrator:
             text, metadata = instruction_files
             head.append(ModelMessage(role="system", content=text))
             self._event(envelope, "instruction_files_loaded", metadata)
-        # Hermes Agent's frozen snapshot: the brief is taken once per
+        # Frozen snapshot: the brief is taken once per
         # conversation and reused verbatim, so a memory kept mid-conversation
         # does not rewrite the prefix (it is in the history already). A memory
         # in the snapshot that is forgotten, edited or archived rebuilds it at
@@ -4014,7 +4014,7 @@ class RuntimeOrchestrator:
                 )
                 if corrections_made < MAX_CALL_CORRECTIONS:
                     # A malformed call goes back to the model as that call's
-                    # result, the way Claude Code and Hermes answer one, so it
+                    # result, the way Claude Code and other agents answer one, so it
                     # can correct the arguments instead of ending the turn. Only
                     # the bounded reason code is returned, and nothing in the
                     # batch ran: each call is proposed again and governed anew.
