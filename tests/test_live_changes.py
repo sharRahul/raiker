@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from raiker.api.routes_live import topic_versions
-from raiker.storage.migrations import _live_topic_revisions_sql
+from raiker.storage.migrations import LIVE_TOPIC_REVISIONS_SQL
 
 
 def _db() -> sqlite3.Connection:
@@ -23,7 +23,7 @@ def _db() -> sqlite3.Connection:
         CREATE TABLE routine_deliveries (id TEXT);
         """
     )
-    connection.executescript(_live_topic_revisions_sql())
+    connection.executescript(LIVE_TOPIC_REVISIONS_SQL)
     return connection
 
 

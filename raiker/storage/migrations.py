@@ -5278,34 +5278,173 @@ CREATE TABLE IF NOT EXISTS local_runtime_deployments (
 LIVE_TOPIC_REVISIONS_MIGRATION_ID = "live-topic-revisions"
 
 
-def _live_topic_revisions_sql() -> str:
-    # Counters move with the write transaction, including progress updates
-    # that share a timestamp and changes made outside the API process.
-    statements = ["""
+# Counters move with the write transaction, including updates that share a timestamp.
+LIVE_TOPIC_REVISIONS_SQL = """
 CREATE TABLE IF NOT EXISTS live_topic_revisions (topic TEXT PRIMARY KEY, revision INTEGER NOT NULL);
 INSERT OR IGNORE INTO live_topic_revisions VALUES ('tasks', 0), ('goals', 0), ('routines', 0);
-"""]
-    for topic, tables in {
-        "tasks": ("tasks",),
-        "goals": ("goals", "goal_events", "goal_criteria", "goal_steps"),
-        "routines": ("hosted_routines", "scheduled_routines", "routine_deliveries", "tasks"),
-    }.items():
-        for table in tables:
-            for op in ("INSERT", "UPDATE", "DELETE"):
-                when = ""
-                if topic == "routines" and table == "tasks":
-                    rows = {"INSERT": ("NEW",), "UPDATE": ("OLD", "NEW"), "DELETE": ("OLD",)}[op]
-                    scheduled = " OR ".join(
-                        f"{row}.schedule_anchor IS NOT NULL OR {row}.scheduled_at IS NOT NULL" for row in rows
-                    )
-                    when = f" WHEN {scheduled}"
-                statements.append(f"""
-CREATE TRIGGER IF NOT EXISTS live_topic_{topic}_{table}_{op.lower()}
-AFTER {op} ON {table}{when} BEGIN
-  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = '{topic}';
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_tasks_tasks_insert
+AFTER INSERT ON tasks BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'tasks';
 END;
-""")
-    return "\n".join(statements)
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_tasks_tasks_update
+AFTER UPDATE ON tasks BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'tasks';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_tasks_tasks_delete
+AFTER DELETE ON tasks BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'tasks';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goals_insert
+AFTER INSERT ON goals BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goals_update
+AFTER UPDATE ON goals BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goals_delete
+AFTER DELETE ON goals BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_events_insert
+AFTER INSERT ON goal_events BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_events_update
+AFTER UPDATE ON goal_events BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_events_delete
+AFTER DELETE ON goal_events BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_criteria_insert
+AFTER INSERT ON goal_criteria BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_criteria_update
+AFTER UPDATE ON goal_criteria BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_criteria_delete
+AFTER DELETE ON goal_criteria BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_steps_insert
+AFTER INSERT ON goal_steps BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_steps_update
+AFTER UPDATE ON goal_steps BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_goals_goal_steps_delete
+AFTER DELETE ON goal_steps BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'goals';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_hosted_routines_insert
+AFTER INSERT ON hosted_routines BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_hosted_routines_update
+AFTER UPDATE ON hosted_routines BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_hosted_routines_delete
+AFTER DELETE ON hosted_routines BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_scheduled_routines_insert
+AFTER INSERT ON scheduled_routines BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_scheduled_routines_update
+AFTER UPDATE ON scheduled_routines BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_scheduled_routines_delete
+AFTER DELETE ON scheduled_routines BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_routine_deliveries_insert
+AFTER INSERT ON routine_deliveries BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_routine_deliveries_update
+AFTER UPDATE ON routine_deliveries BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_routine_deliveries_delete
+AFTER DELETE ON routine_deliveries BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_tasks_insert
+AFTER INSERT ON tasks WHEN NEW.schedule_anchor IS NOT NULL OR NEW.scheduled_at IS NOT NULL BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_tasks_update
+AFTER UPDATE ON tasks WHEN OLD.schedule_anchor IS NOT NULL OR OLD.scheduled_at IS NOT NULL OR NEW.schedule_anchor IS NOT NULL OR NEW.scheduled_at IS NOT NULL BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+
+
+CREATE TRIGGER IF NOT EXISTS live_topic_routines_tasks_delete
+AFTER DELETE ON tasks WHEN OLD.schedule_anchor IS NOT NULL OR OLD.scheduled_at IS NOT NULL BEGIN
+  UPDATE live_topic_revisions SET revision = revision + 1 WHERE topic = 'routines';
+END;
+"""
 
 
 MIGRATIONS: tuple[MigrationStep, ...] = (
@@ -5560,7 +5699,7 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(TURN_RECALL_REASON_MIGRATION_ID, TURN_RECALL_REASON_SQL),
     Migration(CHANNEL_SENDER_ROUTES_MIGRATION_ID, CHANNEL_SENDER_ROUTES_SQL),
     Migration(AGENT_PRESETS_MIGRATION_ID, AGENT_PRESETS_SQL),
-    Migration(LIVE_TOPIC_REVISIONS_MIGRATION_ID, _live_topic_revisions_sql()),
+    Migration(LIVE_TOPIC_REVISIONS_MIGRATION_ID, LIVE_TOPIC_REVISIONS_SQL),
 )
 
 #: DEC-17 step 8 — how far along the registry this build is, as one number.
