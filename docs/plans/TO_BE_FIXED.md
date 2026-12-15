@@ -36,6 +36,29 @@ the revoked-token wording
 and the release checksums
 ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)).
 
+## End-to-end code review — 2026-12-15
+
+- **Restore can keep the workspace blocked after an I/O failure.** Release the
+  restore barrier on every exit, including a failed marker write or rollback.
+  Use coordination across processes so a second host cannot roll back a live
+  restore while opening the workspace.
+- **macOS update can lose its rollback copy.** Keep the previous installation
+  recoverable if moving it after the atomic swap fails.
+- **Update Apply can interrupt newly started work.** Recheck active work after
+  the channel request and allow one handoff for a workspace at a time.
+- **Scheduled work can remain running after a settlement failure.** Keep the
+  lease recoverable until the outcome commits.
+- **Undo can miss a partially imported memory.** Include a created memory in
+  the undo batch even when the subsequent metadata or audit write fails.
+- **Transcript pagination leaves older exchanges inaccessible.** Resolve Chat
+  links and in-conversation find against the full history. Let Build and
+  Sessions page older exchanges and show an accurate count.
+- **Routine budgets omit side-model usage.** Meter each billable response,
+  including a compaction response discarded during validation.
+- **Some sandbox proof cases can pass after a launch refusal.** Require the
+  proof child to report an attempted write and its denial before counting the
+  outside-write and concurrent isolation cases as passed.
+
 ## Sandbox proof job — waits on CI and the owner (found 2026-12-15)
 
 [FIXED-1678](FIXED_ITEMS.md#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran)

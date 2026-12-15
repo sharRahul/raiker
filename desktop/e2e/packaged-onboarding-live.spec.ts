@@ -55,7 +55,10 @@ test("an owner completes first-run setup in the installed window", async () => {
     await expect(title).toHaveText(/^Hi, I'm Raiker/, { timeout: 60_000 });
     await expect(page.locator(".stage-rail")).not.toContainText("This device");
     await page.screenshot({ path: join(SHOTS, "onboarding-1-hello.png") });
-    await page.getByLabel("Your name").fill("Owner");
+    const displayName = page.getByLabel("Your name");
+    await expect(displayName).toHaveValue("owner", { timeout: 30_000 });
+    await displayName.fill("Owner");
+    await expect(displayName).toHaveValue("Owner");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     // RU-09 — Account, Model, This machine (voice here), Posture.

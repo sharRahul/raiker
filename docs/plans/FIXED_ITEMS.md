@@ -8,6 +8,9 @@
 - The proof validator requires each report to identify its case. Its SPDX
   header, the reviewed SQL scanner fingerprints, and macOS dependency licence
   handling bring the CI and packaging checks into line with the new inputs.
+- The packaged onboarding test waits for the registered username to populate
+  the display-name field before replacing it. The Linux x64 run captured a
+  greeting with both strings when the initial read raced the fill.
 
 ## December review follow-up (2026-12-14)
 
