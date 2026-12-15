@@ -1,0 +1,239 @@
+name: User release qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Candidate X.Y.Z for the unpublished desktop package rehearsal"
+        required: true
+        type: string
+      llama_release:
+        description: "Exact llama.cpp release tag for repeatable inference evidence"
+        required: true
+        type: string
+      baseline_version:
+        description: "Previous published X.Y.Z version for the installer upgrade rehearsal"
+        required: true
+        default: "0.9.0"
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: "Candidate X.Y.Z; empty skips the package rehearsal"
+        required: false
+        default: ""
+        type: string
+      llama_release:
+        required: true
+        type: string
+      baseline_version:
+        required: false
+        default: "0.9.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    name: Validate qualification inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ inputs.version }}
+      LLAMA_RELEASE: ${{ inputs.llama_release }}
+      BASELINE_VERSION: ${{ inputs.baseline_version }}
+    steps:
+      - name: Record the selected commit and inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$VERSION" && ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Use an X.Y.Z candidate version."
+            exit 1
+          fi
+          if [[ ! "$LLAMA_RELEASE" =~ ^b[0-9]+$ ]]; then
+            echo "::error::Select an exact llama.cpp release such as b12223."
+            exit 1
+          fi
+          if [[ -n "$VERSION" && ! "$BASELINE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Use an X.Y.Z published baseline version."
+            exit 1
+          fi
+          {
+            echo "### Qualification inputs"
+            printf -- '- Commit: `%s`\n' "$GITHUB_SHA"
+            printf -- '- llama.cpp: `%s`\n' "$LLAMA_RELEASE"
+            if [[ -n "$VERSION" ]]; then
+              printf -- '- Unsigned rehearsal: `%s` → `%s`\n' "$BASELINE_VERSION" "$VERSION"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Require the published baseline release
+        # The upgrade rehearsal installs the baseline from a published release.
+        # A tag with no release behind it fails here, before any package is
+        # built, rather than after a long packaging run.
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "v$BASELINE_VERSION" --repo "$GITHUB_REPOSITORY" --json assets \
+              -q '.assets[].name' | grep -qx 'SHA256SUMS.txt'; then
+            echo "::error::No published release v$BASELINE_VERSION with SHA256SUMS.txt. Publish the baseline or choose another baseline_version."
+            exit 1
+          fi
+
+  desktop:
+    name: Unpublished desktop package rehearsal
+    needs: candidate
+    if: inputs.version != ''
+    uses: ./.github/workflows/desktop-package.yml
+    with:
+      version: ${{ inputs.version }}
+      signed: false
+
+  installer-upgrade:
+    name: Installed upgrade / ${{ matrix.target }}
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x86_64, runner: windows-2022, pattern: "*windows-x86_64*-setup*.exe" }
+          - { target: macos-arm64, runner: macos-15, pattern: "*macos-arm64*.dmg" }
+          - { target: linux-x86_64, runner: ubuntu-22.04, pattern: "*linux-x86_64*.deb" }
+          - { target: linux-arm64, runner: ubuntu-22.04-arm, pattern: "*linux-arm64*.deb" }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+      BASELINE_VERSION: ${{ inputs.baseline_version }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python
+      - name: Download the published baseline and its checksum list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_PATTERN: ${{ matrix.pattern }}
+        run: |
+          gh release download "v$BASELINE_VERSION" --repo "$GITHUB_REPOSITORY" \
+            --pattern "SHA256SUMS.txt" --pattern "$ASSET_PATTERN" --dir baseline
+      - name: Download the packaged candidate from this run
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: desktop-${{ matrix.target }}
+          path: candidate
+      - name: Install, seed a workspace, upgrade and reopen it twice
+        run: |
+          set -o pipefail
+          # The artifact's folder layout depends on which of its paths had
+          # files; find the installers by their checksum list instead.
+          sums="$(find candidate -name "SHA256SUMS-$TARGET.txt" | head -1)"
+          test -n "$sums" || { echo "::error::No SHA256SUMS-$TARGET.txt in the candidate artifact"; exit 1; }
+          python -m scripts.rehearse_desktop_upgrade --target "$TARGET" \
+            --baseline baseline --baseline-version "$BASELINE_VERSION" \
+            --candidate "$(dirname "$sums")" --version "$VERSION" 2>&1 | tee installed-upgrade.txt
+      - name: Upload the version, checksum and workspace receipt
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: user-release-installed-upgrade-${{ matrix.target }}
+          path: installed-upgrade.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+  qualification:
+    name: Source qualification / ${{ matrix.os }}
+    needs: candidate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout the selected commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Set up Python and install dependencies
+        uses: ./.github/actions/setup-python
+        with:
+          install: dev
+          cache: pip
+      - name: Record commit, runner and run identity
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p qualification-evidence
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "runner=${{ matrix.os }}"
+            echo "architecture=$RUNNER_ARCH"
+            echo "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          } > qualification-evidence/context.txt
+      - name: Update acceptance, failed activation and rollback contracts
+        id: update
+        run: |
+          python -m pytest -ra --junitxml=qualification-evidence/update.xml \
+            tests/test_api_updates.py tests/test_desktop_update.py \
+            tests/test_signed_updates.py tests/test_update_handoff.py
+      - name: Backup, restore, corruption and credential canary drills
+        id: recovery
+        if: "!cancelled() && steps.update.outcome != 'skipped'"
+        run: |
+          python -m pytest -ra --junitxml=qualification-evidence/data-safety.xml \
+            tests/test_setup_backup.py tests/test_workspace_backups.py \
+            tests/test_lock_screen_recovery.py tests/test_destructive_recovery_drill.py \
+            tests/test_privacy_canary_drill.py
+      - name: Reviewed Apply, interrupted Apply recovery and Git push approval contracts
+        id: build
+        if: "!cancelled() && steps.update.outcome != 'skipped'"
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: commit.gpgsign
+          GIT_CONFIG_VALUE_0: "false"
+        run: |
+          python -m pytest -ra --junitxml=qualification-evidence/build.xml \
+            tests/test_build_target_and_review.py tests/test_build_review_lifecycle.py \
+            tests/test_promotion_journal.py tests/test_windows_promotion_handles.py \
+            tests/test_git_push_path.py tests/test_git_push_binding.py
+      - name: Real managed llama.cpp install, inference, slot switching and shutdown
+        id: inference
+        if: "!cancelled() && steps.update.outcome != 'skipped'"
+        env:
+          RAIKER_LIVE_LLAMA_CPP: "1"
+          RAIKER_LLAMA_CPP_RELEASE: ${{ inputs.llama_release }}
+          RAIKER_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          python -m pytest -ra --junitxml=qualification-evidence/inference.xml tests/test_llama_cpp_live.py
+          python -c 'from xml.etree import ElementTree as ET; import sys; cases = ET.parse("qualification-evidence/inference.xml").findall(".//testcase"); sys.exit(0 if cases and all(case.find("skipped") is None for case in cases) else "No unskipped live inference result")'
+      - name: Report the coverage achieved
+        if: always()
+        run: |
+          {
+            echo "### Source qualification on ${{ matrix.os }}"
+            echo "- Update contracts: ${{ steps.update.outcome }}"
+            echo "- Data-safety drills: ${{ steps.recovery.outcome }}"
+            echo "- Build and push contracts: ${{ steps.build.outcome }}"
+            echo "- Live inference: ${{ steps.inference.outcome }}"
+            echo ""
+            echo "JUnit reports identify failures and platform skips. Update and push contracts use fixtures."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload scoped qualification receipts
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: user-release-source-${{ matrix.os }}
+          path: qualification-evidence/
+          if-no-files-found: error
+          retention-days: 30

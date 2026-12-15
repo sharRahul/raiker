@@ -1781,6 +1781,41 @@ describe("ChatView long transcripts (QUI-G04)", () => {
   }, 20_000);
 });
 
+describe("ChatView server pages (review 2026-12-15)", () => {
+  const turn = (n: number, text = `question ${n}`) => ({
+    turn_id: `turn_${n}`, session_id: "sess_paged", turn_type: "prompt", status: "completed",
+    prompt_text: text, created_at: "2026-07-10T00:00:00Z", completed_at: "2026-07-10T00:00:10Z", summary: `answer ${n}`,
+  });
+  const session = {
+    session_id: "sess_paged", title: "Paged chat", status: "open",
+    created_at: "2026-07-10T00:00:00Z", updated_at: "2026-07-10T00:01:00Z", turn_count: 3,
+  };
+  const routes = {
+    ...MODELS_ROUTE,
+    "GET /api/sessions/sess_paged": { session, turns: [turn(2)], earlier_turns: true, turn_count: 3 },
+    "GET /api/sessions/sess_paged?before=turn_2": { session, turns: [turn(1)], earlier_turns: true, turn_count: 3 },
+    "GET /api/sessions/sess_paged?before=turn_1": {
+      session, turns: [turn(0, "the needle question")], earlier_turns: false, turn_count: 3,
+    },
+  };
+
+  it("finds a match in turns the first page did not load", async () => {
+    stubFetch(routes);
+    render(ChatView, { props: { sessionId: "sess_paged" } });
+    await screen.findByText("answer 2");
+    await fireEvent.click(screen.getByRole("button", { name: "Search in conversation" }));
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Search in conversation" }), { target: { value: "needle" } });
+    expect(await screen.findByText("the needle question")).toBeInTheDocument();
+  });
+
+  it("lands a link on a turn the first page did not load", async () => {
+    stubFetch(routes);
+    render(ChatView, { props: { sessionId: "sess_paged", anchoredTurnId: "turn_0" } });
+    expect(await screen.findByText("the needle question")).toBeInTheDocument();
+    expect(screen.queryByText("That exchange is not in this conversation.")).toBeNull();
+  });
+});
+
 describe("ChatView voice conversation (voice spec V2)", () => {
   const voiceStatus = (listening: string, speaking: string) => ({
     settings: { profile: "balanced", conversation: { labs_hands_free: false, barge_in: true, end_silence_ms: 500 } },

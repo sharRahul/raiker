@@ -174,8 +174,16 @@ def _swap(new: Path, current: Path) -> Path:
         else:
             previous.unlink()
     if _exchange(new, current):
-        # *new* now holds the old installation.
-        new.rename(previous)
+        # *new* now holds the old installation, inside the staging folder the
+        # caller removes afterwards. If it cannot be kept as ``.previous``, the
+        # swap is undone: the update fails and the old version stays installed,
+        # rather than the update standing with no copy to roll back to.
+        try:
+            new.rename(previous)
+        except OSError:
+            if not _exchange(new, current):
+                raise UpdateError("desktop_update_rollback_lost") from None
+            raise
         return previous
     current.rename(previous)
     try:

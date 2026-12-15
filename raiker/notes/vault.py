@@ -29,7 +29,7 @@ import re
 import threading
 import uuid
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -142,12 +142,16 @@ class NotesVault:
         return path.read_text(encoding="utf-8") if path.is_file() else None
 
     # ── listing and reading ────────────────────────────────────────────────
-    def files(self) -> list[NoteFile]:
-        found: list[NoteFile] = []
+    def walk(self, suffix: str) -> Iterator[tuple[Path, os.stat_result]]:
+        """Every visible file ending in ``suffix``, with its stat, in a stable order.
+
+        Hidden names are skipped, and a link that leads out of the vault is
+        never followed. Notes and canvases are both listed through this.
+        """
         for directory, folders, names in os.walk(self.root):
             folders[:] = sorted(folder for folder in folders if not folder.startswith("."))
             for name in sorted(names):
-                if name.startswith(".") or not name.lower().endswith(".md"):
+                if name.startswith(".") or not name.lower().endswith(suffix):
                     continue
                 path = Path(directory) / name
                 try:
@@ -156,8 +160,13 @@ class NotesVault:
                     stat = path.stat()
                 except (FileNotFoundError, RuntimeError):
                     continue
-                found.append(NoteFile(self.relative(path), path.stem, stat.st_mtime, stat.st_size))
-        return found
+                yield path, stat
+
+    def files(self) -> list[NoteFile]:
+        return [
+            NoteFile(self.relative(path), path.stem, stat.st_mtime, stat.st_size)
+            for path, stat in self.walk(".md")
+        ]
 
     def parsed(self, relative: str) -> ParsedNote:
         path = self.resolve_path(relative, must_exist=True)

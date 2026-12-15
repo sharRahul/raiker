@@ -26,6 +26,82 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1680 — End-to-end review: restore, update, scheduler, import, pagination and budgets
+
+**Severity: High. Area: Data safety, Updates, Scheduler, Memory, UI, Budgets. Status: Fixed 2026-12-15.**
+
+**Observed.** The end-to-end code review of 2026-12-15 left seven findings and
+two simplifications open in [TO_BE_FIXED](TO_BE_FIXED.md).
+
+**Fixed.**
+
+- *Restore barrier* (`raiker/storage/backup.py`). Every exit releases the
+  restore barrier, including a failed marker write and a failed rollback. A
+  `restore.lock` OS lock is held for the whole restore. While it is held,
+  another process sharing the workspace waits before opening the database and
+  does not undo the restore as interrupted. A dead process's lock is freed by
+  the OS, so its marker is then treated as interrupted.
+- *macOS update rollback* (`raiker/app/desktop_update.py`). If the old app cannot
+  be kept as `.previous` after the atomic swap, the swap is undone and the
+  update fails with the old version still installed. Staging cleanup can no
+  longer delete the only copy.
+- *Update Apply* (`raiker/api/routes_updates.py`). Running work is read again
+  after the channel answers. Anything new since the owner confirmed is asked
+  about again. Only one Apply per workspace can start a handoff at a time.
+- *Scheduler lease* (`raiker/storage/stores/tasks.py`). Fencing a run renews its
+  lease instead of clearing it. A settlement whose outcome write fails leaves
+  the run `running` with a lease that lapses, and the lapsed-lease scan then
+  settles it.
+- *Memory import Undo* (`raiker/control/dashboard_parts/memory.py`). An imported
+  memory joins the Undo batch as soon as it is written, before its metadata
+  and audit writes.
+- *Older turns*. Chat links, Retry sources and Find in conversation page back
+  on the server until they reach the turn. Build and Sessions offer **Show
+  earlier turns**. Sessions shows the conversation's real turn count: the
+  session detail now carries `turn_count`.
+- *Routine budgets* (`raiker/runtime/orchestrator.py`,
+  `raiker/runtime/conversation_compaction.py`). Every billable response counts
+  against a turn's cost limit, vision and compaction included. A compaction
+  summary is billed before it is validated, so a rejected one still counts.
+- *Simplifications*. Notes and canvases share `NotesVault.walk`. The persona
+  handoff carries its instructions as a string.
+
+**Tests.** `tests/test_lock_screen_recovery.py`,
+`tests/test_desktop_update.py`, `tests/test_api_updates.py`,
+`tests/test_task_scheduler.py`, `tests/test_memory_lifecycle_usage_import.py`,
+`tests/test_model_tool_call_loop.py`, `tests/test_conversation_compaction.py`,
+`ChatView.test.ts`, `BuildView.test.ts`, `SessionsView.test.ts`,
+`Personas.test.ts`.
+
+
+## FIXED-1679 — Sandbox proof measured the debug build and could pass without an attempt
+
+**Severity: Medium. Area: Sandbox, CI. Status: Fixed 2026-12-15.**
+
+**Observed.** A comparison with a reference keyless sandbox matrix found four
+gaps in the proof job from
+[FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran).
+
+**Fixed.**
+
+- *Attempt ledger* (`src/bin/raiker-proof-child.rs`, `tests/sandbox_proof.rs`).
+  For the outside-write and concurrent-isolation cases, the child now records
+  in its own workspace that it started and is about to try. A case passes only
+  with that record, so a refused launch or a program that never ran cannot
+  read as enforcement.
+- *Installed runner*. The cases run against the runner the package installs
+  (`RAIKER_SANDBOX_PROOF_RUNNER`, set by CI after
+  `scripts/build_native_runner.py`). Each case reports which runner it used, and
+  the gate refuses a case run against the debug build.
+- *Sandbox `/tmp`* (Linux). A new `temp_isolation` case checks that a write to the
+  sandbox's `/tmp` succeeds inside and never appears in the host's `/tmp`.
+- *arm64*. There is a second Bubblewrap leg on `ubuntu-24.04-arm`.
+- *Simplification*. The run counter is inlined and `rand_part` is removed.
+
+**Tests.** `tests/test_check_sandbox_proof.py`. The Windows proof passed 8 of 8
+against the installed release runner.
+
+
 ## FIXED-1678 — CI could not show that the shipped sandbox boundary ran
 
 **Severity: High. Area: Sandbox, CI. Status: Fixed 2026-12-15.**
@@ -3859,7 +3935,7 @@ runtime dependencies; they cannot be reported as included.
 
 **Evidence.** `tests/test_voice_v1.py`, `tests/test_desktop_build.py`,
 `tests/test_voice_live.py::test_packaged_kokoro_worker_uses_verified_assets_and_local_token`;
-[personal scope and run record](BETA_RELEASE_PLAN.md#owner-scope-and-kokoro-only-personal-build).
+[personal scope and run record](USER_RELEASE_PLAN.md#owner-scope-and-kokoro-only-personal-build).
 
 ## FIXED-1377 — Release matrix missed the completed onboarding screenshot
 
@@ -3893,7 +3969,7 @@ embedded-image server that gets no renderer request. A focused production-style
 startup trace no longer shows the public IPv4 connections. It still records
 Chromium's non-sending IPv6 UDP reachability probe; this is documented, not
 silently removed from evidence or called a DNS query. Full fresh-candidate
-egress acceptance remains open. [Run record](BETA_RELEASE_PLAN.md#electron-network-process-follow-through).
+egress acceptance remains open. [Run record](USER_RELEASE_PLAN.md#electron-network-process-follow-through).
 
 ## FIXED-1375 — Reading hosted assistant status started an unrequested network-capable sidecar
 
@@ -3928,7 +4004,7 @@ The journal records newly created directories before project writes. Tested
 with deterministic ENOSPC and a real dedicated 16 MiB tmpfs filled to 98.02%
 (`tests/test_storage_exhaustion_live.py`); originals restored exactly.
 The hard-kill regression still kills after actual project writes, independently
-of how many backup copies precede them. [Run record](BETA_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09).
+of how many backup copies precede them. [Run record](USER_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09).
 
 ## FIXED-1372 — A fresh local-only profile downloaded public feeds at startup
 
@@ -3939,7 +4015,7 @@ Settings explains what Update now downloads and when later refreshes occur.
 Feed writes invalidate their cache, so a rapid failed refresh cannot keep
 showing an old success because of an equal filesystem timestamp.
 Covered by `tests/test_site_reputation.py`. Full exact-candidate 30-minute
-egress qualification remains open. [Run record](BETA_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09).
+egress qualification remains open. [Run record](USER_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09).
 
 ## FIXED-1373 — Whisper models still had no immutable download pins
 
@@ -3948,7 +4024,7 @@ and sizes resolved from Hugging Face. The voice suite passes with Windows
 listening installability and Linux's missing-engine refusal tested separately.
 Amy's ONNX digest is pinned but its licence remains unreviewed, so it stays
 refused. This closes model pinning only, not managed Voice V1, Piper's JSON
-sidecar or packaged speech qualification. [Review](BETA_RELEASE_PLAN.md#voice-licence-and-distribution-review).
+sidecar or packaged speech qualification. [Review](USER_RELEASE_PLAN.md#voice-licence-and-distribution-review).
 
 ## FIXED-1374 — RPM used unbounded level-9 multithreaded xz compression
 
@@ -3958,7 +4034,7 @@ ceiling that compressor fails while single-threaded `w6.xzdio` succeeds.
 RPM configuration now explicitly selects xz level 6. The historical terminating
 signal is unproved; this is a verified resource-bound correction, not a claim
 of a kernel OOM diagnosis. All-format and installed-candidate acceptance are
-tracked separately in the [run record](BETA_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09).
+tracked separately in the [run record](USER_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09).
 
 ## Windows sandboxed runs were one at a time, so background runs were impossible
 
@@ -4274,6 +4350,8 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1680](#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets) | High | Data safety / Updates / Scheduler / Memory / UI | Fixed 2026-12-15 |
+| [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1677](#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs) | High | Release / Recovery / Connectors / Memory / Chat / Notes / Design / Desktop | Fixed 2026-12-15 |
 | [FIXED-1676](#fixed-1676--second-review-interrupted-restore-update-channel-settlement-races-release-evidence-and-desktop-launch) | High | Recovery / Release / Tasks / Notes / Chat / Desktop | Fixed 2026-12-15 |
@@ -38315,7 +38393,7 @@ installation cases in `tests/test_api_contract_responses.py`.
 
 **Fixed.** The release product is the desktop package: `scripts/build_desktop_app.py` freezes the host (with the command runner and the in-app guide), writes `installation.json`, smoke-tests the frozen host, and packages it with the pinned electron-builder as NSIS + MSI (Windows), dmg + zip (macOS Apple silicon and Intel), and AppImage + deb + rpm (Linux x86-64 and ARM64). `.github/workflows/desktop-package.yml` builds, installs, smoke-tests, opens the installed window, completes onboarding and uninstalls on each platform's own runner; `release.yml` calls it with the signing identities and publishes `desktop-<channel>.json`. First run gained This device, Permissions and Check stages; the vault key moved to the OS key store; desktop updates verify a signed manifest before installing.
 
-**Evidence.** [Release acceptance matrix](BETA_RELEASE_PLAN.md#appendix-d--desktop-package-acceptance-matrix): every native target PASS in CI run 39041854653 (commit `914b60a`), including the real Windows and macOS windows this item asked for. Signing with real identities is unexercised until the release owner adds them; the pipeline refuses to publish without them.
+**Evidence.** [Release acceptance matrix](USER_RELEASE_PLAN.md#appendix-d--desktop-package-acceptance-matrix): every native target PASS in CI run 39041854653 (commit `914b60a`), including the real Windows and macOS windows this item asked for. Signing with real identities is unexercised until the release owner adds them; the pipeline refuses to publish without them.
 
 ---
 

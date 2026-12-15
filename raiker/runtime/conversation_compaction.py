@@ -436,12 +436,14 @@ class ConversationCompactor:
                 break
             if response is None:
                 raise last_error or ValueError("compaction_unavailable")
+            # Billed whether or not the summary is kept: a response rejected
+            # below still cost what it cost.
+            if self._record_usage is not None:
+                self._record_usage(provider, model, summarize_model_usage(response.usage))
             summary = response.text.strip()
             max_summary_chars = min(16_000, max(1_024, int(capacity_tokens or 4_096)))
             if not summary or len(summary) > max_summary_chars:
                 raise CompactionRejected("compaction_summary_invalid")
-            if self._record_usage is not None:
-                self._record_usage(provider, model, summarize_model_usage(response.usage))
             protected = protected_context(self.store, owner_principal_id, session_id)
             record = ContextCompactionRecord(
                 compaction_id=new_id("cmp_"),

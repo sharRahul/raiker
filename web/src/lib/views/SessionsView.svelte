@@ -178,6 +178,28 @@
   let lastSessionId = $state<string | null>(null);
   let lastTurnId = $state<string | null>(null);
 
+  // The detail reads one page of turns; the count is the conversation's.
+  const turnTotal = $derived(detail ? Math.max(detail.turn_count ?? 0, detail.turns.length) : 0);
+  let earlierLoading = $state(false);
+  let earlierError = $state<string | null>(null);
+
+  async function showEarlierTurns() {
+    const current = detail;
+    const oldest = current?.turns[0]?.turn_id;
+    if (!current || !oldest || earlierLoading) return;
+    earlierLoading = true;
+    earlierError = null;
+    try {
+      const page = await api.session(current.session.session_id, oldest);
+      if (detail !== current) return;
+      detail = { ...current, turns: [...page.turns, ...current.turns], earlier_turns: page.earlier_turns ?? false };
+    } catch {
+      earlierError = "Earlier turns did not load. Try again.";
+    } finally {
+      earlierLoading = false;
+    }
+  }
+
   async function openSession(id: string) {
     lastSessionId = id;
     detailError = null;
@@ -404,7 +426,7 @@
       {:else if detail !== null}
         <section class="card" aria-labelledby="session-detail-h">
           <h2 id="session-detail-h">{detail.session.title ?? shortId(detail.session.session_id)}</h2>
-          <p class="sub">Created {relativeTime(detail.session.created_at)} · {detail.turns.length} {detail.turns.length === 1 ? "turn" : "turns"}</p>
+          <p class="sub">Created {relativeTime(detail.session.created_at)} · {turnTotal} {turnTotal === 1 ? "turn" : "turns"}</p>
           <p class="session-links">
             <!-- REM-SESSIONS / REM-THREAD-03 — one way back, to the surface
                  this conversation was done on, decided by its recorded origin:
@@ -421,6 +443,14 @@
             <a href={`#/activity?session=${encodeURIComponent(detail.session.session_id)}`}>View audit events</a>
             <a href={`#/checkpoints?session=${encodeURIComponent(detail.session.session_id)}`}>View checkpoints</a>
           </p>
+          {#if detail.earlier_turns}
+            <p class="earlier">
+              <button type="button" class="btn btn-sm" disabled={earlierLoading} onclick={() => void showEarlierTurns()}>
+                {earlierLoading ? "Loading earlier turns…" : "Show earlier turns"}
+              </button>
+              {#if earlierError}<span class="error" role="alert">{earlierError}</span>{/if}
+            </p>
+          {/if}
           <ol class="turns">
             {#each detail.turns as t (t.turn_id)}
               <li>
@@ -667,6 +697,12 @@
     flex-wrap: wrap;
     gap: 0.45rem 0.8rem;
     font-size: var(--text-sm);
+  }
+  .earlier {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
   }
   .turns {
     list-style: none;

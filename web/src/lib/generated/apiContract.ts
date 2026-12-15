@@ -6643,6 +6643,7 @@ export type SessionDetail = {
   turns: TurnView[];
   parked_approvals: ParkedApproval[];
   earlier_turns: boolean;
+  turn_count: number;
 };
 
 export type SessionIncognitoSet = {

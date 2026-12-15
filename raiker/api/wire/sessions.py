@@ -159,6 +159,8 @@ class SessionDetail(View):
     parked_approvals: list[ParkedApproval] = field(default_factory=list)
     #: Older turns exist before ``turns[0]``; ask again with ``before`` set to its id.
     earlier_turns: bool = False
+    #: Every turn in the conversation, not just this page.
+    turn_count: int = 0
 
 
 class ElicitationOption(TypedDict):

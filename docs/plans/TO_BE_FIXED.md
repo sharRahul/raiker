@@ -38,41 +38,45 @@ and the release checksums
 
 ## End-to-end code review — 2026-12-15
 
-- **Restore can keep the workspace blocked after an I/O failure.** Release the
-  restore barrier on every exit, including a failed marker write or rollback.
-  Use coordination across processes so a second host cannot roll back a live
-  restore while opening the workspace.
-- **macOS update can lose its rollback copy.** Keep the previous installation
-  recoverable if moving it after the atomic swap fails.
-- **Update Apply can interrupt newly started work.** Recheck active work after
-  the channel request and allow one handoff for a workspace at a time.
-- **Scheduled work can remain running after a settlement failure.** Keep the
-  lease recoverable until the outcome commits.
-- **Undo can miss a partially imported memory.** Include a created memory in
-  the undo batch even when the subsequent metadata or audit write fails.
-- **Transcript pagination leaves older exchanges inaccessible.** Resolve Chat
-  links and in-conversation find against the full history. Let Build and
-  Sessions page older exchanges and show an accurate count.
-- **Routine budgets omit side-model usage.** Meter each billable response,
-  including a compaction response discarded during validation.
-- **Some sandbox proof cases can pass after a launch refusal.** Require the
-  proof child to report an attempted write and its denial before counting the
-  outside-write and concurrent isolation cases as passed.
+All findings are closed by
+[FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)
+and
+[FIXED-1680](FIXED_ITEMS.md#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets).
+Still to confirm on real platforms:
 
-## Sandbox proof job — waits on CI and the owner (found 2026-12-15)
+- **macOS update rollback.** Measure the undone swap on a real `.app` once
+  beta.2 macOS hardware runs (SB-2).
+- **Restore across two hosts.** Exercise the `restore.lock` with a terminal host
+  and the web host open on one workspace, on Windows and Linux.
 
-[FIXED-1678](FIXED_ITEMS.md#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran)
-added the `sandbox-proof` job. Only the Windows leg was run here.
+## Sandbox proof job — waits on the owner (found 2026-12-15)
 
-- **Linux and macOS legs.** They have not run yet. The Bubblewrap and
-  sandbox-account cases may need fixture changes on their first run: an
-  executable inside the workspace, and loopback reached through the proxy
-  bridge. Acceptance: all three legs green on one CI run.
-- **Required check.** The job is a required check only once branch protection
-  lists the three `Sandbox proof (…)` checks. That is an owner setting.
+All three legs were green on `aa136746`, and clippy passed on Linux and macOS in
+the `native` job.
+[FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)
+then added an arm64 Bubblewrap leg. Its first CI run is still to come.
+
+- **Required check.** `ci.yml` now ends in one gate job,
+  `All required checks pass (v1)`, that fails unless every other job,
+  every sandbox-proof leg included, succeeded. Decision (2026-12-15): add a
+  `main` ruleset that requires only that check, applies to administrators,
+  and has an empty bypass list. Changes still reach `main` through a pull
+  request. In an emergency the owner edits the ruleset, which GitHub logs,
+  rather than holding a standing bypass. Left: create the ruleset (owner
+  setting), after the gate's first green run.
+- **The Windows leg proves a boundary owners do not use.** Raiker's Windows
+  backends are `account`, `wsl` and `mxc` (`sandbox_backend.py`), and the
+  AppContainer is retired as an execution boundary
+  ([READY_TO_USE_PLAN](READY_TO_USE_PLAN.md)). The `appcontainer` leg still
+  proves the runner's own fallback, but no owner command runs there. Hosted
+  Windows runners have no WSL2, so the shipped Windows boundary needs a
+  self-hosted or WSL2-capable runner. Until then the leg is evidence about the
+  runner, not about what owners get.
 - **Windows restricted account.** The proof records the account's refusal, not
-  its enforcement. When its isolation gaps close, the Windows leg should move
-  to `windows_account`, with the same cases.
+  its enforcement. When SB-1 closes, the Windows leg moves to
+  `windows_account` with the same cases.
+- **Landlock.** Deferred; see SB-7 in the beta plan. If it is added, it must be
+  an explicit, attested backend with its own leg, never a silent fallback.
 
 ## Third review — waits on real platforms (found 2026-12-15)
 
@@ -416,7 +420,7 @@ closed in [FIXED-1283](FIXED_ITEMS.md#fixed-1283--managed-llamacpp-selected-a-so
 unresolved platform-signing, fresh-installer, adversarial, and owner-recorded
 release-evidence gaps. The credential canary, destructive recovery drill, and
 local-only egress recording remain open in
-[data-safety evidence](BETA_RELEASE_PLAN.md#appendix-c--data-safety-evidence).
+[data-safety evidence](USER_RELEASE_PLAN.md#appendix-c--data-safety-evidence).
 
 Real Windows adversarial ACL testing found that an AppContainer can write into
 `.git` when that directory grants `ALL APPLICATION PACKAGES` modify access,
@@ -613,7 +617,7 @@ and are compatible with it:
 **Closed 2026-11-25.** No live spec asserts the old layout (the 2026-11-17 entry
 below); RT-1125-05 re-ran the last two that moved, 10 of 10. Kept for the record.
 
-Found on 2026-11-02 while running the real-model journeys (BETA_RELEASE_PLAN,
+Found on 2026-11-02 while running the real-model journeys (USER_RELEASE_PLAN,
 run record). About twenty live specs, including `model-connection-anthropic-live`
 LC-03 and LC-04, still wait for a `"Search capabilities"` field and
 `.cap.card` rows. QUI-L06 replaced both with a category rail and a list-detail
@@ -657,7 +661,7 @@ before claiming exact window-size restoration at non-default scale factors.
 **2026-11-02 — planned.** The managed speech engines, the install-time voice
 choice and native conversation are specified in
 [VOICE_CONVERSATION_SPEC.md](VOICE_CONVERSATION_SPEC.md) (Phase V1 is beta P0
-VD-1 in [BETA_RELEASE_PLAN.md](BETA_RELEASE_PLAN.md)).
+VD-1 in [USER_RELEASE_PLAN.md](USER_RELEASE_PLAN.md)).
 
 The local-only privacy changes do not complete the requested voice experience.
 Before beta, provide a verified managed speech engine and model installer with
@@ -1803,7 +1807,7 @@ answers for Anthropic, OpenRouter and OpenAI; see the
 Managed-engine/download, provider failure/timeout recovery, complete beta
 journeys and Windows/macOS installer acceptance still need evidence. Those gates and
 the existing usability/screen-reader qualification remain open in
-[BETA_RELEASE_PLAN.md](BETA_RELEASE_PLAN.md) and [TESTING.md](TESTING.md).
+[USER_RELEASE_PLAN.md](USER_RELEASE_PLAN.md) and [TESTING.md](TESTING.md).
 
 
 ## Shared UI refinement — remaining acceptance evidence
@@ -1974,7 +1978,7 @@ passing. The two successful artifacts and hashes are retained in
 
 ## Linux hardening follow-through — 2026-11-09
 
-See the [workstream and journey record](BETA_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09). Linux Apply
+See the [workstream and journey record](USER_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09). Linux Apply
 parent-handle races and loss of backups after failed rollback are fixed
 (FIXED-1370/1371). Windows/macOS promotion handles and TaskTree file-tool
 handles remain open. Fresh-profile unsolicited threat-feed downloads are
@@ -2017,20 +2021,20 @@ It passed; independent checks verify all ten installer manifests/hashes,
 six Linux GPG signatures, signed channel/provenance, SBOM/lock bindings and
 evidence outputs. This candidate is no longer blocked on creation. The connected integration remains limited, but the Windows owner-PC run on 2026-11-09 successfully dispatched Desktop package through authenticated `gh` (run `42715117417` for `f1c8d1ce`). Direct CLI dispatch is available; an owner start is no longer a general blocker. Beta feature/owner-machine gates
 are separate from artifact creation.
-[Verified candidate and receipts](BETA_RELEASE_PLAN.md#verified-non-published-signed-candidate).
+[Verified candidate and receipts](USER_RELEASE_PLAN.md#verified-non-published-signed-candidate).
 
 The full installed-shell capture also found Electron startup resolver traffic
 that the host-only trace missed. FIXED-1376 disables automatic DoH and
 non-loopback shell resource requests; 36 unit and 13 UI tests pass. Chromium's
 non-sending IPv6 UDP route probe remains explicitly recorded. A fresh candidate
 with this shell correction needs its own CI, package and egress evidence.
-[Follow-through](BETA_RELEASE_PLAN.md#electron-network-process-follow-through).
+[Follow-through](USER_RELEASE_PLAN.md#electron-network-process-follow-through).
 
 The corrected installed unsigned shell/host profile now has a passing
 1,862-second scoped audit with no unexpected destinations. MM-5 remains
 partial pending useful models, managed speech, enabled integrations and a
 full-feature signed-artifact owner-machine recording. Earlier failed captures
-are retained. [Audit scope and receipts](BETA_RELEASE_PLAN.md#completed-installed-shell-audit-and-ci-artifact-verification).
+are retained. [Audit scope and receipts](USER_RELEASE_PLAN.md#completed-installed-shell-audit-and-ci-artifact-verification).
 
 ## Personal-beta scope after owner clarification
 
@@ -2039,7 +2043,7 @@ phone/iPad app access is future work. Production signing/publisher anchors,
 public distribution and a multi-evaluator rollout study are not private
 personal-beta prerequisites. Existing authentication, isolation, Apply/recovery,
 limits and integrity requirements remain.
-[Owner decision](BETA_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
+[Owner decision](USER_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
 
 Piper and its per-voice licence/JSON-sidecar blockers are removed (FIXED-1378).
 Kokoro int8 serves Lite/Balanced. Real direct synthesis and frozen-worker

@@ -382,7 +382,7 @@ jobs:
     # missing report, a case on another boundary, or a skipped or failed case
     # fails the job. Windows runs the AppContainer and proves the restricted
     # account still refuses, at the runner and through the approval route.
-    name: Sandbox proof (${{ matrix.leg }})
+    name: Sandbox proof (${{ matrix.leg }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -390,6 +390,8 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
+            leg: bubblewrap
+          - os: ubuntu-24.04-arm
             leg: bubblewrap
           - os: windows-2025
             leg: appcontainer
@@ -445,20 +447,26 @@ jobs:
               python -c 'import json,sys; s=json.loads(sys.argv[1]); sys.exit(0 if s.get("configured") is True else "account not configured")' "$status"
               ;;
           esac
-      - name: Native proof cases
-        working-directory: native
-        run: cargo test -p raiker-command-runner --test sandbox_proof -- --test-threads=1
       - name: Install the runner into the package
-        if: always()
-        run: python scripts/build_native_runner.py
-      - name: Provision the packaged macOS runner for the approval route
+        # The proof measures the runner the package installs (release build,
+        # digest beside it), not the debug build beside the tests.
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/build_native_runner.py
+          runner="$(python -c 'from raiker.execution.commands.backends.native import NativeSandboxDriver; print(NativeSandboxDriver(".").runner_path())')"
+          test -x "$runner"
+          echo "RAIKER_SANDBOX_PROOF_RUNNER=$runner" >> "$GITHUB_ENV"
+      - name: Provision the packaged macOS runner
         if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
-          runner="$(python -c 'from raiker.execution.commands.backends.native import NativeSandboxDriver; print(NativeSandboxDriver(".").runner_path())')"
-          sudo "$runner" --setup-account --owner-uid "$(id -u)"
-          "$runner" --probe --workspace "$RUNNER_TEMP"
+          sudo "$RAIKER_SANDBOX_PROOF_RUNNER" --setup-account --owner-uid "$(id -u)"
+          "$RAIKER_SANDBOX_PROOF_RUNNER" --probe --workspace "$RUNNER_TEMP"
+      - name: Native proof cases
+        working-directory: native
+        run: cargo test -p raiker-command-runner --test sandbox_proof -- --test-threads=1
       - name: Approval route through the installed runner
         if: always()
         run: python -m pytest -q -p no:cacheprovider tests/test_sandbox_proof_approval.py
@@ -473,7 +481,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
         with:
-          name: sandbox-proof-${{ matrix.leg }}
+          name: sandbox-proof-${{ matrix.leg }}-${{ matrix.os }}
           path: ${{ env.RAIKER_SANDBOX_PROOF_REPORT }}
           if-no-files-found: warn
 
@@ -647,3 +655,27 @@ jobs:
             goal-restart-fault.json
           if-no-files-found: warn
           retention-days: 14
+
+  # The one check branch protection requires on main. Matrix legs and job
+  # names change; this name does not. Every job above must be in `needs`
+  # (tests/test_ci_workflow.py enforces it). A failed, cancelled or skipped
+  # need fails the verdict. When the required set changes in a way old greens
+  # should not satisfy, bump the version here and in the ruleset together.
+  all-checks-pass:
+    name: All required checks pass (v1)
+    if: always()
+    needs: [python, python-tests, source-measurement, supply-chain, windows-lifecycle, remote-access, native, sandbox-proof, web, desktop, licensing, build-faults]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | python3 -c '
+          import json, sys
+          bad = {k: v["result"] for k, v in json.load(sys.stdin).items() if v["result"] != "success"}
+          for name, result in sorted(bad.items()):
+              print(f"::error::{name} finished {result}")
+          sys.exit(1 if bad else 0)
+          '

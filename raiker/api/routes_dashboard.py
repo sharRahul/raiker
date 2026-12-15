@@ -1231,6 +1231,7 @@ async def get_session(
         session=view.session,
         turns=view.turns,
         earlier_turns=view.earlier_turns,
+        turn_count=view.turn_count,
         parked_approvals=[
             {
                 "approval_id": str(row["approval_id"]),

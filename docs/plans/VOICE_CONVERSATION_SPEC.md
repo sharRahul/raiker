@@ -4,11 +4,11 @@
 > own PC first, phone/iPad clients later. All managed TTS profiles use
 > Kokoro-82M; Piper is removed. Production signing infrastructure and
 > mass-market distribution are outside this acceptance scope.
-> [Decision and retained safeguards](BETA_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
+> [Decision and retained safeguards](USER_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
 
 
 **Status:** V1 implemented, V2 implemented as Preview (see §12a); opened 2026-11-02. Tracked in
-[BETA_RELEASE_PLAN.md](BETA_RELEASE_PLAN.md) as VD-1 (beta, **P0**) and VD-5
+[USER_RELEASE_PLAN.md](USER_RELEASE_PLAN.md) as VD-1 (beta, **P0**) and VD-5
 (conversation, **Preview** in beta). Supersedes nothing: today's dictation and
 read-aloud (BUG-256, *Local voice delivery — release blockers* in
 [TO_BE_FIXED.md](TO_BE_FIXED.md)) become Phase V1 of this plan.

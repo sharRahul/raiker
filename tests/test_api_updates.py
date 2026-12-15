@@ -237,3 +237,53 @@ def test_only_a_package_that_replaces_itself_in_place_is_handed_to_the_helper(
     assert _manual_install_reason() is None
     monkeypatch.setattr(desktop_update, "install_kind", lambda: None)
     assert _manual_install_reason() == "desktop_install_unknown"
+
+
+def test_work_started_during_the_channel_check_is_asked_about_again(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    import raiker.api.routes_updates as routes
+    from raiker.app.host import HostControl, WaitingWork
+
+    def forbidden(*_args: object, **_kwargs: object) -> None:  # pragma: no cover - must not run
+        raise AssertionError("new work must stop the handoff")
+
+    offered = SimpleNamespace(
+        state="available", checked_at=None, available=SimpleNamespace(version="9.9.9"), to_dict=lambda: {}
+    )
+    started: list[WaitingWork] = []
+
+    def check(_ws: object) -> object:
+        # A task starts while the channel answers.
+        started.append(WaitingWork(kind="task", label="New task", detail="running"))
+        return offered
+
+    real_status = HostControl.status
+
+    def status(self: HostControl, running: bool = False) -> object:
+        import dataclasses
+
+        return dataclasses.replace(real_status(self, running=running), waiting=list(started))
+
+    monkeypatch.setattr(HostControl, "status", status)
+    monkeypatch.setattr(routes, "check_for_update", check)
+    monkeypatch.setattr(routes, "start_update_handoff", forbidden)
+    response = client.post("/api/host/update/apply", headers=_headers(client), json={"confirm": True})
+    body = response.json()
+    assert body["updating"] is False and body["reason_code"] == "waiting_work"
+
+
+def test_a_second_apply_while_one_is_starting_is_refused(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import raiker.api.routes_updates as routes
+
+    workspace = str(client.app.state.workspace_root)  # type: ignore[attr-defined]
+    routes._APPLYING.add(workspace)
+    try:
+        body = client.post("/api/host/update/apply", headers=_headers(client), json={"confirm": True}).json()
+    finally:
+        routes._APPLYING.discard(workspace)
+    assert body["updating"] is False and body["reason_code"] == "update_already_starting"

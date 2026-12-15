@@ -9,22 +9,18 @@
  * It carries text, not authority: nothing is created until the owner saves the
  * form, and a saved persona can only narrow a turn.
  */
-export interface PersonaDraft {
-  instructions: string;
-}
-
 /** The form's own limit; a longer request is cut rather than refused. */
 export const PERSONA_INSTRUCTIONS_MAX = 4000;
 
-let pending: PersonaDraft | null = null;
+let pending: string | null = null;
 
 /** Ask the next Personas mount to open its form with these instructions. */
-export function requestPersonaDraft(draft: PersonaDraft): void {
-  pending = { instructions: draft.instructions.trim().slice(0, PERSONA_INSTRUCTIONS_MAX) };
+export function requestPersonaDraft(instructions: string): void {
+  pending = instructions.trim().slice(0, PERSONA_INSTRUCTIONS_MAX);
 }
 
-/** Take the waiting draft, if any. Reading it clears it. */
-export function takePersonaDraft(): PersonaDraft | null {
+/** Take the waiting instructions, if any. Reading them clears them. */
+export function takePersonaDraft(): string | null {
   const draft = pending;
   pending = null;
   return draft;

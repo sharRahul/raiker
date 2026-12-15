@@ -140,7 +140,7 @@
     await load();
     if (handoff === null || loadError !== null) return;
     open(null);
-    instructions = handoff.instructions;
+    instructions = handoff;
     handoff = null;
   }
   void loadWithHandoff();

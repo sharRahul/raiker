@@ -106,3 +106,14 @@ def test_a_dependency_with_a_known_vulnerability_fails_ci() -> None:
     )
     web_runs = [step.get("run", "") for job in web["jobs"].values() for step in job["steps"]]
     assert any(run.startswith("npm audit") for run in web_runs)
+
+
+def test_the_required_gate_needs_every_other_job() -> None:
+    workflow = yaml.load(
+        Path(".github/workflows/ci.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader
+    )
+    jobs = workflow["jobs"]
+    gate = jobs["all-checks-pass"]
+    assert gate["name"].startswith("All required checks pass")
+    assert gate["if"] == "always()"
+    assert set(gate["needs"]) == set(jobs) - {"all-checks-pass"}

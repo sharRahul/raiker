@@ -57,7 +57,9 @@ import dataclasses
 import hashlib
 import json
 import shutil
+import sys
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -109,6 +111,7 @@ def restores_dir(workspace_root: Path) -> Path:
 #: start, it means a restore was interrupted: :func:`resolve_interrupted_restore`
 #: puts the quarantined originals back before storage opens the database.
 RESTORE_PENDING = "restore-pending.json"
+RESTORE_LOCK = "restore.lock"
 _RESTORED_NAMES = (DATABASE, f"{DATABASE}-wal", f"{DATABASE}-shm", MEMORY_DIR)
 
 
@@ -131,17 +134,93 @@ _BARRIER = threading.Condition()
 RESTORE_WAIT_SECONDS = 300
 
 
+class _ProcessLock:
+    """An exclusive OS lock on ``restore.lock``, held for a whole restore.
+
+    The thread barrier below covers this process only. This lock tells a second
+    host process sharing the workspace that a restore is *live*, so it neither
+    rolls it back as interrupted nor opens the database half-way through it.
+    The OS releases it if the process dies, which is what makes a marker with
+    no lock holder an interrupted restore.
+    """
+
+    def __init__(self, runtime: Path) -> None:
+        self._path = runtime / RESTORE_LOCK
+        self._handle: Any = None
+
+    def try_acquire(self) -> bool:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        handle = self._path.open("a+b")
+        try:
+            if handle.seek(0, 2) == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            handle.close()
+            return False
+        self._handle = handle
+        return True
+
+    def release(self) -> None:
+        handle, self._handle = self._handle, None
+        if handle is None:
+            return
+        try:
+            handle.seek(0)
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        finally:
+            handle.close()
+
+
+def _held_elsewhere(runtime: Path) -> bool:
+    """Whether another process holds this workspace's restore lock now."""
+    probe = _ProcessLock(runtime)
+    if probe.try_acquire():
+        probe.release()
+        return False
+    return True
+
+
+_LOCKS: dict[str, _ProcessLock] = {}
+
+
 def _begin_restore(runtime: Path) -> None:
     with _BARRIER:
         key = str(runtime)
         if key in _RESTORING:
             raise BackupError("restore_in_progress", "Another restore of this workspace is running.")
+        lock = _ProcessLock(runtime)
+        if not lock.try_acquire():
+            raise BackupError("restore_in_progress", "Another restore of this workspace is running.")
+        _LOCKS[key] = lock
         _RESTORING[key] = threading.get_ident()
 
 
 def _end_restore(runtime: Path) -> None:
     with _BARRIER:
-        _RESTORING.pop(str(runtime), None)
+        key = str(runtime)
+        _RESTORING.pop(key, None)
+        lock = _LOCKS.pop(key, None)
+        if lock is not None:
+            lock.release()
         _BARRIER.notify_all()
 
 
@@ -153,9 +232,17 @@ def wait_for_restore(runtime: str | Path) -> None:
     empty database, or read state the replay has not finished; so every open
     waits here until the restore is published. The restoring thread passes.
     """
+    path = internal_io_path(Path(runtime))
     if not _RESTORING:
+        # Another process's restore: its marker exists and it holds the lock.
+        if (path / RESTORE_PENDING).is_file():
+            deadline = time.monotonic() + RESTORE_WAIT_SECONDS
+            while _held_elsewhere(path):
+                if time.monotonic() >= deadline:
+                    raise BackupError("restore_in_progress", "The workspace is being restored.")
+                time.sleep(0.1)
         return
-    key = str(internal_io_path(Path(runtime)))
+    key = str(path)
     with _BARRIER:
         owner = _RESTORING.get(key)
         if owner is None or owner == threading.get_ident():
@@ -174,6 +261,9 @@ def resolve_interrupted_restore(runtime: Path) -> bool:
     runtime = internal_io_path(runtime)
     marker = runtime / RESTORE_PENDING
     if str(runtime) in _RESTORING or not marker.is_file():
+        return False
+    # A live restore in another process holds the lock: not interrupted.
+    if _held_elsewhere(runtime):
         return False
     try:
         record = json.loads(marker.read_text(encoding="utf-8"))
@@ -665,7 +755,6 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
 
     Any failure after step 3 moves the quarantined files back.
     """
-    import os
 
     from raiker.storage.sqlite import invalidate_workspace_connections
 
@@ -700,6 +789,30 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
     # Recorded durably first: a process killed between the moves below finds
     # this at its next start and puts the originals back (never an empty store).
     _begin_restore(runtime)
+    try:
+        return _restore_under_barrier(
+            root, runtime, held, staged, live_db, source, checked, backup_id
+        )
+    finally:
+        # Every exit releases the barrier and the lock, a failed marker write or
+        # rollback included: otherwise the workspace stays blocked until restart.
+        _end_restore(runtime)
+
+
+def _restore_under_barrier(
+    root: Path,
+    runtime: Path,
+    held: Path,
+    staged: Path,
+    live_db: Path,
+    source: Path,
+    checked: BackupRecord,
+    backup_id: str,
+) -> InPlaceRestore:
+    import os
+
+    from raiker.storage.sqlite import invalidate_workspace_connections
+
     _write_durably(
         runtime / RESTORE_PENDING,
         json.dumps({"quarantine": held.name, "staged": staged.name, "backup_id": backup_id}),
@@ -745,10 +858,8 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
             shutil.move(str(kept), str(original))
         staged.unlink(missing_ok=True)
         (runtime / RESTORE_PENDING).unlink(missing_ok=True)
-        _end_restore(runtime)
         raise
     (runtime / RESTORE_PENDING).unlink(missing_ok=True)
-    _end_restore(runtime)
     (held / "why.json").write_text(
         json.dumps(
             {"restored_from": backup_id, "at": utc_now(), "moved": [kept.name for kept, _ in moved]},

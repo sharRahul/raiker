@@ -1080,6 +1080,9 @@ class MemoryService:
                     ),
                     owner_principal_id=acting_principal_id,
                 )
+                # In the batch the moment it exists: a later metadata or audit
+                # write that fails must not leave a stored memory Undo misses.
+                written_ids.append(entry.memory_id)
                 update_memory(
                     entry.memory_id,
                     workspace_root=self.workspace_root,
@@ -1095,7 +1098,6 @@ class MemoryService:
                     acting_principal_id or "",
                     {"source": "user_import", "batch_id": batch_id, "source_class": source_class},
                 )
-                written_ids.append(entry.memory_id)
                 relationship_proposals += propose_memory_relationships(
                     self.store, entry.memory_id, acting_principal_id or ""
                 ).proposed

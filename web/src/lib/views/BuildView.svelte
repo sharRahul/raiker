@@ -500,6 +500,7 @@
       // duplicate key that stopped the transcript drawing).
       nextId = 1;
       turns = detail.turns.map((t) => restoredTurn(t, id, parked.get(t.turn_id)));
+      serverEarlier = detail.earlier_turns ?? false;
       // FIXED-1427 — the transcript is on screen now. The reads below fill in
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
@@ -602,6 +603,28 @@
     // more rather than leave a half-written reply on screen (review 05 §5).
     if (!controller.signal.aborted && (turn !== null || expectedTurn !== undefined) && !settled && request === historyRequest && sessionId === id) {
       void loadHistory(id, false);
+    }
+  }
+
+  /** The server holds turns older than the first one loaded. */
+  let serverEarlier = $state(false);
+  let earlierLoading = $state(false);
+
+  async function showEarlierTurns() {
+    const id = sessionId;
+    const oldest = turns[0]?.response?.turn_id;
+    if (!id || !oldest || earlierLoading) return;
+    earlierLoading = true;
+    try {
+      const page = await api.session(id, oldest);
+      if (sessionId !== id) return;
+      const parked = parkedByTurn(page);
+      turns = [...page.turns.map((t) => restoredTurn(t, id, parked.get(t.turn_id))), ...turns];
+      serverEarlier = page.earlier_turns ?? false;
+    } catch (e) {
+      historyError = failure("Earlier turns did not load", "Nothing was changed.", "Try again.", e);
+    } finally {
+      earlierLoading = false;
     }
   }
 
@@ -2887,6 +2910,13 @@
         </ul>
       {/if}
 
+      {#if serverEarlier}
+        <p class="earlier-turns">
+          <button type="button" class="btn btn-sm" disabled={earlierLoading} onclick={() => void showEarlierTurns()}>
+            {earlierLoading ? "Loading earlier turns…" : "Show earlier turns"}
+          </button>
+        </p>
+      {/if}
       {#each turns as turn (turn.id)}
         {@const answer = turn.refusal ? "" : stoppedAnswer(turn.response?.status, answerText(turn))}
         {@const toolRows = toolActivity(turn.events)}
@@ -3501,6 +3531,11 @@
 </div>
 
 <style>
+  .earlier-turns {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 var(--space-3);
+  }
   .navigation-wait { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); margin:var(--space-2) 0; color:var(--text-2); font-size:var(--text-sm); }
   /* MEM-08 — the exchange a link landed on. A brief mark, not a state. */
   :global(.turn.turn-anchored) {

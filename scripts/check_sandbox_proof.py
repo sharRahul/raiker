@@ -27,7 +27,11 @@ COMMON = (
 
 #: Each CI leg's required cases, and the boundary each case must have used.
 REQUIRED: dict[str, dict[str, str]] = {
-    "bubblewrap": {**{case: "bubblewrap" for case in COMMON}, "approval_route": "bubblewrap"},
+    "bubblewrap": {
+        **{case: "bubblewrap" for case in COMMON},
+        "temp_isolation": "bubblewrap",
+        "approval_route": "bubblewrap",
+    },
     "macos_account": {**{case: "macos_account" for case in COMMON}, "approval_route": "macos_account"},
     # Windows: the cases run in the AppContainer the runner uses for a plain
     # workspace; the restricted account must refuse, at the runner and through
@@ -63,6 +67,10 @@ def problems(leg: str, report: Path) -> list[str]:
             found.append(f"{case}: reported for leg {entry.get('leg')!r}, not {leg}")
         if entry.get("selected") != boundary:
             found.append(f"{case}: ran on {entry.get('selected')!r}, expected {boundary}")
+        # The native cases must measure the runner the package installs, not
+        # the debug build beside the tests.
+        if case != "approval_route" and entry.get("runner") != "installed":
+            found.append(f"{case}: ran against the {entry.get('runner')!r} runner, not the installed one")
         if entry.get("result") != "pass":
             found.append(f"{case}: {entry.get('result')!r} — {entry.get('detail', '')}")
     return found

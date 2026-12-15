@@ -681,9 +681,41 @@ def test_an_outcome_never_lands_over_a_cancellation(tmp_path: Path) -> None:
     assert loaded is not None and loaded.status == "cancelled"
 
 
-def test_a_settling_run_cannot_be_fenced_again_by_the_lease_scan(tmp_path: Path) -> None:
+def test_a_settling_run_is_not_fenced_again_while_its_fresh_lease_holds(tmp_path: Path) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from raiker.tasks.schedule import format_instant
+
     store, _manager, task_id, generation = _claimed_one_off(tmp_path)
     store.beat_task_run(task_id, generation, "2020-01-02T00:00:00Z")
     assert store.fence_task_claim(task_id, generation) is True
-    assert store.lapsed_task_runs("2030-01-01T00:00:00Z") == []
-    assert store.fence_lapsed_task_claim(task_id, generation + 1, "2030-01-01T00:00:00Z") is False
+    # The settler holds a fresh lease: a scan inside it leaves the run alone.
+    within = format_instant(datetime.now(UTC) - timedelta(minutes=1))
+    assert store.lapsed_task_runs(within) == []
+    assert store.fence_lapsed_task_claim(task_id, generation + 1, within) is False
+
+
+def test_a_settlement_that_fails_after_its_fence_is_recovered_by_the_lease(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from raiker.tasks.scheduler import LEASE_LAPSED
+
+    store, manager, task_id, generation = _claimed_one_off(tmp_path)
+    scheduler = TaskScheduler(tmp_path)
+
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(manager, "complete_task", broken)
+    with pytest.raises(OSError):
+        scheduler._land_outcome(manager, task_id, "completed", "Done.", claim=generation)
+    task = store.load_task(task_id)
+    # Still running, but leased: it is not stranded with no heartbeat.
+    assert task is not None and task.status == "running" and task.run_heartbeat_at is not None
+    monkeypatch.undo()
+    later = datetime.now(UTC) + timedelta(hours=1)
+    assert scheduler.settle_lapsed_runs(later) == [task_id]
+    task = store.load_task(task_id)
+    assert task is not None and task.status == "failed" and task.summary == LEASE_LAPSED

@@ -1,4 +1,4 @@
-# First beta release plan
+# User release readiness plan
 
 **2026-11-27 implementation update:** shared sandbox preparation and the
 Permissions/work-page refinement are delivered, with real-account UI and WSL2
@@ -21,16 +21,19 @@ release-gate status; green CI and screenshots alone do not close them.
 > keeps the release gates and their evidence.
 
 
-**Status:** active plan, opened 2026-11-02. **Owner:** release owner.
-**Target:** Raiker `0.9.0-beta.1`, the personal PC beta for at most five users, as soon as the applicable gates in
-[Beta release criteria](#beta-release-criteria) pass on one commit.
+**Status** Active recurring plan, opened 2026-11-02 and updated 2026-12-15.
+**Owner** Release owner.
 
-This plan turns the beta checklist into tracked work. For each of the twelve
-areas it records what the code does **today** (with the evidence or the
-document that says so), what is left, the UI and UX changes the area needs,
-the evidence that closes it, and the beta decision: **Ship**, **Ship limited**
-(available with a stated limit), **Preview** (off by default, labelled), or
-**Not in beta** (hidden or refused, never half-working).
+Every Raiker release delivered to users is a **user release** and follows this
+plan, including patches. Unpublished candidates are rehearsals. Use a unique
+`X.Y.Z` version compatible with the desktop updater. The recorded personal
+scope remains PC-first for up to five users. Each release declares the exact
+platforms, installation and update paths, and capabilities it offers.
+
+The twelve areas below track implementation, remaining work and evidence.
+**Ship** means available within the declared scope. **Ship limited** requires
+a documented limit. **Preview** is labelled and off by default. **Out of scope**
+means the product hides or refuses the capability.
 
 It does not replace the ledgers. Defects stay in
 [TO_BE_FIXED.md](TO_BE_FIXED.md); closures go to
@@ -47,34 +50,27 @@ conversation has its own specification:
 | ✅ | Done and evidenced (the evidence is named) |
 | 🟡 | Implemented, evidence missing or partial on some platform |
 | 🔴 | Not done; a release blocker for the scope it belongs to |
-| ⚪ | Out of beta scope by decision; the product must refuse or hide it |
-| ⏭ | Moved to `beta.2` by the owner's decision; not a `beta.1` blocker |
+| ⚪ | Out of scope by decision. The product must refuse or hide the capability |
+| ⏭ | Deferred to a later release or platform qualification |
 
-Priority: **P0** blocks `beta.1`; **P1** should land in `beta.1` but can slip
-to `beta.2` with a known-issue entry; **P2** is after beta.
+**P0** blocks the release scope it applies to. **P1** can move to a later
+release with a known-issue entry. **P2** is follow-up work.
 
-Effort: **S** under a day, **M** two to five days, **L** more than a week.
+Effort is **S** under a day, **M** two to five days, and **L** more than a week.
 
-## The beta in one paragraph
+## Current qualification scope
 
-`beta.1` is a **local, single-owner desktop app**, qualified first on the owner's
-Windows PC. Linux artifacts retain their separately recorded evidence; macOS
-owner-hardware qualification waits for beta.2. Phone and iPad access is later
-work. It offers Chat, Build, Models,
-Tasks, Schedule, Memory and Settings. It works with hosted providers and with
-local models (Ollama, LM Studio, and the llama.cpp engine Raiker installs).
-**Command execution runs only where the native sandbox measures as enforced
-on that host, and is refused everywhere else** — that is already the fail-closed
-behaviour, and the beta ships with it rather than waiting for every platform.
-Voice ships as **on-device dictation and read-aloud** (managed engines, see the
-voice spec, Phase V1); hands-free conversation is a **Preview**. Design ships
-limited (no live image provider claim until BUG-287 closes). Remote access,
-plugins that need network, and unverified integrations are **Not in beta** or
-**Preview**.
+Raiker is a local, single-owner desktop app. Qualify Windows first. Use
+GitHub Actions to qualify each offered target with its own package
+and runtime evidence. Phone and iPad access are later work. Chat, Build,
+Models, Tasks, Schedule, Memory and Settings are in scope. Voice includes
+on-device dictation and read-aloud, with hands-free conversation in Preview.
+Design is limited pending BUG-287. Remote access, third-party network
+plugins and unverified integrations need explicit qualification before shipping.
 
-## Beta scope by area
+## Release scope by area
 
-| # | Area | Beta decision | P0 items left |
+| # | Area | Release decision | P0 items left |
 |---|---|---|---|
 | 1 | Native sandbox & security | Ship limited — execution only where measured (Windows: WSL2 by default when set up) | Windows account ACL/profile gaps, safe promotion, fail-closed audit |
 | 2 | Desktop installation & updates | Ship | Fresh PC installation, update/rollback and exact-candidate evidence |
@@ -87,7 +83,7 @@ plugins that need network, and unverified integrations are **Not in beta** or
 | 9 | Plugins, integrations & permissions | Ship limited — supported list only | Supported/experimental labels, revoke tests |
 | 10 | End-to-end testing | Gate | Seven journeys with real models and evidence |
 | 11 | CI/CD & release quality | Gate | All workflows green on the release commit |
-| 12 | Documentation & beta operations | Ship | Feedback route, known issues, withdrawal process |
+| 12 | Documentation & release operations | Ship | Feedback route, known issues, withdrawal process |
 
 ---
 
@@ -106,7 +102,7 @@ incomplete*). What exists:
   per-task profile reset, LSA logon-right denials, explicit ACEs under denied
   roots, and AppContainer's `ALL APPLICATION PACKAGES` exposure on `.git`.
 - macOS uses a Seatbelt profile plus a sandbox-account pool. Hosted runner
-  checks have passed (SB-2); owner-hardware qualification waits for beta.2.
+  checks have passed (SB-2). Qualify any offered macOS target on GitHub Actions.
   `RLIMIT_AS` is not enforced by XNU, so the footprint supervisor replaces it.
 - Plugins, hooks and MCP servers Raiker generates run in the native sandbox and
   are refused on hosts without an enforced boundary. **Since 2026-11-25** an MCP
@@ -119,12 +115,13 @@ incomplete*). What exists:
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| SB-1 | Windows isolation: ACLs, network, credentials, account cleanup | 🔴 | P0 | L | Per-task profile reset; deny network/remote logon rights; scan explicit ACEs under denied roots; scan explicit grants inside `.git`; measure the WFP filter on hosted and owner machines; account cleanup on uninstall **2026-11-29:** logon rights denied and verified on the owner's Windows PC (SB-1-LOGON-01). Open in code: per-task profile reset, explicit descendant ACEs and explicit allows below denied drives, and the loopback-port approximation; the runner refuses the boundary until all are closed. |
-| SB-2 | macOS Seatbelt enforcement, containment, limits | ⏭ | P0 | M | **Moved to beta.2 (owner, 2026-11-08).** macOS hardware runs wait for beta.2; the hosted macOS runner checks stay in CI. Native-runner checks passed on `macos-15` and `macos-15-intel` for `9c532624`. Preserve this evidence on the release commit and add fresh-installer, toolchain and adversarial tests. |
+| SB-1 | Windows isolation: ACLs, network, credentials, account cleanup | 🔴 | P0 | L | Per-task profile reset; deny network/remote logon rights; scan explicit ACEs under denied roots; scan explicit grants inside `.git`; measure the WFP filter in Windows CI for the offered boundary; account cleanup on uninstall **2026-11-29:** logon rights denied and verified on the owner's Windows PC (SB-1-LOGON-01). Open in code: per-task profile reset, explicit descendant ACEs and explicit allows below denied drives, and the loopback-port approximation; the runner refuses the boundary until all are closed. |
+| SB-2 | macOS Seatbelt enforcement, containment, limits | ⏭ | P0 | M | **Moved to beta.2 (owner, 2026-11-08).** macOS qualification was deferred at that time. Run qualification for any offered macOS target in GitHub Actions. Native-runner checks passed on `macos-15` and `macos-15-intel` for `9c532624`. Preserve this evidence on the release commit and add fresh-installer, toolchain and adversarial tests. |
 | SB-3 | Linux Bubblewrap and WSL2 enforcement | ✅ | — | — | **2026-11-08:** WSL2 re-measured on the candidate with every observation enforced, `windows_interop` included; the systemd user-manager requirement for whole-run limits is in the Build guide ([record](../architecture/NATIVE_SANDBOX_MIGRATION.md#wsl2-re-measured-on-the-beta-candidate-2026-11-08)) |
 | SB-4 | Commands, plugins, hooks and local MCP use the sandbox or fail closed | ✅ | — | — | **Inventory test landed** (`tests/test_process_spawn_inventory.py`): every process-spawning module in `raiker/` is listed with a reviewed category (sandbox, Raiker-owned program, host lifecycle, read-only facts, owner-approved host operation); a new spawn site or any shell use fails CI. **2026-11-08:** `tests/test_hook_events_need_the_boundary.py` checks all 20 dispatched events: the command hook never starts on the host, the refusal is recorded as `native_sandbox_required`, and an enforcing hook on a deciding event asks the owner |
 | SB-5 | Disposable workspaces, reviewed promotion, rollback, crash recovery | 🟡 | P0 | M | **2026-11-08:** Undo Apply and a journalled Apply that a hard kill part-way rolls back on the next start ([FIXED-1332](FIXED_ITEMS.md#fixed-1332--an-apply-could-not-be-undone-and-a-crash-part-way-left-the-project-half-written-sb-5)). **2026-11-09:** Linux Apply now pins no-follow parent handles and survives link swaps and persistent ENOSPC ([FIXED-1370](FIXED_ITEMS.md#fixed-1370--linux-apply-could-follow-a-parent-swapped-after-its-link-check), [FIXED-1371](FIXED_ITEMS.md#fixed-1371--failed-apply-rollback-discarded-the-only-recovery-backups)). Still required: Windows/macOS promotion handles and the separate TaskTree file-tool race |
-| SB-6 | No protected-file writes, no limit escape, no direct host execution | 🟡 | P0 | M | Adversarial suite per platform (below), run in CI where hosted runners allow it and recorded from owner machines where they do not |
+| SB-6 | No protected-file writes, no limit escape, no direct host execution | 🟡 | P0 | M | Adversarial suite per platform (below), run in hosted CI or a dedicated runner with the required boundary |
+| SB-7 | CI proves the shipped boundary ran | 🟡 | P0 | S | **2026-12-15:** the `sandbox-proof` job ([FIXED-1678](FIXED_ITEMS.md#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran), [FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)) runs one required boundary per leg: Bubblewrap on x64 and arm64, the AppContainer on Windows, the sandbox account on macOS. It uses the installed runner and checks each effect from the host. Left: make the checks required on `main` (owner setting). Decisions below. |
 
 **Adversarial suite (SB-6), one test per attack:** write `.git/config`,
 `.raiker/`, the user's home dotfiles and a sibling project; follow a symlink
@@ -132,7 +129,24 @@ or junction out of the copy; fork bomb; memory balloon; detached daemon that
 outlives the task; open a socket to a host loopback service; read another
 sandbox account's copy; read the vault key file.
 
-**Beta decision.** Ship limited. Execution is available on a host only when
+**Sandbox proof decisions (2026-12-15).** These come from a comparison with a
+reference keyless sandbox matrix:
+- **No silent fallback.** The reference falls back from Bubblewrap to Landlock
+  without saying so, and its Landlock rung grants the host `/tmp`. Raiker keeps
+  one attested boundary per run. A boundary that cannot be built is refused.
+- **Landlock is deferred.** Bubblewrap needs unprivileged user namespaces.
+  Landlock would help only Linux hosts where those are turned off, and it gives
+  no network or PID isolation of its own. If it is added, it must have its own
+  `--attest` name, its own proof leg and no host `/tmp` grant.
+- **Packaged runner.** The proof uses the runner the package installs, as the
+  reference proves its packed artifacts.
+- **Raiker keeps what the reference lacks.** Denied and filtered-network proofs,
+  a Windows leg, and a per-case boundary check. The gate reads one report per
+  case, not a test-file count.
+- **Windows.** The leg proves the AppContainer and the restricted account's
+  refusal until SB-1 closes, then moves to the account with the same cases.
+
+**Release decision.** Ship limited. Execution is available on a host only when
 `NativeSandboxDriver.probe` reports every mandatory observation enforced. Where
 it is not, Chat, Models, Memory and planning still work, and command-based
 tools refuse with a sentence and a link.
@@ -157,7 +171,7 @@ The installers check requirements before copying files, and the first-run
 setup verifies each component (Appendix D, run 39327713463: all
 seven jobs green). Later signed-candidate evidence for `6c211b60` is recorded
 below; do not infer a public release from it. Commercial publisher identities
-are outside the personal-beta scope. Runner publisher pins remain a separate
+are outside the personal release scope. Runner publisher pins remain a separate
 integrity limitation (`runner_publisher.py`).
 
 | ID | Item | State | P | Effort | Work left |
@@ -165,8 +179,8 @@ integrity limitation (`runner_publisher.py`).
 | IN-1 | Working installers per supported OS | 🟡 | P0 | S | The current unsigned matrix passed, including `macos-15`; rerun the full signed candidate on the exact release commit. |
 | IN-2 | Dependencies installed or guided | 🟡 | P0 | M | Bubblewrap/AppArmor on Linux: the setup check names the exact package command per distro and offers **Copy command**. WSL2 Ubuntu Base download from Settings with checksum. llama.cpp and the speech engines are installed by Raiker on demand (done for llama.cpp in PR #245; speech engines in the voice V1 change, with the catalogue pins listed under VD-1) |
 | IN-3 | Signing and runner authenticity | ⏭ | P0 | M | **Moved to beta.2 (owner, 2026-11-08).** A real Windows code-signing certificate and an Apple Developer ID wait for beta.2. Until then, the self-signed Windows and GPG Linux signing that already passes stays in the pipeline. **2026-11-07:** `signing: require-except-macos` signs Windows (self-signed beta certificate) and Linux (GPG), and every signed installer is checked against the identities pinned in `desktop/signing/identities.json`; signed candidate run [42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211) passed on every target ([FIXED-1320](FIXED_ITEMS.md#fixed-1320--both-authenticode-readers-handed-powershell-a-path-it-throws-away-in-3-found-this-round), [FIXED-1321](FIXED_ITEMS.md#fixed-1321--windows-and-linux-builds-could-not-be-signed-without-an-apple-identity-and-nothing-checked-the-signer-in-3)). Still required: a CA-issued Authenticode certificate, then `WINDOWS_PUBLISHER_PINS` and `publisher_verified`; an Apple Developer ID for macOS (TO_BE_FIXED, *Windows builds are signed with a self-signed beta certificate*) |
-| IN-4 | Upgrades, rollback, clean uninstall | 🟡 | P0 | M | Signed-channel update test (0.9.0-beta.1 → beta.2) per platform; a downgrade path that restores the previous app while the schema generation is unchanged (the store already refuses a newer schema — `store_schema_newer`); uninstall removes the sandbox accounts, WFP filter and runner grants on Windows |
-| IN-5 | First launch on clean machines | ⏭ | P0 | M | **Moved to beta.2 (owner, 2026-11-08).** Clean-install runs on fresh VMs wait for beta.2. Run T-01 on fresh VMs: Windows 10 22H2, Windows 11 24H2, macOS 14 and 15, Ubuntu 22.04/24.04, Fedora 40; record in RELEASE_ACCEPTANCE_MATRIX |
+| IN-4 | Upgrades, rollback, clean uninstall | 🟡 | P0 | M | Upgrade from the last user-delivered build through the supported update path per offered target; a downgrade path that restores the previous app while the schema generation is unchanged (the store already refuses a newer schema — `store_schema_newer`); uninstall removes the sandbox accounts, WFP filter and runner grants on Windows |
+| IN-5 | First launch in clean environments | 🟡 | P0 | M | Run T-01 with the candidate in GitHub Actions on each offered target. Use a disposable CI-managed VM for OS versions or interactive paths missing from the hosted matrix. Record results in Appendix D |
 
 **UI / UX.**
 - The installer's *Checking this computer* page gains an optional
@@ -175,7 +189,7 @@ integrity limitation (`runner_publisher.py`).
   downloads run inside Raiker after first start, so the installer stays small.
 - First-run setup ends on a **Ready** page listing what was set up and what was
   skipped, each with a *Set up later in Settings* link.
-- Settings → **About & updates** shows the channel (*Beta*), the installed version,
+- Settings → **About & updates** shows the configured update channel, the installed version,
   a signature status (*Verified by Raiker* / *Unsigned development build*), and
   **Roll back to previous version** when one is kept. ✅ Release stage and
   signature (FIXED-1315, RT-BETA-01); the rollback action waits on IN-4.
@@ -207,7 +221,7 @@ integrity limitation (`runner_publisher.py`).
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
 | MD-1 | Cloud and local provider connections | 🟡 | P0 | S | **2026-11-07:** providers outside the six are tagged *Experimental* in Models › Add ([FIXED-1315](FIXED_ITEMS.md#fixed-1315--the-betas-labels-and-limits-were-not-visible-where-the-owner-decides-beta-plan-1-2-3-6-8-9)). Anthropic, OpenRouter, OpenAI and Ollama (a cloud model) passed live through the UI ([run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-beta-release-plan-round)). The managed llama.cpp engine passed live on the owner's NVIDIA GPU ([RT-GPU-02](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)). **2026-11-08:** all five owner-reachable providers completed a live Chat turn that lists the workspace with a tool: Anthropic (`<provider-model-id>`, with a workspace ID), OpenAI (`gpt-5-nano`, after [FIXED-1343](FIXED_ITEMS.md#fixed-1343--every-openai-gpt-5-model-was-refused-and-read-as-cannot-execute)), OpenRouter, Ollama (`gpt-oss:20b-cloud`) and LM Studio (`qwen/qwen3-8b`, 32K context, on the GPU). Output limits were measured per provider ([FIXED-1344](FIXED_ITEMS.md#fixed-1344--hosted-and-local-server-profiles-stopped-answers-at-1024-tokens)). Still required: the same on the release commit |
-| MD-2 | llama.cpp native install, deploy, GPU config | 🟡 | P0 | S | PR #246 repaired automatic source-only stable-release selection; the `llama-cpp.yml` live jobs passed on Windows, macOS and Linux. **2026-11-07:** NVIDIA passed on the owner's RTX 4080 SUPER: Raiker recommended and installed the CUDA build (b12192) and served a model entirely on the GPU ([run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)). Still required: AMD (Vulkan), plus fresh signed-installer validation on the release candidate. **AMD (Vulkan) moved to beta.2 (owner, 2026-11-08);** the NVIDIA run is the beta.1 evidence. |
+| MD-2 | llama.cpp native install, deploy, GPU config | 🟡 | P0 | S | PR #246 repaired automatic source-only stable-release selection; the `llama-cpp.yml` live jobs passed on Windows, macOS and Linux. **2026-11-07:** NVIDIA passed on the owner's RTX 4080 SUPER: Raiker recommended and installed the CUDA build (b12192) and served a model entirely on the GPU ([run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)). Still required: AMD (Vulkan), plus fresh signed-installer validation on the release candidate. **AMD (Vulkan) moved to beta.2 (owner, 2026-11-08);** the NVIDIA run remains historical evidence. |
 | MD-3 | GGUF downloads, integrity, inference | ✅ | — | — | **2026-11-07:** every written file is checked against the hub's LFS SHA-256 (or Git blob id) and removed on a mismatch ([FIXED-1313](FIXED_ITEMS.md#fixed-1313--a-downloaded-gguf-was-never-checked-against-the-bytes-the-hub-publishes-md-3)). Live RT-GPU-02: a Hugging Face GGUF pinned to a revision, verified, served on the GPU and answering in Chat; it found and fixed every auto-sized turn being refused ([FIXED-1319](FIXED_ITEMS.md#fixed-1319--every-turn-to-a-local-gguf-sized-on-auto-was-refused-with-a-bare-http-400-md-3-found-on-the-owners-gpu), [run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-gpu-signing-and-settings-round)) |
 | MD-4 | Detection, readiness, selection, fallback | ✅ | — | — | Model decision service, readiness ledger and fallback sequence (FIXED items) |
 | MD-5 | Failures, rate limits, timeouts, recovery | ✅ | — | — | **2026-11-07:** the matrix runs against a real local socket for both adapters (`tests/test_provider_fault_matrix.py`). It found and fixed a cut-off stream recorded as finished, and `Retry-After` is now carried ([FIXED-1312](FIXED_ITEMS.md#fixed-1312--a-stream-that-closed-early-was-recorded-as-a-finished-answer-md-5-found-this-round)). **2026-11-08:** *Rate-limited until …* on Models, no re-check before it, and a receipt that names the fallback and why ([FIXED-1323](FIXED_ITEMS.md#fixed-1323--rate-limits-and-fallbacks-were-not-said-where-the-owner-reads-them-md-5)) |
@@ -294,7 +308,7 @@ work runs (top bar), and so is the count of running items.
 | MM-2 | Persist, retrieve, correct, delete | ✅ | — | — | T-04 scenario; memory governance tests |
 | MM-3 | No credential or private-data leaks to models or logs | ✅ | — | — | `Data safety drills` now provides required automated transport/key/recovery regressions. **2026-11-08:** the canary drill runs in Data safety drills; it found the memory mirror holding secrets in plain text ([FIXED-1330](FIXED_ITEMS.md#fixed-1330--a-memorys-readable-mirror-held-passwords-and-card-numbers-in-plain-text-mm-3-found-by-the-drill)). See [data-safety evidence](#appendix-c--data-safety-evidence). |
 | MM-4 | Backup, migration, corruption recovery | ✅ | — | — | Automated backup and lock-screen recovery checks are required in `Data safety drills`. **2026-11-08:** the destructive drill (truncate, flipped pages, missing key, full disk) runs in Data safety drills; it found a full disk answering a bare 500 ([FIXED-1329](FIXED_ITEMS.md#fixed-1329--a-full-disk-reached-the-owner-as-a-bare-500-mm-4-found-by-the-drill)) |
-| MM-5 | No unexpected cloud transmission | 🟡 | P0 | M | `scripts/verify_egress_audit.py` rejects a capture shorter than 30 minutes or with an unapproved host. Still required: owner-machine local-profile recording while all features are used, then attach its redacted verifier report and capture hash. |
+| MM-5 | No unexpected cloud transmission | 🟡 | P0 | M | `scripts/verify_egress_audit.py` rejects a capture shorter than 30 minutes or with an unapproved host. Still required: an installed-candidate recording in CI with a seeded local profile exercising all offered features, then attach its redacted verifier report and capture hash. |
 | MM-6 | Key rotation (BUG-354) | ✅ | — | — | Closed 2026-11-15: verified backup, `PRAGMA rekey`, re-sealed secrets, retired keys for older backups ([FIXED-1452](FIXED_ITEMS.md#fixed-1452--the-workspace-key-could-not-be-rotated-in-place-bug-354), [FIXED-1453](FIXED_ITEMS.md#fixed-1453--settings-could-not-rotate-the-workspace-key-or-say-which-backups-need-the-old-one-bug-354)); RT-1115-02 live |
 
 **UI / UX.**
@@ -322,7 +336,7 @@ work runs (top bar), and so is the count of running items.
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| UX-1 | Quiet UI across retained pages | ✅ | — | — | **2026-11-07:** QUI-G01 is a failing check (RT-BETA-10) for Chat, Build, Models, Settings › General, Privacy and About & updates, and Account and Backups. General's exception is gone: Account and Backups are sections of their own ([FIXED-1318](FIXED_ITEMS.md#fixed-1318--settings--general-was-over-its-size-budget-because-it-held-the-account-and-backups-ux-1)). **2026-11-08:** three open rows fixed (docked notices fold into the bell on every page, the approval's account reads as text, the routine delivery note links Permissions); the rest moved to beta.2 with known-issue entries in the beta guide |
+| UX-1 | Quiet UI across retained pages | ✅ | — | — | **2026-11-07:** QUI-G01 is a failing check (RT-BETA-10) for Chat, Build, Models, Settings › General, Privacy and About & updates, and Account and Backups. General's exception is gone: Account and Backups are sections of their own ([FIXED-1318](FIXED_ITEMS.md#fixed-1318--settings--general-was-over-its-size-budget-because-it-held-the-account-and-backups-ux-1)). **2026-11-08:** three open rows fixed (docked notices fold into the bell on every page, the approval's account reads as text, the routine delivery note links Permissions); the rest moved to beta.2 with historical known-issue entries in the beta guide |
 | UX-2 | Composer, navigation, model selection consistent | ✅ | — | — | Existing component coverage names the Chat and Build grammars; this round adds the shared five-state vocabulary and a live `RT-BETA-UX-01` route check. **2026-11-08:** the parity assertion found Build's order differing from Chat's; fixed, and checked in mocked e2e ([FIXED-1326](FIXED_ITEMS.md#fixed-1326--build-and-chat-ordered-the-shared-composer-controls-differently-ux-2)). |
 | UX-3 | Permission controls, runtime status, approvals | ✅ | — | — | QUI-P01–P09 (approvals round) |
 | UX-4 | Understandable errors and recovery actions | ✅ | — | — | Whole-route audit `tests/test_route_reason_copy.py`: every literal route refusal has copy, and `failure()` says why ([FIXED-1309](FIXED_ITEMS.md#fixed-1309--eighty-route-refusals-reached-the-owner-as-a-bare-machine-code-ux-4)) |
@@ -336,12 +350,12 @@ a short-window form/focus check; see the
 These layout observations do not close UX-1/UX-5's size, axe, screen-reader,
 platform or usability gates.
 
-**UI / UX deliverables for beta.**
-1. **Beta badge** in the top bar, linking to *Send feedback* (area 12).
+**UI / UX deliverables for user releases.**
+1. A discoverable *Send feedback* entry for user releases (area 12).
 2. **Unavailable is visible, not hidden.** A control that the host cannot run
    (commands, voice, image generation) stays visible but disabled. It carries a
    one-line reason and a *Set up* link where something can be done. Controls
-   for features that are **Not in beta** are removed.
+   for features that are **Out of scope** are removed.
 3. **One status vocabulary** across Models, Tasks and Settings: *Ready*,
    *Working*, *Needs you*, *Unavailable*, *Failed*. Each has one colour token
    and an icon, never colour alone.
@@ -374,11 +388,11 @@ because the Playwright browser download was unavailable.
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| VD-1 | On-device dictation and read-aloud setup | 🟡 | P0 | L | **Implemented** (voice spec V1): verified catalogue (`raiker/config/voice-catalogue.json`), profiles with a hardware recommendation, shared `ResourceLedger` and placement planner, digest-verified installer run as a model operation, contained whisper-server and a token-protected Kokoro speaking worker, idle and low-memory unload, Settings › Voice, the *Voice* first-run step, dictation and read-aloud on the managed engines. Kokoro speaking was installed, verified and run for real here (`tests/test_voice_live.py`). **2026-11-09:** all five Whisper models are pinned to immutable revisions, LFS SHA-256 and exact sizes ([FIXED-1373](FIXED_ITEMS.md#fixed-1373--whisper-models-still-had-no-immutable-download-pins)). **Owner scope, 2026-11-09:** Piper and its sidecar/licence work are removed (FIXED-1378). Personal frozen Kokoro workers have real Linux and Windows workflow evidence with retained GPL runtime notices and pinned sources; this does not approve public redistribution. Still required for the PC candidate: full managed speech/microphone round trip and §14 acceptance. Linux Whisper packaging and macOS owner-hardware qualification retain their separate scope in PERSONAL_BETA_SCOPE.md |
+| VD-1 | On-device dictation and read-aloud setup | 🟡 | P0 | L | **Implemented** (voice spec V1): verified catalogue (`raiker/config/voice-catalogue.json`), profiles with a hardware recommendation, shared `ResourceLedger` and placement planner, digest-verified installer run as a model operation, contained whisper-server and a token-protected Kokoro speaking worker, idle and low-memory unload, Settings › Voice, the *Voice* first-run step, dictation and read-aloud on the managed engines. Kokoro speaking was installed, verified and run for real here (`tests/test_voice_live.py`). **2026-11-09:** all five Whisper models are pinned to immutable revisions, LFS SHA-256 and exact sizes ([FIXED-1373](FIXED_ITEMS.md#fixed-1373--whisper-models-still-had-no-immutable-download-pins)). **Owner scope, 2026-11-09:** Piper and its sidecar/licence work are removed (FIXED-1378). Personal frozen Kokoro workers have real Linux and Windows workflow evidence with retained GPL runtime notices and pinned sources; this does not approve public redistribution. Still required in GitHub Actions for offered targets: full managed speech/microphone round trip and §14 acceptance. Qualify Linux Whisper packaging and macOS voice on their own Actions runners where offered |
 | VD-2 | Mic permissions, cancellation, audio privacy, no browser speech | ✅ | — | — | **2026-11-07:** the unused browser adapter is removed and a test fails if any source reads `SpeechRecognition` ([FIXED-1314](FIXED_ITEMS.md#fixed-1314--the-page-still-carried-a-browser-speech-recognition-adapter-vd-2)); read-aloud refuses non-local voices (done). **2026-11-08:** fake-microphone live run 6/6 (denied, cancel, device lost, the page's own 6-minute stop, no `SpeechRecognition`) found and fixed four defects ([FIXED-1327](FIXED_ITEMS.md#fixed-1327--the-microphone-could-fail-in-four-ways-the-owner-was-told-about-wrongly-or-not-at-all-vd-2)) |
 | VD-3 | Design composer, templates, attachments, image generation | 🟡 | P1 | M | Image generation is labelled **Preview** (2026-11-07, FIXED-1315). Still required: ship the document editor; drop the label once BUG-287 has a real-provider round trip |
 | VD-4 | Disable unfinished capabilities clearly | ✅ | — | — | Hands-free conversation is **Preview** behind Settings › Voice (*Hands-free conversation*), and the conversation panel carries a *Preview* label; voice components that cannot be offered yet are shown with their reason, not hidden. BUG-348's unfinished rows are absent from the menus, and a guard test keeps them out (2026-11-07, FIXED-1315) |
-| VD-5 | Native voice conversation | 🟡 | P1 | L | **V2 Preview implemented**: conversation panel in Chat (*Talk*), push to talk, hands-free with Silero VAD v5 (onnxruntime-web, bundled; real-model test), streaming sentence-by-sentence speech, barge-in that stops audio and cancels the turn, approvals asked for on screen only, `input_mode: spoken` with a spoken-style hint. Still required: the §14 V2 acceptance on the reference laptop (P50 first audio < 1.5 s, barge-in < 200 ms), a Playwright fake-microphone end-to-end run; V3 after beta |
+| VD-5 | Native voice conversation | 🟡 | P1 | L | **V2 Preview implemented**: conversation panel in Chat (*Talk*), push to talk, hands-free with Silero VAD v5 (onnxruntime-web, bundled; real-model test), streaming sentence-by-sentence speech, barge-in that stops audio and cancels the turn, approvals asked for on screen only, `input_mode: spoken` with a spoken-style hint. Still required: the §14 V2 acceptance on an Actions runner with the reference hardware profile (P50 first audio < 1.5 s, barge-in < 200 ms), a Playwright fake-microphone end-to-end run; V3 is follow-up work |
 
 **UI / UX.** See [VOICE_CONVERSATION_SPEC.md §8](VOICE_CONVERSATION_SPEC.md#8-ui-and-ux).
 The composer microphone has three states (*Set up voice*, *Dictate*,
@@ -421,7 +435,7 @@ a fresh install.
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| E2E-1 | Seven journeys from fresh install to completion | 🔴 | P0 | L | The beta set: **T-01** first use, **T-03** durable outcome with restart, **T-04** memory correct/forget, **T-08** issue-to-PR, **T-13** stop/resume/budget, **T-14** accessibility, **T-15** security and resilience; plus **V-01** voice dictation once VD-1 lands |
+| E2E-1 | Seven journeys from fresh install to completion | 🔴 | P0 | L | The release set: **T-01** first use, **T-03** durable outcome with restart, **T-04** memory correct/forget, **T-08** issue-to-PR, **T-13** stop/resume/budget, **T-14** accessibility, **T-15** security and resilience; plus **V-01** voice dictation once VD-1 lands |
 | E2E-2 | Real models, not only mocks | 🟡 | P0 | M | **Hosted path run 2026-11-02** (see [run record](#run-record--2026-11-02-real-hosted-model)): eight real-model specs, 53/53 tests green. Remaining: the same journeys on a local llama.cpp model, and on fresh installers rather than a source host **2026-11-29:** on local llama.cpp Qwen3.5 9B (CUDA) RU-J1 and RU-J3 pass after FIXED-1628–1630; RU-J4 Build does not finish and RU-J5 is not run yet ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-29-e2e-2-local-llamacpp-model-on-windows)). |
 | E2E-3 | Offline, lost connectivity, crashes, restarts, pressure | 🔴 | P0 | M | A fault harness: drop the network mid-turn; kill the host; fill the disk to 98%; cap RAM with a cgroup or Job Object. Assert honest states and no data loss |
 | E2E-4 | Adversarial sandbox, filesystem, credential tests | 🟡 | P0 | M | SB-6 plus MM-3 |
@@ -443,7 +457,7 @@ a fresh install.
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| CI-1 | All mandatory workflows green on the release commit | 🟡 | P0 | M | The three llama.cpp live jobs are green after PR #246, and the release gate requires the complete beta-critical CI, llama.cpp, native-runner and data-safety suites using the latest GitHub Actions result for the exact commit. Remaining: a green candidate-release run with its signed artifacts and attached evidence. |
+| CI-1 | All mandatory workflows green on the release commit | 🟡 | P0 | M | The three llama.cpp live jobs are green after PR #246, and the release gate requires the complete release-critical CI, llama.cpp, native-runner and data-safety suites using the latest GitHub Actions result for the exact commit. Remaining: a green candidate-release run with its signed artifacts and attached evidence. |
 | CI-2 | Ruff, mypy, lint, unit, integration, security, packaging | 🟡 | P0 | S | Already wired; part of CI-1 |
 | CI-3 | Per-platform artifacts verified independently | ✅ | — | — | **2026-11-08:** each signed build is verified against the pinned identities before install and on the installed program, in the release run ([42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211)); the downloaded artifacts re-verify on the owner's machine (Windows Authenticode, Linux GPG under WSL, channel and provenance with the release key) |
 | CI-4 | Dependency vulnerability and secret scans | ✅ | — | — | `pip-audit`/`npm audit` and `scan_secrets.py` in CI |
@@ -451,15 +465,15 @@ a fresh install.
 
 ---
 
-## 12. Documentation & beta operations
+## 12. Documentation & release operations
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
 | DOC-1 | Reconcile TO_BE_FIXED, FIXED_ITEMS and architecture docs | 🟡 | P0 | M | Reconciled 2026-11-02: FIXED-1283 closes the llama.cpp release-selection defect; TO_BE_FIXED and the native-sandbox architecture retain only release evidence and platform-signing gaps. Repeat this pass on the final release commit; every ✅ row must name its FIXED item. |
-| DOC-2 | Supported OS, hardware, known limitations | ✅ | — | — | [Beta guide](../guide/beta.md) (this round) with README's requirements and [KNOWN_LIMITS](../architecture/KNOWN_LIMITS.md) |
+| DOC-2 | Supported OS, hardware, known limitations | ✅ | — | — | Candidate release notes with supported targets, README's requirements and [KNOWN_LIMITS](../architecture/KNOWN_LIMITS.md) |
 | DOC-3 | Install, setup, troubleshooting, uninstall guides | ✅ | — | — | getting-started, troubleshooting, managing-the-host (Uninstall); engine-specific rows added in PR #245 |
 | DOC-4 | In-app bug reporting and feedback route | ✅ | — | — | Settings → General → **Beta feedback** and GitHub issue forms (this round) |
-| DOC-5 | Beta criteria, known issues, rollback or withdrawal | ✅ | — | — | [Beta release criteria](#beta-release-criteria) below and the beta guide's *Known issues* and *If a beta is withdrawn* |
+| DOC-5 | Release criteria, known issues, rollback or withdrawal | 🟡 | P0 | S | Verify the candidate's release notes, feedback route and recovery instructions against the user release criteria below. |
 
 ---
 
@@ -498,62 +512,103 @@ Permissions search field. They need rewriting against the category rail
 This covers E2E-2 for the hosted path. The local llama.cpp path is still due
 from the `llama-cpp.yml` live job.
 
-## Beta release criteria
+## Where to run release checks
 
-The personal `beta.1` candidate is accepted only when **every applicable** item
-below is true on one commit under [the owner's scope](#appendix-a--owner-scope-2026-11-09),
-and the release owner signs off in `RELEASE_EVIDENCE.md`.
+Run all Windows, Linux and macOS release qualification in GitHub Actions.
+Use GitHub-hosted runners, dedicated runners registered with Actions or
+disposable VMs launched by a workflow. Each run must exercise the claimed
+OS, architecture, package, feature and failure mode. Run checks
+with generated profiles and dedicated test repositories or accounts.
+Keep run links and redacted receipts with the candidate evidence. The
+release owner reviews the evidence and decides whether to publish.
 
-1. **CI.** Every required workflow is green on the exact commit: `ci.yml`,
-   `web` jobs, `desktop-package.yml`, `llama-cpp.yml` (engine and live),
-   SAST, secrets and dependency audit.
-2. **Sandbox.** On each qualified host, either the native sandbox probe reports
-   every mandatory observation enforced and SB-6 passes, or command execution
-   is refused on that platform and the beta guide says so.
-3. **Installers.** The applicable IN-1 to IN-5 checks pass for the PC candidate.
-   Verified hashes and truthful unsigned-build guidance are required; commercial
-   signing identities and public distribution are outside this personal scope.
-4. **Journeys.** The seven E2E-1 journeys pass with real models, with evidence
-   stored.
-5. **Data.** MM-3 (canary) and MM-4 (corruption drill) pass; MM-5 egress
-   audit recorded.
-6. **No P0 open.** Every P0 row above is ✅, or is moved to *Not in beta* with
-   the product refusing it and the beta guide listing it.
-7. **Known issues** in the beta guide are current as of the commit.
+| Coverage | Existing GitHub evidence | Work to run in CI |
+|---|---|---|
+| Installer and onboarding (IN-1 to IN-5) | `desktop-package.yml` installs packages, runs installed-host smoke and window onboarding on covered targets, and checks data retention on uninstall. `release.yml` invokes the packaging workflow for release builds. | Use the final candidate digest. Add uncovered interactive installer, package-format and insufficient-resource checks in disposable VMs where needed. Rehearse installing over the last delivered version, interrupted updates, rollback and restore. |
+| Containment and Build (SB-1, SB-5 to SB-7, BD, E2E) | `ci.yml` runs native, Windows lifecycle, sandbox proof and Build fault jobs. | Run remaining supported-boundary checks and the complete Apply, undo and push journey with a disposable repository and scoped test credentials. Use a WSL2-enabled CI runner or VM for Windows WSL2 claims when the hosted runner cannot exercise them. |
+| Models, voice and browser journeys (MD, VD, E2E) | `llama-cpp.yml` has engine and live inference jobs. Desktop packaging runs packaged browser automation on covered targets. | Add the remaining live journeys using a pinned local model or test provider credentials. Exercise managed speech with a recorded fixture and fake microphone. Use a suitable GPU runner for acceleration claims. |
+| Data safety, egress and connections (MM, PL, RT-SEC) | CI runs data-safety checks and remote-access jobs. | Run packaged backup, restore and egress checks against a seeded profile. Use dedicated test accounts and provider clients for live OAuth expiry, revocation and reconnect when offered. Record which checks use fixtures and which contact a real provider. |
+
+When a hosted runner lacks a required capability, use a dedicated Actions
+runner, disposable VM or test account. Keep the affected release claim open
+until qualifying evidence is available. The release owner handles approval
+to publish, repository settings that require their access and any required
+account consent. The planned CI additions above require passing runs before
+they close any gate.
+
+### Qualification workflow
+
+Dispatch **User release qualification** on the candidate ref with its
+`X.Y.Z` version, the last published baseline version and a pinned llama.cpp
+release tag. The workflow uploads per-OS JUnit reports tied to the checked-out
+commit and an installed-upgrade receipt per native package target. The receipt
+contains both installer digests and candidate provenance. The upgrade
+rehearsal installs the published baseline, seeds owner and setup state,
+installs the candidate over it, and verifies that state after two launches.
+
+The campaign uses unsigned rehearsal artifacts. Record signed final-draft
+verification separately when applicable. Installed upgrade evidence currently
+covers the Windows x64 NSIS, macOS arm64 DMG and Linux x64/arm64 DEB paths and
+owner/setup persistence. The signed-feed transition, installed rollback,
+chats, memory and permission survival need their own receipts. The source
+reports cover rollback and push approval contracts, and record real llama.cpp
+inference separately from browser and installed-package model journeys.
+
+## User release criteria
+
+The release owner signs off on one candidate in `RELEASE_EVIDENCE.md`. For each
+gate, record the supported scope, observed result and evidence link. Record
+skips, unavailable checks and failed attempts explicitly. A skipped check
+blocks any claim that depends on it. Update the open and fixed ledgers before
+publication. Prior evidence retains its original commit and scope.
+
+| Gate | Required evidence |
+|---|---|
+| Candidate identity and CI | Record the full commit SHA, version, workflow run, target OS/architecture, installer SHA-256, signing status, and available provenance, SBOM and update manifest. Check the latest required CI, desktop package, sandbox proof, llama.cpp and data-safety results for the candidate. Changed bytes or source require fresh qualification for the new candidate. |
+| Installed package | Rehearse with publication disabled. On a clean environment for each offered target, install the actual candidate package, launch its bundled host, complete onboarding and one useful model turn, restart, and exercise uninstall with retained data. Record the package digest, machine and outcome. Apply IN-1 through IN-5 for the scope offered. |
+| Upgrade and recovery | Start from the last user-delivered build for each supported upgrade path, including the published 0.9.0 beta where applicable. Seed representative chats, memory, settings and permissions. Verify an upgrade through the advertised path and check those records after restart. Exercise interrupted or rejected installation and rollback. For a schema change, rehearse restoring the pre-update backup with the previous binary using disposable data, and document data written after the backup that would be lost. |
+| Runtime and journeys | Run the seven E2E-1 real-model journeys for the declared scope, including the applicable clean-environment and repository Apply/push checks, in GitHub Actions on a runner that meets the claim. Verify command containment with SB-6 and SB-7 where execution is offered, or verify that the product refuses execution and explains the reason. In Health, check that a missing dependency or failed model check identifies the affected capability and gives the user a recovery step. |
+| Data and permissions | Record MM-3's canary, MM-4's corruption recovery, MM-5's egress result, and the applicable permission and connector revocation results. Keep credentials and private data out of shared evidence. |
+| Release decision | Resolve every applicable P0. If scope is reduced, verify the product refuses or hides the deferred feature and update user notes. Record known issues, signing and verification instructions, upgrade and rollback limits, and the feedback route. |
+
+### Publication and follow-through
+
+1. Review the exact commit, version, artifact digests and gate evidence on the
+   draft. Use the qualified artifacts for publication. If the release workflow
+   rebuilds, compare digests and qualify the final draft artifacts where they differ.
+2. Follow the [release runbook](../guide/releasing.md) for the configured
+   distribution path. An unsigned personal download must have verified hashes
+   and explicit installation guidance. Offer automatic updates only after
+   verifying the signed manifest and the advertised update path.
+3. After publication, verify the delivered digests and install or update once
+   through the user-facing path. Record the receipt and the outcome.
 
 ### Withdrawal and rollback
 
-- **Severity 1** (data loss, a sandbox escape, a credential leak, or remote
-  code execution): the release owner unpublishes the GitHub release within an
-  hour of confirmation. They then mark the update channel's manifest as
-  withdrawn so installed copies stop offering it, and post an advisory on the
-  release page and in SECURITY.md. Installed copies show a banner on next start
-  with the advisory and **Roll back** (IN-4).
-- **Severity 2** (a broken core journey): a fixed `beta.N+1` within seven
-  days, or withdrawal if it is not possible.
-- Rollback keeps data: the store refuses only a *newer* schema, so a beta
-  that added no migration can be rolled back in place. A beta that added one
-  says so in its notes. Rolling back past it restores the pre-update backup
-  that the updater takes before any migration (IN-4 adds this backup).
+- For confirmed data loss, containment failure, credential exposure, or
+  remote code execution, the release owner withdraws distribution within one
+  hour. Stop offering the affected build through each advertised update path,
+  publish an advisory and give users the verified recovery steps.
+- For a broken core journey, deliver a qualified patch within seven days or
+  withdraw the affected release if a fix cannot meet that window.
+- Use binary rollback when the stored data format is compatible. When it
+  requires an older schema, follow the tested backup-restore procedure and
+  disclose the recovery point in the advisory.
 
-## Delivery order
+### Release practices adopted
 
-1. **Week 1 — gates that cost little.** Merge PR #245 (with this round's beta
-   guide, feedback route, issue forms and spawn inventory test). Add
-   `support_level` (PL-5) and the reason-code label audit (UX-4).
-   Fix the CI failures (CI-1).
-2. **Week 2 — voice V1 and data drills.** Managed whisper.cpp and Kokoro
-   (VD-1). MM-3 canary, MM-4 corruption drill, MM-5 egress audit. Apply
-   conflict refusal (BD-4).
-3. **Week 3 — platforms.** macOS sandbox CI (SB-2), Windows gaps (SB-1),
-   signing (IN-3), clean-machine runs (IN-5).
-4. **Week 4 — the candidate.** The seven journeys with real models (E2E-1/2),
-   the fault harness (E2E-3), reconciliation (DOC-1), sign-off.
-
-Anything not green at the start of week 4 is moved to *Not in beta* with the
-product refusing it, rather than delaying the date.
+- Bind the release decision to one candidate commit, and record each
+  artifact's identity when it is published.
+- Pack before publication, then rehearse the installed package in a clean
+  environment, not the build tree
+  ([qualification workflow](#qualification-workflow)).
+- Require evidence for the release's declared scope. Rehearse upgrades from
+  the previous installed release with lived-in data, including a backup
+  check.
 
 ## Changelog
+
+- **2026-12-15** — Adopted recurring user release criteria and added candidate, packaged-install and upgrade-recovery evidence requirements. Dated beta receipts below retain their original meaning.
 
 - **2026-11-25** — Done: Build runs declared checks itself (BD-1 evidence path, FIXED-1558) and projects get their own folder (FIXED-1559); local Ollama through its own API with a sized context (MD-1/MD-2, FIXED-1556); owner-added MCP servers run as the owner with a per-server allow (PL-4 note, FIXED-1561, FIXED-1562); Windows uses WSL2 by itself when set up (SB-1 workaround, FIXED-1563); `raiker doctor` (FIXED-1552); twenty-nine error messages finished (UX, FIXED-1544, FIXED-1550, FIXED-1553). Pending for the beta: SB-1's account gaps, SB-5/SB-6, the published-build journeys (§10), the release itself (§2).
 - **2026-11-08** — Connectors: browser sign-in for Gmail, Google Calendar and Outlook (FIXED-1346), a governed Outlook read connector (FIXED-1347), and a one-click GitHub App registration link.
@@ -817,8 +872,6 @@ not a replacement for human readability or NVDA acceptance.
 
 ## Appendix A — Owner scope (2026-11-09)
 
-> Merged from `docs/plans/BETA_RELEASE_PLAN.md` on 2026-11-16; the original file was removed.
-
 This records the owner's explicit clarification during Linux beta work and
 supersedes broader distribution assumptions in earlier release plans.
 
@@ -919,13 +972,11 @@ check, not a permanent safety assertion.
 
 ## Appendix B — Linux qualification record (2026-11-09)
 
-> Merged from `docs/plans/BETA_RELEASE_PLAN.md` on 2026-11-16; the original file was removed.
-
 > Owner scope update: personal use for at most five users, PC first and
 > phone/iPad later; no commercial-grade distribution/signing prerequisite.
 > Piper is removed in favor of Kokoro-82M. The earlier `6c211b60` signed
 > candidate/audit precede this change and retain their original SHA.
-> [Authoritative scope and remaining engineering checks](BETA_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
+> [Authoritative scope and remaining engineering checks](USER_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
 
 
 This continues the installed Linux test-candidate run. The host is Ubuntu
@@ -1271,7 +1322,7 @@ full-feature signed-artifact MM-5 and release-owner sign-off remain gates.
 
 The owner clarified personal use by at most five users, own PC first and
 phone/iPad app access later; production distribution/signing infrastructure
-is not required. [Authoritative scope](BETA_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
+is not required. [Authoritative scope](USER_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
 
 Piper engines/voices and their worker/profile/planner/download paths are
 removed. Lite and Balanced use verified Kokoro-82M int8 plus its voice bank;
@@ -1307,8 +1358,6 @@ provenance, fresh owner/setup and restart persistence smoke.
 This receipt remains attached to pre-removal runtime `6c211b60`.
 
 ## Appendix C — Data-safety evidence
-
-> Merged from `docs/plans/BETA_RELEASE_PLAN.md` on 2026-11-16; the original file was removed.
 
 This ledger distinguishes automated regression evidence from evidence that
 must be recorded on a release-candidate owner machine. A row is not release
@@ -1390,7 +1439,7 @@ No 30-minute network recording was generated or inferred from these tests.
 The timed connection trace found public threat-feed downloads at startup on
 a fresh profile. FIXED-1372 makes the first download owner-requested (or an
 explicit environment opt-in); local matching still uses cached lists. The
-[run record](BETA_RELEASE_PLAN.md#egress-findings-and-interpretation) records
+[run record](USER_RELEASE_PLAN.md#egress-findings-and-interpretation) records
 the finding and separates installed pre-fix evidence from the corrected-source
 recording. A corrected-source recording cannot close exact-candidate MM-5.
 `strace_egress_metadata.py` extracts only actual destination/timing observations
@@ -1409,17 +1458,15 @@ in the scope and receipts. Earlier failed captures remain failed.
 external connector, owner-machine full-feature sign-off or signed-artifact
 capture is inferred. All four qualification workflows for runtime `6c211b60`
 are green; downloaded CI Linux artifact hashes and RPM digests verify.
-[Evidence and limits](BETA_RELEASE_PLAN.md#completed-installed-shell-audit-and-ci-artifact-verification).
+[Evidence and limits](USER_RELEASE_PLAN.md#completed-installed-shell-audit-and-ci-artifact-verification).
 
 ## Appendix D — Desktop package acceptance matrix
-
-> Merged from `docs/plans/BETA_RELEASE_PLAN.md` on 2026-11-16; the original file was removed.
 
 > Owner scope update: personal use for at most five users, PC first and
 > phone/iPad later; no commercial-grade distribution/signing prerequisite.
 > Piper is removed in favor of Kokoro-82M. The earlier `6c211b60` signed
 > candidate/audit precede this change and retain their original SHA.
-> [Authoritative scope and remaining engineering checks](BETA_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
+> [Authoritative scope and remaining engineering checks](USER_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09).
 
 
 Per-platform evidence for the desktop installers
@@ -1566,7 +1613,7 @@ first commit:
 
 ### Linux hardening qualification — 2026-11-09
 
-[Detailed run record and limits](BETA_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09). The source-host
+[Detailed run record and limits](USER_RELEASE_PLAN.md#appendix-b--linux-qualification-record-2026-11-09). The source-host
 onboarding test passed after explicitly deferring Voice, and keyboard traversal
 and 200% zoom passed 2/2 with inspected screenshots. Real llama.cpp b12223 CPU
 inference and slot lifecycle passed; fifteen native containment/resource tests
@@ -1588,7 +1635,7 @@ unsigned `0.0.0` working-tree artifacts have no exact-commit provenance claim.
 RPM's extracted frozen host/window checks and native Fedora installation are
 separate from successful package creation. The corrected-source 1,805.76-second
 trace retains a **not approved** verifier result and does not close MM-5; see
-the [receipts](BETA_RELEASE_PLAN.md#artifact-and-audit-receipts).
+the [receipts](USER_RELEASE_PLAN.md#artifact-and-audit-receipts).
 
 **RPM payload checks:** extracted frozen-host smoke, restart and setup
 persistence passed. Extracted-window onboarding passed; the independent
@@ -1606,14 +1653,14 @@ The signed non-published candidate dispatch was refused by GitHub (403,
 Actions access), so signed candidate artifacts and generated release evidence
 remain **BLOCKED**, not passed. The earlier desktop matrix on `91b07ce2` is
 green on every target, including Windows-on-Arm emulation.
-[Receipts and workflow links](BETA_RELEASE_PLAN.md#github-qualification-and-release-dispatch-access).
+[Receipts and workflow links](USER_RELEASE_PLAN.md#github-qualification-and-release-dispatch-access).
 
 The full installed-shell capture also found Electron startup resolver traffic
 that the host-only trace missed. FIXED-1376 disables automatic DoH and
 non-loopback shell resource requests; 36 unit and 13 UI tests pass. Chromium's
 non-sending IPv6 UDP route probe remains explicitly recorded. A fresh candidate
 with this shell correction needs its own CI, package and egress evidence.
-[Follow-through](BETA_RELEASE_PLAN.md#electron-network-process-follow-through).
+[Follow-through](USER_RELEASE_PLAN.md#electron-network-process-follow-through).
 
 ### 2026-11-09 — Completed bounded installed-shell audit
 
@@ -1628,7 +1675,7 @@ in the scope and receipts. Earlier failed captures remain failed.
 external connector, owner-machine full-feature sign-off or signed-artifact
 capture is inferred. All four qualification workflows for runtime `6c211b60`
 are green; downloaded CI Linux artifact hashes and RPM digests verify.
-[Evidence and limits](BETA_RELEASE_PLAN.md#completed-installed-shell-audit-and-ci-artifact-verification).
+[Evidence and limits](USER_RELEASE_PLAN.md#completed-installed-shell-audit-and-ci-artifact-verification).
 
 ### 2026-11-09 — Signed candidate output verified
 
@@ -1647,4 +1694,4 @@ Full Voice/licence/packaged-speech, seven real-model journeys, live connector
 revocation/reconnect, full-feature signed-artifact egress and owner-machine
 acceptance remain open. The reporting fix preserves that candidate's SHA; the subsequent owner-requested
 Kokoro/Piper runtime change requires a new personal candidate.
-[Artifact, signatures and receipts](BETA_RELEASE_PLAN.md#verified-non-published-signed-candidate).
+[Artifact, signatures and receipts](USER_RELEASE_PLAN.md#verified-non-published-signed-candidate).

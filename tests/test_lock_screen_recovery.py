@@ -528,3 +528,61 @@ def test_a_restore_brings_back_no_live_sign_in(tmp_path: Path) -> None:
     restore_in_place(tmp_path, record.backup_id)
     row = SQLiteStore(tmp_path)._row("SELECT revoked FROM api_sessions WHERE session_id = 'api_1'")
     assert row is not None and row["revoked"] == 1
+
+
+def test_a_failed_marker_write_leaves_the_workspace_usable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import raiker.storage.backup as backup
+
+    store = SQLiteStore(tmp_path)
+    store.create_session("sess_kept", str(tmp_path))
+    record = create_backup(store.connect(), tmp_path)
+
+    def failing(*_args: object, **_kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(backup, "_write_durably", failing)
+    with pytest.raises(OSError):
+        restore_in_place(tmp_path, record.backup_id)
+    # The barrier and the lock were released: the next open does not wait, and
+    # a second restore is not refused as already running.
+    assert backup._RESTORING == {}
+    assert _has_session(SQLiteStore(tmp_path), "sess_kept")
+    monkeypatch.undo()
+    restore_in_place(tmp_path, record.backup_id)
+
+
+def test_a_restore_live_in_another_process_is_not_rolled_back(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    import raiker.storage.backup as backup
+
+    runtime = tmp_path / ".raiker"
+    runtime.mkdir()
+    (runtime / backup.RESTORE_PENDING).write_text("{}", encoding="utf-8")
+    holder = subprocess.Popen(  # noqa: S603 - this interpreter, fixed code
+        [
+            sys.executable,
+            "-c",
+            "import sys,time; from pathlib import Path; "
+            "from raiker.storage.backup import _ProcessLock; "
+            "lock=_ProcessLock(Path(sys.argv[1])); assert lock.try_acquire(); "
+            "print('held', flush=True); time.sleep(30)",
+            str(runtime),
+        ],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
+        assert backup._held_elsewhere(runtime)
+        assert backup.resolve_interrupted_restore(runtime) is False
+        assert (runtime / backup.RESTORE_PENDING).is_file()
+    finally:
+        holder.kill()
+        holder.wait()
+    # Its process is gone, so the lock is free and the marker is a real leftover.
+    assert not backup._held_elsewhere(runtime)
+    assert backup.resolve_interrupted_restore(runtime) is True

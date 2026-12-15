@@ -175,3 +175,39 @@ def test_a_bundle_rollback_that_fails_part_way_keeps_the_installed_bundle(
         desktop_update.roll_back_desktop(DesktopInstall("mac_app", current))
     monkeypatch.setattr(Path, "rename", real_rename)
     assert (current / "v").read_text(encoding="utf-8") == "new"
+
+
+def test_a_swap_whose_old_copy_cannot_be_kept_is_undone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import raiker.app.desktop_update as desktop_update
+
+    current = tmp_path / "Raiker.app"
+    current.mkdir()
+    (current / "v").write_text("old", encoding="utf-8")
+    staging = tmp_path / "staging"
+    staging.mkdir()
+    new = staging / "Raiker.app"
+    new.mkdir()
+    (new / "v").write_text("new", encoding="utf-8")
+
+    def exchange(first: Path, second: Path) -> bool:
+        holding = tmp_path / "swap-tmp"
+        first.rename(holding)
+        second.rename(first)
+        holding.rename(second)
+        return True
+
+    real_rename = Path.rename
+
+    def failing(self: Path, target: Path) -> Path:  # type: ignore[override]
+        if target.name.endswith(".previous"):
+            raise OSError("cross-device")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(desktop_update, "_exchange", exchange)
+    monkeypatch.setattr(Path, "rename", failing)
+    with pytest.raises(OSError):
+        desktop_update._swap(new, current)
+    monkeypatch.setattr(Path, "rename", real_rename)
+    # The old version is installed again; nothing in staging is the only copy.
+    assert (current / "v").read_text(encoding="utf-8") == "old"
+    assert (new / "v").read_text(encoding="utf-8") == "new"

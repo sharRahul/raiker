@@ -1,6 +1,6 @@
 name: Data safety drills
 
-# The beta release plan requires proof that sensitive values do not cross model
+# The user release plan requires proof that sensitive values do not cross model
 # boundaries and that an encrypted workspace can recover from damage. Keep
 # these tests as a named job so the release gate can require their evidence.
 on:

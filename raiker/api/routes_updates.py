@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
 from pathlib import Path
 from typing import Any, cast
 
@@ -129,6 +130,18 @@ def _manual_install_reason() -> str | None:
     return None if kind.replaces_in_place else "desktop_update_manual"
 
 
+#: Workspaces with an Apply in progress: one handoff at a time, so two
+#: clicks cannot each start a helper and schedule a stop.
+_APPLYING: set[str] = set()
+_APPLYING_LOCK = threading.Lock()
+
+
+def _waiting_keys(running: dict[str, Any]) -> set[tuple[str, str]]:
+    return {
+        (str(item.get("kind")), str(item.get("label"))) for item in running.get("waiting") or []
+    }
+
+
 @router.post("/api/host/update/apply")
 async def apply_update(
     body: ApplyUpdateRequest,
@@ -146,73 +159,119 @@ async def apply_update(
     from raiker.app.host import HostControl
 
     workspace = _ws(request)
-    running = HostControl(workspace).status(running=True).to_dict()
-    if running["waiting"] and not body.confirm:
-        deferred = cast(
-            UpdateDeferred,
-            {
-                "ok": False,
-                "updating": False,
-                "reason_code": "waiting_work",
-                "message": "Update would interrupt work in progress. Confirm to continue.",
-                **running,
-            },
-        )
-        return serialize_dto(deferred)
-    checked = await asyncio.to_thread(check_for_update, workspace)
-    if checked.checked_at is not None:
-        record_check(workspace, checked)
-    if checked.state != "available" or checked.available is None:
-        not_available = cast(UpdateApplyResult, _view(
-            {
-                "ok": False,
-                "updating": False,
-                "reason_code": f"update_{checked.state}",
-                **checked.to_dict(),
-            },
-            workspace,
-        ))
-        return serialize_dto(not_available)
-    manual = _manual_install_reason()
-    if manual is not None:
-        # Decided before anything stops: an MSI, DEB or RPM install is updated
-        # by its own installer, so the host keeps running and says so.
-        refused = cast(UpdateApplyResult, _view(
-            {
-                "ok": False,
-                "updating": False,
-                "reason_code": manual,
-                "message": (
-                    f"This installation is updated by its own package. Download Raiker "
-                    f"{checked.available.version} for this computer and install it; Raiker keeps running until then."
-                ),
-                **checked.to_dict(),
-            },
-            workspace,
-        ))
-        return serialize_dto(refused)
+    key = str(workspace)
+    with _APPLYING_LOCK:
+        if key in _APPLYING:
+            busy = cast(
+                UpdateDeferred,
+                {
+                    "ok": False,
+                    "updating": False,
+                    "reason_code": "update_already_starting",
+                    "message": "An update is already starting. Wait for it to finish.",
+                    **HostControl(workspace).status(running=True).to_dict(),
+                },
+            )
+            return serialize_dto(busy)
+        _APPLYING.add(key)
     try:
-        start_update_handoff(workspace, parent_pid=os.getpid())
-    except OSError:
-        no_helper = cast(UpdateApplyResult, _view(
-            {
-                "ok": False,
-                "updating": False,
-                "reason_code": "update_handoff_unavailable",
-                "message": "Raiker could not start the verified update helper.",
-                **checked.to_dict(),
-            },
-            workspace,
-        ))
-        return serialize_dto(no_helper)
-    _schedule_stop(request, 0)
-    updating = cast(UpdateApplyResult, _view(
-        {
-            "ok": True,
-            "updating": True,
-            "version": checked.available.version,
-            **checked.to_dict(),
-        },
-        workspace,
-    ))
-    return serialize_dto(updating)
+        running = HostControl(workspace).status(running=True).to_dict()
+        if running["waiting"] and not body.confirm:
+            deferred = cast(
+                UpdateDeferred,
+                {
+                    "ok": False,
+                    "updating": False,
+                    "reason_code": "waiting_work",
+                    "message": "Update would interrupt work in progress. Confirm to continue.",
+                    **running,
+                },
+            )
+            return serialize_dto(deferred)
+        checked = await asyncio.to_thread(check_for_update, workspace)
+        if checked.checked_at is not None:
+            record_check(workspace, checked)
+        # Work can start while the channel answers. Anything new since the owner
+        # decided is asked about again, confirmed or not.
+        now = HostControl(workspace).status(running=True).to_dict()
+        if _waiting_keys(now) - _waiting_keys(running):
+            deferred_again = cast(
+                UpdateDeferred,
+                {
+                    "ok": False,
+                    "updating": False,
+                    "reason_code": "waiting_work",
+                    "message": "New work started while checking for the update. Confirm to continue.",
+                    **now,
+                },
+            )
+            return serialize_dto(deferred_again)
+        if checked.state != "available" or checked.available is None:
+            not_available = cast(
+                UpdateApplyResult,
+                _view(
+                    {
+                        "ok": False,
+                        "updating": False,
+                        "reason_code": f"update_{checked.state}",
+                        **checked.to_dict(),
+                    },
+                    workspace,
+                ),
+            )
+            return serialize_dto(not_available)
+        manual = _manual_install_reason()
+        if manual is not None:
+            # Decided before anything stops: an MSI, DEB or RPM install is updated
+            # by its own installer, so the host keeps running and says so.
+            refused = cast(
+                UpdateApplyResult,
+                _view(
+                    {
+                        "ok": False,
+                        "updating": False,
+                        "reason_code": manual,
+                        "message": (
+                            f"This installation is updated by its own package. Download Raiker "
+                            f"{checked.available.version} for this computer and install it; Raiker keeps running until then."
+                        ),
+                        **checked.to_dict(),
+                    },
+                    workspace,
+                ),
+            )
+            return serialize_dto(refused)
+        try:
+            start_update_handoff(workspace, parent_pid=os.getpid())
+        except OSError:
+            no_helper = cast(
+                UpdateApplyResult,
+                _view(
+                    {
+                        "ok": False,
+                        "updating": False,
+                        "reason_code": "update_handoff_unavailable",
+                        "message": "Raiker could not start the verified update helper.",
+                        **checked.to_dict(),
+                    },
+                    workspace,
+                ),
+            )
+            return serialize_dto(no_helper)
+        _schedule_stop(request, 0)
+        updating = cast(
+            UpdateApplyResult,
+            _view(
+                {
+                    "ok": True,
+                    "updating": True,
+                    "version": checked.available.version,
+                    **checked.to_dict(),
+                },
+                workspace,
+            ),
+        )
+        return serialize_dto(updating)
+    finally:
+        with _APPLYING_LOCK:
+            _APPLYING.discard(key)

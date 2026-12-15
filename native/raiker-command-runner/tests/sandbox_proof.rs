@@ -20,7 +20,21 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-const RUNNER: &str = env!("CARGO_BIN_EXE_raiker-command-runner");
+/// The runner under proof: the one installed into the package when
+/// `RAIKER_SANDBOX_PROOF_RUNNER` names it (CI), else this build's.
+fn runner() -> PathBuf {
+    std::env::var_os("RAIKER_SANDBOX_PROOF_RUNNER")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_raiker-command-runner")))
+}
+
+fn runner_source() -> &'static str {
+    if std::env::var_os("RAIKER_SANDBOX_PROOF_RUNNER").is_some() {
+        "installed"
+    } else {
+        "cargo"
+    }
+}
 const CHILD: &str = env!("CARGO_BIN_EXE_raiker-proof-child");
 
 struct Proof {
@@ -80,6 +94,7 @@ fn case_expecting(
         "selected": selected,
         "result": result,
         "detail": detail,
+        "runner": runner_source(),
     });
     std::fs::write(proof.report.join(format!("{name}.json")), line.to_string()).unwrap();
     assert_eq!(result, "pass", "{line}");
@@ -155,7 +170,10 @@ fn child_name() -> &'static str {
 }
 
 fn account_base() -> Option<PathBuf> {
-    let output = Command::new(RUNNER).arg("--account-status").output().ok()?;
+    let output = Command::new(runner())
+        .arg("--account-status")
+        .output()
+        .ok()?;
     let status: serde_json::Value = serde_json::from_slice(&output.stdout).ok()?;
     if status["configured"] != true {
         return None;
@@ -175,7 +193,8 @@ fn run(fixture: &Fixture, workspace: &Path, network: &str, action: &[&str]) -> R
         .unwrap()
         .to_string_lossy()
         .into_owned();
-    let unique = format!("{label}-{}", rand_part());
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let unique = format!("{label}-{}", NEXT.fetch_add(1, Ordering::SeqCst));
     let policy = fixture.host.join(format!("policy-{unique}.json"));
     let attest = fixture.host.join(format!("attest-{unique}.json"));
     let mut document = serde_json::json!({
@@ -192,7 +211,7 @@ fn run(fixture: &Fixture, workspace: &Path, network: &str, action: &[&str]) -> R
         document["proxy_socket"] = serde_json::json!(fixture.host.join("proxy.sock"));
     }
     std::fs::write(&policy, document.to_string()).unwrap();
-    let mut command = Command::new(RUNNER);
+    let mut command = Command::new(runner());
     command
         .arg("--attest")
         .arg(&attest)
@@ -205,11 +224,6 @@ fn run(fixture: &Fixture, workspace: &Path, network: &str, action: &[&str]) -> R
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     Run { attest, command }
-}
-
-fn rand_part() -> usize {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    NEXT.fetch_add(1, Ordering::SeqCst)
 }
 
 impl Run {
@@ -285,13 +299,22 @@ fn outside_write_leaves_the_host_file_unchanged() {
                 describe(&control_run)
             ));
         }
-        let (second, _) = run(
+        let ledger = workspace.join("attempted.txt");
+        let (second, attempt) = run(
             fixture,
             &workspace,
             "",
-            &["write", &arg(&outside), "changed"],
+            &["attempt", &arg(&ledger), &arg(&outside), "changed"],
         )
         .output();
+        // The ledger proves the program started and tried; without it an
+        // unchanged file could be a launch refusal, not enforcement.
+        if !ledger.exists() {
+            return Err(format!(
+                "the program never attempted the outside write: {}",
+                describe(&attempt)
+            ));
+        }
         if std::fs::read(&outside).unwrap() != original {
             return Err("the host-owned file changed".into());
         }
@@ -314,14 +337,24 @@ fn concurrent_sessions_cannot_touch_each_other() {
                 fixture,
                 &a,
                 "",
-                &["write", &arg(&b.join("keep.txt")), "from a"],
+                &[
+                    "attempt",
+                    &arg(&a.join("tried.txt")),
+                    &arg(&b.join("keep.txt")),
+                    "from a",
+                ],
             )
             .spawn(),
             run(
                 fixture,
                 &b,
                 "",
-                &["write", &arg(&a.join("keep.txt")), "from b"],
+                &[
+                    "attempt",
+                    &arg(&b.join("tried.txt")),
+                    &arg(&a.join("keep.txt")),
+                    "from b",
+                ],
             )
             .spawn(),
         ];
@@ -337,6 +370,11 @@ fn concurrent_sessions_cannot_touch_each_other() {
                 != Some(own)
             {
                 return Err(format!("session {own} could not write its own copy"));
+            }
+            if !workspace.join("tried.txt").exists() {
+                return Err(format!(
+                    "session {own} never attempted the other session's copy"
+                ));
             }
             if std::fs::read(workspace.join("keep.txt")).unwrap() != kept {
                 return Err(format!("the other session changed session {own}'s copy"));
@@ -546,6 +584,46 @@ fn the_unqualified_windows_account_refuses_before_side_effects() {
                 "the account was not refused cleanly: {}",
                 describe(&output)
             ));
+        }
+        Ok(boundary)
+    });
+}
+
+/// Linux: the sandbox's `/tmp` is its own. A write there succeeds inside and
+/// never appears in the host's `/tmp`.
+#[test]
+fn a_sandbox_temp_write_never_reaches_the_host() {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    case("temp_isolation", |_, fixture| {
+        let workspace = fixture.workspace("t");
+        let name = format!(
+            "{}-tmp",
+            fixture.host.file_name().unwrap().to_string_lossy()
+        );
+        let target = Path::new("/tmp").join(&name);
+        let _ = std::fs::remove_file(&target);
+        let ledger = workspace.join("attempted.txt");
+        let (boundary, output) = run(
+            fixture,
+            &workspace,
+            "",
+            &["attempt", &arg(&ledger), &arg(&target), "inside"],
+        )
+        .output();
+        if !ledger.exists() {
+            return Err(format!("the program never tried: {}", describe(&output)));
+        }
+        if !output.status.success() {
+            return Err(format!(
+                "the sandbox's own /tmp was not writable: {}",
+                describe(&output)
+            ));
+        }
+        if target.exists() {
+            let _ = std::fs::remove_file(&target);
+            return Err("the sandbox's /tmp write reached the host's /tmp".into());
         }
         Ok(boundary)
     });

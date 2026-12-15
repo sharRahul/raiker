@@ -3005,7 +3005,7 @@ stopped. No key is in source, captures or this record.
 ## Result — 2026-11-07 Beta release plan round
 
 **Scope.** Fifteen items from the
-[beta release plan](../plans/BETA_RELEASE_PLAN.md#changelog) (AG-2, UX-1, UX-4,
+[user release plan](../plans/USER_RELEASE_PLAN.md#changelog) (AG-2, UX-1, UX-4,
 UX-5, BD-3, BD-4, MD-1, MD-3, MD-5, PL-5, VD-2, VD-3/VD-4 and the §1, §2 and
 §6 UI deliverables). The built SPA was served by real FastAPI from a disposable
 workspace on port 8765 (`scripts/reset_live_workspace.py`), in Windows 11
@@ -3306,7 +3306,7 @@ image also needed GTK 3 for Electron, and `rpm` for all-format packaging.
 ## Result — 2026-11-09 (Windows plan follow-through beyond twenty)
 
 The owner's expanded beta-plan request continues in the
-[plan run record](../plans/BETA_RELEASE_PLAN.md#2026-11-09--windows-owner-pc-follow-through).
+[plan run record](../plans/USER_RELEASE_PLAN.md#2026-11-09--windows-owner-pc-follow-through).
 Keyboard-only `keyboard-only-live.spec.ts` passes **5/5** against real Haiku:
 start/answer, stop, Ctrl+K navigation, verified backup and Approvals. Two
 harness corrections were needed (FIXED-1383): use the stable receipt identifier
@@ -3323,7 +3323,7 @@ passes; its packaged window and onboarding tests pass **2/2** on this PC.
 The completed Home screenshot was inspected under
 `output/playwright/owner-packaged/`. Actual owner-PC install/uninstall, full
 microphone round trip and packaging of the later fixes remain separate gates.
-The [plan record](../plans/BETA_RELEASE_PLAN.md#2026-11-09--windows-owner-pc-follow-through)
+The [plan record](../plans/USER_RELEASE_PLAN.md#2026-11-09--windows-owner-pc-follow-through)
 links the redacted crash and package receipts.
 
 ## Result — 2026-11-09 (PC providers, speech engines and streamed stop)
@@ -3879,6 +3879,22 @@ Windows 11 test PC with the restricted account set up. Run with
 | SB-PROOF-WIN-03 | `scripts/check_sandbox_proof.py --leg appcontainer` | Every required case is present and passing | Pass, 8 of 8. |
 
 The Linux and macOS legs run only in CI.
+
+## Result — 2026-12-15 (end-to-end review: older turns)
+
+Chromium from Playwright on Windows. The host was `raiker-web --workspace
+<scratch> --port 8771 --no-browser` on a disposable workspace seeded with one
+sixty-turn conversation, which is more than the fifty-turn first page. No model
+provider was used. Spec: [`older-turns-live.spec.ts`](../../web/e2e/older-turns-live.spec.ts).
+Both captures were inspected.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-PAGING-01 | Work › the conversation's record (`#/work?session=…`) | The header reads *60 turns*, not the page size. **Show earlier turns** brings in *Question number 0* and then goes away | Pass ([FIXED-1680](../plans/FIXED_ITEMS.md#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets)). Capture `rt-paging-01-sessions.png`. |
+| RT-PAGING-02 | Build with the same conversation | **Show earlier turns** above the transcript loads the turns the first page left out | Pass. Capture `rt-paging-02-build.png`. |
+| RT-PAGING-03 | `ChatView.test.ts` | Find in conversation and a turn link reach a turn on an older server page | Pass (component test). |
+| RT-MOCKED-1680 | `npx playwright test --project=mocked` | Every mocked page flow still passes | Pass, 57 of 57. |
+| RT-BUDGET-01 | Compaction on local Ollama `qwen3.5:9b` (no stub): a six-turn conversation compacted through its fourth turn | The summary is published and its usage reaches the ledger as a `compaction` row | Pass. Published, and the ledger holds `ollama / qwen3.5:9b / compaction`, 2,248 in and 2,203 out. A local model is unpriced, so this shows the usage is recorded, not that a cost limit stops it. The limit itself is covered by `test_a_side_call_counts_against_the_turns_cost_limit` with a fixed test price. |
 
 ## Result — 2026-12-15 (third review)
 

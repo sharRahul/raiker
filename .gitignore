@@ -65,3 +65,6 @@ win1312-probe/
 docs/plans/screenshots/
 docs/plans/evidence/
 docs/reviews/
+
+# Chromium writes this beside the web app when Playwright runs it.
+web/debug.log

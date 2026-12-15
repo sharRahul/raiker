@@ -126,6 +126,8 @@ class SessionDetailView(View):
     turns: tuple[TurnView, ...]
     #: Older turns exist before the first one here (page back with ``before``).
     earlier_turns: bool = False
+    #: Every turn in the conversation, not just this page.
+    turn_count: int = 0
 
 
 @dataclass(frozen=True)

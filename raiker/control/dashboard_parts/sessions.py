@@ -106,7 +106,10 @@ class SessionService:
         if earlier:
             rows = rows[1:]
         turns = tuple(self._turn_view(t) for t in rows)
-        return SessionDetailView(session=self._session_view(row), turns=turns, earlier_turns=earlier)
+        total = self.store.count_turns_by_session([session_id]).get(session_id, len(turns))
+        return SessionDetailView(
+            session=self._session_view(row), turns=turns, earlier_turns=earlier, turn_count=total
+        )
 
     def build_turn_outcome(
         self: DashboardService,

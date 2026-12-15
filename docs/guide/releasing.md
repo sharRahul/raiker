@@ -147,37 +147,26 @@ the same five files; it refuses to publish an unsigned stable release.
 - **Patch:** branch from the release tag, fix, and release `X.Y.Z+1` to the
   same channel.
 
-## Beta release checklist
+## User release checklist
 
-A beta goes to the `beta` channel as a **draft**, and is published only when
-the [beta release acceptance](../plans/TESTING.md#beta-release-acceptance)
-rows hold on its commit:
+Every release delivered to users follows the
+[user release criteria](../plans/USER_RELEASE_PLAN.md#user-release-criteria)
+and [test acceptance checklist](../plans/TESTING.md#user-release-acceptance).
+Use a final `X.Y.Z` version and record the candidate commit and artifact
+digests in the draft evidence.
 
-1. CI is green on the commit, including `desktop-package.yml` when packaging
-   paths changed since the last run.
-2. The [release acceptance matrix](../plans/BETA_RELEASE_PLAN.md#appendix-d--desktop-package-acceptance-matrix) is
-   current for every platform the beta offers.
-3. The latest live rounds in
-   [WEB_APP_LIVE_TEST.md](../architecture/WEB_APP_LIVE_TEST.md) pass on that
-   commit, RT-SEC-01 to RT-SEC-12 among them.
-4. The release notes say what a tester needs:
-   - that it is a beta, and whether the installers are signed;
-   - to back up the workspace before updating (Settings → Account), because an
-     older build refuses data a newer one migrated;
-   - how to reach a remote host: an SSH tunnel, or **Settings → Security →
-     Remote access** (a private network with HTTPS, or a reverse proxy pointed
-     at the remote listener, never at port 8765)
-     ([Remote access](managing-the-host.md#remote-access));
-   - that remote access needs two-step sign-in on every device and has no
-     shared secret: `RAIKER_OWNER_TOKEN`, `--allow-public` and a non-loopback
-     `--host` are retired, and an old service unit using them must be updated;
-   - what remote access has not been verified on
-     ([BUG-359](../plans/TO_BE_FIXED.md#bug-359--remote-access-is-verified-live-on-linux-only-and-has-five-known-limits));
-   - the open defects that bound what the beta claims
-     ([TO_BE_FIXED](../plans/TO_BE_FIXED.md)) and
-     [known limits](../architecture/KNOWN_LIMITS.md).
-5. Run **Release** with `channel: beta` and `publish: true`, review the draft,
-   then publish it.
+The existing workflow's `stable` and `beta` inputs select the technical
+distribution path. Use `stable` with `signing: require` for fully signed
+stable delivery. The existing workflow requires `beta` for a personal
+download with missing platform signatures. Both paths follow the same user
+release readiness policy. Installations configured for the historical beta
+feed need a verified update or manual migration path before moving to stable.
+
+In the release notes, list qualified platforms and capabilities, installer
+signing and checksum verification, the supported install or update path,
+backup and rollback instructions, known issues and the feedback route.
+Include the documented HTTPS and two-step sign-in requirements when remote
+access is offered. Review the draft and verify its assets before publishing.
 
 ## Compatibility and migration policy
 

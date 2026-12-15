@@ -112,7 +112,7 @@ describe("Personas — Save as persona from a turn", () => {
     listPersonas.mockResolvedValue({ families: FAMILIES, personas: [] });
     getModels.mockResolvedValue({ chat_profiles: [], profiles: [] });
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); };
-    requestPersonaDraft({ instructions: "  Summarise each paper in three bullets.  " });
+    requestPersonaDraft("  Summarise each paper in three bullets.  ");
     render(Personas);
     const field = (await screen.findByPlaceholderText(/Lead with the figures/)) as HTMLTextAreaElement;
     expect(field.value).toBe("Summarise each paper in three bullets.");
@@ -123,7 +123,7 @@ describe("Personas — Save as persona from a turn", () => {
     const { requestPersonaDraft } = await import("../../personaHandoff");
     listPersonas.mockReset();
     listPersonas.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ families: FAMILIES, personas: [] });
-    requestPersonaDraft({ instructions: "Answer in French." });
+    requestPersonaDraft("Answer in French.");
     render(Personas);
     await fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     const field = (await screen.findByPlaceholderText(/Lead with the figures/)) as HTMLTextAreaElement;

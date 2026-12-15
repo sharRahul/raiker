@@ -202,12 +202,15 @@ class TaskStore:
         """:meth:`fence_task_claim` for a lapsed lease: the run must still be
         ``running`` and still unrenewed since ``before``, checked in the same
         update, so a worker that renewed in between keeps its claim."""
+        from raiker.contracts.ids import utc_now
+
+        # The settler takes a fresh lease, as in :meth:`fence_task_claim`.
         return bool(
             self._execute(
-                "UPDATE tasks SET claim_generation = claim_generation + 1, run_heartbeat_at = NULL "
+                "UPDATE tasks SET claim_generation = claim_generation + 1, run_heartbeat_at = ? "
                 "WHERE task_id = ? AND claim_generation = ? AND status = 'running' "
                 "AND run_heartbeat_at IS NOT NULL AND run_heartbeat_at < ?",
-                (task_id, generation, before),
+                (utc_now(), task_id, generation, before),
             )
         )
 
@@ -220,13 +223,18 @@ class TaskStore:
         already taken — another host settled the run, or claimed it again — and
         the caller must write nothing.
         """
+        from raiker.contracts.ids import utc_now
+
         return bool(
             self._execute(
-                # The heartbeat is cleared with it: a settling run is no
-                # longer leased, so a lapsed-lease scan cannot fence it again.
-                "UPDATE tasks SET claim_generation = claim_generation + 1, run_heartbeat_at = NULL "
+                # The lease is renewed, not cleared: the settler now holds it.
+                # If its outcome write fails, the run is still ``running`` with
+                # a lease that lapses, so the lapsed-lease scan settles it
+                # rather than leaving it running with no worker.
+                "UPDATE tasks SET claim_generation = claim_generation + 1, "
+                "run_heartbeat_at = CASE WHEN status = 'running' THEN ? ELSE NULL END "
                 "WHERE task_id = ? AND claim_generation = ? AND status != 'cancelled'",
-                (task_id, generation),
+                (utc_now(), task_id, generation),
             )
         )
 

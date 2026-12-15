@@ -3,7 +3,7 @@
 **Status:** active plan, opened 2026-11-16, rewritten the same day with the
 owner's direction. **Owner:** release owner.
 **Decision record:** [ADR-0006](../adr/ADR-0006-one-supported-path-per-machine.md).
-**Release gates and evidence:** [BETA_RELEASE_PLAN.md](BETA_RELEASE_PLAN.md).
+**Release gates and evidence:** [USER_RELEASE_PLAN.md](USER_RELEASE_PLAN.md).
 **How it is tested:** [TESTING.md](TESTING.md).
 
 Raiker is an **autonomous and secure personal AI agent**. The governed runtime
@@ -55,7 +55,7 @@ build is still owed for every item (the regular-use journeys in
 
 | Item | State | Done | Left |
 |---|---|---|---|
-| RU-01 Publish pre-releases | Partly done | [Raiker 0.9.0](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0) published 2026-11-29 as a GitHub pre-release from green `main` (beta channel; Windows self-signed, Linux GPG, macOS unsigned); the updater accepts only `X.Y.Z`, so betas are `0.9.N` on the beta channel rather than `0.9.0-beta.N`; Getting started links to it; `SHA256SUMS.txt` on the page and attached by every future draft ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)) | Clean installs on Windows 11 and Ubuntu 24.04 from the release page |
+| RU-01 Publish user releases | Partly done | [Raiker 0.9.0](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0) published 2026-11-29 as a GitHub pre-release from green `main` (beta channel; Windows self-signed, Linux GPG, macOS unsigned); the updater accepts only `X.Y.Z`, so betas are `0.9.N` on the beta channel rather than `0.9.0-beta.N`; Getting started links to it; `SHA256SUMS.txt` on the page and attached by every future draft ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)) | Clean installs on Windows 11 and Ubuntu 24.04 from the release page **2026-12-15:** the `v0.9.0` tag remains but GitHub has no release behind it (the releases API returns 404), so it cannot serve as the upgrade rehearsal's baseline until a release is published again. |
 | RU-02 Update in place | Open | — | Update channel, Roll back, data kept across both |
 | RU-03 Windows sandbox without WSL2 | Partly done | WSL2 is used by itself when it is set up and the owner never chose ([FIXED-1563](FIXED_ITEMS.md#fixed-1563--windows-refused-every-command-until-the-owner-found-the-sandbox-setting)); commands, hooks and generated MCP servers run there on the distribution's `python3`/`node` ([FIXED-1560](FIXED_ITEMS.md#fixed-1560--with-wsl2-chosen-mcp-servers-and-hooks-still-had-no-boundary-on-windows)); a source checkout's Linux runner is documented in Troubleshooting | The restricted-account boundary stays refused until its three code gaps close (per-task profile reset, explicit descendant ACLs and explicit allows below denied drives, loopback-port approximation); logon rights are denied and verified on the owner's PC (SB-1-LOGON-01, 2026-11-29); its setup in Raiker's first run |
 | RU-04 Linux | **Done** | Bubblewrap enforced and the RU-J4 Build turn (create, test, change, test again) passing on an Ubuntu VM ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-16-regular-use-journeys-on-linux)); Health, Settings and the posture gate name the distribution's Bubblewrap install command when it is missing ([FIXED-1570](FIXED_ITEMS.md#fixed-1570--linux-without-bubblewrap-was-reported-as-sandboxed)) | macOS moved to RU-23, outside ready to use |
@@ -125,17 +125,19 @@ Effort **S** < 1 day, **M** 2–5 days, **L** > 1 week.
 
 ### A. Install and update
 
-**RU-01 · Publish personal pre-releases. P0, S.** Publish `0.9.0-beta.N` as a
-GitHub pre-release from green `main`: one asset per platform and
-`SHA256SUMS.txt`, unsigned under the [owner scope](BETA_RELEASE_PLAN.md#appendix-a--owner-scope-2026-11-09),
-with the SmartScreen and Gatekeeper steps on the release page.
-*Done when* a clean Windows 11 and Ubuntu 24.04 machine install from the
-release page, and Getting started links to it.
+**RU-01 · Publish a user release. P0, S.** Qualify the candidate under the
+[user release criteria](USER_RELEASE_PLAN.md#user-release-criteria). Publish
+only qualified installers and include `SHA256SUMS.txt` plus the relevant
+signing and installation guidance. Verify clean installation on the offered
+targets and link the release from Getting started.
 
-**RU-02 · Update in place. P0, M.** The app updates from that channel, keeps
-data, and **Roll back** returns to the previous build (IN-4).
-*Done when* `beta.N` → `beta.N+1` → roll back keeps conversations, memory and
-personas on both platforms.
+**RU-02 · Update in place. P0, M.** Rehearse the advertised update and rollback
+path from the last user-delivered build, preserving conversations, memory
+and personas. For a schema change, verify the pre-update backup restore
+with the previous build (IN-4).
+The [qualification campaign](USER_RELEASE_PLAN.md#qualification-workflow)
+provides initial installed-upgrade evidence for owner sign-in and setup
+persistence, alongside source-level rollback and recovery checks.
 
 ### B. Commands run on every desktop, in a native sandbox
 

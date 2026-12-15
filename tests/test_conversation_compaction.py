@@ -434,3 +434,38 @@ def test_a_summary_overtaken_by_another_compaction_is_stale(store: SQLiteStore) 
     assert outcome.reason_code == "compaction_stale"  # type: ignore[attr-defined]
     active = ContextCompactionStore(store).active("owner", "s1")
     assert active is not None and active.compaction_id == "cmp_other"
+
+
+def test_a_rejected_summary_is_still_billed(store: SQLiteStore) -> None:
+    from raiker.runtime.conversation_compaction import ConversationCompactor
+
+    for index in range(3):
+        _turn(store, index, chars=2_000)
+    planner = ContextBudgetPlanner()
+    plan = planner.plan_through(
+        store=store,
+        session_id="s1",
+        capacity_tokens=8_000,
+        fixed_messages=(),
+        current_prompt="",
+        latest_compaction=None,
+        through_turn_id="turn_1",
+    )
+    billed: list[tuple[str, str]] = []
+    compactor = ConversationCompactor(
+        store, _SummaryRouter("   "), record_usage=lambda provider, model, _usage: billed.append((provider, model))
+    )
+    outcome = asyncio.run(
+        compactor.run(
+            owner_principal_id="owner",
+            session_id="s1",
+            turn_id=None,
+            provider="ollama",
+            model="m",
+            capacity_tokens=8_000,
+            plan=plan,
+            active=None,
+        )
+    )
+    assert not outcome.completed
+    assert billed == [("ollama", "m")]

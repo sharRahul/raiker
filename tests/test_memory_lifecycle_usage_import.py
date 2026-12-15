@@ -230,6 +230,26 @@ class TestImportIsABatchThatCanBeTakenBack:
         batches = service.list_memory_import_batches(OWNER).data["batches"]
         assert len(batches) == 1 and batches[0]["imported"] == 1
 
+    def test_a_memory_whose_audit_write_fails_is_still_in_the_batch(
+        self, service: DashboardService, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = service.store.record_memory_lifecycle_event
+
+        def broken(memory_id: str, event: str, *args: object, **kwargs: object) -> object:
+            if event == "import":
+                raise OSError("audit log unavailable")
+            return real(memory_id, event, *args, **kwargs)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(service.store, "record_memory_lifecycle_event", broken)
+        with pytest.raises(OSError):
+            service.import_memories([{"text": "Landed before the audit."}], OWNER)
+        stored = service.list_memories(acting_principal_id=OWNER)
+        assert [m.text for m in stored] == ["Landed before the audit."]
+        monkeypatch.undo()
+        batch = service.list_memory_import_batches(OWNER).data["batches"][0]
+        assert service.undo_memory_import(batch["batch_id"], OWNER).data["removed"] == 1
+        assert service.list_memories(acting_principal_id=OWNER) == []
+
     def test_an_import_that_wrote_nothing_has_no_receipt(self, service: DashboardService) -> None:
         assert service.import_memories([{"text": "Once."}], OWNER).ok
         again = service.import_memories([{"text": "Once."}], OWNER)

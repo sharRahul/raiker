@@ -8,7 +8,7 @@ removed (the merged section says where it came from).
 |---|---|
 | [Approval redesign](APPROVAL_REDESIGN.md) | Shared authorization, sandbox autonomy, scoped approvals and owner decisions across every workflow |
 | [Ready to use](READY_TO_USE_PLAN.md) | **The work that remains** before the owner uses Raiker every day on a Windows or Linux desktop: publishing, the native command sandbox, permissions, memory, the always-on host, Pause, interoperability ([ADR-0006](../adr/ADR-0006-one-supported-path-per-machine.md)) |
-| [Beta release plan](BETA_RELEASE_PLAN.md) | Release gates and their evidence by area, the owner scope (Appendix A), the Linux qualification record (B), data-safety evidence (C) and the desktop package acceptance matrix (D) |
+| [User release readiness plan](USER_RELEASE_PLAN.md) | Release gates and their evidence by area, the owner scope (Appendix A), the Linux qualification record (B), data-safety evidence (C) and the desktop package acceptance matrix (D) |
 | [Testing](TESTING.md) | How Raiker is tested as a real owner uses it, including the [regular-use journeys](TESTING.md#regular-use-journeys) and their prompts |
 | [Personal autonomous-agent architecture](PERSONAL_AUTONOMOUS_AGENT_SPEC.md) | Goals, the coordinator, execution profiles, and the personal-agent UI and UX |
 | [Build workspace](BUILD_WORKSPACE_SPEC.md) · [Design workspace](DESIGN_WORKSPACE_SPEC.md) · [Voice conversation](VOICE_CONVERSATION_SPEC.md) | Requirements for each work surface |

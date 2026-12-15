@@ -263,7 +263,7 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/host/resume` |  | HostActionResult | verified | declared by cast |
 | POST | `/api/host/service` | HostServiceRequest | HostView | verified | _payload |
 | GET | `/api/host/update` |  | UpdateStatusView | verified | declared by cast |
-| POST | `/api/host/update/apply` | ApplyUpdateRequest | UpdateApplyResult \| UpdateDeferred | verified | declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast |
+| POST | `/api/host/update/apply` | ApplyUpdateRequest | UpdateApplyResult \| UpdateDeferred | verified | declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast |
 | POST | `/api/host/update/check` |  | UpdateCheckResult | verified | declared by cast |
 | PUT | `/api/hugging-face/credential` | HuggingFaceCredentialRequest | HuggingFaceCredentialSaved | verified | declared HuggingFaceCredentialSaved |
 | POST | `/api/hugging-face/download` | HuggingFaceSelectionRequest | HuggingFaceDownloadResult | verified | declared HuggingFaceDownloadResult |

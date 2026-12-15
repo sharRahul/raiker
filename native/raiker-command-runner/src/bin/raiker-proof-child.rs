@@ -5,6 +5,10 @@
 //! proof can check its effect from outside the sandbox:
 //!
 //! * `write <path> <text>` — write a file; exit 0 only if it was written.
+//! * `attempt <ledger> <path> <text>` — first record in `<ledger>` (inside the
+//!   workspace) that the program ran and is about to try, then try to write
+//!   `<path>`. Exit 0 if that write landed, 11 if it was refused. The ledger is
+//!   what tells a denied write apart from a program that never started.
 //! * `connect <host:port>` — open a TCP connection; exit 0 if it connected,
 //!   10 if it did not.
 //! * `spin <path>` — append to a file forever.
@@ -35,6 +39,14 @@ fn main() {
         (Some("write"), Some(path), Some(text)) => {
             let written = std::fs::write(path, text).is_ok();
             std::process::exit(if written { 0 } else { 1 });
+        }
+        (Some("attempt"), Some(ledger), Some(path)) => {
+            if std::fs::write(ledger, format!("attempting {path}")).is_err() {
+                std::process::exit(1);
+            }
+            let text = arguments.get(3).map(String::as_str).unwrap_or("changed");
+            let written = std::fs::write(path, text).is_ok();
+            std::process::exit(if written { 0 } else { 11 });
         }
         (Some("connect"), Some(address), _) => {
             let connected = address

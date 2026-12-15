@@ -1482,7 +1482,9 @@ class RuntimeOrchestrator:
         principal_id = getattr(self.tool_broker, "principal_id", None)
         if store is None or not principal_id:
             return
-        if request_kind == "turn" and envelope.options.max_cost_usd is not None:
+        # Every billable response of the turn counts against its limit: the
+        # main replies and their side calls (vision, compaction) alike.
+        if envelope.options.max_cost_usd is not None:
             self._meter_spend(envelope, store, str(principal_id), provider, model, usage)
         try:
             try:

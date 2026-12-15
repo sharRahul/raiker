@@ -6,11 +6,13 @@ updated.
 
 ## What CI runs
 
-Three workflows (consolidated 2026-10-19 from seven): **`ci.yml`** runs every
-job on each pull request and push to `main`; **`desktop-package.yml`** builds,
-installs and tests the desktop installers on each platform's runner when the
-desktop or packaging code changes, and is called by the release; and
-**`release.yml`** is `workflow_dispatch` only. The Python set-up every job repeated — the pinned
+Seven workflows. **`ci.yml`** runs every job on each pull request and push to
+`main`. **`desktop-package.yml`** builds, installs and tests the desktop
+installers on each platform's runner when the desktop or packaging code
+changes, and is called by the release. **`data-safety.yml`**, **`llama-cpp.yml`**
+and **`personal-windows-voice.yml`** run their own drills when the code they
+cover changes. **`release.yml`** and **`user-release-qualification.yml`** are
+`workflow_dispatch` only. The Python set-up every job repeated — the pinned
 interpreter and, where a job needs it, the package installed with its dev
 extras — is one local composite action, `.github/actions/setup-python`, pinned
 the same way as every third-party action it uses.
@@ -24,11 +26,12 @@ the same way as every third-party action it uses.
 | **Source measurement** | `scripts/measure_loc.py --json loc-report.json`, kept as the `loc-report` artifact for 90 days. Handwritten production and test lines per language, comment and docstring lines apart, the largest files, Python functions over 150 lines and the bundle size — the baseline a simplification reports against. It measures and never fails a change. |
 | **Dependency vulnerabilities** | `pip-audit` over the runtime dependencies and the locked release set, and `uv lock --check` with the release exports compared against the lock. |
 | **Native runner (`ubuntu-latest`, `windows-latest`)** | `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test --all`, then `scripts/build_native_runner.py`. The sandbox runner is the only non-Python part of Raiker and the part that builds the operating-system boundary; a boundary that compiles on one machine is not a boundary. |
-| **Sandbox proof (`bubblewrap`, `appcontainer`, `macos_account`)** | One required boundary per leg: Bubblewrap on Linux, the AppContainer on Windows, the sandbox account on macOS. Each leg provisions its boundary and fails at preflight if it cannot be built. `native/raiker-command-runner/tests/sandbox_proof.rs` runs through the production entry point (`--policy … --`). The runner's `--attest` file names the boundary that actually ran, and each case checks its effect from the host, beside a positive control: a workspace write lands; a host-owned file outside stays byte-for-byte the same; two concurrent sessions each write their own copy and cannot change the other; cancelling a run stops the program and its descendant; a denied network reaches no host listener; a filtered network reaches its proxy and nothing else (refused, as designed, on the AppContainer). On Windows the restricted account must refuse, both at the runner and through the approval route (`tests/test_sandbox_proof_approval.py`); on Linux and macOS an approved command's receipt must name the leg's boundary. `scripts/check_sandbox_proof.py` then fails on a missing report, a case on another boundary, or any skipped or failed case; the report is uploaded either way. |
+| **Sandbox proof (`bubblewrap` x64 and arm64, `appcontainer`, `macos_account`)** | One required boundary per leg: Bubblewrap on Linux, the AppContainer on Windows, the sandbox account on macOS. Each leg provisions its boundary and fails at preflight if it cannot be built. `native/raiker-command-runner/tests/sandbox_proof.rs` runs the runner the package installs (`scripts/build_native_runner.py`) through the production entry point (`--policy … --`). The runner's `--attest` file names the boundary that actually ran, and each case checks its effect from the host, beside a positive control: a workspace write lands; a host-owned file outside stays byte-for-byte the same after the child records its attempt; on Linux a write to the sandbox's `/tmp` never reaches the host's; two concurrent sessions each write their own copy and cannot change the other; cancelling a run stops the program and its descendant; a denied network reaches no host listener; a filtered network reaches its proxy and nothing else (refused, as designed, on the AppContainer). On Windows the restricted account must refuse, both at the runner and through the approval route (`tests/test_sandbox_proof_approval.py`); on Linux and macOS an approved command's receipt must name the leg's boundary. `scripts/check_sandbox_proof.py` then fails on a missing report, a case on another boundary, or any skipped or failed case; the report is uploaded either way. |
 | **Web UI (Node 24)** | `npm ci`, `npm audit`, lint, `check`, unit tests, build, then the **mocked** end-to-end suite against that build. Every API call is answered from a fixture, so it needs no credential and no network. It runs on every change, not only `web/**`, because the backend produces the contracts the client reads (GCR-15). The `live` project — which drives a real host holding real provider keys — is deliberately not run in CI, because a suite that cannot really pass must not report that it did. |
 | **Electron shell** | The desktop window's audit, lint, type-check, unit tests and Electron end-to-end suite against a fixture page (DESK-13). No host, no credential. |
 | **Licensing and SBOM** | Validates licences and generates an SPDX SBOM (`scripts/licensing_check.py --sbom`), then builds the distributions and validates them (`--dist-dir dist`). |
 | **Build faults (host killed mid-check)** | `scripts/build_restart_fault.py`: a real `raiker-web` with only the model scripted is SIGKILLed while a Build turn's declared check runs, then restarted; the outcome is never verified on a check that did not finish (BR-D06). |
+| **All required checks pass (v1)** | Runs last, whatever happened before it, and fails unless every other job in `ci.yml` finished with success: a failed, cancelled or skipped job fails it. It is the only check the `main` ruleset requires, so adding or renaming a matrix leg does not change branch protection. `tests/test_ci_workflow.py` fails if a job is missing from its `needs`. The ruleset applies to administrators and has no bypass list. |
 
 ### The documentation validators
 
@@ -47,6 +50,21 @@ builds the installer, and signs the channel index the updater verifies. It
 builds the product itself calls unsigned, which may be published only as a beta
 draft. A draft carries one installer per platform (see
 [Releasing](../guide/releasing.md)).
+
+### `user-release-qualification.yml` — `workflow_dispatch` only
+
+Qualifies a candidate commit before a user release
+([user release criteria](../plans/USER_RELEASE_PLAN.md#user-release-criteria)).
+On Linux, macOS and Windows it runs the update, data-safety, reviewed-Apply and
+push contracts, plus a real managed llama.cpp install at an exact release tag.
+A live inference result that was skipped fails the job. Given a candidate
+version, it also builds unsigned packages through `desktop-package.yml`. On each
+desktop target it then installs the published baseline, seeds a workspace,
+upgrades to the candidate and reopens the workspace twice
+(`scripts/rehearse_desktop_upgrade.py`). Both packages must match their checksum
+lists, and the candidate's provenance must name the workflow's commit. The
+baseline must be a published release with `SHA256SUMS.txt`. The run checks for
+it first and stops if it is missing.
 
 ## Required local checks
 

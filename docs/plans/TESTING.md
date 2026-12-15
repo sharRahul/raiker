@@ -657,18 +657,21 @@ This mapping is a future acceptance obligation, not a record of tests run.
 Promotion to release requires a complete candidate scorecard and evidence,
 not only implementation completion or five documentation validators passing.
 
-### Beta release acceptance
+### User release acceptance
 
-The first beta is a **prerelease to the `beta` channel** for testers who know
-it is a beta ([Releasing](../guide/releasing.md#beta-release-checklist)). It is
-accepted when every row below has its evidence on the release commit. A row
-without evidence blocks the beta; it is not waived by a later one.
+Use the [user release criteria](USER_RELEASE_PLAN.md#user-release-criteria)
+for each candidate. Record the candidate SHA, package digest, test host,
+starting version where applicable, results and evidence links. The
+[desktop package acceptance matrix](USER_RELEASE_PLAN.md#appendix-d--desktop-package-acceptance-matrix)
+retains historical evidence and supplies the per-target test scenarios.
 
-| Gate | Evidence on the release commit |
-|---|---|
-| CI green | `ci.yml` (Python lint, types, scans and docs; three test shards; Web UI; Electron shell; Licensing and SBOM) and, when packaging paths changed, `desktop-package.yml` |
-| Installers | The [release acceptance matrix](BETA_RELEASE_PLAN.md#appendix-d--desktop-package-acceptance-matrix) rows for every platform offered; an unsigned beta says so in its notes |
-| Live rounds | The most recent result for each area in [WEB_APP_LIVE_TEST.md](../architecture/WEB_APP_LIVE_TEST.md) is ✅ on a hosted provider, and no ✅ there depends on a fix not on the release commit |
-| Remote access | RT-SEC-01 to RT-SEC-12 pass on the release commit, in one run on a fresh workspace, on the latest live result; the *Remote access* CI job is green on Windows and macOS; the beta notes say remote access is chosen in **Settings → Security → Remote access** (private network with HTTPS, or a reverse proxy pointed at the remote listener, never at port 8765), needs two-step sign-in on every device, and has no shared secret ([Remote access](../guide/managing-the-host.md#remote-access)); [BUG-359](TO_BE_FIXED.md#bug-359--remote-access-is-verified-live-on-linux-only-and-has-five-known-limits) is named in the notes. The UI rendering and unit tests passing are not enough on their own |
-| Data safety | A backup is made and restored from Settings, and the lock screen restores one (recovery stays this-computer-only) |
-| Open defects | Every open entry in [TO_BE_FIXED](TO_BE_FIXED.md) is either outside the beta's claims or named in the beta notes; [KNOWN_LIMITS](../architecture/KNOWN_LIMITS.md) is current |
+- Run the real-model journeys for the capabilities the candidate offers.
+- If remote access is offered, run RT-SEC-01 through RT-SEC-12 on a fresh
+  workspace, record platform coverage, and list
+  [BUG-359](TO_BE_FIXED.md#bug-359--remote-access-is-verified-live-on-linux-only-and-has-five-known-limits)
+  in the notes while it remains applicable.
+- Restore a backup from Settings and from the lock screen. Test the supported
+  upgrade and rollback path from the last user-delivered build with existing
+  data, including a pre-update backup restore when the schema changes.
+- Reconcile [open defects](TO_BE_FIXED.md) and [known limits](../architecture/KNOWN_LIMITS.md)
+  with what the release notes promise.

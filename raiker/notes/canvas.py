@@ -45,20 +45,10 @@ def resolve_canvas(vault: NotesVault, relative: str, *, must_exist: bool = False
 
 
 def list_canvases(vault: NotesVault) -> list[dict[str, Any]]:
-    found: list[dict[str, Any]] = []
-    for directory, folders, names in os.walk(vault.root):
-        folders[:] = sorted(folder for folder in folders if not folder.startswith("."))
-        for name in sorted(names):
-            if not name.startswith(".") and name.lower().endswith(SUFFIX):
-                path = Path(directory) / name
-                try:
-                    if (path.is_symlink() and not path.resolve().is_relative_to(vault.root)) or not path.is_file():
-                        continue
-                    mtime = path.stat().st_mtime
-                except (FileNotFoundError, RuntimeError):
-                    continue
-                found.append({"path": vault.relative(path), "name": path.stem, "mtime": mtime})
-    return found
+    return [
+        {"path": vault.relative(path), "name": path.stem, "mtime": stat.st_mtime}
+        for path, stat in vault.walk(SUFFIX)
+    ]
 
 
 def _number(value: Any, field: str) -> None:

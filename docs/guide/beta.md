@@ -1,12 +1,15 @@
 # The Raiker beta
 
+This guide documents the historical beta. Current releases follow the
+[user release readiness plan](../plans/USER_RELEASE_PLAN.md#user-release-criteria).
+
 Raiker is in **beta**. It is ready for people who are comfortable reporting
 problems, and not yet for anyone who needs it to be dependable. This page says
 what the beta covers, what it does not, what is known to be wrong, how to tell
 us, and what happens if a beta release has to be withdrawn.
 
 The release criteria behind this page are in the
-[first beta release plan](../plans/BETA_RELEASE_PLAN.md#beta-release-criteria).
+[user release readiness plan](../plans/USER_RELEASE_PLAN.md#user-release-criteria).
 
 ## Supported systems
 

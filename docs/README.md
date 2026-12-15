@@ -47,7 +47,7 @@ Canonical technical references:
 | How are standing permissions, action approvals and work-page details presented? | [Current UI record](architecture/PERMISSIONS_UI_REFINEMENT.md) and [Permissions guide](guide/permissions-and-runtime-modes.md) |
 | What is the Quiet UI redesign for laptop and desktop? | [Quiet UI redesign plan](plans/QUIET_UI_PLAN.md) |
 | What makes Raiker ready to use on any machine? | [Ready-to-use plan](plans/READY_TO_USE_PLAN.md) and [ADR-0006](adr/ADR-0006-one-supported-path-per-machine.md) |
-| What stands between Raiker and its first beta? | [First beta release plan](plans/BETA_RELEASE_PLAN.md) and the [beta guide](guide/beta.md) |
+| What must pass before a release reaches users? | [User release readiness plan](plans/USER_RELEASE_PLAN.md) |
 | How will Raiker hold a spoken conversation on-device? | [Native voice conversation](plans/VOICE_CONVERSATION_SPEC.md) |
 | How should the personal agent coordinate goals, context and proactive work? | [Personal-agent architecture](plans/PERSONAL_AUTONOMOUS_AGENT_SPEC.md) |
 | How does a governed action flow? | [Architecture](architecture/ARCHITECTURE.md) |

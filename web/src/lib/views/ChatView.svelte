@@ -1446,7 +1446,7 @@
     expiredActions = new Set([...expiredActions, actionId]);
   }
 
-  // QUI-C01 — search in conversation: the turns on screen that mention the
+  // QUI-C01 — search in conversation: the turns that mention the
   // words typed, stepped through in order. Search finds across conversations.
   let searchOpen = $state(false);
   let searchQuery = $state("");
@@ -1459,6 +1459,8 @@
 
   async function openSearch() {
     searchOpen = true;
+    // Search reads the whole conversation, not just the pages loaded so far.
+    void loadEarlierUntil(() => false);
     await tick();
     searchInput?.focus();
   }
@@ -1499,6 +1501,41 @@
   function ensureShown(index: number) {
     if (index >= 0 && index < firstShown) earlierShown = turns.length - TURN_WINDOW - index;
   }
+
+  /**
+   * Page back on the server until `found` holds or no older turn remains.
+   * A link, a Retry's source and in-conversation search can name a turn the
+   * first page never loaded; this brings it in rather than saying it is not
+   * there. Returns whether it is loaded now.
+   */
+  async function loadEarlierUntil(found: () => boolean): Promise<boolean> {
+    const id = sessionId;
+    while (!found() && serverEarlier && sessionId === id) {
+      const oldest = turns[0]?.response?.turn_id;
+      if (!id || !oldest) break;
+      earlierLoading = true;
+      try {
+        const page = await api.session(id, oldest);
+        if (sessionId !== id) return false;
+        const parked = parkedByTurn(page);
+        const older = page.turns.map((t) => restoredTurn(t, id, parked.get(t.turn_id)));
+        if (older.length === 0) {
+          serverEarlier = false;
+          break;
+        }
+        turns = [...older, ...turns];
+        serverEarlier = page.earlier_turns ?? false;
+      } catch (e) {
+        historyError = failure("Earlier messages did not load", "Nothing was changed.", "Try again.", e);
+        return false;
+      } finally {
+        earlierLoading = false;
+      }
+    }
+    return found();
+  }
+
+  const turnLoaded = (turnId: string) => () => turns.some((turn) => turn.response?.turn_id === turnId);
 
   async function showEarlier() {
     const before = scrollEl?.scrollHeight ?? 0;
@@ -1796,6 +1833,7 @@
   let anchorNotice = $state<string | null>(null);
 
   async function landOnAnchor(turnId: string) {
+    await loadEarlierUntil(turnLoaded(turnId));
     ensureShown(turns.findIndex((turn) => turn.response?.turn_id === turnId));
     await tick();
     anchorNotice = revealTurn(scrollEl, turnId)
@@ -2028,7 +2066,7 @@
 
   /** ADR-0005 §3 — this request as a persona's instructions; nothing is saved until Save there. */
   function saveAsPersona(prompt: string) {
-    requestPersonaDraft({ instructions: prompt });
+    requestPersonaDraft(prompt);
     window.location.hash = "#/settings?tab=personalisation";
   }
 
@@ -2079,6 +2117,7 @@
 
   /** Bring the turn a Retry asked again into view. */
   async function showRetrySource(turnId: string) {
+    await loadEarlierUntil(turnLoaded(turnId));
     ensureShown(turns.findIndex((turn) => turn.response?.turn_id === turnId));
     await tick();
     const target = document.querySelector(`[data-turn-id="${CSS.escape(turnId)}"]`);

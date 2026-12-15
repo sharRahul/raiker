@@ -308,6 +308,35 @@ describe("SessionsView organisation", () => {
     );
   });
 
+  it("counts every turn and pages back to the earlier ones", async () => {
+    const turn = (n: number) => ({
+      turn_id: `turn_${n}`, session_id: "sess_b", turn_type: "prompt", status: "completed",
+      prompt_text: `question ${n}`, created_at: "2026-07-10T00:00:00Z", completed_at: null, summary: null,
+    });
+    stubFetch({
+      ...SESSIONS_ROUTE,
+      "GET /api/sessions/sess_b?before=turn_60": {
+        session: SESSIONS_ROUTE["GET /api/sessions"][0],
+        turns: [turn(59)],
+        earlier_turns: false,
+        turn_count: 51,
+      },
+      "GET /api/sessions/sess_b": {
+        session: SESSIONS_ROUTE["GET /api/sessions"][0],
+        turns: Array.from({ length: 50 }, (_, n) => turn(60 + n)),
+        earlier_turns: true,
+        turn_count: 51,
+      },
+    });
+    render(SessionsView);
+    await waitFor(() => expect(screen.getByText("Second chat")).toBeInTheDocument());
+    await fireEvent.click(screen.getByText("Second chat"));
+    expect(await screen.findByText(/51 turns/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Show earlier turns" }));
+    expect(await screen.findByText("question 59")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show earlier turns" })).toBeNull();
+  });
+
   it("opens a session's record from the keyboard through its title button (QUI-G05)", async () => {
     stubFetch({
       ...SESSIONS_ROUTE,

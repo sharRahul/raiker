@@ -34234,6 +34234,11 @@
           "session": {
             "$ref": "#/components/schemas/SessionView"
           },
+          "turn_count": {
+            "default": 0,
+            "title": "Turn Count",
+            "type": "integer"
+          },
           "turns": {
             "items": {
               "$ref": "#/components/schemas/TurnView"

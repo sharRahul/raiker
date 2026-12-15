@@ -1102,6 +1102,27 @@ describe("Build conversation restore", () => {
     ).toBeInTheDocument();
   });
 
+  it("pages back to turns older than the first page", async () => {
+    const older = {
+      ...PRIOR_SESSION.turns[0],
+      turn_id: "turn_older",
+      prompt_text: "Plan the settings page",
+      summary: "Planned it.",
+    };
+    stubFetch({
+      ...restoreRoutes(),
+      "GET /api/sessions/sess_prior": { ...PRIOR_SESSION, earlier_turns: true, turn_count: 2 },
+      "GET /api/sessions/sess_prior?before=turn_prior": {
+        ...PRIOR_SESSION, turns: [older], earlier_turns: false, turn_count: 2,
+      },
+    });
+    render(BuildView, { props: { projects: BUILD_PROJECTS, sessionId: "sess_prior" } });
+    await screen.findByText("Write the settings page");
+    await fireEvent.click(await screen.findByRole("button", { name: "Show earlier turns" }));
+    expect(await screen.findByText("Plan the settings page")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show earlier turns" })).toBeNull();
+  });
+
   it("carries the session in the address bar so a reload can find it again", async () => {
     window.location.hash = "#/build";
     stubFetch(restoreRoutes());

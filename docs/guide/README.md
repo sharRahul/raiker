@@ -27,7 +27,7 @@ If this is your first time using Raiker, read these pages in order:
 
 1. [Getting started](getting-started.md) — requirements, installation, first
    launch, and the local owner account. Testing the beta? Read
-   [The Raiker beta](beta.md) for what it covers, known issues and how to send
+   [Historical Raiker beta guide](beta.md) for what it covers, known issues and how to send
    feedback.
    Human testers can follow the standalone
    [Human beta tester guide](human-beta-testing.md) for physical voice,

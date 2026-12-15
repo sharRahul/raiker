@@ -773,3 +773,15 @@ def test_pending_memory_write_does_not_turn_model_narration_into_a_success(tmp_p
     assert response.approval["tool_name"] == "memory_write"
     assert store.search_approved_memory(text) == []
     assert "tool_completed" not in _events(orchestrator, response.session_id)
+
+
+def test_a_side_call_counts_against_the_turns_cost_limit(tmp_path: Path, monkeypatch: Any) -> None:
+    _priced(monkeypatch)
+    orchestrator = _orchestrator(tmp_path, FakeRouter([]))
+    base = _envelope("look at this")
+    envelope = PromptEnvelope(**{**base.__dict__, "options": PromptOptions(max_cost_usd=0.5)})
+    usage = {"input_tokens": 100_000, "output_tokens": 0, "cache_creation_input_tokens": 900_000}
+    for kind in ("vision", "compaction"):
+        orchestrator._record_usage(envelope, "ollama", "test-model", usage, request_kind=kind)  # noqa: SLF001
+    spend = orchestrator._turn_spend[envelope.turn_id]  # noqa: SLF001
+    assert spend.total == 2
