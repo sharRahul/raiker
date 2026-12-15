@@ -362,13 +362,13 @@ test("a proposal the host did not survive reads as outcome unknown; the next one
   await expect(proposal).toContainText(/Accepted|Partly accepted/, { timeout: 60_000 });
 });
 
-test("the round-two controls reflow to a phone width", async ({ page }) => {
+test("the round-two controls reflow to a laptop width", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, BASE);
   await openDesign(page);
   await page.getByRole("complementary", { name: "Frames and layers" }).getByRole("button", { name: /^rect / }).first().click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await capture(page, join(SHOTS, "12-phone-width.png"));
+  await capture(page, join(SHOTS, "12-laptop-width.png"));
 });

@@ -56,9 +56,9 @@ describe("app shell scroll containment", () => {
   });
 
   it("publishes the room a page has, for views that pin a footer", () => {
-    // Both breakpoints must define it: the phone padding reserves space for the
-    // bottom navigation, so a single desktop value would overshoot there.
-    expect(appShell.match(/--content-h:/g) ?? []).toHaveLength(2);
+    // One definition: there is no phone layout reserving room for a bottom
+    // navigation (desktop and laptop only since 2026-12-14).
+    expect(appShell.match(/--content-h:/g) ?? []).toHaveLength(1);
   });
 
   it("scrolls a too-tall navigation inside the sidebar itself", () => {

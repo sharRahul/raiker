@@ -99,6 +99,8 @@ class StaticPolicyConfig:
             # relay re-governs the target, and a capability in neither set would
             # be hard-denied on its way to the executor that carries it out.
             "task_management_runtime", "project_assignment_runtime",
+            # NOTES_PLAN — the agent's note write: tool name and capability.
+            "note_write", "note_write_execution",
             # Same finding, same cause: the *tool names* the model proposes.
             # `remote_execution_cap` / `cloud_execution_cap` below are the
             # capability names the runtime authority routes on, which is a

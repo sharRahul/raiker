@@ -606,14 +606,6 @@
   .hooks-switch input:disabled {
     cursor: wait;
   }
-  @media (max-width: 47rem) {
-    .event-list > li {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .event-list > li .note {
-      grid-column: 1 / -1;
-    }
-  }
   /* A rule that can never fire is not an error — the file is valid and a later
      build may emit the event — so it is quieted rather than flagged red.
      Quieted by *border*, never by opacity: dimming the subtree took the note

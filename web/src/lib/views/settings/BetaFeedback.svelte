@@ -95,5 +95,4 @@
   .actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
   .how summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); margin-top: 0.5rem; }
   .note { margin: 0.5rem 0 0; color: var(--text-3); font-size: var(--text-xs); }
-  @media (max-width: 480px) { .facts { grid-template-columns: 1fr; } }
 </style>

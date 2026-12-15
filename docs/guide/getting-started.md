@@ -445,8 +445,7 @@ box of its own: **Search everything** at its top opens the
 command palette (`Ctrl K`, `⌘K` on a Mac), which finds every page and every
 Settings section by name, and also your chats, tasks and memories — with
 filters (*All · Chats · Tasks · Memories · Settings · Help*) to narrow it to
-one kind. On a phone More is a full-height sheet with **Back**,
-and it says which page you are on.
+one kind. **More** shows your current page and opens a list of pages and settings.
 
 The settings **cog** in the top bar opens this dropdown. **Settings** leads its
 settings group; the other groups still provide quick access to the less frequent
@@ -549,10 +548,7 @@ was kept as it was* — and refused when both changed the same one: *Not saved: 
 setting you changed here was also changed somewhere else*. Your edits stay on
 the page; **Show the newer settings (drops these edits)** loads what was saved.
 
-The layout adapts live: below 1024 px the header menu opens navigation as an
-overlay without changing the workspace width. At 1024 px and wider, the
-256-pixel sidebar shares screen space and reflows the canvas; collapsing it
-expands the bounded focus view. Sidebar and workspace scrolling stay independent.
+The browser workspace supports desktop and laptop viewports from 1024 px wide. From 1024 to 1279 px the sidebar starts as an icon rail. On wider windows the full sidebar opens by default. Use the top bar to expand or collapse it. The sidebar and workspace scroll independently.
 
 Continue with [Connecting a model](connecting-a-model.md). For a tour of every
 destination and its evidence views, see

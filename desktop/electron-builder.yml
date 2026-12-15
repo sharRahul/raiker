@@ -30,10 +30,10 @@ extraResources:
     to: raiker-icon.png
 asar: true
 # The release names say what they are: product, version and target (OS and
-# architecture, RAIKER_TARGET). RAIKER_ARTIFACT_SUFFIX is empty for signed and
-# unsigned builds alike. Both are set by the build script, and
-# `raiker/app/desktop_release.py` computes the same names.
-artifactName: "${productName}-${version}-${env.RAIKER_TARGET}${env.RAIKER_ARTIFACT_SUFFIX}.${ext}"
+# architecture, RAIKER_TARGET), the same for signed and unsigned builds. The
+# build script sets RAIKER_TARGET, and `raiker/app/desktop_release.py` computes
+# the same names.
+artifactName: "${productName}-${version}-${env.RAIKER_TARGET}.${ext}"
 publish: null
 
 mac:
@@ -78,7 +78,7 @@ win:
     signingHashAlgorithms: [sha256]
     rfc3161TimeStampServer: http://timestamp.digicert.com
 nsis:
-  artifactName: "${productName}-${version}-${env.RAIKER_TARGET}-setup${env.RAIKER_ARTIFACT_SUFFIX}.${ext}"
+  artifactName: "${productName}-${version}-${env.RAIKER_TARGET}-setup.${ext}"
   oneClick: false
   # Per-user: no administrator prompt, no write outside the owner's profile.
   perMachine: false
@@ -99,7 +99,7 @@ nsis:
   uninstallerSidebar: build-resources/uninstallerSidebar.bmp
   installerHeader: build-resources/installerHeader.bmp
 msi:
-  artifactName: "${productName}-${version}-${env.RAIKER_TARGET}${env.RAIKER_ARTIFACT_SUFFIX}.${ext}"
+  artifactName: "${productName}-${version}-${env.RAIKER_TARGET}.${ext}"
   perMachine: false
   createDesktopShortcut: true
   createStartMenuShortcut: true

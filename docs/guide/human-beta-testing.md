@@ -260,7 +260,7 @@ cannot establish physical readability, comfort or focus visibility for you.
    report that fact; do not change hidden browser flags.
 5. If the coordinator assigned another display scale or light/dark appearance,
    repeat steps 2–3 there, then restore your original setting. Otherwise record
-   it as **Not tested**. Phones, tablets and macOS are outside this Windows check.
+   it as **Not tested**. This check covers Windows desktops and laptops.
 
 **Pass when:** you can comfortably read the important information, distinguish
 states without relying only on colour, see focus and reach actions at your

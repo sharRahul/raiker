@@ -753,11 +753,6 @@
     font-size: var(--text-sm);
     color: var(--text-3);
   }
-  @media (max-width: 40rem) {
-    .finding {
-      grid-template-columns: 1fr;
-    }
-  }
 
   .header {
     display: flex;

@@ -62,7 +62,7 @@ import {
   type StageId,
 } from "./setup";
 import { classifyNavigation, decidePermission, loopbackOrigin } from "./origin";
-import { loadState, MIN_SIZE, saveState } from "./windowState";
+import { loadState, minimumSize, saveState } from "./windowState";
 import { isLoopbackNetworkRequest } from "./network";
 
 /** Must match `--topbar-h` in `web/src/app.css`: the overlay sits in the top bar. */
@@ -210,8 +210,9 @@ function windowOptions(geometry = secondaryWindowGeometry as ReturnType<typeof l
         };
   return {
     ...geometry.bounds,
-    minWidth: MIN_SIZE.width,
-    minHeight: MIN_SIZE.height,
+    // Never larger than the work area the window was placed on.
+    minWidth: minimumSize(geometry.bounds).width,
+    minHeight: minimumSize(geometry.bounds).height,
     show: false,
     title: "Raiker",
     backgroundColor: colours.window,
@@ -253,8 +254,8 @@ function createWindow(main: boolean): BrowserWindow {
           const placed = window.getNormalBounds();
           window.setBounds({
             ...desired,
-            width: Math.max(MIN_SIZE.width, desired.width + (desired.width - placed.width)),
-            height: Math.max(MIN_SIZE.height, desired.height + (desired.height - placed.height)),
+            width: Math.max(minimumSize(geometry.bounds).width, desired.width + (desired.width - placed.width)),
+            height: Math.max(minimumSize(geometry.bounds).height, desired.height + (desired.height - placed.height)),
           });
         }
       }
@@ -328,6 +329,14 @@ function announceBackground(): void {
 }
 
 function showMainWindow(): void {
+  // While setup is open, a repeat launch brings setup forward: the main
+  // window opens only from setup's own Open, after it passed.
+  if (mainWindow === null && setupWindow !== null) {
+    if (setupWindow.isMinimized()) setupWindow.restore();
+    setupWindow.show();
+    setupWindow.focus();
+    return;
+  }
   if (mainWindow === null) {
     if (hostUrl !== null) mainWindow = openWindow(hostUrl, true);
     return;
@@ -610,8 +619,9 @@ async function runSetup(): Promise<void> {
     done("check", "This computer can run Raiker", notes === 0 ? "" : `${notes} ${notes === 1 ? "note" : "notes"}`);
 
     begin("start");
+    // The address stays private until setup has passed: published now, a
+    // second launch could open the main window before (or despite) verification.
     const ready = await startHost(command, join(app.getPath("temp"), `raiker-ready-${process.pid}.json`));
-    hostUrl = ready.url;
     done("start", ready.joined ? "Joined the Raiker already running on this computer" : "Running, and reachable only from this computer");
 
     begin("verify");
@@ -625,6 +635,7 @@ async function runSetup(): Promise<void> {
     done("verify", verified.detail);
 
     writeReceipt(receiptFile(), app.getVersion());
+    hostUrl = ready.url;
     setupLog("Setup finished.");
     emitSetup({ type: "complete" });
   } catch (error) {

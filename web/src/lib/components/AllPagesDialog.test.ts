@@ -39,11 +39,4 @@ describe("the More window", () => {
     expect(within(recent as HTMLElement).getAllByRole("link").map((a) => a.textContent?.trim())).toEqual(["Models"]);
     expect(screen.getByText("You are on", { exact: false })).toHaveTextContent("You are on Permissions");
   });
-
-  it("offers Back, which closes it like Close does", async () => {
-    const onClose = vi.fn();
-    render(AllPagesDialog, { open: true, current: "home", onClose });
-    await fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(onClose).toHaveBeenCalled();
-  });
 });

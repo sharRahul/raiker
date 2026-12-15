@@ -4,8 +4,10 @@
 
 Accepted as a design on 2026-11-16. Built 2026-11-19, all three slices
 ([FIXED-1515](../plans/FIXED_ITEMS.md#fixed-1515--composer-personas-adr-0005-slices-13)):
-Chat only; Build and Design keep their composers as they were. Answers the five questions
-[TO_BE_FIXED § Composer agent personas for `@`](../plans/TO_BE_FIXED.md#composer-agent-personas-for-)
+Chat only at first; Build, Design, the model choice and **Save as persona** followed on
+2026-12-14 (FIXED-1657 to FIXED-1660). Answers the five questions
+the former *Composer agent personas for `@`* entry in
+[TO_BE_FIXED](../plans/TO_BE_FIXED.md#composer-editor-layer)
 said a design must settle before any code; the build slices at the end are the
 order it will be built in.
 

@@ -23,7 +23,7 @@
   import Icon from "./Icon.svelte";
   import TabStrip from "./TabStrip.svelte";
   import { api, ApiError } from "../api";
-  import { contract } from "../generated/apiContract";
+  import { contract, type PersonaView } from "../generated/apiContract";
   import type {
     DesignDocumentList,
     DesignDocumentView,
@@ -748,6 +748,26 @@
   });
   const pending = $derived(proposals.find((item) => item.status === "pending") ?? null);
 
+  // ADR-0005 — answer as one of the owner's personas. It adds instructions
+  // beneath the design rules and grants nothing; its default model, when it
+  // is one listed here, becomes the picker's choice so the owner sees it.
+  let agentPersonas = $state<PersonaView[]>([]);
+  let personaChoice = $state("");
+  onMount(() => {
+    api.personas().then(
+      (view) => { agentPersonas = Array.isArray(view?.personas) ? view.personas : []; },
+      () => { agentPersonas = []; },
+    );
+  });
+  function choosePersona(id: string) {
+    personaChoice = id;
+    const persona = agentPersonas.find((item) => item.persona_id === id);
+    if (persona?.model_profile && persona.model) {
+      const key = `${persona.model_profile}::${persona.model}`;
+      if (agentModels.some((item) => item.key === key)) agentChoice = key;
+    }
+  }
+
   async function propose() {
     if (open === null || frame === null || !brief.trim() || agentPick === null) return;
     proposing = true;
@@ -759,6 +779,7 @@
         brief: brief.trim(),
         model_profile: agentPick.profile.profile_id,
         model: agentPick.model,
+        ...(personaChoice ? { persona_id: personaChoice } : {}),
       });
       proposals = [made, ...proposals];
       picked = Object.fromEntries(made.operations.filter((op) => op.status === "valid").map((op) => [String(op.index), true]));
@@ -1656,6 +1677,16 @@
               remove a large group.
             </p>
             <textarea rows="4" bind:value={brief} placeholder="Make the headline bolder and add a call-to-action button under it" aria-label="Brief for the agent"></textarea>
+            {#if agentPersonas.length > 0}
+              <label>Persona
+                <select value={personaChoice} onchange={(event) => choosePersona((event.currentTarget as HTMLSelectElement).value)} aria-label="Agent persona">
+                  <option value="">None</option>
+                  {#each agentPersonas as persona (persona.persona_id)}
+                    <option value={persona.persona_id}>@{persona.name}</option>
+                  {/each}
+                </select>
+              </label>
+            {/if}
             {#if agentModels.length > 0}
               <label>Model
                 <select bind:value={agentChoice} aria-label="Agent model">
@@ -1994,12 +2025,6 @@
   @media (max-width: 79.9rem) {
     .workspace { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); }
     .right { grid-column: 1 / -1; }
-  }
-  @media (max-width: 47.9rem) {
-    .workspace { grid-template-columns: minmax(0, 1fr); }
-    .left { order: 2; }
-    .right { order: 3; }
-    .new-doc input { min-width: 0; width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .canvas :global(*) { transition: none; }

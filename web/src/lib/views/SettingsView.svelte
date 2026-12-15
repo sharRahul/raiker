@@ -536,27 +536,4 @@
   .dirty-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--warning); }
   .save-bar { position: sticky; bottom: var(--space-3); z-index: var(--z-raised); width: 100%; margin-top: var(--space-5); padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); }
   .save-bar div { display: flex; gap: var(--space-2); }
-  @media (max-width: 40rem) {
-    .settings-layout {
-      grid-template-columns: 1fr;
-    }
-    /* FIXED-1413 — on a phone the rail stacked all fifteen sections above the
-       content, so every section opened on a screen of navigation. It is one
-       horizontally scrolling strip of the sections instead. */
-    .section-rail {
-      flex-direction: row;
-      flex-wrap: nowrap;
-      position: static;
-      overflow-x: auto;
-      gap: var(--space-1);
-      margin-inline: calc(-1 * var(--space-2));
-      padding: 0 var(--space-2) var(--space-2);
-      scrollbar-width: none;
-    }
-    .section-rail::-webkit-scrollbar { display: none; }
-    .rail-section { display: flex; flex: none; gap: var(--space-1); }
-    .rail-section + .rail-section { margin-top: 0; }
-    .rail-group { display: none; }
-    .rail-item { flex: none; white-space: nowrap; }
-  }
 </style>

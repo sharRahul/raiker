@@ -251,11 +251,11 @@ test("an MCP server that adds a tool and changes another has both held until the
   await expect(card.locator("section.held")).toContainText("1 tool");
   await capture(page, join(SHOTS, "09-mcp-one-accepted-one-still-held.png"), card);
 
-  // Narrow: the review block fits a phone.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Narrow: the review block fits a laptop.
+  await page.setViewportSize({ width: 1024, height: 768 });
   await settled(page);
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "10-mcp-held-390.png"), card.locator("section.held"));
+  await capture(page, join(SHOTS, "10-mcp-held-1024.png"), card.locator("section.held"));
   await page.setViewportSize({ width: 1440, height: 900 });
   expect(seen.failures).toEqual([]);
   expect(seen.consoleErrors).toEqual([]);

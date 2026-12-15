@@ -1,0 +1,4 @@
+# Apply the same MXC telemetry setting as native/.cargo/config.toml when Cargo
+# is launched from the repository root with --manifest-path native/Cargo.toml.
+[env]
+MXC_TELEMETRY_COMPONENT_PATH = { value = "", force = true }

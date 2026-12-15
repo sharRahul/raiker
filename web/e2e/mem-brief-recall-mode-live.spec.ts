@@ -150,7 +150,7 @@ test("RT-MEM-05 — Off: the answer says memory was off", async ({ page }) => {
   await capture(page, `${SHOTS}/04-off-answer.png`);
 });
 
-test("RT-MEM-06 — Incognito wins over the mode, and the card at 390 px dark", async ({ page }) => {
+test("RT-MEM-06 — Incognito wins over the mode, and the card at 1024 px dark", async ({ page }) => {
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
   test.setTimeout(300_000);
   await signInAsOwner(page, BASE);
@@ -163,14 +163,14 @@ test("RT-MEM-06 — Incognito wins over the mode, and the card at 390 px dark", 
   await expect(page.getByText("Memory not used: Incognito is on").last()).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/05-incognito-answer.png`);
 
-  await page.setViewportSize({ width: 390, height: 900 });
+  await page.setViewportSize({ width: 1024, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await openRecall(page);
   const card = page.locator(".recall-mode-card");
   await expect(card).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await capture(page, `${SHOTS}/06-recall-mode-card-390-dark.png`, card);
+  await capture(page, `${SHOTS}/06-recall-mode-card-1024-dark.png`, card);
 
   // Leave the workspace as the round found it.
   await page.getByRole("switch", { name: "Incognito session" }).click();

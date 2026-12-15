@@ -376,8 +376,4 @@
   .switch-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
   .switch-input:disabled { cursor: not-allowed; opacity: .55; }
   @media (prefers-reduced-motion: reduce) { .switch-input, .switch-input::after { transition: none; } }
-  @media (max-width: 760px) {
-    .rows li, .rows.egress li { grid-template-columns: minmax(0, 1fr) auto; }
-    .row-value { grid-column: 1 / -1; white-space: normal; }
-  }
 </style>

@@ -71,14 +71,12 @@ test("RT-RU-OPEN-01 — real answer, preflight refusal without a phantom session
 
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${LIVE_BASE}/#/memory?tab=memories`);
       await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
       const navigation = page.getByRole("banner").getByRole("button", { name: /navigation/ });
-      await expect(navigation).toHaveAttribute("aria-label", width === 390 ? /^(Open|Close) navigation$/ : /^(Collapse|Expand) navigation$/);
-      const closeNavigation = page.getByRole("button", { name: "Close navigation", exact: true });
-      if (await closeNavigation.isVisible()) await closeNavigation.click();
+      await expect(navigation).toHaveAttribute("aria-label", /^(Collapse|Expand) navigation$/);
       await expect(page.locator(".drawer-scrim")).toBeHidden();
       await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
       await expect(page.getByText(/Memory tools are off/)).toBeVisible();

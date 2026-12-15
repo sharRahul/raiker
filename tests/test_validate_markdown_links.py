@@ -24,3 +24,15 @@ def test_reports_missing_file_and_heading(tmp_path: Path) -> None:
     assert len(failures) == 2
     assert "missing.md" in failures[0]
     assert "#absent" in failures[1]
+
+
+def test_repeated_headings_are_numbered_like_github(tmp_path: Path) -> None:
+    from scripts.validate_markdown_links import missing_links
+
+    (tmp_path / "plan.md").write_text("# Plan\n\n## Status\n\n### Status\n\n### Status\n", encoding="utf-8")
+    (tmp_path / "index.md").write_text(
+        "[a](plan.md#status) [b](plan.md#status-1) [c](plan.md#status-2)\n", encoding="utf-8"
+    )
+    assert missing_links([tmp_path / "index.md"]) == []
+    (tmp_path / "bad.md").write_text("[d](plan.md#status-3)\n", encoding="utf-8")
+    assert len(missing_links([tmp_path / "bad.md"])) == 1

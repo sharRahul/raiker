@@ -1,6 +1,6 @@
 // PA-D06 — Work → Goals draws what the server sends: its state, its reason, its
 // allowed actions and its profile, never a control the state does not offer.
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GoalsView from "./GoalsView.svelte";
 import { stubFetch } from "../test-helpers";
@@ -49,6 +49,24 @@ describe("GoalsView", () => {
     expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Accept plan" })).toBeNull();
+  });
+
+  it("keeps the last goal selected when an older request finishes late", async () => {
+    const next = { ...GOAL, goal_id: "goal_2", title: "Book the hotel" };
+    const fetch = stubFetch({ "GET /api/goals": { goals: [GOAL, next], archived: [], active_profile: PROFILE } });
+    const original = fetch.getMockImplementation() as typeof globalThis.fetch;
+    const first = Promise.withResolvers<Response>();
+    fetch.mockImplementation((url, init) => {
+      if (url === "/api/goals/goal_1") return first.promise;
+      if (url === "/api/goals/goal_2") return Promise.resolve(Response.json(next));
+      return original(url, init);
+    });
+    render(GoalsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Plan the trip/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /Book the hotel/ }));
+    await screen.findByRole("heading", { name: "Book the hotel" });
+    await act(async () => { first.resolve(Response.json(GOAL)); });
+    expect(screen.getByRole("heading", { name: "Book the hotel" })).toBeInTheDocument();
   });
 
   it("asks once more before Stop", async () => {

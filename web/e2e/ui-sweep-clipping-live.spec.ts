@@ -1,10 +1,10 @@
 /**
- * Every route, at four widths, with nothing clipped off the edge.
+ * Every route, at three widths, with nothing clipped off the edge.
  *
  * The sweep this replaces was a set of screenshots somebody had to look at.
  * Looking is how three defects survived several rounds of it:
  *
- *   * **Models on a phone.** `.panel` is a grid whose column was left at `auto`,
+ *   * **Models on a laptop.** `.panel` is a grid whose column was left at `auto`,
  *     so one unwrappable descendant sized the track to 416px inside a 366px
  *     page and *every sibling stretched to match* — including plain paragraphs,
  *     which were then clipped mid-sentence.
@@ -36,13 +36,9 @@ import { LIVE_BASE as BASE } from "./live";
 // drifting and what stops it.
 const ROUTES = DESTINATIONS.map((d) => d.route);
 
-// Four, not three. 768 is where the shell's own breakpoints change hands —
-// several views collapse a two-column grid there and a rail becomes a sheet —
-// so a sweep that jumps 390 → 1024 steps over the width most likely to break.
 const WIDTHS = [
-  ["phone", 390, 844],
-  ["narrow", 768, 900],
-  ["tablet", 1024, 800],
+  ["laptop", 1024, 768],
+  ["large-laptop", 1280, 800],
   ["desktop", 1440, 1000],
 ] as const;
 
@@ -72,12 +68,12 @@ async function clipped(page: import("@playwright/test").Page): Promise<string[]>
   });
 }
 
-test("no route clips its own content at any of the four widths", async ({ page }) => {
+test("no route clips its own content at any of the three widths", async ({ page }) => {
   test.setTimeout(900_000);
   const hub = hubReachability(page);
-  const consoleErrors: string[] = [];
+  const consoleErrors: { text: string; url?: string }[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url });
   });
   await signInAsOwner(page, BASE);
 
@@ -98,12 +94,12 @@ test("no route clips its own content at any of the four widths", async ({ page }
   expect(hub.filter(consoleErrors)).toEqual([]);
 });
 
-test("the knowledge map fits itself into a phone rather than starting off screen", async ({
+test("the knowledge map fits itself into a laptop rather than starting off screen", async ({
   page,
 }) => {
   test.setTimeout(300_000);
   await signInAsOwner(page, BASE);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(`${BASE}/#/brain`);
   await expect(page.getByRole("application")).toBeVisible({ timeout: 60_000 });
   // The canvas is the size of the box it is drawn in, not a 900px default.
@@ -138,12 +134,12 @@ test("the knowledge map fits itself into a phone rather than starting off screen
     .toBeGreaterThan(0.7);
 });
 
-test("the graph's two bottom bars do not sit on top of each other on a phone", async ({
+test("the graph's two bottom bars do not sit on top of each other on a laptop", async ({
   page,
 }) => {
   test.setTimeout(180_000);
   await signInAsOwner(page, BASE);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(`${BASE}/#/brain`);
   const status = page.getByText("Live workspace graph");
   const zoom = page.getByRole("button", { name: "Fit graph" });

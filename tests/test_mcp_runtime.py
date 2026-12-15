@@ -506,6 +506,16 @@ def test_api_rename_rejects_empty_name(tmp_path: Path) -> None:
     assert resp.json()["detail"]["reason_code"] == "mcp_invalid_server_name"
 
 
+def test_server_name_keeps_word_breaks_as_hyphens() -> None:
+    from raiker.runtime.executors.mcp import _normalize_server_name
+
+    assert _normalize_server_name("Trip test") == "Trip-test"
+    assert _normalize_server_name("  Protocol   sample ") == "Protocol-sample"
+    assert _normalize_server_name("notes") == "notes"
+    assert _normalize_server_name("a/b c!") == "ab-c"
+    assert _normalize_server_name("   ") is None
+
+
 def test_api_delete_removes_profile_and_file(tmp_path: Path) -> None:
     ws, client = _mgmt_client(tmp_path, "mgmt_delete")
     client.post("/api/mcp/servers", json={"name": "echo", "template": "python-stdio-echo"})

@@ -207,8 +207,4 @@
   .limit label { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
   .limit input { width: 5.5rem; }
   .sub { color: var(--text-2); font-size: var(--text-sm); margin: var(--space-2) 0 0; }
-  @media (max-width: 640px) {
-    li { grid-template-columns: auto 1fr auto; }
-    .detail { grid-column: 2 / -1; }
-  }
 </style>

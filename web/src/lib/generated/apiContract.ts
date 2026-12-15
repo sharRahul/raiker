@@ -2255,6 +2255,7 @@ export type DesignProposalRequest = {
   brief: string;
   model_profile?: string | null;
   model?: string | null;
+  persona_id?: string | null;
 };
 
 /** DW-07 — an agent's plan and typed operations, waiting on the owner. */
@@ -2554,6 +2555,8 @@ export type ElicitationQuestion = {
   server: string;
   message: string;
   fields: ElicitationField[];
+  mode: string;
+  url: string | null;
   expires_in_s: number;
 };
 
@@ -5066,6 +5069,29 @@ export type NoteBacklinks = {
   unlinked: NoteMention[];
 };
 
+export type NoteCanvasEntry = {
+  path: string;
+  name: string;
+  mtime: number;
+};
+
+/** Notes Canvas — every ``.canvas`` board in the notebook. */
+export type NoteCanvasList = {
+  canvases: NoteCanvasEntry[];
+};
+
+export type NoteCanvasTrashed = {
+  trashed: string;
+};
+
+/** One JSON Canvas board; ``document`` keeps every field as written. */
+export type NoteCanvasView = {
+  path: string;
+  name: string;
+  mtime: number;
+  document: Record<string, unknown>;
+};
+
 export type NoteFileView = {
   path: string;
   name: string;
@@ -5114,6 +5140,20 @@ export type NoteMention = {
   match: string;
 };
 
+export type NotePropertyRow = {
+  path: string;
+  name: string;
+  mtime: number;
+  tags: string[];
+  properties: Record<string, unknown>;
+};
+
+/** Notes follow-up — every note's properties, for Bases-style views. */
+export type NotePropertyTable = {
+  keys: string[];
+  rows: NotePropertyRow[];
+};
+
 export type NoteResolved = {
   path: string | null;
 };
@@ -5159,6 +5199,7 @@ export type NoteView = {
   tasks: NoteTask[];
   links: NoteLink[];
   links_updated: number;
+  links_failed?: string[];
 };
 
 export type NotesIndex = {
@@ -5486,6 +5527,23 @@ export type PluginContributions = {
   mcp_servers: number;
   mcp_server_names: string[];
   error: string | null;
+};
+
+/** One declared permission and how Raiker's install policy classes it. */
+export type PluginPermissionCheck = {
+  permission: string;
+  policy: "read_only" | "needs_approval" | "unknown" | "denied";
+};
+
+/** One plugin, read four ways, without starting anything it ships. */
+export type PluginPreflightView = {
+  plugin_id: string;
+  declared: Record<string, unknown>;
+  verified: Record<string, unknown>;
+  granted: Record<string, unknown>;
+  active: Record<string, unknown>;
+  permissions: PluginPermissionCheck[];
+  runtime_started: boolean;
 };
 
 /** What a plugin manifest's signature actually proved (BUG-79). */
@@ -6583,6 +6641,7 @@ export type SessionDetail = {
   session: SessionView;
   turns: TurnView[];
   parked_approvals: ParkedApproval[];
+  earlier_turns: boolean;
 };
 
 export type SessionIncognitoSet = {
@@ -8817,6 +8876,14 @@ export const contract = {
     request<NotesIndex>("/api/notes"),
   noteBacklinks: (query: { path: string }) =>
     request<NoteBacklinks>(withQuery("/api/notes/backlinks", query)),
+  trashNoteCanvas: (query: { path: string }) =>
+    call<NoteCanvasTrashed>("DELETE", withQuery("/api/notes/canvas", query)),
+  readNoteCanvas: (query: { path: string }) =>
+    request<NoteCanvasView>(withQuery("/api/notes/canvas", query)),
+  saveNoteCanvas: (body: Record<string, unknown>) =>
+    call<NoteCanvasView>("PUT", "/api/notes/canvas", { body }),
+  listNoteCanvases: () =>
+    request<NoteCanvasList>("/api/notes/canvases"),
   openDailyNote: () =>
     call<NoteView>("POST", "/api/notes/daily"),
   noteGraph: (query: { path?: string; depth?: number } = {}) =>
@@ -8831,6 +8898,10 @@ export const contract = {
     call<NoteView>("POST", "/api/notes/note", { body }),
   saveNote: (body: Record<string, unknown>) =>
     call<NoteView>("PUT", "/api/notes/note", { body }),
+  noteProperties: () =>
+    request<NotePropertyTable>("/api/notes/properties"),
+  relinkNote: (body: Record<string, unknown>) =>
+    call<NoteView>("POST", "/api/notes/relink", { body }),
   renameNote: (body: Record<string, unknown>) =>
     call<NoteView>("POST", "/api/notes/rename", { body }),
   resolveNoteLink: (query: { target: string; from_path?: string }) =>
@@ -8861,6 +8932,8 @@ export const contract = {
     call<PersonaView>("PUT", `/api/personas/${encodeURIComponent(personaId)}`, { body }),
   listPlugins: () =>
     request<PluginsView>("/api/plugins"),
+  pluginPreflight: (pluginId: string) =>
+    request<PluginPreflightView>(`/api/plugins/${encodeURIComponent(pluginId)}/preflight`),
   updatePreset: (presetId: string, body: PresetRequest) =>
     call<PresetView>("PUT", `/api/presets/${encodeURIComponent(presetId)}`, { body }),
   listProjects: () =>
@@ -8975,8 +9048,8 @@ export const contract = {
     call<SessionIncognitoSet>("POST", "/api/sessions/incognito"),
   deleteSession: (sessionId: string, xSessionDeleteConfirm?: string) =>
     call<SessionDeleted>("DELETE", `/api/sessions/${encodeURIComponent(sessionId)}`, { headers: { "x-session-delete-confirm": xSessionDeleteConfirm } }),
-  getSession: (sessionId: string) =>
-    request<SessionDetail>(`/api/sessions/${encodeURIComponent(sessionId)}`),
+  getSession: (sessionId: string, query: { before?: string } = {}) =>
+    request<SessionDetail>(withQuery(`/api/sessions/${encodeURIComponent(sessionId)}`, query)),
   archiveSession: (sessionId: string) =>
     call<SessionArchived>("PUT", `/api/sessions/${encodeURIComponent(sessionId)}/archive`),
   listSessionAttachments: (sessionId: string) =>

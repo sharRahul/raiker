@@ -23,7 +23,7 @@ from raiker.app.desktop_release import (
 )
 from raiker.app.installation import detect_installation
 from raiker.app.release import ReleaseError, public_key_of
-from raiker.app.update import select_update
+from raiker.app.update import UpdateError, select_update
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,33 +53,26 @@ def test_every_supported_platform_and_architecture_is_a_target() -> None:
 def test_artifact_names_match_the_electron_builder_templates() -> None:
     config = yaml.safe_load((ROOT / "desktop/electron-builder.yml").read_text(encoding="utf-8"))
 
-    def expand(template: str, ext: str, target: str, suffix: str) -> str:
+    def expand(template: str, ext: str, target: str) -> str:
         return (
             template.replace("${productName}", "Raiker").replace("${version}", "1.2.3")
-            .replace("${env.RAIKER_TARGET}", target).replace("${env.RAIKER_ARTIFACT_SUFFIX}", suffix)
-            .replace("${ext}", ext)
+            .replace("${env.RAIKER_TARGET}", target).replace("${ext}", ext)
         )
 
-    for signed in (True, False):
-        suffix = ""
-        names = artifact_names("1.2.3", "windows-x86_64", signed=signed)
-        assert names["-setup.exe"] == expand(config["nsis"]["artifactName"], "exe", "windows-x86_64", suffix)
-        assert names[".msi"] == expand(config["msi"]["artifactName"], "msi", "windows-x86_64", suffix)
-        for target_id, ext in (("macos-arm64", "dmg"), ("macos-arm64", "zip"),
-                               ("linux-x86_64", "AppImage"), ("linux-x86_64", "deb"), ("linux-x86_64", "rpm")):
-            assert artifact_names("1.2.3", target_id, signed=signed)[f".{ext}"] == expand(
-                config["artifactName"], ext, target_id, suffix
-            )
+    names = artifact_names("1.2.3", "windows-x86_64")
+    assert names["-setup.exe"] == expand(config["nsis"]["artifactName"], "exe", "windows-x86_64")
+    assert names[".msi"] == expand(config["msi"]["artifactName"], "msi", "windows-x86_64")
+    for target_id, ext in (("macos-arm64", "dmg"), ("macos-arm64", "zip"),
+                           ("linux-x86_64", "AppImage"), ("linux-x86_64", "deb"), ("linux-x86_64", "rpm")):
+        assert artifact_names("1.2.3", target_id)[f".{ext}"] == expand(config["artifactName"], ext, target_id)
 
 
 def test_a_build_is_named_for_its_platform_whether_or_not_it_was_signed() -> None:
     # The owner's decision (2026-10-19): signing state is recorded inside the
-    # build and its manifest, never in the filename.
+    # build and beside its manifest, never in the filename.
     for target in DESKTOP_TARGETS:
-        unsigned = artifact_names("1.2.3", target.target_id, signed=False)
-        assert unsigned == artifact_names("1.2.3", target.target_id, signed=True)
-        for name in unsigned.values():
-            assert "unsigned" not in name
+        for name in artifact_names("1.2.3", target.target_id).values():
+            assert "unsigned" not in name and "signed" not in name
 
 
 def test_a_release_carries_exactly_one_installer_per_platform() -> None:
@@ -156,7 +149,7 @@ def test_a_self_signed_build_says_so_and_an_unsigned_one_cannot(tmp_path: Path) 
 def test_manifests_and_the_signed_desktop_channel_are_what_the_updater_accepts(tmp_path: Path) -> None:
     key = _key()
     for target in DESKTOP_TARGETS:
-        for name in artifact_names("1.2.3", target.target_id, signed=True).values():
+        for name in artifact_names("1.2.3", target.target_id).values():
             (tmp_path / name).write_bytes(f"{name} bytes".encode())
         write_manifests(tmp_path, version="1.2.3", target_id=target.target_id, signed=True, private_key=key)
     index, signature = build_desktop_channel(tmp_path, version="1.2.3", channel="stable", private_key=key)
@@ -167,7 +160,7 @@ def test_manifests_and_the_signed_desktop_channel_are_what_the_updater_accepts(t
         target="linux-arm64", current_version="1.2.2",
     )
     assert offered is not None
-    assert offered.artifact == update_artifact_name("1.2.3", "linux-arm64", signed=True)
+    assert offered.artifact == update_artifact_name("1.2.3", "linux-arm64")
     assert offered.artifact.endswith(".AppImage")
     # Not newer is not an update.
     assert select_update(
@@ -176,8 +169,27 @@ def test_manifests_and_the_signed_desktop_channel_are_what_the_updater_accepts(t
     ) is None
 
 
+def test_a_target_built_without_os_signing_is_not_offered_as_an_update(tmp_path: Path) -> None:
+    """`require-except-macos`: the manifest is release-signed, but the package is not OS-signed."""
+    key = _key()
+    for target in DESKTOP_TARGETS:
+        for name in artifact_names("1.2.3", target.target_id).values():
+            (tmp_path / name).write_bytes(f"{name} bytes".encode())
+        write_manifests(tmp_path, version="1.2.3", target_id=target.target_id,
+                        signed=target.target_id != "macos-arm64", private_key=key)
+    index, signature = build_desktop_channel(tmp_path, version="1.2.3", channel="stable", private_key=key)
+    assert signature is not None
+    entries = json.loads(index.read_bytes())["artifacts"]
+    assert "macos-arm64" not in entries and "linux-arm64" in entries
+    with pytest.raises(UpdateError, match="channel_target_unavailable"):
+        select_update(
+            index=index.read_bytes(), signature=signature.read_bytes(), public_key=public_key_of(key),
+            target="macos-arm64", current_version="1.2.2",
+        )
+
+
 def test_a_target_missing_one_of_its_installers_is_refused(tmp_path: Path) -> None:
-    names = artifact_names("1.2.3", "windows-x86_64", signed=False)
+    names = artifact_names("1.2.3", "windows-x86_64")
     (tmp_path / names["-setup.exe"]).write_bytes(b"x")
     with pytest.raises(ReleaseError, match="desktop_artifact_missing"):
         write_manifests(tmp_path, version="1.2.3", target_id="windows-x86_64", signed=False)
@@ -201,9 +213,9 @@ def test_the_builder_is_pinned_and_an_unsigned_build_cannot_pick_up_an_identity(
     )
     assert "CSC_LINK" not in env
     assert env["CSC_IDENTITY_AUTO_DISCOVERY"] == "false"
-    assert env["RAIKER_ARTIFACT_SUFFIX"] == ""
+    assert env["RAIKER_TARGET"] == "macos-arm64"
     signed = builder_environment(target_id="macos-arm64", signed=True, environ={"CSC_LINK": "x"})
-    assert signed["CSC_LINK"] == "x" and signed["RAIKER_ARTIFACT_SUFFIX"] == ""
+    assert signed["CSC_LINK"] == "x"
 
 
 def test_the_frozen_host_carries_the_keyring_backends_where_it_uses_them(tmp_path: Path) -> None:
@@ -279,7 +291,7 @@ def test_selecting_release_assets_copies_five_files_and_refuses_a_missing_one(tm
     source = tmp_path / "dist"
     source.mkdir()
     for target in DESKTOP_TARGETS:
-        for name in artifact_names("1.2.3", target.target_id, signed=False).values():
+        for name in artifact_names("1.2.3", target.target_id).values():
             (source / name).write_bytes(name.encode())
     (source / "Raiker-1.2.3-linux-x86_64.deb.manifest.json").write_text("{}", encoding="utf-8")
     chosen = module.select("1.2.3", source, tmp_path / "assets")

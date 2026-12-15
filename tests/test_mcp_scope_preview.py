@@ -89,7 +89,7 @@ def test_the_client_shares_no_roots_and_reads_no_resources() -> None:
     # The client's own initialize declares nothing, and where it can ask the
     # owner a server's question (MCP elicitation) it declares only that.
     assert mcp._initialize_rpc()["params"]["capabilities"] == {}
-    assert mcp._initialize_rpc(elicitation=True)["params"]["capabilities"] == {"elicitation": {"form": {}}}
+    assert mcp._initialize_rpc(elicitation=True)["params"]["capabilities"] == {"elicitation": {"form": {}, "url": {}}}
     assert '"roots"' not in source
     scope = mcp_scope(
         transport="stdio", endpoint_url=None, auth_ref=None, template="python-stdio-echo",

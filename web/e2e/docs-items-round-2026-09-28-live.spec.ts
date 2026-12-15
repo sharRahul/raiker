@@ -150,7 +150,7 @@ test("BUG-309: an approval notice is shown elsewhere, and answered by Approvals"
   });
   await capture(page, join(SHOTS, "03-approvals-without-the-repeated-notice-1440.png"));
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.reload();
   await expect(page.getByRole("tablist", { name: "Approval status filter" })).toBeVisible({
     timeout: 60_000,
@@ -160,7 +160,7 @@ test("BUG-309: an approval notice is shown elsewhere, and answered by Approvals"
     timeout: 60_000,
   });
   await expect(dock.filter({ hasText: "Approval needed" })).toHaveCount(0);
-  await capture(page, join(SHOTS, "04-approvals-without-the-repeated-notice-390.png"));
+  await capture(page, join(SHOTS, "04-approvals-without-the-repeated-notice-1024.png"));
 });
 
 test("OPT-03: a request carrying a field the route never reads is refused", async ({ page }) => {

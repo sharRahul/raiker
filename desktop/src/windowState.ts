@@ -43,29 +43,47 @@ function visibleOn(bounds: Rect, areas: readonly Rect[]): boolean {
 
 /** A state that is safe to open with on the current displays. */
 export function sanitizeState(raw: unknown, workAreas: readonly Rect[]): WindowState {
-  if (typeof raw !== "object" || raw === null) return DEFAULT_STATE;
-  const record = raw as Record<string, unknown>;
+  const record = typeof raw === "object" && raw !== null ? raw as Record<string, unknown> : {};
   const bounds = (record.bounds ?? {}) as Record<string, unknown>;
-  if (!isFiniteNumber(bounds.width) || !isFiniteNumber(bounds.height)) return DEFAULT_STATE;
-  const largest = workAreas.reduce(
-    (best, area) => ({ width: Math.max(best.width, area.width), height: Math.max(best.height, area.height) }),
-    { width: DEFAULT_STATE.bounds.width, height: DEFAULT_STATE.bounds.height },
+  const validSize = isFiniteNumber(bounds.width) && isFiniteNumber(bounds.height);
+  const requestedWidth = validSize ? Number(bounds.width) : DEFAULT_STATE.bounds.width;
+  const requestedHeight = validSize ? Number(bounds.height) : DEFAULT_STATE.bounds.height;
+  const proposed = validSize && isFiniteNumber(bounds.x) && isFiniteNumber(bounds.y)
+    ? { x: Math.round(bounds.x), y: Math.round(bounds.y), width: requestedWidth, height: requestedHeight }
+    : null;
+  const display = proposed ? workAreas.find((area) => visibleOn(proposed, [area])) : undefined;
+  const largest = workAreas.reduce<Rect | undefined>(
+    (best, area) => !best || area.width * area.height > best.width * best.height ? area : best,
+    undefined,
   );
-  const width = Math.round(Math.min(Math.max(bounds.width, MIN_SIZE.width), largest.width));
-  const height = Math.round(Math.min(Math.max(bounds.height, MIN_SIZE.height), largest.height));
-  const maximized = record.maximized === true;
-  if (isFiniteNumber(bounds.x) && isFiniteNumber(bounds.y)) {
-    const placed = { x: Math.round(bounds.x), y: Math.round(bounds.y), width, height };
-    if (visibleOn(placed, workAreas)) return { bounds: placed, maximized };
+  const limit = display ?? largest ?? DEFAULT_STATE.bounds;
+  const width = Math.round(Math.min(Math.max(requestedWidth, MIN_SIZE.width), limit.width));
+  const height = Math.round(Math.min(Math.max(requestedHeight, MIN_SIZE.height), limit.height));
+  const maximized = validSize && record.maximized === true;
+  if (proposed && display) {
+    const placed = { ...proposed, width, height };
+    if (visibleOn(placed, [display])) return { bounds: placed, maximized };
   }
   return { bounds: { width, height }, maximized };
+}
+
+/**
+ * The minimum size Electron may enforce for a window of `bounds`. Sanitised
+ * bounds already fit the work area, so a fixed MIN_SIZE larger than a small
+ * display would push the window past its edge; the minimum shrinks to fit.
+ */
+export function minimumSize(bounds: { width: number; height: number }): { width: number; height: number } {
+  return {
+    width: Math.min(MIN_SIZE.width, Math.round(bounds.width)),
+    height: Math.min(MIN_SIZE.height, Math.round(bounds.height)),
+  };
 }
 
 export function loadState(file: string, workAreas: readonly Rect[]): WindowState {
   try {
     return sanitizeState(JSON.parse(readFileSync(file, "utf-8")), workAreas);
   } catch {
-    return DEFAULT_STATE;
+    return sanitizeState(null, workAreas);
   }
 }
 

@@ -251,6 +251,4 @@
   .notice, .error { margin: 0; font-size: var(--text-sm); }
   .notice { color: var(--text-2); }
   .error { color: var(--danger); }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } .mem-row { grid-template-columns: 1fr; } }
 </style>

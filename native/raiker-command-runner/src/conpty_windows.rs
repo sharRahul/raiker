@@ -174,28 +174,54 @@ fn start_attached(argv: &[String], console: HPCON) -> Result<HANDLE, String> {
     Ok(information.hProcess)
 }
 
-/// Where a run's broker binary goes: a folder under the base that the owner
-/// controls and the account may only read and execute. One file per run.
+/// Where a run's broker binary goes: a folder of its own under the base,
+/// which the owner controls and only this run's account may read and execute.
+/// One folder per run, so two terminals launched at once (each for its own
+/// pooled account) never rewrite each other's access. The shared `.broker`
+/// parent grants no account anything and is the same for every run.
+/// The caller removes the folder with the run ([`remove_broker`]).
 pub fn broker_path(base: &Path, owner_sid: &str, account_sid: &str) -> Result<PathBuf, String> {
     let failure = "native_sandbox_pty_broker_unavailable";
-    let folder = base.join(".broker");
-    if !folder.exists() {
-        std::fs::create_dir(&folder).map_err(|_| failure.to_owned())?;
+    let parent = base.join(".broker");
+    if !parent.exists() {
+        std::fs::create_dir(&parent).map_err(|_| failure.to_owned())?;
     }
     restrict_folder(
+        &parent,
+        &format!("D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{owner_sid})"),
+    )?;
+    let folder = parent.join(format!(
+        "run-{}-{}",
+        std::process::id(),
+        selftest::probe_nonce()
+    ));
+    // create_dir, not create_dir_all: a folder that already exists was not made
+    // by this run and is refused rather than reused.
+    std::fs::create_dir(&folder).map_err(|_| failure.to_owned())?;
+    if let Err(error) = restrict_folder(
         &folder,
         &format!(
             "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{owner_sid})(A;OICI;0x1200a9;;;{account_sid})"
         ),
-    )?;
+    ) {
+        let _ = std::fs::remove_dir(&folder);
+        return Err(error);
+    }
     let current = std::env::current_exe().map_err(|_| failure.to_owned())?;
-    let path = folder.join(format!(
-        "runner-{}-{}.exe",
-        std::process::id(),
-        selftest::probe_nonce()
-    ));
-    std::fs::copy(&current, &path).map_err(|_| failure.to_owned())?;
+    let path = folder.join("runner.exe");
+    if std::fs::copy(&current, &path).is_err() {
+        let _ = std::fs::remove_dir_all(&folder);
+        return Err(failure.to_owned());
+    }
     Ok(path)
+}
+
+/// Remove a run's broker binary and the folder [`broker_path`] made for it.
+pub fn remove_broker(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    if let Some(folder) = path.parent() {
+        let _ = std::fs::remove_dir(folder);
+    }
 }
 
 fn restrict_folder(path: &Path, sddl: &str) -> Result<(), String> {

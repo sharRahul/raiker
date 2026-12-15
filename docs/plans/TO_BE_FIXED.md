@@ -36,6 +36,40 @@ the revoked-token wording
 and the release checksums
 ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)).
 
+## Second review — waits on a release runner (found 2026-12-15)
+
+All three FIXED-1675 leftovers (history paging, `RowOverflow` keys, rename
+retry) are closed by
+[FIXED-1676](FIXED_ITEMS.md#fixed-1676--second-review-interrupted-restore-update-channel-settlement-races-release-evidence-and-desktop-launch).
+Its release and desktop changes are covered by unit tests here. These need a
+real run:
+
+- **Per-target SBOM and acceptance matrix.** The new `desktop-package.yml`
+  steps and the `release.yml` merge run only on CI. Acceptance: one
+  `desktop-package` run with every target listed and a per-target
+  `.spdx.json` uploaded, then a release whose merged SBOM verifies.
+- **Packaged smoke and setup relaunch.** The disposable `RAIKER_HOME` and the
+  "setup window comes forward" path are checked on a packaged build only.
+  Acceptance: the packaged-live round on Windows, plus a second launch
+  during setup, both recorded.
+- **Per-run broker folder.** A terminal run under a pooled Windows account was
+  not run live in this round. Acceptance: two restricted terminals started at
+  once, each finishing, with no `run-*` folder left under `.broker`.
+
+## Review follow-ups not tracked elsewhere — found 2026-12-14
+
+A pass over `docs/reviews/` found three open items that no ledger carried.
+Two are closed: the UI rows by
+[FIXED-1672](FIXED_ITEMS.md#fixed-1672--a-live-sweep-of-every-page-found-hidden-headings-invalid-nesting-and-cramped-phone-layouts)
+and the MCP questions by
+[FIXED-1673](FIXED_ITEMS.md#fixed-1673--mcp-servers-could-never-ask-the-owner-from-chat).
+
+- **Two-window check.** The send lease (`conversationLease.svelte.ts`) is
+  untried across two real desktop windows. Acceptance: a recorded run on the
+  desktop build with two windows open on one conversation. (The touch-device
+  check was dropped on 2026-12-14: Raiker supports desktop and laptop windows
+  only, and the deck swipe was removed.)
+
 ## Open RU qualification — review 2026-11-28
 
 This section records the 2026-11-28 review. RU-11, RU-12 and RU-15 already
@@ -650,6 +684,15 @@ The open defects below retain their original reproductions and remediation contr
 
 **Severity: High. Area: Memory privacy. Status: Code closed 2026-11-17; one
 owner re-run remains.**
+
+**2026-12-14 — read back against this build.** A copy of
+`output/beta-memory-final` (both *roasted barley tea* memories forgotten) was
+opened with the current code and context gathered for *What is my trial
+tea?* on the last turn of each of its six conversations: the fact reached the
+context **zero** times, while the two transcript turns that mention it were
+kept. The remaining step is the same question asked by the owner in a new chat
+in the signed-in UI (the copy refuses an unsigned session, and Raiker never
+enters the owner's password).
 
 **2026-11-17 — reconciled** ([FIXED-1492](FIXED_ITEMS.md#fixed-1492--bug-360-stayed-open-after-its-legacy-barrier-shipped)).
 The provenance graph and the conservative legacy barrier asked for below
@@ -1746,37 +1789,24 @@ lost. Native Windows/macOS rendering, screen readers and the five-person study
 remain open, as do the other QUI-G06 views (Goals, Messaging, Skills, Design,
 Rewind and the GitHub repository connector).
 
-## Composer agent personas for `@`
+## Composer editor layer
 
-**2026-11-19 — built in Chat** ([FIXED-1515](FIXED_ITEMS.md#fixed-1515--composer-personas-adr-0005-slices-13));
-still open: **⋯ › Save as persona** from a turn, a persona's default model chosen
-in its form (the record and the turn already honour one), and the chip in Build
-and Design.
+Personas ([ADR-0005](../adr/ADR-0005-composer-personas.md)) are complete in
+every surface as of 2026-12-14: Chat
+([FIXED-1515](FIXED_ITEMS.md#fixed-1515--composer-personas-adr-0005-slices-13)),
+the default model in the form
+([FIXED-1657](FIXED_ITEMS.md#fixed-1657--a-personas-default-model-could-not-be-chosen-in-its-form)),
+Build ([FIXED-1658](FIXED_ITEMS.md#fixed-1658--build-had-no-persona-chip-under-)),
+**Save as persona** from a turn
+([FIXED-1659](FIXED_ITEMS.md#fixed-1659--a-turn-could-not-be-saved-as-a-persona))
+and the Design agent
+([FIXED-1660](FIXED_ITEMS.md#fixed-1660--the-design-agent-could-not-answer-as-a-persona)).
 
-**2026-11-17 — the design is accepted** in
-[ADR-0005](../adr/ADR-0005-composer-personas.md): a persona is owner-authored
-instructions, an optional default model and an optional tool ceiling, applied
-as one more narrowing override (it can never widen a turn); `@` lists personas
-and files in two groups and a chosen persona is a chip, not prompt text; the
-transcript records the persona and a hash of its instructions. Not built; the
-ADR names three build slices.
-
-**Decided 2026-11-07, not built.** The owner chose that `@` in the composer
-routes a prompt to a named specialist agent (for example `@DataAnalyst`,
-`@Copywriter`), as part of the composer control deck in
-[03](QUIET_UI_PLAN.md#2026-11-07--composer-control-deck).
-Raiker has no persona concept today; `@` mentions a file from the code map.
-Before building, a design must say: what a persona is (instructions, tools,
-default model), how it maps onto execution profiles and Permissions so it can
-only narrow authority, where personas are created and listed, how `@` keeps
-file mentions reachable, and what the transcript records about which persona
-answered. The execution-state slice (morphing send, follow-up pills while running, a step
-drawer, Continue from last step) shipped 2026-11-07
-([FIXED-1306](FIXED_ITEMS.md#fixed-1306--a-running-turn-had-a-second-stop-button-a-separate-steer-field-and-no-step-view-qui-c03-qui-c04)).
-The editor layer (in-composer code blocks, ghost text, `{variable}` injectors)
-is planned in the same section and not started. Its open design questions are
-what ghost text may suggest without a model call, and where a `{variable}` gets
-its value.
+Still open from the composer control deck in
+[Quiet UI](QUIET_UI_PLAN.md#2026-11-07--composer-control-deck): the editor
+layer (in-composer code blocks, `{variable}` injectors). Its open design
+questions are what ghost text may suggest without a model call, and where a
+`{variable}` gets its value.
 
 ## Windows builds are signed with a self-signed beta certificate (IN-3)
 
@@ -1792,24 +1822,6 @@ source, Azure Artifact Signing, or an OV certificate), replace the
 thumbprint in `desktop/signing/identities.json`, and add the publisher and
 leaf public-key SHA-256 to `WINDOWS_PUBLISHER_PINS`. macOS stays unsigned until
 an Apple Developer ID exists.
-
-## Raiker's own prompt is about 9,500 tokens before the owner types anything
-
-Measured 2026-11-07: one Chat question to a local model was 9,459 prompt
-tokens. FIXED-1319 sized auto contexts at up to 32,768 so a GPU-served model
-answers, and auto no longer plans a context below 12,288 tokens
-([FIXED-1356](FIXED_ITEMS.md#fixed-1356--auto-could-plan-a-local-context-no-turn-fits-in)):
-a machine that cannot fit that is told the model does not fit. 2026-11-14: a model whose window is 16,384 tokens or less carries a compact
-twelve-tool core, about 2,600 schema tokens instead of 5,500
-([FIXED-1436](FIXED_ITEMS.md#fixed-1436--small-local-models-spent-most-of-their-window-on-tool-schemas)).
-2026-11-15: such a window also gets short standing instructions and half the
-Memory Brief (Chat 1,017 → 276 tokens, Build 930 → 257, Design 1,248 → 507;
-[FIXED-1464](FIXED_ITEMS.md#fixed-1464--a-small-window-model-spent-a-sixth-of-its-window-on-raikers-standing-instructions)).
-2026-11-17: the identity and clock blocks have a short form too (clock 133 → 49
-tokens, identity 117 → 57;
-[FIXED-1495](FIXED_ITEMS.md#fixed-1495--a-small-window-model-still-received-the-full-identity-and-clock-blocks)).
-Still open: measure a whole real turn's prompt on a small local model (no
-local model runs in this sandbox).
 
 ## AMD (Vulkan) owner-machine run (MD-2) — moved to beta.2
 

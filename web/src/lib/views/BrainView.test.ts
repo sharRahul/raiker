@@ -60,6 +60,54 @@ describe("BrainView", () => {
     expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
   });
 
+  it("opens the node menu from the keyboard and returns focus to the node on Escape", async () => {
+    stubFetch({
+      "GET /api/brain": {
+        generated_at: "2026-07-15T00:00:00Z",
+        illustrative_motion_notice: "",
+        nodes: [
+          { node_id: "task:t", node_type: "task", label: "Draft a plan", status: "running", detail: null, progress_percent: null, is_real: true },
+        ],
+        edges: [],
+      },
+    });
+    render(BrainView);
+    const node = await screen.findByRole("button", { name: /Draft a plan, task record/i });
+    node.focus();
+    await fireEvent.keyDown(node, { key: "F10", shiftKey: true });
+    const menu = await screen.findByRole("menu", { name: "Node actions" });
+    await waitFor(() => expect(document.activeElement).toBe(within(menu).getByRole("menuitem", { name: "Open local graph" })));
+    await fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(within(menu).getByRole("menuitem", { name: "Trace provenance" }));
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Node actions" })).toBeNull());
+    await waitFor(() => expect(document.activeElement === node).toBe(true));
+  });
+
+  it("does not pin a node that was only clicked", async () => {
+    stubFetch({
+      "GET /api/brain": {
+        generated_at: "2026-07-15T00:00:00Z",
+        illustrative_motion_notice: "",
+        nodes: [
+          { node_id: "task:t", node_type: "task", label: "Draft a plan", status: "running", detail: null, progress_percent: null, is_real: true },
+        ],
+        edges: [],
+      },
+    });
+    let captured = false;
+    Element.prototype.setPointerCapture = () => { captured = true; };
+    Element.prototype.hasPointerCapture = () => captured;
+    Element.prototype.releasePointerCapture = () => { captured = false; };
+    render(BrainView);
+    const node = await screen.findByRole("button", { name: /Draft a plan, task record/i });
+    node.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+    node.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, button: 0 }));
+    await fireEvent.click(node);
+    await screen.findByRole("complementary", { name: "Record inspector" });
+    expect(screen.queryByRole("button", { name: "Unpin position" })).toBeNull();
+  });
+
   it("shows evidence and lets the owner reject a reviewed entity link", async () => {
     vi.spyOn(window, "prompt").mockReturnValue("Incorrect relationship");
     const fetchMock = stubFetch({
@@ -197,6 +245,13 @@ describe("BrainView", () => {
     expect(screen.queryByRole("button", { name: /Add first source, source record/i })).not.toBeInTheDocument();
     // The way out is in the empty state instead of inside a node.
     expect(screen.getByRole("button", { name: /Add source/i })).toBeInTheDocument();
+    // 2026-12-14 audit — pressing the button must not start a pan: capturing
+    // the pointer sent its click to the map and the dialog never opened.
+    const capture = vi.fn();
+    Element.prototype.setPointerCapture = capture;
+    const addSource = screen.getAllByRole("button", { name: /Add source/i }).find((b) => b.textContent?.includes("Add source"))!;
+    addSource.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    expect(capture).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: /Open Memory/i })).toHaveAttribute("href", "#/memory");
     // And the pill counts nothing, rather than counting the placeholders.
     expect(screen.getByText("Nothing recorded yet")).toBeInTheDocument();

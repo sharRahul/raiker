@@ -832,6 +832,28 @@ def _model_for_proposal(router_: Any, default: tuple[str, str], body: DesignProp
     return router_.registry.turn_token(profile), model
 
 
+def _proposal_persona(store: SQLiteStore, owner: str, body: DesignProposalRequest) -> Any:
+    """ADR-0005 — the owner's persona this proposal names, or a 404 for one never issued."""
+    persona_id = (body.persona_id or "").strip()
+    if not persona_id:
+        return None
+    from raiker import personas  # noqa: PLC0415
+
+    user_id = store.principal_user_id(owner)
+    persona = personas.get_persona(store, user_id, persona_id) if user_id else None
+    if persona is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "unknown_persona")
+    return persona
+
+
+def _persona_record(persona: Any) -> dict[str, Any] | None:
+    if persona is None:
+        return None
+    from raiker import personas  # noqa: PLC0415
+
+    return personas.turn_record(persona)
+
+
 @router.post("/api/design/documents/{document_id}/proposals")
 async def propose_design_change(document_id: str, body: DesignProposalRequest, request: Request) -> dict[str, Any]:
     """DW-07 — ask the owner's chosen model for a plan and typed operations on one frame.
@@ -857,10 +879,18 @@ async def propose_design_change(document_id: str, body: DesignProposalRequest, r
         find_frame(row["document"], body.frame_id)
     except DesignError as exc:
         raise _bad(exc) from None
+    persona = _proposal_persona(store, owner, body)
+    if persona is not None and persona.model_profile and not (body.model_profile or "").strip():
+        body = body.model_copy(update={"model_profile": persona.model_profile, "model": body.model or persona.model or None})
     variables = _variables_of(store, owner, row["document"])
     router_, default = owner_model_runtime(store, owner, EventLogWriter(store))
     provider, model = _model_for_proposal(router_, default, body)
     raw = proposal_messages(row["document"], body.frame_id, body.brief, variables)
+    if persona is not None:
+        from raiker import personas  # noqa: PLC0415
+
+        # Beneath Raiker's design rules, before the owner's brief (ADR-0005 §2).
+        raw.insert(1, {"role": "system", "content": personas.system_message(persona)})
     messages = [ModelMessage(role=item["role"], content=item["content"]) for item in raw]
     # DW-12 — the receipt exists before the call does. If this host does not
     # survive the call, the row reads as outcome unknown, never as success.
@@ -897,6 +927,7 @@ async def propose_design_change(document_id: str, body: DesignProposalRequest, r
     _audit(store, request, owner, "design_proposal_created", {
         "document_id": document_id, "proposal_id": saved["proposal_id"], "base_version": saved["base_version"],
         "frame_id": body.frame_id, "provider": saved["provider"], "model": model,
+        "persona": _persona_record(persona),
         "valid": sum(1 for item in vetted if item["status"] == "valid"),
         "refused": sum(1 for item in vetted if item["status"] == "refused"),
     })

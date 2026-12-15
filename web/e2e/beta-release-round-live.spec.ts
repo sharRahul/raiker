@@ -16,7 +16,7 @@
  * RT-BETA-06  A host that cannot run commands: amber chip and a disabled Run
  * RT-BETA-07  Build review: isolated-copy header, conflict, Overwrite, Apply
  * RT-BETA-08  Build review: Discard leaves the project unchanged
- * RT-BETA-09  axe: no serious or critical violation on any destination at 1440, 1280, 390
+ * RT-BETA-09  axe: no serious or critical violation on any destination at 1440, 1280, 1024
  * RT-BETA-10  QUI-G01 size budgets hold for Chat, Build, Models and Settings
  * RT-BETA-11  Account and Backups are Settings sections of their own
  * RT-BETA-12  Build review: an Apply can be undone (SB-5)
@@ -215,8 +215,8 @@ test("RT-BETA-09 — axe finds no serious or critical violation on any destinati
   // setting Raiker honours, so the sweep reads the settled colours.
   await page.emulateMedia({ reducedMotion: "reduce" });
   const found: string[] = [];
-  for (const width of [1440, 1280, 390]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: width === 1024 ? 768 : 900 });
     for (const { route } of DESTINATIONS) {
       await open(page, route);
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

@@ -90,8 +90,4 @@
   textarea { width: 100%; box-sizing: border-box; }
   .actions { display: flex; flex: none; gap: var(--space-1); flex-wrap: wrap; }
   .saved { color: var(--text-2); font-size: var(--text-sm); }
-  @media (max-width: 45rem) {
-    li { flex-direction: column; gap: var(--space-2); }
-    .fact { width: 100%; }
-  }
 </style>

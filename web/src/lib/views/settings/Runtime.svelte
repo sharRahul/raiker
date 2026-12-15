@@ -550,5 +550,4 @@
   .meta { margin: var(--space-2) 0 0; color: var(--text-2); font-size: var(--text-sm); }
   .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
   .danger-zone { margin-top: var(--space-5); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); } .danger-zone h4 { margin-top: var(--space-4); } .error { color: var(--danger); }
-  @media (max-width: 40rem) { .actions { align-items: stretch; flex-direction: column; } .environment-form { grid-template-columns: minmax(0, 1fr); } }
 </style>

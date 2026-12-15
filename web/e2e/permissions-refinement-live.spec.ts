@@ -15,16 +15,8 @@ test("real account permissions distinguish access from action decisions", async 
   await page.keyboard.press("Enter");
   await expect(summary.locator("..")).toHaveAttribute("open", "");
   await page.keyboard.press("Enter");
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
-    if (width < 600) {
-      const close = page.getByRole("banner").getByRole("button", { name: "Close navigation", exact: true });
-      if (await close.isVisible()) await close.click();
-      await expect.poll(async () => {
-        const box = await page.locator("#all-navigation").boundingBox();
-        return box === null ? 0 : box.x + box.width;
-      }).toBeLessThanOrEqual(1);
-    }
     for (const theme of ["light", "dark"]) {
       await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
       await capture(page, join(import.meta.dirname, "..", "..", "output", "playwright", `permissions-live-${width}-${theme}.png`));

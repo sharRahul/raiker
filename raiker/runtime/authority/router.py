@@ -89,6 +89,8 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "task_management_runtime": "task_management_runtime",
     "assign_session_project": "project_assignment_runtime",
     "project_assignment_runtime": "project_assignment_runtime",
+    "note_write": "note_write_execution",
+    "note_write_execution": "note_write_execution",
     # B11 — the git write path. Both tools answer to one capability, so the
     # owner has a single switch over "may the agent change my repository".
     "git_branch": "git_write_execution",

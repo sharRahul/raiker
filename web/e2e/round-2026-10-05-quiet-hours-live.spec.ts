@@ -324,22 +324,22 @@ test("DEC-12 steps 6 and 8: Will it run? and a routine's own run limit", async (
   const again = page.locator("article.task").filter({ hasText: "Morning dependency digest" }).first();
   await again.getByRole("button", { name: "Will it run?" }).click();
   await expect(again.getByLabel("Run limit in minutes")).toHaveValue("30");
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await settled(page);
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "15-routine-doctor-390.png"));
+  await capture(page, join(SHOTS, "15-routine-doctor-1024.png"));
   expect(seen.failures).toEqual([]);
 });
 
-test("Settings → Notifications at 390 wide, in the dark theme, without bleeding", async ({ page }) => {
+test("Settings → Notifications at 1024 wide, in the dark theme, without bleeding", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ colorScheme: "dark" });
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/settings?tab=notification`);
   await settled(page);
   await page.getByLabel("Use quiet hours").check();
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "16-settings-notifications-390-dark.png"));
+  await capture(page, join(SHOTS, "16-settings-notifications-1024-dark.png"));
   await page.getByRole("button", { name: "Discard changes" }).click();
 });

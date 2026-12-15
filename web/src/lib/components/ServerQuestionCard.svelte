@@ -11,6 +11,11 @@
    * nothing; the call it belongs to was already decided. Raiker never shows a
    * form that asks for a password, key or card number (the server is told no
    * without the owner being asked).
+   *
+   * URL mode (2026-12-14): the server asks the owner to open a page, such as a
+   * sign-in. The card shows the whole address with its site called out, and
+   * opens it only when the owner chooses, in a new tab with no opener and no
+   * referrer. The address never reaches the model.
    */
   let { sessionId, active }: { sessionId: string | null; active: boolean } = $props();
 
@@ -82,6 +87,20 @@
     }
   }
 
+  function siteOf(url: string): string {
+    try {
+      return new URL(url).host;
+    } catch {
+      return url;
+    }
+  }
+
+  function openPage(question: ElicitationQuestion) {
+    if (!question.url) return;
+    window.open(question.url, "_blank", "noopener,noreferrer");
+    void reply(question, "accept");
+  }
+
   function inputType(field: ElicitationField): string {
     if (field.kind === "number" || field.kind === "integer") return "number";
     if (field.format === "email") return "email";
@@ -112,6 +131,17 @@
       <span class="expires">It waits about {Math.max(1, Math.ceil(question.expires_in_s / 60))} min for an answer, then carries on without one.</span>
     </header>
     {#if question.message}<p class="message">{question.message}</p>{/if}
+    {#if question.mode === "url" && question.url}
+      <p class="site">Opens a page on <strong>{siteOf(question.url)}</strong></p>
+      <p class="address"><code>{question.url}</code></p>
+      <p class="hint">Check the site before you open it. Anything you enter there goes to that site, not to Raiker.</p>
+      {#if errors[question.question_id]}<p class="error" role="alert">{errors[question.question_id]}</p>{/if}
+      <div class="actions">
+        <button type="button" class="btn btn-primary btn-sm" disabled={sending === question.question_id} onclick={() => openPage(question)}>Open page</button>
+        <button type="button" class="btn btn-ghost btn-sm" disabled={sending === question.question_id} onclick={() => void reply(question, "decline")}>Don't open</button>
+        <button type="button" class="btn btn-ghost btn-sm" disabled={sending === question.question_id} onclick={() => void reply(question, "cancel")}>Not now</button>
+      </div>
+    {:else}
     <form onsubmit={(event) => { event.preventDefault(); void reply(question, "accept"); }}>
       {#each question.fields as field (field.name)}
         <div class="field">
@@ -164,6 +194,7 @@
         <button type="button" class="btn btn-ghost btn-sm" disabled={sending === question.question_id} onclick={() => void reply(question, "cancel")}>Not now</button>
       </div>
     </form>
+    {/if}
   </section>
 {/each}
 
@@ -188,6 +219,16 @@
   }
   .message {
     margin: var(--space-2) 0;
+  }
+  .site {
+    margin: var(--space-2) 0 var(--space-1);
+  }
+  .address {
+    margin: 0 0 var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .address code {
+    font-size: var(--text-sm);
   }
   .field {
     display: flex;

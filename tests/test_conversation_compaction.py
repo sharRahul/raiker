@@ -351,3 +351,86 @@ def test_an_unreadable_transcript_tells_the_model_rather_than_answering_as_a_fir
     ]
     assert events, "the substitution has to be readable in the audit log"
     assert "conversation_history_unreadable:OSError" in events[0]
+
+
+class _SummaryRouter:
+    """Returns a fixed summary; optionally runs a side effect mid-request."""
+
+    def __init__(self, text: str, during: object = None) -> None:
+        self.text = text
+        self.during = during
+
+    async def achat(self, provider, model, messages, tools=None, *, reasoning=None):  # type: ignore[no-untyped-def]
+        del provider, model, messages, tools, reasoning
+        if callable(self.during):
+            self.during()
+        return ModelResponse(text=self.text, finish_reason="stop")
+
+
+def _run_compactor(store: SQLiteStore, router: object) -> object:
+    from raiker.runtime.conversation_compaction import ConversationCompactor
+
+    planner = ContextBudgetPlanner()
+    plan = planner.plan_through(
+        store=store,
+        session_id="s1",
+        capacity_tokens=8_000,
+        fixed_messages=(),
+        current_prompt="",
+        latest_compaction=None,
+        through_turn_id="turn_1",
+    )
+    compactor = ConversationCompactor(store, router)
+    return asyncio.run(
+        compactor.run(
+            owner_principal_id="owner",
+            session_id="s1",
+            turn_id=None,
+            provider="ollama",
+            model="m",
+            capacity_tokens=8_000,
+            plan=plan,
+            active=None,
+        )
+    )
+
+
+def test_a_summary_that_shrinks_the_next_request_is_published(store: SQLiteStore) -> None:
+    for index in range(3):
+        _turn(store, index, chars=2_000)
+    outcome = _run_compactor(store, _SummaryRouter("Short faithful summary."))
+    assert outcome.completed  # type: ignore[attr-defined]
+    active = ContextCompactionStore(store).active("owner", "s1")
+    assert active is not None and active.through_turn_id == "turn_1"
+
+
+def test_a_summary_that_does_not_shrink_the_next_request_is_rejected(
+    store: SQLiteStore,
+) -> None:
+    # Tiny turns: summary + framing + protected context outweighs them.
+    for index in range(3):
+        _turn(store, index, chars=4)
+    outcome = _run_compactor(store, _SummaryRouter("A summary longer than the turns. " * 4))
+    assert not outcome.completed  # type: ignore[attr-defined]
+    assert outcome.reason_code == "compaction_no_progress"  # type: ignore[attr-defined]
+    assert ContextCompactionStore(store).active("owner", "s1") is None
+    latest = ContextCompactionStore(store).latest("owner", "s1")
+    assert latest is not None and latest.status == "failed"
+
+
+def test_a_summary_overtaken_by_another_compaction_is_stale(store: SQLiteStore) -> None:
+    for index in range(3):
+        _turn(store, index, chars=2_000)
+
+    def _concurrent() -> None:
+        ContextCompactionStore(store).record_success(
+            ContextCompactionRecord(
+                "cmp_other", "owner", "s1", "turn_0", "other summary", "", 1, 0, 0,
+                "ollama", "m", "completed", None, "2026-12-01T00:00:00Z",
+            )
+        )
+
+    outcome = _run_compactor(store, _SummaryRouter("Short summary.", during=_concurrent))
+    assert outcome.reason_code == "compaction_stale"  # type: ignore[attr-defined]
+    active = ContextCompactionStore(store).active("owner", "s1")
+    assert active is not None and active.compaction_id == "cmp_other"

@@ -643,8 +643,18 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  /* The shell never scrolls sideways; wide content scrolls inside its own
-     card (tables/lists carry their own overflow-x: auto). */
+}
+
+/* Raiker is designed for desktop and laptop windows only (2026-12-14): there
+   are no phone layouts. Below 1024 px the window scrolls sideways instead of
+   reflowing. Above it the shell never scrolls sideways; wide content scrolls
+   inside its own card (tables/lists carry their own overflow-x: auto). */
+html {
+  overflow-x: auto;
+}
+
+body {
+  min-width: 1024px;
   overflow-x: clip;
 }
 
@@ -702,13 +712,6 @@ h2.display {
   line-height: 1.2;
 }
 
-@media (max-width: 420px) {
-  .display,
-  h1.display,
-  h2.display {
-    font-size: var(--text-2xl);
-  }
-}
 
 /* Named steps, so a view reaches for the scale rather than inventing 0.83rem. */
 .text-xs {
@@ -1188,7 +1191,7 @@ time {
     min-height: 44px;
   }
 }
-@media (max-width: 1023px), (pointer: coarse) {
+@media (max-width: 1023px) {
   :where(input[type="checkbox"], input[type="radio"]) {
     inline-size: 1.5rem;
     block-size: 1.5rem;
@@ -1277,9 +1280,6 @@ time {
   color: var(--text-2);
 }
 :where(summary:hover) { color: var(--text-1); }
-@media (pointer: coarse) {
-  :where(summary) { min-height: var(--control-prominent); }
-}
 .input::placeholder,
 .textarea::placeholder {
   color: var(--text-3);
@@ -1399,20 +1399,6 @@ time {
    on Refresh's line rather than at the row's top edge (Goals, 2026-11-14). */
 .head-row.page-toolbar {
   align-items: center;
-}
-/* 720px, which is the width all eight private copies already used. */
-@media (max-width: 720px) {
-  .head-row {
-    flex-direction: column;
-  }
-  /* A page toolbar (Refresh, a primary action, the guide) is one short row and
-     stays one: stacked, a phone showed Refresh centred on its own line and the
-     guide icon alone on the next. */
-  .head-row.page-toolbar {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-  }
 }
 
 /* FIXED-1406 — one Settings card, defined once. Each section kept a private

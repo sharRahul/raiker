@@ -512,7 +512,10 @@ def _safe_workspace_relative(workspace_root: Path, candidate: str) -> Path | Non
 
 
 def _normalize_server_name(name: str) -> str | None:
-    normalized = re.sub(r"[^A-Za-z0-9._-]", "", name.strip())
+    # 2026-12-14 — a space becomes a hyphen instead of vanishing: "Trip test"
+    # was stored as "Triptest", and the builder's own example name did the same.
+    normalized = re.sub(r"\s+", "-", name.strip())
+    normalized = re.sub(r"[^A-Za-z0-9._-]", "", normalized)
     normalized = normalized.strip(".")
     if not normalized or len(normalized) > 64:
         return None
@@ -1693,7 +1696,7 @@ def _initialize_rpc(*, elicitation: bool = False) -> dict[str, Any]:
     # owner keeps declaring none.
     return _rpc(1, "initialize", {
         "protocolVersion": MCP_PROTOCOL_VERSION,
-        "capabilities": {"elicitation": {"form": {}}} if elicitation else {},
+        "capabilities": {"elicitation": {"form": {}, "url": {}}} if elicitation else {},
         "clientInfo": {"name": "raiker", "version": "1.0.0"},
     })
 

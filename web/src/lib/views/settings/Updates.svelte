@@ -248,9 +248,6 @@
   .settings-card :global(dl > div:first-child) { border-top: 0; }
   .settings-card :global(dt) { color: var(--text-2); font-size: var(--text-sm); }
   .settings-card :global(dd) { margin: 0; color: var(--text-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
-  @media (max-width: 40rem) {
-    .settings-card :global(dl > div) { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
-  }
   .points { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .notes-heading { margin: 0.5rem 0 0.2rem; font-size: var(--text-sm); }
   .release-notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; }

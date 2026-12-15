@@ -1,7 +1,7 @@
 /**
  * RU-06 — the live surface sweep: every Permissions family, opened in turn,
  * leads with its one-line summary, lists its permissions with a readable
- * label, overflows nothing at desktop or phone width, and logs no console
+ * label, overflows nothing at desktop or laptop width, and logs no console
  * error. Against a running host (no model or key needed):
  *
  *   raiker-web --workspace <ws> --port 8765 --no-browser
@@ -31,7 +31,7 @@ const FAMILIES = [
   "Other agents and plugins",
 ];
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 1024]) {
   test(`RT-PERM-SWEEP-01 — every permission family at ${width}px`, async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];

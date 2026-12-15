@@ -49,6 +49,20 @@ describe("FileInspector", () => {
     expect(onclose).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves an Escape pressed in the composer to the composer", async () => {
+    const onclose = vi.fn();
+    const prompt = document.createElement("textarea");
+    document.body.append(prompt);
+    open({ onclose });
+    const close = await screen.findByRole("button", { name: /close file preview/i });
+    await vi.waitFor(() => expect(document.activeElement).toBe(close));
+    prompt.focus();
+    await fireEvent.keyDown(prompt, { key: "Escape" });
+    expect(onclose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(prompt);
+    prompt.remove();
+  });
+
   it("closes when the close button is pressed", async () => {
     const onclose = vi.fn();
     open({ onclose });

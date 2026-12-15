@@ -210,20 +210,4 @@
   .captured-note {
     margin-top: var(--space-3);
   }
-  @media (max-width: 47.9rem) {
-    thead {
-      display: none;
-    }
-    tbody tr {
-      display: grid;
-      gap: 0.15rem;
-      padding: 0.4rem 0;
-      border-bottom: 1px solid var(--border);
-    }
-    th,
-    td {
-      border-bottom: 0;
-      padding: 0 0.1rem;
-    }
-  }
 </style>

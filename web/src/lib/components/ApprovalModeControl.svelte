@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   import { onMount, tick } from "svelte";
   import { api } from "../api";
   import { APPROVAL_MODES, type ApprovalMode } from "../approvalMode";
@@ -116,7 +117,7 @@
   </button>
 
   {#if open}
-    <div class="approval-menu menu-surface" class:down={direction === "down"} bind:this={menuEl} style={`max-height:${menuHeight ?? 448}px; transform:translateX(${menuShift}px)`} role="menu" aria-label="Approval mode" tabindex="-1" onkeydown={closeOnEscape}>
+    <div class="approval-menu menu-surface" class:down={direction === "down"} bind:this={menuEl} style={`max-height:${menuHeight ?? 448}px; transform:translateX(${menuShift}px)`} role="menu" use:menuKeys aria-label="Approval mode" tabindex="-1" onkeydown={closeOnEscape}>
       {#each APPROVAL_MODES as option (option.mode)}
         <button
           type="button"

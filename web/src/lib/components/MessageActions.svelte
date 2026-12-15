@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   /**
    * Per-message actions on the owner's own prompt (C14 / B19).
    *
@@ -149,7 +150,7 @@
         <!-- UX-CHAT-05 — these three are Continuity: where the conversation
              goes from this point. Named the same here and in the header menu,
              so a group means one thing wherever it is met. -->
-        <div class="more-menu" role="menu" aria-label="Continuity">
+        <div class="more-menu" role="menu" use:menuKeys aria-label="Continuity">
           <p class="more-group" aria-hidden="true">Continuity</p>
           {#if onbranch}
             <button
@@ -281,10 +282,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .message-actions { transition: none; }
-  }
-  @media (hover: none) {
-    /* No hover to reveal them on a touch screen, so they stay visible. */
-    .message-actions { opacity: 1; }
   }
   .msg-action {
     display: inline-flex;

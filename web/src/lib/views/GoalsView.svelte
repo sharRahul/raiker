@@ -80,30 +80,43 @@
     return err instanceof ApiError ? err.reasonCode : null;
   }
 
+  let listRequest = 0;
+  let detailRequest = 0;
+  let openingGoal = false;
+
   async function load() {
+    const request = ++listRequest;
     try {
-      list = await contract.listGoals();
+      const fresh = await contract.listGoals();
+      if (request !== listRequest) return;
+      list = fresh;
       loadError = null;
-      if (selected) {
-        const fresh = list.goals.find((g) => g.goal_id === selected?.goal_id);
-        if (fresh) selected = fresh;
-      }
     } catch (err) {
+      if (request !== listRequest) return;
       loadError = failure("Goals could not be read", "The list may be out of date.", "Reopen Goals to refresh it.", err);
     }
   }
 
   async function open(goalId: string, polling = false) {
-    confirmStop = false;
-    if (!polling) notice = null;
+    if (polling && (openingGoal || busy)) return;
+    const request = ++detailRequest;
+    if (!polling) {
+      openingGoal = true;
+      confirmStop = false;
+      notice = null;
+    }
     try {
-      selected = await contract.readGoal(goalId);
+      const fresh = await contract.readGoal(goalId);
+      if (request !== detailRequest) return;
+      selected = fresh;
       // The list card reads the same goal; keep it from saying "Working" while
       // the detail beside it says the goal settled.
-      const fresh = selected;
       if (list) list = { ...list, goals: list.goals.map((g) => (g.goal_id === fresh.goal_id ? fresh : g)) };
     } catch (err) {
+      if (request !== detailRequest) return;
       notice = failure("The goal could not be read", "Its current state is unavailable.", "Reopen the goal to refresh it.", err);
+    } finally {
+      if (request === detailRequest) openingGoal = false;
     }
   }
 
@@ -213,6 +226,8 @@
 
   async function submitPlan(event: SubmitEvent) {
     event.preventDefault();
+    detailRequest += 1;
+    openingGoal = false;
     busy = true;
     formError = null;
     const body = {
@@ -244,6 +259,8 @@
       confirmStop = true;
       return;
     }
+    detailRequest += 1;
+    openingGoal = false;
     busy = true;
     notice = null;
     const goalId = selected.goal_id;
@@ -275,6 +292,8 @@
 
   async function confirmCriterion(criterionId: string) {
     if (!selected) return;
+    detailRequest += 1;
+    openingGoal = false;
     busy = true;
     notice = null;
     try {
@@ -300,7 +319,7 @@
        second title. New goal is offered here only once the empty state, which
        carries its own New goal, has gone. -->
   <header class="head-row page-toolbar">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={() => void load()}><Icon name="refresh" size="sm" /> Refresh</button>
+    <button type="button" class="btn btn-ghost btn-sm" onclick={() => { void load(); if (selected) void open(selected.goal_id, true); }}><Icon name="refresh" size="sm" /> Refresh</button>
     {#if list !== null && (list.goals.length > 0 || composing)}
       <button type="button" class="btn btn-primary btn-sm" onclick={startNew} disabled={busy}><Icon name="plus" size="sm" /> New goal</button>
     {/if}
@@ -411,7 +430,7 @@
         {#each page(list.goals, shownGoals) as goal (goal.goal_id)}
           {@const badge = goalBadge(goal.status)}
           <li use:flashOnChange={goal.status}>
-            <button type="button" class="card card-interactive goal-card" class:selected={selected?.goal_id === goal.goal_id} onclick={() => open(goal.goal_id)} aria-current={selected?.goal_id === goal.goal_id}>
+            <button type="button" class="card card-interactive goal-card" class:selected={selected?.goal_id === goal.goal_id} disabled={busy} onclick={() => open(goal.goal_id)} aria-current={selected?.goal_id === goal.goal_id}>
               <span class="goal-title">{goal.title}</span>
               <Badge variant={badge.variant} label={badge.label} />
               <span class="muted small">{stepProgress(goal)}{goal.reason_text ? ` · ${goal.reason_text}` : ""}</span>
@@ -550,7 +569,6 @@
   .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .layout { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
-  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
   /* QUI-L12 — list rows are at least 64 px, the same height across Work. */
   .goal-card { width: 100%; min-height: 64px; text-align: left; display: grid; gap: 0.3rem; justify-items: start; align-content: center; }

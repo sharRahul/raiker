@@ -62,6 +62,21 @@ const HTML_ESCAPES: Record<string, string> = {
 };
 
 /** Neutralise every character that could open a tag, attribute or entity. */
+/**
+ * The element id of a heading, from its source text. Links to a heading
+ * (`[[Note#Heading]]`) and the rendered heading both use this, so they agree.
+ * Only `[a-z0-9-]` survive, so the id is safe in an attribute unescaped.
+ */
+export function headingId(text: string): string {
+  const slug = text
+    .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `h-${slug}`;
+}
+
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 }
@@ -193,7 +208,9 @@ function renderBlocks(lines: string[]): string {
     const heading = BLOCK_MARKERS.heading.exec(line);
     if (heading) {
       const level = heading[1].length;
-      out.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      // In-app documents (Notes, the Guide) get heading ids for `#Heading` links.
+      const id = activeInAppLinks ? ` id="${headingId(heading[2])}"` : "";
+      out.push(`<h${level}${id}>${renderInline(heading[2])}</h${level}>`);
       i += 1;
       continue;
     }

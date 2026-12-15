@@ -15,6 +15,8 @@
    * only the row knows which of them is the primary one that should *not* be in
    * here.
    */
+  import { tick } from "svelte";
+  import { menuItems, menuKeys } from "../menuKeys";
   import Icon from "./Icon.svelte";
 
   export interface OverflowItem {
@@ -57,6 +59,9 @@
   function choose(item: OverflowItem) {
     if (item.disabled) return;
     open = false;
+    // Focus goes back to the trigger first: a dialog the item opens records
+    // the focused element to return to, and the menu item is about to go.
+    trigger?.focus();
     item.run();
   }
 
@@ -93,6 +98,32 @@
       place = null;
     };
   });
+
+  /**
+   * A `role="menu"` promises menu keys: opening moves focus to the first item,
+   * the arrow keys, Home and End move between items (`menuKeys`), and Tab
+   * leaves the menu closed. Found in the 2026-12-14 audit of the Projects row
+   * menu, where focus stayed on the trigger and the arrows did nothing. First
+   * focus waits for placement here: the menu is hidden until it has a place.
+   */
+  const enabledItems = () => (menu === undefined ? [] : menuItems(menu));
+
+  // After placement: the menu is `visibility: hidden` until it has a place,
+  // and a browser will not focus a hidden element.
+  let focusedOnOpen = false;
+  $effect(() => {
+    if (!open) { focusedOnOpen = false; return; }
+    if (place === null || menu === undefined || focusedOnOpen) return;
+    focusedOnOpen = true;
+    // tick: the style that lifts `visibility: hidden` lands with this update.
+    void tick().then(() => { if (open) enabledItems()[0]?.focus(); });
+  });
+
+  // Arrows, Home and End come from the shared `menuKeys`; Tab leaves this
+  // menu closed, which a menu that stays open on Tab does not want.
+  function onMenuKey(event: KeyboardEvent) {
+    if (event.key === "Tab") open = false;
+  }
 
   $effect(() => {
     if (!open) return;
@@ -136,13 +167,17 @@
         style:visibility={place ? undefined : "hidden"}
         role="menu"
         aria-label={`${label} actions`}
+        tabindex="-1"
         bind:this={menu}
+        use:menuKeys
+        onkeydown={onMenuKey}
       >
         {#each items as item (item.label)}
           <button
             type="button"
             role="menuitem"
             class="menu-item"
+            tabindex="-1"
             disabled={item.disabled}
             onclick={() => choose(item)}
           >{item.label}</button>

@@ -56,12 +56,10 @@ test("RT-MEM-SUMMARY-01 — read, edit, forget and control memory without leavin
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 1000 });
       const navigationToggle = page.getByRole("banner").getByRole("button", { name: /navigation/, exact: false });
-      await expect(navigationToggle).toHaveAttribute("aria-label", width === 390 ? /^(Open|Close) navigation$/ : /^(Collapse|Expand) navigation$/);
-      const closeNavigation = page.getByRole("banner").getByRole("button", { name: "Close navigation", exact: true });
-      if (await closeNavigation.isVisible()) await closeNavigation.click();
+      await expect(navigationToggle).toHaveAttribute("aria-label", /^(Collapse|Expand) navigation$/);
       await expect(page.locator(".drawer-scrim")).toBeHidden();
       await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
       await expect(summary).toBeVisible();
@@ -160,12 +158,10 @@ test("RT-MEM-SUMMARY-01 — read, edit, forget and control memory without leavin
         for (const theme of ["light", "dark"] as const) {
           await page.emulateMedia({ colorScheme: theme });
           await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-          for (const width of [1440, 390]) {
+          for (const width of [1440, 1024]) {
             await page.setViewportSize({ width, height: 1000 });
             const toggle = page.getByRole("banner").getByRole("button", { name: /navigation/ });
-            await expect(toggle).toHaveAttribute("aria-label", width === 390 ? /^(Open|Close) navigation$/ : /^(Collapse|Expand) navigation$/);
-            const close = page.getByRole("button", { name: "Close navigation", exact: true });
-            if (await close.isVisible()) await close.click();
+            await expect(toggle).toHaveAttribute("aria-label", /^(Collapse|Expand) navigation$/);
             await expect(page.locator(".drawer-scrim")).toBeHidden();
             await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
             expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

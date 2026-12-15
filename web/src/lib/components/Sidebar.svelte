@@ -214,7 +214,6 @@
   .open-beside { position:absolute; right:.25rem; top:50%; transform:translateY(-50%); display:inline-flex; padding:.25rem; border:0; border-radius:var(--r-sm); background:none; color:var(--text-3); cursor:pointer; opacity:0; }
   .recent-chats li:hover .open-beside, .open-beside:focus-visible { opacity:1; }
   .open-beside:hover { background:var(--sunken); color:var(--text-1); }
-  @media (hover: none) { .open-beside { opacity:1; } }
   .recent-chat small { display:block; color:var(--text-3); font-size:var(--text-xs); }
   .recent-chat.active { background:var(--nav-selected); color:var(--text-1); }
   .recent-chat span { min-width:0; overflow:hidden; text-overflow:ellipsis; }

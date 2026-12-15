@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, renderInline, renderMarkdown } from "./markdown";
+import { escapeHtml, headingId, renderInline, renderMarkdown } from "./markdown";
 
 describe("markdown — block structure", () => {
   it("renders ATX headings at their level", () => {
@@ -258,5 +258,13 @@ describe("splitStreamingBlocks", () => {
   it("leaves an unfinished fence in the tail", async () => {
     const { splitStreamingBlocks } = await import("./markdown");
     expect(splitStreamingBlocks("Hi.\n\n```py\nx = 1\n\ny")).toEqual(["Hi.", "```py\nx = 1\n\ny"]);
+  });
+});
+
+describe("headingId", () => {
+  it("gives Notes headings the id their links look for", () => {
+    expect(headingId("Next steps!")).toBe("h-next-steps");
+    expect(renderMarkdown("## Next steps!", { inAppLinks: true })).toContain('<h2 id="h-next-steps">');
+    expect(renderMarkdown("## Next steps!")).toContain("<h2>");
   });
 });

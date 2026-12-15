@@ -377,12 +377,4 @@
   .usage-empty { display: flex; flex-direction: column; gap: .3rem; }
   .usage-empty strong { color: var(--text-1); }
   .usage-empty span { font-size: var(--text-sm); }
-  @media (max-width: 720px) {
-    .usage-heading { flex-direction: column; }
-    .source-pair { grid-template-columns: 1fr; }
-    .source + .source { border-left: 0; border-top: 1px solid var(--border); }
-    .budget-row { align-items: stretch; flex-wrap: wrap; }
-    .budget-copy { width: 100%; }
-    .budget-track { align-self: center; }
-  }
 </style>

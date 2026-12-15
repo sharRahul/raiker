@@ -134,7 +134,7 @@
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
 <style>
-  .controls-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:0 var(--space-5);margin:0 0 var(--space-4)}
+  .controls-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:var(--space-4) var(--space-5);margin:0 0 var(--space-4)}
   .controls-section{margin:0;min-width:0}
   .controls-section h3{margin:0 0 var(--space-2);font-size:var(--text-md)}
   .control-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}

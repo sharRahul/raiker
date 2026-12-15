@@ -157,6 +157,8 @@ class SessionDetail(View):
     session: SessionView
     turns: tuple[TurnView, ...]
     parked_approvals: list[ParkedApproval] = field(default_factory=list)
+    #: Older turns exist before ``turns[0]``; ask again with ``before`` set to its id.
+    earlier_turns: bool = False
 
 
 class ElicitationOption(TypedDict):
@@ -185,6 +187,9 @@ class ElicitationQuestion(TypedDict):
     server: str
     message: str
     fields: list[ElicitationField]
+    #: ``form`` asks for fields; ``url`` asks the owner to open ``url``.
+    mode: str
+    url: str | None
     expires_in_s: int
 
 

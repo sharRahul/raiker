@@ -233,12 +233,12 @@ test("the owner's Telegram message is answered over Telegram, and a sensitive re
   await expect(page.getByText(/Discarded\. Nothing was sent/)).toBeVisible({ timeout: 30_000 });
   await expect(review.getByText(/Held — it carries sensitive information/)).toHaveCount(0);
 
-  // Phone width, dark.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Laptop width, dark.
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await settled(page);
   await expect(page.getByRole("region", { name: /Telegram deliveries to review/ })).toBeVisible({ timeout: 30_000 });
-  await capture(page, join(SHOTS, "07-messaging-review-390-dark.png"));
+  await capture(page, join(SHOTS, "07-messaging-review-1024-dark.png"));
   expect(seen.failures).toEqual([]);
 });

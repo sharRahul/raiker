@@ -1070,8 +1070,16 @@ export const api = {
     trash: (path: string) => contract.trashNote({ path }),
     restore: (trashed: string, path: string) => contract.restoreNote({ trashed, path }),
     rename: (from: string, to: string) => contract.renameNote({ from, to }),
+    // Retry the backlinks a rename listed in `links_failed`.
+    relink: (from: string, to: string, referrers: string[]) => contract.relinkNote({ from, to, referrers }),
     backlinks: (path: string) => contract.noteBacklinks({ path }),
     linkMention: (source: string, line: number, target: string) => contract.linkNoteMention({ source, line, target }),
+    properties: () => contract.noteProperties(),
+    canvases: () => contract.listNoteCanvases(),
+    canvas: (path: string) => contract.readNoteCanvas({ path }),
+    saveCanvas: (path: string, document: Record<string, unknown>, expectedMtime: number | null) =>
+      contract.saveNoteCanvas({ path, document, expected_mtime: expectedMtime }),
+    trashCanvas: (path: string) => contract.trashNoteCanvas({ path }),
     graph: (path?: string, depth = 1) => contract.noteGraph(path ? { path, depth } : { depth }),
     search: (q: string) => contract.searchNotes({ q }),
     daily: () => contract.openDailyNote(),
@@ -1267,7 +1275,7 @@ export const api = {
   restoreProject: (id: string) => contract.restoreProject(id),
   // UX-PROJ-07 — what a delete would remove, counted before it is asked for.
   projectDeletionPreview: (id: string) => contract.projectDeletionPreview(id),
-  session: (id: string) => contract.getSession(id),
+  session: (id: string, before?: string) => contract.getSession(id, before ? { before } : {}),
   renameSession: (id: string, title: string) => contract.renameSession(id, { title }),
   archiveSession: (id: string) => contract.archiveSession(id),
   unarchiveSession: (id: string) => contract.unarchiveSession(id),
@@ -1448,5 +1456,8 @@ export interface ElicitationQuestion {
   server: string;
   message: string;
   fields: ElicitationField[];
+  /** `form` asks for fields; `url` asks the owner to open `url` themself. */
+  mode?: "form" | "url";
+  url?: string | null;
   expires_in_s: number;
 }

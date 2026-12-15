@@ -889,26 +889,6 @@
     margin: 3px 0 0;
     color: var(--text-muted);
   }
-  @media (max-width: 850px) {
-    .catalogue,
-    .download-drawer,
-    .conversion-card {
-      grid-template-columns: 1fr;
-    }
-    .search-hero {
-      grid-template-columns: 52px 1fr;
-    }
-    .token-card {
-      grid-template-columns: 1fr;
-    }
-    .search-box {
-      grid-template-columns: 1fr;
-    }
-    .curated-embedding {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-  }
   .hf-shell > :global(*) { min-width: 0; }
   .search-box input { min-width: 0; width: 100%; }
   .repo, .variants h3 { overflow-wrap: anywhere; }

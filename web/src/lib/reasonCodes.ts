@@ -10,6 +10,14 @@ interface ReasonCopy {
 }
 
 const REASON_CODES: Record<string, ReasonCopy> = {
+  live_turn_cursor_invalid: {
+    plain: "The live answer moved past the point this page was following.",
+    remediation: "Reload the conversation to pick up the answer from the start.",
+  },
+  plugin_not_installed: {
+    plain: "That plugin is not installed here.",
+    remediation: "Open Plugins to see what is installed.",
+  },
   // BUG-285 — the refusals a *turn* can meet before its stream opens, said as
   // the scope decision that refused it — never as a status number or "could not
   // reach the runtime", which sends an owner to check a service that is up.

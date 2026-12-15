@@ -37,6 +37,7 @@ from raiker.control.views.extensions import (
     McpOffer,
     McpScope,
     McpServerView,
+    PluginPreflightView,
     PluginSigning,
     PluginsView,
     UnsupportedFeature,
@@ -436,6 +437,86 @@ class ExtensionService:
             "activity": activity[:40],
             "activity_counts": counts,
         }
+
+    def plugin_preflight(self: DashboardService, plugin_id: str) -> PluginPreflightView | None:
+        """Declared vs verified vs granted vs active for one installed plugin.
+
+        Read-only by construction: it reuses :meth:`list_plugins` (stored records
+        and contribution files on disk) and the install policy's permission
+        classes. Opening a plugin's details must never start its code, its hooks
+        or its MCP servers, and nothing here can.
+        """
+        import json
+
+        from raiker.plugins.policy import (
+            DENIED_PREFIXES,
+            RISKY_APPROVAL_PREFIXES,
+            SAFE_READ_ONLY,
+        )
+
+        listing = self.list_plugins()
+        card = next((p for p in listing["plugins"] if p["plugin_id"] == plugin_id), None)
+        if card is None:
+            return None
+        row = next(
+            (r for r in self.store.list_plugin_install_records() if r.get("plugin_id") == plugin_id),
+            {},
+        )
+        try:
+            declared_permissions = json.loads(str(row.get("permissions_json") or "[]"))
+        except ValueError:
+            declared_permissions = []
+        if not isinstance(declared_permissions, list):
+            declared_permissions = []
+        permissions: list[dict[str, str]] = []
+        for permission in (p for p in declared_permissions if isinstance(p, str)):
+            if permission.startswith(DENIED_PREFIXES):
+                policy = "denied"
+            elif permission in SAFE_READ_ONLY:
+                policy = "read_only"
+            elif permission.startswith(RISKY_APPROVAL_PREFIXES):
+                policy = "needs_approval"
+            else:
+                policy = "unknown"
+            permissions.append({"permission": permission, "policy": policy})
+        installed = card["status"] == "installed"
+        contributions = card["contributions"]
+        return cast(PluginPreflightView, {
+            "plugin_id": plugin_id,
+            "declared": {
+                "version": card["version"],
+                "trust_level": card["trust_level"],
+                "source_url": card["source_url"],
+                "commit_sha": row.get("commit_sha"),
+                "permissions": [p["permission"] for p in permissions],
+                # Registry and manifest metadata is the author's claim; the
+                # other three sections are what Raiker established itself.
+                "advisory": True,
+            },
+            "verified": {
+                "signature_level": card["signature"].get("level"),
+                "signature_reason": card["signature"].get("reason"),
+                "checksum_present": card["checksum_present"],
+                "denied_permissions": [p["permission"] for p in permissions if p["policy"] == "denied"],
+            },
+            "granted": {
+                "status": card["status"],
+                "installed_by": card["installed_by"],
+                "installed_at": card["installed_at"],
+                "permissions": [p["permission"] for p in permissions if p["policy"] != "denied"]
+                if installed
+                else [],
+            },
+            "active": {
+                "hooks": contributions.get("hooks", 0) if installed else 0,
+                "skills": contributions.get("skill_names", []) if installed else [],
+                "mcp_servers": contributions.get("mcp_server_names", []) if installed else [],
+                "contribution_error": contributions.get("error"),
+                "code_runtime": card["code_runtime"],
+            },
+            "permissions": permissions,
+            "runtime_started": False,
+        })
 
     def list_plugins(self: DashboardService) -> PluginsView:
         """Installed plugin records, what each one provides, and the signing posture.

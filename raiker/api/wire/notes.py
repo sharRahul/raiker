@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, NotRequired
 
 from typing_extensions import TypedDict
 
@@ -59,6 +59,8 @@ class NoteView(TypedDict):
     tasks: list[NoteTask]
     links: list[NoteLink]
     links_updated: int
+    #: Notes whose links to a renamed note could not be rewritten.
+    links_failed: NotRequired[list[str]]
 
 
 class NoteMention(TypedDict):
@@ -90,6 +92,46 @@ class NoteGraph(TypedDict):
     nodes: list[NoteGraphNode]
     edges: list[NoteGraphEdge]
     unresolved: list[str]
+
+
+class NotePropertyRow(TypedDict):
+    path: str
+    name: str
+    mtime: float
+    tags: list[str]
+    properties: dict[str, Any]
+
+
+class NotePropertyTable(TypedDict):
+    """Notes follow-up — every note's properties, for Bases-style views."""
+
+    keys: list[str]
+    rows: list[NotePropertyRow]
+
+
+class NoteCanvasEntry(TypedDict):
+    path: str
+    name: str
+    mtime: float
+
+
+class NoteCanvasList(TypedDict):
+    """Notes Canvas — every ``.canvas`` board in the notebook."""
+
+    canvases: list[NoteCanvasEntry]
+
+
+class NoteCanvasView(TypedDict):
+    """One JSON Canvas board; ``document`` keeps every field as written."""
+
+    path: str
+    name: str
+    mtime: float
+    document: dict[str, Any]
+
+
+class NoteCanvasTrashed(TypedDict):
+    trashed: str
 
 
 class NoteSearchHit(TypedDict):

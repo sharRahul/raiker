@@ -242,9 +242,4 @@
   .phases .phase { color: var(--text-1); }
   .phases ul { list-style: none; margin: 0.1rem 0 0; padding: 0; display: grid; gap: 0.1rem; }
   .muted { color: var(--text-3); font-size: var(--text-sm); margin: 0; }
-  @media (max-width: 40rem) {
-    .events li { grid-template-columns: auto minmax(0, 1fr); }
-    .action-id { margin-left: 0; flex-basis: 100%; }
-    .full-record { margin-left: 0; }
-  }
 </style>

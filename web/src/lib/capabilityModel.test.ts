@@ -480,6 +480,7 @@ describe("the ten permission families (RU-06)", () => {
       "memory_write_execution",
       "model_provider_runtime",
       "multi_agent_teams",
+      "note_write_execution",
       "patch_apply_execution",
       "plugin_execution",
       "plugin_execution_cap",

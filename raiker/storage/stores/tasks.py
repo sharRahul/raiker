@@ -198,6 +198,19 @@ class TaskStore:
                     claimed.append(self._task_from_row(current))
         return claimed
 
+    def fence_lapsed_task_claim(self: SQLiteStore, task_id: str, generation: int, before: str) -> bool:
+        """:meth:`fence_task_claim` for a lapsed lease: the run must still be
+        ``running`` and still unrenewed since ``before``, checked in the same
+        update, so a worker that renewed in between keeps its claim."""
+        return bool(
+            self._execute(
+                "UPDATE tasks SET claim_generation = claim_generation + 1, run_heartbeat_at = NULL "
+                "WHERE task_id = ? AND claim_generation = ? AND status = 'running' "
+                "AND run_heartbeat_at IS NOT NULL AND run_heartbeat_at < ?",
+                (task_id, generation, before),
+            )
+        )
+
     def fence_task_claim(self: SQLiteStore, task_id: str, generation: int) -> bool:
         """Take the right to settle a run claimed at ``generation`` (DEC-12 step 4).
 
@@ -209,8 +222,10 @@ class TaskStore:
         """
         return bool(
             self._execute(
-                "UPDATE tasks SET claim_generation = claim_generation + 1 "
-                "WHERE task_id = ? AND claim_generation = ?",
+                # The heartbeat is cleared with it: a settling run is no
+                # longer leased, so a lapsed-lease scan cannot fence it again.
+                "UPDATE tasks SET claim_generation = claim_generation + 1, run_heartbeat_at = NULL "
+                "WHERE task_id = ? AND claim_generation = ? AND status != 'cancelled'",
                 (task_id, generation),
             )
         )
@@ -360,7 +375,10 @@ class TaskStore:
         updates["updated_at"] = now
         set_clause = ", ".join(f"{k} = ?" for k in updates)
         values = list(updates.values()) + [task_id]
-        self._execute(f"UPDATE tasks SET {set_clause} WHERE task_id = ?", values)
+        # A status change never lands over a cancellation: the owner's Stop is
+        # final, whichever worker settles after it. Only cancel_task writes past it.
+        guard = " AND status != 'cancelled'" if "status" in updates and updates["status"] != "cancelled" else ""
+        self._execute(f"UPDATE tasks SET {set_clause} WHERE task_id = ?{guard}", values)
 
     def update_task_progress(self: SQLiteStore, task_id: str, current_step: str, progress_percent: int) -> None:
         self._update_task(task_id, current_step=current_step, progress_percent=progress_percent)

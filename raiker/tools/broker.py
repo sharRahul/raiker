@@ -551,7 +551,7 @@ class ToolBroker:
         }
 
     def _note_read(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
-        from raiker.notes.vault import MAX_NOTE_BYTES, NotesError
+        from raiker.notes.vault import MAX_NOTE_BYTES, NotesError, note_sha256
 
         vault = self._notes_vault(context)
         if vault is None:
@@ -568,6 +568,7 @@ class ToolBroker:
         content = note["content"]
         limit = min(MAX_NOTE_BYTES, 40_000)
         signals = scan_untrusted_text(content[:limit])
+        truncated = len(content) > limit
         return {
             "status": "success",
             "trust_label": "untrusted_note_data",
@@ -576,7 +577,12 @@ class ToolBroker:
             "injection_signals": [signal.rule for signal in signals],
             "path": note["path"],
             "content": content[:limit],
-            "truncated": len(content) > limit,
+            "truncated": truncated,
+            # The version note_write's replace must name, so a change made
+            # since this read is a refused conflict rather than an overwrite.
+            # A truncated read gets none: a replacement written from part of
+            # the note would drop the tail the model never saw. Append still works.
+            "sha256": None if truncated else note_sha256(content),
             "properties": note["properties"],
             "tags": note["tags"],
             "links_to": sorted({link["resolved"] for link in note["links"] if link["resolved"]}),
@@ -982,7 +988,7 @@ class ToolBroker:
             principal_id=context.owner_principal_id,
         )
 
-    def _mcp_call(self, action: ToolAction) -> dict[str, Any]:
+    def _mcp_call(self, action: ToolAction, session_id: str | None = None) -> dict[str, Any]:
         """Run one projected MCP tool call (BUG-12).
 
         The broker has already applied hooks, the policy engine, and the
@@ -996,6 +1002,10 @@ class ToolBroker:
             nested if isinstance(nested, dict) else {},
             store=self.store,
             principal_id=self.principal_id,
+            # 2026-12-14 — the conversation the call belongs to. Without it a
+            # remote server could never put a question to the owner: Raiker
+            # offers questions only where a card has a conversation to show in.
+            session_id=session_id,
         )
 
     def _create_task(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
@@ -2749,7 +2759,7 @@ class ToolBroker:
                 "error": {"type": profile_resolution.reason_code},
             }
         elif executor is None and context_executor is None and is_mcp_tool(action.tool_name):
-            raw = self._mcp_call(action)
+            raw = self._mcp_call(action, session_id)
         elif executor is None and context_executor is None:
             if action.tool_name == "memory_write":
                 raw = self.memory_service.write_from_action(

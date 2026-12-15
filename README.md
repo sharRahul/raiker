@@ -6,6 +6,8 @@ You choose the models, files, and services Raiker can access. It supports local 
 
 Raiker runs as a desktop app on Windows, macOS, and Linux; its desktop window, web dashboard and terminal client are available for local, single-owner use. Features without a governed executor fail closed, and hosted multi-user operation is deferred. There is no Raiker cloud account.
 
+Raiker is designed for desktops and laptops. The browser workspace supports viewport widths of 1024 pixels and up.
+
 ## Install
 
 Download the installer for your platform from [GitHub Releases](https://github.com/sharRahul/raiker/releases), then follow the setup wizard. The desktop installer includes the Raiker engine.

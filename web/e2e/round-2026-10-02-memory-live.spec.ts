@@ -213,18 +213,18 @@ test("Permissions says what Raiker can do by goal", async ({ page }) => {
   expect(seen.consoleErrors).toEqual([]);
 });
 
-test("the Memory overview and Permissions hold at phone width", async ({ page }) => {
+test("the Memory overview and Permissions hold at laptop width", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/memory?tab=overview`);
   await settled(page);
   await expect(page.getByRole("region", { name: "How a memory moves through Raiker" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await capture(page, join(SHOTS, "10-memory-overview-390.png"));
+  await capture(page, join(SHOTS, "10-memory-overview-1024.png"));
   await page.goto(`${BASE}/#/capabilities`);
   await settled(page);
   await expect(page.getByRole("region", { name: "What Raiker can do for you" })).toBeVisible({ timeout: 60_000 });
-  await capture(page, join(SHOTS, "11-permissions-390.png"));
+  await capture(page, join(SHOTS, "11-permissions-1024.png"));
 });

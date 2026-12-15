@@ -263,15 +263,6 @@
     color: var(--success);
     margin: 0;
   }
-  @media (max-width: 760px) {
-    .runtime-grid {
-      grid-template-columns: 1fr;
-    }
-    .runtime-setup > header {
-      align-items: start;
-      flex-direction: column;
-    }
-  }
   @container (max-width: 640px) {
     .runtime-setup > header { display: block; }
     .runtime-grid { grid-template-columns: minmax(0, 1fr); }

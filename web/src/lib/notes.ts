@@ -101,3 +101,227 @@ export function radialLayout(
   });
   return placed;
 }
+
+export interface GraphNode { path: string; name: string; links_in: number }
+export interface GraphEdge { source: string; target: string }
+
+/**
+ * Notes follow-up — the whole-notebook graph, filtered for reading.
+ *
+ * Keeps notes whose name or folder matches `filter` (case-insensitive), drops
+ * notes with no links unless `orphans`, and caps what is drawn at `limit`,
+ * most-connected first, so a large notebook stays legible. Edges are kept
+ * only between kept notes. `degree` counts links both ways.
+ */
+export function filterGraph(
+  nodes: GraphNode[],
+  edges: GraphEdge[],
+  { filter = "", orphans = false, limit = 150 }: { filter?: string; orphans?: boolean; limit?: number } = {},
+): { nodes: (GraphNode & { degree: number })[]; edges: GraphEdge[]; hidden: number } {
+  const degree = new Map<string, number>();
+  for (const edge of edges) {
+    degree.set(edge.source, (degree.get(edge.source) ?? 0) + 1);
+    degree.set(edge.target, (degree.get(edge.target) ?? 0) + 1);
+  }
+  const wanted = filter.trim().toLowerCase();
+  const matching = nodes
+    .map((node) => ({ ...node, degree: degree.get(node.path) ?? 0 }))
+    .filter((node) => (orphans || node.degree > 0) && (!wanted || node.path.toLowerCase().includes(wanted)))
+    .sort((a, b) => b.degree - a.degree || a.name.localeCompare(b.name));
+  const kept = matching.slice(0, Math.max(1, limit));
+  const keep = new Set(kept.map((node) => node.path));
+  return {
+    nodes: kept,
+    edges: edges.filter((edge) => keep.has(edge.source) && keep.has(edge.target)),
+    hidden: matching.length - kept.length,
+  };
+}
+
+/**
+ * Concentric rings for the full graph: the most-connected notes in the middle
+ * ring, the rest outward. Deterministic, so a note stays where it was between
+ * visits instead of drifting like a force layout.
+ */
+export function ringLayout(paths: string[], size = 640): Record<string, { x: number; y: number }> {
+  const half = size / 2;
+  const placed: Record<string, { x: number; y: number }> = {};
+  if (paths.length === 1) return { [paths[0]]: { x: half, y: half } };
+  let index = 0;
+  let ring = 0;
+  while (index < paths.length) {
+    const radius = 40 + ring * 70;
+    const capacity = Math.max(6, Math.floor((2 * Math.PI * radius) / 46));
+    const members = paths.slice(index, index + capacity);
+    members.forEach((path, slot) => {
+      const angle = (2 * Math.PI * slot) / members.length - Math.PI / 2 + ring * 0.35;
+      placed[path] = { x: half + radius * Math.cos(angle), y: half + radius * Math.sin(angle) };
+    });
+    index += members.length;
+    ring += 1;
+  }
+  return placed;
+}
+
+/**
+ * 2026-12-14 sweep — the view box that frames the placed notes. A fixed
+ * 640×640 box drew a three-note graph a few pixels across, with labels too
+ * small to read; this crops to the notes, with room for their labels, and
+ * never zooms in past `minSpan` so one or two notes do not fill the frame.
+ */
+export function graphViewBox(placed: Record<string, { x: number; y: number }>, pad = 56, minSpan = 240): string {
+  const points = Object.values(placed);
+  if (points.length === 0) return "0 0 640 640";
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const span = Math.max(minSpan, Math.max(...xs) - Math.min(...xs) + pad * 2, Math.max(...ys) - Math.min(...ys) + pad * 2);
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return `${r(cx - span / 2)} ${r(cy - span / 2)} ${r(span)} ${r(span)}`;
+}
+
+export interface PropertyRow { path: string; name: string; mtime: number; tags: string[]; properties: Record<string, unknown> }
+
+/** A property value as one line of text: lists joined, empty as "". */
+export function propertyText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (Array.isArray(value)) return value.map((item) => propertyText(item)).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+/**
+ * Notes follow-up — a Bases-style view: notes that have `filterKey` (and, when
+ * `filterValue` is set, a value containing it, case-insensitive), sorted by
+ * `sortKey` ("name", "modified" or a property). Numbers sort as numbers;
+ * notes without the sort property go last in either direction.
+ */
+export function propertyView(
+  rows: PropertyRow[],
+  { filterKey = "", filterValue = "", sortKey = "name", descending = false }:
+    { filterKey?: string; filterValue?: string; sortKey?: string; descending?: boolean } = {},
+): PropertyRow[] {
+  const wanted = filterValue.trim().toLowerCase();
+  const kept = rows.filter((row) => {
+    if (!filterKey) return true;
+    if (!(filterKey in row.properties)) return false;
+    return !wanted || propertyText(row.properties[filterKey]).toLowerCase().includes(wanted);
+  });
+  const valueOf = (row: PropertyRow): unknown =>
+    sortKey === "name" ? row.name : sortKey === "modified" ? row.mtime : row.properties[sortKey];
+  const direction = descending ? -1 : 1;
+  return [...kept].sort((a, b) => {
+    const left = valueOf(a);
+    const right = valueOf(b);
+    const missingLeft = left === undefined || left === null || left === "";
+    const missingRight = right === undefined || right === null || right === "";
+    if (missingLeft || missingRight) return missingLeft === missingRight ? a.name.localeCompare(b.name) : missingLeft ? 1 : -1;
+    const order = typeof left === "number" && typeof right === "number"
+      ? left - right
+      : propertyText(left).localeCompare(propertyText(right), undefined, { numeric: true });
+    return order * direction || a.name.localeCompare(b.name);
+  });
+}
+
+// ── Canvas (JSON Canvas, https://jsoncanvas.org) ──────────────────────────
+export type CanvasNode = {
+  id: string;
+  type: "text" | "file" | "link" | "group";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text?: string;
+  file?: string;
+  url?: string;
+  label?: string;
+  [key: string]: unknown;
+};
+export type CanvasEdge = { id: string; fromNode: string; toNode: string; label?: string; [key: string]: unknown };
+export type CanvasDoc = { nodes: CanvasNode[]; edges: CanvasEdge[]; [key: string]: unknown };
+
+export const CANVAS_GRID = 20;
+const snap = (value: number) => Math.round(value / CANVAS_GRID) * CANVAS_GRID;
+
+export function canvasId(taken: Iterable<string>): string {
+  const used = new Set(taken);
+  for (;;) {
+    const id = Math.random().toString(16).slice(2, 18).padEnd(16, "0");
+    if (!used.has(id)) return id;
+  }
+}
+
+function freeSpot(doc: CanvasDoc): { x: number; y: number } {
+  if (doc.nodes.length === 0) return { x: 0, y: 0 };
+  const right = Math.max(...doc.nodes.map((node) => node.x + node.width));
+  const top = Math.min(...doc.nodes.map((node) => node.y));
+  return { x: snap(right + 2 * CANVAS_GRID), y: snap(top) };
+}
+
+const ids = (doc: CanvasDoc) => [...doc.nodes.map((n) => n.id), ...doc.edges.map((e) => e.id)];
+
+export function addTextCard(doc: CanvasDoc, text = ""): [CanvasDoc, string] {
+  const id = canvasId(ids(doc));
+  const node: CanvasNode = { id, type: "text", text, ...freeSpot(doc), width: 240, height: 120 };
+  return [{ ...doc, nodes: [...doc.nodes, node] }, id];
+}
+
+export function addNoteCard(doc: CanvasDoc, file: string): [CanvasDoc, string] {
+  const id = canvasId(ids(doc));
+  const node: CanvasNode = { id, type: "file", file, ...freeSpot(doc), width: 260, height: 140 };
+  return [{ ...doc, nodes: [...doc.nodes, node] }, id];
+}
+
+export function moveNode(doc: CanvasDoc, id: string, x: number, y: number): CanvasDoc {
+  return { ...doc, nodes: doc.nodes.map((node) => (node.id === id ? { ...node, x: snap(x), y: snap(y) } : node)) };
+}
+
+export function editText(doc: CanvasDoc, id: string, text: string): CanvasDoc {
+  return { ...doc, nodes: doc.nodes.map((node) => (node.id === id ? { ...node, text } : node)) };
+}
+
+/** Connect two cards once; a second connection between the same pair is ignored. */
+export function connectNodes(doc: CanvasDoc, from: string, to: string): CanvasDoc {
+  if (from === to || !doc.nodes.some((n) => n.id === from) || !doc.nodes.some((n) => n.id === to)) return doc;
+  if (doc.edges.some((e) => (e.fromNode === from && e.toNode === to) || (e.fromNode === to && e.toNode === from))) return doc;
+  return { ...doc, edges: [...doc.edges, { id: canvasId(ids(doc)), fromNode: from, toNode: to }] };
+}
+
+/** Remove a card and every connection that touches it. */
+export function removeNode(doc: CanvasDoc, id: string): CanvasDoc {
+  return {
+    ...doc,
+    nodes: doc.nodes.filter((node) => node.id !== id),
+    edges: doc.edges.filter((edge) => edge.fromNode !== id && edge.toNode !== id),
+  };
+}
+
+/** The drawn area, padded, with the offset that brings negative positions into view. */
+export function canvasFrame(doc: CanvasDoc, pad = 2 * CANVAS_GRID) {
+  if (doc.nodes.length === 0) return { left: 0, top: 0, width: 640, height: 320 };
+  const left = Math.min(...doc.nodes.map((n) => n.x)) - pad;
+  const top = Math.min(...doc.nodes.map((n) => n.y)) - pad;
+  const right = Math.max(...doc.nodes.map((n) => n.x + n.width)) + pad;
+  const bottom = Math.max(...doc.nodes.map((n) => n.y + n.height)) + pad;
+  return { left, top, width: Math.max(640, right - left), height: Math.max(320, bottom - top) };
+}
+
+export function asCanvasDoc(value: unknown): CanvasDoc {
+  const raw = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  return {
+    ...raw,
+    nodes: Array.isArray(raw.nodes) ? (raw.nodes as CanvasNode[]) : [],
+    edges: Array.isArray(raw.edges) ? (raw.edges as CanvasEdge[]) : [],
+  };
+}
+
+/** A link card's address, only when it is http(s) or mailto; anything else renders as text. */
+export function safeCanvasUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:", "mailto:"].includes(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}

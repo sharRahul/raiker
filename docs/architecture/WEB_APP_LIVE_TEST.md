@@ -1,5 +1,18 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-14 Notes Canvas
+
+A throwaway `raiker-web` host on port 8766 with a scratch workspace, a local
+test account and no model, driven in the in-app browser (no API mocks). With
+`Ideas.md` in the notebook, **Canvas** created board *Plan*, added a text card
+(*Start here*), added *Ideas* as a note card, connected the two, and moved the
+text card one grid step with the arrow keys. `Notes/Plan.canvas` on disk held
+both nodes, the edge and the moved position in JSON Canvas form, and the board
+came back unchanged after a reload. A second writer then changed the file on
+disk; the next move in the app showed *This board changed elsewhere, so your
+last change was not saved* with **Use the newer version**, and the file kept
+the outside text. Evidence: [FIXED-1666](../plans/FIXED_ITEMS.md#fixed-1666--notes-had-no-canvas).
+
 ## Result — 2026-11-28 Open RU regressions
 
 **RT-RU-OPEN-01 passed in 1.2 minutes** on the Windows development PC, using
@@ -2856,7 +2869,7 @@ reduced-transparency media query on a real OS, screen readers and narrow
 layouts beyond the existing compact rules are not qualified here. Token counts
 are estimates by design. The execution-state and editor slices and `@` personas
 are not built; see
-[TO_BE_FIXED](../plans/TO_BE_FIXED.md#composer-agent-personas-for-).
+[TO_BE_FIXED](../plans/TO_BE_FIXED.md#composer-editor-layer).
 
 ## Result — 2026-11-07 Dark ladder and five-line composer
 
@@ -3853,3 +3866,26 @@ per-case outcomes under `output/review-semantic-live.json`.
 All modes passed the owner, project, and Incognito isolation gates. Neither
 local embedder recalled a revoked fact. Both returned irrelevant memories for
 the unrelated query, so the ranking work remains open.
+
+## Result — 2026-12-15 (second review)
+
+Chromium from Playwright on Windows, serving the source build from a
+disposable loopback workspace. No model provider was used.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-SMOKE-NOTES-02 | [Host smoke](../../web/e2e/host-smoke.spec.ts) through `scripts/live_browser_smoke.py` | Sign in as owner, create a note and see its editor, keep the text across reload, reconnect | Pass, 34.1 s. |
+| RT-MOCKED-1676 | `npx playwright test --project=mocked` | Every mocked page flow still passes after the Notes, Chat and RowOverflow changes | Pass, 57 of 57. |
+| RT-NOTES-RELINK-01 | `NotesView.test.ts` — rename with a failed backlink | **Update links** names the note left on the old name; one click relinks it and the notice clears | Pass (component test; no live screenshot this round). |
+
+The new Chat **Show earlier messages** control and the Notes **Update links**
+notice were checked by component tests, not by a live run with a model.
+
+## Result — 2026-12-15 (review follow-ups)
+
+Chromium from Playwright on Windows, serving the source build from a
+disposable loopback workspace. No model provider was used.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-SMOKE-NOTES-01 | [Host smoke](../../web/e2e/host-smoke.spec.ts) through `scripts/live_browser_smoke.py` | Sign in as owner, create a note and see its editor, keep the text across reload, reconnect | Pass twice, 31.3 s and 29.9 s. Before the fix it failed twice at the editor step. |

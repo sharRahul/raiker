@@ -540,7 +540,4 @@
   .events-h { font-size: var(--text-sm); margin: var(--space-3) 0 var(--space-1); }
   .events { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
   .events li { display: flex; justify-content: space-between; gap: var(--space-3); }
-  @media (max-width: 560px) {
-    .setting-row { grid-template-columns: 1fr; padding: var(--space-2) 0; }
-  }
 </style>

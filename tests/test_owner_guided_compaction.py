@@ -54,7 +54,9 @@ def _conversation(
     for index in range(count):
         turn_id = f"turn_{index}"
         store.insert_turn(session_id, turn_id, f"question {index}")
-        store.complete_turn(turn_id, "completed", f"answer {index}")
+        # Long enough that a summary is a real reduction: the compactor
+        # refuses to publish one that does not shrink the next request.
+        store.complete_turn(turn_id, "completed", f"answer {index} " + "detail " * 120)
         turn_ids.append(turn_id)
     return turn_ids
 

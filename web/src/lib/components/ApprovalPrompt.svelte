@@ -111,23 +111,6 @@
     else if (event.key === "ArrowLeft") { move(-1); event.preventDefault(); }
   }
 
-  /** A horizontal swipe of at least this many pixels moves the deck. */
-  const SWIPE_PX = 56;
-  let swipeFrom: { x: number; y: number; id: number } | null = null;
-  function onPointerDown(event: PointerEvent) {
-    if ((event.target as HTMLElement | null)?.closest("button, a, input, textarea")) return;
-    swipeFrom = { x: event.clientX, y: event.clientY, id: event.pointerId };
-  }
-  function onPointerUp(event: PointerEvent) {
-    const from = swipeFrom;
-    swipeFrom = null;
-    if (from === null || from.id !== event.pointerId) return;
-    const dx = event.clientX - from.x;
-    const dy = event.clientY - from.y;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    move(dx < 0 ? 1 : -1);
-  }
-
   async function poll() {
     if (!hasToken()) return;
     try {
@@ -338,9 +321,6 @@
     bind:this={card}
     style:bottom="{DOCK_BOTTOM + lift}px"
     onkeydown={onDeckKey}
-    onpointerdown={onPointerDown}
-    onpointerup={onPointerUp}
-    onpointercancel={() => (swipeFrom = null)}
   >
     {#key current.approval_id}
     <div class="face" style:--deck-from="{direction * 1.2}rem">

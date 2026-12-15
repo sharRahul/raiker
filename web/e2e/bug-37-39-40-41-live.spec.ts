@@ -22,7 +22,7 @@
  *
  * What each part proves:
  *
- * * **BUG-37** — every route is walked at 375 / 768 / 1024 / 1440 px in both
+ * * **BUG-37** — every route is walked at 1024 / 1280 / 1440 px in both
  *   themes and checked for horizontal overflow and console errors, the type
  *   scale and motion tokens are read back off the running document, and Compact
  *   density is shown to actually shorten a table row rather than only the gaps
@@ -63,7 +63,7 @@ const ROUTES = [
   "approvals", "capabilities", "models", "extensions?tab=connectors", "extensions?tab=mcp",
   "observe?tab=overview", "observe?tab=sessions", "observe?tab=diagnostics", "settings",
 ] as const;
-const WIDTHS = [375, 768, 1024, 1440] as const;
+const WIDTHS = [1024, 1280, 1440] as const;
 
 test.describe.configure({ mode: "serial" });
 
@@ -160,7 +160,7 @@ test("the type scale, motion set and density tokens are live on the document", a
   expect(h2 / h3).toBeGreaterThan(1.15);
 });
 
-test("every page holds up at 375, 768, 1024 and 1440 in both themes", async () => {
+test("every page holds up at 1024, 1280 and 1440 in both themes", async () => {
   test.setTimeout(900_000);
   // The signed-in tab, not a new one: the bearer token is held in memory only
   // (a deliberate security property), so a second tab is a signed-out tab.

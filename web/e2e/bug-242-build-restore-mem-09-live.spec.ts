@@ -154,8 +154,6 @@ test("every route renders at four widths with no console error", async () => {
     ["15-guide", "guide"],
   ] as const;
   const widths = [
-    ["375", 375, 812],
-    ["768", 768, 1024],
     ["1024", 1024, 800],
     ["1440", 1440, 1000],
   ] as const;

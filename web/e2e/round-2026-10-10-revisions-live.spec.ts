@@ -327,13 +327,13 @@ test("Diagnostics says what each kind of work does after a restart; a run is lef
   expect(seen.failures).toEqual([]);
 });
 
-test("Messaging at phone width in dark reads Paused without bleeding sideways", async ({ page }) => {
+test("Messaging at laptop width in dark reads Paused without bleeding sideways", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ colorScheme: "dark" });
   await signInAsOwner(page, BASE);
   await open(page, "#/messaging");
   await expect(page.getByText("Paused", { exact: true }).first()).toBeVisible();
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "13-messaging-390-dark.png"));
+  await capture(page, join(SHOTS, "13-messaging-1024-dark.png"));
 });

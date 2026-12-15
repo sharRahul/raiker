@@ -28,9 +28,9 @@ async function settle(page: import("@playwright/test").Page): Promise<void> {
 
 test("capture every application page from a live instance", async ({ page }) => {
   test.setTimeout(240_000);
-  const consoleErrors: string[] = [];
+  const consoleErrors: { text: string; url?: string }[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url });
   });
   // The one console error a sweep may forgive, and the condition it has to meet
   // — see `hubReachability`. The panel has to be saying it, or this still fails.

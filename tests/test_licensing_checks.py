@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from scripts.licensing_check import classify_license, has_exception, load_policy, normalize_license
@@ -48,3 +49,15 @@ def test_a_bundled_zlib_licence_text_is_recognised_when_metadata_declares_none()
     # One phrase short is not enough to name a licence.
     assert license_from_text(zlib_text.split("3.")[0]) is None
     assert license_from_text("Permission is hereby granted, free of charge") is None
+
+
+def test_a_release_sbom_is_the_union_of_the_per_target_inventories(tmp_path: Path) -> None:
+    from scripts.licensing_check import merge_sboms, native_components, write_sbom
+
+    write_sbom(tmp_path / "a.json", [{"name": "x", "version": "1", "license": "MIT"}], name="raiker-a")
+    write_sbom(tmp_path / "b.json", [{"name": "x", "version": "1", "license": "MIT"},
+                                     {"name": "y", "version": "2", "license": None}], name="raiker-b")
+    merge_sboms(tmp_path / "all.json", [tmp_path / "a.json", tmp_path / "b.json"])
+    packages = json.loads((tmp_path / "all.json").read_text(encoding="utf-8"))["packages"]
+    assert [(p["name"], p["versionInfo"], p["licenseDeclared"]) for p in packages] == [("x", "1", "MIT"), ("y", "2", "NOASSERTION")]
+    assert any(component["name"] == "anyhow" for component in native_components(Path(__file__).resolve().parents[1]))

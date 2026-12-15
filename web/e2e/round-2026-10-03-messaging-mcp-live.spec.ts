@@ -322,14 +322,14 @@ test("the model picker states the default, the override, and a reset that holds"
   ).toBeVisible({ timeout: 30_000 });
 });
 
-test("Messaging, MCP and Chat fit a phone", async ({ page }) => {
+test("Messaging, MCP and Chat fit a laptop", async ({ page }) => {
   test.setTimeout(240_000);
   await signInAsOwner(page, BASE);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   for (const [route, name] of [
-    ["#/messaging", "12-messaging-390.png"],
-    ["#/extensions?tab=mcp", "13-mcp-390.png"],
-    ["#/new-chat", "14-chat-390.png"],
+    ["#/messaging", "12-messaging-1024.png"],
+    ["#/extensions?tab=mcp", "13-mcp-1024.png"],
+    ["#/new-chat", "14-chat-1024.png"],
   ] as const) {
     await page.goto(`${BASE}/${route}`);
     await settled(page);

@@ -247,12 +247,12 @@ test("a backup, then a conversation deleted after it", async ({ page }) => {
   await capture(page, join(SHOTS, "08-backup-before-deletion.png"), card);
 });
 
-test("General at 390 wide in the dark theme, without bleeding", async ({ page }) => {
+test("General at 1024 wide in the dark theme, without bleeding", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ colorScheme: "dark" });
   await signInAsOwner(page, BASE);
   await openSettings(page, "general");
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "09-general-390-dark.png"), page.locator(".settings-card").first());
+  await capture(page, join(SHOTS, "09-general-1024-dark.png"), page.locator(".settings-card").first());
 });

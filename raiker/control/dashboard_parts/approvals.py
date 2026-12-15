@@ -61,6 +61,7 @@ _GATE_LABELS = {
     "checkpoint_restore_execution": "Checkpoint restore",
     "task_management_runtime": "Task creation",
     "memory_write_execution": "Memory store",
+    "note_write_execution": "Notes",
     "memory_forget_execution": "Memory forget",
 }
 

@@ -91,6 +91,7 @@
 
 <svelte:window onkeydown={(event) => event.key === "Escape" && hide()} />
 
+<h1 class="sr-only">Quick Entry</h1>
 <form class="quick-entry" aria-label="Quick Entry" onsubmit={(event) => { event.preventDefault(); void send(); }}>
   <input
     bind:this={input}
@@ -118,12 +119,14 @@
 </form>
 
 <style>
-  .quick-entry{height:100vh;box-sizing:border-box;display:grid;grid-template-rows:1fr auto;gap:var(--space-2);padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--border);-webkit-app-region:drag}
+  .quick-entry{height:100vh;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;gap:var(--space-2);padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--border);-webkit-app-region:drag}
   .message,.row select,.row button{-webkit-app-region:no-drag}
   .message{width:100%;border:0;background:transparent;color:var(--text-1);font:inherit;font-size:var(--text-md);outline:none}
-  .row{display:flex;align-items:center;gap:var(--space-3)}
-  .send-to{display:flex;align-items:center;gap:var(--space-2);font-size:var(--text-xs);color:var(--text-3)}
-  .send-to select{max-width:16rem;font:inherit;font-size:var(--text-sm);color:var(--text-1);background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);padding:.15rem .4rem}
+  /* 2026-12-14 sweep — the row wraps: in a narrow window it held the form
+     wider than the window and pushed Send out of reach. */
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3)}
+  .send-to{display:flex;align-items:center;white-space:nowrap;min-width:0;gap:var(--space-2);font-size:var(--text-xs);color:var(--text-3)}
+  .send-to select{max-width:min(16rem,100%);min-width:0;font:inherit;font-size:var(--text-sm);color:var(--text-1);background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);padding:.15rem .4rem}
   .hint{margin-left:auto;font-size:var(--text-xs);color:var(--text-3)}
   .problem{margin-left:auto;font-size:var(--text-xs);color:var(--danger)}
 </style>

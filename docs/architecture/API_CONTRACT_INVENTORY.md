@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**595 operations: 574 verified, 0 eligible, 0 deferred, 21 special.**
+**602 operations: 581 verified, 0 eligible, 0 deferred, 21 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -425,6 +425,10 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/move/status` |  | MoveStatusView | verified | declared MoveStatusView |
 | GET | `/api/notes` |  | NotesIndex | verified | declared by cast |
 | GET | `/api/notes/backlinks` |  | NoteBacklinks | verified | declared by cast |
+| DELETE | `/api/notes/canvas` |  | NoteCanvasTrashed | verified | declared by cast |
+| GET | `/api/notes/canvas` |  | NoteCanvasView | verified | declared by cast |
+| PUT | `/api/notes/canvas` | dict | NoteCanvasView | verified | declared by cast |
+| GET | `/api/notes/canvases` |  | NoteCanvasList | verified | declared by cast |
 | POST | `/api/notes/daily` |  | NoteView | verified | declared by cast |
 | GET | `/api/notes/graph` |  | NoteGraph | verified | declared by cast |
 | POST | `/api/notes/link-mention` | dict | NoteView | verified | declared by cast |
@@ -432,6 +436,8 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/notes/note` |  | NoteView | verified | declared by cast |
 | POST | `/api/notes/note` | dict | NoteView | verified | declared by cast |
 | PUT | `/api/notes/note` | dict | NoteView | verified | declared by cast |
+| GET | `/api/notes/properties` |  | NotePropertyTable | verified | declared by cast |
+| POST | `/api/notes/relink` | dict | NoteView | verified | declared by cast |
 | POST | `/api/notes/rename` | dict | NoteView | verified | declared by cast |
 | GET | `/api/notes/resolve` |  | NoteResolved | verified | declared by cast |
 | POST | `/api/notes/restore` | dict | NoteRestored | verified | declared by cast |
@@ -448,6 +454,7 @@ and types are available in the generated OpenAPI document.
 | DELETE | `/api/personas/{persona_id}` |  | PersonaRemoved | verified | declared PersonaRemoved |
 | PUT | `/api/personas/{persona_id}` | PersonaRequest | PersonaView | verified | declared PersonaView |
 | GET | `/api/plugins` |  | PluginsView | verified | DashboardService.list_plugins |
+| GET | `/api/plugins/{plugin_id}/preflight` |  | PluginPreflightView | verified | DashboardService.plugin_preflight |
 | PUT | `/api/presets/{preset_id}` | PresetRequest | PresetView | verified | _view |
 | GET | `/api/projects` |  | ProjectsListView | verified | DashboardService.list_projects |
 | POST | `/api/projects` | CreateProjectRequest | ProjectCreated | verified | declared ProjectCreated |

@@ -16,7 +16,7 @@ test("RT-UI-SCALE-01: Chat, Build and Design retain the owner's preferred rounde
   for (const viewport of [
     { width: 1440, height: 900, theme: "light" },
     { width: 1280, height: 800, theme: "dark" },
-    { width: 390, height: 844, theme: "light" },
+    { width: 1024, height: 768, theme: "light" },
   ] as const) {
     await page.setViewportSize(viewport);
     await page.evaluate(theme => {
@@ -42,10 +42,10 @@ test("RT-UI-SCALE-01: Chat, Build and Design retain the owner's preferred rounde
         const box = element.getBoundingClientRect();
         return { width: box.width, height: box.height };
       });
-      expect(sendSize).toEqual(viewport.width <= 1023 ? { width: 44, height: 44 } : { width: 40, height: 40 });
+      expect(sendSize).toEqual({ width: 40, height: 40 });
       await prompt.evaluate(element => element.blur());
       const idleRadius = await card.evaluate(element => getComputedStyle(element).borderRadius);
-      expect(idleRadius).toContain(viewport.width <= 1023 ? "16px" : "20px");
+      expect(idleRadius).toContain("20px");
       await capture(page, `${root}/${viewport.width}-${viewport.theme}-${surface.file}-idle.png`);
 
       await prompt.focus();
@@ -53,7 +53,7 @@ test("RT-UI-SCALE-01: Chat, Build and Design retain the owner's preferred rounde
       await prompt.fill("A draft that remains an active work surface");
       await prompt.evaluate(element => element.blur());
       const draftRadius = await card.evaluate(element => getComputedStyle(element).borderRadius);
-      expect(draftRadius, `${surface.file} draft after blur`).toContain(viewport.width <= 1023 ? "16px" : "20px");
+      expect(draftRadius, `${surface.file} draft after blur`).toContain("20px");
       await capture(page, `${root}/${viewport.width}-${viewport.theme}-${surface.file}-draft.png`);
     }
   }

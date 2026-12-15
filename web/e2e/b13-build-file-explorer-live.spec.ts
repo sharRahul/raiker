@@ -88,7 +88,7 @@ test("Build shows the connected repository and reads a file from it", async ({ p
   // Resized rather than reloaded: the session token lives in memory, so a
   // reload here would photograph the sign-in screen and prove nothing.
   await page.getByRole("button", { name: "Hide repository files" }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.getByRole("button", { name: "Show repository files" }).click();
   await expect(page.getByRole("dialog", { name: "Repository files" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Read README.md" })).toBeVisible();

@@ -33,6 +33,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Sequence
+from ctypes import wintypes
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -163,11 +164,15 @@ def host_arch() -> Arch:
 def _windows_native_machine() -> Arch | None:
     with contextlib.suppress(Exception):
         kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
-        process_machine = ctypes.c_ushort()
-        native_machine = ctypes.c_ushort()
-        if kernel32.IsWow64Process2(
-            kernel32.GetCurrentProcess(), ctypes.byref(process_machine), ctypes.byref(native_machine)
-        ):
+        current_process = kernel32.GetCurrentProcess
+        current_process.argtypes = []
+        current_process.restype = wintypes.HANDLE
+        machine_types = kernel32.IsWow64Process2
+        machine_types.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.USHORT), ctypes.POINTER(wintypes.USHORT)]
+        machine_types.restype = wintypes.BOOL
+        process_machine = wintypes.USHORT()
+        native_machine = wintypes.USHORT()
+        if machine_types(current_process(), ctypes.byref(process_machine), ctypes.byref(native_machine)):
             return "arm64" if native_machine.value == 0xAA64 else "x64"
     return None
 

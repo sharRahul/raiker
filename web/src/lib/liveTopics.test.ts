@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resetLiveTopics, watchTopic } from "./liveTopics.svelte";
+import { liveFeed, resetLiveTopics, watchTopic } from "./liveTopics.svelte";
 
 afterEach(() => {
   resetLiveTopics();
@@ -8,6 +8,27 @@ afterEach(() => {
 });
 
 describe("live topics", () => {
+  it("keeps polling disabled while heartbeats arrive and restores it when the stream stalls", async () => {
+    vi.useFakeTimers();
+    let feed: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const fetchMock = vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) { feed = controller; },
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    watchTopic("tasks", () => {});
+    const encoder = new TextEncoder();
+    feed?.enqueue(encoder.encode("event: hello\ndata: {}\n\n"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    feed?.enqueue(encoder.encode(": keep-alive\n\n"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(liveFeed.live).toBe(true);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(liveFeed.live).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    feed?.close();
+  });
+
   it("reopens the feed when a second topic is watched, so the server sends both", () => {
     const urls: string[] = [];
     vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => {

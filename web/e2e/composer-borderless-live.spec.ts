@@ -15,7 +15,7 @@ const surfaces = [
 const controls = ".action-trigger, .mode-trigger, .profile > .chip, .model-trigger, .voice-button, .approval-trigger, .composer-attach > .round-btn, .bar-select, .talk-button, .composer-control, .model-scope, .send-to select";
 const transparent = /^(transparent|rgba\([^)]*,\s*0\))$/;
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 1024]) {
   test(`composer secondary controls are quiet and usable at ${width}px`, async ({ page }) => {
     test.setTimeout(240_000);
     page.setDefaultTimeout(30_000);

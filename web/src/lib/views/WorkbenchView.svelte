@@ -869,11 +869,6 @@
   .row-meta { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--text-3); font-size: var(--text-xs); }
   .kind, .since { white-space: nowrap; }
   .row-actions { display: flex; align-items: center; gap: var(--space-2); }
-  @media (max-width: 40rem) {
-    .intro { flex-direction: column; }
-    .rows li { grid-template-columns: minmax(0, 1fr); }
-    .row-actions { justify-content: flex-start; }
-  }
   .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .feed-item {
     display: grid; gap: 0.2rem; padding: var(--space-2) var(--space-3);

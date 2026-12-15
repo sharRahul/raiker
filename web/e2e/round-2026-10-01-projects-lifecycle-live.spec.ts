@@ -220,9 +220,9 @@ test("deleting a managed project counts what goes and asks for the password (UX-
   await capture(page, `${SHOTS}/07-child-kept-archived.png`);
 });
 
-test("Projects at phone width keeps its lifecycle reachable", async ({ page }) => {
+test("Projects at laptop width keeps its lifecycle reachable", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/projects`);
   await page.getByRole("tab", { name: /^Archived/ }).click();
@@ -233,7 +233,7 @@ test("Projects at phone width keeps its lifecycle reachable", async ({ page }) =
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(bleed).toBeLessThanOrEqual(0);
-  await capture(page, `${SHOTS}/08-mobile-archived.png`);
+  await capture(page, `${SHOTS}/08-laptop-archived.png`);
 });
 
 test("a pending approval is shown once, by its card, and nothing covers Chat's header (found 2026-10-01)", async ({

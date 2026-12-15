@@ -1284,8 +1284,6 @@
     font-size: var(--text-2xs);
     white-space: nowrap;
   }
-  @media (max-width: 720px) {
-  }
   .filters {
     display: inline-flex;
     gap: 2px;
@@ -1309,11 +1307,6 @@
   }
   .sort-control .select {
     min-width: 10.5rem;
-  }
-  @media (max-width: 520px) {
-    .queue-controls {
-      flex-direction: column;
-    }
   }
   .filter-btn {
     font: inherit;

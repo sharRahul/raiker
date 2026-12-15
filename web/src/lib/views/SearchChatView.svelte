@@ -851,13 +851,6 @@
     color: var(--text-1);
     text-decoration: none;
   }
-  @media (max-width: 700px) {
-    .row-links {
-      grid-column: 1 !important;
-      grid-row: auto;
-      padding: 0 var(--space-2) var(--space-2);
-    }
-  }
   .matched {
     grid-column: 1/-1;
     overflow: hidden;
@@ -932,18 +925,4 @@
     margin-right: 0.2rem;
   }
 
-  @media (max-width: 42rem) {
-    li a {
-      grid-template-columns: 1fr;
-    }
-    .matched {
-      grid-column: auto;
-    }
-    /* The controls stack rather than overflow: a menu that scrolls sideways on
-       a phone is a menu whose last item does not exist. */
-    .library {
-      flex-direction: column;
-      align-items: stretch;
-    }
-  }
 </style>

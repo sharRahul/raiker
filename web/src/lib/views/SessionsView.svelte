@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { askConfirm } from "../confirm.svelte";
   import AnswerParts from "../components/AnswerParts.svelte";
   import Badge from "../components/Badge.svelte";
@@ -195,11 +196,25 @@
     }
   }
 
+  // 2026-12-14 audit — opening a turn moves focus to its panel, so a keyboard
+  // or screen-reader user knows it opened; closing returns to the turn that
+  // opened it instead of dropping focus on the page.
+  let turnHeading = $state<HTMLElement>();
+  function closeTurn() {
+    const id = turnDetail?.turn.turn_id;
+    turnDetail = null;
+    void tick().then(() => {
+      if (id) document.querySelector<HTMLElement>(`[data-turn-id="${CSS.escape(id)}"]`)?.focus();
+    });
+  }
+
   async function openTurn(id: string) {
     lastTurnId = id;
     turnError = null;
     try {
       turnDetail = await api.turn(id);
+      await tick();
+      turnHeading?.focus();
     } catch (e) {
       turnDetail = null;
       turnError = failure(
@@ -409,7 +424,14 @@
           <ol class="turns">
             {#each detail.turns as t (t.turn_id)}
               <li>
-                <button type="button" class="turn-btn" onclick={() => openTurn(t.turn_id)}>
+                <button
+                  type="button"
+                  class="turn-btn"
+                  data-turn-id={t.turn_id}
+                  aria-expanded={turnDetail?.turn.turn_id === t.turn_id}
+                  aria-controls="turn-detail"
+                  onclick={() => openTurn(t.turn_id)}
+                >
                   <span class="turn-prompt">{t.prompt_text ?? t.turn_type}</span>
                   <Badge variant={responseBadge(t.status)} label={withBetaStatus(taskBetaStatus(t.status), t.status)} />
                 </button>
@@ -427,9 +449,9 @@
           {/if}
         </div>
       {:else if turnDetail !== null}
-        <section class="card" aria-labelledby="turn-detail-h">
+        <section class="card" id="turn-detail" aria-labelledby="turn-detail-h">
           <div class="turn-head">
-            <h3 id="turn-detail-h">Turn {shortId(turnDetail.turn.turn_id)}</h3>
+            <h3 id="turn-detail-h" tabindex="-1" bind:this={turnHeading}>Turn {shortId(turnDetail.turn.turn_id.replace(/^turn_/, ""))}</h3>
             <!-- MEM-08 — the audit record of a turn and the exchange itself are
                  the same turn seen twice. This is the way back to it. -->
             <a
@@ -446,7 +468,7 @@
               <Icon name="chat" size="sm" />
               Open in the conversation
             </a>
-            <button type="button" class="btn btn-ghost btn-sm" onclick={() => (turnDetail = null)}>
+            <button type="button" class="btn btn-ghost btn-sm" onclick={closeTurn}>
               <Icon name="x" size="sm" />
               Close
             </button>
@@ -492,8 +514,6 @@
 <style>
   /* The row's remaining facts, at one quiet weight. */
   .row-fact { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
-  @media (max-width: 720px) {
-  }
   .head-actions {
     display: flex;
     align-items: center;
@@ -682,8 +702,18 @@
   }
   .turn-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .turn-head h3 {
+    min-width: 0;
+    margin-inline-end: auto;
+    overflow-wrap: anywhere;
+  }
+  .turn-head h3:focus {
+    outline: none;
   }
   .prompt-text {
     background: var(--accent-soft);
@@ -711,7 +741,8 @@
   }
   .events li {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
     align-items: baseline;
     border-bottom: 1px dashed var(--border);
     padding-bottom: 0.3rem;
@@ -719,11 +750,12 @@
   .ev-type {
     font-weight: 600;
     color: var(--text-1);
-    white-space: nowrap;
   }
   .ev-summary {
     color: var(--text-2);
-    flex: 1;
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .ev-time {
     color: var(--text-3);

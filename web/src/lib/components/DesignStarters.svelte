@@ -43,5 +43,4 @@
   .name, .detail { display: block; margin-top: var(--space-1); }
   .name { font-weight: 600; font-size: var(--text-sm); }
   .detail { color: var(--text-3); font-size: var(--text-xs); }
-  @media (max-width: 50rem) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

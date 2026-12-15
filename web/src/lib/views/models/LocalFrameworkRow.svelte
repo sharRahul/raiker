@@ -219,5 +219,4 @@
   .confirm-install p { margin: 0; flex: 1 1 18rem; color: var(--text-2); }
   .notice { color: var(--text-2); }
   @media (max-width: 900px) { .model-slots { grid-template-columns: repeat(2, minmax(8rem, 1fr)); } }
-  @media (max-width: 560px) { .model-slots { grid-template-columns: 1fr; } .framework-heading { display: block; } }
 </style>

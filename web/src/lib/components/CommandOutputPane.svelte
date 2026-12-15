@@ -290,6 +290,5 @@
   .run-picker select { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--text-2xs); }
   .failure-nav { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: .55rem 0 0; padding: .42rem .5rem; border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border)); border-radius: var(--r-md); background: color-mix(in srgb, var(--danger) 6%, transparent); color: var(--text-2); font-size: var(--text-2xs); }
   .failure-nav a { margin-left: auto; color: var(--accent); }
-  @media (max-width: 720px) { .command-pane { margin-inline: .75rem; } .receipt-rail { grid-template-columns: repeat(4, 1fr); } .receipt-rail b { display: none; } .receipt-rail span { justify-content: center; } }
   @media (prefers-reduced-motion: reduce) { .live-dot { box-shadow: none; } }
 </style>

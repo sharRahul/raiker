@@ -224,4 +224,32 @@ describe("the Documents workspace", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Ask again with this brief" }));
     expect(screen.getByLabelText("Brief for the agent")).toHaveValue("A caption");
   });
+
+  it("asks the agent as the chosen persona (ADR-0005)", async () => {
+    const fetch = stubFetch(
+      routes({
+        "GET /api/personas": {
+          families: [],
+          personas: [{
+            persona_id: "persona_1", name: "Minimalist", description: "", instructions: "Fewer elements.",
+            model_profile: null, model: null, tool_ceiling: null, instructions_sha256: "a", created_at: "t", updated_at: "t",
+          }],
+        },
+        "POST /api/design/documents/ddoc_1/proposals": {
+          proposal_id: "dprop_2", document_id: "ddoc_1", base_version: 2, frame_id: "frame-1", brief: "Simplify",
+          provider: "anthropic", model: "claude-haiku-5-5", status: "pending", result: null,
+          created_at: "2026-10-19T10:00:00Z", decided_at: null,
+          plan: { summary: "Trimmed", hierarchy: [], assumptions: [], assets: [], validation: [] }, operations: [],
+        },
+      }),
+    );
+    await openLaunch();
+    await fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+    await fireEvent.change(await screen.findByLabelText("Agent persona"), { target: { value: "persona_1" } });
+    await fireEvent.input(screen.getByLabelText("Brief for the agent"), { target: { value: "Simplify" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Propose changes" }));
+    expect(await screen.findByText("Trimmed")).toBeInTheDocument();
+    const call = fetch.mock.calls.find(([url, init]) => String(url).endsWith("/proposals") && (init as RequestInit)?.method === "POST");
+    expect(JSON.parse(String((call?.[1] as RequestInit).body))).toMatchObject({ persona_id: "persona_1", brief: "Simplify" });
+  });
 });

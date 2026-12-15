@@ -110,7 +110,7 @@ def _build_registry() -> dict[str, ActivationRequirement]:
     # executor and no requirement entry cannot be turned on at all; the invariant
     # is now asserted by a test rather than left to care.
     for cap in ("checkpoint_restore_execution", "task_management_runtime",
-                "project_assignment_runtime"):
+                "project_assignment_runtime", "note_write_execution"):
         r[cap] = _req(cap, "1", notes="Local, reversible, owner-scoped; executor registered.")
     # BUG-231 — the audit export. A local, redacted, account-scoped read of the
     # owner's own record written to a file beside it: no egress, no mutation of

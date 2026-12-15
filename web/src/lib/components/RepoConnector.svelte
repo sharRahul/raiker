@@ -697,9 +697,4 @@
     font-size: var(--text-sm);
     color: var(--danger);
   }
-  @media (max-width: 42rem) {
-    .github-fields {
-      grid-template-columns: 1fr;
-    }
-  }
 </style>

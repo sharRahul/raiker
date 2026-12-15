@@ -396,8 +396,4 @@
   }
   .notice { margin: 0; font-size: var(--text-sm); color: var(--text-2); }
   .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  @media (max-width: 720px) {
-    .host-state { display: none; }
-    .panel { position: fixed; left: var(--space-3); right: var(--space-3); top: calc(var(--topbar-h) + 6px); width: auto; }
-  }
 </style>

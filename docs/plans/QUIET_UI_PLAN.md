@@ -675,7 +675,7 @@ brief and decided four open questions:
   product concept that needs its own design (what each may do, how it maps to
   execution profiles and permissions), so this slice keeps `@` for files and
   records personas as planned work in
-  [TO_BE_FIXED](TO_BE_FIXED.md#composer-agent-personas-for-).
+  [TO_BE_FIXED](TO_BE_FIXED.md#composer-editor-layer).
 
 QUI-C04's input row changes: the input grows to five lines before it scrolls
 (revised the same day from 432 px, about eighteen lines, at the owner's
@@ -736,8 +736,8 @@ so a continuation had nothing to continue
 ([FIXED-1307](FIXED_ITEMS.md#fixed-1307--a-stopped-turn-was-left-out-of-the-conversation-the-model-saw-found-this-round)).
 See the [Live Test docs](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-composer-execution-states).
 The editor layer (in-composer code blocks, ghost text, `{variable}` injectors),
-*More* (QUI-C04) and `@` personas remain open
-([TO_BE_FIXED](TO_BE_FIXED.md#composer-agent-personas-for-)).
+and *More* (QUI-C04) remain open; `@` personas are complete
+([TO_BE_FIXED](TO_BE_FIXED.md#composer-editor-layer)).
 
 ## 05 Raiker Browser
 

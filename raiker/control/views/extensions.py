@@ -427,6 +427,34 @@ class PluginContributionKind(TypedDict):
     summary: str
 
 
+class PluginPermissionCheck(TypedDict):
+    """One declared permission and how Raiker's install policy classes it."""
+
+    permission: str
+    #: ``read_only`` needs no approval; ``needs_approval`` was asked for at
+    #: install; ``unknown`` has no policy and was asked for too; ``denied`` is
+    #: never granted.
+    policy: Literal["read_only", "needs_approval", "unknown", "denied"]
+
+
+class PluginPreflightView(TypedDict):
+    """One plugin, read four ways, without starting anything it ships.
+
+    ``declared`` is what its manifest said at install, ``verified`` what Raiker
+    could check itself, ``granted`` what the owner allowed, and ``active`` what
+    the runtime loads right now from disk. Computing it reads stored records and
+    files only: no plugin code, hook, or MCP server is started.
+    """
+
+    plugin_id: str
+    declared: dict[str, Any]
+    verified: dict[str, Any]
+    granted: dict[str, Any]
+    active: dict[str, Any]
+    permissions: list[PluginPermissionCheck]
+    runtime_started: bool
+
+
 class PluginsView(TypedDict):
     plugins: list[InstalledPlugin]
     signing: PluginSigning

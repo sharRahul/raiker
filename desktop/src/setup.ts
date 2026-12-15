@@ -219,7 +219,7 @@ export interface Verification {
   detail: string;
 }
 
-type Fetch = (url: string) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; json(): Promise<unknown> }>;
+type Fetch = (url: string, init: RequestInit) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; json(): Promise<unknown> }>;
 
 /**
  * Verify the started host from outside, the way the window will use it: the
@@ -227,16 +227,29 @@ type Fetch = (url: string) => Promise<{ ok: boolean; status: number; headers: { 
  */
 export async function verifyHost(url: string, fetcher: Fetch = fetch): Promise<Verification> {
   const base = url.endsWith("/") ? url : `${url}/`;
-  const health = await fetcher(`${base}api/health`);
+  const options = { signal: AbortSignal.timeout(15_000), redirect: "error" } as const;
+  try {
+    return await verifyResponse(base, fetcher, options);
+  } catch {
+    return { ok: false, detail: options.signal.aborted ? "Raiker's host did not answer the verification check in time." : "Raiker's host could not be verified. Check that it is running and try again." };
+  }
+}
+
+async function verifyResponse(base: string, fetcher: Fetch, options: RequestInit): Promise<Verification> {
+  const health = await fetcher(`${base}api/health`, options);
   if (!health.ok) return { ok: false, detail: `The health check answered ${health.status}.` };
-  const body = (await health.json()) as Record<string, unknown>;
+  const result = await health.json();
+  if (typeof result !== "object" || result === null || Array.isArray(result)) {
+    return { ok: false, detail: "Raiker's health check did not return a status." };
+  }
+  const body = result as Record<string, unknown>;
   if (body.store !== "ok") {
     return { ok: false, detail: `The encrypted store did not open (${String(body.reason ?? body.detail ?? "unknown")}).` };
   }
   if (typeof body.text_search_engine !== "string") {
     return { ok: false, detail: "Text search is not available in the store." };
   }
-  const page = await fetcher(base);
+  const page = await fetcher(base, options);
   const type = page.headers.get("content-type") ?? "";
   if (!page.ok || !type.includes("text/html")) {
     return { ok: false, detail: "The interface files were not served." };

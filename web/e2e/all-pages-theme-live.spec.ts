@@ -14,9 +14,9 @@ const routes = DESTINATIONS.map((destination) => destination.route);
 test("every application page renders in explicit light and dark themes", async ({ page }) => {
   test.setTimeout(180_000);
   const hub = hubReachability(page);
-  const errors: string[] = [];
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  page.on("pageerror", (error) => errors.push(error.message));
+  const errors: { text: string; url?: string }[] = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push({ text: message.text(), url: message.location().url }); });
+  page.on("pageerror", (error) => errors.push({ text: error.message }));
 
   await signInAsOwner(page, "http://127.0.0.1:8765");
   await expect(page.locator("main#main")).toBeVisible({ timeout: 15_000 });

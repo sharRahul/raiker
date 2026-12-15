@@ -39,6 +39,8 @@ ANSWER_WAIT_S = 300.0
 #: How many fields one form may ask for.
 MAX_FIELDS = 12
 MAX_TEXT = 2000
+#: URL mode (2026-12-14): the longest address a server may hand the owner.
+MAX_URL = 2048
 
 _SENSITIVE = re.compile(
     r"pass(word|phrase|code)?|secret|token|api[\s_-]*key|private[\s_-]*key|credential"
@@ -49,6 +51,31 @@ _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _URI = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:\S+$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DATE_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$")
+
+
+def safe_url(value: Any) -> str | None:
+    """A URL-mode address the owner may be shown, or ``None``.
+
+    The rules recorded in docs/reviews/2026-12-14-reference-comparison.md:
+    a string of at most
+    :data:`MAX_URL` characters with no surrounding or control whitespace,
+    ``http`` or ``https`` only, and no user name or password in it.
+    """
+    from urllib.parse import urlsplit
+
+    if not isinstance(value, str) or not value or len(value) > MAX_URL or value.strip() != value:
+        return None
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch.isspace() for ch in value):
+        return None
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return None
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        return None
+    if parts.username or parts.password:
+        return None
+    return value
 
 
 class FormRefused(ValueError):
@@ -223,6 +250,8 @@ class Question:
     message: str
     fields: list[FormField]
     asked_at: float
+    #: URL mode: the address the owner is asked to open; ``None`` for a form.
+    url: str | None = None
     answer: dict[str, Any] | None = None
     #: Set once, under ``_lock``, by whichever comes first: the owner's answer
     #: or the wait running out. The other then knows it lost (review 05 §8).
@@ -236,6 +265,8 @@ class Question:
             "server": self.server,
             "message": self.message,
             "fields": [item.view() for item in self.fields],
+            "mode": "url" if self.url else "form",
+            "url": self.url,
             "expires_in_s": max(0, int(ANSWER_WAIT_S - (time.monotonic() - self.asked_at))),
         }
 
@@ -268,11 +299,22 @@ def ask(
     Returns the ``elicitation/create`` result: ``{"action": "accept",
     "content": {...}}``, ``{"action": "decline"}`` or ``{"action": "cancel"}``.
     """
-    if str(params.get("mode") or "form") != "form":
-        return {"action": "decline"}
-    try:
-        fields = parse_form(params.get("requestedSchema"))
-    except FormRefused:
+    mode = str(params.get("mode") or "form")
+    url: str | None = None
+    fields: list[FormField] = []
+    if mode == "url":
+        # URL mode: the owner opens the server's page (a sign-in, a payment)
+        # in their own browser. The address goes to the owner's card only,
+        # never to the model, and an unsafe one is declined unseen.
+        url = safe_url(params.get("url"))
+        if url is None or not str(params.get("elicitationId") or ""):
+            return {"action": "decline"}
+    elif mode == "form":
+        try:
+            fields = parse_form(params.get("requestedSchema"))
+        except FormRefused:
+            return {"action": "decline"}
+    else:
         return {"action": "decline"}
     question = Question(
         question_id=new_id("elicit_"),
@@ -281,6 +323,7 @@ def ask(
         message=str(params.get("message") or "")[:MAX_TEXT],
         fields=fields,
         asked_at=time.monotonic(),
+        url=url,
     )
     with _lock:
         _pending[question.question_id] = question
@@ -312,8 +355,11 @@ def answer(question_id: str, action: str, content: Any = None) -> dict[str, Any]
         question = _pending.get(question_id)
     if question is None or question.done.is_set():
         raise LookupError("elicitation_not_found")
-    if action == "accept":
-        result: dict[str, Any] = {"action": "accept", "content": validate_content(question.fields, content or {})}
+    if action == "accept" and question.url:
+        # URL mode carries no content: accept means the owner chose to open it.
+        result: dict[str, Any] = {"action": "accept"}
+    elif action == "accept":
+        result = {"action": "accept", "content": validate_content(question.fields, content or {})}
     elif action in {"decline", "cancel"}:
         result = {"action": action}
     else:

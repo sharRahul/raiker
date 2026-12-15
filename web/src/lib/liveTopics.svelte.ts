@@ -25,6 +25,8 @@ let subscribed = "";
 let controller: AbortController | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let failures = 0;
+// The host sends a keepalive every 15 seconds when no topic changes.
+const FEED_IDLE_MS = 45_000;
 
 /** Whether the feed is connected right now; pages poll only while it is not. */
 export const liveFeed = $state({ live: false });
@@ -82,7 +84,7 @@ function connect(): void {
     if (controller !== own) return;
     controller = null;
     liveFeed.live = false;
-    if (own.signal.aborted || topics() === "") return;
+    if (topics() === "") return;
     // Back off on repeated failures, so a host without the feed is asked rarely.
     failures += 1;
     retryTimer = setTimeout(connect, Math.min(60_000, 1000 * 2 ** Math.min(failures, 6)));
@@ -98,6 +100,18 @@ function disconnect(): void {
 }
 
 async function follow(own: AbortController): Promise<void> {
+  let cancelRead: (() => void) | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  function armTimeout() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      if (controller !== own) return;
+      liveFeed.live = false;
+      own.abort();
+      cancelRead?.();
+    }, FEED_IDLE_MS);
+  }
+  armTimeout();
   try {
     const resp = await fetch(instancePath(`/api/live/changes?topics=${encodeURIComponent(subscribed)}`), {
       method: "GET",
@@ -105,8 +119,9 @@ async function follow(own: AbortController): Promise<void> {
       credentials: "same-origin",
       signal: own.signal,
     });
-    if (!resp.ok || resp.body === null) return;
+    if (!resp.ok || resp.body === null || own.signal.aborted) return;
     const reader = resp.body.getReader();
+    cancelRead = () => { void reader.cancel().catch(() => {}); };
     const decoder = new TextDecoder();
     let buffer = "";
     try {
@@ -116,6 +131,7 @@ async function follow(own: AbortController): Promise<void> {
         buffer += decoder.decode(value, { stream: true });
         let sep = buffer.indexOf("\n\n");
         while (sep !== -1 && controller === own) {
+          armTimeout();
           handle(buffer.slice(0, sep));
           buffer = buffer.slice(sep + 2);
           sep = buffer.indexOf("\n\n");
@@ -126,6 +142,8 @@ async function follow(own: AbortController): Promise<void> {
     }
   } catch {
     /* A dropped or refused feed: the caller's finally schedules a retry. */
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

@@ -424,3 +424,45 @@ def test_a_memory_error_is_the_files_when_a_scratch_store_opens(
     # And when even a scratch store will not open, it really is the machine.
     monkeypatch.setattr("raiker.storage.sqlite._scratch_store_opens", lambda: False)
     assert store_health(tmp_path)["reason"] == "store_memory_lock_unavailable"
+
+
+def test_a_restore_that_fails_before_moving_anything_keeps_the_original(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Rollback removes only what this attempt installed: a failed first move leaves the database in place."""
+    import shutil
+
+    store = SQLiteStore(tmp_path)
+    store.create_session("sess_kept", str(tmp_path))
+    record = create_backup(store.connect(), tmp_path)
+    invalidate_workspace_connections(tmp_path)
+    database = tmp_path / ".raiker" / "raiker.db"
+    before = database.read_bytes()
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise OSError("file in use")
+
+    monkeypatch.setattr(shutil, "move", refuse)
+    with pytest.raises(OSError):
+        restore_in_place(tmp_path, record.backup_id)
+    assert database.read_bytes() == before
+    assert not list((tmp_path / ".raiker").glob("raiker.db.*.restoring"))
+
+
+def test_a_restore_killed_after_moving_the_database_aside_is_undone_at_start(tmp_path: Path) -> None:
+    """The pending record makes the next start put the original back, never an empty store."""
+    import json
+    import shutil
+
+    from raiker.storage.backup import RESTORE_PENDING, quarantine_dir
+
+    store = SQLiteStore(tmp_path)
+    store.create_session("sess_survives", str(tmp_path))
+    invalidate_workspace_connections(tmp_path)
+    runtime = tmp_path / ".raiker"
+    held = quarantine_dir(tmp_path) / "20261215T000000"
+    held.mkdir(parents=True)
+    (runtime / RESTORE_PENDING).write_text(json.dumps({"quarantine": held.name, "staged": "x.restoring"}))
+    shutil.move(str(runtime / "raiker.db"), str(held / "raiker.db"))  # the kill lands here
+    assert _has_session(SQLiteStore(tmp_path), "sess_survives")
+    assert not (runtime / RESTORE_PENDING).exists()

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
+  import { requestPersonaDraft } from "../personaHandoff";
   import { ConversationLease } from "../conversationLease.svelte";
   import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
   import { ConversationNavigation } from "../conversationNavigation.svelte";
@@ -1245,7 +1247,7 @@
    * and changes nothing.
    */
   let rejoining: AbortController | null = null;
-  async function rejoinLiveTurn(id: string, request: number): Promise<void> {
+  async function rejoinLiveTurn(id: string, request: number, expectedTurn?: string): Promise<void> {
     rejoining?.abort();
     const controller = new AbortController();
     rejoining = controller;
@@ -1293,6 +1295,8 @@
           void scrollToEnd();
         },
         controller.signal,
+        0,
+        expectedTurn,
       );
     } catch {
       // Nothing running, or the page moved on: the saved history stands.
@@ -1312,7 +1316,7 @@
     // The stream ended without the turn's answer (its buffer gave out, or
     // finalisation failed): the saved record is the authority, so read it once
     // more rather than leave a half-written reply on screen (review 05 §5).
-    if (!controller.signal.aborted && turn !== null && !settled && request === historyRequest && sessionId === id) {
+    if (!controller.signal.aborted && (turn !== null || expectedTurn !== undefined) && !settled && request === historyRequest && sessionId === id) {
       void loadHistory(id, false);
     }
   }
@@ -1353,6 +1357,7 @@
       conversationProfile = profileFromSession(id, detail.session?.conversation_profile, saveProfile);
       const parked = parkedByTurn(detail);
       earlierShown = 0;
+      serverEarlier = detail.earlier_turns ?? false;
       // Number the restored turns from 1, so the next turn sent continues
       // after them. Resetting nextId *after* the map handed the next sent turn
       // an id a restored turn already held whenever this Chat had shown turns
@@ -1364,7 +1369,7 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
-      if (rejoin) void rejoinLiveTurn(id, request);
+      if (rejoin) void rejoinLiveTurn(id, request, detail.turns.findLast((turn) => turn.status === "running")?.turn_id);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
       if (request !== historyRequest || sessionId !== id) return;
@@ -1485,6 +1490,9 @@
    */
   const TURN_WINDOW = 100;
   let earlierShown = $state(0);
+  /** The server holds turns older than the first one loaded (a long conversation). */
+  let serverEarlier = $state(false);
+  let earlierLoading = $state(false);
   const firstShown = $derived(Math.max(0, turns.length - TURN_WINDOW - earlierShown));
   const shownTurns = $derived(turns.slice(firstShown));
 
@@ -1494,7 +1502,29 @@
 
   async function showEarlier() {
     const before = scrollEl?.scrollHeight ?? 0;
-    earlierShown += TURN_WINDOW;
+    if (firstShown > 0) {
+      earlierShown += TURN_WINDOW;
+    } else {
+      // Everything loaded is on screen: page back on the server.
+      const id = sessionId;
+      const oldest = turns[0]?.response?.turn_id;
+      if (!id || !oldest || earlierLoading) return;
+      earlierLoading = true;
+      try {
+        const page = await api.session(id, oldest);
+        if (sessionId !== id) return;
+        const parked = parkedByTurn(page);
+        const older = page.turns.map((t) => restoredTurn(t, id, parked.get(t.turn_id)));
+        earlierShown += older.length;
+        turns = [...older, ...turns];
+        serverEarlier = page.earlier_turns ?? false;
+      } catch (e) {
+        historyError = failure("Earlier messages did not load", "Nothing was changed.", "Try again.", e);
+        return;
+      } finally {
+        earlierLoading = false;
+      }
+    }
     await tick();
     // Keep the turn the owner was reading where it was, rather than letting
     // the new turns above push it down the screen.
@@ -1996,6 +2026,12 @@
     window.location.hash = "#/tasks";
   }
 
+  /** ADR-0005 §3 — this request as a persona's instructions; nothing is saved until Save there. */
+  function saveAsPersona(prompt: string) {
+    requestPersonaDraft({ instructions: prompt });
+    window.location.hash = "#/settings?tab=personalisation";
+  }
+
   /** QUI-F03 / BUG-355 — this request, as a goal's intake in Work › Goals. Nothing is saved there until Save. */
   function makeGoal(prompt: string) {
     requestGoalDraft({
@@ -2332,6 +2368,7 @@
     attachStore.clear();
     turns = [];
     earlierShown = 0;
+    serverEarlier = false;
     inspector.reset();
     sessionId = null;
     conversationIncognito = false;
@@ -2657,6 +2694,11 @@
   let exportOpen = $state(false);
   let conversationActionsButton = $state<HTMLButtonElement>();
 
+  function closeConversationMenu() {
+    conversationMenuOpen = false;
+    conversationActionsButton?.focus();
+  }
+
   function openExport() {
     conversationMenuOpen = false;
     exportOpen = true;
@@ -2832,7 +2874,7 @@
                three words head the per-message More menu's Continuity group
                and the turn's own Evidence disclosure, so an action is found
                under the same name wherever it is reached. -->
-          <div class="menu grouped-menu" role="menu" aria-label="Conversation actions">
+          <div class="menu grouped-menu" role="menu" aria-label="Conversation actions" use:menuKeys={{ onEscape: closeConversationMenu }}>
             <div role="group" aria-label="Conversation">
               <p class="menu-group" aria-hidden="true">Conversation</p>
               <button
@@ -2974,6 +3016,10 @@
     {#if firstShown > 0}
       <button type="button" class="btn btn-ghost btn-sm show-earlier" onclick={() => void showEarlier()}>
         Show {Math.min(TURN_WINDOW, firstShown)} earlier messages
+      </button>
+    {:else if serverEarlier}
+      <button type="button" class="btn btn-ghost btn-sm show-earlier" disabled={earlierLoading} onclick={() => void showEarlier()}>
+        {earlierLoading ? "Loading earlier messages…" : "Show earlier messages"}
       </button>
     {/if}
     {#each shownTurns as turn, shownIndex (turn.id)}
@@ -3249,6 +3295,14 @@
                   aria-label="Make this a goal"
                   title="Make this a goal"
                 ><Icon name="goal" size="sm" /></button>
+                <!-- ADR-0005 §3 — reuse how this was asked, as an @persona. -->
+                <button
+                  type="button"
+                  class="copy-message"
+                  onclick={() => saveAsPersona(turn.prompt)}
+                  aria-label="Save as persona"
+                  title="Save as persona"
+                ><Icon name="agent" size="sm" /></button>
               {/if}
               </div>
             {/if}
@@ -3946,9 +4000,6 @@
     font-size: var(--text-2xs); font-weight: 800;
   }
   .rail-failed { color: var(--danger); }
-  @media (max-width: 560px) {
-    .rail-label { display: none; }
-  }
   .rail-slot {
     min-height: 0;
     display: flex;
@@ -4110,13 +4161,6 @@
   .artifact-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .artifact-error { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
   .artifact-unavailable { color: var(--text-3); font-size: var(--text-sm); }
-  @media (max-width: 40rem) {
-    .artifact-card { grid-template-columns: auto minmax(0, 1fr); }
-    .artifact-actions, .artifact-unavailable { grid-column: 1 / -1; justify-self: stretch; }
-    .artifact-actions { justify-content: stretch; }
-    .artifact-actions > * { flex: 1; justify-content: center; }
-    .artifact-unavailable { text-align: center; }
-  }
 
   /* BUG-22 — the print layout. Save as PDF has to produce a document, not a
      photograph of the application: every piece of chrome and every control is
@@ -4186,9 +4230,6 @@
   .message-group-raiker:hover .turn-meta,
   .message-group-raiker:focus-within .turn-meta {
     opacity: 1;
-  }
-  @media (hover: none) {
-    .turn-meta { opacity: 1 !important; }
   }
   .message-bubble {
     position: relative;
@@ -4439,11 +4480,6 @@
     display: flex;
     gap: 0.4rem;
     flex-wrap: wrap;
-  }
-  @media (max-width: 720px) {
-    .message-group {
-      max-width: 88%;
-    }
   }
   /* MEM-08 — the exchange a link landed on. A brief mark, not a state: a
      shared coordinate says "look here", and the conversation is otherwise

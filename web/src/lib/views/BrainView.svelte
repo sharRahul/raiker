@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   import { askText } from "../confirm.svelte";
   import { failure } from "../errorCopy";
   import { onMount } from "svelte";
@@ -400,6 +401,20 @@
     return () => currentSimulation.stop();
   });
 
+  /**
+   * Enter selects; the context-menu key or Shift+F10 opens the node menu at
+   * the node, so the menu is not right-click only (2026-12-14 audit).
+   */
+  function nodeKey(event: KeyboardEvent, node: GraphNode) {
+    if (event.key === "Enter") { selectNode(event as unknown as MouseEvent, node); return; }
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      event.stopPropagation();
+      const box = (event.currentTarget as Element).getBoundingClientRect();
+      contextMenu = { x: box.left + box.width / 2, y: box.top + box.height / 2, node };
+    }
+  }
+
   function selectNode(event: MouseEvent, node: GraphNode) {
     event.stopPropagation(); contextMenu = null;
     selectedIds = event.shiftKey ? (selectedIds.includes(node.node_id) ? selectedIds.filter((id) => id !== node.node_id) : [...selectedIds, node.node_id]) : [node.node_id];
@@ -423,9 +438,13 @@
     sourceOpen = false;
   }
   function centreNode(node: GraphNode) { centreId = node.node_id; graphMode = "local"; selectedIds = [node.node_id]; inspectorOpen = true; }
-  function dragStart(event: PointerEvent, node: GraphNode) { event.stopPropagation(); (event.currentTarget as Element).setPointerCapture(event.pointerId); node.fx = node.x; node.fy = node.y; simulation?.alphaTarget(0.1).restart(); }
-  function dragMove(event: PointerEvent, node: GraphNode) { if (!(event.currentTarget as Element).hasPointerCapture(event.pointerId)) return; node.fx = (event.offsetX - transform.x) / transform.k; node.fy = (event.offsetY - transform.y) / transform.k; }
-  function dragEnd(event: PointerEvent, node: GraphNode) { (event.currentTarget as Element).releasePointerCapture(event.pointerId); node.pinned = true; savedPositions = { ...savedPositions, [node.node_id]: { x: node.fx ?? node.x ?? 0, y: node.fy ?? node.y ?? 0, pinned: true } }; simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); }
+  // 2026-12-14 audit — a click or a right-click is not a drag: only a press
+  // that moves pins a node and saves its place. Every press used to.
+  let dragMoved = false;
+  let dragWasPinned = false;
+  function dragStart(event: PointerEvent, node: GraphNode) { event.stopPropagation(); if (event.button !== 0) return; dragMoved = false; dragWasPinned = node.pinned === true; (event.currentTarget as Element).setPointerCapture(event.pointerId); node.fx = node.x; node.fy = node.y; simulation?.alphaTarget(0.1).restart(); }
+  function dragMove(event: PointerEvent, node: GraphNode) { if (!(event.currentTarget as Element).hasPointerCapture(event.pointerId)) return; dragMoved = true; node.fx = (event.offsetX - transform.x) / transform.k; node.fy = (event.offsetY - transform.y) / transform.k; }
+  function dragEnd(event: PointerEvent, node: GraphNode) { const target = event.currentTarget as Element; if (!target.hasPointerCapture?.(event.pointerId)) return; target.releasePointerCapture(event.pointerId); if (!dragMoved) { if (!dragWasPinned) { node.fx = null; node.fy = null; } simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); return; } node.pinned = true; savedPositions = { ...savedPositions, [node.node_id]: { x: node.fx ?? node.x ?? 0, y: node.fy ?? node.y ?? 0, pinned: true } }; simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); }
   function unpin(node: GraphNode) { node.fx = null; node.fy = null; node.pinned = false; const next = { ...savedPositions }; delete next[node.node_id]; savedPositions = next; simulation?.alpha(0.25).restart(); contextMenu = null; }
   // REM-MAP-04 — takes a `BrainEdge` rather than a `GraphLink`, because the
   // list rejects the same relationship from the same record without the
@@ -447,7 +466,10 @@
     catch { actionError = "This relationship could not be rejected. Refresh in case it changed elsewhere."; }
   }
   function onWheel(event: WheelEvent) { event.preventDefault(); const next = Math.max(0.35, Math.min(3, transform.k * Math.exp(-event.deltaY * 0.001))); const rect = graphElement?.getBoundingClientRect(); if (!rect) return; const px = event.clientX - rect.left; const py = event.clientY - rect.top; transform = { k: next, x: px - ((px - transform.x) / transform.k) * next, y: py - ((py - transform.y) / transform.k) * next }; }
-  function panStart(event: PointerEvent) { if (event.target !== event.currentTarget && (event.target as Element).closest(".graph-stage")) return; panning = true; panOrigin = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y }; (event.currentTarget as Element).setPointerCapture(event.pointerId); }
+  // A press on a control laid over the map (the empty state's Add source, a
+  // zoom button) must reach it: capturing the pointer here sent its click to
+  // the map instead (2026-12-14 audit).
+  function panStart(event: PointerEvent) { if (event.target !== event.currentTarget && (event.target as Element).closest(".graph-stage, button, a, input, select, textarea, label, summary, [role='button'], [role='menu']")) return; panning = true; panOrigin = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y }; (event.currentTarget as Element).setPointerCapture(event.pointerId); }
   function panMove(event: PointerEvent) { if (panning) transform = { ...transform, x: panOrigin.tx + event.clientX - panOrigin.x, y: panOrigin.ty + event.clientY - panOrigin.y }; }
   function panEnd(event: PointerEvent) { panning = false; if ((event.currentTarget as Element).hasPointerCapture(event.pointerId)) (event.currentTarget as Element).releasePointerCapture(event.pointerId); }
   function graphInteractions(node: HTMLDivElement) {
@@ -872,7 +894,7 @@
             {/if}
           {/each}
           {#each renderedNodes as node (node.node_id)}
-            <g class="graph-node" class:dimmed={highlighted.size > 0 && !highlighted.has(node.node_id)} class:selected={selectedIds.includes(node.node_id)} transform={`translate(${node.x ?? 0},${node.y ?? 0})`} role="button" tabindex="0" aria-label={`${node.label}, ${node.node_type} record, ${node.degree} connections`} onpointerenter={() => hoveredId = node.node_id} onpointerleave={() => hoveredId = null} onpointerdown={(event) => dragStart(event, node)} onpointermove={(event) => dragMove(event, node)} onpointerup={(event) => dragEnd(event, node)} onclick={(event) => selectNode(event, node)} ondblclick={(event) => { event.stopPropagation(); centreNode(node); }} oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); contextMenu = { x: event.clientX, y: event.clientY, node }; }} onkeydown={(event) => { if (event.key === "Enter") selectNode(event as unknown as MouseEvent, node); }}>
+            <g class="graph-node" class:dimmed={highlighted.size > 0 && !highlighted.has(node.node_id)} class:selected={selectedIds.includes(node.node_id)} transform={`translate(${node.x ?? 0},${node.y ?? 0})`} role="button" tabindex="0" aria-label={`${node.label}, ${node.node_type} record, ${node.degree} connections`} onpointerenter={() => hoveredId = node.node_id} onpointerleave={() => hoveredId = null} onpointerdown={(event) => dragStart(event, node)} onpointermove={(event) => dragMove(event, node)} onpointerup={(event) => dragEnd(event, node)} onclick={(event) => selectNode(event, node)} ondblclick={(event) => { event.stopPropagation(); centreNode(node); }} oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); contextMenu = { x: event.clientX, y: event.clientY, node }; }} onkeydown={(event) => nodeKey(event, node)}>
               <circle class="halo" r={radius(node) + 7} fill={node.color} />
               <!-- A cited source whose file is gone is drawn hollow with a dashed
                    outline, the way an unresolved link renders in a vault: the work
@@ -1010,7 +1032,7 @@
     </section>
     {#if sourceRoots.length}<h3>Current sources</h3>{#each sourceRoots as source}<div class="current-source"><span>{source.detail}</span><button aria-label={`Remove ${source.detail} from graph`} onclick={() => void removeSource(source.detail ?? "")}>Remove</button></div>{/each}{/if}</dialog>{/if}
 
-  {#if contextMenu}<div class="context-menu" style={`left:${contextMenu.x}px;top:${contextMenu.y}px`} role="menu"><button onclick={() => centreNode(contextMenu!.node)}>Open local graph</button><button onclick={() => { selectedIds = [contextMenu!.node.node_id]; inspectorOpen = true; contextMenu = null; }}>Trace provenance</button><button onclick={() => contextMenu!.node.pinned ? unpin(contextMenu!.node) : (contextMenu!.node.fx = contextMenu!.node.x, contextMenu!.node.fy = contextMenu!.node.y, contextMenu!.node.pinned = true, contextMenu = null)}>{contextMenu.node.pinned ? "Unpin" : "Pin"}</button><button onclick={() => centreNode(contextMenu!.node)}>View neighbours</button></div>{/if}
+  {#if contextMenu}<div class="context-menu" style={`left:${contextMenu.x}px;top:${contextMenu.y}px`} role="menu" aria-label="Node actions" use:menuKeys={{ onEscape: () => { contextMenu = null; } }}><button type="button" role="menuitem" onclick={() => centreNode(contextMenu!.node)}>Open local graph</button><button type="button" role="menuitem" onclick={() => { selectedIds = [contextMenu!.node.node_id]; inspectorOpen = true; contextMenu = null; }}>Trace provenance</button><button type="button" role="menuitem" onclick={() => contextMenu!.node.pinned ? unpin(contextMenu!.node) : (contextMenu!.node.fx = contextMenu!.node.x, contextMenu!.node.fy = contextMenu!.node.y, contextMenu!.node.pinned = true, contextMenu = null)}>{contextMenu.node.pinned ? "Unpin" : "Pin"}</button><button type="button" role="menuitem" onclick={() => centreNode(contextMenu!.node)}>View neighbours</button></div>{/if}
 {/if}
 
 <style>
@@ -1113,18 +1135,6 @@
   .action-error { position:absolute; top:16px; left:50%; transform:translateX(-50%); z-index:4; display:flex; align-items:center; gap:8px; margin:0; padding:7px 10px; border:1px solid var(--danger); border-radius:7px; background:var(--surface); color:var(--danger); font-size:var(--text-2xs); } .action-error button { border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; }
   .graph-meta { left:16px; bottom:16px; gap:7px; padding:7px 10px; border-radius:7px; font-size:var(--text-2xs); } .graph-meta button { border:0; background:transparent; color:var(--accent); font:inherit; cursor:pointer; } .live-dot { width:6px; height:6px; border-radius:50%; background:var(--success); box-shadow:0 0 7px var(--success); } .live-dot.stale { background:var(--warn); box-shadow:none; }
   .depth-control { left:50%; bottom:16px; transform:translateX(-50%); gap:10px; padding:8px 12px; border-radius:8px; font-size:var(--text-2xs); } .depth-control input { width:130px; accent-color:var(--accent); }
-  /* Below this the bottom-left status and the bottom-right zoom controls are
-     wider together than the window, so they overlapped and each hid half of the
-     other. Stacked rather than shrunk: both are already at their smallest. */
-  @media (max-width: 34rem) {
-    /* The page header already says "Knowledge Map"; the eyebrow above it wrapped
-       to two lines here and said the same thing a second time. */
-    .eyebrow { display:none; }
-    .title-block { min-width:0; }
-    .graph-meta { bottom:60px; }
-    .depth-control { left:16px; right:16px; bottom:104px; transform:none; justify-content:space-between; }
-    .depth-control input { width:auto; flex:1; }
-  }
   .settings-panel,.inspector { position:absolute; z-index:9; top:14px; right:14px; bottom:58px; width:300px; overflow:auto; border:1px solid var(--border-strong); border-radius:11px; background:color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter:blur(18px); box-shadow:var(--shadow-2); cursor:default; }
   /* "Graph settings" is the heading of the panel it sits on, not a
      status marker. At 2xs in caps with .1em tracking it was the smallest and
@@ -1150,5 +1160,4 @@
   .source-browser { display:grid; max-height:280px; overflow:auto; margin:0 0 12px; border:1px solid var(--border); border-radius:7px; } .source-browser button { display:flex; gap:8px; border:0; border-bottom:1px solid var(--border); padding:7px 9px; background:transparent; color:var(--text-2); text-align:left; cursor:pointer; } .source-browser button:hover,.source-browser button.selected { background:var(--accent-soft); } .source-browser button span { width:42px; color:var(--text-3); font-size:var(--text-2xs); } .source-browser button b { font-size:var(--text-2xs); } .source-browser small { padding:8px; color:var(--text-3); } .source-review { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:7px; background:var(--sunken); } .source-review h3 { margin:0 0 6px; } .source-review .reviewed-path { margin:0 0 6px; color:var(--text-3); font-size:var(--text-2xs); } .source-review .reviewed-path code { word-break:break-all; } .source-review p { font-size:var(--text-2xs); } .source-review .warning { color:var(--warn); }
   .context-menu { position:fixed; z-index:var(--z-popover); display:grid; min-width:160px; padding:5px; border:1px solid var(--border-strong); border-radius:7px; background:var(--raised); box-shadow:var(--shadow-2); } .context-menu button { border:0; border-radius:4px; padding:7px 9px; background:transparent; color:var(--text-1); text-align:left; cursor:pointer; font-size:var(--text-2xs); } .context-menu button:hover { background:var(--accent-soft); }
   @media (prefers-reduced-motion: reduce) { .particle { display:none; } }
-  @media (max-width:800px) { .graph-toolbar { flex-wrap:wrap; } .search { flex:1 0 100%; order:2; margin-bottom:8px; } .knowledge-shell { grid-template-rows:auto 1fr; } .title-block { min-width:0; } .settings-panel,.inspector { width:min(300px, calc(100% - 28px)); } }
 </style>

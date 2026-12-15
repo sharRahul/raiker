@@ -1203,7 +1203,9 @@ class AgentGateway:
 
             # A reloaded page rejoins this turn through `turn_replay` (GET
             # /api/sessions/{id}/live-turn) instead of only seeing it once it ends.
-            live = turn_replay.begin(prompt_envelope.session_id, prompt_envelope.turn_id)
+            live = turn_replay.begin(
+                prompt_envelope.session_id, prompt_envelope.turn_id, workspace=self.workspace_root
+            )
             handed_over = True
         finally:
             if not handed_over:
@@ -1448,7 +1450,7 @@ class AgentGateway:
 
         # A resumed turn is the continuation of work the owner already approved,
         # so it has even less business ending because a browser tab moved on.
-        live = turn_replay.begin(envelope.session_id, envelope.turn_id)
+        live = turn_replay.begin(envelope.session_id, envelope.turn_id, workspace=self.workspace_root)
         async for event in self._astream_detached(source, finish, settle, live):
             yield event
 

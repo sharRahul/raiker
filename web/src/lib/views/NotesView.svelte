@@ -16,8 +16,12 @@
 
   import { api, ApiError } from "../api";
   import Markdown from "../components/Markdown.svelte";
+  import { headingId } from "../markdown";
   import { failure } from "../errorCopy";
   import { guardUnload, registerLeaveGuard } from "../leaveGuard";
+  import NotesGraph from "../components/NotesGraph.svelte";
+  import NotesTable from "../components/NotesTable.svelte";
+  import NotesCanvas from "../components/NotesCanvas.svelte";
   import { noteHref, noteToMarkdown, openLinkQuery, radialLayout, suggestNotes } from "../notes";
 
   type Index = Awaited<ReturnType<typeof api.notes.list>>;
@@ -31,6 +35,10 @@
   let draft = $state("");
   /** Said once when a reload's unsaved text is (or cannot be) restored. */
   let restoreNotice = $state("");
+  // A rename that left some backlinks on the old name: shown on the renamed
+  // note with a retry, until it succeeds or another note is opened.
+  let relinkPending = $state<{ from: string; to: string; referrers: string[] } | null>(null);
+  let relinking = $state(false);
   /** Unsaved edits made to an older version of the open note, awaiting a decision. */
   let staleDraft = $state<NoteDraft | null>(null);
   let staleCopied = $state(false);
@@ -109,7 +117,7 @@
 
   async function open(path: string): Promise<void> {
     const request = ++noteRequest;
-    if (dirty && !(await save())) {
+    if (!(await flushDraft())) {
       if (currentRequest(request) && note) window.history.replaceState(window.history.state, "", noteHref(note.path));
       return;
     }
@@ -125,7 +133,19 @@
       }
       const opened = await api.notes.read(resolved);
       if (!currentRequest(request)) return;
-      note = opened;
+      const changedDuringRead = dirty || savePending !== null;
+      if (changedDuringRead && !(await flushDraft())) {
+        if (currentRequest(request) && note) window.history.replaceState(window.history.state, "", noteHref(note.path));
+        return;
+      }
+      // A board edited while the note loaded saves before the note replaces
+      // Canvas on screen; one that cannot save keeps Canvas (and its error) here.
+      if (flushBoard && !(await flushBoard())) {
+        if (currentRequest(request)) window.history.replaceState(window.history.state, "", "#/notes");
+        return;
+      }
+      if (!currentRequest(request)) return;
+      note = changedDuringRead && note?.path === opened.path ? note : opened;
       noteVersion += 1;
       draft = saved = note.content;
       backlinks = null; graph = null; suggestions = []; status = ""; restoreNotice = ""; lastTrashed = null; staleCopied = false;
@@ -149,7 +169,7 @@
       await loadContext(note.path);
       if (!currentRequest(request)) return;
       const heading = params().get("heading");
-      if (heading) { await tick(); document.getElementById(`h-${heading}`)?.scrollIntoView(); }
+      if (heading) { await tick(); scrollToHeading(heading); }
     } catch (error) {
       if (!currentRequest(request)) return;
       problem = failure("The note could not be opened", "Nothing was changed.", "Pick it again from the list.", error);
@@ -167,6 +187,18 @@
     saving = true;
     try { return await pending; }
     finally { if (savePending === pending) { savePending = null; saving = false; } }
+  }
+
+  /** The open board's flush while Canvas is on screen (null otherwise). */
+  let flushBoard: (() => Promise<boolean>) | null = null;
+
+  async function flushDraft(): Promise<boolean> {
+    while (dirty || savePending) {
+      if (!(await save())) return false;
+    }
+    // A board edit that cannot be saved keeps Canvas (and the edit) on screen.
+    if (flushBoard && !(await flushBoard())) return false;
+    return true;
   }
 
   async function saveSnapshot(): Promise<boolean> {
@@ -299,9 +331,15 @@
     }
   }
 
+  /** Put the note in the address bar without the hashchange that would open it a second time. */
+  function showNote(path: string): void {
+    const href = noteHref(path);
+    if (window.location.hash !== href) window.history.pushState(window.history.state, "", href);
+  }
+
   async function create(name: string): Promise<void> {
     const request = ++noteRequest;
-    if (dirty && !(await save())) return;
+    if (!(await flushDraft())) return;
     if (!currentRequest(request)) return;
     const path = name.trim();
     if (!path) return;
@@ -311,7 +349,10 @@
       creating = false; newName = "";
       await loadIndex();
       if (!currentRequest(request)) return;
-      window.location.hash = noteHref(made.path);
+      // Open it here rather than waiting on a hashchange, which does not fire
+      // when the address already names this note.
+      showNote(made.path);
+      await open(made.path);
       mode = "edit";
     } catch (error) {
       if (!currentRequest(request)) return;
@@ -321,13 +362,14 @@
 
   async function today(): Promise<void> {
     const request = ++noteRequest;
-    if (dirty && !(await save())) return;
+    if (!(await flushDraft())) return;
     if (!currentRequest(request)) return;
     try {
       const daily = await api.notes.daily();
       await loadIndex();
       if (!currentRequest(request)) return;
-      window.location.hash = noteHref(daily.path);
+      showNote(daily.path);
+      await open(daily.path);
     } catch (error) {
       if (!currentRequest(request)) return;
       problem = failure("Today's note could not be opened", "Nothing was changed.", "Try again.", error);
@@ -339,7 +381,7 @@
     const request = ++noteRequest;
     const selected = note;
     const name = renameTo.trim();
-    if (dirty && !(await save())) return;
+    if (!(await flushDraft())) return;
     if (!currentRequest(request)) return;
     const folder = selected.path.includes("/") ? selected.path.slice(0, selected.path.lastIndexOf("/") + 1) : "";
     const target = name.includes("/") ? name : folder + name;
@@ -348,6 +390,7 @@
       if (!currentRequest(request)) return;
       renaming = false;
       status = moved.links_updated ? `Renamed; ${moved.links_updated} note${moved.links_updated === 1 ? "" : "s"} relinked` : "Renamed";
+      relinkPending = moved.links_failed?.length ? { from: selected.path, to: moved.path, referrers: moved.links_failed } : null;
       await loadIndex();
       if (!currentRequest(request)) return;
       window.location.hash = noteHref(moved.path);
@@ -357,11 +400,27 @@
     }
   }
 
+  async function retryRelink(): Promise<void> {
+    const pending = relinkPending;
+    if (!pending || relinking) return;
+    relinking = true;
+    try {
+      const done = await api.notes.relink(pending.from, pending.to, pending.referrers);
+      const left = done.links_failed ?? [];
+      relinkPending = left.length ? { ...pending, referrers: left } : null;
+      if (done.links_updated) status = `${done.links_updated} note${done.links_updated === 1 ? "" : "s"} relinked`;
+    } catch (error) {
+      problem = failure("The links were not updated", "The renamed note is unchanged.", "Try again.", error);
+    } finally {
+      relinking = false;
+    }
+  }
+
   async function trash(): Promise<void> {
     if (!note) return;
     const request = ++noteRequest;
     const path = note.path;
-    if (dirty && !(await save())) return;
+    if (!(await flushDraft())) return;
     if (!currentRequest(request)) return;
     try {
       const where = await api.notes.trash(path);
@@ -388,7 +447,10 @@
       lastTrashed = null;
       await loadIndex();
       showToast(`Put back “${restored.path}”`);
-      window.location.hash = noteHref(restored.path);
+      // Trash left this note's address in place, so setting it again fires no
+      // hashchange: open it here.
+      showNote(restored.path);
+      await open(restored.path);
     } catch (error) {
       problem = failure("The note was not put back", "It is still in the vault's .trash folder.", "A note with that name may exist now; rename it and try again.", error);
     } finally {
@@ -437,13 +499,19 @@
       await search();
     }
     if (wanted && wanted !== note?.path) await open(wanted);
+    else if (wanted && note) {
+      // A link to a heading in the note already open: no reload, just the jump.
+      const heading = p.get("heading");
+      if (heading) { await tick(); scrollToHeading(heading); }
+    }
+  }
+
+  function scrollToHeading(heading: string): void {
+    document.getElementById(headingId(heading))?.scrollIntoView();
   }
 
   onMount(() => {
-    const stopGuard = registerLeaveGuard(async () => {
-      while (dirty || savePending) { if (!(await save())) return false; }
-      return true;
-    });
+    const stopGuard = registerLeaveGuard(flushDraft);
     const stopUnload = guardUnload(() => dirty || saving);
     void loadIndex().then(route);
     const onHash = () => void route();
@@ -528,7 +596,7 @@
             <button type="button" class="btn btn-ghost btn-sm" onclick={() => (renaming = false)}>Cancel</button>
           </form>
         {:else}
-          <h1><button type="button" class="title" title="Rename" onclick={() => { renaming = true; renameTo = note?.name ?? ""; }}>{note.name}</button></h1>
+          <h2 class="note-name"><button type="button" class="title" title="Rename" onclick={() => { renaming = true; renameTo = note?.name ?? ""; }}>{note.name}</button></h2>
         {/if}
         <div class="head-actions">
           <span class="status" role="status">{saving ? "Saving…" : dirty ? "Unsaved changes" : status}</span>
@@ -542,6 +610,12 @@
       </header>
       <p class="path">{note.path}</p>
       {#if restoreNotice}<p class="restore-note" role="status">{restoreNotice}</p>{/if}
+      {#if relinkPending && relinkPending.to === note.path}
+        <p class="restore-note" role="status" data-testid="relink-pending">
+          {relinkPending.referrers.length} note{relinkPending.referrers.length === 1 ? "" : "s"} still link{relinkPending.referrers.length === 1 ? "s" : ""} to the old name: {relinkPending.referrers.join(", ")}.
+          <button type="button" class="btn btn-soft btn-sm" disabled={relinking} onclick={() => void retryRelink()}>{relinking ? "Updating…" : "Update links"}</button>
+        </p>
+      {/if}
       {#if staleDraft !== null}
         <div class="notice" role="status" data-testid="stale-draft">
           You have unsaved edits from before a reload, made to an older version of this note. The newer saved
@@ -598,10 +672,12 @@
       {/if}
     {:else if index}
       <div class="welcome">
-        <h1>Notes</h1>
+        <h2>Your notes</h2>
         <p>Write in Markdown and link ideas with <code>[[Note name]]</code>. Tag with <code>#tag</code>. Links work both ways, so every note shows what links to it.</p>
         <p>Choose a <a href="#/memory?tab=controls">Notes folder in Memory Controls</a> to share this notebook with Raiker's linked memory. Ask in Chat about something you wrote, and Raiker can read your notes to answer.</p>
       </div>
+      {#if index.notes.length > 0}<NotesGraph /><NotesTable />{/if}
+      <NotesCanvas notes={index.notes} onflush={(flush) => { flushBoard = flush; }} />
     {/if}
   </section>
 
@@ -678,7 +754,7 @@
   .count, .empty, .path { color:var(--text-2); font-size:var(--text-sm); }
   .page { min-width:0; }
   .note-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); flex-wrap:wrap; }
-  .note-head h1 { margin:0; font-size:var(--text-xl); }
+  .note-head h2 { margin:0; font-size:var(--text-xl); }
   .title { all:unset; cursor:text; }
   .title:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
   .head-actions { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; min-width:0; }
@@ -712,10 +788,5 @@
     .notes { grid-template-columns:minmax(0,1fr); }
     .files, .context { border:none; padding:0; }
     .context { order:3; }
-  }
-  @media (max-width: 600px) {
-    .head-actions { width:100%; }
-    .status { flex-basis:100%; text-align:left; min-width:0; }
-    .segmented button { box-sizing:border-box; min-height:44px; display:flex; align-items:center; }
   }
 </style>

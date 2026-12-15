@@ -421,6 +421,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end (mocked)
         run: npm run test:e2e:mocked
+      - name: Set up the local smoke host
+        uses: ./.github/actions/setup-python
+        with:
+          install: dev
+          cache: pip
+      - name: End-to-end (local host, no provider)
+        working-directory: .
+        run: python scripts/live_browser_smoke.py
 
   desktop:
     # DESK-13 — the desktop window held to the web app's bar: audit, lint,

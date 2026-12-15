@@ -89,7 +89,7 @@ def test_compaction_moves_down_the_chain_when_a_side_model_fails(workspace: Path
         capacity_tokens=8_000,
         threshold_tokens=7_200,
         compact_through_turn_id="turn_1",
-        eligible_turns=({"prompt_text": "hello", "summary": "hi"},),
+        eligible_turns=({"prompt_text": "hello " * 200, "summary": "hi " * 400},),
     )
     outcome = asyncio.run(
         ConversationCompactor(store, _Router()).run(

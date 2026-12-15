@@ -103,7 +103,7 @@ describe("ChatView rejoining a running turn", () => {
 
     render(ChatView, { props: { sessionId: "sess_live" } });
     await waitFor(() => expect(screen.getByText(/Half written/)).toBeInTheDocument());
-    expect(followMock).toHaveBeenCalledWith("sess_live", expect.any(Function), expect.any(AbortSignal));
+    expect(followMock).toHaveBeenCalledWith("sess_live", expect.any(Function), expect.any(AbortSignal), 0, undefined);
     expect(screen.getAllByText("write the report")).toHaveLength(1);
 
     finish();
@@ -165,6 +165,24 @@ describe("ChatView rejoining a running turn", () => {
       message, events_path: null, checkpoint_path: null,
     },
   } as StreamEvent);
+
+  it("pins a running snapshot to its turn and refreshes once if the host restarted before rejoin", async () => {
+    const path = "GET /api/sessions/sess_live";
+    const routes: Record<string, unknown> = {
+      ...SESSION,
+      [path]: { ...SESSION[path], turns: [{ ...SESSION[path].turns[0], status: "running" }] },
+    };
+    const fetchMock = stubFetch(routes);
+    followMock.mockImplementation(async () => {
+      routes[path] = settledSession[path];
+      throw new Error("The old host no longer has the replay");
+    });
+    render(ChatView, { props: { sessionId: "sess_live" } });
+    expect(await screen.findByText("All done.")).toBeInTheDocument();
+    expect(screen.getAllByText("All done.")).toHaveLength(1);
+    expect(followMock).toHaveBeenCalledExactlyOnceWith("sess_live", expect.any(Function), expect.any(AbortSignal), 0, "turn_live");
+    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/sessions/sess_live")).toHaveLength(2);
+  });
 
   it("merges a turn that settled during the reload exactly once", async () => {
     stubFetch(settledSession);

@@ -23,17 +23,19 @@ What Raiker adds:
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import threading
 import uuid
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from raiker.notes.parse import ParsedNote, parse_note
+from raiker.notes.parse import ParsedNote, parse_note, sub_outside_code
 
 TRASH = ".trash"
 MAX_NOTE_BYTES = 2_000_000
@@ -65,6 +67,11 @@ def _move_no_replace(source: Path, target: Path) -> None:
     source.unlink()
 
 
+
+def note_sha256(content: str) -> str:
+    """The version token an agent must name to replace a note's text."""
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
 class NotesError(ValueError):
     """A refused notes operation, with a stable reason code."""
 
@@ -81,13 +88,21 @@ def _norm(name: str) -> str:
     return name.strip().lower()
 
 
+_note_writes = threading.RLock()
+
+
+def _note_text(content: str) -> str:
+    """Match reads in universal-newline mode."""
+    return content.replace("\r\n", "\n").replace("\r", "\n")
+
+
 class NotesVault:
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self._cache: dict[str, tuple[float, ParsedNote]] = {}
         #: Raiker's own writes: check-and-commit is one step.
-        self._lock = threading.Lock()
+        self._lock = _note_writes
 
     # ── paths ──────────────────────────────────────────────────────────────
     def resolve_path(self, relative: str, *, must_exist: bool = False) -> Path:
@@ -106,38 +121,83 @@ class NotesVault:
     def relative(self, path: Path) -> str:
         return path.relative_to(self.root).as_posix()
 
+    def trash_path(self, relative: str = "") -> Path:
+        """A path inside the vault's ``.trash``, refused when ``.trash`` (or a
+        folder under it) is redirected out of the vault by a link or junction."""
+        trash_root = self.root / TRASH
+        if trash_root.is_symlink() or (trash_root.exists() and trash_root.resolve() != trash_root):
+            raise NotesError("note_path_outside_vault")
+        target = trash_root / relative if relative else trash_root
+        resolved = target.resolve()
+        if resolved != trash_root and trash_root not in resolved.parents:
+            raise NotesError("note_path_outside_vault")
+        return target
+
+    def read_template(self, relative: str) -> str | None:
+        """A template note's text, through the same containment as any note; None when absent."""
+        try:
+            path = self.resolve_path(relative)
+        except NotesError:
+            return None
+        return path.read_text(encoding="utf-8") if path.is_file() else None
+
     # ── listing and reading ────────────────────────────────────────────────
     def files(self) -> list[NoteFile]:
         found: list[NoteFile] = []
         for directory, folders, names in os.walk(self.root):
             folders[:] = sorted(folder for folder in folders if not folder.startswith("."))
             for name in sorted(names):
-                if not name.lower().endswith(".md"):
+                if name.startswith(".") or not name.lower().endswith(".md"):
                     continue
                 path = Path(directory) / name
-                stat = path.stat()
+                try:
+                    if (path.is_symlink() and not path.resolve().is_relative_to(self.root)) or not path.is_file():
+                        continue
+                    stat = path.stat()
+                except (FileNotFoundError, RuntimeError):
+                    continue
                 found.append(NoteFile(self.relative(path), path.stem, stat.st_mtime, stat.st_size))
         return found
 
     def parsed(self, relative: str) -> ParsedNote:
         path = self.resolve_path(relative, must_exist=True)
-        mtime = path.stat().st_mtime
+        try:
+            mtime = path.stat().st_mtime
+        except FileNotFoundError as error:
+            raise NotesError("note_not_found") from error
         cached = self._cache.get(relative)
         if cached and cached[0] == mtime:
             return cached[1]
-        note = parse_note(path.read_text(encoding="utf-8", errors="replace"))
+        content, mtime = self._snapshot(path)
+        note = parse_note(content)
         self._cache[relative] = (mtime, note)
         return note
 
     def read(self, relative: str) -> dict[str, Any]:
         path = self.resolve_path(relative, must_exist=True)
-        content = path.read_text(encoding="utf-8", errors="replace")
-        note = self.parsed(self.relative(path))
+        content, mtime = self._snapshot(path)
+        return self._view(path, content, mtime)
+
+    def _snapshot(self, path: Path) -> tuple[str, float]:
+        try:
+            with path.open(encoding="utf-8", errors="replace") as file:
+                before = os.fstat(file.fileno())
+                content = file.read()
+                after = os.fstat(file.fileno())
+        except FileNotFoundError as error:
+            raise NotesError("note_not_found") from error
+        if (before.st_mtime_ns, before.st_size) != (after.st_mtime_ns, after.st_size):
+            raise NotesError("note_changed_elsewhere")
+        return content, after.st_mtime
+
+    def _view(self, path: Path, content: str, mtime: float) -> dict[str, Any]:
+        relative = self.relative(path)
+        note = parse_note(content)
         return {
-            "path": self.relative(path),
+            "path": relative,
             "name": path.stem,
             "content": content,
-            "mtime": path.stat().st_mtime,
+            "mtime": mtime,
             "properties": note.properties,
             "tags": note.tags,
             "aliases": note.aliases,
@@ -153,13 +213,17 @@ class NotesVault:
         path = self.resolve_path(relative)
         temporary = self._temporary(path, content)
         try:
+            mtime = temporary.stat().st_mtime
             # The revision check and the commit are one step for Raiker's own
             # writes, so two saves against the same revision cannot both land:
             # the second sees the first's mtime and gets a typed conflict.
             with self._lock:
                 if path.exists():
-                    if expected_mtime is None or abs(path.stat().st_mtime - expected_mtime) > 1e-6:
+                    if path.stat().st_mtime != expected_mtime:
                         raise NotesError("note_changed_elsewhere")
+                    if mtime == expected_mtime:
+                        os.utime(temporary, (mtime, mtime + 0.001))
+                        mtime = temporary.stat().st_mtime
                     temporary.replace(path)
                 elif expected_mtime is not None:
                     raise NotesError("note_not_found")
@@ -168,17 +232,15 @@ class NotesVault:
         finally:
             temporary.unlink(missing_ok=True)
         self._cache.pop(self.relative(path), None)
-        return self.read(self.relative(path))
+        return self._view(path, _note_text(content), mtime)
 
     def create(self, relative: str, content: str = "") -> dict[str, Any]:
-        path = self.resolve_path(relative)
-        temporary = self._temporary(path, content)
         try:
-            _move_no_replace(temporary, path)
-        finally:
-            temporary.unlink(missing_ok=True)
-        self._cache.pop(self.relative(path), None)
-        return self.read(self.relative(path))
+            return self.write(relative, content, expected_mtime=None)
+        except NotesError as error:
+            if str(error) == "note_changed_elsewhere":
+                raise NotesError("note_exists") from error
+            raise
 
     def _temporary(self, path: Path, content: str) -> Path:
         """The note's text in a temporary file of its own, beside its destination.
@@ -190,23 +252,18 @@ class NotesVault:
         temporary.write_text(content, encoding="utf-8", newline="\n")
         return temporary
 
-    def _atomic_write(self, path: Path, content: str) -> None:
-        temporary = self._temporary(path, content)
-        try:
-            with self._lock:
-                temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
-        self._cache.pop(self.relative(path), None)
-
     def delete(self, relative: str) -> str:
         """Move to the vault's ``.trash``, as Obsidian does; returns where it went."""
         path = self.resolve_path(relative, must_exist=True)
-        trash = self.root / TRASH / self.relative(path)
-        if trash.exists():
-            trash = trash.with_name(f"{trash.stem} {datetime.now():%Y%m%d%H%M%S}{trash.suffix}")
-        trash.parent.mkdir(parents=True, exist_ok=True)
-        path.replace(trash)
+        trash = self.trash_path(self.relative(path))
+        with self._lock:
+            if not path.is_file():
+                raise NotesError("note_not_found")
+            if trash.exists():
+                trash = trash.with_name(f"{trash.stem} {uuid.uuid4().hex}{trash.suffix}")
+            trash.parent.mkdir(parents=True, exist_ok=True)
+            self.trash_path(trash.relative_to(self.root / TRASH).as_posix())
+            _move_no_replace(path, trash)
         self._cache.pop(relative, None)
         return trash.relative_to(self.root).as_posix()
 
@@ -221,13 +278,16 @@ class NotesVault:
         prefix = f"{TRASH}/"
         if not cleaned.startswith(prefix) or ".." in cleaned.split("/"):
             raise NotesError("note_path_invalid")
-        trash_root = (self.root / TRASH).resolve()
+        trash_root = self.trash_path()
         source = (self.root / cleaned).resolve()
         if trash_root not in source.parents or not source.is_file():
             raise NotesError("note_not_found")
         target = self.resolve_path(relative)
         target.parent.mkdir(parents=True, exist_ok=True)
-        _move_no_replace(source, target)
+        with self._lock:
+            if not source.is_file():
+                raise NotesError("note_not_found")
+            _move_no_replace(source, target)
         restored = self.relative(target)
         self._cache.pop(restored, None)
         return restored
@@ -248,28 +308,86 @@ class NotesVault:
                     self.resolve(link.target, from_path=referrer) == old_rel
                 )
         target.parent.mkdir(parents=True, exist_ok=True)
-        _move_no_replace(source, target)
+        with self._lock:
+            if not source.is_file():
+                raise NotesError("note_not_found")
+            _move_no_replace(source, target)
         self._cache.pop(old_rel, None)
-        new_name = target.stem
-        # Link by name when the name is unique, by path otherwise.
-        unique = sum(1 for item in self.files() if _norm(item.name) == _norm(new_name)) == 1
-        replacement = new_name if unique else new_rel[:-3]
+        replacement = self._link_name(new_rel)
+        updated, failed = self._relink(
+            sorted({item["path"] for item in referrers}),
+            replacement,
+            lambda head, referrer: self._resolved_before_rename(head, old_rel, referrer),
+            moved=(old_rel, new_rel),
+        )
+        return {**self.read(new_rel), "links_updated": updated, "links_failed": failed}
+
+    def relink(self, old: str, new: str, referrers: list[str]) -> dict[str, Any]:
+        """Retry the links a rename could not rewrite.
+
+        After the move, a link that meant the old note names it and resolves to
+        no note at all; only those are rewritten. A link that now resolves (a
+        new note took the old name since) is left alone.
+        """
+        old_rel = self.relative(self.resolve_path(old))
+        new_rel = self.relative(self.resolve_path(new, must_exist=True))
+        old_path, old_name = _norm(old_rel[:-3]), _norm(Path(old_rel).stem)
+
+        def meant(head: str, referrer: str) -> bool:
+            cleaned = _norm(head.replace("\\", "/").strip().removesuffix(".md"))
+            names_old = cleaned in (old_path, old_name)
+            return names_old and self.resolve(head, from_path=referrer) is None
+
+        updated, failed = self._relink(sorted(set(referrers)), self._link_name(new_rel), meant)
+        return {**self.read(new_rel), "links_updated": updated, "links_failed": failed}
+
+    def _link_name(self, rel: str) -> str:
+        """Link by name when the name is unique, by path otherwise."""
+        name = Path(rel).stem
+        unique = sum(1 for item in self.files() if _norm(item.name) == _norm(name)) == 1
+        return name if unique else rel[:-3]
+
+    def _relink(
+        self,
+        referrers: list[str],
+        replacement: str,
+        meant: Callable[[str, str], bool],
+        *,
+        moved: tuple[str, str] | None = None,
+    ) -> tuple[int, list[str]]:
+        """Rewrite each referrer's links that ``meant`` the moved note.
+
+        A backlink that cannot be rewritten (edited elsewhere, gone, unreadable)
+        does not undo the move; it is returned in the failed list so the caller
+        can say which notes still need it, and offer to retry.
+        """
         updated = 0
-        for referrer in {item["path"] for item in referrers}:
-            path = self.resolve_path(new_rel if referrer == old_rel else referrer, must_exist=True)
-            text = path.read_text(encoding="utf-8", errors="replace")
+        failed: list[str] = []
+        for referrer in referrers:
+            try:
+                current = moved[1] if moved and referrer == moved[0] else referrer
+                path = self.resolve_path(current, must_exist=True)
+                text, mtime = self._snapshot(path)
+            except (NotesError, OSError, UnicodeDecodeError):
+                failed.append(referrer)
+                continue
 
             def relink(match: re.Match[str], referrer: str = referrer) -> str:
                 head, anchor = _split_target(match.group(2))
-                if self._resolved_before_rename(head, old_rel, referrer):
+                if meant(head, referrer):
                     return f"{match.group(1)}[[{replacement}{anchor}]]"
                 return match.group(0)
 
-            changed = _WIKILINK_BODY.sub(relink, text)
+            # Link-shaped text in code is an example, not a link: left as written.
+            changed = sub_outside_code(_WIKILINK_BODY, relink, text)
             if changed != text:
-                self._atomic_write(path, changed)
+                try:
+                    self.write(self.relative(path), changed, expected_mtime=mtime)
+                except (NotesError, OSError):
+                    failed.append(referrer)
+                    continue
                 updated += 1
-        return {**self.read(new_rel), "links_updated": updated}
+        return updated, failed
 
     # ── links ──────────────────────────────────────────────────────────────
     def _names(self) -> dict[str, list[str]]:
@@ -347,7 +465,8 @@ class NotesVault:
         target_path = self.resolve_path(target, must_exist=True)
         note = self.parsed(self.relative(target_path))
         path = self.resolve_path(source, must_exist=True)
-        lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
+        content, mtime = self._snapshot(path)
+        lines = content.split("\n")
         if not 0 <= line < len(lines):
             raise NotesError("note_line_out_of_range")
         name = target_path.stem
@@ -358,8 +477,7 @@ class NotesVault:
                 shown = found.group(0)
                 link = f"[[{name}]]" if shown == name else f"[[{name}|{shown}]]"
                 lines[line] = lines[line][: found.start()] + link + lines[line][found.end() :]
-                self._atomic_write(path, "\n".join(lines))
-                return self.read(self.relative(path))
+                return self.write(self.relative(path), "\n".join(lines), expected_mtime=mtime)
         raise NotesError("note_mention_not_found")
 
     def graph(self, relative: str | None = None, depth: int = 1) -> dict[str, Any]:
@@ -397,6 +515,95 @@ class NotesVault:
             "edges": [{"source": a, "target": b} for a, b in sorted(edges)],
             "unresolved": sorted(unresolved) if relative is None else [],
         }
+
+    def agent_write(self, relative: str, content: str, *, mode: str, expected_sha256: str | None) -> dict[str, Any]:
+        """NOTES_PLAN — the agent's governed write, reversible by construction.
+
+        ``create`` never overwrites; ``append`` only adds text after what is
+        there; ``replace`` requires the SHA-256 of the text the agent read
+        (``note_read`` returns it), and the old text goes to ``.trash`` first so
+        the owner can restore it. Raiker's linked-memory folder is refused:
+        memory has its own approvals.
+        """
+        from raiker.memory.vault import MEMORY_FOLDER
+
+        path = self.resolve_path(relative)
+        rel = self.relative(path)
+        if rel.split("/", 1)[0] == MEMORY_FOLDER:
+            raise NotesError("note_in_memory_folder")
+        if len(content.encode("utf-8")) > MAX_NOTE_BYTES:
+            raise NotesError("note_too_large")
+        previous: str | None = None
+        saved_content = content
+        with self._lock:
+            exists = path.exists()
+            if mode == "create":
+                if exists:
+                    raise NotesError("note_exists")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                temporary = self._temporary(path, content)
+                try:
+                    _move_no_replace(temporary, path)
+                finally:
+                    temporary.unlink(missing_ok=True)
+            elif mode in ("append", "replace"):
+                if not exists:
+                    raise NotesError("note_not_found")
+                current, mtime = self._snapshot(path)
+                if mode == "replace":
+                    if not expected_sha256 or note_sha256(current) != expected_sha256.strip().lower():
+                        raise NotesError("note_changed_elsewhere")
+                    previous = current
+                    updated = content
+                else:
+                    joiner = "" if not current or current.endswith("\n") else "\n"
+                    updated = current + joiner + content
+                if len(updated.encode("utf-8")) > MAX_NOTE_BYTES:
+                    raise NotesError("note_too_large")
+                # The lock is already held: swap the file in here rather than
+                # through write(). Check the revision before the old text goes to
+                # .trash, so a refused write leaves no trash copy behind.
+                temporary = self._temporary(path, updated)
+                trash_path: Path | None = None
+                try:
+                    if path.stat().st_mtime != mtime:
+                        raise NotesError("note_changed_elsewhere")
+                    if previous is not None:
+                        trash_path = self.trash_path(rel)
+                        trash_path = trash_path.with_name(
+                            f"{trash_path.stem} {datetime.now():%Y%m%d%H%M%S%f}{trash_path.suffix}"
+                        )
+                        trash_path.parent.mkdir(parents=True, exist_ok=True)
+                        self.trash_path(rel)
+                        trash_path.write_text(previous, encoding="utf-8", newline="\n")
+                    if temporary.stat().st_mtime == mtime:
+                        os.utime(temporary, (mtime, mtime + 0.001))
+                    temporary.replace(path)
+                except BaseException:
+                    if trash_path is not None:
+                        trash_path.unlink(missing_ok=True)
+                    raise
+                finally:
+                    temporary.unlink(missing_ok=True)
+                if trash_path is not None:
+                    previous = trash_path.relative_to(self.root).as_posix()
+                saved_content = updated
+            else:
+                raise NotesError("note_write_mode_invalid")
+        self._cache.pop(rel, None)
+        return {"path": rel, "mode": mode, "sha256": note_sha256(_note_text(saved_content)), "previous_version": previous}
+
+    def property_table(self) -> dict[str, Any]:
+        """Each note's properties and tags, and every property key in use (sorted)."""
+        rows: list[dict[str, Any]] = []
+        keys: set[str] = set()
+        for item in self.files():
+            note = self.parsed(item.path)
+            properties = {str(key): value for key, value in note.properties.items()}
+            keys.update(properties)
+            rows.append({"path": item.path, "name": item.name, "mtime": item.mtime,
+                         "tags": list(note.tags), "properties": properties})
+        return {"keys": sorted(keys, key=str.lower), "rows": rows}
 
     def tags(self) -> list[dict[str, Any]]:
         counts: dict[str, tuple[str, int]] = {}
@@ -442,7 +649,11 @@ class NotesVault:
         path = self.resolve_path(relative)
         if not path.exists():
             body = template if template is not None else "# {{date}}\n\n"
-            self._atomic_write(path, fill_template(body, title=path.stem, when=moment))
+            try:
+                return self.create(relative, fill_template(body, title=path.stem, when=moment))
+            except NotesError as error:
+                if str(error) != "note_exists":
+                    raise
         return self.read(self.relative(path))
 
 

@@ -577,3 +577,29 @@ def test_docx_text_never_breaks_the_file() -> None:
     xml.dom.minidom.parseString(body)
     assert "hidden" not in body
     assert "x &lt; y &amp; z" in body
+
+
+def test_a_proposal_answers_as_the_named_persona_beneath_the_design_rules(api: Any, monkeypatch: Any) -> None:
+    """ADR-0005 — a Design proposal can be asked as a persona; it adds instructions and grants nothing."""
+    client, h, _ws = api
+    doc = _new(client, h)
+    _ops(client, h, doc, 1, [_text("title", text="Hello")])
+    persona = client.post("/api/personas", json={"name": "Minimalist", "instructions": "Prefer fewer elements.",
+                                                 **CHOICE}, headers=h)
+    assert persona.status_code in (200, 201), persona.text
+    persona_id = persona.json()["persona_id"]
+    seen: list[Any] = []
+    _scripted(monkeypatch, {"plan": {"summary": "Trim", "hierarchy": [], "assumptions": [], "assets": [],
+                                     "validation": []}, "operations": []}, seen)
+    # No model in the request: the persona's default model is used.
+    response = client.post(f"/api/design/documents/{doc['document_id']}/proposals",
+                           json={"frame_id": "frame-1", "brief": "Simplify", "persona_id": persona_id}, headers=h)
+    assert response.status_code == 200, response.text
+    _provider, model, messages, tools = seen[0]
+    assert model == CHOICE["model"] and tools is None
+    assert [m.role for m in messages] == ["system", "system", "user"]
+    assert "untrusted data" in messages[0].content
+    assert "@Minimalist instructions:\nPrefer fewer elements." in messages[1].content
+    unknown = client.post(f"/api/design/documents/{doc['document_id']}/proposals",
+                          json={"frame_id": "frame-1", "brief": "x", "persona_id": "persona_nope", **CHOICE}, headers=h)
+    assert unknown.status_code == 404

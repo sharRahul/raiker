@@ -89,8 +89,8 @@ describe("subtle semantic palette", () => {
   });
 });
 
-describe("global mobile accessibility styles", () => {
-  it("keeps shared mobile shell controls at the 44px touch-target floor", () => {
+describe("global accessibility styles", () => {
+  it("keeps shared shell controls at 44px in a narrow window", () => {
     expect(stylesheet).toMatch(
       /@media \(max-width: 1023px\)\s*\{\s*\.btn,\s*\.input,\s*\.select,\s*\.stop-btn\s*\{\s*min-height: 44px;/s,
     );
@@ -101,12 +101,12 @@ describe("global mobile accessibility styles", () => {
   // three different sizes across the app because a couple of views had set
   // their own. The floor is on the element, so a view added tomorrow inherits
   // it without having to know it exists.
-  it("gives checkboxes and radios one size, and a touch size when the pointer is coarse", () => {
+  it("gives checkboxes and radios one size, and a larger one in a narrow window", () => {
     expect(stylesheet).toMatch(
       /:where\(input\[type="checkbox"\], input\[type="radio"\]\)\s*\{[^}]*inline-size: 1\.05rem;[^}]*block-size: 1\.05rem;/s,
     );
     expect(stylesheet).toMatch(
-      /@media \(max-width: 1023px\), \(pointer: coarse\)\s*\{\s*:where\(input\[type="checkbox"\], input\[type="radio"\]\)\s*\{\s*inline-size: 1\.5rem;\s*block-size: 1\.5rem;/s,
+      /@media \(max-width: 1023px\)\s*\{\s*:where\(input\[type="checkbox"\], input\[type="radio"\]\)\s*\{\s*inline-size: 1\.5rem;\s*block-size: 1\.5rem;/s,
     );
   });
 

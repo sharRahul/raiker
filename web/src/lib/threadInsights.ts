@@ -81,7 +81,10 @@ export function compressNotice(result: { compacted: boolean; source_turn_count?:
     const count = result.source_turn_count ?? 0;
     return `Summarised ${count} earlier ${count === 1 ? "exchange" : "exchanges"} for the model. Nothing was removed from this transcript.`;
   }
-  return result.reason_code === "nothing_to_summarise"
-    ? "Everything up to that point is already summarised."
-    : `That range could not be summarised (${result.reason_code ?? "unknown"}).`;
+  if (result.reason_code === "nothing_to_summarise") return "Everything up to that point is already summarised.";
+  if (result.reason_code === "compaction_no_progress")
+    return "That range is already short: a summary would not make the next request smaller, so the conversation is unchanged.";
+  if (result.reason_code === "compaction_stale")
+    return "The conversation changed while it was being summarised, so the summary was discarded. Try again.";
+  return `That range could not be summarised (${result.reason_code ?? "unknown"}).`;
 }

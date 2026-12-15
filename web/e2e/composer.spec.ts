@@ -25,15 +25,6 @@ const dist = join(import.meta.dirname, "..", "dist");
 // capture this suite has taken was written to `/home/user/output/playwright`
 // where nothing looks for it and git cannot see it.
 const shots = join(import.meta.dirname, "..", "..", "output", "playwright");
-async function closeMobileNavigation(page: Page): Promise<void> {
-  if ((page.viewportSize()?.width ?? 1440) >= 600) return;
-  const close = page.getByRole("banner").getByRole("button", { name: "Close navigation", exact: true });
-  if (await close.isVisible()) await close.click();
-  await expect.poll(async () => {
-    const box = await page.locator("#all-navigation").boundingBox();
-    return box === null ? 0 : box.x + box.width;
-  }).toBeLessThanOrEqual(1);
-}
 const model = {
   profile_id: "anthropic-hosted", provider: "anthropic", model: "claude-sonnet-4-5",
   default_state: "enabled_runtime", local_only: false, requires_network: true,
@@ -106,6 +97,8 @@ test("polish two: populated Notes saves before leaving and retains failed edits"
     if (path === "/api/notes") return route.fulfill({ json: { root: "Notes", notes: [{ path: "Alpha.md", name: "Alpha", mtime: 1, size: 40 }], tags: [] } });
     if (path.endsWith("/backlinks")) return route.fulfill({ json: { path: "Alpha.md", linked: [], unlinked: [] } });
     if (path.endsWith("/graph")) return route.fulfill({ json: { nodes: [], edges: [], unresolved: [] } });
+    if (path.endsWith("/properties")) return route.fulfill({ json: { keys: [], rows: [] } });
+    if (path.endsWith("/canvases")) return route.fulfill({ json: { canvases: [] } });
     if (path.endsWith("/note") && route.request().method() === "GET") return route.fulfill({ json: note() });
     if (path.endsWith("/note") && route.request().method() === "PUT") {
       if (failed) return route.fulfill({ status: 503, json: { detail: { reason_code: "unavailable" } } });
@@ -135,13 +128,12 @@ test("polish two: populated Notes saves before leaving and retains failed edits"
   await expect(content.getByRole("alert")).toContainText("The note was not saved");
   await expect(content.getByRole("textbox", { name: "Note text" })).toHaveValue("Keep this failed draft");
   await expect(content.getByRole("button", { name: "Save note" })).toBeEnabled();
-  await page.setViewportSize({ width: 390, height: 900 });
-  await closeMobileNavigation(page);
+  await page.setViewportSize({ width: 1024, height: 900 });
   for (const button of await content.locator(".head-actions button").all()) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(391);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1025);
   }
   for (const theme of ["light", "dark"]) {
     await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
@@ -172,9 +164,8 @@ test("polish two: populated notification history opens exact subjects and marks 
   await expect(panel.getByText("Review the proposed change", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: /^All notifications/ }).click();
   await expect(panel.getByText("Earlier record", { exact: true })).toBeVisible();
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
-    await closeMobileNavigation(page);
     for (const theme of ["light", "dark"]) {
       await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
       await capture(page, join(shots, `polish-two-notifications-${width}-${theme}.png`));
@@ -308,10 +299,9 @@ test("polish: Security actions fit narrow screens and Enter on Cancel cancels", 
   await page.route("**/api/auth/sessions", route => route.fulfill({ json: [{ session_id: "device-other", current: false, revoked: false, scope: "control", origin: "local", client_hint: "Other browser", mfa_verified: false, created_at: "2026-12-04T00:00:00Z" }] }));
   let signouts = 0;
   await page.route("**/api/auth/sessions/revoke-others", route => { signouts++; return route.fulfill({ json: { ok: true, revoked: 1 } }); });
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("http://127.0.0.1:8765/#/settings?tab=security");
-    await closeMobileNavigation(page);
     await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
     for (const button of await page.locator(".setting-row button").all()) {
       const box = await button.boundingBox();
@@ -337,12 +327,11 @@ test("polish: Security actions fit narrow screens and Enter on Cancel cancels", 
 
 test("permissions refinement visual inventory", async ({ page }) => {
   const stage = process.env.RAIKER_UI_CAPTURE_STAGE ?? "after";
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["capabilities", "chat", "build", "design", "work"]) {
       await page.goto(`http://127.0.0.1:8765/#/${route}`);
       await expect(page.locator("main")).toBeVisible();
-      await closeMobileNavigation(page);
       for (const theme of ["light", "dark"]) {
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
         await capture(page, join(shots, `permissions-${stage}-${route}-${width}-${theme}.png`));
@@ -364,10 +353,9 @@ test("work details opens from the keyboard and keeps scope visible", async ({ pa
     identity: "folder:pricing", environment: "local_native", code_placement: "sandbox",
     fingerprint: "f".repeat(64), authority: { repository: null, delegations: [], git_credential: false },
   } }));
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("http://127.0.0.1:8765/#/build");
-    await closeMobileNavigation(page);
     const target = page.getByTestId("build-target");
     await expect(target.locator(".summary")).toHaveText("main");
     await expect(target.locator(".where")).toBeVisible();
@@ -609,7 +597,7 @@ async function startDictation(page: import("@playwright/test").Page): Promise<vo
   }
 }
 
-test("governed voice stays editable and visually consistent in Chat, Build, mobile, and Settings", async ({ page }) => {
+test("governed voice stays editable and visually consistent in Chat, Build and Settings", async ({ page }) => {
   const promptPosts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && new URL(request.url()).pathname.startsWith("/api/prompts")) {
@@ -642,113 +630,6 @@ test("governed voice stays editable and visually consistent in Chat, Build, mobi
   await page.goto("http://127.0.0.1:8765/#/settings?tab=general");
   await expect(page.getByLabel("Speech language")).toHaveCount(0);
   await capture(page, join(shots, "voice-settings.png"));
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("http://127.0.0.1:8765/#/new-chat");
-  // COMPOSER-16 — on a phone the `+` menu is a bottom sheet, so dictation is
-  // one thumb reach rather than a control squeezed into a horizontal bar.
-  await expect(page.getByRole("button", { name: "Dictate", exact: true })).toBeVisible();
-  const mobileDrawer = page.locator("#all-navigation");
-  await expect(mobileDrawer).toHaveAttribute("aria-hidden", "true");
-  await expect.poll(async () => (await mobileDrawer.boundingBox())?.x ?? 0).toBeLessThan(-200);
-  await capture(page, join(shots, "voice-chat-mobile.png"));
-});
-
-test("both composers stay anchored to the bottom on a tablet, not floating mid-page", async ({ page }) => {
-  // Below the split-view breakpoint the two surfaces switch to `height: auto` so
-  // the transcript, and Build's stacked rail, can take the room they need. The
-  // floor has to survive that: without it an empty conversation collapsed to its
-  // own content and left the composer in the middle of a tall screen.
-  await page.setViewportSize({ width: 820, height: 1180 });
-
-  for (const [route, label] of [
-    ["new-chat", "Prompt"],
-    ["build", "Describe the change"],
-  ] as const) {
-    await page.goto(`http://127.0.0.1:8765/#/${route}`);
-    await expect(page.getByLabel(label, { exact: true })).toBeVisible();
-
-    const gap = await page.evaluate(() => {
-      const content = document.querySelector(".content")!.getBoundingClientRect();
-      const composer = [...document.querySelectorAll("form.composer")]
-        .find((form) => (form as HTMLElement).offsetParent !== null)!
-        .getBoundingClientRect();
-      return content.bottom - composer.bottom;
-    });
-
-    // Only the shell's own bottom padding may sit under the composer.
-    expect(gap).toBeLessThan(64);
-    expect(gap).toBeGreaterThanOrEqual(0);
-  }
-});
-
-test("minimal composers fit representative iPhone, Android, and tablet viewports", async ({ page }) => {
-  test.setTimeout(90_000);
-  const compactViewports = [
-    ["iPhone SE", 375, 667],
-    ["iPhone 15", 393, 852],
-    ["compact Android", 360, 800],
-    ["Pixel", 412, 915],
-    ["iPad mini", 768, 1024],
-    ["Android tablet", 800, 1280],
-  ] as const;
-
-  for (const [device, width, height] of compactViewports) {
-    await page.setViewportSize({ width, height });
-
-    for (const [route, label] of [["new-chat", "Prompt"], ["build", "Describe the change"]] as const) {
-      await page.goto(`http://127.0.0.1:8765/#/${route}`);
-      await expect(page.getByLabel(label, { exact: true }), `${device} ${route} input`).toBeVisible();
-      const activeComposer = page.locator("form.composer:visible");
-      await expect(activeComposer.locator(".shortcut-hint"), `${device} ${route} shortcut prose`).toBeHidden();
-
-      const geometry = await page.evaluate(() => {
-        const composer = [...document.querySelectorAll("form.composer")]
-          .find((form) => (form as HTMLElement).offsetParent !== null)!;
-        const send = composer.querySelector("button[type=submit]")!.getBoundingClientRect();
-        const box = composer.getBoundingClientRect();
-        const descendantBottom = Math.max(...[...composer.querySelectorAll("*")]
-          .filter((node) => (node as HTMLElement).offsetParent !== null)
-          .map((node) => node.getBoundingClientRect().bottom));
-        return {
-          rootOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          composerLeft: box.left,
-          composerRight: box.right,
-          composerBottom: box.bottom,
-          descendantBottom,
-          sendWidth: send.width,
-          sendHeight: send.height,
-        };
-      });
-      expect(geometry.rootOverflow, `${device} ${route} overflow`).toBeLessThanOrEqual(1);
-      expect(geometry.composerLeft, `${device} ${route} left edge`).toBeGreaterThanOrEqual(0);
-      expect(geometry.composerRight, `${device} ${route} right edge`).toBeLessThanOrEqual(width + 1);
-      expect(geometry.composerBottom, `${device} ${route} bottom edge`).toBeLessThanOrEqual(height + 1);
-      expect(geometry.descendantBottom, `${device} ${route} control bottom edge`).toBeLessThanOrEqual(height + 1);
-      expect(geometry.sendWidth, `${device} ${route} send width`).toBeGreaterThanOrEqual(44);
-      expect(geometry.sendHeight, `${device} ${route} send height`).toBeGreaterThanOrEqual(44);
-
-      if (route === "build") {
-        // Compact does not mean contextless. The three zone toggles
-        // stay reachable on a phone; what a narrow window drops is their
-        // visible words, not the control. Each keeps its `aria-label`, so the
-        // button is still nameable by voice and readable by a screen reader on
-        // exactly the device that needs it most.
-        const terminal = page.getByRole("button", { name: "Governed terminal" });
-        await expect(terminal).toBeVisible();
-        await expect(terminal.locator(".rail-label")).toBeHidden();
-        await expect(page.getByText("Some actions are restricted.")).toBeVisible();
-      }
-    }
-
-  }
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("http://127.0.0.1:8765/#/new-chat");
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  const navigation = page.getByRole("navigation", { name: "All navigation" });
-  await expect(navigation).toBeVisible();
-  await expect(navigation.getByRole("link", { name: "Knowledge Map" })).toHaveCount(0);
 });
 
 test("Chat and Build composers stay polished and usable", async ({ page }) => {
@@ -851,37 +732,6 @@ test("every Work mode composes the same way, simple at rest", async ({ page }) =
     page.getByRole("menu", { name: "Tools" }).getByRole("menuitem", { name: "Run a command" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-});
-
-test("on a phone the composer's menus are bottom sheets, not upward dropdowns", async ({ page }) => {
-  // COMPOSER-16. A dropdown anchored to a 44px control at the bottom of a phone
-  // opens upwards into the transcript and is thumb-hostile; the same items in a
-  // sheet are one reach away. Measured rather than asserted from the CSS: the
-  // rule lives behind a media query, and a media query that stopped applying
-  // would leave every unit test passing.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("http://127.0.0.1:8765/#/new-chat");
-  await expect(page.getByLabel("Prompt", { exact: true })).toBeVisible();
-
-  await page.getByRole("button", { name: "Add to this turn" }).click();
-  const menu = page.getByRole("menu", { name: "Add to this turn" });
-  await expect(menu).toBeVisible();
-
-  const box = (await menu.boundingBox())!;
-  // Full width, and sitting on the floor of the viewport.
-  expect(box.x, "the sheet is inset from the left edge").toBeLessThanOrEqual(1);
-  expect(box.width, "the sheet is not full width").toBeGreaterThanOrEqual(388);
-  expect(box.y + box.height, "the sheet does not reach the bottom").toBeGreaterThanOrEqual(843);
-  // Every item is a comfortable target.
-  for (const item of await menu.getByRole("menuitem").all()) {
-    expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  }
-  await capture(page, join(shots, "composer-mobile-sheet.png"));
-
-  // Escape closes it, and the prompt is reachable again.
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveCount(0);
-  await expect(page.getByLabel("Prompt", { exact: true })).toBeVisible();
 });
 
 test("the Hooks tab tells an enforcing rule from a dead one and a broken file", async ({ page }) => {
@@ -993,7 +843,7 @@ test("a dismiss scrim stays a scrim when the pointer is on it", async ({ page })
 });
 
 test("populated and failed secondary pages fit narrow layouts in both themes", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 844 });
   let failRead = true;
   await page.route(/\/api\/memory(?:\?|$)/, route => route.fulfill(failRead ? { status: 503, json: {} } : { json: [{
     memory_id: "mem-layout", text: "Keep this project’s status reports concise.", scope: "project:alpha",
@@ -1003,7 +853,6 @@ test("populated and failed secondary pages fit narrow layouts in both themes", a
   }] }));
   await page.route("**/api/memory/settings", route => route.fulfill({ json: { incognito: false } }));
   await page.goto("http://127.0.0.1:8765/#/memory?tab=memories");
-  await closeMobileNavigation(page);
   const retry = page.getByRole("button", { name: "Retry memory" });
   await expect(retry).toBeVisible();
   failRead = false;
@@ -1016,7 +865,6 @@ test("populated and failed secondary pages fit narrow layouts in both themes", a
     await capture(page, join(shots, `phase-memory-${theme}.png`));
   }
   await page.goto("http://127.0.0.1:8765/#/connections?tab=advanced&kind=hooks");
-  await closeMobileNavigation(page);
   await expect(page.getByText("invalid_json:2:5")).toBeVisible();
   await expect(page.getByText("Can deny or ask")).toBeVisible();
   await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
@@ -1053,9 +901,8 @@ test("cold Home startup defers the speech runtime", async ({ page }) => {
 });
 
 test("polish four: narrow subpages recover, announce their destination and preserve history", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 740 });
+  await page.setViewportSize({ width: 1024, height: 740 });
   await page.goto("http://127.0.0.1:8765/#/settings?tab=retired");
-  await closeMobileNavigation(page);
   await expect(page.getByText("This Settings section is unavailable.", { exact: false })).toBeVisible();
   const rail = page.getByRole("navigation", { name: "Settings sections" });
   await rail.getByRole("button", { name: "Advanced" }).click();
@@ -1067,7 +914,6 @@ test("polish four: narrow subpages recover, announce their destination and prese
   await expect(page).toHaveTitle("Model serving · Raiker");
   for (const hash of ["#/settings?tab=advanced", "#/observe?tab=notifications", "#/models?tab=retired"]) {
     await page.goto("http://127.0.0.1:8765/" + hash);
-    await closeMobileNavigation(page);
     const main = page.locator("main#main");
     await expect(main).toBeVisible();
     await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
@@ -1076,10 +922,9 @@ test("polish four: narrow subpages recover, announce their destination and prese
   await expect(page.getByText("This Models tab is unavailable.", { exact: false })).toBeVisible();
 });
 
-test("polish four: a narrow form focuses its first invalid field and restores its opener", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 430 });
+test("polish four: a short window's form focuses its first invalid field and restores its opener", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 430 });
   await page.goto("http://127.0.0.1:8765/#/settings?tab=security");
-  await closeMobileNavigation(page);
   const opener = page.getByRole("heading", { name: "Password", exact: true }).locator("..").getByRole("button", { name: "Change" });
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "Change password" });
@@ -1093,7 +938,7 @@ test("polish four: a narrow form focuses its first invalid field and restores it
   const box = await dialog.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(1024);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
@@ -1297,9 +1142,8 @@ test("new-account Home opens with a composer over the board", async ({ page }) =
   await expect(gaps.getByRole("link", { name: "Open diagnostics" })).toBeVisible();
   await expect(page.getByText("Runtime issues", { exact: true })).toHaveCount(0);
   await capture(page, join(shots, "workbench-dashboard-redesign.png"));
-  for (const width of [320, 390, 768]) {
+  for (const width of [1024]) {
     await page.setViewportSize({ width, height: 900 });
-    await closeMobileNavigation(page);
     const send = page.getByRole("button", { name: "Send", exact: true });
     const box = await send.boundingBox();
     expect(box).not.toBeNull();
@@ -1413,7 +1257,7 @@ test("desktop view audit covers every route, Models tab, and Settings section", 
   }
 });
 
-for (const width of [390, 1440]) {
+for (const width of [1024, 1440]) {
   test(`permissions: categories beside one permission, accessible at ${width}px (QUI-L06)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto("http://127.0.0.1:8765/#/capabilities");
@@ -1468,7 +1312,7 @@ test("Design starters prepare an editable draft and keep composer controls at na
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
   await capture(page, join(shots, "design-starters-dark.png"));
   await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 844 });
   await page.reload();
   await page.getByLabel("Username").fill("owner");
   await page.getByLabel("Password", { exact: true }).fill("test-password");
@@ -1517,7 +1361,7 @@ test("imported image is the source of a Design edit", async ({ page }) => {
 
 
 test("composer model icons load and menus stay within the viewport", async ({ page }) => {
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["new-chat", "build"]) {
       await page.goto(`http://127.0.0.1:8765/#/${route}`);
@@ -1554,7 +1398,7 @@ test("composer controls share a consistent height", async ({ page }) => {
 
 
 test("approval mode menu remains visible in Permissions", async ({ page }) => {
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 680 });
     await page.goto("http://127.0.0.1:8765/#/capabilities");
     await page.getByRole("navigation", { name: "Permission categories" }).getByRole("button", { name: /^Advanced/ }).click();
@@ -1790,7 +1634,7 @@ test("conversation-first navigation starts fresh and identifies the selected cha
   await page.route("**/api/sessions/nav-trip/recall*", (route) => route.fulfill({ json: { session_id: "nav-trip", memories: [], disclosures: [] } }));
   await page.goto("http://127.0.0.1:8765/#/home");
   await expect(page.getByRole("heading", { name: HOME_GREETING })).toBeVisible();
-  for (const width of [1440, 1024, 390]) {
+  for (const width of [1440, 1024, 900]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("http://127.0.0.1:8765/#/new-chat?session=nav-trip");
     await expect(page.getByText("Your weekend plan is ready to review.")).toBeVisible();
@@ -1814,7 +1658,7 @@ test("conversation-first navigation starts fresh and identifies the selected cha
   }
 });
 
-test("Chat and Build rewind panels keep the reviewed checkpoint and fit desktop and phone widths", async ({ page }) => {
+test("Chat and Build rewind panels keep the reviewed checkpoint and fit desktop and laptop widths", async ({ page }) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.stack ?? error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1836,10 +1680,9 @@ test("Chat and Build rewind panels keep the reviewed checkpoint and fit desktop 
     return route.fulfill({ json: { status: "approval_required", approval_id: "approval-rewind", action_id: "action-rewind", checkpoint_id: "continuity-cp", critical: false, executes_action: false, restore_content_count: 1, delete_count: 0, skip_count: 0 } });
   });
   for (const surface of ["build", "new-chat"]) {
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("http://127.0.0.1:8765/#/" + surface + "?session=continuity-session");
-      await closeMobileNavigation(page);
       const active = page.locator('[data-work-surface="' + (surface === "new-chat" ? "chat" : "build") + '"]');
       await expect(active.getByText("The report is ready to review.")).toBeVisible();
       const more = active.getByRole("button", { name: "More actions for this message" }).first();

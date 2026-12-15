@@ -19,7 +19,8 @@ import { signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";
 
 const WIDTH = Number(process.env.SWEEP_WIDTH ?? 1440);
-const HEIGHT = WIDTH < 700 ? 844 : 1000;
+if (!Number.isInteger(WIDTH) || WIDTH < 1024) throw new Error("SWEEP_WIDTH must be at least 1024 pixels.");
+const HEIGHT = WIDTH === 1024 ? 768 : 1000;
 const THEME = (process.env.SWEEP_THEME ?? "light") as "light" | "dark";
 const ONLY = process.env.SWEEP_ONLY ? new RegExp(process.env.SWEEP_ONLY) : null;
 const DIR = `../output/playwright/surfaces/${THEME}-${WIDTH}`;

@@ -21,11 +21,6 @@
    * every Settings section and the commands beside them, so the box here opens
    * it, and More keeps what a list does better: stable groups and the places you
    * were a moment ago.
-   *
-   * **UX-SETPOP-03 — on a phone it is a sheet.** Full height, its own scroll,
-   * safe-area padding, a Back control where a thumb reaches it, and a line that
-   * says where you are, so navigating from it reads as navigation rather than
-   * as a desktop dialog shrunk to fit.
    */
   import Icon from "./Icon.svelte";
   import { HUB_TABS, MORE_GROUPS, navItem } from "../nav";
@@ -137,11 +132,6 @@
   <button type="button" class="scrim" aria-label="Close" onclick={close}></button>
   <div class="panel" bind:this={panel} role="dialog" aria-modal="true" aria-labelledby="all-pages-h">
     <header>
-      <!-- UX-SETPOP-03 — on a phone the sheet covers the page, so its way back
-           sits where the page's own back control would. -->
-      <button type="button" class="btn btn-ghost btn-sm back" onclick={close} aria-label="Back">
-        <Icon name="chevron-left" size="sm" /> Back
-      </button>
       <div class="title">
         <h2 id="all-pages-h">More</h2>
         <p class="where">You are on <strong>{here.label}</strong></p>
@@ -225,8 +215,6 @@
   h2 { margin:0; font-size:var(--text-md); }
   .where { margin:0; color:var(--text-3); font-size:var(--text-xs); }
   .where strong { color:var(--text-2); font-weight:600; }
-  /* Back is the phone's control; on a desktop the dialog has Close. */
-  .back { display:none; }
   .find {
     display:flex; align-items:center; gap:.5rem; width:100%; min-height:2.35rem; padding:.4rem .6rem;
     border:1px solid var(--border); border-radius:var(--r-sm); background:var(--sunken);
@@ -252,20 +240,5 @@
   .direct-hint {
     flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     color:var(--text-3); font-size:var(--text-xs); font-weight:400; text-align:right;
-  }
-  /* UX-SETPOP-03 — a full-height sheet on a phone: edge to edge, its own scroll,
-     clear of the notch and the home indicator, Back where a thumb reaches it. */
-  @media (max-width:720px) {
-    .panel {
-      inset:0; width:auto; max-height:none; border:0; border-radius:0;
-      padding:calc(var(--space-3) + env(safe-area-inset-top, 0px)) calc(var(--space-4) + env(safe-area-inset-right, 0px))
-        calc(var(--space-4) + env(safe-area-inset-bottom, 0px)) calc(var(--space-4) + env(safe-area-inset-left, 0px));
-    }
-    .back { display:inline-flex; align-items:center; gap:.3rem; }
-    .close { display:none; }
-    header { justify-content:flex-start; }
-    .direct-hint { display:none; }
-    ul { grid-template-columns:1fr; }
-    a { min-height:2.75rem; }
   }
 </style>

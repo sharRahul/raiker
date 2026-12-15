@@ -226,29 +226,32 @@ def _read_manifest(vault: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _vault_facts(vault: Path) -> dict[str, str]:
+def _vault_facts(vault: Path) -> tuple[dict[str, str], bool]:
+    """The vault's fact lines, and whether every file was read (False: some could not be)."""
     found: dict[str, str] = {}
+    complete = True
     for path in vault.rglob("*.md"):
         if any(part.startswith(".") for part in path.relative_to(vault).parts):
             continue
         try:
             content = path.read_text(encoding="utf-8")
-        except OSError:
+        except (OSError, UnicodeDecodeError):
+            complete = False
             continue
         for line in content.splitlines():
             match = _FACT_LINE.match(line)
             if match:
                 found[match["block"]] = _unlinked(match["text"]).strip()
-    return found
+    return found, complete
 
 
-def _take_inbox(vault: Path) -> list[str]:
+def _read_inbox(vault: Path) -> tuple[list[str], list[str] | None]:
+    """The Inbox's new lines, and the text to leave once they are stored (None: nothing to take)."""
     path = vault / INBOX
     try:
         content = path.read_text(encoding="utf-8")
     except OSError:
-        return []
-    body_started = False
+        return [], None
     kept: list[str] = []
     taken: list[str] = []
     in_properties = content.startswith("---")
@@ -258,15 +261,14 @@ def _take_inbox(vault: Path) -> list[str]:
             if index > 0 and line.strip() == "---":
                 in_properties = False
             continue
-        body_started = body_started or bool(line.strip())
         match = _INBOX_LINE.match(line)
         if match and not _FACT_LINE.match(line):
             taken.append(_unlinked(match["text"]).strip())
             continue
         kept.append(line)
-    if taken:
-        _write(path, "\n".join(kept).rstrip() + "\n\n")
-    return [text for text in taken if text]
+    if not taken:
+        return [], None
+    return [text for text in taken if text], kept
 
 
 def sync_vault(
@@ -280,13 +282,16 @@ def sync_vault(
     manifest = _read_manifest(root)
     edited = archived = added = 0
     if manifest.get("owner") == owner_principal_id:
-        present = _vault_facts(root)
+        present, complete = _vault_facts(root)
         for block, known in dict(manifest.get("facts") or {}).items():
             memory_id = str(known.get("memory_id") or "")
             entry = get_memory(memory_id, workspace_root=workspace_root, owner_principal_id=owner_principal_id)
             if entry is None:
                 continue
             if block not in present:
+                if not complete:
+                    # A file that could not be read is not a deleted line.
+                    continue
                 set_memory_archived(
                     memory_id, archived=True, workspace_root=workspace_root, store=store,
                     owner_principal_id=owner_principal_id,
@@ -352,14 +357,17 @@ def _take_into_memory(
     from raiker.memory.auto_keep import auto_keep_turn
     from raiker.memory.candidates import MemoryCandidate
 
-    texts = _take_inbox(vault)
-    if not texts:
+    texts, kept = _read_inbox(vault)
+    if kept is None:
         return 0
     turn = "vault_" + utc_now().replace(":", "").replace("-", "")
-    for index, text in enumerate(texts):
-        material = f"{owner_principal_id}\0{turn}\0{index}\0{text}"
-        from raiker.memory.policy import classify_memory_sensitivity
+    from raiker.memory.policy import classify_memory_sensitivity
 
+    # Store every line before the Inbox is rewritten, so a crash or a failed
+    # insert loses nothing. The id comes from the owner and the text alone, so
+    # a retry after a crash finds the stored candidate instead of adding another.
+    for index, text in enumerate(texts):
+        material = f"{owner_principal_id}\0vault-inbox\0{text}"
         store.insert_memory_candidate(
             MemoryCandidate(
                 candidate_id="memcand_" + hashlib.sha256(material.encode()).hexdigest()[:24],
@@ -371,6 +379,9 @@ def _take_into_memory(
             ),
             owner_principal_id=owner_principal_id,
         )
+    _write(vault / INBOX, "\n".join(kept).rstrip() + "\n\n")
+    if not texts:
+        return 0
     summary = auto_keep_turn(
         store, workspace_root=workspace_root, owner_principal_id=owner_principal_id,
         session_id="vault", turn_id=turn,

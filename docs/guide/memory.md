@@ -92,22 +92,43 @@ Open **Notes** from the navigation rail for your linked Markdown notebook.
 using `Templates/Daily.md` when present. Write `[[Note name]]` to link notes,
 `[[Note#Heading|label]]` to link a heading, and `#tag` to tag an idea. Read mode
 opens those links. The side pane shows properties, an outline, linked and
-unlinked mentions, unresolved links, and the current note's local graph.
+unlinked mentions, unresolved links, and the current note's local graph. With
+no note open, **Graph** shows the whole notebook: filter it by name or folder,
+choose **Show notes without links**, and hover or focus a note to see what it
+connects to. The most-connected 150 notes are drawn; the list beside the
+drawing names the same notes by number of links, so every one is reachable by
+keyboard. **Properties**, below it, lists every note with the front-matter
+properties it has: choose the columns, keep only notes with one property (and
+a value containing some text), and sort by any column, name or modified date.
+It only reads; edit a note to change its properties. **Canvas**, below that,
+lays out cards and notes on a board. Name a board to create it, add text cards
+or notes, drag a card (or select it and use the arrow keys), and connect two
+cards. A board is a `.canvas` file in your notes in the open JSON Canvas
+format, so Obsidian opens the same board; layout saves itself, and a board
+changed elsewhere is never overwritten. If a board cannot be saved, Notes keeps
+it on screen rather than opening another note over it.
 
 **Edit** opens the Markdown source. Changes save after a short pause, on leaving
 the editor, or with Ctrl+S (Command+S on macOS). If another tool changed the note,
 Raiker keeps your draft and offers **Use the newer version** or **Keep mine**.
 Switching to another note waits for a successful save. Click the note title to
-rename it; links from other notes are updated. **Move to trash** keeps the file
+rename it; links from other notes are updated, except link-shaped text inside
+code. A note whose links could not be updated (it changed at the same moment,
+say) is named under the title with **Update links**, which tries those notes
+again. **Move to trash** keeps the file
 under `.trash/` for recovery.
 
 Search supports words, quoted phrases, `tag:`, `path:`, `file:`, `[property:value]`
 and exclusions. Notes are plain files, compatible with an existing Obsidian
 folder. Chat's `note_search` and `note_read` tools can read them as untrusted
-reference material; note text cannot grant permissions.
+reference material; note text cannot grant permissions. With **Write in your
+notes** allowed in Permissions, Chat's `note_write` can create a note, append to
+one, or replace one it has just read in full (a note too long to read whole can
+only be appended to). Each write asks first, a replace is refused
+if the note changed since it was read, the old text goes to `.trash/`, and the
+Raiker Memory folder is never written this way.
 Incognito and account-wide Use memory off also withhold these Notes reads, so
-the linked memory folder cannot bypass the recall opt-out. Agent note-writing,
-a full graph screen, Canvas and Bases-style views are planned separately.
+the linked memory folder cannot bypass the recall opt-out.
 
 ### Notes folder and linked memory
 

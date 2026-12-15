@@ -1003,10 +1003,6 @@
   .receipt-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
   .receipt-stages { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .hook-tag-failed { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
-  @media (max-width: 560px) {
-    .route-scope dl { grid-template-columns: minmax(0, 1fr); }
-    .route-scope dd { margin-bottom: 0.3rem; }
-  }
   .advanced summary { cursor: pointer; color: var(--text-2); font-weight: 650; }
   .env code { font-size: var(--text-xs); }
 </style>

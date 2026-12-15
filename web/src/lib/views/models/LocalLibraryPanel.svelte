@@ -358,20 +358,4 @@
   .notice {
     color: var(--success);
   }
-  @media (max-width: 700px) {
-    .library-intro {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-    .root-form {
-      grid-template-columns: 1fr;
-    }
-    .model-card {
-      grid-template-columns: 42px 1fr;
-    }
-    .model-state {
-      grid-column: 2;
-      justify-self: start;
-    }
-  }
 </style>

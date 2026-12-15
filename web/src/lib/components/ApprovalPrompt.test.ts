@@ -296,7 +296,7 @@ it("offers no conversation grant for a command a shell would reinterpret", async
 });
 
 // The decision deck: moving through waiting decisions never decides one.
-it("moves through the deck by arrows, keys and swipe without deciding anything", async () => {
+it("moves through the deck by arrows and keys without deciding anything", async () => {
   vi.spyOn(api, "approvals").mockResolvedValue([
     approval(),
     approval({ approval_id: "ap_2", tool_name: "run_command" }),
@@ -317,16 +317,6 @@ it("moves through the deck by arrows, keys and swipe without deciding anything",
   await fireEvent.keyDown(deck, { key: "ArrowRight" });
   expect(await screen.findByText("Write file")).toBeInTheDocument();
 
-  deck.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 300, clientY: 100 }));
-  deck.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 180, clientY: 104 }));
-  expect(await screen.findByText("Run command")).toBeInTheDocument();
-  deck.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 100 }));
-  deck.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 230, clientY: 98 }));
-  expect(await screen.findByText("Write file")).toBeInTheDocument();
-
-  // A short or mostly vertical drag is a scroll, not a move.
-  deck.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 100 }));
-  deck.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 150, clientY: 260 }));
   expect(screen.getByText("1 of 3")).toBeInTheDocument();
   expect(resolve).not.toHaveBeenCalled();
 });

@@ -67,20 +67,31 @@
   } = $props();
 
   let closeButton = $state<HTMLButtonElement>();
+  let root = $state<HTMLElement>();
   let returnFocusTo: HTMLElement | null = null;
+
+  /** Focus is in the pane, or nowhere (the page body). */
+  function focusHere(): boolean {
+    const active = document.activeElement;
+    return active === null || active === document.body || (root?.contains(active) ?? false);
+  }
 
   $effect(() => {
     returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     queueMicrotask(() => closeButton?.focus());
+    // 2026-12-14 audit — Escape belongs to whatever has focus. Pressed in the
+    // composer (to dismiss a suggestion, say) it used to close this pane too
+    // and pull focus out of the prompt mid-draft.
     const onKeydown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented || !focusHere()) return;
       event.stopPropagation();
       onclose();
     };
     window.addEventListener("keydown", onKeydown);
     return () => {
       window.removeEventListener("keydown", onKeydown);
-      returnFocusTo?.focus();
+      // Only take focus back if closing took it from here.
+      if (focusHere()) returnFocusTo?.focus();
       returnFocusTo = null;
     };
   });
@@ -160,7 +171,7 @@
   });
 </script>
 
-<aside class="file-inspector" aria-label="File preview">
+<aside class="file-inspector" aria-label="File preview" bind:this={root}>
   <header>
     <div class="titles">
       <h2>{preview?.filename || source?.title || filename}</h2>

@@ -536,8 +536,9 @@ chat. Release qualification still requires a live run on the published build.
   conflict recovery, search, daily notes and trash. **Notes folder** names the
   shared notebook/memory control. Draft retention, graph refresh and shared UI
   tokens are corrected. See [FIXED-1588](FIXED_ITEMS.md#fixed-1588--the-notes-handoff-needed-safe-editing-tests-and-a-consistent-folder-control)
-  and the [Notes plan](NOTES_PLAN.md) for the existing-screen delivery and
-  separately planned graph/Canvas/Bases/agent-writing expansion. Low-approval
+  for the existing-screen delivery. The graph, Properties, agent note-writing and
+  Canvas follow-ups are [FIXED-1663](FIXED_ITEMS.md#fixed-1663--notes-had-no-whole-notebook-graph)
+  to [FIXED-1666](FIXED_ITEMS.md#fixed-1666--notes-had-no-canvas). Low-approval
   memory policy is preserved. RU-12's live two-task qualification remains separate.
 
 - **2026-11-27 (Memory vault)** — memory as linked Markdown any tool can read

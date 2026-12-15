@@ -1140,12 +1140,12 @@ pub fn launch(policy: &LaunchPolicy, argv: &[String]) -> Result<i32, String> {
     Ok(code as i32)
 }
 
-/// A run's broker binary, deleted when the run ends.
+/// A run's broker binary and its folder, deleted when the run ends.
 struct Broker(PathBuf);
 
 impl Drop for Broker {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        super::conpty::remove_broker(&self.0);
     }
 }
 

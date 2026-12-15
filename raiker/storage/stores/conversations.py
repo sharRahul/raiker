@@ -64,6 +64,23 @@ TURN_PAUSE_REASON = "__raiker_owner_pause__"
 PAUSE_ID_PREFIX = "pause_"
 
 
+
+_TURN_COLUMNS = """SELECT t.*, t.rowid AS turn_rowid, r.retry_of_turn_id AS retry_of_turn_id,
+                          p.persona_id AS persona_id, p.name AS persona_name,
+                          p.instructions_sha256 AS persona_instructions_sha256
+                     FROM turns t LEFT JOIN turn_retries r ON r.turn_id = t.turn_id
+                     LEFT JOIN turn_personas p ON p.turn_id = t.turn_id"""
+# DEC-22 step 3 — each turn carries the turn it retried, when it was one.
+_TURN_WINDOW_SQL = (
+    "SELECT * FROM (" + _TURN_COLUMNS + " WHERE t.session_id = ? "
+    "ORDER BY t.created_at DESC, t.rowid DESC LIMIT ?) ORDER BY created_at ASC, turn_rowid ASC"
+)
+_TURN_WINDOW_BEFORE_SQL = (
+    "SELECT * FROM (" + _TURN_COLUMNS + " WHERE t.session_id = ? "
+    "AND (t.created_at, t.rowid) < (SELECT created_at, rowid FROM turns WHERE turn_id = ?) "
+    "ORDER BY t.created_at DESC, t.rowid DESC LIMIT ?) ORDER BY created_at ASC, turn_rowid ASC"
+)
+
 class SteerQueueFull(Exception):
     """A steer was refused because the running turn has not read the ones before it."""
 
@@ -557,18 +574,25 @@ class ConversationStore:
             record_deletion(self.paths.workspace_root, SESSION_DELETE, session_id, user_id)
         return True
 
-    def list_turns(self: SQLiteStore, session_id: str, limit: int = 50) -> list[dict[str, Any]]:
+    def list_turns(
+        self: SQLiteStore, session_id: str, limit: int = 50, *, before_turn_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        """The conversation's newest ``limit`` turns, oldest first.
+
+        The window is taken from the newest end, so a long conversation keeps
+        its latest exchange (for reload, recovery and model context).
+        ``before_turn_id`` pages back: the window ends just before that turn.
+        A negative ``limit`` reads every turn (a transcript export).
+        """
         # DEC-22 step 3 — each turn carries the turn it retried, when it was one.
-        rows = self._rows(
-            """SELECT t.*, r.retry_of_turn_id AS retry_of_turn_id,
-                      p.persona_id AS persona_id, p.name AS persona_name,
-                      p.instructions_sha256 AS persona_instructions_sha256
-                 FROM turns t LEFT JOIN turn_retries r ON r.turn_id = t.turn_id
-                 LEFT JOIN turn_personas p ON p.turn_id = t.turn_id
-                WHERE t.session_id = ? ORDER BY t.created_at ASC LIMIT ?""",
-            (session_id, limit),
-        )
-        return [dict(row) for row in rows]
+        if before_turn_id:
+            rows = self._rows(_TURN_WINDOW_BEFORE_SQL, (session_id, before_turn_id, limit))
+        else:
+            rows = self._rows(_TURN_WINDOW_SQL, (session_id, limit))
+        turns = [dict(row) for row in rows]
+        for turn in turns:
+            turn.pop("turn_rowid", None)
+        return turns
 
     def claim_control_sequence(
         self: SQLiteStore, session_id: str, client_id: str, sequence: int, digest: str

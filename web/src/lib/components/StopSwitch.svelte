@@ -350,13 +350,6 @@
     line-height: 1.15rem;
     text-align: center;
   }
-  /* The word is the first thing to go when the header is tight; the icon and the
-     count still say what the control is and how much it would reach. */
-  @media (max-width: 480px) {
-    .stop-label {
-      display: none;
-    }
-  }
   .overlay {
     position: fixed;
     inset: 0;

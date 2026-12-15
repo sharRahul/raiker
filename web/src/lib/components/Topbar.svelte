@@ -369,7 +369,6 @@
   .unread-count{position:absolute;top:-2px;right:-2px;min-width:1rem;height:1rem;display:grid;place-items:center;font-size:var(--text-2xs);font-weight:700;border-radius:var(--r-pill);background:var(--danger);color:var(--text-inverse);padding:0 .2rem}
   .panel-backdrop{position:fixed;inset:0;z-index:var(--z-popover);border:0;background:transparent;cursor:default}
   .panel{position:absolute;right:0;top:calc(100% + 6px);z-index:var(--z-popover-panel);width:min(21rem,86vw);border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);box-shadow:var(--shadow-2);padding:var(--space-3)}
-  @media(max-width:720px){.panel{position:fixed;left:var(--space-3);right:var(--space-3);top:calc(var(--topbar-h) + 6px);width:auto}}
   .panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-2)}
   .panel-empty{color:var(--text-3);font-size:var(--text-sm);margin:0}
   .panel-error{color:var(--danger);font-size:var(--text-sm);margin:0 0 var(--space-2);overflow-wrap:anywhere}
@@ -381,28 +380,7 @@
   .panel li time{color:var(--text-3);font-size:var(--text-xs)}
   @media(max-width:1100px){.palette-key{display:none}}
 
-  @media(max-width:720px){
-    .topbar{gap:var(--space-2);padding:0 var(--space-3)}
-    .page-title{font-size:var(--text-md)}
-    .status{display:none}
-    .modes{margin-left:var(--space-2)}
-    .modes .mode{padding:.24rem .6rem}
-  }
-  /* Below this the title and the mode switch compete for the same row; the
-     title loses, because the mode switch is the only way back to the two
-     surfaces the product is for. */
-  @media(max-width:560px){.page-id{display:none}}
-  /* At 375 the six controls plus the mode switch are wider than the bar, and
-     the bar scrolls rather than the page — which is worse than either, because
-     nothing tells you the rest is there. The palette button is the one to lose:
-     it is a keyboard affordance (Ctrl/Cmd+K), there is no keyboard here, and
-     everything it reaches is in the drawer and the gear's window. */
-  @media(max-width:560px){.palette-button{display:none}}
-  @media(max-width:480px){
-    .modes .mode-label{display:none}
-    .modes .mode{padding:.3rem .5rem}
-    .cluster-rule{display:none}
-  }
-  @media(max-width:420px){.topbar{gap:0;padding:0 var(--space-2)}.navigation-reveal-zone{width:40px}.modes{margin-left:0}.controls{gap:0}}
-  @media(max-width:720px){.navigation-reveal-zone{margin-left:-.5rem}}
+  /* 2026-12-14 sweep — narrow, the title gives its room to the controls but
+     stays the page's heading: display:none took the only h1 away from screen
+     readers on every page. */
 </style>

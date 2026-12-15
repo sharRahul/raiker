@@ -259,26 +259,4 @@
   .sheet-scrim {
     display: none;
   }
-  @media (max-width: 47.9rem) {
-    .sheet-scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: var(--z-scrim);
-      background: var(--overlay);
-    }
-    .menu {
-      position: fixed;
-      inset: auto 0 0 0;
-      z-index: var(--z-modal);
-      width: auto;
-      max-width: none;
-      border-radius: var(--r-lg) var(--r-lg) 0 0;
-      padding: var(--space-4) var(--space-4) var(--space-5);
-      box-shadow: var(--shadow-3);
-    }
-    .segment {
-      min-height: 2.5rem;
-    }
-  }
 </style>

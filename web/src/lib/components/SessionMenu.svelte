@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   /**
    * What the evidence inspector may do to a conversation.
    *
@@ -79,6 +80,7 @@
     <div
       class="menu menu-surface"
       role="menu"
+      use:menuKeys
       aria-label={`Actions for ${title}`}
       tabindex="-1"
       onkeydown={closeOnEscape}

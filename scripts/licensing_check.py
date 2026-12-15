@@ -157,6 +157,37 @@ def python_components(root: Path) -> list[dict[str, str | None]]:
     return sorted(components, key=lambda component: str(component["name"]).lower())
 
 
+def native_components(root: Path) -> list[dict[str, str | None]]:
+    """The crates the native command runner is built from, read from ``native/Cargo.lock``.
+
+    A lock file carries no licence, so these enter the SBOM as NOASSERTION and
+    are not classified here (``cargo deny`` holds the native licence policy).
+    """
+    lock_path = root / "native" / "Cargo.lock"
+    if not lock_path.is_file():
+        return []
+    lock = tomllib.loads(lock_path.read_text(encoding="utf-8"))
+    return sorted(
+        (
+            {"name": str(package["name"]), "version": str(package["version"]), "license": None}
+            for package in lock.get("package", [])
+            if str(package.get("source", "")).startswith("registry+")
+        ),
+        key=lambda component: (str(component["name"]), str(component["version"])),
+    )
+
+
+def merge_sboms(out: Path, inputs: list[Path]) -> None:
+    """One release SBOM from the per-target inventories the package builds wrote."""
+    seen: dict[tuple[str, str], dict[str, str | None]] = {}
+    for source in inputs:
+        for package in json.loads(source.read_text(encoding="utf-8"))["packages"]:
+            key = (str(package["name"]), str(package["versionInfo"]))
+            declared = package.get("licenseDeclared")
+            seen.setdefault(key, {"name": key[0], "version": key[1], "license": None if declared == "NOASSERTION" else declared})
+    write_sbom(out, sorted(seen.values(), key=lambda component: (str(component["name"]).lower(), str(component["version"]))))
+
+
 def check_project_files(root: Path) -> list[str]:
     errors: list[str] = []
     if not (root / "LICENSE").read_text(encoding="utf-8").startswith("                                 Apache License\n"):
@@ -220,12 +251,12 @@ def check_distributions(dist_dir: Path) -> list[str]:
     return errors
 
 
-def write_sbom(path: Path, components: list[dict[str, str | None]]) -> None:
+def write_sbom(path: Path, components: list[dict[str, str | None]], *, name: str = "raiker-dependencies") -> None:
     packages = []
     for index, component in enumerate(components, start=1):
         license_value = normalize_license(component["license"]) or "NOASSERTION"
         packages.append({"SPDXID": f"SPDXRef-Package-{index}", "name": component["name"], "versionInfo": component["version"], "downloadLocation": "NOASSERTION", "filesAnalyzed": False, "licenseConcluded": license_value, "licenseDeclared": license_value, "supplier": "NOASSERTION"})
-    payload: dict[str, Any] = {"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT", "name": "raiker-dependencies", "documentNamespace": "https://github.com/sharRahul/Raiker/sbom", "creationInfo": {"creators": ["Tool: scripts/licensing_check.py"]}, "packages": packages}
+    payload: dict[str, Any] = {"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT", "name": name, "documentNamespace": f"https://github.com/sharRahul/Raiker/sbom/{name}", "creationInfo": {"creators": ["Tool: scripts/licensing_check.py"]}, "packages": packages}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
@@ -244,7 +275,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Validate Raiker licensing and produce an SPDX JSON SBOM.")
     parser.add_argument("--sbom", type=Path)
     parser.add_argument("--dist-dir", type=Path)
+    parser.add_argument("--target", help="Name the SBOM for one desktop target and include its native crates.")
+    parser.add_argument("--merge", type=Path, nargs="+", help="Write --sbom as the union of these per-target SBOMs.")
     args = parser.parse_args()
+    if args.merge:
+        if not args.sbom:
+            parser.error("--merge needs --sbom")
+        merge_sboms(args.sbom, args.merge)
+        print(f"Wrote merged SPDX JSON SBOM from {len(args.merge)} target(s): {args.sbom}")
+        return 0
     policy = load_policy(ROOT)
     components = [*python_components(ROOT), *package_lock_components(ROOT)]
     errors = [*check_project_files(ROOT), *check_headers(ROOT), *check_stale_mit(ROOT)]
@@ -256,7 +295,10 @@ def main() -> int:
     if args.dist_dir:
         errors.extend(check_distributions(args.dist_dir))
     if args.sbom:
-        write_sbom(args.sbom, components)
+        # A target's SBOM is the build environment it was frozen from, plus
+        # the native crates built into it.
+        shipped = [*components, *native_components(ROOT)] if args.target else components
+        write_sbom(args.sbom, shipped, name=f"raiker-{args.target}" if args.target else "raiker-dependencies")
         print(f"Wrote SPDX JSON SBOM: {args.sbom}")
     if errors:
         print("Licensing check failed:")

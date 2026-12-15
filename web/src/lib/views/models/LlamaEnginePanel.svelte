@@ -314,5 +314,4 @@
   .error, .warn-text, .notice { margin: 0; font-size: var(--text-sm); }
   .error, .warn-text { color: var(--danger); }
   .notice { color: var(--text-2); }
-  @media (max-width: 640px) { .hardware { grid-template-columns: 1fr; } header { display: block; } }
 </style>

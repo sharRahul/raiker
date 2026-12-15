@@ -7,7 +7,7 @@ import { LIVE_BASE as BASE } from "./live";
 for (const size of [
   { width: 1280, height: 900, savedSplit: false },
   { width: 1440, height: 1000, savedSplit: true },
-  { width: 390, height: 844, savedSplit: true },
+  { width: 1024, height: 768, savedSplit: true },
 ]) {
   test(`empty approval states are centered at ${size.width}px (saved split ${size.savedSplit})`, async ({ page }) => {
     page.setDefaultTimeout(30_000);

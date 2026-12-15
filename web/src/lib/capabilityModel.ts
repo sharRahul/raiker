@@ -393,6 +393,7 @@ const DOMAIN_OF: Record<string, (typeof CAPABILITY_DOMAIN_ORDER)[number]> = {
   memory_forget_execution: "Workspace",
   task_management_runtime: "Workspace",
   project_assignment_runtime: "Workspace",
+  note_write_execution: "Workspace",
   semantic_memory_writes: "Workspace",
   semantic_memory_review_queue: "Workspace",
   graph_codemap_indexing: "Workspace",
@@ -576,6 +577,7 @@ const TASK_GROUP_OVERRIDES: Record<string, TaskGroup> = {
   audit_export: "Files",
   task_management_runtime: "Files",
   project_assignment_runtime: "Files",
+  note_write_execution: "Files",
 };
 
 /** The family one capability is listed under. Never hidden: an unknown one is Other. */
@@ -873,6 +875,10 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   task_management_runtime: {
     label: "Task creation",
     description: "Create a task in Tasks when you approve one the agent proposed.",
+  },
+  note_write_execution: {
+    label: "Write in your notes",
+    description: "Let the agent create, add to or rewrite a note when you approve it; a rewrite keeps the old text in the notebook's trash.",
   },
   project_assignment_runtime: {
     label: "Project assignment",

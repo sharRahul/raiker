@@ -685,9 +685,9 @@
       </ol>
     {/if}
     {#if setup === null}
-      <h2 id="setup-title">Preparing your setup…</h2>
+      <h1 id="setup-title">Preparing your setup…</h1>
     {:else if stage === "welcome"}
-      <h2 id="setup-title" class="raiker-line">{HELLO_LINE}</h2>
+      <h1 id="setup-title" class="raiker-line">{HELLO_LINE}</h1>
       <form class="card" onsubmit={(event) => { event.preventDefault(); void answerName(); }}>
         <label>Your name<input bind:value={nameDraft} autocomplete="name" maxlength="80" /></label>
         <div class="actions">
@@ -697,7 +697,7 @@
       </form>
     {:else if stage === "system"}
       <header>
-        <h2 id="setup-title">What this computer can run</h2>
+        <h1 id="setup-title">What this computer can run</h1>
       </header>
       {#if systemError}
         <p class="note" role="alert">{systemError}</p>
@@ -745,7 +745,7 @@
         <button class="primary" disabled={busy} onclick={() => save({ status: "in_progress", stage: after("system") })}>Continue</button>
       </div>
     {:else if stage === "voice"}
-      <h2 id="setup-title" class="raiker-line">{VOICE_QUESTION}</h2>
+      <h1 id="setup-title" class="raiker-line">{VOICE_QUESTION}</h1>
       <form class="card" onsubmit={(event) => { event.preventDefault(); void answerVoice(); }}>
         <p class="note">Optional. Raiker listens and answers aloud entirely on this computer. You can change this any time in Settings › Voice.</p>
         {#if voiceError}
@@ -778,7 +778,7 @@
       </form>
     {:else if stage === "model"}
       <header>
-        <h2 id="setup-title" class="raiker-line">{MODEL_QUESTION}</h2>
+        <h1 id="setup-title" class="raiker-line">{MODEL_QUESTION}</h1>
         <!-- FIRST-04 — connect, then discover, then choose a default. What a
              provider serves is discovered once and available everywhere; there
              is no step in between where models are kept or withheld. -->
@@ -907,7 +907,7 @@
     {:else if stage === "privacy"}
       <!-- QUI-W04 — how Raiker will ask, and where data goes. No connection
            requests here: services are connected when a task needs them. -->
-      <h2 id="setup-title" class="raiker-line">{ASK_LINE}</h2>
+      <h1 id="setup-title" class="raiker-line">{ASK_LINE}</h1>
       <div class="card ask-card" data-testid="first-run-posture">
         <p class="eyebrow">How I'll ask</p>
         <p>{PROFILE_LINE}</p>
@@ -941,7 +941,7 @@
       </div>
     {:else if stage === "verify"}
       <header>
-        <h2 id="setup-title">Checking your installation</h2>
+        <h1 id="setup-title">Checking your installation</h1>
       </header>
       {#if verifyError}
         <p class="error" role="alert">{verifyError}</p>
@@ -971,7 +971,7 @@
     {:else}
       <!-- QUI-W05 — the first task, in the same conversation. REM-LAUNCH-01:
            what it says is scoped to what was actually set up. -->
-      <h2 id="setup-title" class="raiker-line">{modelChosen ? FIRST_TASK_READY : FIRST_TASK_NO_MODEL}</h2>
+      <h1 id="setup-title" class="raiker-line">{modelChosen ? FIRST_TASK_READY : FIRST_TASK_NO_MODEL}</h1>
       {#if modelChosen && quickDefaults}
         <p class="note" data-testid="setup-defaults">This machine, voice and approvals use safe defaults. Change them any time in <a href="#/settings">Settings</a>.</p>
       {/if}
@@ -1082,7 +1082,7 @@
   header { max-width: 45rem; } /* Shared `.eyebrow` sets size, weight, caps and tracking. First run keeps
      the mono face and a little more room under it. */
   .eyebrow { margin: 0 0 .4rem; font-family: var(--font-mono); }
-  h2 { margin: 0; color: var(--text-1); font-size: clamp(1.7rem, 4vw, 2.6rem); }
+  h1 { margin: 0; color: var(--text-1); font-size: clamp(1.7rem, 4vw, 2.6rem); }
   strong { color: var(--text-1); } span { font-size: var(--text-sm); line-height: 1.45; }
   .picked { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 650; }
   .note { margin: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.5; max-width: 45rem; }
@@ -1120,6 +1120,5 @@
   .check-detail, .check-remedy { grid-column: 2 / 4; color: var(--text-3); }
   .check-remedy { color: var(--text-1); font-weight: 600; }
   .path { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
-  @media (max-width: 760px) { .think-choices, .starters { grid-template-columns: 1fr; } .stage-rail li strong { display: none; } .stage-rail li.active strong { display: block; } .summary { grid-template-columns: 1fr; } }
   .continue-hint { margin-left: auto; color: var(--text-2); font-size: var(--text-sm); align-self: center; }
 </style>

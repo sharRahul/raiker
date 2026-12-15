@@ -63,15 +63,13 @@ export const VISUAL_DESTINATIONS: readonly Destination[] = [
 /**
  * The widths a responsive check walks.
  *
- * Not arbitrary: a narrow phone, the width where the navigation rail becomes a
- * drawer, a small laptop, and the width the rest of the suite runs at. The
- * three mobile bleeds of
- * [FIXED-395](../../../docs/plans/FIXED_ITEMS.md) were all found at the first.
+ * Desktop and laptop only (2026-12-14): the smallest supported window, a common
+ * laptop, and the width the rest of the suite runs at. Phone widths are not
+ * supported, so they are not walked.
  */
 export const WIDTHS: readonly { readonly label: string; readonly width: number; readonly height: number }[] = [
-  { label: "360", width: 360, height: 780 },
-  { label: "768", width: 768, height: 1000 },
-  { label: "1024", width: 1024, height: 900 },
+  { label: "1024", width: 1024, height: 768 },
+  { label: "1280", width: 1280, height: 800 },
   { label: "1440", width: 1440, height: 1000 },
 ];
 
@@ -140,18 +138,20 @@ export async function horizontalBleed(
  */
 export function hubReachability(page: import("@playwright/test").Page): {
   refused: () => boolean;
-  filter: (errors: readonly string[]) => string[];
+  filter: (errors: readonly { text: string; url?: string }[]) => string[];
 } {
-  let refused = false;
+  const failedHubUrls = new Set<string>();
   page.on("response", (response) => {
-    if (response.url().includes("/api/hugging-face/") && response.status() >= 500) {
-      refused = true;
+    if (new URL(response.url()).pathname.includes("/api/hugging-face/") && response.status() >= 500) {
+      failedHubUrls.add(response.url());
     }
   });
   return {
-    refused: () => refused,
+    refused: () => failedHubUrls.size > 0,
     filter: (errors) =>
-      refused ? errors.filter((text) => !/Failed to load resource.*5\d\d/.test(text)) : [...errors],
+      errors
+        .filter(({ text, url }) => !url || !failedHubUrls.has(url) || !/Failed to load resource.*5\d\d/.test(text))
+        .map(({ text }) => text),
   };
 }
 

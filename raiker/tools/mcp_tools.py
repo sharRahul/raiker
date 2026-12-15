@@ -172,10 +172,12 @@ class McpToolService:
         store: SQLiteStore,
         *,
         principal_id: str | None = None,
+        session_id: str | None = None,
     ) -> None:
         self._ws = Path(workspace_root).resolve()
         self._store = store
         self._principal_id = principal_id
+        self._session_id = session_id
 
     # ── Governance ───────────────────────────────────────────────────────
     def _admission(self) -> Any:
@@ -381,6 +383,7 @@ class McpToolService:
                 "tool_arguments": arguments,
             },
             risk_level=RiskLevelValue.MEDIUM,
+            session_id=self._session_id or "",
         )
         result = executor.execute(action, Principal(**raw))
         if not result.ok:
@@ -492,12 +495,20 @@ def mcp_call(
     *,
     store: SQLiteStore | None = None,
     principal_id: str | None = None,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
-    """Brokered entry point for a projected MCP tool call."""
+    """Brokered entry point for a projected MCP tool call.
+
+    ``session_id`` is the conversation the call runs in. A remote server may
+    ask the owner a question mid-call only when it is set (FIXED-1673).
+    """
     from raiker.storage.sqlite import SQLiteStore
 
     service = McpToolService(
-        workspace_root, store or SQLiteStore(workspace_root), principal_id=principal_id
+        workspace_root,
+        store or SQLiteStore(workspace_root),
+        principal_id=principal_id,
+        session_id=session_id,
     )
     return service.call(name, arguments)
 

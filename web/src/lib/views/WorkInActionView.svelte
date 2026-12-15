@@ -434,7 +434,6 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   @keyframes crate-glide { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
 
   @media (max-width:900px) { .work-layout { grid-template-columns:1fr; } .desks { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
-  @media (max-width:600px) { .desks { grid-template-columns:1fr; } }
 
   /* REM-LIVE — a room full of animation is not something every reader can
      use, and this view never said so. Under a reduced-motion preference the

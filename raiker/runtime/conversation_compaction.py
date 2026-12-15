@@ -154,9 +154,9 @@ class ContextBudgetPlanner:
             # conversation. Both mean there is nothing to do.
             eligible = []
 
-        replay = self._replay(
-            fixed_messages, latest_compaction, _completed_turns(store, session_id), current_prompt
-        )
+        # What the model is sent today: the active summary plus the rows after
+        # its boundary, never the rows the summary already replaced.
+        replay = self._replay(fixed_messages, latest_compaction, rows, current_prompt)
         return ContextBudgetPlan(
             should_compact=bool(eligible),
             estimated_tokens=estimate_message_tokens(replay),
@@ -196,6 +196,30 @@ class ContextBudgetPlanner:
         if current_prompt:
             replay.append(ModelMessage(role="user", content=current_prompt))
         return replay
+
+
+class CompactionRejected(Exception):
+    """A summary was produced but must not be published; the message is the reason code."""
+
+
+def replacement_tokens(
+    replaced: ContextCompactionRecord | None,
+    eligible_turns: Sequence[dict[str, Any]],
+    replacement: ContextCompactionRecord,
+) -> tuple[int, int]:
+    """Tokens the next request spends on the compacted range, before and after.
+
+    Both sides are framed exactly as :meth:`ContextBudgetPlanner._replay` frames
+    them, protected context included, so the comparison is the change to the
+    full next model request: everything outside the range is identical on both
+    sides and cancels out.
+    """
+
+    before = estimate_message_tokens(
+        ContextBudgetPlanner._replay((), replaced, eligible_turns, "")
+    )
+    after = estimate_message_tokens(ContextBudgetPlanner._replay((), replacement, (), ""))
+    return before, after
 
 
 class ContextCompactionStore:
@@ -415,7 +439,7 @@ class ConversationCompactor:
             summary = response.text.strip()
             max_summary_chars = min(16_000, max(1_024, int(capacity_tokens or 4_096)))
             if not summary or len(summary) > max_summary_chars:
-                raise ValueError("compaction_summary_invalid")
+                raise CompactionRejected("compaction_summary_invalid")
             if self._record_usage is not None:
                 self._record_usage(provider, model, summarize_model_usage(response.usage))
             protected = protected_context(self.store, owner_principal_id, session_id)
@@ -438,13 +462,40 @@ class ConversationCompactor:
                 reason_code=None,
                 created_at=utc_now(),
             )
+            # Progress gate: publish only a replacement that makes the next
+            # request smaller. A summary as large as what it replaces (with its
+            # framing and protected context) would compact again next turn and
+            # never converge; the previous projection stays in force instead.
+            tokens_before, tokens_after = replacement_tokens(
+                active, plan.eligible_turns, record
+            )
+            if tokens_after >= tokens_before:
+                raise CompactionRejected("compaction_no_progress")
+            # Staleness gate: the summary was written against `active` and
+            # `plan.eligible_turns`. If another compaction landed meanwhile, or a
+            # summarised turn is no longer in the transcript, this one is stale.
+            current = self.compactions.active(owner_principal_id, session_id)
+            if (current.compaction_id if current else None) != (
+                active.compaction_id if active else None
+            ):
+                raise CompactionRejected("compaction_stale")
+            live_ids = {
+                str(row.get("turn_id") or "")
+                for row in _completed_turns(self.store, session_id)
+            }
+            if any(
+                row.get("turn_id") and str(row["turn_id"]) not in live_ids
+                for row in plan.eligible_turns
+            ):
+                raise CompactionRejected("compaction_stale")
             self.compactions.record_success(record)
         except Exception as exc:  # noqa: BLE001 - compaction never breaks its caller
-            reason = (
-                provider_error_code(exc)
-                if isinstance(exc, ModelProviderError)
-                else "compaction_unavailable"
-            )
+            if isinstance(exc, ModelProviderError):
+                reason = provider_error_code(exc)
+            elif isinstance(exc, CompactionRejected):
+                reason = str(exc)
+            else:
+                reason = "compaction_unavailable"
             return CompactionOutcome(
                 None,
                 self._fail(

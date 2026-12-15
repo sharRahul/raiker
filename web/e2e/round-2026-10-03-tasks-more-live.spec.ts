@@ -205,25 +205,22 @@ test("More groups by purpose, remembers where you were, and hands search to the 
   expect(seen.consoleErrors).toEqual([]);
 });
 
-test("on a phone More is a full-height sheet with Back", async ({ page }) => {
+test("More can be dismissed at the minimum laptop width", async ({ page }) => {
   test.setTimeout(120_000);
   const seen = watchFailures(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/tasks`);
   await settled(page);
   await page.getByRole("button", { name: "More pages and settings" }).click();
   const more = page.getByRole("dialog", { name: /^more$/i });
-  const box = await more.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(840);
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(388);
-  await expect(more.getByRole("button", { name: "Back" })).toBeVisible();
-  await capture(page, join(SHOTS, "09-more-sheet-390.png"));
-  await more.getByRole("button", { name: "Back" }).click();
+  await expect(more).toBeVisible();
+  await capture(page, join(SHOTS, "09-more-laptop.png"));
+  await more.getByRole("button", { name: "Close", exact: true }).click();
   await expect(more).toBeHidden();
-  // The Tasks composer at a phone's width, details open.
+  // The Tasks composer at a laptop's width, details open.
   await openDetails(page);
-  await capture(page, join(SHOTS, "10-tasks-details-390.png"));
+  await capture(page, join(SHOTS, "10-tasks-details-1024.png"));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   expect(seen.failures).toEqual([]);

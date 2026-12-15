@@ -40,9 +40,12 @@ FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
             "read_file", "list_directory", "stat_path", "glob", "grep", "diff_files",
             "write_file", "edit_file", "apply_patch", "create_document",
             "code_map_search", "code_map_references", "document_symbols",
-            "find_definition", "diagnostics",
+            "find_definition", "diagnostics", "note_write",
         ),
-        "capabilities": ("file_write_execution", "patch_apply_execution", "code_map_indexing", "language_intelligence"),
+        "capabilities": (
+            "file_write_execution", "patch_apply_execution", "code_map_indexing", "language_intelligence",
+            "note_write_execution",
+        ),
     },
     "web": {
         "tools": ("web_search", "web_fetch", "web_extract", "weather_lookup"),

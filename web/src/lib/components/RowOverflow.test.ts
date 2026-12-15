@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen } from "@testing-library/svelte";
+﻿import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 import RowOverflow from "./RowOverflow.svelte";
 
@@ -17,4 +17,45 @@ it("Escape closes the open menu without reaching an enclosing dialog", async () 
   } finally {
     window.removeEventListener("keydown", parentEscape);
   }
+});
+
+it("opening focuses the first item and the arrows, Home and End move between items", async () => {
+  render(RowOverflow, {
+    label: "Audit project",
+    items: [
+      { label: "Archive", run: vi.fn() },
+      { label: "Move…", run: vi.fn(), disabled: true },
+      { label: "Delete…", run: vi.fn() },
+    ],
+  });
+  await fireEvent.click(screen.getByRole("button", { name: "More actions for Audit project" }));
+  const menu = screen.getByRole("menu");
+  const archive = screen.getByRole("menuitem", { name: "Archive" });
+  const remove = screen.getByRole("menuitem", { name: "Delete…" });
+  await waitFor(() => expect(archive).toHaveFocus());
+  await fireEvent.keyDown(menu, { key: "ArrowDown" });
+  expect(remove).toHaveFocus();
+  await fireEvent.keyDown(menu, { key: "ArrowDown" });
+  expect(archive).toHaveFocus();
+  await fireEvent.keyDown(menu, { key: "ArrowUp" });
+  expect(remove).toHaveFocus();
+  await fireEvent.keyDown(menu, { key: "Home" });
+  expect(archive).toHaveFocus();
+  await fireEvent.keyDown(menu, { key: "End" });
+  expect(remove).toHaveFocus();
+  await fireEvent.keyDown(menu, { key: "Tab" });
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("choosing an item returns focus to the trigger before the action runs", async () => {
+  let focusedDuringRun: Element | null = null;
+  render(RowOverflow, {
+    label: "Audit project",
+    items: [{ label: "Move…", run: () => { focusedDuringRun = document.activeElement; } }],
+  });
+  const trigger = screen.getByRole("button", { name: "More actions for Audit project" });
+  await fireEvent.click(trigger);
+  await fireEvent.click(screen.getByRole("menuitem", { name: "Move…" }));
+  expect(focusedDuringRun).toBe(trigger);
+  expect(screen.queryByRole("menu")).toBeNull();
 });

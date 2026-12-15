@@ -164,9 +164,9 @@ test("MT-05 — a cloud metadata address is never a model destination", async ({
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
-test("MT-06 — the opt-in in the dialog, dark theme at 390 px", async ({ browser }) => {
+test("MT-06 — the opt-in in the dialog, dark theme at 1024 px", async ({ browser }) => {
   test.setTimeout(240_000);
-  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, colorScheme: "dark" });
+  const context = await browser.newContext({ viewport: { width: 1024, height: 900 }, colorScheme: "dark" });
   const page = await context.newPage();
   await signInAsOwner(page, BASE);
   const card = await hostedProviderCard(page, BASE, "OpenAI-compatible");
@@ -177,7 +177,7 @@ test("MT-06 — the opt-in in the dialog, dark theme at 390 px", async ({ browse
   await expect(tick).toBeChecked();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
-  await capture(page, `${SHOTS}/08-dialog-link-local-dark-390.png`);
+  await capture(page, `${SHOTS}/08-dialog-link-local-dark-1024.png`);
   await page.getByRole("button", { name: "Cancel" }).click();
   // Leave the workspace as it was: the custom endpoint disconnected. Details is
   // still open behind the dialog that was cancelled, and Disconnect is in it.

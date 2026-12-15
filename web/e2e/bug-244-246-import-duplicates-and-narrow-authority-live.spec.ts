@@ -11,8 +11,8 @@
  *   file rather than the number it changed. Recall is budgeted, so four copies
  *   of one sentence occupy four of the slots a turn has for remembering
  *   anything — which is how it was noticed at all.
- * * **BUG-246 — the authority matrix hid its own verdicts on a phone.** Three
- *   columns at 390 px meant the *Raiker agent* column scrolled off screen and
+ * * **BUG-246 — the authority matrix hid its own verdicts on a laptop.** Three
+ *   columns at 1024 px meant the *Raiker agent* column scrolled off screen and
  *   every row read "Unavail". Nothing was lost and nothing lied; the answer was
  *   simply the part you had to scroll for.
  */
@@ -92,9 +92,9 @@ test("a re-import says what is already stored, and writes only what is new", asy
   await expect(page.getByRole("button", { name: /Import \d+ new record/ })).toHaveCount(0);
 });
 
-test("the delegated-authority verdicts are readable at a phone width", async () => {
+test("the delegated-authority verdicts are readable at a laptop width", async () => {
   test.setTimeout(180_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(`${BASE}/#/capabilities`);
   await expect(page.locator("main#main")).toBeVisible();
 
@@ -114,6 +114,6 @@ test("the delegated-authority verdicts are readable at a phone width", async () 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
-  await capture(page, join(SHOTS, "bug-246-01-authority-at-phone-width.png"));
+  await capture(page, join(SHOTS, "bug-246-01-authority-at-laptop-width.png"));
   await page.setViewportSize({ width: 1440, height: 1000 });
 });

@@ -57,6 +57,7 @@ import dataclasses
 import hashlib
 import json
 import shutil
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -101,6 +102,64 @@ def backups_dir(workspace_root: Path) -> Path:
 
 def restores_dir(workspace_root: Path) -> Path:
     return internal_io_path(Path(workspace_root).resolve() / ".raiker" / "restores")
+
+
+#: Written before a restore moves anything, removed once it finished. Found at
+#: start, it means a restore was interrupted: :func:`resolve_interrupted_restore`
+#: puts the quarantined originals back before storage opens the database.
+RESTORE_PENDING = "restore-pending.json"
+_RESTORED_NAMES = (DATABASE, f"{DATABASE}-wal", f"{DATABASE}-shm", MEMORY_DIR)
+
+
+def _write_durably(path: Path, text: str) -> None:
+    import os
+
+    temporary = path.with_name(path.name + ".tmp")
+    with open(temporary, "w", encoding="utf-8") as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+#: Runtime folders this process is restoring right now: their pending record is
+#: live, not left over, and the restore's own store opens must not undo it.
+_RESTORING: set[str] = set()
+
+
+def resolve_interrupted_restore(runtime: Path) -> bool:
+    """Undo a restore that stopped part-way, before anything opens the database.
+
+    Nothing is deleted: whatever the interrupted attempt had installed is moved
+    into ``interrupted/`` inside its quarantine folder, and the originals go
+    back where they were. Returns True when there was one to undo.
+    """
+    runtime = internal_io_path(runtime)
+    marker = runtime / RESTORE_PENDING
+    if str(runtime) in _RESTORING or not marker.is_file():
+        return False
+    try:
+        record = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        record = {}
+    held = Path(str(record.get("quarantine") or ""))
+    staged = Path(str(record.get("staged") or ""))
+    if staged.name:
+        (runtime / staged.name).unlink(missing_ok=True)
+    if held.name and (runtime / "quarantine" / held.name).is_dir():
+        held = runtime / "quarantine" / held.name
+        partial = held / "interrupted"
+        for name in _RESTORED_NAMES:
+            original = held / name
+            if not original.exists():
+                continue
+            current = runtime / name
+            if current.exists():
+                partial.mkdir(exist_ok=True)
+                shutil.move(str(current), str(partial / name))
+            shutil.move(str(original), str(current))
+    marker.unlink(missing_ok=True)
+    return True
 
 
 def quarantine_dir(workspace_root: Path) -> Path:
@@ -552,7 +611,8 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
     runtime = internal_io_path(root / ".raiker")
     live_db = runtime / DATABASE
     source = backups_dir(root) / backup_id
-    staged = runtime / f"{DATABASE}.restoring"
+    # One staging file per attempt, so two restores never share it.
+    staged = runtime / f"{DATABASE}.{uuid.uuid4().hex}.restoring"
     shutil.copy2(source / DATABASE, staged)
     if _sha256(staged) != checked.sha256:
         staged.unlink(missing_ok=True)
@@ -567,15 +627,32 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
         suffix += 1
         held = quarantine_dir(root) / f"{stamp}-{suffix}"
     held.mkdir(parents=True, exist_ok=False)
+    # Recorded durably first: a process killed between the moves below finds
+    # this at its next start and puts the originals back (never an empty store).
+    _RESTORING.add(str(runtime))
+    _write_durably(
+        runtime / RESTORE_PENDING,
+        json.dumps({"quarantine": held.name, "staged": staged.name, "backup_id": backup_id}),
+    )
     moved: list[tuple[Path, Path]] = []
+    # Roll back only what this attempt did: a replacement is removed only once
+    # it was installed, and only after its original was moved aside.
+    installed_db = False
+    installed_memory = False
     try:
-        for name in (DATABASE, f"{DATABASE}-wal", f"{DATABASE}-shm", MEMORY_DIR):
+        for name in _RESTORED_NAMES:
             current = runtime / name
             if current.exists():
                 shutil.move(str(current), str(held / name))
                 moved.append((held / name, current))
+        if live_db.exists():
+            raise BackupError("restore_failed", "The current database could not be moved aside.")
         os.replace(staged, live_db)
+        installed_db = True
         if (source / MEMORY_DIR).is_dir():
+            if (runtime / MEMORY_DIR).exists():
+                raise BackupError("restore_failed", "The current memory files could not be moved aside.")
+            installed_memory = True
             shutil.copytree(source / MEMORY_DIR, runtime / MEMORY_DIR)
         # The trees were never unreadable, so they are not quarantined: what the
         # backup has and the workspace lost is added back, and nothing is replaced.
@@ -588,12 +665,20 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
             raise BackupError("restore_damaged", integrity[:200])
     except BaseException:
         invalidate_workspace_connections(root)
-        live_db.unlink(missing_ok=True)
-        shutil.rmtree(runtime / MEMORY_DIR, ignore_errors=True)
+        if installed_db:
+            live_db.unlink(missing_ok=True)
+            for name in (f"{DATABASE}-wal", f"{DATABASE}-shm"):
+                (runtime / name).unlink(missing_ok=True)
+        if installed_memory:
+            shutil.rmtree(runtime / MEMORY_DIR, ignore_errors=True)
         for kept, original in reversed(moved):
             shutil.move(str(kept), str(original))
         staged.unlink(missing_ok=True)
+        (runtime / RESTORE_PENDING).unlink(missing_ok=True)
+        _RESTORING.discard(str(runtime))
         raise
+    (runtime / RESTORE_PENDING).unlink(missing_ok=True)
+    _RESTORING.discard(str(runtime))
     (held / "why.json").write_text(
         json.dumps(
             {"restored_from": backup_id, "at": utc_now(), "moved": [kept.name for kept, _ in moved]},

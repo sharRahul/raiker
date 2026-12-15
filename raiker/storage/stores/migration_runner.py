@@ -108,6 +108,11 @@ class MigrationRunner:
 
     def _bootstrap(self: SQLiteStore) -> None:
         self.paths.ensure()
+        # A restore killed part-way left its originals in quarantine; put them
+        # back before a missing database reads as a fresh workspace.
+        from raiker.storage.backup import resolve_interrupted_restore
+
+        resolve_interrupted_restore(self.db_path.parent)
         fresh = not self.db_path.exists() or self.db_path.stat().st_size == 0
         seeded = fresh and self._seed_from_template()
         self._bootstrap_schema()

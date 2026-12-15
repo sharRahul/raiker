@@ -301,6 +301,7 @@
           return;
         }
       }
+      const previousRoute = current;
       shownHash = window.location.hash;
       navigationDrawerOpen = false;
       // UX-SETPOP-03 — More is navigation: any route change, including the
@@ -318,8 +319,11 @@
       anchoredTurnId = routeStateFromHash(window.location.hash).turnId;
       openTaskId = routeStateFromHash(window.location.hash).taskId;
       // Route changes move focus to the main landmark so keyboard and screen
-      //-reader users land on the new page content, not mid-shell.
-      document.getElementById("main")?.focus();
+      //-reader users land on the new page content, not mid-shell. A tab
+      // choice on the same page also writes the hash; moving focus then would
+      // pull it off the tab the arrow keys just reached (2026-12-14 audit).
+      const onTab = document.activeElement?.closest?.('[role="tablist"]') != null;
+      if (!(current === previousRoute && onTab)) document.getElementById("main")?.focus();
     };
     window.addEventListener("hashchange", handler);
     // Ctrl/Cmd+K opens the palette from anywhere. Deliberately not
@@ -763,11 +767,5 @@
   .content:focus,
   .content:focus-visible {
     outline: none;
-  }
-  @media (max-width: 639px) {
-    .content {
-      padding: var(--space-4) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
-      --content-h: calc(100dvh - var(--topbar-h) - var(--space-4) - var(--space-5));
-    }
   }
 </style>

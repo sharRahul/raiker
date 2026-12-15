@@ -746,12 +746,15 @@
      icon in the meta line, never a coloured stripe: status never relies on
      colour alone, and a side stripe was decoration doing a label's job. */
   .attention { margin-bottom: var(--space-3); }
-  .attention-head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
+  /* 2026-12-14 sweep — the header, each issue and its status line wrap: at
+     320 px they were squeezed into columns a word or two wide. */
+  .attention-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3); }
   .attention-head .section-h { margin: 0; font-size: var(--text-lg); }
   .checked { color: var(--text-3); font-size: var(--text-sm); margin-right: auto; }
   .issues { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .issue {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-4);
@@ -762,11 +765,11 @@
   }
   .issue[data-tone="containment"] { border-color: var(--danger-border); }
   .issue[data-tone="blocking"] { border-color: var(--warn-border); }
-  .issue-main { display: grid; gap: var(--space-1); min-width: 0; }
+  .issue-main { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 16rem; }
   .issue-title { margin: 0; font-size: var(--text-base); font-weight: 650; }
   .issue-detail { margin: 0; color: var(--text-2); font-size: var(--text-sm); max-width: 62ch; }
   .issue-detail .term { white-space: nowrap; }
-  .issue-meta { display: flex; align-items: center; gap: 0.35rem; margin: var(--space-1) 0 0; color: var(--text-3); font-size: var(--text-xs); }
+  .issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: var(--space-1) 0 0; color: var(--text-3); font-size: var(--text-xs); }
   .issue[data-tone="containment"] .issue-meta { color: var(--danger); }
   .issue[data-tone="blocking"] .issue-meta { color: var(--warn); }
   .issue-fix { flex: none; }
@@ -786,6 +789,7 @@
   .fold[open] > summary :global(svg) { transform: rotate(180deg); }
   .fold-title { font-weight: 650; }
   .fold-meta { color: var(--text-3); font-size: var(--text-sm); margin-right: auto; }
+  /* Narrow, a fold's summary line sits under its title rather than beside it. */
   .fold[open] > :not(summary) { margin-top: var(--space-3); }
   .healthy-rows { margin: 0; display: grid; gap: 0; }
   .healthy-rows div { display: grid; grid-template-columns: 12rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; }

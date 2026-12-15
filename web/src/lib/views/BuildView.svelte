@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   import { ConversationLease } from "../conversationLease.svelte";
   import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
   import { ConversationNavigation } from "../conversationNavigation.svelte";
   import type { ProjectInstructionFilesView } from "../generated/apiContract";
-  import { contract } from "../generated/apiContract";
+  import { contract, type PersonaView } from "../generated/apiContract";
   import { onPermissionsChanged } from "../permissionSync";
   import { isComposingKeystroke, isSendKeystroke, runningSendHint, sendHint, sendKeyGlyph } from "../sendKey";
   import { uiPrefs } from "../prefs.svelte";
@@ -503,7 +504,7 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
-      if (rejoin) void rejoinLiveTurn(id, request);
+      if (rejoin) void rejoinLiveTurn(id, request, detail.turns.findLast((turn) => turn.status === "running")?.turn_id);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
       if (request !== historyRequest || sessionId !== id) return;
@@ -533,7 +534,7 @@
    * The same rejoin Chat does; nothing running leaves the history as loaded.
    */
   let rejoining: AbortController | null = null;
-  async function rejoinLiveTurn(id: string, request: number): Promise<void> {
+  async function rejoinLiveTurn(id: string, request: number, expectedTurn?: string): Promise<void> {
     rejoining?.abort();
     const controller = new AbortController();
     rejoining = controller;
@@ -578,6 +579,8 @@
           else turn.events.push(event);
         },
         controller.signal,
+        0,
+        expectedTurn,
       );
     } catch {
       // Nothing running, or the page moved on: the saved history stands.
@@ -597,7 +600,7 @@
     // The stream ended without the turn's answer (its buffer gave out, or
     // finalisation failed): the saved record is the authority, so read it once
     // more rather than leave a half-written reply on screen (review 05 §5).
-    if (!controller.signal.aborted && turn !== null && !settled && request === historyRequest && sessionId === id) {
+    if (!controller.signal.aborted && (turn !== null || expectedTurn !== undefined) && !settled && request === historyRequest && sessionId === id) {
       void loadHistory(id, false);
     }
   }
@@ -1564,7 +1567,12 @@
     if (fragment === null) return [];
     return commandMenuItems("build", fragment, lookups.slashCommands);
   });
-  const menuItems = $derived(menuKind === "slash" ? slashItems : lookups.mentionItems);
+  // ADR-0005 — `@` lists the owner's personas first, then files, as in Chat.
+  let mentionFragment = $state("");
+  const personaRows = $derived(menuKind === "mention" ? lookups.personaItems(mentionFragment) : []);
+  const menuItems = $derived(menuKind === "slash" ? slashItems : [...personaRows, ...lookups.mentionItems]);
+  /** The persona the next Build turn is sent as; chosen once per turn. */
+  let chosenPersona = $state<PersonaView | null>(null);
 
   function caret(): number {
     return promptEl?.selectionStart ?? draft.text.length;
@@ -1572,6 +1580,7 @@
 
 
   onMount(lookups.loadSlashCommands);
+  onMount(lookups.loadPersonas);
 
   function trackPromptSelection() {
     promptSelectionStart = promptEl?.selectionStart ?? draft.text.length;
@@ -1624,6 +1633,7 @@
     const mention = mentionAt(draft.text, position);
     if (mention !== null) {
       menuKind = "mention";
+      mentionFragment = mention.fragment;
       void lookups.loadMentions(mention.fragment);
       return;
     }
@@ -1641,6 +1651,20 @@
     }
     const mention = mentionAt(draft.text, caret());
     if (mention === null) return;
+    if (item.kind === "persona") {
+      // A persona is a chip, not prompt text: the `@word` leaves the draft.
+      chosenPersona = lookups.personas.find((persona) => persona.persona_id === item.id) ?? null;
+      const before = draft.text.slice(0, mention.start);
+      const after = draft.text.slice(mention.start + 1 + mention.fragment.length).replace(/^ /, "");
+      draft.text = before + after;
+      menuKind = "none";
+      queueMicrotask(() => {
+        promptEl?.focus();
+        promptEl?.setSelectionRange(before.length, before.length);
+        autoGrow(promptEl ?? null);
+      });
+      return;
+    }
     const applied = applyMention(draft.text, mention, item.id);
     draft.text = applied.text;
     menuKind = "none";
@@ -1891,6 +1915,11 @@
     // the exact text the turn received.
     const sent = preamble === "" ? text : `${preamble}\n\n${text}`;
     const sentMode = mode;
+    // ADR-0005 — one persona per turn; its default model, when it has one, is
+    // what the turn asks for (held to readiness and the profile server-side).
+    const sentPersona = retryOf === null ? chosenPersona : null;
+    if (retryOf === null) chosenPersona = null;
+    const personaModel = sentPersona?.model_profile ? sentPersona : null;
     notSent = null;
     const sentAttachments = attachStore.take();
     turns = [
@@ -1922,8 +1951,9 @@
           project_id: projectId,
           session_id: sessionId ?? undefined,
           ...(retryOf !== null && sessionId !== null ? { retry_of_turn_id: retryOf } : {}),
-          model_profile: modelProfile || undefined,
-          model: model || undefined,
+          model_profile: personaModel !== null ? undefined : modelProfile || undefined,
+          model: personaModel !== null ? undefined : model || undefined,
+          ...(sentPersona !== null ? { persona_id: sentPersona.persona_id } : {}),
           ...(reasoningEfforts.includes(reasoningEffort) ? { reasoning_effort: reasoningEffort } : {}),
           planning_mode: buildMode(sentMode).planningMode ?? undefined,
           // BUG-70 — the mode travels with the turn instead of being written
@@ -2237,6 +2267,11 @@
 
   // ── BUG-22: export and print this conversation ───────────────────────────
   let conversationMenuOpen = $state(false);
+  let conversationActionsButton = $state<HTMLButtonElement>();
+  function closeConversationMenu() {
+    conversationMenuOpen = false;
+    conversationActionsButton?.focus();
+  }
   let exportOpen = $state(false);
 
   function printConversation() {
@@ -2712,10 +2747,11 @@
             aria-expanded={conversationMenuOpen}
             aria-haspopup="menu"
             title="Conversation actions"
+            bind:this={conversationActionsButton}
             onclick={() => (conversationMenuOpen = !conversationMenuOpen)}
           >•••</button>
           {#if conversationMenuOpen}
-            <div class="menu" role="menu" aria-label="Conversation actions">
+            <div class="menu" role="menu" aria-label="Conversation actions" use:menuKeys={{ onEscape: closeConversationMenu }}>
               <button
                 type="button"
                 role="menuitem"
@@ -3218,6 +3254,21 @@
         : ""}
     >
       {#snippet above()}
+        {#if chosenPersona !== null}
+          <div class="prompt-pins" aria-label="Persona for this message">
+            <span class="prompt-pin" title={chosenPersona.description || `Answer as @${chosenPersona.name}`}>
+              <Icon name="agent" size="sm" />
+              <span>@{chosenPersona.name}</span>
+              <button
+                type="button"
+                class="pin-remove"
+                aria-label={`Do not answer as @${chosenPersona.name}`}
+                disabled={streaming}
+                onclick={() => (chosenPersona = null)}
+              ><Icon name="x" size="sm" /></button>
+            </span>
+          </div>
+        {/if}
         <FollowUpPills control={runningTurn} onuse={(text) => { draft.text = draft.text.trim() === "" ? text : `${draft.text}\n${text}`; promptEl?.focus(); }} />
         <ComposerChips store={attachStore} disabled={streaming} oninline={(text) => { draft.text += text; }} />
         <ModelReadinessStrip readiness={modelsKnown() ? modelReadiness : null} draftPreserved={draft.text.trim() !== ""} />
@@ -3233,8 +3284,8 @@
           <ComposerMenu
             items={menuItems}
             active={menuActive}
-            heading={menuKind === "slash" ? "Commands" : "Files in the code map"}
-            notice={menuKind === "mention" ? lookups.mentionNotice : null}
+            heading={menuKind === "slash" ? "Commands" : personaRows.length > 0 ? "Personas and files" : "Files in the code map"}
+            notice={menuKind === "mention" && personaRows.length === 0 ? lookups.mentionNotice : null}
             onchoose={chooseMenuItem}
           />
         {/if}
@@ -4035,9 +4086,6 @@
   .turn-meta:not(.turn-meta-latest):not(:has(details[open])):not(:focus-within) { opacity: 0; }
   .turn:hover .turn-meta,
   .turn:focus-within .turn-meta { opacity: 1; }
-  @media (hover: none) {
-    .turn-meta { opacity: 1 !important; }
-  }
   .refusal-line {
     display: flex;
     align-items: center;
@@ -4093,4 +4141,17 @@
     border-color: var(--accent-border);
     color: var(--text-1);
   }
+  .prompt-pins { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .prompt-pin {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.25rem 0.3rem 0.25rem 0.55rem;
+    border: 1px solid var(--accent-border); border-radius: var(--r-pill);
+    background: var(--accent-soft); color: var(--text-1); font-size: var(--text-xs);
+  }
+  .pin-remove {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.4rem; height: 1.4rem; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: var(--text-2); cursor: pointer;
+  }
+  .pin-remove:hover:not(:disabled) { color: var(--danger); }
 </style>

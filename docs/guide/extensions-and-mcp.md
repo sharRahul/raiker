@@ -192,9 +192,13 @@ to do**. A connected server may send Raiker a request of its own — a keep-aliv
 `ping`, or a request to put a question to you (`elicitation/create`) or to spend
 a model turn on its behalf (`sampling/createMessage`). Raiker answers the
 ping. A supported remote form can appear in Chat or Build during an active
-call. The question names the requesting server and provides Send, Decline and
-Cancel. Your answers go only to that server. Unsupported requests, including
-sampling and URL-mode questions, are refused and reported on the server card.
+call. The question names the requesting server and provides **Send answer**,
+**Don't answer** and **Not now**. Your answers go only to that server. A server may instead ask you to
+open a page, such as a sign-in: the card shows the whole address and its site,
+and opens it in a new tab only when you choose **Open page**. Raiker refuses an
+address that is not http or https or that carries a user name or password.
+Unsupported requests, including sampling, are refused and reported on the
+server card.
 
 Controls: **Test**, **Stop** / **Resume**, **Rename**, **Delete**. Stop is an
 instant containment switch — it refuses all sessions for that connection and is

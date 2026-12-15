@@ -102,13 +102,13 @@ test("Permissions leads with posture and actions, and keeps the table as evidenc
   await page.getByRole("searchbox", { name: "Search permissions" }).fill("Git push");
   await expect(files.getByRole("option")).toHaveCount(1);
 
-  // A phone width keeps the page reachable without a sideways scroll.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // A laptop width keeps the page reachable without a sideways scroll.
+  await page.setViewportSize({ width: 1024, height: 768 });
   await expect(rail).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);
-  await capture(page, `${SHOTS}/permissions-overhauled-390.png`);
+  await capture(page, `${SHOTS}/permissions-overhauled-1024.png`);
 
   expect(consoleErrors).toEqual([]);
 });

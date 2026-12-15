@@ -237,8 +237,8 @@ test("revoking the plugin withdraws both the skill and the offer (BUG-221)", asy
 
 // Every viewport the app claims to support, on the two tabs this round changed.
 for (const [label, viewport] of [
-  ["mobile", { width: 390, height: 844 }],
-  ["tablet", { width: 834, height: 1112 }],
+  ["laptop", { width: 1024, height: 768 }],
+  ["large-laptop", { width: 1280, height: 800 }],
   ["desktop", { width: 1440, height: 1000 }],
 ] as const) {
   test(`skills and MCP offers stay usable at ${label}`, async ({ page }) => {

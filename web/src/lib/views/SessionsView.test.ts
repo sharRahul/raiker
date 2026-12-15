@@ -424,6 +424,18 @@ describe("SessionsView renders a reopened turn as the parts it declared", () => 
     await fireEvent.click(await screen.findByText("How much did we spend?"));
   };
 
+  it("moves focus into an opened turn and back to it on Close", async () => {
+    stubFetch(withTurn([]));
+    await openTheTurn();
+    const heading = await screen.findByRole("heading", { name: "Turn 1" });
+    await waitFor(() => expect(document.activeElement === heading).toBe(true));
+    const row = screen.getByRole("button", { name: /How much did we spend\?/ });
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(document.activeElement === row).toBe(true));
+    expect(row).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("shows a declared table as a table rather than as its fence", async () => {
     stubFetch(
       withTurn([

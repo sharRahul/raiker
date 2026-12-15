@@ -124,6 +124,8 @@ class TurnView(View):
 class SessionDetailView(View):
     session: SessionView
     turns: tuple[TurnView, ...]
+    #: Older turns exist before the first one here (page back with ``before``).
+    earlier_turns: bool = False
 
 
 @dataclass(frozen=True)

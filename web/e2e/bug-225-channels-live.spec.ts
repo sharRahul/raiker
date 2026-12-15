@@ -190,8 +190,8 @@ test("the channels tab fits and keeps its icons at every width", async ({ page }
   test.setTimeout(240_000);
   await signIn(page);
   for (const [label, viewport] of [
-    ["mobile", { width: 390, height: 844 }],
-    ["tablet", { width: 834, height: 1112 }],
+    ["laptop", { width: 1024, height: 768 }],
+    ["large-laptop", { width: 1280, height: 800 }],
     ["desktop", { width: 1440, height: 1000 }],
   ] as const) {
     await page.setViewportSize(viewport);

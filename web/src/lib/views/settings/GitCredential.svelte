@@ -319,9 +319,4 @@
   .grant strong { display: block; }
   .detail, .ttl { color: var(--text-2); font-size: var(--text-xs); }
   .scopes { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-  @media (max-width: 40rem) {
-    .row { grid-template-columns: 1fr; }
-    .scope { grid-template-columns: 1fr; gap: 0.15rem; }
-    .scope dd { margin-bottom: var(--space-2); }
-  }
 </style>

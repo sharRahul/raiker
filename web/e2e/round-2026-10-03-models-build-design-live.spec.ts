@@ -141,11 +141,11 @@ test("My models compares like for like, and an unknown fact says Unknown", async
   await expect(haiku).toContainText("Ready");
   await capture(page, join(SHOTS, "04-models-compare.png"));
 
-  // At phone width the table scrolls inside its own region, never the page.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // At laptop width the table scrolls inside its own region, never the page.
+  await page.setViewportSize({ width: 1024, height: 768 });
   await settled(page);
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "05-models-compare-390.png"));
+  await capture(page, join(SHOTS, "05-models-compare-1024.png"));
 });
 
 // ── Build ──────────────────────────────────────────────────────────────────
@@ -316,7 +316,7 @@ test("a narrow window steps the workbench aside for an approval", async ({ page 
   await page.getByRole("link", { name: "Build", exact: true }).first().click();
   await settled(page);
   await chooseBuildProject(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await settled(page);
   await page.getByLabel("Describe the change").fill(
     `Use the shell tool exactly once to run \`python ${CODE_DIR}/test_pricing.py\`, then tell me what it printed.`,
@@ -331,7 +331,7 @@ test("a narrow window steps the workbench aside for an approval", async ({ page 
   // UX-BUILD-03 — the drawer was over the transcript; the approval takes priority.
   await expect(page.getByRole("button", { name: "Accept", exact: true }).first()).toBeVisible({ timeout: 300_000 });
   await expect(page.getByRole("dialog", { name: "Background work" })).toBeHidden();
-  await capture(page, join(SHOTS, "09-build-approval-over-drawer-390.png"));
+  await capture(page, join(SHOTS, "09-build-approval-over-drawer-1024.png"));
   await page.getByRole("button", { name: "Accept", exact: true }).first().click();
   await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
 });
@@ -413,10 +413,10 @@ test("Design: filed or Unfiled before Generate, then export, delete, restore and
   expect(gallery.generations.map((row) => row.generation_id)).not.toContain(seeded[2]);
   expect(gallery.deleted).toEqual([]);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await settled(page);
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "14-design-390.png"));
+  await capture(page, join(SHOTS, "14-design-1024.png"));
   expect(failures).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });

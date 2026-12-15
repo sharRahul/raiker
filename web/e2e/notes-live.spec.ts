@@ -81,12 +81,10 @@ test("RT-NOTES-01 — linked notebook, conflict recovery and folder control", as
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 1000 });
       const toggle = page.getByRole("banner").getByRole("button", { name: /navigation/ });
-      await expect(toggle).toHaveAttribute("aria-label", width === 390 ? /^(Open|Close) navigation$/ : /^(Collapse|Expand) navigation$/);
-      const close = page.getByRole("button", { name: "Close navigation", exact: true });
-      if (await close.isVisible()) await close.click();
+      await expect(toggle).toHaveAttribute("aria-label", /^(Collapse|Expand) navigation$/);
       await expect(page.locator(".drawer-scrim")).toBeHidden();
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

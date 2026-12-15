@@ -42,5 +42,7 @@ describe("TOOL-131 /insights and /compress", () => {
   it("words the compaction answer", () => {
     expect(compressNotice({ compacted: true, source_turn_count: 1 })).toMatch(/^Summarised 1 earlier exchange for/);
     expect(compressNotice({ compacted: false, reason_code: "nothing_to_summarise" })).toBe("Everything up to that point is already summarised.");
+    expect(compressNotice({ compacted: false, reason_code: "compaction_no_progress" })).toMatch(/would not make the next request smaller/);
+    expect(compressNotice({ compacted: false, reason_code: "compaction_stale" })).toMatch(/changed while it was being summarised/);
   });
 });

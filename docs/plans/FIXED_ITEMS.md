@@ -14,6 +14,632 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1676 — Second review: interrupted restore, update channel, settlement races, release evidence and desktop launch
+
+**Severity: High. Area: Recovery, Release, Tasks, Notes, Chat, Desktop. Status: Fixed 2026-12-15.**
+
+**Observed.** A second end-to-end review of the working tree found 19 issues
+and 3 simplifications. Three leftovers from FIXED-1675 were also still open.
+
+**Fixed.**
+
+- *Interrupted restore* (`storage/backup.py`, `stores/migration_runner.py`).
+  A restore writes a durable `restore-pending.json` before it moves anything.
+  If the process dies mid-restore, the next store start moves the original
+  database and memory back, sets the partial install aside, and removes the
+  marker. It no longer opens an empty workspace.
+- *Update channel* (`app/desktop_release.py`). Each build records whether the
+  platform signed it. A target built without OS signing is left out of the
+  signed update index, so an unsigned macOS beta is never offered as an update.
+- *Task settlement* (`tasks/scheduler.py`, `storage/stores/tasks.py`). A
+  cancellation always wins over an outcome. A lapsed lease is fenced only on a
+  running, unrenewed claim, and a run is delivered only when its own outcome
+  landed. The two settle helpers are now one `_settle_turn`.
+- *Replay keys* (`gateway/turn_replay.py`). Workspaces are compared with the
+  platform's own case rule, so case-distinct roots on Linux stay apart.
+- *Transcript export* (`dashboard_parts/sessions.py`). Export reads every turn,
+  not only the newest 50.
+- *Full history in Chat* (`stores/conversations.py`, `routes_dashboard.py`,
+  `ChatView.svelte`). `GET /api/sessions/{id}?before=` pages older turns, and
+  Chat shows **Show earlier messages** while the server has more.
+- *Notes* (`NotesView.svelte`, `NotesCanvas.svelte`, `markdown.ts`,
+  `notes/parse.py`, `notes/canvas.py`).
+  - Opening a note flushes a Canvas edit made after the last save.
+  - Undo of a trashed note reopens it in the editor.
+  - A non-string node `type` on a board is refused with `canvas_invalid:node_type`
+    instead of a server error.
+  - A rename leaves link-shaped text inside code untouched.
+  - Heading links jump to the heading.
+- *Rename retry* (`notes/vault.py`, `POST /api/notes/relink`). Backlinks a
+  rename could not rewrite are listed on the renamed note with **Update links**.
+  The retry rewrites only links that still name the old note and resolve to
+  nothing.
+- *Save as persona* (`settings/Personas.svelte`). The draft is kept until the
+  list loads, so Retry after a load failure still saves it.
+- *Desktop launch* (`desktop/src/main.ts`). The host address is published only
+  after setup verification passes. A second launch during setup brings the
+  Setup window forward instead of opening the main window.
+- *Small displays* (`desktop/src/windowState.ts`). The window minimum shrinks
+  to the work area the window was placed on.
+- *Packaged smoke* (`desktop/e2e/packaged-live.spec.ts`). The round uses its
+  own `RAIKER_HOME`, so `quit --force` stops only the host it started. The
+  stop runs in `finally`.
+- *Windows terminal broker* (`conpty_windows.rs`, `account_windows.rs`). Each
+  run gets its own broker folder, whose ACL grants only that run's account,
+  and the folder is removed with the run. The shared `.broker` parent grants no
+  account anything.
+- *Release SBOM* (`scripts/licensing_check.py`, `desktop-package.yml`,
+  `release.yml`). Each package build writes its target's SBOM from the
+  environment it was frozen from, plus the native crates. The release SBOM is
+  the union of those, not a fresh install on the release runner.
+- *Acceptance matrix* (`desktop-package.yml`). The summary lists every target,
+  marks a missing artifact `MISSING`, and reads each target's own package
+  folder.
+- *Contract fixtures* (`tests/contract_cases/extensions.py`). Git fixtures turn
+  off commit and tag signing, so a host signing key cannot fail them.
+- *Junction fallback* (`tests/test_review_followups_2026_12_15.py`). The
+  redirect test skips when both a symlink and a junction are denied.
+- *Simplified.*
+  - Build names lost the always-empty suffix helper, `RAIKER_ARTIFACT_SUFFIX`
+    and the naming-only `signed` arguments.
+  - The Linux crash-conformance run in the web job, which repeated the Python
+    job, is gone.
+  - `RowOverflow.svelte` uses the shared `menuKeys` for arrows, Home and End.
+- *Found in passing.* Three scripts lacked SPDX headers, which failed
+  `licensing_check.py`. They now have them.
+
+**Evidence.**
+
+- New cases in:
+  - `test_lock_screen_recovery.py` (killed restore undone at start)
+  - `test_task_scheduler.py`
+  - `test_turn_replay.py`
+  - `test_desktop_release.py`
+  - `test_licensing_checks.py`
+  - `test_review_followups_2026_12_15.py`
+  - `NotesView.test.ts`, `markdown.test.ts`, `Personas.test.ts`
+  - `desktop/test/windowState.test.ts`
+- Checks run:
+  - full pytest
+  - ruff
+  - mypy for Windows and `--platform linux`
+  - web vitest (3353 passed)
+  - svelte-check
+  - build
+  - mocked e2e (57 passed)
+  - desktop unit tests
+  - `cargo test`, `clippy` and `fmt` for the runner
+  - the host smoke ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-15-second-review))
+
+
+## FIXED-1675 — End-to-end review: restore, replay, memory inbox, Notes, Canvas and scheduler gaps
+
+**Severity: High. Area: Recovery, Chat, Memory, Notes, Tasks. Status: Fixed 2026-12-15.**
+
+**Observed.** An end-to-end review of the working tree at `22e6a683` found 14
+issues. The provider-free host smoke failed twice at the Notes editor step.
+
+**Fixed.**
+
+- *Restore rollback* (`storage/backup.py`). Rollback removes the new database
+  and memory files only after this attempt installed them, so a failed first
+  move no longer deletes the original. Each attempt stages its own file.
+- *Overlapping restores* (`api/routes_recovery.py`). One restore per workspace
+  at a time; the eligibility check runs under the same lock. A second request
+  gets `restore_in_progress`.
+- *Live turn replay* (`gateway/turn_replay.py`). Streams are keyed by
+  workspace and session, so a workspace and its restored copy never share one.
+- *Memory Inbox* (`memory/vault.py`). Lines are stored as candidates, with an
+  id from the owner and the text, before the Inbox is rewritten. A sync that
+  could not read every vault file archives nothing.
+- *Notes containment* (`notes/vault.py`, `notes/canvas.py`,
+  `api/routes_notes.py`). The Daily template goes through the note path
+  resolver, and note and board trash refuse a `.trash` redirected out of the
+  vault.
+- *Note create* (`NotesView.svelte`). Creating a note, or opening today's,
+  opens it directly instead of waiting for a hash change.
+- *Recent turns* (`storage/stores/conversations.py`). `list_turns` returns the
+  newest window, oldest first, so a long conversation keeps its latest exchange
+  after reload and in model context.
+- *Rename* (`notes/vault.py`). A backlink that cannot be rewritten after the
+  move is reported in `links_failed` and named in the Notes status line.
+- *Truncated reads* (`tools/broker.py`). A truncated `note_read` returns no
+  `sha256`, so the agent cannot replace a note it did not read whole. It can
+  still append.
+- *Canvas* (`NotesCanvas.svelte`, `NotesView.svelte`). A board save that fails
+  keeps the board on screen when leaving Notes or opening a note, and the
+  browser asks before a reload drops one.
+- *Scheduler* (`tasks/scheduler.py`, `storage/stores/tasks.py`). A lapsed
+  lease is fenced only while the run is still running and unrenewed. A run
+  is sent to its channel only after its own claim settled it.
+- *Canvas validation* (`notes/canvas.py`). An edge must end on a node, never
+  on another edge.
+- `menuKeys` lost its unused `focusOnOpen` option, and the memory vault lost
+  unused `body_started` state.
+
+**Evidence.** `tests/test_review_followups_2026_12_15.py`; new cases in
+`test_lock_screen_recovery.py`, `test_task_scheduler.py` and
+`test_turn_replay.py`. The host smoke passed twice
+([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-15-review-follow-ups)).
+
+
+## FIXED-1674 — A refused note replace left a trash copy, and a persona overrode the chosen model
+
+**Severity: Medium. Area: Notes, Design. Status: Fixed 2026-12-15.**
+
+**Observed.** Code review. `NotesVault.agent_write` in replace mode copied the
+old text to `.trash` before its final revision check, so a write refused with
+`note_changed_elsewhere` still left a trash copy, one per retry. A Design
+proposal that named a persona and an explicit `model` but no `model_profile`
+had its model replaced by the persona's.
+
+**Fixed.** `vault.py` checks the revision before writing the trash copy and
+removes the copy if the swap fails. The shared note-write lock is now an
+`RLock`, so a future call to `write()` under the lock cannot deadlock.
+`routes_design.py` keeps `body.model` and falls back to the persona's model
+only when none was given.
+
+**Evidence.** `tests/test_note_write_executor.py::test_a_refused_replace_leaves_no_trash_copy`;
+the notes, vault, design and persona tests pass.
+
+
+## FIXED-1673 — MCP servers could never ask the owner from Chat
+
+**Severity: High. Area: MCP. Status: Fixed 2026-12-14.**
+
+**Observed.** A live run with a throwaway streamable-HTTP server and
+qwen3.5-9b on LM Studio: the model called the server's tool from Chat, and
+the server's question never reached the owner. Raiker had told the server at
+`initialize` that it could not ask (`capabilities: {}`), because the broker
+dropped the conversation id on its way to the MCP executor, and the executor
+offers questions only to a call that belongs to a conversation. Every call
+the agent made lost it, so form and URL questions
+([FIXED-1669](#fixed-1669--mcp-servers-could-not-ask-the-owner-to-open-a-page))
+were reachable from tests only. The same run found that a server named
+"Trip test" was stored as "Triptest".
+
+**Fixed.** `broker.py` passes the turn's session to `mcp_call`, and
+`mcp_tools.py` carries it onto the governed `mcp_call_tool` action.
+`_normalize_server_name` in `executors/mcp.py` turns runs of spaces into one
+hyphen before dropping other characters.
+
+**Evidence.** Live, on the throwaway host with the test account: the server
+now receives `{"elicitation": {"form": {}, "url": {}}}`. A form question
+showed its card about 6 s after the prompt; the answer (Lisbon, 3 nights)
+reached the server and the model reported it. A URL question showed the full
+address, its site and the warning; **Don't open** sent `decline` and opened
+no tab. axe found nothing on either card. Tests:
+`test_a_brokered_call_carries_its_conversation_to_the_server` (fails without
+the fix) and `test_server_name_keeps_word_breaks_as_hyphens`; MCP suites 130
+passed; ruff and mypy clean.
+
+
+## FIXED-1672 — A live sweep of every page found hidden headings, invalid nesting and cramped phone layouts
+
+**Severity: Medium. Area: Accessibility. Status: Fixed 2026-12-14.**
+
+**Observed.** A headless sweep of all 32 routes and their 107 tabs, at
+1280 px and 320 px in light and dark schemes, ran axe (WCAG 2.1 AA) and
+checked headings, overflow, clipped and unnamed controls, console errors and
+screenshots. It found:
+
+- Below 560 px the top bar hid the page title with `display: none`, so no
+  page had a heading for screen readers on a phone.
+- Notes had two h1 headings; Model setup had none (its title was an h2) and
+  Quick Entry had none.
+- Notes canvas cards were buttons holding a link or text box, and the notes
+  graph was an image holding links (axe `nested-interactive`).
+- The notes graph drew a small notebook a few pixels across in a fixed
+  640×640 box, labels unreadable; the canvas said "No boards yet" while its
+  list was still being read.
+- At 320 px: Settings rows left their names about 50 px, one word a line;
+  the current model's name pressed against **Change**; Memory › Controls lists
+  touched; Diagnostics squeezed its header, issues and folded rows into
+  narrow columns; the audit log's first column filled the screen, hiding
+  that six more scroll beside it; Quick Entry ran wider than its window.
+- A route's first visit on a slow host showed a blank page for over two
+  seconds.
+
+**Fixed.** `Topbar.svelte` hides the title visually only. `NotesView.svelte`
+and `QuickEntryView.svelte` keep one h1 per page; `ModelSetupView.svelte`
+promotes its title. `NotesCanvas.svelte` cards are labelled groups (state in
+the label) and the board list says it is reading; `NotesGraph.svelte` is a
+labelled group of named links framed by `graphViewBox` in `notes.ts`.
+`General.svelte` and `Account.svelte` stack each control under its name
+below 640 px; `ModelsView.svelte`, `MemoryControls.svelte`,
+`ObserveView.svelte` and `QuickEntryView.svelte` wrap; `ActivityView.svelte`
+caps the type column. `LazyRoute.svelte` says "Opening this page…" once a
+load passes 400 ms, and stays silent before.
+
+**Evidence.** After the fixes the same sweep reports no axe violation, one h1
+per page, no overflow, clipping, unnamed control or console error on any
+route or tab in either scheme; screenshots of the changed pages were checked
+by eye. Tests: `LazyRoute.test.ts` (new), `NotesGraph.test.ts`,
+`NotesCanvas.test.ts`. Full web suite 3,348 passed (one skipped);
+svelte-check 0 errors and 0 warnings; mocked browser 59 passed.
+
+
+## FIXED-1671 — Inspectors took Escape from the prompt, clipped at 320 px and pinned clicked nodes
+
+**Severity: Medium. Area: Accessibility. Status: Fixed 2026-12-14 (review follow-up: unaudited UI rows).**
+
+**Observed.** A live audit of the Chat, Build and Sessions inspectors, with a
+local model on a throwaway host, found:
+
+- The file preview in Chat and the composer's **Context** popover listened for
+  Escape on the whole window. Escape pressed in the prompt (to dismiss a
+  suggestion, say) closed them and pulled focus out of the prompt mid-draft.
+- In a session's record, the turn panel's header did not wrap, so **Close**
+  was cut off at 320 px; long event names pushed their times off screen too.
+- Opening a turn there left focus on the row and announced nothing; **Close**
+  removed the panel and dropped focus on the page. The row did not say
+  whether its panel was open, and the heading read "Turn turn_…".
+- On the Memory map any press on a node, a plain click or a right-click
+  included, pinned it and saved its place.
+
+**Fixed.** `FileInspector.svelte` and `ComposerContext.svelte` answer Escape
+only when focus is inside them or nowhere, and give focus back only when they
+had it. `SessionsView.svelte` wraps the turn header and event rows, moves focus
+to the opened turn's heading, returns it to the turn on **Close**, marks the
+turn button `aria-expanded`, and drops the repeated prefix from the heading.
+`BrainView.svelte` pins a node only when the press moved it, and drags with
+the primary button only.
+
+**Evidence.** Live in a headless browser on the throwaway host with a local
+model: the file preview opens on its close button, closes on its own Escape
+back to the attachment, and ignores an Escape in the prompt; the Context
+popover the same; turn evidence opens by keyboard; axe (WCAG 2.1 AA) found
+nothing in the file preview, turn evidence, Context popover or session record;
+nothing clips at 320 px but the tab strip, which scrolls by design; a
+right-clicked node stays unpinned. Build has no file preview of its own; its
+inspectors are the shared turn evidence and Context popover above. Tests:
+`FileInspector.test.ts`, `ComposerContext.test.ts`, `SessionsView.test.ts`,
+`BrainView.test.ts` (the pin test fails without the fix). Full web suite 3,344
+passed (one skipped); svelte-check 0 errors; mocked browser 59 passed.
+
+
+## FIXED-1670 — Tabs lost focus, and the Memory map swallowed clicks and keys
+
+**Severity: Medium. Area: Accessibility. Status: Fixed 2026-12-14 (review follow-up: unaudited UI rows).**
+
+**Observed.** In the 2026-12-14 audit of advanced connections and the Memory
+map, three faults showed up:
+
+- Arrow keys on a tab strip (Connections, and every hub using `TabStrip`)
+  changed the tab and then dropped focus on the page, so the next arrow did
+  nothing. The tab writes the page address, and the address handler moved
+  focus to the main area after the strip had focused the new tab.
+- On an empty Memory map, a real click on **Add source** focused the button
+  but never opened the dialog: the map's pan started on the press and captured
+  the pointer, so the click went to the map.
+- The node menu opened by right-click only, and Escape left focus on the page
+  body because the opener, an SVG node, was not recorded.
+
+**Fixed.** `App.svelte` leaves focus alone when the address changes within
+the same page while focus is on a tab. `BrainView.svelte` starts a pan only
+from the map background, never from a control laid over it; a focused node
+opens its menu with the context-menu key or Shift+F10; `menuKeys.ts` records
+an SVG opener as well as an HTML one.
+
+**Evidence.** Live on a throwaway host: Advanced → Channels → Services by arrow
+key with focus following; **Add source** opens the dialog on a real click; a
+granted folder indexed into six map nodes. The node menu was checked live later
+the same day in a headless browser with the map drawn: Shift+F10 opens it on
+its first item, the arrows and End move, Escape returns to the node, and
+right-click opens it too. Tests: `App.test.ts` (tab focus kept on a same-page
+address change), `BrainView.test.ts` (no pan capture from the button, fails
+without the fix; keyboard menu, arrows, Escape back to the node). Full web
+suite 3,340 passed (one skipped); svelte-check 0 errors; mocked browser 59
+passed.
+
+
+## FIXED-1669 — MCP servers could not ask the owner to open a page
+
+**Severity: Medium. Area: Connections. Status: Fixed 2026-12-14 (review follow-up: MCP form questions).**
+
+**Observed.** A remote MCP server that needed the owner to sign in or confirm
+something on its own page (elicitation URL mode) was declined outright, so the
+call failed with no way through.
+
+**Fixed.** Raiker now declares URL mode and shows the request on the same
+server question card. The address is checked first: http or https only, no user
+name or password, no spaces or control characters, at most 2,048 characters,
+and an `elicitationId` present. Anything else is declined unseen. The card
+shows the full address with its site, and **Open page** opens it in a new tab
+with no opener and no referrer; **Don't open** and **Not now** answer decline
+and cancel. The address never reaches the model. Sampling stays refused and
+stdio servers are not offered: sampling would spend the owner's model on a
+prompt the server wrote with no one asked, and the stdio runner writes the
+whole request before reading, so it cannot answer mid-call.
+
+**Evidence.** `tests/test_mcp_elicitation.py`: 9 unsafe addresses declined
+unseen, the address shown and accept sent with no content, form questions
+marked as forms, and the handshake declaring both modes.
+`ServerQuestionCard.test.ts` (6): the page opens only on the owner's click.
+Not yet run against a real remote server.
+
+
+## FIXED-1668 — Composer and context menus had no menu keys
+
+**Severity: Medium. Area: Accessibility. Status: Fixed 2026-12-14 (review follow-up: unaudited UI rows).**
+
+**Observed.** After FIXED-1667, nine more `role="menu"` surfaces had the same
+gap: the composer's **Add to this turn** and **Tools** menus, the model,
+approval-mode and Build mode pickers, the message **More** menu, the session
+menu, the Chat and Build **Conversation actions** menus and the Memory map's
+node context menu. None moved focus in or answered the arrow keys. The two
+**Conversation actions** menus and the node menu also ignored Escape and
+closed only on an outside click.
+
+**Fixed.** A shared action, `web/src/lib/menuKeys.ts` (`use:menuKeys`),
+focuses the checked choice of a radio menu or else the first enabled item,
+moves with the arrows (wrapping), Home and End, and skips disabled items. A
+menu without Escape passes `onEscape`; the action then restores focus to what
+opened the menu if closing left it nowhere. The Conversation actions menus
+close on Escape and return to their button; the node menu's items are now
+`menuitem`s with a label.
+
+**Evidence.** Live on a throwaway host: **Add to this turn** opens on *Upload
+a file*, **Tools** on *Search the web*, the down arrow moves on, and Escape
+returns to each trigger; **Conversation actions** opens on its first enabled
+item, skips disabled ones and closes on Escape back to its button. The model
+picker had no models to list on that host and the node menu was not opened
+live (no memory graph). `menuKeys.test.ts` (5); full web suite 3,337 passed
+(one skipped); svelte-check 0 errors; mocked browser 59 passed.
+
+
+## FIXED-1667 — Row menus had no menu keys and lost focus behind their dialogs
+
+**Severity: Medium. Area: Accessibility. Status: Fixed 2026-12-14 (review follow-up: unaudited UI rows).**
+
+**Observed.** Auditing the Projects row in a running app: **More actions**
+opened a `role="menu"` but left focus on its trigger, and the arrow keys did
+nothing. After **Move…** or **Delete…** opened a dialog, closing it with
+Escape dropped focus to the page body, because the dialog had recorded the
+menu item that opened it and that item was gone.
+
+**Fixed.** `RowOverflow.svelte`, the shared row menu, now focuses the first
+enabled item once the menu is placed (after the update that lifts its
+`visibility: hidden`, which a browser will not focus), moves with the arrow
+keys, Home and End, and closes on Tab. Choosing an item returns focus to the
+trigger before the action runs, so any dialog it opens returns focus there.
+
+**Audit of the project dialogs (no change needed).** The attach panel's
+folder browser, **Move** and **Delete** are labelled native modal dialogs that
+start with focus inside and return it on Escape. Move shows the current place,
+refuses moving a project into itself and keeps **Move here** disabled until
+the place changes. Delete lists what is removed and kept, says it cannot be
+undone, offers export first and needs the project name typed. The attach
+checkbox is named by its wrapping label.
+
+**Evidence.** Live on a throwaway host: menu opens on **Archive**, End reaches
+**Delete…**, Enter opens the dialog, Escape returns to **More actions for
+Audit project**. `RowOverflow.test.ts` (3); full web suite 3,332 passed (one
+skipped); svelte-check 0 errors; mocked browser 59 passed.
+
+
+## FIXED-1666 — Notes had no Canvas
+
+**Severity: Low. Area: Notes. Status: Fixed 2026-12-14 (last NOTES_PLAN follow-up; plan closed).**
+
+**Observed.** Notes had lists, a graph and a property table, but no board to
+lay out cards and notes spatially, and nothing read or wrote Obsidian's
+`.canvas` files in the same notebook.
+
+**Fixed.** Boards are [JSON Canvas](https://jsoncanvas.org) files (`.canvas`)
+in the notebook, so Raiker and Obsidian open the same board.
+`raiker/notes/canvas.py` lists, reads, saves and trashes them through
+`GET /api/notes/canvases` and `GET`/`PUT`/`DELETE /api/notes/canvas`. A save
+names the version it edited and a board changed elsewhere is a typed conflict.
+Text, note, link and group cards are validated (unique ids, numeric geometry,
+edges between real cards), every other field is kept as written, and removal
+goes to `.trash/`. With no note open, Notes shows **Canvas**
+(`NotesCanvas.svelte`): create a board, add text cards and notes, drag cards or
+move them with the arrow keys on a 20 px grid, connect two cards, remove a card
+with its connections, and open a note from its card. A link card is a link only for
+an http(s) or mailto address; any other scheme a board carries (such as
+`javascript:`) shows as plain text. Layout saves shortly after
+each change. The API contract was regenerated.
+
+**Decisions kept from the closed Notes plan.** The owner chose *Finish and
+verify existing Notes first* (2026-11-28). The owner's own note, memory-vault
+and Inbox edits keep the low-approval policy with no approval per edit, and
+memory ingestion keeps its privacy, sensitivity and instruction scanning.
+Agent note edits have their own permission ([FIXED-1665](#fixed-1665--the-agent-could-not-write-in-notes)).
+
+**Evidence.** `tests/test_notes_canvas.py` (8: lossless round trip, conflict,
+invalid boards, paths and trash); contract cases for the four routes;
+`NotesCanvas.test.ts` (helpers, open, versioned save keeping unknown fields,
+empty state); ruff, mypy and `scripts.api_contract --check` clean. Full web
+suite 3,328 passed (one skipped), svelte-check 0 errors, production build, and
+mocked browser 59 passed. The mocked Notes save case in `e2e/composer.spec.ts`
+also lacked a stub for FIXED-1664's properties route, which surfaced once the
+table was mounted; the stub now answers properties and canvases. Live check on a throwaway host:
+[Notes Canvas result](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-14-notes-canvas).
+
+
+## FIXED-1665 — The agent could not write in Notes
+
+**Severity: Medium. Area: Notes. Status: Fixed 2026-12-14 (NOTES_PLAN follow-up).**
+
+**Observed.** Chat could search and read notes but had no governed way to add
+to them, so asking Raiker to file something in a note ended in pasted text.
+
+**Fixed.** The owner chose a new `note_write_execution` capability, shown in
+Permissions as *Write in your notes* and set to *Ask* by default. The
+`note_write` tool always asks before it runs. `create` never overwrites;
+`append` adds to the end; `replace` needs the `sha256` that `note_read` now
+returns, so a note changed elsewhere is refused instead of overwritten, and
+the old text goes to `.trash/` first. The `Raiker Memory` folder and paths
+outside the notebook are refused, and the size limit applies. The receipt
+links to the note and the audit never carries the note's text. The capability
+is wired through phase gates, authority routing, the approvals dashboard and
+the `files` persona family, with threat model
+[note-write](../threat-models/note-write.md).
+
+**Evidence.** `tests/test_note_write_executor.py` (7) and
+`tests/test_note_write_approval.py` (approve writes, deny writes nothing);
+governance entry-path, docs-consistency and permissions-copy tests; ruff, mypy,
+`scripts.api_contract --check`, `capabilityModel.test.ts` and svelte-check clean.
+
+
+## FIXED-1664 — Notes had no view over their properties
+
+**Severity: Low. Area: Notes. Status: Fixed 2026-12-14 (NOTES_PLAN follow-up).**
+
+**Observed.** A note's front-matter properties showed only inside that note,
+and search could match `[key:value]`, but nothing listed the notebook by its
+metadata the way an Obsidian Base does.
+
+**Fixed.** `GET /api/notes/properties` (`NotesVault.property_table`) returns
+each note's properties and tags and every key in use. With no note open, Notes
+shows **Properties** (`NotesTable.svelte`): chosen property columns, a filter
+by one property and an optional value, and sorting by name, modified date or
+any property (numbers as numbers, notes without the value last). It reads
+only. The API contract was regenerated.
+
+**Evidence.** `test_property_table_lists_every_note_and_key`;
+`NotesTable.test.ts`; full web suite 3,322 passed; mocked browser 59 passed;
+ruff, mypy and `scripts.api_contract --check` clean.
+
+
+## FIXED-1663 — Notes had no whole-notebook graph
+
+**Severity: Low. Area: Notes. Status: Fixed 2026-12-14 (NOTES_PLAN follow-up).**
+
+**Observed.** Notes drew only a note's local graph. `GET /api/notes/graph`
+already returned the whole notebook, but nothing showed it, so a large
+notebook had no overview or way to find its hubs.
+
+**Fixed.** With no note open, Notes shows **Graph** (`NotesGraph.svelte`): a
+deterministic ring layout with the most-connected notes in the middle, a
+filter by name or folder, **Show notes without links**, a cap of 150 drawn
+notes (most-connected first, with a count of the rest), highlighting of a
+note's neighbours on hover or focus, unwritten link targets, and a list of the
+same notes ranked by links so every note is reachable by keyboard and screen
+reader. `filterGraph` and `ringLayout` live in `notes.ts`.
+
+**Evidence.** `NotesGraph.test.ts` (filtering, cap, layout, list, read
+failure); full web suite 3,319 passed; mocked browser 59 passed.
+
+
+## FIXED-1662 — Raiker's own prompt on a small local model was never measured on a whole turn
+
+**Severity: Medium. Area: Models / local providers. Status: Fixed 2026-12-14.**
+
+**Observed.** On 2026-11-07 one Chat question to a local model cost 9,459
+prompt tokens. FIXED-1436, FIXED-1464 and FIXED-1495 shortened the tool core,
+standing instructions, Memory Brief, identity and clock for windows of 16,384
+tokens or less, each measured in isolation. A whole real turn on a small local
+model had not been measured since, so the item stayed open.
+
+**Measured.** 2026-12-14, on the owner's Windows PC: a fresh workspace, the
+`ollama-local-openai-compatible` profile with `llama3:latest` (8B Q4_0,
+8,192-token window), readiness checked, then one Chat turn through
+`POST /api/prompts` (*What is the capital of France? Answer in one word.*).
+The turn completed (*Paris*) in one model call with **2,352 prompt tokens**
+and 2 output tokens, read from the session's event log: about 29% of the
+window, against 9,459 before. Nothing in the code changed for this entry.
+
+**Evidence.** The run's event log (`input_tokens: 2352`, `output_tokens: 2`);
+the item is removed from [TO_BE_FIXED](TO_BE_FIXED.md).
+
+
+## FIXED-1661 — The link checker refused valid links to repeated headings
+
+**Severity: Low. Area: Documentation tooling. Status: Fixed 2026-12-14.**
+
+**Observed.** `scripts/validate_markdown_links.py docs README.md` reported four
+missing anchors (`QUIET_UI_PLAN.md#status-1` to `#status-3`) that GitHub
+renders correctly: the plan has four headings named *Status*, and the checker
+kept one slug per name.
+
+**Fixed.** Anchors are numbered for repeats the way GitHub does (`status`,
+`status-1`, …). The whole of `docs` and `README.md` now passes.
+
+**Evidence.** `test_repeated_headings_are_numbered_like_github`.
+
+
+## FIXED-1660 — The Design agent could not answer as a persona
+
+**Severity: Low. Area: Design / personas (ADR-0005). Status: Fixed 2026-12-14.**
+
+**Observed.** Personas reached Chat and Build only. Design's *Ask the agent*
+proposals (`POST /api/design/documents/{id}/proposals`) took no persona.
+
+**Fixed.** The proposal request takes an optional `persona_id`. The route
+resolves it for the owner (an unknown one is refused with 404
+`unknown_persona`), places `personas.system_message` after Design's own rules
+and before the brief, uses the persona's default model only when the request
+names none, and records the persona (`turn_record`, including the
+instructions hash) in the `design_proposal_created` audit. The agent panel has
+a **Persona** choice; picking one whose default model is listed selects that
+model in the visible **Model** picker. Proposals still have no tools and still
+apply nothing until accepted. The API contract was regenerated.
+
+**Evidence.** `test_a_proposal_answers_as_the_named_persona_beneath_the_design_rules`;
+`DesignDocuments.test.ts` — *asks the agent as the chosen persona*; ruff,
+mypy and `scripts.api_contract --check` clean.
+
+
+## FIXED-1659 — A turn could not be saved as a persona
+
+**Severity: Low. Area: Chat / personas (ADR-0005 §3). Status: Fixed 2026-12-14.**
+
+**Observed.** ADR-0005 names **Save as persona** on a turn, with the turn's
+instructions prefilled. Personas could only be written from scratch in
+Settings.
+
+**Fixed.** A completed Chat turn has **Save as persona** beside *Make this a
+goal*. It opens Settings › Personalisation with the persona form filled with
+the turn's request (trimmed, at most 4,000 characters) through a one-shot
+handoff (`personaHandoff.ts`, the `goalHandoff.ts` pattern). Nothing is saved
+until the owner names the persona and presses Save.
+
+**Evidence.** `Personas.test.ts` — *opens the form with the turn's request as
+instructions*; all view suites (1,220 tests) pass; svelte-check clean.
+
+
+## FIXED-1658 — Build had no persona chip under `@`
+
+**Severity: Low. Area: Build / personas (ADR-0005). Status: Fixed 2026-12-14.**
+
+**Observed.** Personas were offered under `@` in Chat only. Build's `@` listed
+code-map files, so a Build turn could not be answered as a persona although
+the prompt route applies one to any surface.
+
+**Fixed.** Build's `@` menu lists the owner's personas first (*Personas and
+files*), as Chat does. Choosing one removes the `@word` from the draft and
+shows a removable chip; the next turn carries `persona_id`, and the persona's
+default model, when set, replaces the picker's model for that turn. A retry
+does not resend the persona. Design's agent gained a persona choice in
+[FIXED-1660](#fixed-1660--the-design-agent-could-not-answer-as-a-persona).
+
+**Evidence.** `BuildView.test.ts` — *sends a Build turn as the persona chosen
+under @*; Build and Chat suites (203 tests) pass; svelte-check clean.
+
+
+## FIXED-1657 — A persona's default model could not be chosen in its form
+
+**Severity: Low. Area: Chat / personas (ADR-0005). Status: Fixed 2026-12-14.**
+
+**Observed.** The persona record and the turn already honoured a default model
+(`routes_prompts.py` applies it when the turn names none), but Settings ›
+Personas had no field for it: the form only resent whatever the record held,
+so an owner could not set or clear it.
+
+**Fixed.** The form has a **Model** choice: *The model the turn uses* (the
+default) or any concrete model from the owner's chat connections, read from
+the Models view; placeholder profiles such as `<model>` are left out. A stored
+model that is no longer set up stays selectable and is labelled so, rather
+than being silently dropped. Permissions still decide whether the model may
+answer; a persona can never widen a turn.
+
+**Evidence.** `web/src/lib/views/settings/Personas.test.ts` — *saves the
+default model chosen in the form* and *keeps following the turn's model when
+none is chosen*; svelte-check clean.
+
+
 ## FIXED-1655 — A goal criterion could not be met by a destination read-back
 
 **Severity: Medium. Area: Goals. Status: Fixed 2026-12-05 (BUG-355 row).**
@@ -1101,8 +1727,9 @@ Ordinary edits and Inbox ingestion retain the low-approval policy.
 Evidence: `NotesView.test.ts`, `tests/test_notes_vault.py`, RT-NOTES-01 and
 desktop/phone light/dark captures
 ([live record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-28-notes-handoff)).
-The full graph screen, Canvas, Bases-style views and agent writing remain in
-the [Notes plan](NOTES_PLAN.md).
+The full graph screen, Bases-style views, agent writing and Canvas followed in
+[FIXED-1663](#fixed-1663--notes-had-no-whole-notebook-graph) to
+[FIXED-1666](#fixed-1666--notes-had-no-canvas); the Notes plan is closed.
 
 ## FIXED-1587 — Memory could not be read or traversed outside Raiker
 
@@ -3517,6 +4144,26 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1676](#fixed-1676--second-review-interrupted-restore-update-channel-settlement-races-release-evidence-and-desktop-launch) | High | Recovery / Release / Tasks / Notes / Chat / Desktop | Fixed 2026-12-15 |
+| [FIXED-1675](#fixed-1675--end-to-end-review-restore-replay-memory-inbox-notes-canvas-and-scheduler-gaps) | High | Recovery / Chat / Memory / Notes / Tasks | Fixed 2026-12-15 |
+| [FIXED-1674](#fixed-1674--a-refused-note-replace-left-a-trash-copy-and-a-persona-overrode-the-chosen-model) | Medium | Notes / Design | Fixed 2026-12-15 |
+| [FIXED-1673](#fixed-1673--mcp-servers-could-never-ask-the-owner-from-chat) | High | MCP | Fixed 2026-12-14 |
+| [FIXED-1672](#fixed-1672--a-live-sweep-of-every-page-found-hidden-headings-invalid-nesting-and-cramped-phone-layouts) | Medium | Accessibility | Fixed 2026-12-14 |
+| [FIXED-1671](#fixed-1671--inspectors-took-escape-from-the-prompt-clipped-at-320-px-and-pinned-clicked-nodes) | Medium | Accessibility | Fixed 2026-12-14 |
+| [FIXED-1670](#fixed-1670--tabs-lost-focus-and-the-memory-map-swallowed-clicks-and-keys) | Medium | Accessibility | Fixed 2026-12-14 |
+| [FIXED-1669](#fixed-1669--mcp-servers-could-not-ask-the-owner-to-open-a-page) | Medium | Connections | Fixed 2026-12-14 |
+| [FIXED-1668](#fixed-1668--composer-and-context-menus-had-no-menu-keys) | Medium | Accessibility | Fixed 2026-12-14 |
+| [FIXED-1667](#fixed-1667--row-menus-had-no-menu-keys-and-lost-focus-behind-their-dialogs) | Medium | Accessibility | Fixed 2026-12-14 |
+| [FIXED-1666](#fixed-1666--notes-had-no-canvas) | Low | Notes | Fixed 2026-12-14 |
+| [FIXED-1665](#fixed-1665--the-agent-could-not-write-in-notes) | Medium | Notes | Fixed 2026-12-14 |
+| [FIXED-1664](#fixed-1664--notes-had-no-view-over-their-properties) | Low | Notes | Fixed 2026-12-14 |
+| [FIXED-1663](#fixed-1663--notes-had-no-whole-notebook-graph) | Low | Notes | Fixed 2026-12-14 |
+| [FIXED-1662](#fixed-1662--raikers-own-prompt-on-a-small-local-model-was-never-measured-on-a-whole-turn) | Medium | Models / local providers | Fixed 2026-12-14 |
+| [FIXED-1661](#fixed-1661--the-link-checker-refused-valid-links-to-repeated-headings) | Low | Documentation tooling | Fixed 2026-12-14 |
+| [FIXED-1660](#fixed-1660--the-design-agent-could-not-answer-as-a-persona) | Low | Design / personas | Fixed 2026-12-14 |
+| [FIXED-1659](#fixed-1659--a-turn-could-not-be-saved-as-a-persona) | Low | Chat / personas | Fixed 2026-12-14 |
+| [FIXED-1658](#fixed-1658--build-had-no-persona-chip-under-) | Low | Build / personas | Fixed 2026-12-14 |
+| [FIXED-1657](#fixed-1657--a-personas-default-model-could-not-be-chosen-in-its-form) | Low | Chat / personas | Fixed 2026-12-14 |
 | [FIXED-1656](#fixed-1656--streaming-slowed-and-flickered-as-answers-grew-goals-tasks-and-routines-lagged-behind-the-host) | Medium | Chat / live updates | Fixed 2026-12-14 |
 | [FIXED-1655](#fixed-1655--a-goal-criterion-could-not-be-met-by-a-destination-read-back) | Medium | Goals | Fixed 2026-12-05 |
 | [FIXED-1654](#fixed-1654--a-local-models-tool-call-showed-as-raw-json-in-the-answer) | Medium | Models / local providers | Fixed 2026-12-05 |

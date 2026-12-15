@@ -87,7 +87,11 @@
       if (root !== undefined && !root.contains(event.target as Node)) open = false;
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // 2026-12-14 audit — only an Escape pressed here (or with focus
+      // nowhere) is this popover's; one in the prompt stays the prompt's.
+      const active = document.activeElement;
+      if (!(active === null || active === document.body || root?.contains(active))) return;
       event.stopPropagation();
       open = false;
       trigger?.focus();
@@ -254,13 +258,4 @@
     gap: var(--space-2);
   }
   .inspector-detail summary { color: var(--text-2); font-size: var(--text-xs); cursor: pointer; }
-  @media (max-width: 47.9rem) {
-    .inspector {
-      position: fixed;
-      inset: auto var(--space-3) calc(var(--space-3) + 3.5rem) var(--space-3);
-      width: auto;
-      max-height: 60vh;
-      overflow-y: auto;
-    }
-  }
 </style>

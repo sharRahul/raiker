@@ -11258,6 +11258,18 @@
               }
             ],
             "title": "Model Profile"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
           }
         },
         "required": [
@@ -12805,6 +12817,10 @@
             "title": "Message",
             "type": "string"
           },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
           "question_id": {
             "title": "Question Id",
             "type": "string"
@@ -12816,6 +12832,17 @@
           "session_id": {
             "title": "Session Id",
             "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           }
         },
         "required": [
@@ -12824,6 +12851,8 @@
           "server",
           "message",
           "fields",
+          "mode",
+          "url",
           "expires_in_s"
         ],
         "title": "ElicitationQuestion",
@@ -26448,6 +26477,89 @@
         "title": "NoteBacklinks",
         "type": "object"
       },
+      "NoteCanvasEntry": {
+        "properties": {
+          "mtime": {
+            "title": "Mtime",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "mtime"
+        ],
+        "title": "NoteCanvasEntry",
+        "type": "object"
+      },
+      "NoteCanvasList": {
+        "description": "Notes Canvas — every ``.canvas`` board in the notebook.",
+        "properties": {
+          "canvases": {
+            "items": {
+              "$ref": "#/components/schemas/NoteCanvasEntry"
+            },
+            "title": "Canvases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "canvases"
+        ],
+        "title": "NoteCanvasList",
+        "type": "object"
+      },
+      "NoteCanvasTrashed": {
+        "properties": {
+          "trashed": {
+            "title": "Trashed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trashed"
+        ],
+        "title": "NoteCanvasTrashed",
+        "type": "object"
+      },
+      "NoteCanvasView": {
+        "description": "One JSON Canvas board; ``document`` keeps every field as written.",
+        "properties": {
+          "document": {
+            "additionalProperties": true,
+            "title": "Document",
+            "type": "object"
+          },
+          "mtime": {
+            "title": "Mtime",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "mtime",
+          "document"
+        ],
+        "title": "NoteCanvasView",
+        "type": "object"
+      },
       "NoteFileView": {
         "properties": {
           "mtime": {
@@ -26655,6 +26767,68 @@
         "title": "NoteMention",
         "type": "object"
       },
+      "NotePropertyRow": {
+        "properties": {
+          "mtime": {
+            "title": "Mtime",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "title": "Properties",
+            "type": "object"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "mtime",
+          "tags",
+          "properties"
+        ],
+        "title": "NotePropertyRow",
+        "type": "object"
+      },
+      "NotePropertyTable": {
+        "description": "Notes follow-up — every note's properties, for Bases-style views.",
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/NotePropertyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys",
+          "rows"
+        ],
+        "title": "NotePropertyTable",
+        "type": "object"
+      },
       "NoteResolved": {
         "properties": {
           "path": {
@@ -26817,6 +26991,13 @@
               "$ref": "#/components/schemas/NoteLink"
             },
             "title": "Links",
+            "type": "array"
+          },
+          "links_failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Links Failed",
             "type": "array"
           },
           "links_updated": {
@@ -28425,6 +28606,82 @@
           "error"
         ],
         "title": "PluginContributions",
+        "type": "object"
+      },
+      "PluginPermissionCheck": {
+        "description": "One declared permission and how Raiker's install policy classes it.",
+        "properties": {
+          "permission": {
+            "title": "Permission",
+            "type": "string"
+          },
+          "policy": {
+            "enum": [
+              "read_only",
+              "needs_approval",
+              "unknown",
+              "denied"
+            ],
+            "title": "Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "permission",
+          "policy"
+        ],
+        "title": "PluginPermissionCheck",
+        "type": "object"
+      },
+      "PluginPreflightView": {
+        "description": "One plugin, read four ways, without starting anything it ships.\n\n``declared`` is what its manifest said at install, ``verified`` what Raiker\ncould check itself, ``granted`` what the owner allowed, and ``active`` what\nthe runtime loads right now from disk. Computing it reads stored records and\nfiles only: no plugin code, hook, or MCP server is started.",
+        "properties": {
+          "active": {
+            "additionalProperties": true,
+            "title": "Active",
+            "type": "object"
+          },
+          "declared": {
+            "additionalProperties": true,
+            "title": "Declared",
+            "type": "object"
+          },
+          "granted": {
+            "additionalProperties": true,
+            "title": "Granted",
+            "type": "object"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/PluginPermissionCheck"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "plugin_id": {
+            "title": "Plugin Id",
+            "type": "string"
+          },
+          "runtime_started": {
+            "title": "Runtime Started",
+            "type": "boolean"
+          },
+          "verified": {
+            "additionalProperties": true,
+            "title": "Verified",
+            "type": "object"
+          }
+        },
+        "required": [
+          "plugin_id",
+          "declared",
+          "verified",
+          "granted",
+          "active",
+          "permissions",
+          "runtime_started"
+        ],
+        "title": "PluginPreflightView",
         "type": "object"
       },
       "PluginSignatureView": {
@@ -33957,6 +34214,11 @@
       "SessionDetail": {
         "description": "One conversation's transcript, with the approvals its parked turns wait on.",
         "properties": {
+          "earlier_turns": {
+            "default": false,
+            "title": "Earlier Turns",
+            "type": "boolean"
+          },
           "parked_approvals": {
             "items": {
               "$ref": "#/components/schemas/ParkedApproval"
@@ -57433,6 +57695,140 @@
         "summary": "Note Backlinks"
       }
     },
+    "/api/notes/canvas": {
+      "delete": {
+        "operationId": "trash_note_canvas_api_notes_canvas_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteCanvasTrashed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trash Note Canvas"
+      },
+      "get": {
+        "operationId": "read_note_canvas_api_notes_canvas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteCanvasView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Note Canvas"
+      },
+      "put": {
+        "description": "Save a board; ``expected_mtime`` is the version edited (null creates a new board).",
+        "operationId": "save_note_canvas_api_notes_canvas_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteCanvasView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Note Canvas"
+      }
+    },
+    "/api/notes/canvases": {
+      "get": {
+        "description": "Every JSON Canvas board (``.canvas``) in the notebook.",
+        "operationId": "list_note_canvases_api_notes_canvases_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteCanvasList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Note Canvases"
+      }
+    },
     "/api/notes/daily": {
       "post": {
         "description": "Today's note (``Daily/YYYY-MM-DD``), created from ``Templates/Daily.md`` when that exists.",
@@ -57701,6 +58097,66 @@
           }
         },
         "summary": "Save Note"
+      }
+    },
+    "/api/notes/properties": {
+      "get": {
+        "description": "Every note's front-matter properties and tags, for filtered and sorted views.",
+        "operationId": "note_properties_api_notes_properties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotePropertyTable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Note Properties"
+      }
+    },
+    "/api/notes/relink": {
+      "post": {
+        "description": "Retry the links a rename left pointing at the old name.",
+        "operationId": "relink_note_api_notes_relink_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Relink Note"
       }
     },
     "/api/notes/rename": {
@@ -58274,6 +58730,46 @@
           }
         },
         "summary": "List Plugins"
+      }
+    },
+    "/api/plugins/{plugin_id}/preflight": {
+      "get": {
+        "description": "One plugin's declared, verified, granted and active state. Starts nothing.",
+        "operationId": "plugin_preflight_api_plugins__plugin_id__preflight_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plugin_id",
+            "required": true,
+            "schema": {
+              "title": "Plugin Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginPreflightView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plugin Preflight"
       }
     },
     "/api/presets/{preset_id}": {
@@ -60432,6 +60928,7 @@
         "summary": "Delete Session"
       },
       "get": {
+        "description": "One conversation's newest turns; ``before`` (a turn id) pages back to earlier ones.",
         "operationId": "get_session_api_sessions__session_id__get",
         "parameters": [
           {
@@ -60441,6 +60938,22 @@
             "schema": {
               "title": "Session Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],

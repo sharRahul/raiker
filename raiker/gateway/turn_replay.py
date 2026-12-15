@@ -16,9 +16,11 @@ the turn's own finalisation.
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from raiker.contracts.streaming import FINAL, LIFECYCLE, StreamEvent
 
@@ -100,7 +102,17 @@ class ReplayTurn:
                 return
             await self.changed.wait()
 
-_turns: dict[str, ReplayTurn] = {}
+#: Keyed by (workspace, session): a workspace and its restored copy can be
+#: mounted together and share session ids.
+_turns: dict[tuple[str, str], ReplayTurn] = {}
+
+
+def _key(workspace: str | Path | None, session_id: str) -> tuple[str, str]:
+    # Resolved, not case-folded: two roots that differ only in case are two
+    # workspaces on a case-sensitive filesystem. os.path.normcase folds case
+    # only where the filesystem does (Windows).
+    where = os.path.normcase(str(Path(workspace).resolve())) if workspace is not None else ""
+    return where, session_id
 
 
 def _prune() -> None:
@@ -110,16 +122,16 @@ def _prune() -> None:
             del _turns[key]
 
 
-def begin(session_id: str, turn_id: str) -> ReplayTurn:
+def begin(session_id: str, turn_id: str, *, workspace: str | Path | None = None) -> ReplayTurn:
     _prune()
     turn = ReplayTurn(session_id=session_id, turn_id=turn_id)
-    _turns[session_id] = turn
+    _turns[_key(workspace, session_id)] = turn
     return turn
 
 
-def current(session_id: str) -> ReplayTurn | None:
+def current(session_id: str, *, workspace: str | Path | None = None) -> ReplayTurn | None:
     _prune()
-    return _turns.get(session_id)
+    return _turns.get(_key(workspace, session_id))
 
 
 def reset() -> None:

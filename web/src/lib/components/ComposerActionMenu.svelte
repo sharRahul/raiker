@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   /**
    * COMPOSER-03 / COMPOSER-04 — the `+` and the Tools control, once.
    *
@@ -92,7 +93,7 @@
 
     {#if open}
       <div class="sheet-scrim" role="presentation" onclick={() => (open = false)}></div>
-      <div class="menu menu-surface" role="menu" aria-label={chrome.heading}>
+      <div class="menu menu-surface" role="menu" use:menuKeys aria-label={chrome.heading}>
         <p class="menu-heading">{chrome.heading}</p>
         {#each items as item (item.id)}
           {#if item.blocked === null}
@@ -268,33 +269,4 @@
     display: none;
   }
 
-  /* COMPOSER-16 — a bottom sheet below the split. */
-  @media (max-width: 47.9rem) {
-    .sheet-scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: var(--z-scrim);
-      background: var(--overlay);
-    }
-    .menu {
-      position: fixed;
-      inset: auto 0 0 0;
-      z-index: var(--z-modal);
-      width: auto;
-      /* `.menu-surface` caps every menu at `min(24rem, 100vw - 2rem)`, which is
-         right for a popover and wrong for a sheet: at 390px it left the sheet
-         32px short of the right edge, anchored to the left, which reads as a
-         panel that failed to lay out rather than as a sheet. */
-      max-width: none;
-      max-height: 70vh;
-      overflow-y: auto;
-      border-radius: var(--r-lg) var(--r-lg) 0 0;
-      padding: var(--space-3) var(--space-3) var(--space-5);
-      box-shadow: var(--shadow-3);
-    }
-    .entry {
-      min-height: 2.75rem;
-    }
-  }
 </style>

@@ -262,11 +262,4 @@
   .detail-link {
     font-size: var(--text-xs);
   }
-  @media (max-width: 720px) {
-    .chip-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 11rem;
-    }
-  }
 </style>

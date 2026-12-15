@@ -83,7 +83,15 @@ class SessionService:
             )
         ]
 
-    def get_session(self: DashboardService, session_id: str, user_id: str | None = None) -> SessionDetailView | None:
+    def get_session(
+        self: DashboardService,
+        session_id: str,
+        user_id: str | None = None,
+        *,
+        turn_limit: int = 50,
+        before_turn_id: str | None = None,
+    ) -> SessionDetailView | None:
+        """One visible conversation with its newest ``turn_limit`` turns (all of them when negative)."""
         row = self.store.load_session(session_id)
         if row is None:
             return None
@@ -92,8 +100,13 @@ class SessionService:
         owner = row.get("user_id")
         if user_id is not None and owner is not None and str(owner) != user_id:
             return None
-        turns = tuple(self._turn_view(t) for t in self.store.list_turns(session_id))
-        return SessionDetailView(session=self._session_view(row), turns=turns)
+        window = turn_limit + 1 if turn_limit >= 0 else -1
+        rows = self.store.list_turns(session_id, limit=window, before_turn_id=before_turn_id)
+        earlier = 0 <= turn_limit < len(rows)
+        if earlier:
+            rows = rows[1:]
+        turns = tuple(self._turn_view(t) for t in rows)
+        return SessionDetailView(session=self._session_view(row), turns=turns, earlier_turns=earlier)
 
     def build_turn_outcome(
         self: DashboardService,
@@ -193,7 +206,8 @@ class SessionService:
         """
         from raiker.sessions.transcript import build_transcript
 
-        detail = self.get_session(session_id, user_id=user_id)
+        # Every turn: an export (and its preview) is the whole conversation.
+        detail = self.get_session(session_id, user_id=user_id, turn_limit=-1)
         if detail is None:
             return None
         files: list[Any] = []

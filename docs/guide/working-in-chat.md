@@ -124,6 +124,10 @@ every retry is a question nobody reads. The new turn is recorded as a retry of
 the one it repeats — *Retry of an earlier turn* links back to it, and the
 earlier turn is kept exactly as it was.
 
+**A long conversation** opens on its latest turns. **Show earlier messages**
+at the top loads older ones, a page at a time, until the first turn is on
+screen. An exported transcript always holds every turn.
+
 **While a turn runs**, the composer grows a row of its own. It says what the
 turn is doing now, such as *Read file · notes.txt…*, *Waiting for your
 decision* or *Writing the answer…*, and how long it has run since you pressed
@@ -240,12 +244,19 @@ A **persona** is a way of answering you wrote once and pick with `@`:
 Personas**: a name (letters and digits), an optional description, the
 instructions it follows (up to 4,000 characters) and, under **Tools**, either
 every tool the turn already has or **Only some tools** — Files, Web, Messages
-and calendars, Memory, Git and GitHub, Commands.
+and calendars, Memory, Git and GitHub, Commands. **Model** is optional: leave
+it on *The model the turn uses*, or pick one of your set-up models and a
+message sent as that persona asks for it (Permissions still decide whether it
+may answer). **Save as persona** under a finished answer opens the same form
+with that request filled in as the instructions; nothing is saved until you
+name it and press **Save**.
 
 Type `@` in the composer: **Personas** are listed first, then **Files** from
 the code map. Choosing a persona puts a chip *@DataAnalyst ×* above the prompt
 — it is not text in your message, so a file named `DataAnalyst.md` stays
-mentionable. One persona per message; the chip clears when you send.
+mentionable. One persona per message; the chip clears when you send. The same
+`@` menu and chip work in **Build**. In **Design**, *Ask the agent* has a
+**Persona** choice beside **Model**.
 
 A persona can only **narrow** a turn, never widen it. Its instructions sit
 beneath Raiker's own rules and grant nothing. Tool families it leaves out are

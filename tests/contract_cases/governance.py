@@ -335,7 +335,9 @@ def _retired_key(ws: Path, client: TestClient, _h: dict[str, str]) -> Call:
     elevated = _elevated(ws)
     rotated = client.post("/api/security/workspace-key/rotate", headers=elevated)
     assert rotated.status_code == 200, rotated.text
-    return f"/api/security/workspace-key/retired/{rotated.json()['old_fingerprint']}", None, elevated
+    # Rotation re-encrypts the workspace and can outlast the 60-second elevated
+    # token under a loaded parallel run; the call under test gets a fresh one.
+    return f"/api/security/workspace-key/retired/{rotated.json()['old_fingerprint']}", None, _elevated(ws)
 
 
 CASES: Cases = {

@@ -282,7 +282,7 @@
       <tbody>
         {#each events as ev (ev.event_id)}
           <tr>
-            <td title={ev.event_type}>{humanize(ev.event_type)}</td>
+            <td class="type-cell" title={ev.event_type}>{humanize(ev.event_type)}</td>
             <td class="actor">
               <span class="mono">{ev.actor}</span>
             </td>
@@ -398,6 +398,13 @@
   }
   .summary-cell {
     max-width: 26rem;
+  }
+  /* 2026-12-14 sweep — one long event name made this column as wide as a
+     phone screen, so the six columns beyond it gave no sign they were there. */
+  .type-cell {
+    min-width: 8rem;
+    max-width: 12rem;
+    overflow-wrap: anywhere;
   }
   .actor,
   .ids {

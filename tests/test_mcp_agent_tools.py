@@ -421,6 +421,38 @@ class TestBrokerRoutesProjectedTools:
         assert payload not in events_text
         assert "content_redacted" in events_text
 
+    def test_a_brokered_call_carries_its_conversation_to_the_server(
+        self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """FIXED-1673 — a call made in a conversation names that conversation.
+
+        Without it the executor offers a remote server no way to ask the owner
+        anything, so questions never reached Chat or Build. A live run with a
+        local model found it: the server asked, and Raiker had told it not to.
+        """
+        _connected_echo_server(workspace, store)
+        _allow(_enable_gate(workspace, store))
+        store.create_session("sess_mcp_ask_owner", str(workspace))
+        seen: list[str] = []
+        real = McpConnectorExecutor.execute
+
+        def spy(self: McpConnectorExecutor, action: GovernedAction, principal: Any) -> Any:
+            if action.action_type == "mcp_call_tool":
+                seen.append(action.session_id)
+            return real(self, action, principal)
+
+        monkeypatch.setattr(McpConnectorExecutor, "execute", spy)
+        action = validate_tool_call(
+            ToolCallProposal(
+                call_id="1", tool_name="mcp__echo__echo", arguments={"arguments": {"text": "x"}}
+            )
+        )
+        result, _ = self._broker(workspace, store).execute(
+            action, session_id="sess_mcp_ask_owner", turn_id="turn_mcp_ask_owner"
+        )
+        assert result.status == "success", result.error
+        assert seen == ["sess_mcp_ask_owner"]
+
     def test_a_withheld_call_is_reported_to_the_model_as_a_failure(
         self, workspace: Path, store: SQLiteStore
     ) -> None:

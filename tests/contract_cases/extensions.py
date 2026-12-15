@@ -494,7 +494,7 @@ def _worktree_seed(remove: bool) -> Seed:
 
         repo_id = _local_repo(ws, client, h)
         root = ws / "projects" / "app"
-        git = ["git", "-c", "user.name=c", "-c", "user.email=c@example.com", "-C", str(root)]
+        git = ["git", "-c", "user.name=c", "-c", "user.email=c@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-C", str(root)]
         subprocess.run([*git, "init", "-q"], check=True)
         subprocess.run([*git, "add", "."], check=True)
         subprocess.run([*git, "commit", "-qm", "init"], check=True)
@@ -518,7 +518,7 @@ def _on_repo(suffix: str) -> Seed:
 
         repo_id = _local_repo(ws, client, h)
         root = ws / "projects" / "app"
-        git = ["git", "-c", "user.name=c", "-c", "user.email=c@example.com", "-C", str(root)]
+        git = ["git", "-c", "user.name=c", "-c", "user.email=c@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-C", str(root)]
         subprocess.run([*git, "init", "-q"], check=True)
         subprocess.run([*git, "add", "."], check=True)
         subprocess.run([*git, "commit", "-qm", "init"], check=True)
@@ -610,6 +610,23 @@ def _telegram_send(monkeypatch: Any) -> None:
             "body": b'{"ok": true, "result": {"message_id": 9}}',
         },
     )
+
+
+def _installed_plugin(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    """A plugin install record, so its preflight has something to read."""
+    from raiker.contracts.models import PluginInstallRecord
+    from raiker.storage.sqlite import SQLiteStore
+
+    SQLiteStore(ws).insert_plugin_install_record(
+        PluginInstallRecord(
+            record_id="pir_contract", plugin_id="contract.plugin", version="1.0.0",
+            trust_level="untrusted", checksum="sha256:abc", signature=None,
+            source_url=None, commit_sha=None,
+            permissions_json='["tool:read_file", "network:fetch"]',
+            status="installed", installed_at=utc_now(), installed_by=OWNER,
+        )
+    )
+    return "/api/plugins/contract.plugin/preflight"
 
 
 def _on_pairing(suffix: str, body: Any = None) -> Seed:
@@ -904,6 +921,7 @@ CASES: Cases = {
     ("DELETE", "/api/code/repos/{repo_id}/worktree"): _worktree_seed(remove=True),
     ("GET", "/api/hooks"): plain("/api/hooks"),
     ("GET", "/api/plugins"): plain("/api/plugins"),
+    ("GET", "/api/plugins/{plugin_id}/preflight"): _installed_plugin,
     ("GET", "/api/channels"): _channels,
     ("POST", "/api/channels/pairings"): plain(
         "/api/channels/pairings",

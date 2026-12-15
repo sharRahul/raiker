@@ -137,31 +137,22 @@ def current_desktop_target() -> DesktopTarget | None:
     return None
 
 
-def suffix(*, signed: bool) -> str:  # noqa: ARG001 — kept for the build environment's contract
-    """The filename suffix for a build: none, signed or not.
-
-    Signing state lives in the installed record and the signed manifest. The
-    owner's decision (2026-10-19) was that a release's files are named for the
-    platform alone, so the suffix is empty for both.
-    """
-    return ""
-
-
-def artifact_names(version: str, target_id: str, *, signed: bool) -> dict[str, str]:
+def artifact_names(version: str, target_id: str) -> dict[str, str]:
     """Each installer's published filename, keyed by its format.
 
     These are the names ``desktop/electron-builder.yml`` produces when the build
-    script sets ``RAIKER_TARGET`` and ``RAIKER_ARTIFACT_SUFFIX``; the two are
-    kept together by ``tests/test_desktop_release.py``.
+    script sets ``RAIKER_TARGET``; the two are kept together by
+    ``tests/test_desktop_release.py``. A build is named for its platform alone,
+    signed or not (the owner's decision, 2026-10-19): signing state lives in the
+    installed record and beside the signed manifest.
     """
     target = desktop_target(target_id)
-    tail = suffix(signed=signed)
     names: dict[str, str] = {}
     for fmt in target.target.installer_formats:
         if fmt == "-setup.exe":
-            names[fmt] = f"Raiker-{version}-{target_id}-setup{tail}.exe"
+            names[fmt] = f"Raiker-{version}-{target_id}-setup.exe"
         else:
-            names[fmt] = f"Raiker-{version}-{target_id}{tail}{fmt}"
+            names[fmt] = f"Raiker-{version}-{target_id}{fmt}"
     return names
 
 
@@ -188,7 +179,7 @@ def release_asset_names(version: str) -> dict[str, tuple[str, str]]:
     _validate_version(version)
     assets: dict[str, tuple[str, str]] = {}
     for platform_id, source_target, fmt in RELEASE_ASSETS:
-        built = artifact_names(version, source_target, signed=True)[fmt]
+        built = artifact_names(version, source_target)[fmt]
         if fmt == "-setup.exe":
             published = f"Raiker-{version}-{platform_id}-setup.exe"
         else:
@@ -197,9 +188,9 @@ def release_asset_names(version: str) -> dict[str, tuple[str, str]]:
     return assets
 
 
-def update_artifact_name(version: str, target_id: str, *, signed: bool) -> str:
+def update_artifact_name(version: str, target_id: str) -> str:
     target = desktop_target(target_id)
-    return artifact_names(version, target_id, signed=signed)[target.update_format]
+    return artifact_names(version, target_id)[target.update_format]
 
 
 def desktop_record(
@@ -273,7 +264,7 @@ def write_manifests(
     """
     _validate_version(version)
     artifacts: list[ReleaseArtifact] = []
-    for name in artifact_names(version, target_id, signed=signed).values():
+    for name in artifact_names(version, target_id).values():
         path = directory / name
         if not path.is_file():
             raise ReleaseError(f"desktop_artifact_missing:{name}")
@@ -282,6 +273,10 @@ def write_manifests(
         manifest_path = directory / f"{name}.manifest.json"
         manifest_bytes = _canonical(manifest)
         manifest_path.write_bytes(manifest_bytes)
+        # Whether the OS signing step ran, beside the manifest: the manifest is
+        # signed with the release key either way, so its signature is not
+        # evidence of platform signing (a `require-except-macos` build).
+        (directory / f"{name}{PLATFORM_SIGNING_SUFFIX}").write_bytes(_canonical({"platform_signed": signed}))
         signature_path: Path | None = None
         if private_key is not None:
             signature_path = directory / f"{name}.manifest.json.sig"
@@ -311,17 +306,34 @@ def write_checksums(directory: Path, names: list[str], *, name: str = "SHA256SUM
     return path
 
 
+#: The record of whether an installer went through OS signing, beside its manifest.
+PLATFORM_SIGNING_SUFFIX = ".platform-signing.json"
+
+
+def platform_signed(directory: Path, name: str) -> bool:
+    """True only when the package build recorded that OS signing ran for *name*."""
+    try:
+        record = json.loads((directory / f"{name}{PLATFORM_SIGNING_SUFFIX}").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, dict) and record.get("platform_signed") is True
+
+
 def update_artifacts(directory: Path, version: str) -> list[ReleaseArtifact]:
     """The one updater artifact per target found in *directory*, with its manifest."""
     found: list[ReleaseArtifact] = []
     for target in DESKTOP_TARGETS:
-        name = update_artifact_name(version, target.target_id, signed=True)
+        name = update_artifact_name(version, target.target_id)
         path = directory / name
         if path.is_file():
             manifest_path = directory / f"{name}.manifest.json"
             signature_path = directory / f"{name}.manifest.json.sig"
             if not manifest_path.is_file() or not signature_path.is_file():
                 raise ReleaseError("release_manifest_missing")
+            if not platform_signed(directory, name):
+                # Built without OS signing: never offered as an automatic
+                # update, so a signed installation keeps its eligibility.
+                continue
             found.append(
                 ReleaseArtifact(
                     path=path,
@@ -329,8 +341,6 @@ def update_artifacts(directory: Path, version: str) -> list[ReleaseArtifact]:
                     version=version,
                     target_id=target.target_id,
                     channel="",
-                    # A manifest signature is required just above, so an
-                    # artifact listed here is one the signed channel can carry.
                     signed=True,
                     manifest_path=manifest_path,
                     signature_path=signature_path,

@@ -1651,3 +1651,32 @@ it("restores each Build conversation's own panel when switching back", async () 
   await view.rerender({ sessionId: "workspace-first" });
   expect(await screen.findByRole("button", { name: "Hide background work", expanded: true })).toBeInTheDocument();
 });
+
+describe("BuildView personas (ADR-0005)", () => {
+  it("sends a Build turn as the persona chosen under @, as a chip rather than prompt text", async () => {
+    stubFetch({
+      ...baseRoutes(),
+      "GET /api/personas": {
+        families: [],
+        personas: [{
+          persona_id: "persona_1", name: "Reviewer", description: "", instructions: "Be strict.",
+          model_profile: null, model: null, tool_ceiling: null, instructions_sha256: "a",
+          created_at: "t", updated_at: "t",
+        }],
+      },
+    });
+    streamPromptMock.mockResolvedValue(undefined);
+    await renderBuildWithProject();
+    const prompt = (await screen.findByLabelText("Describe the change")) as HTMLTextAreaElement;
+    prompt.value = "@Rev";
+    prompt.setSelectionRange(4, 4);
+    await fireEvent.input(prompt, { target: { value: "@Rev" } });
+    await fireEvent.mouseDown(await screen.findByText("@Reviewer"));
+    await fireEvent.click(await screen.findByText("@Reviewer"));
+    expect(await screen.findByLabelText("Do not answer as @Reviewer")).toBeInTheDocument();
+    await fireEvent.input(prompt, { target: { value: "tidy the tests" } });
+    await fireEvent.click(sendButton());
+    await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
+    expect(streamPromptMock.mock.calls[0][0]).toMatchObject({ text: "tidy the tests", persona_id: "persona_1", surface: "build" });
+  });
+});

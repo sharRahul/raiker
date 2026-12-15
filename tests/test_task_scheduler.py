@@ -659,3 +659,31 @@ def test_a_worker_whose_claim_was_taken_stops_its_turn(
     control = store.take_turn_control(task.run_session_id, "principal_owner")
     assert control["stop_requested"] is True
     assert control["stop_reason"] == scheduler_module.CLAIM_TAKEN_REASON
+
+
+def test_a_lapsed_fence_spares_a_worker_that_renewed_in_between(tmp_path: Path) -> None:
+    """The lease is re-checked in the fencing update, so a heartbeat after the scan keeps the claim."""
+    store, _manager, task_id, generation = _claimed_one_off(tmp_path)
+    store.beat_task_run(task_id, generation, "2020-01-02T00:00:00Z")
+    cutoff = "2020-01-02T00:05:00Z"
+    assert [task.task_id for task in store.lapsed_task_runs(cutoff)] == [task_id]
+    store.beat_task_run(task_id, generation, "2020-01-02T00:06:00Z")  # renewed after the scan
+    assert store.fence_lapsed_task_claim(task_id, generation, cutoff) is False
+    loaded = store.load_task(task_id)
+    assert loaded is not None and loaded.claim_generation == generation and loaded.status == "running"
+
+
+def test_an_outcome_never_lands_over_a_cancellation(tmp_path: Path) -> None:
+    store, manager, task_id, _generation = _claimed_one_off(tmp_path)
+    store.cancel_task(task_id, "Stopped by you")
+    manager.complete_task(task_id, "done anyway")
+    loaded = store.load_task(task_id)
+    assert loaded is not None and loaded.status == "cancelled"
+
+
+def test_a_settling_run_cannot_be_fenced_again_by_the_lease_scan(tmp_path: Path) -> None:
+    store, _manager, task_id, generation = _claimed_one_off(tmp_path)
+    store.beat_task_run(task_id, generation, "2020-01-02T00:00:00Z")
+    assert store.fence_task_claim(task_id, generation) is True
+    assert store.lapsed_task_runs("2030-01-01T00:00:00Z") == []
+    assert store.fence_lapsed_task_claim(task_id, generation + 1, "2030-01-01T00:00:00Z") is False

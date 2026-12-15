@@ -274,7 +274,7 @@ domains are kept out of the interactive list altogether, and named in
 
 | Group | Examples |
 |---|---|
-| Workspace | Audit export, Code map, Language intelligence, File writes, Memory store/forget, Patch apply, Task creation, Project assignment, Vector embeddings, Graph indexing, Checkpoint restore |
+| Workspace | Audit export, Code map, Language intelligence, File writes, Memory store/forget, Patch apply, Task creation, Project assignment, Write in your notes, Vector embeddings, Graph indexing, Checkpoint restore |
 | Git | Git writes, Git push, GitHub connector |
 | Execution | Shell commands, Code with this machine's network, Subagents, Remote execution, Cloud execution |
 | Network | Web fetch, Telemetry export, External channels, Image generation |
@@ -679,6 +679,12 @@ conversation for eight hours without asking; nothing else is widened, and
   as *Task creation* and *Project assignment*. Each is a local, reversible,
   owner-scoped row rather than a file, so the notice names what it creates
   instead of promising a checkpointed diff, and the inbox links to the result.
+- **Approve and write it once.** A proposed note write (`note_write`) is carried
+  out under `note_write_execution`, listed under **Workspace** as *Write in your
+  notes*. It creates a note (never over an existing one), adds to the end of
+  one, or rewrites one only if the agent names the version it read; a rewrite
+  keeps the old text in the notebook's `.trash`. Raiker's memory folder is
+  refused. Your own edits in Notes are unaffected.
 - **Approve and record it once.** A proposed branch (`git_branch`) or commit
   (`git_commit`) is carried out under `git_write_execution`, listed in
   Permissions under **Workspace** as *Git writes*. Before you decide you see the

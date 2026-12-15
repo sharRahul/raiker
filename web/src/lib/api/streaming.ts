@@ -5,7 +5,9 @@ import type {
   PromptRequestBody,
   StreamEvent,
 } from "../apiTypes";
-import { ApiError, authHeaders, instancePath, reasonCodeFrom } from "./core";
+import { ApiError, authHeaders, instancePath, reasonCodeFrom, request } from "./core";
+import type { SessionDetail } from "../apiTypes";
+import { parkedByTurn, restoredTurnCore } from "../conversationRestore";
 
 /**
  * Stream a governed turn over SSE (POST /api/prompts/stream). The turn is created by the
@@ -71,9 +73,12 @@ export async function followLiveTurn(
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal,
   after = 0,
+  turnId?: string,
 ): Promise<void> {
+  const query = new URLSearchParams({ after: String(after) });
+  if (turnId) query.set("turn", turnId);
   return streamSse(
-    `/api/sessions/${encodeURIComponent(sessionId)}/live-turn?after=${after}`,
+    `/api/sessions/${encodeURIComponent(sessionId)}/live-turn?${query}`,
     null,
     onEvent,
     signal,
@@ -170,6 +175,7 @@ async function streamSse(
   let received = path.includes("/live-turn?after=") ? Number(new URL(path, "http://x").searchParams.get("after") ?? 0) : 0;
   let finished = false;
   const track = (event: StreamEvent) => {
+    if (finished) return;
     if (typeof event.session_id === "string" && event.session_id !== "") session = event.session_id;
     if (turn === null && typeof event.turn_id === "string" && event.turn_id !== "") turn = event.turn_id;
     if (event.kind === "final" || event.kind === "error") finished = true;
@@ -184,11 +190,34 @@ async function streamSse(
       // A refusal (an HTTP status) is an answer, not a dropped line; only a
       // broken connection on a turn that had started is worth rejoining.
       if (error instanceof ApiError || signal?.aborted || session === null || turn === null) throw error;
-      if (!finished && !(await rejoin(session, turn, () => received, () => finished, track, batch.push, signal))) throw error;
+      if (finished || await rejoin(session, turn, () => received, () => finished, track, batch.push, signal)) return;
+      if (!signal?.aborted && await recoverSavedTurn(session, turn, track, signal)) return;
+      throw error;
     }
   } finally {
     batch.close();
   }
+}
+
+async function recoverSavedTurn(
+  session: string,
+  turn: string,
+  track: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  let detail: SessionDetail;
+  try {
+    detail = await request<SessionDetail>(`/api/sessions/${encodeURIComponent(session)}`, {
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return false;
+  }
+  const saved = detail?.turns?.find((row) => row.turn_id === turn && row.session_id === session);
+  if (signal?.aborted || !saved?.completed_at) return false;
+  const { response } = restoredTurnCore(saved, session, parkedByTurn(detail).get(turn));
+  track({ kind: "final", text: "", event_type: "", payload: {}, session_id: session, turn_id: turn, response });
+  return true;
 }
 
 /**

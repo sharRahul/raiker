@@ -1075,6 +1075,17 @@ async def list_plugins(
     return serialize_dto(_service(request).list_plugins())
 
 
+@router.get("/api/plugins/{plugin_id}/preflight")
+async def plugin_preflight(
+    plugin_id: str, request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
+) -> dict[str, Any]:
+    """One plugin's declared, verified, granted and active state. Starts nothing."""
+    answer = _service(request).plugin_preflight(plugin_id)
+    if answer is None:
+        raise HTTPException(status_code=404, detail={"reason_code": "plugin_not_installed"})
+    return serialize_dto(answer)
+
+
 @router.post("/api/security/scan")
 async def scan_security(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
@@ -1204,9 +1215,13 @@ async def get_task_receipt(
 async def get_session(
     session_id: str,
     request: Request,
+    before: str | None = None,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    view = _service(request).get_session(session_id, user_id=auth_data[1].delegated_by_user_id)
+    """One conversation's newest turns; ``before`` (a turn id) pages back to earlier ones."""
+    view = _service(request).get_session(
+        session_id, user_id=auth_data[1].delegated_by_user_id, before_turn_id=before or None
+    )
     if view is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown session: {session_id}")
     # BUG-34: transcript restoration carries the metadata-only approval link
@@ -1215,6 +1230,7 @@ async def get_session(
     answer = SessionDetail(
         session=view.session,
         turns=view.turns,
+        earlier_turns=view.earlier_turns,
         parked_approvals=[
             {
                 "approval_id": str(row["approval_id"]),

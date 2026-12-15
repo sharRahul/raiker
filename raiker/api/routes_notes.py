@@ -20,7 +20,11 @@ from raiker.api.schemas import serialize_dto
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.notes import (
     NoteBacklinks,
+    NoteCanvasList,
+    NoteCanvasTrashed,
+    NoteCanvasView,
     NoteGraph,
+    NotePropertyTable,
     NoteResolved,
     NoteRestored,
     NoteSearchHit,
@@ -29,12 +33,13 @@ from raiker.api.wire.notes import (
     NoteView,
 )
 from raiker.control.dashboard import DashboardService
+from raiker.notes import canvas as canvas_files
 from raiker.notes.vault import NotesError, NotesVault
 from raiker.runtime.authority.models import Principal
 
 router = APIRouter()
 
-_NOT_FOUND = {"note_not_found", "note_mention_not_found"}
+_NOT_FOUND = {"note_not_found", "note_mention_not_found", "canvas_not_found"}
 _CONFLICT = {"note_changed_elsewhere", "note_exists"}
 
 
@@ -159,6 +164,21 @@ async def rename_note(request: Request, body: dict[str, Any], auth_data: tuple[A
         raise _refuse(error) from error
 
 
+@router.post("/api/notes/relink")
+async def relink_note(request: Request, body: dict[str, Any], auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    """Retry the links a rename left pointing at the old name."""
+    _, vault, _ = _vault(request, auth_data)
+    referrers = body.get("referrers")
+    if not isinstance(referrers, list) or not all(isinstance(item, str) for item in referrers) or len(referrers) > 500:
+        raise _refuse(NotesError("note_relink_invalid"))
+    try:
+        data = await asyncio.to_thread(vault.relink, str(body.get("from", "")), str(body.get("to", "")), referrers)
+        answer = cast(NoteView, {"links_updated": 0, **data})
+        return serialize_dto(answer)
+    except NotesError as error:
+        raise _refuse(error) from error
+
+
 @router.get("/api/notes/backlinks")
 async def note_backlinks(request: Request, path: str, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
     _, vault, _ = _vault(request, auth_data)
@@ -198,6 +218,59 @@ async def note_graph(
     return serialize_dto(answer)
 
 
+@router.get("/api/notes/properties")
+async def note_properties(request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    """Every note's front-matter properties and tags, for filtered and sorted views."""
+    _, vault, _ = _vault(request, auth_data)
+    answer = cast(NotePropertyTable, await asyncio.to_thread(vault.property_table))
+    return serialize_dto(answer)
+
+
+@router.get("/api/notes/canvases")
+async def list_note_canvases(request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    """Every JSON Canvas board (``.canvas``) in the notebook."""
+    _, vault, _ = _vault(request, auth_data)
+    answer = cast(NoteCanvasList, {"canvases": await asyncio.to_thread(canvas_files.list_canvases, vault)})
+    return serialize_dto(answer)
+
+
+@router.get("/api/notes/canvas")
+async def read_note_canvas(request: Request, path: str, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    _, vault, _ = _vault(request, auth_data)
+    try:
+        answer = cast(NoteCanvasView, await asyncio.to_thread(canvas_files.read_canvas, vault, path))
+    except NotesError as error:
+        raise _refuse(error) from error
+    return serialize_dto(answer)
+
+
+@router.put("/api/notes/canvas")
+async def save_note_canvas(request: Request, body: dict[str, Any], auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    """Save a board; ``expected_mtime`` is the version edited (null creates a new board)."""
+    _, vault, _ = _vault(request, auth_data)
+    expected = body.get("expected_mtime")
+    try:
+        answer = cast(NoteCanvasView, await asyncio.to_thread(
+            lambda: canvas_files.write_canvas(
+                vault, str(body.get("path", "")), body.get("document"),
+                expected_mtime=float(expected) if expected is not None else None,
+            )
+        ))
+    except (NotesError, TypeError, ValueError, OverflowError) as error:
+        raise _refuse(NotesError(str(error))) from error
+    return serialize_dto(answer)
+
+
+@router.delete("/api/notes/canvas")
+async def trash_note_canvas(request: Request, path: str, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
+    _, vault, _ = _vault(request, auth_data)
+    try:
+        answer = cast(NoteCanvasTrashed, {"trashed": await asyncio.to_thread(canvas_files.trash_canvas, vault, path)})
+    except NotesError as error:
+        raise _refuse(error) from error
+    return serialize_dto(answer)
+
+
 @router.get("/api/notes/search")
 async def search_notes(request: Request, q: str, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> list[dict[str, Any]]:
     _, vault, _ = _vault(request, auth_data)
@@ -209,8 +282,7 @@ async def search_notes(request: Request, q: str, auth_data: tuple[ApiSession, Pr
 async def open_daily_note(request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)) -> dict[str, Any]:
     """Today's note (``Daily/YYYY-MM-DD``), created from ``Templates/Daily.md`` when that exists."""
     _, vault, _ = _vault(request, auth_data)
-    template_path = vault.root / "Templates" / "Daily.md"
-    template = template_path.read_text(encoding="utf-8") if template_path.is_file() else None
+    template = await asyncio.to_thread(vault.read_template, "Templates/Daily.md")
     data = await asyncio.to_thread(lambda: vault.daily(template=template))
     answer = cast(NoteView, {"links_updated": 0, **data})
     return serialize_dto(answer)

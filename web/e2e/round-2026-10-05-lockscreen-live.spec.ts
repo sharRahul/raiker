@@ -72,13 +72,13 @@ test("a damaged workspace is restored from the lock screen, and what was deleted
 test("a database a newer Raiker shaped is refused, and a backup this build can open is offered", async ({ page }) => {
   test.skip(PHASE !== "newer", "runs in the newer-schema phase");
   test.setTimeout(180_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(`${BASE}/#/workbench`);
   await expect(page.getByText(/last opened by a newer Raiker/).first()).toBeVisible({ timeout: 30_000 });
   const panel = page.getByTestId("lock-recovery");
   await expect(panel).toContainText("A newer Raiker last opened this workspace.");
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "12-lock-screen-newer-schema-390.png"));
+  await capture(page, join(SHOTS, "12-lock-screen-newer-schema-1024.png"));
   const row = page.getByTestId("lock-recovery-backup").filter({ hasText: "Taken by you" }).first();
   await row.getByRole("button", { name: "Restore…" }).click();
   await row.getByRole("button", { name: "Restore this backup" }).click();

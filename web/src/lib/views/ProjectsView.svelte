@@ -1376,8 +1376,6 @@
 <style>
   .path-field { display: flex; gap: var(--space-2); align-items: center; }
   .path-field .input { flex: 1; min-width: 0; }
-  @media (max-width: 720px) {
-  }
   .read-recovery {
     display: grid;
     gap: var(--space-2);
@@ -1436,9 +1434,6 @@
   .project .drop-hint { grid-column: 1 / -1; }
   .project.current {
     box-shadow: inset 3px 0 0 var(--accent);
-  }
-  @media (max-width: 640px) {
-    .project { grid-template-columns: minmax(0, 1fr); }
   }
   .project.archived .project-name {
     color: var(--text-2);
@@ -1558,9 +1553,6 @@
     gap: 0.4rem;
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-  @media (max-width: 640px) {
-    .project-actions { justify-content: flex-start; }
   }
   .context-fields { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
   .context-field { display: grid; gap: 0.35rem; color: var(--text-2); font-size: var(--text-sm); }

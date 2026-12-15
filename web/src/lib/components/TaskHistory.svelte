@@ -190,9 +190,4 @@
   .step-detail { overflow-wrap: anywhere; }
   .step-when { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
   .evidence { align-items: center; display: inline-flex; gap: .3rem; margin-top: var(--space-3); text-decoration: none; }
-  @media (max-width: 42rem) {
-    header { flex-direction: column; }
-    .steps li { grid-template-columns: auto 1fr; }
-    .step-when { grid-column: 2; }
-  }
 </style>

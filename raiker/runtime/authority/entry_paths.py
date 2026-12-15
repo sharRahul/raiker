@@ -136,6 +136,7 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("memory_forget_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("task_management_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("project_assignment_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
+    _own("note_write_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("remote_execution_cap", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("cloud_execution_cap", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("code_map_indexing", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),

@@ -92,7 +92,7 @@ def test_the_owner_rejoins_a_running_turn(
     headers = _headers(client)
     session_id = client.post("/api/prompts", json={"text": "hello"}, headers=headers).json()["session_id"]
 
-    turn = turn_replay.begin(session_id, "turn-live")
+    turn = turn_replay.begin(session_id, "turn-live", workspace=workspace)
     turn.add(StreamEvent(kind=TEXT_DELTA, text="still "))
     turn.add(StreamEvent(kind=TEXT_DELTA, text="writing"))
     turn.add(_final(session_id, "turn-live"))
@@ -123,11 +123,15 @@ def test_a_rejoin_for_one_turn_is_not_served_another(
     headers = _headers(client)
     session_id = client.post("/api/prompts", json={"text": "hello"}, headers=headers).json()["session_id"]
 
-    newer = turn_replay.begin(session_id, "turn-newer")
+    newer = turn_replay.begin(session_id, "turn-newer", workspace=workspace)
     newer.add(StreamEvent(kind=TEXT_DELTA, text="someone else's answer"))
 
     moved = client.get(f"/api/sessions/{session_id}/live-turn?after=3&turn=turn-original", headers=headers)
     assert moved.status_code == 404
+    for cursor in (-1, 2):
+        invalid = client.get(f"/api/sessions/{session_id}/live-turn?after={cursor}&turn=turn-newer", headers=headers)
+        assert invalid.status_code == 409
+        assert invalid.json()["detail"]["reason_code"] == "live_turn_cursor_invalid"
     newer.add(_final(session_id, "turn-newer"))
     served = client.get(f"/api/sessions/{session_id}/live-turn?turn=turn-newer", headers=headers)
     assert served.status_code == 200
@@ -222,3 +226,13 @@ def test_a_failing_settlement_still_closes_the_stream_and_the_replay(
     seen, done = asyncio.run(asyncio.wait_for(scenario(), 5))
     assert seen == [TEXT_DELTA, FINAL, TEXT_DELTA, FINAL]
     assert done
+
+
+def test_a_session_id_in_another_workspace_is_a_separate_stream(tmp_path: Path) -> None:
+    """A workspace and its restored copy can share session ids; their streams stay apart."""
+    turn_replay.reset()
+    first = turn_replay.begin("s-shared", "t1", workspace=tmp_path / "a")
+    second = turn_replay.begin("s-shared", "t2", workspace=tmp_path / "b")
+    assert turn_replay.current("s-shared", workspace=tmp_path / "a") is first
+    assert turn_replay.current("s-shared", workspace=tmp_path / "b") is second
+    turn_replay.reset()

@@ -59,6 +59,7 @@ RUNTIME_DOMAIN_CAPABILITIES = {
     "checkpoint_restore_execution",
     "task_management_runtime",
     "project_assignment_runtime",
+    "note_write_execution",
     "approval_execution_relay",
     "admin_mutation",
     # BUG-298 — no `policy_mutation`: policy is process configuration the
@@ -193,6 +194,8 @@ def default_capability_gates() -> dict[str, CapabilityGate]:
                          "checkpoint_restore_execution",
                          # BUG-62 — local, reversible, owner-scoped planning rows.
                          "task_management_runtime", "project_assignment_runtime",
+                         # NOTES_PLAN — version-checked, trash-backed note writes.
+                         "note_write_execution",
                          # B11 — a branch and a commit are local and repository-scoped.
                          "git_write_execution",
                          # BUG-231 — the redacted, account-scoped audit export.

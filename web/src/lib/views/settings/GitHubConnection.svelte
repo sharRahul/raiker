@@ -752,8 +752,4 @@
   .risks th { color: var(--text-3); font-weight: 500; font-size: var(--text-xs); }
   .advanced summary { cursor: pointer; font-weight: 600; }
   .advanced[open] summary { margin-bottom: var(--space-3); }
-  @media (max-width: 40rem) {
-    .pair { grid-template-columns: 1fr; }
-    .risks th:nth-child(3), .risks td:nth-child(3) { display: none; }
-  }
 </style>

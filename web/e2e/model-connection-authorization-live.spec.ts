@@ -73,7 +73,7 @@ test("an environment key becomes a connection with one owner decision", async ({
   await expect(card.getByText(/Egress-gated/)).toHaveCount(0);
 });
 
-test("the connect dialog reads in the dark theme and at phone width", async ({ page }) => {
+test("the connect dialog reads in the dark theme and at laptop width", async ({ page }) => {
   test.setTimeout(180_000);
   await page.emulateMedia({ colorScheme: "dark" });
   await signInAsOwner(page, LIVE_BASE);
@@ -82,11 +82,11 @@ test("the connect dialog reads in the dark theme and at phone width", async ({ p
   await expect(page.getByRole("dialog")).toBeVisible();
   await capture(page, `${SHOTS}/06-connect-dialog-dark.png`);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.getByRole("dialog")).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  await capture(page, `${SHOTS}/07-connect-dialog-phone.png`);
+  await capture(page, `${SHOTS}/07-connect-dialog-laptop.png`);
 });

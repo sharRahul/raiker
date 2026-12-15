@@ -22,6 +22,27 @@ function sse(events: object[], drop: boolean): Response {
 }
 
 describe("rejoining a dropped turn", () => {
+  it("recovers the exact durable answer once when the replay host has restarted", async () => {
+    vi.useFakeTimers();
+    const fetchStream = vi.fn<(url: string) => Promise<Response>>()
+      .mockResolvedValueOnce(sse([{ kind: "text_delta", text: "partial", session_id: "s1", turn_id: "turn-a" }], false))
+      .mockResolvedValueOnce(Response.json({ detail: { reason_code: "live_turn_not_found" } }, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ turns: [
+        { session_id: "s1", turn_id: "turn-b", completed_at: "today", summary: "Other answer" },
+        { session_id: "s1", turn_id: "turn-a", completed_at: "today", status: "completed", summary: "Saved answer" },
+      ] }));
+    vi.stubGlobal("fetch", fetchStream);
+    const onEvent = vi.fn();
+    const done = streamPrompt({ text: "hello" } as never, onEvent);
+    await vi.runAllTimersAsync();
+    await done;
+    const finals = onEvent.mock.calls.map(([event]) => event).filter((event) => event.kind === "final");
+    expect(finals).toEqual([expect.objectContaining({ turn_id: "turn-a", response: expect.objectContaining({
+      message: "Saved answer",
+    }) })]);
+    expect(fetchStream.mock.calls).toHaveLength(3);
+  });
+
   it("names the turn it was following, so the host cannot serve a newer one", async () => {
     vi.useFakeTimers();
     const urls: string[] = [];

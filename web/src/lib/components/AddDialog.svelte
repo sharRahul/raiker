@@ -344,9 +344,4 @@
     display: grid;
     gap: var(--space-3);
   }
-  @media (max-width: 640px) {
-    .add-options {
-      grid-template-columns: 1fr;
-    }
-  }
 </style>

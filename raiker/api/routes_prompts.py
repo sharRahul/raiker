@@ -758,11 +758,13 @@ async def follow_live_turn(
     store = SQLiteStore(_ws(request))
     user_id = store.principal_user_id(principal.principal_id)
     owned = store.load_session(session_id)
-    live = turn_replay.current(session_id)
+    live = turn_replay.current(session_id, workspace=_ws(request))
     if owned is None or owned.get("user_id") != user_id or live is None:
         raise refusal(status.HTTP_404_NOT_FOUND, "live_turn_not_found")
     if turn is not None and live.turn_id != turn:
         raise refusal(status.HTTP_404_NOT_FOUND, "live_turn_not_found")
+    if not 0 <= after <= len(live.events) + live.dropped:
+        raise refusal(status.HTTP_409_CONFLICT, "live_turn_cursor_invalid")
     # A turn that settled in the last few seconds is still served (review 05
     # §1): a page that read history just before finalisation would otherwise
     # get a 404 here and never see the answer. Its FINAL carries the turn id,

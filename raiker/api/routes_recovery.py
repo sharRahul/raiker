@@ -30,6 +30,8 @@ of each kind, and whether this build can open it. No content is read.
 from __future__ import annotations
 
 import asyncio
+import os
+import threading
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -47,6 +49,17 @@ router = APIRouter()
 #: Store conditions a backup can repair. A missing key is not one: every
 #: backup opens with that key, so restoring one would open nothing either.
 RECOVERABLE = (STORE_UNREADABLE, STORE_SCHEMA_NEWER)
+
+#: One restore per workspace at a time; the eligibility check runs under it too.
+_RESTORE_LOCKS: dict[str, threading.Lock] = {}
+_RESTORE_LOCKS_GUARD = threading.Lock()
+
+
+def _restore_lock(workspace: Path) -> threading.Lock:
+    key = os.path.normcase(str(Path(workspace).resolve()))
+    with _RESTORE_LOCKS_GUARD:
+        return _RESTORE_LOCKS.setdefault(key, threading.Lock())
+
 
 _LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 
@@ -125,11 +138,23 @@ async def recovery_restore(body: RecoveryRestoreRequest, request: Request) -> di
     _require_this_machine(request)
     _require_same_origin(request)
     workspace = _workspace(request)
-    await asyncio.to_thread(_require_recoverable, workspace)
     from raiker.storage.backup import BackupError, restore_in_place
 
+    def checked_restore() -> Any:
+        lock = _restore_lock(workspace)
+        if not lock.acquire(blocking=False):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"reason_code": "restore_in_progress", "detail": "Another restore is running."},
+            )
+        try:
+            _require_recoverable(workspace)
+            return restore_in_place(workspace, body.backup_id)
+        finally:
+            lock.release()
+
     try:
-        restored = await asyncio.to_thread(restore_in_place, workspace, body.backup_id)
+        restored = await asyncio.to_thread(checked_restore)
     except BackupError as exc:
         code = status.HTTP_404_NOT_FOUND if exc.reason == "unknown_backup" else status.HTTP_409_CONFLICT
         raise HTTPException(

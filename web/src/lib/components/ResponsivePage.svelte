@@ -37,5 +37,4 @@
   .heading > div:first-child { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); max-width: 100%; }
   .lead { margin: 0 0 var(--space-4); color: var(--text-2); }
-  @media (max-width: 720px) { .page { width: 100%; display: block; } .heading { align-items: stretch; flex-direction: column; } }
 </style>

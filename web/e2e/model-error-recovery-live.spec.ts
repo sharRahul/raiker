@@ -13,15 +13,15 @@ const fail = { status: 503, contentType: "application/json", body: '{"detail":{"
 const shots = "../../output/playwright/2026-11-06-model-recovery";
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
-test("RT-MODEL-RECOVERY-01: library read failure offers recovery on a phone", async ({ page }) => {
+test("RT-MODEL-RECOVERY-01: library read failure offers recovery on a laptop", async ({ page }) => {
   await signInAsOwner(page, BASE);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.route("**/api/model-library", route => route.fulfill(fail));
   await page.goto(`${SETTINGS}&modelsPanel=library`);
   const alert = page.getByRole("alert").filter({ hasText: "Could not load the local model library" });
   await expect(alert).toContainText("Reopen this panel");
   await expect(page.getByText("Loading your model library…", { exact: true })).toHaveCount(0);
-  await captureElement(alert.locator(".."), `${shots}/library-read-phone.png`);
+  await captureElement(alert.locator(".."), `${shots}/library-read-laptop.png`);
 });
 
 test("RT-MODEL-RECOVERY-02: scan failure retains its recovery step", async ({ page }) => {

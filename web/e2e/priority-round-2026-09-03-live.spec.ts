@@ -35,7 +35,7 @@ const ROUTES = [
 ];
 
 /** Widths the adaptive shell is meant to hold. */
-const WIDTHS = [375, 768, 1024, 1440];
+const WIDTHS = [1024, 1280, 1440];
 
 async function consoleErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   /**
    * The Build composer's posture control, as one chip and one menu.
    *
@@ -71,7 +72,7 @@
   </button>
 
   {#if open}
-    <div class="mode-menu menu-surface" role="menu" aria-label="Mode" tabindex="-1" onkeydown={closeOnEscape}>
+    <div class="mode-menu menu-surface" role="menu" use:menuKeys aria-label="Mode" tabindex="-1" onkeydown={closeOnEscape}>
       <p class="mode-menu-title">Mode</p>
       {#each BUILD_MODES as option, index (option.id)}
         <button
@@ -201,20 +202,5 @@
     color: var(--text-3);
     font-size: var(--text-2xs);
     line-height: 1.35;
-  }
-  /* FIXED-1413 — anchored at the trigger's left, the menu ran past a phone's
-     right edge; below the split it is the bottom sheet the + and Tools menus
-     already use. */
-  @media (max-width: 47.9rem) {
-    .mode-menu {
-      position: fixed;
-      inset: auto 0 0 0;
-      z-index: var(--z-modal);
-      width: auto;
-      max-width: none;
-      border-radius: var(--r-lg) var(--r-lg) 0 0;
-      padding: var(--space-3) var(--space-3) var(--space-5);
-      box-shadow: var(--shadow-3);
-    }
   }
 </style>

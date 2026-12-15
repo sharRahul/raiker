@@ -901,10 +901,6 @@
   }
   .setting-row > :last-child { justify-self: end; }
   .setting-row > * { min-width: 0; overflow-wrap: anywhere; }
-  @media (max-width: 720px) {
-    .setting-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) 0; }
-    .setting-row > :last-child { justify-self: start; }
-  }
   .setting-row h3 {
     margin: 0;
     font-size: var(--text-sm);
@@ -942,9 +938,6 @@
     font-size: var(--text-xs);
   }
   .posture-detail { margin-bottom: 0; }
-  @media (max-width: 560px) {
-    .posture-grid { grid-template-columns: 1fr; }
-  }
   label {
     display: flex;
     flex-direction: column;

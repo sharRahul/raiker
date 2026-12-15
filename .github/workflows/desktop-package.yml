@@ -25,10 +25,12 @@ on:
   pull_request:
     paths: &package_paths
       - "desktop/**"
-      - "raiker/app/**"
-      - "raiker/voice/**"
-      - "raiker/config/voice-catalogue.json"
-      - "raiker/auth/**"
+      - "web/**"
+      - "raiker/**"
+      - "apps/api/**"
+      - "native/**"
+      - ".cargo/**"
+      - "docs/guide/**"
       - "scripts/build_desktop*.py"
       - "scripts/build_native_runner.py"
       - "pyproject.toml"
@@ -284,6 +286,11 @@ jobs:
               python -c "import json,sys; sys.exit(0 if json.load(open('desktop/signing/identities.json'))['windows']['self_signed'] else 1)" && \
               echo --self-signed)
           ls -la desktop-release
+      # The SBOM of what this target ships: read from the hash-locked build
+      # environment the host was frozen from, plus the native crates built in.
+      # The release job merges these, so its SBOM describes the installers.
+      - name: Inventory this target's dependencies
+        run: python scripts/licensing_check.py --target "${{ matrix.target }}" --sbom "desktop-release/Raiker-$VERSION-${{ matrix.target }}.spdx.json"
 
       - name: Detached-sign the Linux packages
         if: matrix.os == 'linux' && env.SIGNED == 'true'
@@ -520,15 +527,23 @@ jobs:
             echo
             echo "| Target | Installers | Installed smoke | AppImage/MSI smoke | Window + onboarding | Uninstall keeps data |"
             echo "|---|---|---|---|---|---|"
-            for dir in evidence/desktop-*; do
-              target=${dir#evidence/desktop-}
-              [ "$target" = "web-assets" ] && continue
-              installers=$(ls "$dir" 2>/dev/null | grep -E '\.(exe|msi|dmg|zip|AppImage|deb|rpm)$' | tr '\n' ' ')
-              verdict() { if [ -f "$1" ] && ! grep -q '^FAIL' "$1"; then echo PASS; elif [ -f "$1" ]; then echo FAIL; else echo "NOT RUN"; fi; }
-              installed=$(verdict "$dir/smoke-installed-$target.txt")
-              extra=$(verdict "$dir/smoke-appimage-$target.txt"); [ "$extra" = "NOT RUN" ] && extra=$(verdict "$dir/smoke-msi-$target.txt")
-              window=$( [ -f "$dir/onboarding-3-home.png" ] && echo PASS || echo "NOT RUN")
-              uninstall=$(verdict "$dir/uninstall-$target.txt")
+            # Every expected target gets a row, so one that uploaded nothing
+            # reads MISSING instead of vanishing from the table. The package
+            # uploads keep their `desktop-release/` folder; the emulated Arm
+            # job uploads its evidence at the root. Look in either.
+            verdict() { if [ -f "$1" ] && ! grep -q '^FAIL' "$1"; then echo PASS; elif [ -f "$1" ]; then echo FAIL; else echo "NOT RUN"; fi; }
+            for target in windows-x86_64 macos-arm64 linux-x86_64 linux-arm64 windows-arm64; do
+              dir="evidence/desktop-$target"
+              if [ ! -d "$dir" ]; then
+                echo "| $target | MISSING | MISSING | MISSING | MISSING | MISSING |"
+                continue
+              fi
+              pkg="$dir"; [ -d "$dir/desktop-release" ] && pkg="$dir/desktop-release"
+              installers=$(ls "$pkg" 2>/dev/null | grep -E '\.(exe|msi|dmg|zip|AppImage|deb|rpm)$' | tr '\n' ' ')
+              installed=$(verdict "$pkg/smoke-installed-$target.txt")
+              extra=$(verdict "$pkg/smoke-appimage-$target.txt"); [ "$extra" = "NOT RUN" ] && extra=$(verdict "$pkg/smoke-msi-$target.txt")
+              window=$( [ -n "$(find "$dir" -name onboarding-3-home.png -print -quit)" ] && echo PASS || echo "NOT RUN")
+              uninstall=$(verdict "$pkg/uninstall-$target.txt")
               echo "| $target | ${installers:-none} | $installed | $extra | $window | $uninstall |"
             done
           } >> "$GITHUB_STEP_SUMMARY"

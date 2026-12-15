@@ -144,3 +144,14 @@ test("verification needs an open store, text search and the interface", async ()
   );
   assert.equal(noUi.ok, false);
 });
+
+test("host verification uses a bounded request and reports an invalid health response", async () => {
+  const invalid = await verifyHost("http://127.0.0.1:8765", async (_url, options) => {
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(options.redirect, "error");
+    return response(200, null);
+  });
+  assert.deepEqual(invalid, { ok: false, detail: "Raiker's health check did not return a status." });
+  const offline = await verifyHost("http://127.0.0.1:8765", async () => { throw new Error("offline"); });
+  assert.equal(offline.ok, false);
+});

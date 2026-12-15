@@ -265,16 +265,16 @@ test("a routine's own tool-call limit, said by Will it run? and kept", async ({ 
   await expect(again.getByLabel("Tool-call limit per run")).toHaveValue("40");
 });
 
-test("Account's backups at 390 wide in the dark theme, without bleeding", async ({ page }) => {
+test("Account's backups at 1024 wide in the dark theme, without bleeding", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ colorScheme: "dark" });
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/settings?tab=backups`);
   await settled(page);
   await expect(page.getByTestId("backups-card")).toBeVisible();
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "12-account-backups-390-dark.png"), page.getByTestId("backups-card"));
+  await capture(page, join(SHOTS, "12-account-backups-1024-dark.png"), page.getByTestId("backups-card"));
 });
 
 test("every capture in this round says where it came from", async () => {
@@ -283,11 +283,11 @@ test("every capture in this round says where it came from", async () => {
     { commit: string; viewport: { width: number } | null; theme: string; test: string; route: string }
   >;
   expect(Object.keys(manifest)).toContain("01-chat-real-answer.png");
-  expect(Object.keys(manifest)).toContain("12-account-backups-390-dark.png");
+  expect(Object.keys(manifest)).toContain("12-account-backups-1024-dark.png");
   for (const entry of Object.values(manifest)) {
     expect(entry.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(entry.test).toContain("round-2026-10-05-backups-live.spec.ts");
   }
-  expect(manifest["12-account-backups-390-dark.png"].viewport?.width).toBe(390);
-  expect(manifest["12-account-backups-390-dark.png"].theme).toBe("dark");
+  expect(manifest["12-account-backups-1024-dark.png"].viewport?.width).toBe(1024);
+  expect(manifest["12-account-backups-1024-dark.png"].theme).toBe("dark");
 });

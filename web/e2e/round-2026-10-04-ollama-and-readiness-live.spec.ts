@@ -341,11 +341,11 @@ test("Design compares two versions side by side and goes back without rewriting 
   expect(reverted?.restored_generation_id).toBe(seeded[0]);
   expect(gallery.generations.map((row) => row.generation_id)).toEqual(expect.arrayContaining(seeded));
   await capture(page, join(SHOTS, "13-design-went-back-as-a-new-version.png"));
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await inspector.getByLabel("Compare with an earlier version").selectOption({ label: "Version 2" });
   await expect(page.getByTestId("design-compare")).toBeVisible();
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "14-design-compare-390.png"));
+  await capture(page, join(SHOTS, "14-design-compare-1024.png"));
   expect(failures, failures.join("\n")).toEqual([]);
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });
@@ -387,19 +387,19 @@ test("Models' Runtime tab saves a fallback, and Details and the picker still ope
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });
 
-// ── Every work surface at phone width, after the splits ─────────────────────
+// ── Every work surface at laptop width, after the splits ─────────────────────
 
-test("Chat, Build, Design and Models fit a phone with no console error", async ({ page }) => {
+test("Chat, Build, Design and Models fit a laptop with no console error", async ({ page }) => {
   test.setTimeout(240_000);
   const { failures, consoleErrors } = watchFailures(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, BASE);
   for (const route of ["new-chat", "build", "design", "models?tab=add", "models?tab=runtime", "models?tab=overview"]) {
     await page.goto(`${BASE}/#/${route}`);
     await settled(page);
     expect(await horizontalBleed(page), route).toEqual([]);
   }
-  await capture(page, join(SHOTS, "17-models-overview-390.png"));
+  await capture(page, join(SHOTS, "17-models-overview-1024.png"));
   expect(failures, failures.join("\n")).toEqual([]);
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });

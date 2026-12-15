@@ -125,6 +125,7 @@ and planned memory work is
 | Topic | Document |
 |---|---|
 | CI and local verification | [Verification plan](VERIFICATION_PLAN.md) |
+| Replay, crash recovery, and local browser smoke | [Recovery verification](RECOVERY_VERIFICATION.md) |
 | Pre-commit validation | [Local validation gate](LOCAL_VALIDATION_GATE.md) |
 | Concise feature coverage | [Feature coverage matrix](FEATURE_COVERAGE_MATRIX.md) |
 | Deferred work and open gaps | [Gap and TODO analysis](GAP_AND_TODO_ANALYSIS.md) |

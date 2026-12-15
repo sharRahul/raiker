@@ -86,4 +86,28 @@ describe("ServerQuestionCard", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
     expect(await screen.findByText(/stopped waiting before your answer arrived, so it was not sent/)).toBeInTheDocument();
   });
+
+  it("shows a URL question's full address and opens it only on the owner's click", async () => {
+    const fetchMock = stubFetch({
+      "GET /api/sessions/sess_1/elicitations": {
+        questions: [{ ...QUESTION, fields: [], mode: "url", url: "https://auth.example.com/connect?state=x", message: "Sign in" }],
+      },
+      "POST /api/elicitations/elicit_1": { question_id: "elicit_1", action: "accept" },
+    });
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    render(ServerQuestionCard, { props: { sessionId: "sess_1", active: true } });
+
+    expect(await screen.findByText("auth.example.com")).toBeInTheDocument();
+    expect(screen.getByText("https://auth.example.com/connect?state=x")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send answer" })).not.toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole("button", { name: "Open page" }));
+    expect(open).toHaveBeenCalledWith("https://auth.example.com/connect?state=x", "_blank", "noopener,noreferrer");
+    await waitFor(() => {
+      const post = fetchMock.mock.calls.find(([url, init]) => String(url).includes("/api/elicitations/elicit_1") && init?.method === "POST");
+      expect(post).toBeTruthy();
+      expect(JSON.parse(String(post![1]!.body)).action).toBe("accept");
+    });
+  });
 });

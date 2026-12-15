@@ -447,5 +447,4 @@
   .addresses { color: var(--text-2); font-family: var(--font-mono); font-size: var(--text-xs); }
   .source { color: var(--text-3); font-size: var(--text-xs); margin: var(--space-3) 0 0; }
   .fixed li { color: var(--text-2); font-size: var(--text-sm); }
-  @media (max-width: 40rem) { .add-row { grid-template-columns: 1fr; } }
 </style>

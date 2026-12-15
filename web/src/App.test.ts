@@ -120,6 +120,31 @@ describe("App shell", () => {
     expect(screen.queryByText("Local single user runtime")).not.toBeInTheDocument();
   });
 
+  it("leaves focus on a tab when the tab only changes the page's hash", async () => {
+    stubFetch(BOOTSTRAP_ROUTES);
+    render(App);
+    await signIn();
+    const nav = await screen.findByRole("navigation", { name: /all navigation/i });
+    await fireEvent.click(within(nav).getByRole("link", { name: "Home" }));
+    await waitFor(() => expect(window.location.hash).toContain("#/home"));
+
+    const strip = document.createElement("div");
+    strip.setAttribute("role", "tablist");
+    const tab = document.createElement("button");
+    tab.setAttribute("role", "tab");
+    strip.append(tab);
+    document.getElementById("main")!.append(strip);
+    tab.focus();
+    window.location.hash = "#/home?tab=second";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(document.activeElement).toBe(tab);
+
+    window.location.hash = "#/memory";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(document.activeElement).toBe(document.getElementById("main"));
+    strip.remove();
+  });
+
   it("keeps an unsent chat draft while visiting another route", async () => {
     stubFetch(BOOTSTRAP_ROUTES);
     render(App);

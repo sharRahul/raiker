@@ -77,7 +77,7 @@ test("the menu tells skip and decline apart in words", async ({ page }) => {
 
 test("every posture is on screen at 390px too", async ({ page }) => {
   test.setTimeout(180_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signIn(page);
   await page.goto(`${BASE}/#/new-chat`);
 
@@ -89,7 +89,7 @@ test("every posture is on screen at 390px too", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(1);
 
-  await page.screenshot({ path: `${SHOTS}/bug-219-approval-modes-mobile.png` });
+  await page.screenshot({ path: `${SHOTS}/bug-219-approval-modes-laptop.png` });
 });
 
 test("choosing decline persists it across a visit", async ({ page }) => {

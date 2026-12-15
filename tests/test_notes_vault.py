@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from raiker.notes.parse import parse_note
+from raiker.notes import vault as vault_module
+from raiker.notes.parse import ParsedNote, parse_note
 from raiker.notes.vault import NotesError, NotesVault, fill_template
 
 
@@ -75,6 +78,40 @@ def test_a_save_over_someone_elses_change_is_refused(vault: NotesVault) -> None:
     vault.write("Ideas.md", "edited in Obsidian\n", expected_mtime=current["mtime"])
     with pytest.raises(NotesError, match="note_changed_elsewhere"):
         vault.write("Ideas.md", "stale editor\n", expected_mtime=current["mtime"] - 10)
+
+
+def test_note_saves_for_one_revision_are_serialized_across_vault_instances(vault: NotesVault) -> None:
+    initial = vault.create("Race.md", "original")
+
+    def save(content: str) -> str:
+        try:
+            NotesVault(vault.root).write("Race.md", content, expected_mtime=initial["mtime"])
+        except NotesError as error:
+            return str(error)
+        return "saved"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(save, ("first", "second"))) == ["note_changed_elsewhere", "saved"]
+
+
+def test_note_read_returns_the_revision_of_its_contents(vault: NotesVault, monkeypatch: pytest.MonkeyPatch) -> None:
+    initial = vault.create("Race.md", "# Original")
+    path = vault.root / "Race.md"
+    replacement = vault.root / ".replacement"
+    replacement.write_text("# New", encoding="utf-8")
+    os.utime(replacement, (initial["mtime"] + 10, initial["mtime"] + 10))
+
+    def parse_after_replace(content: str) -> ParsedNote:
+        if replacement.exists():
+            replacement.replace(path)
+        return parse_note(content)
+
+    monkeypatch.setattr(vault_module, "parse_note", parse_after_replace)
+    read = vault.read("Race.md")
+    assert read["content"] == "# Original"
+    assert read["mtime"] == initial["mtime"]
+    with pytest.raises(NotesError, match="note_changed_elsewhere"):
+        vault.write("Race.md", read["content"], expected_mtime=read["mtime"])
 
 
 def test_delete_moves_to_trash(vault: NotesVault) -> None:
@@ -163,3 +200,14 @@ def test_a_note_reaches_the_agent_labelled_as_data(vault: NotesVault) -> None:
     read = ToolBroker._note_read(broker, {"note": "Planted"}, None)  # type: ignore[arg-type]
     assert read["trust_label"] == "untrusted_note_data"
     assert read["injection_signals"]
+
+
+def test_property_table_lists_every_note_and_key(vault: NotesVault) -> None:
+    vault.create("Books/Dune.md", "---\nstatus: reading\nrating: 5\n---\n# Dune\n\nA classic. #scifi\n")
+    table = vault.property_table()
+    assert table["keys"] == ["aliases", "rating", "status"]
+    rows = {row["path"]: row for row in table["rows"]}
+    assert set(rows) == {"Projects/Raiker.md", "Daily/2026-11-27.md", "Ideas.md", "Books/Dune.md"}
+    assert rows["Books/Dune.md"]["properties"] == {"status": "reading", "rating": 5}
+    assert rows["Books/Dune.md"]["tags"] == ["scifi"]
+    assert rows["Ideas.md"]["properties"] == {}

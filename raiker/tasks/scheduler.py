@@ -284,12 +284,11 @@ class TaskScheduler:
         *,
         claim: int | None = None,
     ) -> bool:
-        """Park a step whose turn paused; otherwise land its outcome. True when parked."""
+        """Park a step whose turn paused; otherwise land its outcome. True when the outcome landed."""
         if status == "stopped" and self.store.suspended_pause(turn_id) is not None:
             self.store.park_task_for_pause(task_id, "Paused with its goal at a safe boundary")
-            return True
-        self._land_outcome(manager, task_id, status, message, claim=claim)
-        return False
+            return False
+        return self._land_outcome(manager, task_id, status, message, claim=claim)
 
     async def resume_task(self, task_id: str, owner_principal_id: str) -> TaskResumed:
         """Continue one parked task on the owner's explicit request (the retry).
@@ -440,7 +439,7 @@ class TaskScheduler:
         manager = TaskManager(self.store, EventLogWriter(self.store))
         settled: list[str] = []
         for task in self.store.lapsed_task_runs(before):
-            if not self.store.fence_task_claim(task.task_id, task.claim_generation):
+            if not self.store.fence_lapsed_task_claim(task.task_id, task.claim_generation, before):
                 continue
             self._land_outcome(manager, task.task_id, "failed", LEASE_LAPSED)
             settled.append(task.task_id)
@@ -471,8 +470,8 @@ class TaskScheduler:
         message: str,
         *,
         claim: int | None = None,
-    ) -> None:
-        """Record one governed turn's result on the task it belongs to.
+    ) -> bool:
+        """Record one governed turn's result on the task it belongs to; True when it landed.
 
         ``claim`` is the generation a scheduled run was claimed at (DEC-12 step
         4). The result lands only if this worker still holds that claim; one
@@ -482,14 +481,14 @@ class TaskScheduler:
         """
         task = self.store.load_task(task_id)
         if task is None or task.status == "cancelled":
-            return
+            return False
         if claim is not None and not self.store.fence_task_claim(task_id, claim):
             _LOG.warning(
                 "scheduled task %s finished a run whose claim was taken; "
                 "its outcome was not recorded",
                 task_id,
             )
-            return
+            return False
         outcome, summary = run_outcome(status, message)
         if is_repeating(task.recurrence) and task.scheduled_at:
             self._rearm(
@@ -505,6 +504,10 @@ class TaskScheduler:
             manager.block_task_on_approval(task_id, summary)
         else:
             manager.fail_task(task_id, summary)
+        # Landed only if the write did: a cancellation that came in while this
+        # settled kept its status, and nothing is delivered for it.
+        after = self.store.load_task(task_id)
+        return after is not None and after.status != "cancelled"
 
     def _rearm(
         self,
@@ -800,11 +803,14 @@ class TaskScheduler:
         # slot whatever one cycle did, so the summary says which it was —
         # otherwise a cycle that never ran reads exactly like one that
         # succeeded.
-        self._settle_turn(
+        landed = self._settle_turn(
             manager, task.task_id, turn_id, response.status, response.message,
             claim=task.claim_generation,
         )
-        if response.status == "completed":
+        # Send only what this claim settled: a run that was cancelled, or whose
+        # claim was taken while it worked, delivers nothing. The claim's fence
+        # lets one settlement through, so a run is delivered at most once.
+        if landed and response.status == "completed":
             # QUI-F06 — and to the channel the owner consented to, through
             # the channel's own gates. A refused send never fails the run.
             from raiker.tasks.routine_delivery import deliver

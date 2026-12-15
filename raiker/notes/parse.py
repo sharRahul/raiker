@@ -10,6 +10,7 @@ lines, ``[[wikilinks]]`` (with ``|alias``, ``#Heading`` and ``#^block``),
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -155,3 +156,26 @@ def parse_note(text: str) -> ParsedNote:
         seen.setdefault(tag.lower(), tag)
     note.tags = list(seen.values())
     return note
+
+
+def sub_outside_code(pattern: re.Pattern[str], replace: Callable[[re.Match[str]], str], text: str) -> str:
+    """``pattern.sub`` on the prose only: fenced blocks and inline code are left
+    exactly as written, the same spans :func:`parse_note` skips for links."""
+    out: list[str] = []
+    fenced = False
+    for raw in text.splitlines(keepends=True):
+        if _FENCE.match(raw.strip()):
+            fenced = not fenced
+            out.append(raw)
+            continue
+        if fenced:
+            out.append(raw)
+            continue
+        position = 0
+        for code in _INLINE_CODE.finditer(raw):
+            out.append(pattern.sub(replace, raw[position : code.start()]))
+            out.append(code.group(0))
+            position = code.end()
+        out.append(pattern.sub(replace, raw[position:]))
+    return "".join(out)
+

@@ -183,11 +183,8 @@ def builder_environment(*, target_id: str, signed: bool, environ: dict[str, str]
     keychain cannot produce a build whose record says unsigned that is in fact
     signed — or the reverse.
     """
-    from raiker.app.desktop_release import suffix
-
     env = dict(environ)
     env["RAIKER_TARGET"] = target_id
-    env["RAIKER_ARTIFACT_SUFFIX"] = suffix(signed=signed)
     if not signed:
         env["CSC_IDENTITY_AUTO_DISCOVERY"] = "false"
         for name in ("CSC_LINK", "CSC_KEY_PASSWORD", "WIN_CSC_LINK", "WIN_CSC_KEY_PASSWORD",
@@ -300,7 +297,7 @@ def build_app(argv: list[str] | None = None) -> int:
 
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    names = list(artifact_names(args.version, target_id, signed=bool(args.signed)).values())
+    names = list(artifact_names(args.version, target_id).values())
     for name in names:
         produced = desktop / "release" / name
         if not produced.is_file():

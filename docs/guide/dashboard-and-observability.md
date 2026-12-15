@@ -1,8 +1,7 @@
 # Dashboard and observability
 
 The dashboard groups everyday work separately from permissions and evidence.
-Its layout becomes a bottom bar and drawer on phones, a menu and drawer on
-tablets, and a full sidebar on wider screens.
+The browser dashboard is designed for desktops and laptops, starting at a 1024 px viewport. The sidebar starts as an icon rail in narrower laptop windows and expands from the top bar.
 
 ## Main destinations
 

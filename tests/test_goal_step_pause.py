@@ -87,10 +87,10 @@ def test_a_parked_step_waits_paused_and_resume_continues_the_same_turn(
     # The step's turn reached its safe boundary and parked.
     _park(store, task_id, "turn_step")
     scheduler = TaskScheduler(workspace)
-    parked = scheduler._settle_turn(  # noqa: SLF001
+    landed = scheduler._settle_turn(  # noqa: SLF001
         scheduler_manager(workspace), task_id, "turn_step", "stopped", "Paused at your request."
     )
-    assert parked
+    assert not landed, "a parked step lands no outcome"
     task = store.load_task(task_id)
     assert task is not None and task.status == "paused", "a paused step is not failed or done"
 

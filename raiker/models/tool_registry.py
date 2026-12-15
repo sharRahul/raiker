@@ -996,6 +996,36 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         ),
     ),
     ToolDefinition(
+        name="note_write",
+        label="Write in a note",
+        family=FAMILY_FILE_WRITE,
+        audit=AUDIT_FULL,
+        risk="medium",
+        risk_signals=("changes_state",),
+        requires_approval=True,
+        model_exposed=True,
+        contract_known=False,
+        capability="note_write_execution",
+        source_kind=None,
+        delegable=False,
+        read_shaped=False,
+        required_args=("note", "content"),
+        required_list_args=(),
+        optional_args=("mode", "expected_sha256"),
+        arg_schemas=(
+            ("note", {"type": "string", "description": "The note's path, e.g. 'Projects/Raiker.md', or for append/replace its name as note_search gives it."}),
+            ("content", {"type": "string", "description": "Markdown text: the whole note for create and replace, the text to add for append."}),
+            ("mode", {"type": "string", "enum": ["create", "append", "replace"], "description": "create (default) never overwrites; append adds to the end; replace rewrites the note."}),
+            ("expected_sha256", {"type": "string", "description": "Required for replace: the sha256 note_read returned for the text you read. A truncated read returns none, so a note too long to read whole can only be appended to."}),
+        ),
+        description=(
+            "Write in the owner's notes when they ask you to: create a note, append to one, or replace one "
+            "you have just read (pass the sha256 note_read returned). The owner approves each write; a note "
+            "changed since you read it is refused, and replaced text stays in the notebook's trash. The "
+            "Raiker Memory folder is not writable here; use memory_write for memories."
+        ),
+    ),
+    ToolDefinition(
         name="note_read",
         label="Read a note",
         family=FAMILY_FILE_READ,

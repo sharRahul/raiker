@@ -1090,12 +1090,6 @@
   .notice code { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--sunken); padding: 0.05rem 0.35rem; border-radius: 4px; }
   .loading, .empty { padding: 2.5rem; text-align: center; color: var(--text-3); }
   .empty { border: 1px dashed var(--border); border-radius: var(--r-sm); }
-  @media (max-width: 640px) {
-    .header { align-items: flex-start; }
-    .create, .local .create { flex-direction: column; align-items: stretch; }
-    .input { min-width: 0; }
-    .top { align-items: flex-start; }
-  }
 
   /* Offers are a *proposal* list, not a server list: visually quieter than the
      real servers below, and never carrying a connection state of their own. */
@@ -1136,12 +1130,6 @@
   .scope dt { color: var(--text-3); }
   .scope dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
   .scope .caution dd { color: var(--warn); }
-  @media (max-width: 560px) {
-    .scope dl div { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  }
-  @media (max-width: 40rem) {
-    .offer-list > li { flex-direction: column; align-items: stretch; }
-  }
   .vault-names { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: 0.3rem; }
   .vault-names li { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .vault-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; }

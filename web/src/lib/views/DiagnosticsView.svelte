@@ -595,8 +595,6 @@
 {/if}
 
 <style>
-  @media (max-width: 720px) {
-  }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
@@ -680,7 +678,6 @@
   .recovery-terms { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: 0.25rem 0.75rem; margin: 0.4rem 0 0; font-size: var(--text-sm); }
   .recovery-terms dt { color: var(--text-3); }
   .recovery-terms dd { margin: 0; overflow-wrap: anywhere; }
-  @media (max-width: 480px) { .recovery-terms { grid-template-columns: 1fr; } .recovery-terms dd { margin-bottom: 0.3rem; } }
   .card-actions {
     display: flex;
     flex-wrap: wrap;

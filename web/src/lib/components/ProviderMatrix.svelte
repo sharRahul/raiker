@@ -1268,14 +1268,6 @@
     color: var(--ok);
     font-weight: 700;
   }
-  @media (max-width: 52rem) {
-    .row {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .controls {
-      justify-content: flex-start;
-    }
-  }
   .provider-filter { margin-bottom: 0.75rem; }
   .provider-filter input { width: 100%; }
   .connects { font-size: var(--text-xs); color: var(--text-3); margin-left: 0.4rem; white-space: nowrap; }

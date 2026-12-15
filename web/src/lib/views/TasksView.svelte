@@ -1426,7 +1426,6 @@
   .tasks{display:flex;flex-direction:column;min-height:calc(var(--content-h,calc(100dvh - 9rem)) - 4.25rem)}
   .task-dock{position:sticky;bottom:0;z-index:2;margin-top:auto;padding-top:var(--space-5);background:linear-gradient(to bottom,transparent,var(--bg) var(--space-5))}
   .task-dock .templates{margin:0 auto var(--space-3)}
-  @media (max-width:700px){.task-dock .templates{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}.task-dock .template{flex:none}}
   /* FIXED-1389 — the starters sit under the card, centred on its width, in the
      same quiet bordered shape as Chat's. */
   .templates{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-2);width:min(calc(100% - 2 * var(--space-4)),47.5rem);margin:0 auto var(--space-5)}
@@ -1438,8 +1437,7 @@
   .project-choice label{color:var(--text-2);font-size:var(--text-sm)}
   .delegated{display:flex;align-items:center;gap:var(--space-2);margin-top:.6rem}
   .delegated .progress{flex:1 1 auto;margin-top:0}
-  .project-choice select{min-width:12rem}@media(max-width:42rem){.tasks header{flex-direction:column}.task{margin-left:0;max-width:none}.history-row{flex-wrap:wrap}.history-main{flex:1 1 100%}.history-row span:last-of-type,.history-row button{white-space:nowrap}}
-  .delivery-line {
+  .project-choice select{min-width:12rem}  .delivery-line {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);

@@ -149,8 +149,4 @@
   .on :global(svg) { color: var(--text-3); }
   .off { color: var(--text-3); }
   .error-line { color: var(--danger); font-size: var(--text-sm); margin: 0 0 var(--space-2); }
-  @media (max-width: 52rem) {
-    .sources li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.3rem; }
-    .kind, .reach, .added { grid-column: 1 / -1; }
-  }
 </style>

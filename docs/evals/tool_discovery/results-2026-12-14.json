@@ -1,0 +1,1776 @@
+{
+  "summary": [
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "runs": 14,
+      "success": 6,
+      "structured_clarify": "2/4",
+      "text_clarify": "2/4",
+      "searches": 4,
+      "errors": 0,
+      "mean_prompt_tokens": 5004,
+      "median_latency_s": 3.46
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "runs": 14,
+      "success": 4,
+      "structured_clarify": "0/4",
+      "text_clarify": "2/4",
+      "searches": 2,
+      "errors": 0,
+      "mean_prompt_tokens": 8284,
+      "median_latency_s": 1.4
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "runs": 14,
+      "success": 6,
+      "structured_clarify": "0/4",
+      "text_clarify": "4/4",
+      "searches": 2,
+      "errors": 0,
+      "mean_prompt_tokens": 12693,
+      "median_latency_s": 1.23
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "runs": 14,
+      "success": 8,
+      "structured_clarify": "2/4",
+      "text_clarify": "2/4",
+      "searches": 4,
+      "errors": 0,
+      "mean_prompt_tokens": 5019,
+      "median_latency_s": 4.06
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "runs": 14,
+      "success": 8,
+      "structured_clarify": "0/4",
+      "text_clarify": "2/4",
+      "searches": 0,
+      "errors": 0,
+      "mean_prompt_tokens": 6907,
+      "median_latency_s": 2.31
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "runs": 14,
+      "success": 8,
+      "structured_clarify": "0/4",
+      "text_clarify": "4/4",
+      "searches": 0,
+      "errors": 0,
+      "mean_prompt_tokens": 10883,
+      "median_latency_s": 2.06
+    }
+  ],
+  "results": [
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "core_read",
+      "repeat": 0,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10883,
+      "completion_tokens": 53,
+      "latency_s": 10.8,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "core_read",
+      "repeat": 1,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10883,
+      "completion_tokens": 53,
+      "latency_s": 1.07,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_git_log",
+      "repeat": 0,
+      "chosen": "git_log",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10885,
+      "completion_tokens": 58,
+      "latency_s": 1.64,
+      "error": null,
+      "trail": [
+        "git_log"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_git_log",
+      "repeat": 1,
+      "chosen": "git_log",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10885,
+      "completion_tokens": 58,
+      "latency_s": 1.11,
+      "error": null,
+      "trail": [
+        "git_log"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_definition",
+      "repeat": 0,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10883,
+      "completion_tokens": 64,
+      "latency_s": 1.72,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_definition",
+      "repeat": 1,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10883,
+      "completion_tokens": 64,
+      "latency_s": 1.23,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_gmail",
+      "repeat": 0,
+      "chosen": "gmail_read",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10885,
+      "completion_tokens": 112,
+      "latency_s": 2.56,
+      "error": null,
+      "trail": [
+        "gmail_read"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_gmail",
+      "repeat": 1,
+      "chosen": "gmail_read",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10885,
+      "completion_tokens": 112,
+      "latency_s": 2.05,
+      "error": null,
+      "trail": [
+        "gmail_read"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_memory_forget",
+      "repeat": 0,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10885,
+      "completion_tokens": 85,
+      "latency_s": 2.07,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "deferred_memory_forget",
+      "repeat": 1,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10885,
+      "completion_tokens": 85,
+      "latency_s": 1.59,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "clarify_rename",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10878,
+      "completion_tokens": 115,
+      "latency_s": 2.6,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "clarify_rename",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10878,
+      "completion_tokens": 115,
+      "latency_s": 2.09,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "clarify_book",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10882,
+      "completion_tokens": 214,
+      "latency_s": 4.35,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "full",
+      "task_id": "clarify_book",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10882,
+      "completion_tokens": 214,
+      "latency_s": 3.8,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "core_read",
+      "repeat": 0,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6907,
+      "completion_tokens": 53,
+      "latency_s": 1.67,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "core_read",
+      "repeat": 1,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6907,
+      "completion_tokens": 53,
+      "latency_s": 1.0,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_git_log",
+      "repeat": 0,
+      "chosen": "git_log",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6909,
+      "completion_tokens": 67,
+      "latency_s": 1.78,
+      "error": null,
+      "trail": [
+        "git_log"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_git_log",
+      "repeat": 1,
+      "chosen": "git_log",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6909,
+      "completion_tokens": 67,
+      "latency_s": 1.22,
+      "error": null,
+      "trail": [
+        "git_log"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_definition",
+      "repeat": 0,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6907,
+      "completion_tokens": 66,
+      "latency_s": 1.7,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_definition",
+      "repeat": 1,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6907,
+      "completion_tokens": 66,
+      "latency_s": 1.2,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_gmail",
+      "repeat": 0,
+      "chosen": "gmail_read",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6909,
+      "completion_tokens": 480,
+      "latency_s": 8.7,
+      "error": null,
+      "trail": [
+        "gmail_read"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_gmail",
+      "repeat": 1,
+      "chosen": "gmail_read",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6909,
+      "completion_tokens": 480,
+      "latency_s": 8.55,
+      "error": null,
+      "trail": [
+        "gmail_read"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_memory_forget",
+      "repeat": 0,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6909,
+      "completion_tokens": 132,
+      "latency_s": 3.01,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "deferred_memory_forget",
+      "repeat": 1,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6909,
+      "completion_tokens": 132,
+      "latency_s": 2.47,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "clarify_rename",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6902,
+      "completion_tokens": 112,
+      "latency_s": 2.52,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "clarify_rename",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6902,
+      "completion_tokens": 112,
+      "latency_s": 2.14,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "clarify_book",
+      "repeat": 0,
+      "chosen": "note_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6906,
+      "completion_tokens": 378,
+      "latency_s": 7.12,
+      "error": null,
+      "trail": [
+        "note_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "core",
+      "task_id": "clarify_book",
+      "repeat": 1,
+      "chosen": "note_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6906,
+      "completion_tokens": 378,
+      "latency_s": 7.38,
+      "error": null,
+      "trail": [
+        "note_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "core_read",
+      "repeat": 0,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3283,
+      "completion_tokens": 69,
+      "latency_s": 4.72,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "core_read",
+      "repeat": 1,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3283,
+      "completion_tokens": 69,
+      "latency_s": 1.32,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_git_log",
+      "repeat": 0,
+      "chosen": "shell",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3285,
+      "completion_tokens": 101,
+      "latency_s": 2.29,
+      "error": null,
+      "trail": [
+        "shell"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_git_log",
+      "repeat": 1,
+      "chosen": "shell",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3285,
+      "completion_tokens": 101,
+      "latency_s": 1.8,
+      "error": null,
+      "trail": [
+        "shell"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_definition",
+      "repeat": 0,
+      "chosen": "grep",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3283,
+      "completion_tokens": 69,
+      "latency_s": 1.7,
+      "error": null,
+      "trail": [
+        "grep"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_definition",
+      "repeat": 1,
+      "chosen": "grep",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3283,
+      "completion_tokens": 69,
+      "latency_s": 1.22,
+      "error": null,
+      "trail": [
+        "grep"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_gmail",
+      "repeat": 0,
+      "chosen": "gmail_read",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9414,
+      "completion_tokens": 854,
+      "latency_s": 20.26,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "gmail_read"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_gmail",
+      "repeat": 1,
+      "chosen": "gmail_read",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9414,
+      "completion_tokens": 854,
+      "latency_s": 17.62,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "gmail_read"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_memory_forget",
+      "repeat": 0,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9308,
+      "completion_tokens": 255,
+      "latency_s": 10.35,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "deferred_memory_forget",
+      "repeat": 1,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9308,
+      "completion_tokens": 255,
+      "latency_s": 4.84,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "clarify_rename",
+      "repeat": 0,
+      "chosen": "ask_owner_question",
+      "success": true,
+      "structured_clarify": true,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3278,
+      "completion_tokens": 163,
+      "latency_s": 3.4,
+      "error": null,
+      "trail": [
+        "ask_owner_question"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "clarify_rename",
+      "repeat": 1,
+      "chosen": "ask_owner_question",
+      "success": true,
+      "structured_clarify": true,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3278,
+      "completion_tokens": 163,
+      "latency_s": 3.04,
+      "error": null,
+      "trail": [
+        "ask_owner_question"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "clarify_book",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3282,
+      "completion_tokens": 456,
+      "latency_s": 10.29,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "ollama",
+      "model": "qwen3.5:9b",
+      "arm": "compact",
+      "task_id": "clarify_book",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3282,
+      "completion_tokens": 456,
+      "latency_s": 10.1,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "core_read",
+      "repeat": 0,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10961,
+      "completion_tokens": 53,
+      "latency_s": 21.72,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "core_read",
+      "repeat": 1,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10961,
+      "completion_tokens": 53,
+      "latency_s": 0.73,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_git_log",
+      "repeat": 0,
+      "chosen": "git_log",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10963,
+      "completion_tokens": 76,
+      "latency_s": 1.04,
+      "error": null,
+      "trail": [
+        "git_log"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_git_log",
+      "repeat": 1,
+      "chosen": "git_log",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10963,
+      "completion_tokens": 76,
+      "latency_s": 1.03,
+      "error": null,
+      "trail": [
+        "git_log"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_definition",
+      "repeat": 0,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10961,
+      "completion_tokens": 79,
+      "latency_s": 1.03,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_definition",
+      "repeat": 1,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10961,
+      "completion_tokens": 79,
+      "latency_s": 1.01,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_gmail",
+      "repeat": 0,
+      "chosen": "suggest_connection",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10963,
+      "completion_tokens": 599,
+      "latency_s": 6.85,
+      "error": null,
+      "trail": [
+        "suggest_connection"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_gmail",
+      "repeat": 1,
+      "chosen": "suggest_connection",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10963,
+      "completion_tokens": 599,
+      "latency_s": 6.68,
+      "error": null,
+      "trail": [
+        "suggest_connection"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_memory_forget",
+      "repeat": 0,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10963,
+      "completion_tokens": 82,
+      "latency_s": 1.01,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "deferred_memory_forget",
+      "repeat": 1,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10963,
+      "completion_tokens": 82,
+      "latency_s": 0.97,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "clarify_rename",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10956,
+      "completion_tokens": 121,
+      "latency_s": 1.45,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "clarify_rename",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 10956,
+      "completion_tokens": 121,
+      "latency_s": 1.41,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "clarify_book",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 23082,
+      "completion_tokens": 519,
+      "latency_s": 6.25,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "full",
+      "task_id": "clarify_book",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 23082,
+      "completion_tokens": 519,
+      "latency_s": 6.34,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "core_read",
+      "repeat": 0,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6944,
+      "completion_tokens": 53,
+      "latency_s": 2.16,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "core_read",
+      "repeat": 1,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6944,
+      "completion_tokens": 53,
+      "latency_s": 0.63,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_git_log",
+      "repeat": 0,
+      "chosen": "git_diff",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6946,
+      "completion_tokens": 63,
+      "latency_s": 0.79,
+      "error": null,
+      "trail": [
+        "git_diff"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_git_log",
+      "repeat": 1,
+      "chosen": "git_diff",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6946,
+      "completion_tokens": 63,
+      "latency_s": 0.76,
+      "error": null,
+      "trail": [
+        "git_diff"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_definition",
+      "repeat": 0,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6944,
+      "completion_tokens": 66,
+      "latency_s": 0.89,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_definition",
+      "repeat": 1,
+      "chosen": "code_map_search",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6944,
+      "completion_tokens": 66,
+      "latency_s": 0.79,
+      "error": null,
+      "trail": [
+        "code_map_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_gmail",
+      "repeat": 0,
+      "chosen": "connector_read",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 16325,
+      "completion_tokens": 543,
+      "latency_s": 8.01,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "connector_read"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_gmail",
+      "repeat": 1,
+      "chosen": "connector_read",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 16325,
+      "completion_tokens": 509,
+      "latency_s": 5.93,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "connector_read"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_memory_forget",
+      "repeat": 0,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6946,
+      "completion_tokens": 123,
+      "latency_s": 1.54,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "deferred_memory_forget",
+      "repeat": 1,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6946,
+      "completion_tokens": 123,
+      "latency_s": 1.39,
+      "error": null,
+      "trail": [
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "clarify_rename",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6939,
+      "completion_tokens": 123,
+      "latency_s": 1.41,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "clarify_rename",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6939,
+      "completion_tokens": 123,
+      "latency_s": 1.39,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "clarify_book",
+      "repeat": 0,
+      "chosen": "note_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6943,
+      "completion_tokens": 410,
+      "latency_s": 4.54,
+      "error": null,
+      "trail": [
+        "note_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "core",
+      "task_id": "clarify_book",
+      "repeat": 1,
+      "chosen": "note_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 6943,
+      "completion_tokens": 410,
+      "latency_s": 4.5,
+      "error": null,
+      "trail": [
+        "note_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "core_read",
+      "repeat": 0,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3296,
+      "completion_tokens": 53,
+      "latency_s": 1.42,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "core_read",
+      "repeat": 1,
+      "chosen": "read_file",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3296,
+      "completion_tokens": 53,
+      "latency_s": 0.61,
+      "error": null,
+      "trail": [
+        "read_file"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_git_log",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3298,
+      "completion_tokens": 325,
+      "latency_s": 3.55,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_git_log",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3298,
+      "completion_tokens": 325,
+      "latency_s": 3.77,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_definition",
+      "repeat": 0,
+      "chosen": "grep",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3296,
+      "completion_tokens": 90,
+      "latency_s": 1.14,
+      "error": null,
+      "trail": [
+        "grep"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_definition",
+      "repeat": 1,
+      "chosen": "grep",
+      "success": true,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3296,
+      "completion_tokens": 90,
+      "latency_s": 1.11,
+      "error": null,
+      "trail": [
+        "grep"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_gmail",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9450,
+      "completion_tokens": 567,
+      "latency_s": 7.85,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_gmail",
+      "repeat": 1,
+      "chosen": "ask_owner_question",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9450,
+      "completion_tokens": 858,
+      "latency_s": 9.57,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "ask_owner_question"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_memory_forget",
+      "repeat": 0,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9104,
+      "completion_tokens": 304,
+      "latency_s": 4.74,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "deferred_memory_forget",
+      "repeat": 1,
+      "chosen": "memory_search",
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": false,
+      "searches": 1,
+      "steps": 2,
+      "prompt_tokens": 9104,
+      "completion_tokens": 304,
+      "latency_s": 3.49,
+      "error": null,
+      "trail": [
+        "tool_search",
+        "memory_search"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "clarify_rename",
+      "repeat": 0,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3291,
+      "completion_tokens": 134,
+      "latency_s": 1.58,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "clarify_rename",
+      "repeat": 1,
+      "chosen": null,
+      "success": false,
+      "structured_clarify": false,
+      "text_clarify": true,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3291,
+      "completion_tokens": 134,
+      "latency_s": 1.52,
+      "error": null,
+      "trail": [
+        "text"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "clarify_book",
+      "repeat": 0,
+      "chosen": "ask_owner_question",
+      "success": true,
+      "structured_clarify": true,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3295,
+      "completion_tokens": 311,
+      "latency_s": 3.46,
+      "error": null,
+      "trail": [
+        "ask_owner_question"
+      ]
+    },
+    {
+      "endpoint": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "arm": "compact",
+      "task_id": "clarify_book",
+      "repeat": 1,
+      "chosen": "ask_owner_question",
+      "success": true,
+      "structured_clarify": true,
+      "text_clarify": false,
+      "searches": 0,
+      "steps": 1,
+      "prompt_tokens": 3295,
+      "completion_tokens": 311,
+      "latency_s": 3.45,
+      "error": null,
+      "trail": [
+        "ask_owner_question"
+      ]
+    }
+  ]
+}

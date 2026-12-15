@@ -20,7 +20,8 @@ function routes(extra: Record<string, unknown> = {}) {
     ], tags: [{ tag: "idea", count: 1 }] },
     "GET /api/notes/note": note,
     "GET /api/notes/backlinks": { path: "Alpha.md", linked: [], unlinked: [] },
-    "GET /api/notes/graph": { nodes: [], edges: [], unresolved: [] }, ...extra,
+    "GET /api/notes/graph": { nodes: [], edges: [], unresolved: [] },
+    "GET /api/notes/properties": { keys: [], rows: [] }, "GET /api/notes/canvases": { canvases: [] }, ...extra,
   });
 }
 afterEach(() => { sessionStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, "", "#/notes"); });
@@ -167,6 +168,25 @@ describe("Notes", () => {
     expect(editor).toHaveValue("Newer edit");
     expect(await screen.findByText("Saved", { selector: ".status" })).toBeInTheDocument();
   });
+  it("saves edits typed during a note switch before opening the other note", async () => {
+    const beta = { ...note, path: "Beta.md", name: "Beta", content: "Other note" };
+    routes({ "GET /api/notes/note?path=Beta.md": beta });
+    const first = Promise.withResolvers<typeof note>();
+    const save = vi.spyOn(api.notes, "save")
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce({ ...note, content: "Latest edit", mtime: 3 });
+    navigate("Alpha.md"); render(NotesView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const editor = screen.getByRole("textbox", { name: "Note text" });
+    await fireEvent.input(editor, { target: { value: "First edit" } });
+    navigate("Beta.md");
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await fireEvent.input(editor, { target: { value: "Latest edit" } });
+    first.resolve({ ...note, content: "First edit", mtime: 2 });
+    await screen.findByDisplayValue("Other note");
+    expect(save).toHaveBeenNthCalledWith(2, "Alpha.md", "Latest edit", 2);
+  });
+
   it("keeps unsaved text for this tab and restores it after a reload", async () => {
     routes();
     vi.spyOn(api.notes, "save").mockImplementation(() => new Promise(() => {}));
@@ -211,6 +231,25 @@ describe("Notes", () => {
     expect(sessionStorage.getItem(`raiker.notes.stale-draft:${location.pathname}::Alpha.md`)).toBeNull();
   });
 
+  it("offers to update the links a rename could not rewrite, and clears once they are", async () => {
+    routes();
+    navigate("Alpha.md");
+    const renamed = { ...note, path: "Gamma.md", name: "Gamma", links_updated: 0, links_failed: ["Beta.md"] };
+    vi.spyOn(api.notes, "rename").mockResolvedValue(renamed);
+    const read = api.notes.read.bind(api.notes);
+    vi.spyOn(api.notes, "read").mockImplementation((path: string) => (path === "Gamma.md" ? Promise.resolve(renamed) : read(path)));
+    const relink = vi.spyOn(api.notes, "relink").mockResolvedValue({ ...renamed, links_updated: 1, links_failed: [] });
+    render(NotesView);
+    await fireEvent.click(await screen.findByTitle("Rename"));
+    await fireEvent.input(screen.getByRole("textbox", { name: "New name" }), { target: { value: "Gamma" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const pending = await screen.findByTestId("relink-pending");
+    expect(pending).toHaveTextContent("1 note still links to the old name: Beta.md");
+    await fireEvent.click(within(pending).getByRole("button", { name: "Update links" }));
+    expect(relink).toHaveBeenCalledWith("Alpha.md", "Gamma.md", ["Beta.md"]);
+    await waitFor(() => expect(screen.queryByTestId("relink-pending")).toBeNull());
+  });
+
   it("offers Undo after moving a note to the trash and reopens it", async () => {
     routes();
     vi.stubGlobal("confirm", () => true);
@@ -224,6 +263,8 @@ describe("Notes", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(restore).toHaveBeenCalledWith(".trash/Alpha.md", "Alpha.md"));
     await waitFor(() => expect(window.location.hash).toContain("Alpha"));
+    // The restored note opens again, not just its address.
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 
   it("keeps Undo with an explanation when the trashed note cannot be put back", async () => {

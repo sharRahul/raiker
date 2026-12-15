@@ -360,12 +360,4 @@
     margin: var(--space-4) 0;
     color: var(--text-3);
   }
-  @media (max-width: 720px) {
-    .list-detail {
-      grid-template-columns: 1fr;
-    }
-    .split-handle {
-      display: none;
-    }
-  }
 </style>

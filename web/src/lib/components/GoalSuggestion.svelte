@@ -119,8 +119,4 @@
     display: flex;
     gap: var(--space-1);
   }
-  @media (max-width: 720px) {
-    .goal-offer { grid-template-columns: auto minmax(0, 1fr); }
-    .actions { grid-column: 1 / -1; justify-content: flex-end; }
-  }
 </style>

@@ -64,6 +64,8 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     # approving would do, approved it, and got nothing.
     "task_management_runtime",
     "project_assignment_runtime",
+    # NOTES_PLAN — a note write the owner approved is carried out, version-checked.
+    "note_write_execution",
     # B11 — the git write path. A branch and a commit are local and repository
     # scoped, and a GitHub write is the connector's own credential reaching the
     # host it already reaches for reads. Leaving them out would have raised a

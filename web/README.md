@@ -44,11 +44,10 @@ provider's brand terms remain governed by those terms.
 
 ## Shared shell
 
-`ResponsivePage` wraps authenticated route content while preserving the existing
-sidebar, topbar, skip link, and main landmark. At tablet sizes the sidebar becomes
-a focus-safe drawer; below 640px, a labelled bottom navigation keeps the primary
-destinations available. The closed compact drawer is inert, so it cannot intercept
-keyboard navigation.
+`ResponsivePage` wraps authenticated route content while preserving the sidebar,
+topbar, skip link, and main landmark. The browser workspace supports desktop and
+laptop viewports from 1024 px wide. The sidebar starts as an icon rail from 1024
+to 1279 px and opens in full by default on wider windows.
 
 ## Surfaces
 

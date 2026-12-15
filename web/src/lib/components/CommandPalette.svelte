@@ -466,12 +466,4 @@
     color: var(--text-3);
     font-size: var(--text-sm);
   }
-  @media (max-width: 720px) {
-    .scrim {
-      padding: var(--space-4) var(--space-3);
-    }
-    .row-hint {
-      display: none;
-    }
-  }
 </style>

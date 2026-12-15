@@ -294,6 +294,8 @@
   }
   label > span, label > small { grid-column: 1; }
   label > select { grid-column: 2; grid-row: 1 / span 2; }
+  /* 2026-12-14 sweep — narrow, the control column left the name and help
+     about 50 px, one word a line. The control goes under its name instead. */
   label small { color: var(--text-2); font-weight: 400; font-size: var(--text-sm); }
   select { width: 100%; }
   .card-heading p { font-size: var(--text-sm); }

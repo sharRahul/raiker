@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from "../menuKeys";
   import type { ModelDecision, ModelProfile } from "../apiTypes";
   import { profileLabel } from "../format";
   import { modelName, profileModelName } from "../modelPresentation";
@@ -314,6 +315,7 @@
     <div
       class="model-menu menu-surface"
       role="menu"
+      use:menuKeys
       aria-label="Models"
       tabindex="-1"
       onkeydown={closeOnEscape}
@@ -606,9 +608,6 @@
     border-radius: var(--r-md);
     background: var(--surface);
     box-shadow: var(--shadow-2);
-  }
-  @media (max-width: 47.9rem) {
-    .model-menu { position: fixed; left: 1rem; right: 1rem; bottom: 5rem; width: auto; max-width: none; }
   }
   .model-provider-group + .model-provider-group {
     margin-top: 0.28rem;

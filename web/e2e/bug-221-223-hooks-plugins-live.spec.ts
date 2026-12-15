@@ -152,8 +152,8 @@ test("the hooks and plugins tabs hold together at every window size", async ({ p
   test.setTimeout(180_000);
   await signIn(page);
   for (const [label, width, height] of [
-    ["mobile", 390, 844],
-    ["tablet", 834, 1112],
+    ["laptop", 1024, 768],
+    ["large-laptop", 1280, 800],
     ["desktop", 1440, 1000],
   ] as const) {
     await page.setViewportSize({ width, height });
@@ -188,7 +188,7 @@ test("the hooks and plugins tabs hold together at every window size", async ({ p
       // Viewport, not `fullPage`. The navigation is `position: fixed` below
       // 1024px, and a full-page capture composites it as though it were in flow
       // — producing a picture of a half-open drawer that no one ever sees. The
-      // viewport shot is what the phone actually shows.
+      // viewport shot is what the laptop actually shows.
       await page.screenshot({ path: `${SHOTS}/bug-221-223-${tab}-${label}.png` });
     }
   }

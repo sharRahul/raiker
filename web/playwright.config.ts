@@ -7,8 +7,7 @@ import { defineConfig } from "@playwright/test";
 // resolves its own managed browser exactly as before.
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 
-// BUG-41 — two suites with genuinely different requirements, told apart by
-// filename so neither can be run by accident:
+// Test projects with different host requirements, selected by filename:
 //
 // * `mocked` needs `npm run build` and nothing else. Every response comes from a
 //   fixture, so it is deterministic and belongs in CI. A redesign that outruns
@@ -17,13 +16,14 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 //   is the evidence behind the FIXED-* entries in docs/plans/FIXED_ITEMS.md and
 //   is deliberately a local, credentialled run — CI has no key and must not
 //   pretend the scenario passed.
+// * `smoke` drives a disposable host without model credentials. The Python
+//   smoke launcher manages that host separately from Playwright.
 //
 // **The convention: a spec whose filename contains `live` needs a real host.**
-// Matching the whole filename rather than a `-live.spec.ts` suffix is deliberate
-// — `live-end-to-end.spec.ts` is a live spec that does not end that way, and a
-// rule that quietly misses one live spec would hand CI a scenario it cannot pass
-// and blame the pull request for it.
-const LIVE = /live/;
+// Match live anywhere in the spec's filename, including live-end-to-end.spec.ts.
+// Helpers such as live.ts must remain importable by specs.
+const LIVE = /(?:^|[\\/])[^\\/]*live[^\\/]*\.spec\.ts$/;
+const SMOKE = /(?:^|[\\/])host-smoke\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -38,7 +38,8 @@ export default defineConfig({
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   projects: [
-    { name: "mocked", testIgnore: LIVE },
+    { name: "mocked", testIgnore: [LIVE, SMOKE] },
     { name: "live", testMatch: LIVE },
+    { name: "smoke", testMatch: SMOKE },
   ],
 });

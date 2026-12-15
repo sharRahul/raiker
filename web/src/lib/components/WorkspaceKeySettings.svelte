@@ -208,8 +208,4 @@
   .problem { margin: var(--space-2) 0 0; color: var(--danger); font-size: var(--text-sm); }
   label { display: grid; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--text-sm); }
   .actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
-  @media (max-width: 640px) {
-    .setting-row { grid-template-columns: 1fr; padding: var(--space-2) 0; }
-    .setting-row > :last-child { justify-self: start; }
-  }
 </style>

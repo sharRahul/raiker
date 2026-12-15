@@ -117,8 +117,4 @@
   }
   .error, .notice { margin: 0.55rem 0 0; font-size: var(--text-sm); }
   .notice { color: var(--text-2); }
-  @media (max-width: 560px) {
-    .row-heading { display: block; }
-    .row-controls { flex-direction: column; align-items: stretch; }
-  }
 </style>

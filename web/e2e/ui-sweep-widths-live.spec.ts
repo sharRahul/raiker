@@ -9,7 +9,7 @@
  * page's own name back at it. Those are read by a person on a real window and
  * by nothing in the suite.
  *
- * So this walks the same routes at 390, 768, 1280 and 1920 and asserts three
+ * So this walks the same routes at 1024, 1280 and 1920 and asserts three
  * properties that hold at every one of them:
  *
  * 1. **The page never scrolls sideways.** Wide content — a table, a diff, a
@@ -31,7 +31,7 @@
  *    in that state. A screenshot shows it and no assertion did.
  *
  * Findings are collected across the whole sweep rather than failing on the
- * first, because "one page is wrong" and "every page is wrong at 390" are
+ * first, because "one page is wrong" and "every page is wrong at 1024" are
  * different problems and the second is the useful one to read.
  */
 import { expect, test } from "@playwright/test";
@@ -53,17 +53,16 @@ import { LIVE_BASE as BASE } from "./live";
  */
 const ROUTES = DESTINATIONS.map((d) => [d.name, d.route] as const);
 
-/** Phone, tablet, laptop, wide desktop. */
+/** Laptop and desktop windows. */
 const WIDTHS = [
-  { name: "390", width: 390, height: 844 },
-  { name: "768", width: 768, height: 1024 },
+  { name: "1024", width: 1024, height: 768 },
   { name: "1280", width: 1280, height: 900 },
   { name: "1920", width: 1920, height: 1080 },
 ] as const;
 
 /** The widths whose captures are kept as evidence. The two extremes are where
  *  a layout actually fails; the middle two are asserted and not photographed. */
-const CAPTURED = new Set(["390", "1920"]);
+const CAPTURED = new Set(["1024", "1920"]);
 
 type Finding = { route: string; width: string; kind: string; detail: string };
 
@@ -81,9 +80,9 @@ test("every page fits, contains itself, and names its controls at four widths", 
   test.setTimeout(600_000);
   const findings: Finding[] = [];
   const hub = hubReachability(page);
-  const consoleErrors: string[] = [];
+  const consoleErrors: { text: string; url?: string }[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url });
   });
 
   await signInAsOwner(page, BASE);

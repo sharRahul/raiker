@@ -1200,11 +1200,6 @@
   .bulk-list label:hover {
     background: var(--sunken);
   }
-  @media (max-width: 860px) {
-    .perm-layout {
-      grid-template-columns: 1fr;
-    }
-  }
   /* One column of panels, each with the same padding, radius and border, so the
      page reads as one surface rather than as seven bands that each invented
      their own. */
@@ -1566,18 +1561,5 @@
     border-radius: var(--r-sm);
     padding: 0.05rem 0.35rem;
     white-space: nowrap;
-  }
-  @media (max-width: 700px) {
-    .perm-head,
-    .registry-heading {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .registry-filters {
-      width: 100%;
-    }
-    .search {
-      flex: 1 1 100%;
-    }
   }
 </style>

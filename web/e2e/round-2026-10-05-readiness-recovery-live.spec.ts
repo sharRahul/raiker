@@ -194,10 +194,10 @@ test("Resume re-runs an MCP server's test: one that passes is active, one that f
   await expect(card.getByRole("button", { name: "Resume" })).toBeVisible();
   await capture(page, join(SHOTS, "09-mcp-resume-failed-stays-paused.png"));
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await settled(page);
   expect(await horizontalBleed(page)).toEqual([]);
-  await capture(page, join(SHOTS, "10-mcp-resume-failed-390.png"), card);
+  await capture(page, join(SHOTS, "10-mcp-resume-failed-1024.png"), card);
   await page.setViewportSize({ width: 1440, height: 900 });
   expect(seen.failures).toEqual([]);
 });

@@ -118,8 +118,51 @@ class TestAsking:
         assert mcp_elicitation.ask("s", "x", {"message": "?", "requestedSchema": schema}) == {"action": "decline"}
         assert mcp_elicitation.pending("s") == []
 
-    def test_url_mode_is_declined(self) -> None:
+    def test_url_mode_without_an_elicitation_id_is_declined(self) -> None:
         assert mcp_elicitation.ask("s", "x", {"mode": "url", "url": "https://e.example"}) == {"action": "decline"}
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "https://user:pw@e.example/",
+            " https://e.example/",
+            "https://e.example/\nX",
+            "https://e.example/a b",
+            "https:///nohost",
+            "https://e.example/" + "a" * 2100,
+            42,
+        ],
+    )
+    def test_an_unsafe_url_is_declined_unseen(self, url: object) -> None:
+        params = {"mode": "url", "url": url, "elicitationId": "el_1", "message": "Sign in"}
+        assert mcp_elicitation.ask("s", "x", params) == {"action": "decline"}
+        assert mcp_elicitation.pending("s") == []
+
+    def test_url_mode_shows_the_address_and_accept_carries_no_content(self) -> None:
+        result: dict[str, Any] = {}
+        params = {"mode": "url", "url": "https://auth.example/connect?state=abc",
+                  "elicitationId": "el_1", "message": "Sign in to Travel"}
+        worker = threading.Thread(target=lambda: result.update(mcp_elicitation.ask("sess_u", "Travel", params)))
+        worker.start()
+        question = _wait_for_question("sess_u")
+        assert question["mode"] == "url"
+        assert question["url"] == "https://auth.example/connect?state=abc"
+        assert question["fields"] == []
+        mcp_elicitation.answer(question["question_id"], "accept", {"ignored": True})
+        worker.join(2)
+        assert result == {"action": "accept"}
+
+    def test_a_form_question_says_it_is_a_form(self) -> None:
+        worker = threading.Thread(
+            target=lambda: mcp_elicitation.ask("sess_f", "Travel", {"message": "?", "requestedSchema": _SCHEMA})
+        )
+        worker.start()
+        question = _wait_for_question("sess_f")
+        assert (question["mode"], question["url"]) == ("form", None)
+        mcp_elicitation.answer(question["question_id"], "decline")
+        worker.join(2)
 
 
 def _wait_for_question(session_id: str) -> dict[str, Any]:
@@ -225,7 +268,7 @@ def test_a_conversation_call_asks_the_owner_and_the_server_gets_the_answer(tmp_p
     helper.join(2)
 
     assert result.ok, result.reason_code
-    assert server.initialize_capabilities[-1] == {"elicitation": {"form": {}}}
+    assert server.initialize_capabilities[-1] == {"elicitation": {"form": {}, "url": {}}}
     assert server.answers == [{"jsonrpc": "2.0", "id": 99,
                                "result": {"action": "accept", "content": {"city": "Kyoto", "nights": 4}}}]
     # The answers went to the server; nothing Raiker records carries them.

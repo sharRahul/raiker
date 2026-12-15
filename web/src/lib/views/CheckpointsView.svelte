@@ -292,9 +292,4 @@
   .preflight-btn {
     margin-top: var(--space-3);
   }
-  @media (max-width: 720px) {
-    .when {
-      margin-left: 0;
-    }
-  }
 </style>

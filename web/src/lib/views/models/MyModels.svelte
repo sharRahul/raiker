@@ -351,11 +351,4 @@
     white-space: nowrap;
   }
 
-  @media (max-width: 47.9rem) {
-
-    .marks {
-      grid-column: 1 / -1;
-      justify-content: flex-start;
-    }
-  }
 </style>

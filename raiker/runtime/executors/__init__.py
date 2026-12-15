@@ -156,6 +156,8 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     # machine, so approving one performs it rather than recording it.
     "task_management_runtime",
     "project_assignment_runtime",
+    # NOTES_PLAN — the agent's version-checked, reversible note writes.
+    "note_write_execution",
     # Tier 2 — sandboxed local execution / allowlisted egress
     "shell_execution",
     "process_execution",
@@ -293,6 +295,9 @@ def build_default_executor_registry(
     registry.register("memory_forget_execution", MemoryForgetExecutor(ws))
     registry.register("task_management_runtime", TaskManagementExecutor(ws, store))
     registry.register("project_assignment_runtime", ProjectAssignmentExecutor(ws, store))
+    from raiker.runtime.executors.tier1_notes import NoteWriteExecutor
+
+    registry.register("note_write_execution", NoteWriteExecutor(ws, store))
     registry.register("shell_execution", ShellExecutor(ws))
     registry.register("process_execution", ProcessExecutor(ws))
     registry.register("host_network_code_execution", HostNetworkCodeExecutor(ws))

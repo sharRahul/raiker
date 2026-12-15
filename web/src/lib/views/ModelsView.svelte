@@ -2310,8 +2310,11 @@
     gap: var(--space-2);
   }
   /* QUI-L08 — the execution profile card. */
+  /* 2026-12-14 sweep — wraps, so on a phone Change drops under the model's
+     name instead of pressing against it. */
   .profile-card {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-4);
@@ -2926,18 +2929,6 @@
   }
   .gates dd {
     margin: 0.1rem 0 0;
-  }
-  @media (max-width: 44rem) {
-    
-    .section-heading {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .local-row {
-      flex-direction: column;
-    }
-
   }
   .pc-routing { border: 1px solid var(--border); border-radius: var(--r-md); padding: .55rem .7rem; margin: .5rem 0 0; display: grid; gap: .45rem; font-size: var(--text-sm); }
   .pc-routing-check { display: flex; align-items: center; gap: .45rem; }

@@ -516,11 +516,6 @@
     font-size: var(--text-xs);
     color: var(--text-2);
   }
-  @media (max-width: 40rem) {
-    .compare {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
   .references {
     list-style: none;
     margin: 0;
@@ -605,14 +600,6 @@
   .deleted-actions {
     display: inline-flex;
     gap: var(--space-2);
-  }
-  @media (max-width: 47.9rem) {
-    .deleted li {
-      grid-template-columns: 3rem minmax(0, 1fr);
-    }
-    .deleted-actions {
-      grid-column: 1 / -1;
-    }
   }
   .turns {
     list-style: none;

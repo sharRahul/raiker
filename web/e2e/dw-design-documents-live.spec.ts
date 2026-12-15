@@ -192,12 +192,12 @@ test("checks, exports and the Build handoff say what they are", async ({ page })
   await capture(page, join(SHOTS, "10-build-carries-handoff.png"));
 });
 
-test("the workspace reflows to a phone width", async ({ page }) => {
+test("the workspace reflows to a laptop width", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, BASE);
   await openDesign(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await capture(page, join(SHOTS, "11-phone-width.png"));
+  await capture(page, join(SHOTS, "11-laptop-width.png"));
 });

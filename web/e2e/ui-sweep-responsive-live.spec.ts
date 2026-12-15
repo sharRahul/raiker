@@ -7,7 +7,7 @@
  * undersized form controls and browser-console failures that can be invisible to
  * a narrowly scoped component spec.
  *
- * Current evidence is written to `output/playwright/pages/` at mobile and 1080p
+ * Current evidence is written to `output/playwright/pages/` at laptop and 1080p
  * only, in light and dark themes. 4K/8K files were useful during the original
  * responsive redesign but are not a useful committed evidence class for normal
  * product review.
@@ -25,7 +25,7 @@ const SHOTS = "../output/playwright/pages";
 const ROUTES = DESTINATIONS.map((d) => [d.name, d.route] as const);
 
 const CAPTURES = [
-  ["mobile", { width: 390, height: 844 }],
+  ["laptop", { width: 1024, height: 768 }],
   ["1080p", { width: 1920, height: 1080 }],
 ] as const;
 
@@ -114,9 +114,9 @@ for (const [label, viewport] of ACTIVE_CAPTURES) {
       const offscreenTab: string[] = [];
       const undersized: string[] = [];
       const hub = hubReachability(page);
-      const consoleErrors: string[] = [];
+      const consoleErrors: { text: string; url?: string }[] = [];
       page.on("console", (message) => {
-        if (message.type() === "error") consoleErrors.push(message.text());
+        if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url });
       });
 
       for (const [name, route] of ACTIVE_ROUTES) {
@@ -147,7 +147,7 @@ for (const [label, viewport] of ACTIVE_CAPTURES) {
         // On compact layouts controls need the full WCAG 2.2 24px target floor.
         // On desktop the invariant is primarily that the app does not regress
         // into several unrelated native checkbox/radio sizes.
-        const minTarget = viewport.width < 1024 ? 24 : 16;
+        const minTarget = 16;
         const sizes = await page.evaluate(
           () => [
             ...new Set(
@@ -188,7 +188,7 @@ for (const [label, viewport] of ACTIVE_CAPTURES) {
           if (!inView) offscreenTab.push(name);
         }
 
-        if (label !== "mobile") {
+        {
           const bounds = await page
             .locator('[data-testid="responsive-page"]')
             .evaluate((node) => {
@@ -218,7 +218,7 @@ for (const [label, viewport] of ACTIVE_CAPTURES) {
           expect(bounds.centeringError).toBeLessThanOrEqual(1);
         }
 
-        if (label === "mobile" && (name === "chat" || name === "build")) {
+        if (label === "laptop" && (name === "chat" || name === "build")) {
           const composerBottom = await page
             .locator("form.composer:visible")
             .evaluate((node) =>

@@ -59,6 +59,7 @@ Raiker reaches the internet": [Web read](web-fetch.md).
 | `language_intelligence` | [Language intelligence](language-intelligence.md) |
 | `task_management_runtime` | [Task creation](task-management.md) |
 | `project_assignment_runtime` | [Project assignment](project-assignment.md) |
+| `note_write_execution` | [Agent note writes](note-write.md) |
 
 ## Models and inference
 
@@ -157,6 +158,7 @@ Eleven documents close that:
 | `memory_forget_execution` | [Durable memory forget](memory-forget.md) | Relayed — approving really removes one |
 | `task_management_runtime` | [Task creation](task-management.md) | Relayed, and a task raises unattended turns later |
 | `project_assignment_runtime` | [Project assignment](project-assignment.md) | Relayed; the move changes a conversation's standing context |
+| `note_write_execution` | [Agent note writes](note-write.md) | Relayed; approving really writes in the owner's notebook |
 | `web_fetch` | [Web read](web-fetch.md) | Egress, and where untrusted external text enters a turn |
 | `graph_indexing_runtime` | [Knowledge-graph indexing](graph-indexing.md) | Reads the workspace and derives a durable index |
 | `code_map_indexing` | [Repository code map](code-map-indexing.md) | Reads the workspace and derives a durable symbol index |

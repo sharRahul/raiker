@@ -1439,15 +1439,6 @@
     font-size: var(--text-xs);
     color: var(--text-2);
   }
-  @media (max-width: 47.9rem) {
-    .references li {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .reference-consent {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-  }
   .project-choice {
     display: flex;
     align-items: center;

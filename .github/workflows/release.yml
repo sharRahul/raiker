@@ -236,7 +236,7 @@ jobs:
           missing = [
               name
               for target in DESKTOP_TARGETS
-              for name in artifact_names(version, target.target_id, signed=True).values()
+              for name in artifact_names(version, target.target_id).values()
               if not (pathlib.Path("dist") / name).is_file()
               or not (pathlib.Path("dist") / f"{name}.manifest.json.sig").is_file()
           ]
@@ -265,10 +265,15 @@ jobs:
       # DEC-17 step 10 / DEC-24 step 7 — the SBOM is published beside the
       # artifacts and bound to them, the commit and the lock in a provenance
       # record signed with the release key. `verify` below checks it.
-      # The SBOM reads web/package-lock.json and the installed Python
-      # distributions, so it needs no node_modules.
-      - name: Generate the SBOM for this release
-        run: python scripts/licensing_check.py --sbom "dist/raiker-${{ inputs.version }}.spdx.json"
+      # The SBOM is the union of the per-target inventories each package
+      # build wrote from its own hash-locked environment, so it describes the
+      # installers rather than a fresh install here.
+      - name: Merge the per-target SBOMs for this release
+        run: |
+          shopt -s nullglob
+          parts=(dist/Raiker-${{ inputs.version }}-*.spdx.json)
+          [ ${#parts[@]} -gt 0 ] || { echo "refused: no per-target SBOM was uploaded" >&2; exit 1; }
+          python scripts/licensing_check.py --sbom "dist/raiker-${{ inputs.version }}.spdx.json" --merge "${parts[@]}"
       - name: Bind the artifacts, commit, lock and SBOM in signed provenance
         env:
           RAIKER_RELEASE_SIGNING_KEY: ${{ secrets.RAIKER_RELEASE_SIGNING_KEY }}

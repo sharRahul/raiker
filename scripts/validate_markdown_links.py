@@ -17,6 +17,20 @@ def _slug(heading: str) -> str:
     return value.replace(" ", "-")
 
 
+def _anchors(text: str) -> set[str]:
+    """Every heading anchor, numbered for repeats as GitHub does (`status`, `status-1`, …)."""
+    seen: dict[str, int] = {}
+    anchors: set[str] = set()
+    for line in text.splitlines():
+        if not line.startswith("#"):
+            continue
+        slug = _slug(line.lstrip("#").strip())
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
+
+
 def _files(inputs: list[Path]) -> list[Path]:
     found: set[Path] = set()
     for item in inputs:
@@ -41,11 +55,7 @@ def missing_links(inputs: list[Path]) -> list[str]:
                 failures.append(f"{source}: missing {destination}")
                 continue
             if fragment and target.is_file() and target.suffix.lower() == ".md":
-                headings = {
-                    _slug(line.lstrip("#").strip())
-                    for line in target.read_text(encoding="utf-8").splitlines()
-                    if line.startswith("#")
-                }
+                headings = _anchors(target.read_text(encoding="utf-8"))
                 if fragment.lower() not in headings:
                     failures.append(f"{source}: missing heading #{fragment} in {target}")
     return failures

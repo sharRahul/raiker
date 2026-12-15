@@ -139,15 +139,15 @@ test("a search result opens the exchange it matched, and spends the anchor", asy
 // The two surfaces this round changed, at the two widths where a right-hand
 // panel and a per-message overflow behave differently. A control that works at
 // 1440px and traps the owner at 390px is not shipped.
-test("the rewind panel and the message overflow work at a phone width too", async () => {
+test("the rewind panel and the message overflow work at a laptop width too", async () => {
   test.setTimeout(300_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(`${BASE}/#/new-chat`);
   await expect(page.getByRole("button", { name: "More actions for this message" }).first())
     .toBeVisible({ timeout: 60_000 });
   await openMessageMenu();
   await expect(page.getByRole("menuitem", { name: /Rewind to before this/ })).toBeVisible();
-  await capture(page, join(SHOTS, "b18-03-message-menu-mobile.png"));
+  await capture(page, join(SHOTS, "b18-03-message-menu-laptop.png"));
   await page.getByRole("menuitem", { name: /Rewind to before this/ }).click();
   const panel = page.getByRole("complementary", { name: "Rewind preflight" });
   const noPoint = page.getByText(/no checkpoint was written for that turn/i);
@@ -161,7 +161,7 @@ test("the rewind panel and the message overflow work at a phone width too", asyn
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
-  await capture(page, join(SHOTS, "b18-04-rewind-preflight-mobile.png"));
+  await capture(page, join(SHOTS, "b18-04-rewind-preflight-laptop.png"));
   await page.setViewportSize({ width: 1440, height: 1000 });
 });
 

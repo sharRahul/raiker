@@ -1318,6 +1318,9 @@ class DesignProposalRequest(StrictModelRequest):
     brief: str = Field(min_length=1, max_length=2000)
     model_profile: str | None = Field(default=None, max_length=200)
     model: str | None = Field(default=None, max_length=200)
+    # ADR-0005 — answer as one of the owner's personas: its instructions and,
+    # when the request names no model, its default model. Narrows only.
+    persona_id: str | None = Field(default=None, max_length=80)
 
 
 class DesignProposalDecisionRequest(StrictRequest):

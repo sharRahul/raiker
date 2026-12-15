@@ -1035,22 +1035,6 @@
   .status-value {
     font-size: var(--text-md);
   }
-  @media (max-width: 820px) {
-    .lock-layout {
-      grid-template-columns: 1fr;
-      gap: var(--space-5);
-      padding-top: var(--space-5);
-    }
-    .core {
-      width: min(16rem, 64vw);
-    }
-  }
-  @media (max-width: 520px) {
-    .brand {
-      letter-spacing: 0.28em;
-      font-size: var(--text-md);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .spinner {
       animation: none;

@@ -209,6 +209,15 @@ _AUTHORITY: tuple[CapabilityAuthority, ...] = (
         "belonging to another account is not a destination.",
     ),
     _row(
+        "note_write_execution",
+        SIDE_EFFECT_REVERSIBLE,
+        "A turn could change or add text in the owner's own notebook, which the "
+        "owner then reads as their own writing and Raiker later reads back.",
+        "An owner-enabled gate and decision mode; create never overwrites, append "
+        "only adds, replace needs the version the agent read and keeps the old "
+        "text in the notebook's trash; Raiker's memory folder is refused.",
+    ),
+    _row(
         "audit_export",
         SIDE_EFFECT_REVERSIBLE,
         "The owner's whole governed record could be written to a file on disk "
