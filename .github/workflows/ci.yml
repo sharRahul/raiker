@@ -156,6 +156,9 @@ jobs:
           cache: pip
       - name: Install native sandbox prerequisites
         run: |
+          # Only Ubuntu's own archive: a third-party list on the image (the
+          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y bubblewrap apparmor-profiles
           sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
@@ -334,6 +337,9 @@ jobs:
       - name: Install Bubblewrap for native enforcement tests
         if: runner.os == 'Linux'
         run: |
+          # Only Ubuntu's own archive: a third-party list on the image (the
+          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y bubblewrap apparmor-profiles
           sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
@@ -402,6 +408,9 @@ jobs:
       - name: Provision Bubblewrap
         if: runner.os == 'Linux'
         run: |
+          # Only Ubuntu's own archive: a third-party list on the image (the
+          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y bubblewrap apparmor-profiles
           sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
@@ -542,6 +551,9 @@ jobs:
         run: npm run build
       - name: Install the libraries Electron needs on a bare runner
         run: |
+          # Only Ubuntu's own archive: a third-party list on the image (the
+          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb libgtk-3-0 libnss3 libasound2t64 libgbm1
       - name: End-to-end (shell)
@@ -599,6 +611,9 @@ jobs:
           cache: pip
       - name: Install native sandbox prerequisites
         run: |
+          # Only Ubuntu's own archive: a third-party list on the image (the
+          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y bubblewrap apparmor-profiles
           sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict

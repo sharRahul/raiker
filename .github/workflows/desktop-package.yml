@@ -217,6 +217,9 @@ jobs:
       - name: Install Linux packaging tools
         if: matrix.os == 'linux'
         run: |
+          # Only Ubuntu's own archive: a third-party list on the image (the
+          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends rpm xvfb libgtk-3-0 libnss3 libasound2 libgbm1 libsecret-1-0
       - name: Install the shell's dependencies
