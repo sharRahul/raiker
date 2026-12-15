@@ -317,6 +317,8 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   hunk_selection_requires_approval: { plain: "Choosing parts of a change is only possible while it waits for approval.", remediation: "Reopen the approval and choose again." },
   no_hunk_accepted: { plain: "No part of the change was selected.", remediation: "Select at least one part, or reject the change." },
   suspended_turn_produced_no_events: { plain: "The paused turn did not continue after the decision.", remediation: "Open the conversation and send the request again." },
+  connector_delivery_uncertain: { plain: "Raiker could not tell whether the service received this change.", remediation: "Check the service before asking again, so the change is not made twice." },
+  connector_operation_changed: { plain: "The connection's action changed after you reviewed it, so nothing was sent.", remediation: "Ask again and review the new action." },
   connector_intent_already_consumed: { plain: "This connector action was already carried out once.", remediation: "Check the connection's activity before asking again." },
   connector_intent_principal_mismatch: { plain: "This connector action belongs to a different account.", remediation: "Approve it from the account that asked for it." },
   // Messaging channels.

@@ -155,3 +155,49 @@ def test_the_resumed_turn_is_told_nothing_was_sent() -> None:
     outcome = approval_outcome(approved=True, executed=False, capability="connector_write", reason_code=SEND_UNDONE)
     assert outcome["executed"] is False
     assert "nothing was sent" in str(outcome["note"])
+
+
+def test_an_approval_runs_only_the_operation_it_reviewed(
+    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from raiker.runtime.connector_ecosystem import ConnectorInvoker
+
+    auth = _auth(client)
+    approval_id, _invoke = _proposed(client, auth, monkeypatch)
+    monkeypatch.undo()
+    store = SQLiteStore(workspace)
+    row = store._row("SELECT operation_digest FROM connector_write_intents WHERE approval_id = ?", (approval_id,))
+    assert row is not None and row["operation_digest"] == ConnectorInvoker(store).digest("github", "postRepo")
+
+    # The manifest changes while the approval waits: same id, different path.
+    changed = {**_MANIFEST, "paths": {"/orgs/{owner}": {"post": {"operationId": "postRepo", "summary": "Send"}}}}
+    client.post("/api/connector-store/github/manifest", headers=auth, json={"manifest": changed})
+    with pytest.raises(ValueError, match="connector_operation_changed"):
+        asyncio.run(
+            ConnectorInvoker(store).invoke("principal_owner", "github", "postRepo", {}, expected_digest=row["operation_digest"])
+        )
+
+
+def test_a_send_that_may_have_reached_the_service_is_marked_uncertain(
+    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+
+    auth = _auth(client)
+    approval_id, invoke = _proposed(client, auth, monkeypatch)
+    invoke.side_effect = httpx.ReadTimeout("no answer")
+    resolved = client.post(f"/api/approvals/{approval_id}/resolve", headers=auth, json={"approve": True, "reason": "ok"})
+    assert resolved.status_code == 502
+    assert "connector_delivery_uncertain" in resolved.text
+    assert _intent_status(workspace, approval_id) == "uncertain"
+
+
+def test_a_refused_send_is_recorded_as_failed(
+    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = _auth(client)
+    approval_id, invoke = _proposed(client, auth, monkeypatch)
+    invoke.side_effect = ValueError("connector_operation_changed")
+    resolved = client.post(f"/api/approvals/{approval_id}/resolve", headers=auth, json={"approve": True, "reason": "ok"})
+    assert resolved.status_code == 409
+    assert _intent_status(workspace, approval_id) == "failed"

@@ -24,6 +24,7 @@ function backup(partial: Partial<BackupView> = {}): BackupView {
     detail: "",
     schema_generation: 197,
     opens_here: true,
+    replay_after: "",
     trees: {
       checkpoints: { files: 12, bytes: 4096, sha256: "c".repeat(64) },
       artifacts: { files: 1, bytes: 512, sha256: "d".repeat(64) },

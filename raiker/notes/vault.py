@@ -301,10 +301,10 @@ class NotesVault:
         old_rel, new_rel = self.relative(source), self.relative(target)
         referrers = [item for item in self.backlinks(old_rel)["linked"]]
         # Which link targets meant the old note, decided before the file moves.
-        self._before: dict[tuple[str, str], bool] = {}
+        before: dict[tuple[str, str], bool] = {}
         for referrer in {item["path"] for item in referrers}:
             for link in self.parsed(referrer).links:
-                self._before[(referrer, _norm(link.target))] = (
+                before[(referrer, _norm(link.target))] = (
                     self.resolve(link.target, from_path=referrer) == old_rel
                 )
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -317,7 +317,7 @@ class NotesVault:
         updated, failed = self._relink(
             sorted({item["path"] for item in referrers}),
             replacement,
-            lambda head, referrer: self._resolved_before_rename(head, old_rel, referrer),
+            lambda head, referrer: before.get((referrer, _norm(head)), False),
             moved=(old_rel, new_rel),
         )
         return {**self.read(new_rel), "links_updated": updated, "links_failed": failed}
@@ -416,9 +416,6 @@ class NotesVault:
             return None
         here = str(Path(from_path).parent) if from_path else ""
         return sorted(candidates, key=lambda path: (str(Path(path).parent) != here, path.count("/"), path))[0]
-
-    def _resolved_before_rename(self, target: str, old_rel: str, referrer: str) -> bool:
-        return self._before.get((referrer, _norm(target)), False)
 
     def _link_view(self, from_path: str, link: Any) -> dict[str, Any]:
         resolved = self.resolve(link.target, from_path=from_path)

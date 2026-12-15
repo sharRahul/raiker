@@ -1799,6 +1799,10 @@
             "title": "Reason",
             "type": "string"
           },
+          "replay_after": {
+            "title": "Replay After",
+            "type": "string"
+          },
           "schema_generation": {
             "title": "Schema Generation",
             "type": "integer"
@@ -1855,7 +1859,8 @@
           "detail",
           "schema_generation",
           "opens_here",
-          "trees"
+          "trees",
+          "replay_after"
         ],
         "title": "BackupView",
         "type": "object"

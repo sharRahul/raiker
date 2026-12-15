@@ -780,14 +780,48 @@ async def resolve_approval(
                     json.loads(intent["arguments_json"]),
                     # QUI-F07 — exactly the account the approval named.
                     intent.get("account_id"),
+                    # The operation the owner reviewed. An intent made before
+                    # digests were recorded has none and is refused: approve
+                    # it again so the definition it runs is the one shown.
+                    expected_digest=str(intent.get("operation_digest") or "unrecorded"),
                 )
             except (ValueError, json.JSONDecodeError) as exc:
+                # Refused before anything was sent: nothing happened, and the
+                # parked turn is told so instead of waiting for ever.
+                code = str(exc) if isinstance(exc, ValueError) else "connector_arguments_invalid"
                 with store.connect() as connection:
                     connection.execute(
                         "UPDATE connector_write_intents SET status='failed', executed_at=? WHERE intent_id=?",
                         (utc_now(), intent["intent_id"]),
                     )
-                raise refusal(status.HTTP_409_CONFLICT, str(exc)) from exc
+                _record_resume_outcome(
+                    request,
+                    store,
+                    approval_id,
+                    approval_outcome(approved=True, executed=False, capability="connector_write", reason_code=code),
+                )
+                raise refusal(status.HTTP_409_CONFLICT, code) from exc
+            except Exception as exc:
+                # The request may or may not have reached the service. Marked
+                # uncertain, not failed or executed, so nothing retries it
+                # blindly; the turn is told the same.
+                with store.connect() as connection:
+                    connection.execute(
+                        "UPDATE connector_write_intents SET status='uncertain', executed_at=? WHERE intent_id=?",
+                        (utc_now(), intent["intent_id"]),
+                    )
+                _record_resume_outcome(
+                    request,
+                    store,
+                    approval_id,
+                    approval_outcome(
+                        approved=True,
+                        executed=False,
+                        capability="connector_write",
+                        reason_code="connector_delivery_uncertain",
+                    ),
+                )
+                raise refusal(status.HTTP_502_BAD_GATEWAY, "connector_delivery_uncertain") from exc
             with store.connect() as connection:
                 connection.execute(
                     "UPDATE connector_write_intents SET status='executed', executed_at=? WHERE intent_id=?",

@@ -124,6 +124,8 @@ def test_an_image_the_turn_cannot_see_is_described_by_the_vision_chain(workspace
         workspace_root=workspace,
         model_router=_Router(),
         _event=lambda _envelope, kind, payload: events.append((kind, payload)),
+        _paid_call_refused=lambda _envelope, _kind: False,
+        _record_usage=lambda *_a, **_k: None,
     )
     envelope = SimpleNamespace(user=SimpleNamespace(id=OWNER))
     image = ModelImage(media_type="image/png", base64_data="aGVsbG8=")
@@ -168,3 +170,27 @@ def test_the_route_stores_a_chain_and_the_models_view_returns_it(workspace: Path
     )
     assert refused.status_code == 400
     assert refused.json()["detail"]["reason_code"] == "side_task_model_lacks_vision"
+
+
+def test_no_image_is_described_once_a_spending_limit_is_reached(workspace: Path) -> None:
+    store = SQLiteStore(workspace)
+    side_tasks.save(store, OWNER, "vision", [("gemini-hosted-openai-compatible", "gemini-2.5-flash")])
+    called: list[object] = []
+
+    class _Router:
+        async def achat(self, *args: object) -> object:
+            called.append(args)
+            raise AssertionError("no paid call past the limit")
+
+    fake = SimpleNamespace(
+        tool_broker=SimpleNamespace(store=store),
+        workspace_root=workspace,
+        model_router=_Router(),
+        _event=lambda *_a: None,
+        _paid_call_refused=lambda _envelope, _kind: True,
+        _record_usage=lambda *_a, **_k: None,
+    )
+    envelope = SimpleNamespace(user=SimpleNamespace(id=OWNER))
+    image = ModelImage(media_type="image/png", base64_data="aGVsbG8=")
+    assert asyncio.run(RuntimeOrchestrator._describe_images(fake, envelope, [("att_1", image)])) == []  # type: ignore[arg-type]
+    assert called == []

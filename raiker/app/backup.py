@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import secrets
@@ -27,18 +28,10 @@ def _backup_key(workspace_root: Path) -> bytes:
     if not key_path.exists():
         temporary = key_path.with_suffix(f".{secrets.token_hex(4)}.tmp")
         temporary.write_bytes(Fernet.generate_key())
-        with suppress_os_error():
+        with contextlib.suppress(OSError):
             os.chmod(temporary, 0o600)
         temporary.replace(key_path)
     return key_path.read_bytes().strip()
-
-
-class suppress_os_error:
-    def __enter__(self) -> None:
-        return None
-
-    def __exit__(self, exc_type: object, exc: object, traceback: object) -> bool:
-        return isinstance(exc, OSError)
 
 
 def create_local_backup(workspace_root: str | Path, target: str | Path) -> BackupResult:

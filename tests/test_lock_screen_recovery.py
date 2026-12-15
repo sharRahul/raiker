@@ -466,3 +466,65 @@ def test_a_restore_killed_after_moving_the_database_aside_is_undone_at_start(tmp
     shutil.move(str(runtime / "raiker.db"), str(held / "raiker.db"))  # the kill lands here
     assert _has_session(SQLiteStore(tmp_path), "sess_survives")
     assert not (runtime / RESTORE_PENDING).exists()
+
+
+def test_a_store_opened_during_a_restore_waits_for_it_to_finish(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    import raiker.storage.backup as backup
+
+    store = SQLiteStore(tmp_path)
+    store.create_session("sess_kept", str(tmp_path))
+    record = create_backup(store.connect(), tmp_path)
+    _damage(tmp_path)
+    invalidate_workspace_connections(tmp_path)
+
+    reached_replay = threading.Event()
+    release = threading.Event()
+    real = backup._reapply_after
+
+    def slow_replay(*args: object, **kwargs: object) -> dict[str, int]:
+        reached_replay.set()
+        assert release.wait(10)
+        return real(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(backup, "_reapply_after", slow_replay)
+    restorer = threading.Thread(target=restore_in_place, args=(tmp_path, record.backup_id))
+    restorer.start()
+    assert reached_replay.wait(10)
+
+    seen: list[object] = []
+
+    def read() -> None:
+        try:
+            seen.append(_has_session(SQLiteStore(tmp_path), "sess_kept"))
+        except Exception as error:  # noqa: BLE001 - reported by the assertion
+            seen.append(error)
+
+    reader = threading.Thread(target=read)
+    reader.start()
+    reader.join(0.5)
+    # Still waiting: the restored copy is not published until the replay ends.
+    assert reader.is_alive() and seen == []
+    release.set()
+    restorer.join(10)
+    reader.join(10)
+    assert seen == [True]
+
+
+def test_a_restore_brings_back_no_live_sign_in(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path)
+    store.create_session("sess_kept", str(tmp_path))
+    with store.connect() as connection:
+        connection.execute("INSERT OR IGNORE INTO principals (principal_id, principal_type, display_name, created_at) VALUES ('p_owner', 'human', 'Owner', '2026-01-01T00:00:00Z')")
+        connection.execute(
+            "INSERT INTO api_sessions (session_id, principal_id, token_hash, created_at, expires_at, revoked)"
+            " VALUES ('api_1', 'p_owner', 'h', '2026-01-01T00:00:00Z', '2999-01-01T00:00:00Z', 0)"
+        )
+    record = create_backup(store.connect(), tmp_path)
+    _damage(tmp_path)
+    restore_in_place(tmp_path, record.backup_id)
+    row = SQLiteStore(tmp_path)._row("SELECT revoked FROM api_sessions WHERE session_id = 'api_1'")
+    assert row is not None and row["revoked"] == 1

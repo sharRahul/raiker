@@ -365,6 +365,7 @@ export type BackupView = {
   schema_generation: number;
   opens_here: boolean;
   trees: Record<string, BackupTreeView>;
+  replay_after: string;
 };
 
 export type BackupsView = {

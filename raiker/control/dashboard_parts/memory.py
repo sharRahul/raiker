@@ -1043,69 +1043,75 @@ class MemoryService:
         imported = 0
         skipped = 0
         skipped_by_owner = 0
-        for index, item in enumerate(memories):
-            text = str(item.get("text", "")).strip()
-            if not text:
-                return ControlResult(ok=False, reason_code="empty_memory_text")
-            if index in exclude_indices:
-                skipped_by_owner += 1
-                continue
-            key = (hashlib.sha256(text.encode()).hexdigest(), self._import_scope(item))
-            if skip_duplicates and (key in stored or key in written):
-                skipped += 1
-                continue
-            written.add(key)
-            entry = write_memory(
-                text,
-                workspace_root=self.workspace_root,
-                scope=str(item.get("scope", "project")),
-                memory_type=str(item.get("memory_type") or "project"),
-                # The card's Source line reads this; left at the default it said
-                # "agent" for a record the owner imported.
-                source="user_import",
-                store=self.store,
-                governance=MemoryGovernance(
-                    new_id("evt_"),
-                    "",
-                    None,
-                    "user_import",
-                    1.0,
-                    1.0,
-                    str(item.get("retention", "until_forget")),
-                    "approved",
+        # The whole batch is checked before anything is written: a bad record
+        # late in the file must not leave earlier ones stored with no receipt.
+        if any(not str(item.get("text", "")).strip() for item in memories):
+            return ControlResult(ok=False, reason_code="empty_memory_text")
+        try:
+            for index, item in enumerate(memories):
+                text = str(item.get("text", "")).strip()
+                if index in exclude_indices:
+                    skipped_by_owner += 1
+                    continue
+                key = (hashlib.sha256(text.encode()).hexdigest(), self._import_scope(item))
+                if skip_duplicates and (key in stored or key in written):
+                    skipped += 1
+                    continue
+                written.add(key)
+                entry = write_memory(
+                    text,
+                    workspace_root=self.workspace_root,
+                    scope=str(item.get("scope", "project")),
+                    memory_type=str(item.get("memory_type") or "project"),
+                    # The card's Source line reads this; left at the default it said
+                    # "agent" for a record the owner imported.
+                    source="user_import",
+                    store=self.store,
+                    governance=MemoryGovernance(
+                        new_id("evt_"),
+                        "",
+                        None,
+                        "user_import",
+                        1.0,
+                        1.0,
+                        str(item.get("retention", "until_forget")),
+                        "approved",
+                        acting_principal_id or "",
+                    ),
+                    owner_principal_id=acting_principal_id,
+                )
+                update_memory(
+                    entry.memory_id,
+                    workspace_root=self.workspace_root,
+                    search_enabled=bool(item.get("search_enabled", True)),
+                    expires_at=item.get("expires_at"),
+                    update_expires_at="expires_at" in item,
+                    store=self.store,
+                    owner_principal_id=acting_principal_id,
+                )
+                self.store.record_memory_lifecycle_event(
+                    entry.memory_id,
+                    "import",
                     acting_principal_id or "",
-                ),
-                owner_principal_id=acting_principal_id,
-            )
-            update_memory(
-                entry.memory_id,
-                workspace_root=self.workspace_root,
-                search_enabled=bool(item.get("search_enabled", True)),
-                expires_at=item.get("expires_at"),
-                update_expires_at="expires_at" in item,
-                store=self.store,
-                owner_principal_id=acting_principal_id,
-            )
-            self.store.record_memory_lifecycle_event(
-                entry.memory_id,
-                "import",
-                acting_principal_id or "",
-                {"source": "user_import", "batch_id": batch_id, "source_class": source_class},
-            )
-            written_ids.append(entry.memory_id)
-            relationship_proposals += propose_memory_relationships(
-                self.store, entry.memory_id, acting_principal_id or ""
-            ).proposed
-            imported += 1
-        if written_ids:
-            self.store.create_memory_import_batch(
-                batch_id=batch_id,
-                owner_principal_id=acting_principal_id or "",
-                file_name=file_name,
-                source_class=source_class,
-                memory_ids=written_ids,
-                skipped_count=skipped + skipped_by_owner,
-            )
+                    {"source": "user_import", "batch_id": batch_id, "source_class": source_class},
+                )
+                written_ids.append(entry.memory_id)
+                relationship_proposals += propose_memory_relationships(
+                    self.store, entry.memory_id, acting_principal_id or ""
+                ).proposed
+                imported += 1
+        finally:
+            # Written even when a write part-way failed, so Undo takes back
+            # exactly the records that did land.
+            if written_ids:
+                self.store.create_memory_import_batch(
+                    batch_id=batch_id,
+                    owner_principal_id=acting_principal_id or "",
+                    file_name=file_name,
+                    source_class=source_class,
+                    memory_ids=written_ids,
+                    skipped_count=skipped + skipped_by_owner,
+                )
         return ControlResult(
             ok=True,
             data={

@@ -3,6 +3,7 @@ import {
   addLayerOperation,
   allIds,
   designReason,
+  duplicateOperation,
   documentBody,
   freshId,
   layerRows,
@@ -125,5 +126,27 @@ describe("designFailure (QUI-G06)", () => {
     const { designFailure } = await import("./designDocument");
     const said = designFailure("The export was not made", new ApiError(500, "brand_new_code", "x"), "No file was written.");
     expect(said).toBe("The export was not made (HTTP 500, brand_new_code). No file was written. Try again.");
+  });
+});
+
+describe("duplicateOperation", () => {
+  it("gives every copied layer a new id, keeps it in the original's group, and moves the whole copy", () => {
+    const inner = node({ id: "label", x: 20, y: 30 });
+    const group = node({ id: "card", type: "group", x: 10, y: 10, children: [inner] });
+    const frame = { id: "f1", nodes: [group] };
+    const taken = new Set(["f1", "card", "label", "label-copy-1"]);
+    const op = duplicateOperation(frame, inner, taken);
+    expect(op.parent_id).toBe("card");
+    expect(op.index).toBe(1);
+    expect(op.node.id).not.toBe("label-copy-1");
+    expect(taken.has(op.node.id)).toBe(false);
+    expect([op.node.x, op.node.y]).toEqual([36, 46]);
+
+    const whole = duplicateOperation(frame, group, taken);
+    expect(whole.parent_id).toBeUndefined();
+    const ids = [whole.node.id, ...(whole.node.children ?? []).map((child) => child.id)];
+    expect(ids.some((id) => taken.has(id))).toBe(false);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(whole.node.children?.[0]).toMatchObject({ x: 36, y: 46 });
   });
 });

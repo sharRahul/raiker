@@ -17,6 +17,7 @@ from sqlcipher3 import dbapi2 as sqlite3  # type: ignore[import-untyped]
 
 from raiker.auth.app_key import ensure_app_key
 from raiker.contracts.ids import utc_now
+from raiker.storage.backup import wait_for_restore
 from raiker.storage.internal_paths import internal_io_path
 from raiker.storage.migrations import (
     TEXT_SEARCH_FTS4,
@@ -665,6 +666,9 @@ class SQLiteStore(
         self.paths = RuntimePaths(Path(workspace_root).resolve())
         self.paths.ensure()
         self.db_path = self.paths.db_path
+        # Before the bootstrap lock: the restore's own replay opens a store and
+        # needs that lock, so a waiter must not hold it.
+        wait_for_restore(self.db_path.parent)
         with _BOOTSTRAP_LOCK:
             self.bootstrap()
 
@@ -716,6 +720,7 @@ class SQLiteStore(
         return connection
 
     def connect(self) -> sqlite3.Connection:
+        wait_for_restore(self.db_path.parent)
         owner = _owner_token()
         cache_key = (self.paths.workspace_root, owner)
         with _CONNECTIONS_LOCK:

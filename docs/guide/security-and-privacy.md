@@ -267,8 +267,10 @@ a newer one shaped, and changes nothing, rather than misreading it; the lock
 screen offers the backups that version can open — including the one Raiker took
 by itself before the update.
 
-A backup does not hold checkpoints, build artifacts, the audit log or folders
-you attached to projects. It opens only with this workspace's key,
+A backup holds the database, memory files, checkpoints and stored files such
+as uploads and build artifacts. It does not hold the audit log or folders you
+attached to projects. Restoring signs out every browser and device: sign in
+again afterwards. It opens only with this workspace's key,
 `.raiker/app.key`, which is never written into a backup — keep a copy of that
 file somewhere safe too, or no backup can be read. Backups live in
 `.raiker/backups/`, on the same disk; copy them elsewhere if the disk itself is

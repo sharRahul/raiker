@@ -36,6 +36,24 @@ the revoked-token wording
 and the release checksums
 ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)).
 
+## Third review — waits on real platforms (found 2026-12-15)
+
+[FIXED-1677](FIXED_ITEMS.md#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs)
+closes the 18 issues in code and tests. These need a real run:
+
+- **Windows update handoff.** The process-handle wait is tested against a real
+  child process, but not yet through a full signed update on an installed
+  build. Acceptance: one NSIS update applied from Settings → Updates, with the
+  host still running until the helper takes over.
+- **macOS atomic swap.** `renamex_np(RENAME_SWAP)` runs only on macOS, and the
+  fallback is unit-tested here. Acceptance: one `.app` update and one rollback
+  on an APFS volume.
+- **Tray start failure.** Acceptance: on a packaged build with the tray on, a
+  host that fails to start opens repair, and the tray icon brings repair
+  forward.
+- **Live screenshots.** The Notes read-only state during a rename and Design
+  Duplicate inside a group were checked by component tests only.
+
 ## Second review — waits on a release runner (found 2026-12-15)
 
 All three FIXED-1675 leftovers (history paging, `RowOverflow` keys, rename

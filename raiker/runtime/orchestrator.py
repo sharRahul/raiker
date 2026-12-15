@@ -1341,6 +1341,9 @@ class RuntimeOrchestrator:
                 )
             return fallback
 
+        if self._paid_call_refused(envelope, "compaction"):
+            # Uncompacted history: the main loop's own check stops the turn.
+            return fallback
         provider, model = self._provider_chain(envelope)[0]
         outcome = await ConversationCompactor(
             store,
@@ -1446,6 +1449,18 @@ class RuntimeOrchestrator:
             )
         except Exception:  # noqa: BLE001
             return
+
+    def _paid_call_refused(self, envelope: PromptEnvelope, request_kind: str) -> bool:
+        """Whether a side call (compaction, image description) must not run.
+
+        The main loop checks both limits before each model call; a side call
+        made before or between those checks is admitted the same way, so no
+        paid dispatch runs past a limit already reached.
+        """
+        if self._cost_limit_reached(envelope) is None and self._spend_limit_reached() is None:
+            return False
+        self._event(envelope, "side_call_skipped_spend_limit", {"request_kind": request_kind})
+        return True
 
     def _record_usage(
         self,
@@ -2446,6 +2461,8 @@ class RuntimeOrchestrator:
         described: list[str] = []
         for attachment_id, image in withheld:
             for provider, model in chain:
+                if self._paid_call_refused(envelope, "vision"):
+                    return described
                 try:
                     response = await self.model_router.achat(
                         provider,
@@ -2460,6 +2477,10 @@ class RuntimeOrchestrator:
                         {"attachment_id": attachment_id, "provider": provider, "safe_error_code": provider_error_code(exc)},
                     )
                     continue
+                # Billed like any other call, so every spending limit reads it.
+                usage = summarize_model_usage(response.usage)
+                if usage:
+                    self._record_usage(envelope, provider, model, usage, request_kind="vision")
                 text = (response.text or "").strip()
                 if not text:
                     continue

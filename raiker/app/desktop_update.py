@@ -138,14 +138,45 @@ def _run(argv: list[str]) -> None:
         raise UpdateError(f"desktop_update_step_failed:{Path(argv[0]).name}")
 
 
+def _exchange(first: Path, second: Path) -> bool:
+    """Atomically exchange two paths (macOS ``renamex_np(RENAME_SWAP)``).
+
+    True when it was done; False where the platform or volume has no atomic
+    exchange, so the caller falls back to two renames.
+    """
+    if sys.platform != "darwin":
+        return False
+    import ctypes
+    import ctypes.util
+
+    rename_swap = 0x00000002
+    try:
+        libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+        renamex = libc.renamex_np
+    except (OSError, AttributeError):
+        return False
+    renamex.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
+    renamex.restype = ctypes.c_int
+    return bool(renamex(os.fsencode(first), os.fsencode(second), rename_swap) == 0)
+
+
 def _swap(new: Path, current: Path) -> Path:
-    """Replace *current* with *new* by rename, keeping the old one beside it."""
+    """Replace *current* with *new*, keeping the old one beside it as ``.previous``.
+
+    The launch path is never empty: the two are exchanged in one step where
+    the volume allows it (APFS), and only then is the old copy renamed aside.
+    Without an atomic exchange, the old copy is renamed back on any failure.
+    """
     previous = current.with_name(current.name + ".previous")
     if previous.exists():
         if previous.is_dir():
             shutil.rmtree(previous)
         else:
             previous.unlink()
+    if _exchange(new, current):
+        # *new* now holds the old installation.
+        new.rename(previous)
+        return previous
     current.rename(previous)
     try:
         new.rename(current)
@@ -214,6 +245,20 @@ def roll_back_desktop(install: DesktopInstall) -> Path:
     failed = install.location.with_name(install.location.name + ".failed")
     if failed.exists():
         shutil.rmtree(failed) if failed.is_dir() else failed.unlink()
-    install.location.rename(failed)
-    previous.rename(install.location)
+    if install.location.is_dir():
+        # A bundle: exchanged in one step, then the failed one moved aside.
+        if _exchange(previous, install.location):
+            previous.rename(failed)
+            return install.location
+        install.location.rename(failed)
+        try:
+            previous.rename(install.location)
+        except OSError:
+            failed.rename(install.location)
+            raise
+        return install.location
+    # A single file (AppImage): keep a copy of the failed one, then put the
+    # previous one in place with one atomic replace.
+    shutil.copy2(install.location, failed)
+    os.replace(previous, install.location)
     return install.location

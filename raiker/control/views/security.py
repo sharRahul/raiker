@@ -154,6 +154,9 @@ class BackupView(TypedDict):
     #: DEC-24 step 5 — each file tree copied with the database (``checkpoints``,
     #: ``artifacts``): how many files, how large, and the digest verify checks.
     trees: dict[str, BackupTreeView]
+    #: Deletions journalled at or after this time are replayed by a restore;
+    #: taken before the copy began (empty for an older backup).
+    replay_after: str
 
 
 class BackupsView(TypedDict):

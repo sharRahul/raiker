@@ -99,6 +99,25 @@ describe("the Documents workspace", () => {
     });
   });
 
+  it("does not reopen a design the owner left while its rename was answering", async () => {
+    let answer: (value: Response) => void = () => {};
+    const base = stubFetch(routes()) as unknown as (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? "GET").toUpperCase() === "PATCH") {
+        return new Promise<Response>((resolve) => { answer = resolve; });
+      }
+      return base(input, init);
+    }));
+    await openLaunch();
+    const name = screen.getByRole("textbox", { name: "Design name" });
+    await fireEvent.change(name, { target: { value: "Renamed" } });
+    await fireEvent.click(screen.getByRole("button", { name: /All designs/ }));
+    answer({ ok: true, status: 200, json: async () => view([TITLE], 3, { title: "Renamed" }) } as Response);
+    await waitFor(() => expect(screen.queryByRole("application", { name: /Canvas: Frame 1/ })).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("textbox", { name: "Design name" })).toBeNull();
+  });
+
   it("says a conflict in words and reloads instead of writing over later work", async () => {
     stubFetch(
       routes({

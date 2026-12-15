@@ -57,6 +57,7 @@ import dataclasses
 import hashlib
 import json
 import shutil
+import threading
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -122,9 +123,45 @@ def _write_durably(path: Path, text: str) -> None:
     os.replace(temporary, path)
 
 
-#: Runtime folders this process is restoring right now: their pending record is
-#: live, not left over, and the restore's own store opens must not undo it.
-_RESTORING: set[str] = set()
+#: Runtime folders this process is restoring right now, with the restoring
+#: thread: their pending record is live, not left over, and the restore's own
+#: store opens must not undo it. Every other thread waits at the barrier.
+_RESTORING: dict[str, int] = {}
+_BARRIER = threading.Condition()
+RESTORE_WAIT_SECONDS = 300
+
+
+def _begin_restore(runtime: Path) -> None:
+    with _BARRIER:
+        key = str(runtime)
+        if key in _RESTORING:
+            raise BackupError("restore_in_progress", "Another restore of this workspace is running.")
+        _RESTORING[key] = threading.get_ident()
+
+
+def _end_restore(runtime: Path) -> None:
+    with _BARRIER:
+        _RESTORING.pop(str(runtime), None)
+        _BARRIER.notify_all()
+
+
+def wait_for_restore(runtime: str | Path) -> None:
+    """Block while another thread restores this workspace.
+
+    A restore removes the live database before its replacement is in place and
+    replays deletions after it is. A store opened in between would create an
+    empty database, or read state the replay has not finished; so every open
+    waits here until the restore is published. The restoring thread passes.
+    """
+    if not _RESTORING:
+        return
+    key = str(internal_io_path(Path(runtime)))
+    with _BARRIER:
+        owner = _RESTORING.get(key)
+        if owner is None or owner == threading.get_ident():
+            return
+        if not _BARRIER.wait_for(lambda: key not in _RESTORING, timeout=RESTORE_WAIT_SECONDS):
+            raise BackupError("restore_in_progress", "The workspace is being restored.")
 
 
 def resolve_interrupted_restore(runtime: Path) -> bool:
@@ -293,6 +330,15 @@ class BackupRecord:
     #: DEC-24 step 5 — each copied file tree's ``{files, bytes, sha256}``; empty
     #: for a backup made before trees were copied.
     trees: dict[str, dict[str, Any]] = dataclasses.field(default_factory=dict)
+    #: The deletion-replay cutoff, captured *before* the export began, less a
+    #: margin. A deletion committed while the copy was being taken may be
+    #: missing from it; replaying it after a restore is idempotent, so the
+    #: cutoff errs early. Empty for an older backup: ``created_at`` is used.
+    replay_after: str = ""
+
+    @property
+    def replay_cutoff(self) -> str:
+        return self.replay_after or self.created_at
 
     @property
     def opens_here(self) -> bool:
@@ -304,6 +350,7 @@ class BackupRecord:
             "backup_id": self.backup_id,
             "reason": self.reason,
             "created_at": self.created_at,
+            "replay_after": self.replay_after,
             "size_bytes": self.size_bytes,
             "sha256": self.sha256,
             "schema_migrations": self.schema_migrations,
@@ -326,6 +373,7 @@ class BackupRecord:
             backup_id=str(data["backup_id"]),
             reason=str(data.get("reason", "owner")),
             created_at=str(data.get("created_at", "")),
+            replay_after=str(data.get("replay_after", "") or ""),
             size_bytes=int(data.get("size_bytes", 0)),
             sha256=str(data.get("sha256", "")),
             schema_migrations=int(data.get("schema_migrations", 0)),
@@ -363,6 +411,9 @@ def create_backup(connection: Any, workspace_root: Path, *, reason: str = "owner
     target = backups_dir(root) / backup_id
     target.mkdir(parents=True, exist_ok=False)
     database = target / DATABASE
+    # Before the export: a deletion journalled at or after this is replayed on
+    # restore whether or not the copy caught it (see ``replay_after``).
+    replay_after = _replay_watermark()
     try:
         connection.commit()
         connection.execute(f"ATTACH DATABASE ? AS raiker_backup KEY \"x'{key_hex}'\"", (str(database),))
@@ -401,6 +452,7 @@ def create_backup(connection: Any, workspace_root: Path, *, reason: str = "owner
             verified_at=utc_now(),
             schema_generation=generation,
             trees=trees,
+            replay_after=replay_after,
         )
         (target / MANIFEST).write_text(json.dumps(record.to_dict(), indent=2), encoding="utf-8")
     except BaseException:
@@ -409,6 +461,18 @@ def create_backup(connection: Any, workspace_root: Path, *, reason: str = "owner
     if reason == "pre_migration":
         _prune(root, reason="pre_migration", keep=PRE_MIGRATION_KEEP)
     return record
+
+
+#: How far before the export the replay cutoff sits: covers a deletion whose
+#: journal timestamp was taken just before its own commit landed.
+REPLAY_MARGIN_SECONDS = 120
+
+
+def _replay_watermark() -> str:
+    from datetime import UTC, datetime, timedelta
+
+    moment = datetime.fromisoformat(utc_now().replace("Z", "+00:00")) - timedelta(seconds=REPLAY_MARGIN_SECONDS)
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _prune(root: Path, *, reason: str, keep: int) -> None:
@@ -510,7 +574,13 @@ def _reapply_after(workspace_root: Path, journal_root: Path, created_at: str) ->
     deletions = read_deletions(journal_root, after=created_at)
     store = SQLiteStore(workspace_root)
     try:
-        return reapply_deletions(store, deletions)
+        applied = reapply_deletions(store, deletions)
+        # A sign-in revoked after the backup was taken is not journalled, and
+        # the copy holds it as live. Every restored sign-in is revoked before
+        # the restore is published: the owner signs in again.
+        with store.connect() as connection:
+            connection.execute("UPDATE api_sessions SET revoked = 1 WHERE revoked = 0")
+        return applied
     finally:
         invalidate_workspace_connections(workspace_root)
 
@@ -555,7 +625,7 @@ def restore_backup(workspace_root: Path, backup_id: str) -> RestoredWorkspace:
             raise BackupError("restore_damaged", integrity[:200])
         # DEC-24 step 5 — the running workspace's later deletions, applied to
         # the copy before anyone opens it.
-        applied = _reapply_after(destination, root, checked.created_at)
+        applied = _reapply_after(destination, root, checked.replay_cutoff)
         _integrity, _migrations, counts, _generation = _inspect(runtime / DATABASE, copy_hex)
     except BaseException:
         shutil.rmtree(destination, ignore_errors=True)
@@ -629,7 +699,7 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
     held.mkdir(parents=True, exist_ok=False)
     # Recorded durably first: a process killed between the moves below finds
     # this at its next start and puts the originals back (never an empty store).
-    _RESTORING.add(str(runtime))
+    _begin_restore(runtime)
     _write_durably(
         runtime / RESTORE_PENDING,
         json.dumps({"quarantine": held.name, "staged": staged.name, "backup_id": backup_id}),
@@ -659,7 +729,7 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
         for name in FILE_TREES:
             if (source / name).is_dir():
                 _add_missing(source / name, runtime / name)
-        applied = _reapply_after(root, root, checked.created_at)
+        applied = _reapply_after(root, root, checked.replay_cutoff)
         integrity, _migrations, counts, _generation = _inspect(live_db, _key_hex(root))
         if integrity != "ok":
             raise BackupError("restore_damaged", integrity[:200])
@@ -675,10 +745,10 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
             shutil.move(str(kept), str(original))
         staged.unlink(missing_ok=True)
         (runtime / RESTORE_PENDING).unlink(missing_ok=True)
-        _RESTORING.discard(str(runtime))
+        _end_restore(runtime)
         raise
     (runtime / RESTORE_PENDING).unlink(missing_ok=True)
-    _RESTORING.discard(str(runtime))
+    _end_restore(runtime)
     (held / "why.json").write_text(
         json.dumps(
             {"restored_from": backup_id, "at": utc_now(), "moved": [kept.name for kept, _ in moved]},

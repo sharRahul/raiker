@@ -205,6 +205,31 @@ class TestImportIsABatchThatCanBeTakenBack:
         assert batches[0]["imported"] == 1 and batches[0]["skipped"] == 1
         assert batches[0]["undone_at"] is None
 
+    def test_a_bad_record_late_in_the_batch_writes_nothing(self, service: DashboardService) -> None:
+        result = service.import_memories([{"text": "First."}, {"text": "  "}], OWNER)
+        assert not result.ok and result.reason_code == "empty_memory_text"
+        assert service.list_memories(acting_principal_id=OWNER) == []
+
+    def test_a_write_that_fails_part_way_still_leaves_a_receipt(
+        self, service: DashboardService, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import raiker.memory.store as memory_store
+
+        real = memory_store.write_memory
+        calls = {"n": 0}
+
+        def flaky(*args: object, **kwargs: object) -> object:
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise OSError("disk full")
+            return real(*args, **kwargs)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(memory_store, "write_memory", flaky)
+        with pytest.raises(OSError):
+            service.import_memories([{"text": "First."}, {"text": "Second."}], OWNER)
+        batches = service.list_memory_import_batches(OWNER).data["batches"]
+        assert len(batches) == 1 and batches[0]["imported"] == 1
+
     def test_an_import_that_wrote_nothing_has_no_receipt(self, service: DashboardService) -> None:
         assert service.import_memories([{"text": "Once."}], OWNER).ok
         again = service.import_memories([{"text": "Once."}], OWNER)

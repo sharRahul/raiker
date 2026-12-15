@@ -14,6 +14,83 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1677 — Third review: update handoff, restore isolation, connector approvals, spend caps, design duplicate and manual installs
+
+**Severity: High. Area: Release, Recovery, Connectors, Memory, Chat, Notes, Design, Desktop. Status: Fixed 2026-12-15.**
+
+**Observed.** A third review of `fa47d50d` found 18 issues and 3
+simplifications. Four of them blocked a release.
+
+**Fixed.**
+
+- *Update handoff on Windows* (`app/update_handoff.py`). `os.kill(pid, 0)`
+  ends the process on Windows, so the helper could kill the host it was
+  waiting for. The helper now waits on the process handle with
+  `OpenProcess(SYNCHRONIZE)` and `WaitForSingleObject`. POSIX keeps the
+  signal-0 probe.
+- *Replay cutoff* (`storage/backup.py`). A backup records `replay_after`, a
+  time taken two minutes before the export starts. A restore replays the
+  deletion journal from that time, so a removal made during the export cannot
+  come back.
+- *Restore isolation* (`storage/backup.py`, `storage/sqlite.py`). While a
+  restore runs, every other store open and connection waits on a barrier,
+  owned by the restoring thread, until the swap and replay are finished. The
+  wait happens before the bootstrap lock, so it cannot deadlock.
+- *Sign-ins after restore*. A restore revokes every API session it brought
+  back. Each browser and device signs in again.
+- *Connector approvals* (`runtime/connector_ecosystem.py`, `routes_connectors.py`,
+  `routes_approvals.py`, migration `connector-intent-operation-digest`). The
+  intent stores a digest of the operation the owner reviewed. Approval runs
+  only that operation, refuses a changed one with `connector_operation_changed`,
+  and refuses intents recorded before the digest existed.
+- *Parked turns after a connector failure* (`routes_approvals.py`). A refused
+  send is marked `failed`, and one that may have reached the service is marked
+  `uncertain`. Either way the parked turn resumes with the outcome, instead of
+  the intent staying `executing`.
+- *Legacy plaintext conversion* (`stores/migration_runner.py`). If a
+  conversion was interrupted, the kept `.plaintext-backup` is converted again,
+  rather than an empty workspace being opened. The plaintext check reads 16
+  bytes, not the whole database.
+- *Memory import* (`dashboard_parts/memory.py`). The whole batch is validated
+  before anything is written. If a write fails part-way, a receipt still names
+  the records that landed, so Undo removes them.
+- *Spend caps on side calls* (`runtime/orchestrator.py`). Compaction and image
+  description check the run's cost limit and the owner's spend limit before
+  each paid call (`side_call_skipped_spend_limit`). Image description usage is
+  recorded in the ledger.
+- *Notes rename and trash* (`NotesView.svelte`). The editor is read-only, and
+  Rename and Move to trash are disabled, until the request settles.
+- *Design Duplicate* (`designDocument.ts`, `DesignDocuments.svelte`). The copy
+  gets a fresh id for every layer in it, moves as a whole, and stays in the
+  original's group, right after the original.
+- *Late design rename or filing*. The response refreshes the list and reopens
+  nothing once the owner has left that design.
+- *Tray start failure* (`desktop/src/main.ts`). The failed start window is
+  destroyed, so the tray and a later launch bring up repair.
+- *Manual-install packages* (`routes_updates.py`). An MSI, DEB or RPM install
+  gets `desktop_update_manual` and the version to download before anything
+  stops. The host keeps running.
+- *Update checks* (`routes_updates.py`). The channel check runs off the event
+  loop.
+- *App swap and rollback* (`app/desktop_update.py`). A macOS bundle is swapped
+  with one atomic exchange where the volume supports it. Otherwise a failed
+  second rename puts the old bundle back. Rollback of a single-file install uses
+  one atomic replace.
+- *Security guide* (`docs/guide/security-and-privacy.md`). It now says that a
+  backup holds checkpoints and stored files, and that a restore signs everyone
+  out.
+- *Simplifications*. `contextlib.suppress(OSError)` replaces
+  `suppress_os_error`. `hashlib.file_digest` replaces the three hand-rolled
+  file hashers. The pre-rename link resolutions are local to `NoteVault.rename`.
+
+**Tests.** `test_update_handoff.py`, `test_git_credential_restore.py`,
+`test_lock_screen_recovery.py`, `test_held_sends.py`, `test_memory_sqlcipher.py`,
+`test_memory_lifecycle_usage_import.py`, `test_side_task_models.py`,
+`test_api_updates.py`, `test_desktop_update.py`, `NotesView.test.ts`,
+`designDocument.test.ts`, `DesignDocuments.test.ts`, and the desktop
+`setup.test.ts`.
+
+
 ## FIXED-1676 — Second review: interrupted restore, update channel, settlement races, release evidence and desktop launch
 
 **Severity: High. Area: Recovery, Release, Tasks, Notes, Chat, Desktop. Status: Fixed 2026-12-15.**
@@ -4144,6 +4221,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1677](#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs) | High | Release / Recovery / Connectors / Memory / Chat / Notes / Design / Desktop | Fixed 2026-12-15 |
 | [FIXED-1676](#fixed-1676--second-review-interrupted-restore-update-channel-settlement-races-release-evidence-and-desktop-launch) | High | Recovery / Release / Tasks / Notes / Chat / Desktop | Fixed 2026-12-15 |
 | [FIXED-1675](#fixed-1675--end-to-end-review-restore-replay-memory-inbox-notes-canvas-and-scheduler-gaps) | High | Recovery / Chat / Memory / Notes / Tasks | Fixed 2026-12-15 |
 | [FIXED-1674](#fixed-1674--a-refused-note-replace-left-a-trash-copy-and-a-persona-overrode-the-chosen-model) | Medium | Notes / Design | Fixed 2026-12-15 |

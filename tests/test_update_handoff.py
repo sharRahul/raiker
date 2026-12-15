@@ -65,3 +65,26 @@ def test_handoff_does_not_restart_when_recheck_is_not_available(
     )
 
     assert apply_after_host_exit(tmp_path, parent_pid=42, restart_command=["raiker-app"]) == 2
+
+
+def test_wait_for_exit_waits_for_a_real_child_without_ending_it() -> None:
+    import subprocess
+    import sys
+    import threading
+    import time
+
+    from raiker.app.update_handoff import wait_for_exit
+
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1.5)"])
+    # Reap it as soon as it exits, as the real host's own parent would; an
+    # unreaped child still answers a POSIX liveness probe.
+    codes: list[int] = []
+    reaper = threading.Thread(target=lambda: codes.append(child.wait()))
+    reaper.start()
+    started = time.monotonic()
+    wait_for_exit(child.pid, poll_seconds=0.05)
+    elapsed = time.monotonic() - started
+    reaper.join(timeout=5)
+    # It waited for the child to finish on its own, and did not stop it.
+    assert codes == [0]
+    assert elapsed >= 1.0

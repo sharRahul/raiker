@@ -59,3 +59,19 @@ def test_plaintext_database_is_converted_without_leaving_plaintext_backup(tmp_pa
             "SELECT COUNT(*) FROM approved_memory_fts WHERE memory_id = 'legacy'"
         ).fetchone()[0] == 0
     assert not db_path.with_suffix(".plaintext-backup").exists()
+
+
+def test_an_interrupted_conversion_is_finished_from_the_kept_plaintext_file(tmp_path: Path) -> None:
+    db_path = tmp_path / ".raiker" / "raiker.db"
+    db_path.parent.mkdir()
+    legacy = db_path.with_suffix(".plaintext-backup")
+    with contextlib.closing(sqlite3.connect(legacy)) as plaintext, plaintext:
+        plaintext.execute("CREATE TABLE legacy_note (value TEXT)")
+        plaintext.execute("INSERT INTO legacy_note VALUES ('preserved')")
+    # The process died after moving the live file aside: only a partial (here
+    # empty) encrypted file is where the database belongs.
+    db_path.write_bytes(b"")
+    store = SQLiteStore(tmp_path)
+    with store.connect() as encrypted:
+        assert encrypted.execute("SELECT value FROM legacy_note").fetchone()[0] == "preserved"
+    assert not legacy.exists()

@@ -191,3 +191,49 @@ def test_a_release_records_the_schema_generation_it_opens() -> None:
 
     record = installation_record(version="1.0.0", target=TARGETS[0], channel="stable", signed=False)
     assert record["schema_generation"] == SCHEMA_GENERATION
+
+
+def test_a_manual_install_package_is_told_before_anything_stops(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    import raiker.api.routes_updates as routes
+
+    def forbidden(*_args: object, **_kwargs: object) -> None:  # pragma: no cover - must not run
+        raise AssertionError("a manual-install package must not start a helper or stop the host")
+
+    offered = SimpleNamespace(
+        state="available",
+        checked_at=None,
+        available=SimpleNamespace(version="9.9.9"),
+        to_dict=lambda: {"state": "available"},
+    )
+    monkeypatch.setattr(routes, "check_for_update", lambda _ws: offered)
+    monkeypatch.setattr(routes, "_manual_install_reason", lambda: "desktop_update_manual")
+    monkeypatch.setattr(routes, "_view", lambda data, _ws: data)
+    monkeypatch.setattr(routes, "start_update_handoff", forbidden)
+    response = client.post("/api/host/update/apply", headers=_headers(client), json={"confirm": True})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["ok"] is False and body["updating"] is False
+    assert body["reason_code"] == "desktop_update_manual"
+    assert "9.9.9" in body["message"]
+
+
+def test_only_a_package_that_replaces_itself_in_place_is_handed_to_the_helper(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    import raiker.app.desktop_update as desktop_update
+    import raiker.app.installation as installation
+    from raiker.api.routes_updates import _manual_install_reason
+
+    monkeypatch.setattr(installation, "detect_installation", lambda: SimpleNamespace(distribution="desktop"))
+    monkeypatch.setattr(desktop_update, "install_kind", lambda: SimpleNamespace(replaces_in_place=False))
+    assert _manual_install_reason() == "desktop_update_manual"
+    monkeypatch.setattr(desktop_update, "install_kind", lambda: SimpleNamespace(replaces_in_place=True))
+    assert _manual_install_reason() is None
+    monkeypatch.setattr(desktop_update, "install_kind", lambda: None)
+    assert _manual_install_reason() == "desktop_install_unknown"

@@ -168,6 +168,42 @@ export function freshId(base: string, taken: Set<string>): string {
   return candidate.slice(0, 48);
 }
 
+/**
+ * One `add_node` that duplicates *node* beside itself: every layer in the copy
+ * gets an id no other layer has, the whole subtree moves by the same offset
+ * (children are placed in frame coordinates), and the copy goes into the
+ * original's parent rather than the frame's top level.
+ */
+export function duplicateOperation(
+  frame: { id: string; nodes: readonly DesignNode[] },
+  node: DesignNode,
+  taken: Set<string>,
+  offset = 16,
+): { op: "add_node"; frame_id: string; parent_id?: string; index?: number; node: DesignNode } {
+  const ids = new Set(taken);
+  const copy = (item: DesignNode, root: boolean): DesignNode => {
+    const id = freshId(`${item.id}-copy`, ids);
+    ids.add(id);
+    return {
+      ...item,
+      id,
+      x: item.x + offset,
+      y: item.y + offset,
+      ...(root ? { locked: false } : {}),
+      ...(item.children ? { children: item.children.map((child) => copy(child, false)) } : {}),
+    };
+  };
+  const at = siblingPosition(frame.nodes, node.id);
+  const parentId = at?.parentId ?? null;
+  return {
+    op: "add_node",
+    frame_id: frame.id,
+    ...(parentId ? { parent_id: parentId } : {}),
+    ...(at ? { index: at.index + 1 } : {}),
+    node: copy(node, true),
+  };
+}
+
 const NEW_LAYER: Record<"text" | "rect" | "ellipse" | "stack", Partial<DesignNode>> = {
   text: { name: "Text", text: "Your headline", w: 480, h: 72, font_size: 48, font_weight: 700, color: "#111111" },
   rect: { name: "Rectangle", w: 240, h: 160, fill: "#d9d9d9" },

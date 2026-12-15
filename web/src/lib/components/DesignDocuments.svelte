@@ -44,6 +44,7 @@
     addLayerOperation,
     alignOperations,
     allIds,
+    duplicateOperation,
     distributeOperations,
     freshId,
     HANDLES,
@@ -258,6 +259,12 @@
     if (!selected || !frame) return;
     const op = reorderOperation(body, frame, selected.id, direction);
     if (op) void apply([op]);
+  }
+
+  function duplicateSelected() {
+    if (!selected || !frame) return;
+    const op = duplicateOperation(frame, selected, allIds(body));
+    void apply([op], op.node.id);
   }
 
   function groupSelected() {
@@ -1016,20 +1023,27 @@
     if (open === null) return;
     const title = (event.currentTarget as HTMLInputElement).value.trim();
     if (!title || title === open.title) return;
+    const documentId = open.document_id;
     try {
-      show(await contract.updateDesignDocument(open.document_id, { title }));
+      const renamed = await contract.updateDesignDocument(documentId, { title });
+      // The owner may have opened another design or closed this one meanwhile:
+      // the answer refreshes the list, and reopens nothing.
+      if (open?.document_id === documentId) show(renamed);
       await loadList();
     } catch (error) {
-      notice = designFailure("The design was not renamed", error);
+      if (open?.document_id === documentId) notice = designFailure("The design was not renamed", error);
     }
   }
 
   async function file(event: Event) {
     if (open === null) return;
+    const documentId = open.document_id;
     try {
-      show(await contract.updateDesignDocument(open.document_id, { project_id: (event.currentTarget as HTMLSelectElement).value }));
+      const filed = await contract.updateDesignDocument(documentId, { project_id: (event.currentTarget as HTMLSelectElement).value });
+      if (open?.document_id === documentId) show(filed);
+      await loadList();
     } catch (error) {
-      notice = designFailure("The design was not filed in that project", error);
+      if (open?.document_id === documentId) notice = designFailure("The design was not filed in that project", error);
     }
   }
 
@@ -1626,7 +1640,7 @@
                 <button type="button" class="btn btn-ghost btn-sm" disabled={busy || selected.locked} onclick={() => reorder("backward")}>Backward</button>
                 <button type="button" class="btn btn-ghost btn-sm" disabled={busy || selected.locked} onclick={groupSelected}>Group</button>
                 {#if selected.type === "group"}<button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={ungroupSelected}>Ungroup</button>{/if}
-                <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => void apply([{ op: "add_node", frame_id: frame!.id, node: { ...selected!, id: `${selected!.id}-copy`.slice(0, 44), x: selected!.x + 16, y: selected!.y + 16, locked: false } }])}>Duplicate</button>
+                <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={duplicateSelected}>Duplicate</button>
                 <button type="button" class="link danger" disabled={busy || selected.locked} onclick={removeSelected}>Remove</button>
               </div>
               <div class="row-actions" role="group" aria-label="Align to the frame">

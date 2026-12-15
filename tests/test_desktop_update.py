@@ -124,3 +124,54 @@ def test_nsis_runs_the_verified_installer_silently_for_this_user(
                                   version="1.2.3", signed_install=True)
     assert started == [[str(artifact), "/S", "--updated", "--force-run"]]
     assert result.handed_off is True
+
+
+def test_a_bundle_swap_never_leaves_the_launch_path_empty(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import raiker.app.desktop_update as desktop_update
+
+    current = tmp_path / "Raiker.app"
+    current.mkdir()
+    (current / "v").write_text("old", encoding="utf-8")
+    new = tmp_path / "staged.app"
+    new.mkdir()
+    (new / "v").write_text("new", encoding="utf-8")
+
+    # No atomic exchange here, and the second rename fails: the old bundle goes back.
+    monkeypatch.setattr(desktop_update, "_exchange", lambda _a, _b: False)
+    real_rename = Path.rename
+
+    def failing(self: Path, target: Path) -> Path:  # type: ignore[override]
+        if self == new:
+            raise OSError("interrupted")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing)
+    with pytest.raises(OSError):
+        desktop_update._swap(new, current)
+    monkeypatch.setattr(Path, "rename", real_rename)
+    assert (current / "v").read_text(encoding="utf-8") == "old"
+
+
+def test_a_bundle_rollback_that_fails_part_way_keeps_the_installed_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import raiker.app.desktop_update as desktop_update
+
+    current = tmp_path / "Raiker.app"
+    current.mkdir()
+    (current / "v").write_text("new", encoding="utf-8")
+    previous = tmp_path / "Raiker.app.previous"
+    previous.mkdir()
+    monkeypatch.setattr(desktop_update, "_exchange", lambda _a, _b: False)
+    real_rename = Path.rename
+
+    def failing(self: Path, target: Path) -> Path:  # type: ignore[override]
+        if self == previous:
+            raise OSError("interrupted")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing)
+    with pytest.raises(OSError):
+        desktop_update.roll_back_desktop(DesktopInstall("mac_app", current))
+    monkeypatch.setattr(Path, "rename", real_rename)
+    assert (current / "v").read_text(encoding="utf-8") == "new"

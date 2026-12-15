@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import weakref
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from importlib.resources import files
@@ -444,9 +445,19 @@ def connector_manifest(store: SQLiteStore, connector_id: str) -> dict[str, Any] 
     return built_in_manifest(connector_id)
 
 
+def operation_digest(operation: Mapping[str, Any], base_url: str) -> str:
+    """What an approval reviewed: the compiled operation and the server it goes to."""
+    canonical = json.dumps({"operation": operation, "base_url": base_url}, sort_keys=True, default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 class ConnectorInvoker:
     def __init__(self, store: SQLiteStore) -> None:
         self.store = store
+
+    def digest(self, connector_id: str, operation_id: str) -> str:
+        operation, base_url = self._operation(connector_id, operation_id)
+        return operation_digest(operation, base_url)
 
     def _operation(self, connector_id: str, operation_id: str) -> tuple[ConnectorOperation, str]:
         manifest = connector_manifest(self.store, connector_id)
@@ -486,10 +497,16 @@ class ConnectorInvoker:
         operation_id: str,
         arguments: dict[str, Any],
         account_id: str | None = None,
+        *,
+        expected_digest: str | None = None,
     ) -> ConnectorInvocation:
         self._require_enabled(principal_id, connector_id)
         definition = ConnectorCatalog().get(connector_id)
         operation, base_url = self._operation(connector_id, operation_id)
+        # An approved write runs only the operation the owner reviewed: a
+        # manifest updated while the approval waited needs a fresh one.
+        if expected_digest is not None and operation_digest(operation, base_url) != expected_digest:
+            raise ValueError("connector_operation_changed")
         # QUI-P04 — a Read only connection changes nothing, even when a write
         # was approved before the owner chose Read only. Checked here as well as
         # at the route, so no caller reaches a write around the preset.

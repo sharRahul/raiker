@@ -231,6 +231,23 @@ describe("Notes", () => {
     expect(sessionStorage.getItem(`raiker.notes.stale-draft:${location.pathname}::Alpha.md`)).toBeNull();
   });
 
+  it("keeps the editor read-only while a rename is in flight", async () => {
+    routes();
+    navigate("Alpha.md");
+    let finish: (value: unknown) => void = () => {};
+    vi.spyOn(api.notes, "rename").mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
+    render(NotesView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const editor = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Note text" });
+    await fireEvent.click(screen.getByTitle("Rename"));
+    await fireEvent.input(screen.getByRole("textbox", { name: "New name" }), { target: { value: "Gamma" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    await waitFor(() => expect(editor).toHaveAttribute("readonly"));
+    expect(screen.getByRole("button", { name: "Move to trash" })).toBeDisabled();
+    finish({ ...note, path: "Gamma.md", name: "Gamma", links_updated: 0, links_failed: [] });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Move to trash" })).toBeEnabled());
+  });
+
   it("offers to update the links a rename could not rewrite, and clears once they are", async () => {
     routes();
     navigate("Alpha.md");

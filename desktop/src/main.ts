@@ -704,7 +704,12 @@ async function start(): Promise<void> {
     // instead of leaving the owner with an error and nothing to press.
     setupLog(`Raiker did not start: ${error instanceof Error ? error.message : String(error)}`);
     openSetup(command, "repair");
-    mainWindow?.close();
+    // Destroyed, not closed: with the tray on, close only hides the window and
+    // it would stay the one a later launch or the tray brings forward, instead
+    // of the repair window that can actually fix the start.
+    const failed = mainWindow;
+    mainWindow = null;
+    failed?.destroy();
   }
 }
 

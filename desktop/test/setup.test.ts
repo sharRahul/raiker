@@ -155,3 +155,12 @@ test("host verification uses a bounded request and reports an invalid health res
   const offline = await verifyHost("http://127.0.0.1:8765", async () => { throw new Error("offline"); });
   assert.equal(offline.ok, false);
 });
+
+test("a start that fails leaves no hidden main window for the tray to bring back", () => {
+  // main.ts is Electron glue with no harness of its own: this pins the one line
+  // that matters. With the tray on, close() only hides a window, so the failed
+  // one must be destroyed and forgotten for repair to be what opens next.
+  const source = readFileSync(join(ROOT, "src", "main.ts"), "utf-8");
+  const failure = source.slice(source.indexOf('openSetup(command, "repair");'));
+  assert.match(failure.slice(0, 600), /mainWindow = null;\s*failed\?\.destroy\(\);/);
+});

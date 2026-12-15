@@ -39,6 +39,9 @@
   // note with a retry, until it succeeds or another note is opened.
   let relinkPending = $state<{ from: string; to: string; referrers: string[] } | null>(null);
   let relinking = $state(false);
+  // A rename or trash in flight: the editor is read-only until it settles, so
+  // an edit typed meanwhile cannot be saved to the old path or left behind.
+  let moving = $state(false);
   /** Unsaved edits made to an older version of the open note, awaiting a decision. */
   let staleDraft = $state<NoteDraft | null>(null);
   let staleCopied = $state(false);
@@ -377,7 +380,13 @@
   }
 
   async function rename(): Promise<void> {
-    if (!note || !renameTo.trim()) return;
+    if (!note || !renameTo.trim() || moving) return;
+    moving = true;
+    try { await renameNow(); } finally { moving = false; }
+  }
+
+  async function renameNow(): Promise<void> {
+    if (!note) return;
     const request = ++noteRequest;
     const selected = note;
     const name = renameTo.trim();
@@ -417,6 +426,12 @@
   }
 
   async function trash(): Promise<void> {
+    if (!note || moving) return;
+    moving = true;
+    try { await trashNow(); } finally { moving = false; }
+  }
+
+  async function trashNow(): Promise<void> {
     if (!note) return;
     const request = ++noteRequest;
     const path = note.path;
@@ -592,7 +607,7 @@
           <form onsubmit={(event) => { event.preventDefault(); void rename(); }}>
             <!-- svelte-ignore a11y_autofocus -->
             <input type="text" aria-label="New name" bind:value={renameTo} autofocus />
-            <button type="submit" class="btn btn-soft btn-sm">Rename</button>
+            <button type="submit" class="btn btn-soft btn-sm" disabled={moving}>Rename</button>
             <button type="button" class="btn btn-ghost btn-sm" onclick={() => (renaming = false)}>Cancel</button>
           </form>
         {:else}
@@ -605,7 +620,7 @@
             <button type="button" class:on={mode === "read"} aria-pressed={mode === "read"} onclick={() => { void save(); mode = "read"; }}>Read</button>
             <button type="button" class:on={mode === "edit"} aria-pressed={mode === "edit"} onclick={() => (mode = "edit")}>Edit</button>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" onclick={() => void trash()}>Move to trash</button>
+          <button type="button" class="btn btn-ghost btn-sm" disabled={moving} onclick={() => void trash()}>Move to trash</button>
         </div>
       </header>
       <p class="path">{note.path}</p>
@@ -648,6 +663,7 @@
           <textarea
             bind:this={editor}
             bind:value={draft}
+            readonly={moving}
             aria-label="Note text"
             aria-autocomplete="list"
             aria-controls={suggestions.length ? suggestionListId : undefined}

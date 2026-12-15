@@ -32,11 +32,8 @@ SIGNING_WORDS = {
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def render(directory: Path, *, version: str, channel: str, signing: str, environ: dict[str, str]) -> str:

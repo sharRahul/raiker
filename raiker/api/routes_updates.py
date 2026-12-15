@@ -21,6 +21,7 @@ running host, and the panel says so.
 
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 from typing import Any, cast
@@ -102,7 +103,9 @@ async def check_update(
     make Raiker talk to the internet.
     """
     workspace = _ws(request)
-    status = check_for_update(workspace)
+    # A network request: off the event loop, so a slow channel does not hold
+    # up health, chat and every other route while it answers.
+    status = await asyncio.to_thread(check_for_update, workspace)
     if status.checked_at is not None:
         record_check(workspace, status)
     checked = cast(
@@ -110,6 +113,20 @@ async def check_update(
         _view({"ok": status.state != "unreachable", **status.to_dict()}, workspace),
     )
     return serialize_dto(checked)
+
+
+def _manual_install_reason() -> str | None:
+    """Why this installation cannot be replaced in place, or ``None`` if it can."""
+    from raiker.app.installation import detect_installation
+
+    if detect_installation().distribution != "desktop":
+        return None
+    from raiker.app.desktop_update import install_kind
+
+    kind = install_kind()
+    if kind is None:
+        return "desktop_install_unknown"
+    return None if kind.replaces_in_place else "desktop_update_manual"
 
 
 @router.post("/api/host/update/apply")
@@ -142,7 +159,7 @@ async def apply_update(
             },
         )
         return serialize_dto(deferred)
-    checked = check_for_update(workspace)
+    checked = await asyncio.to_thread(check_for_update, workspace)
     if checked.checked_at is not None:
         record_check(workspace, checked)
     if checked.state != "available" or checked.available is None:
@@ -156,6 +173,24 @@ async def apply_update(
             workspace,
         ))
         return serialize_dto(not_available)
+    manual = _manual_install_reason()
+    if manual is not None:
+        # Decided before anything stops: an MSI, DEB or RPM install is updated
+        # by its own installer, so the host keeps running and says so.
+        refused = cast(UpdateApplyResult, _view(
+            {
+                "ok": False,
+                "updating": False,
+                "reason_code": manual,
+                "message": (
+                    f"This installation is updated by its own package. Download Raiker "
+                    f"{checked.available.version} for this computer and install it; Raiker keeps running until then."
+                ),
+                **checked.to_dict(),
+            },
+            workspace,
+        ))
+        return serialize_dto(refused)
     try:
         start_update_handoff(workspace, parent_pid=os.getpid())
     except OSError:

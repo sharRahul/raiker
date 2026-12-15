@@ -5275,6 +5275,13 @@ CREATE TABLE IF NOT EXISTS local_runtime_deployments (
 );
 """
 
+#: A connector write approval names the reviewed operation's definition, so a
+#: manifest changed while it waits cannot change what the approval runs.
+CONNECTOR_INTENT_DIGEST_MIGRATION_ID = "connector-intent-operation-digest"
+CONNECTOR_INTENT_DIGEST_SQL = """
+ALTER TABLE connector_write_intents ADD COLUMN operation_digest TEXT;
+"""
+
 LIVE_TOPIC_REVISIONS_MIGRATION_ID = "live-topic-revisions"
 
 
@@ -5700,6 +5707,7 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(CHANNEL_SENDER_ROUTES_MIGRATION_ID, CHANNEL_SENDER_ROUTES_SQL),
     Migration(AGENT_PRESETS_MIGRATION_ID, AGENT_PRESETS_SQL),
     Migration(LIVE_TOPIC_REVISIONS_MIGRATION_ID, LIVE_TOPIC_REVISIONS_SQL),
+    Migration(CONNECTOR_INTENT_DIGEST_MIGRATION_ID, CONNECTOR_INTENT_DIGEST_SQL),
 )
 
 #: DEC-17 step 8 — how far along the registry this build is, as one number.

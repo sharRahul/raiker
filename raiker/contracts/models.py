@@ -520,6 +520,9 @@ EVENT_TYPES = {
     # before the model was asked again.
     "turn_cost_limit_reached",
     "turn_spend_limit_reached",
+    # A compaction or image-description call was not made: a spending limit
+    # had already been reached. Request kind only.
+    "side_call_skipped_spend_limit",
     "turn_steered",
     # QUI-A rules — a local model was asked once to correct a raiker: block
     # the runtime refused. Reason codes only.

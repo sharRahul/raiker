@@ -3867,6 +3867,22 @@ All modes passed the owner, project, and Incognito isolation gates. Neither
 local embedder recalled a revoked fact. Both returned irrelevant memories for
 the unrelated query, so the ranking work remains open.
 
+## Result — 2026-12-15 (third review)
+
+Chromium from Playwright on Windows, serving the source build from a
+disposable loopback workspace. No model provider was used.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-SMOKE-NOTES-03 | [Host smoke](../../web/e2e/host-smoke.spec.ts) through `scripts/live_browser_smoke.py` | Sign in as owner, create a note and see its editor, keep the text across reload, reconnect | Pass, 29.4 s. |
+| RT-MOCKED-1677 | `npx playwright test --project=mocked` | Every mocked page flow still passes after the Notes, Design and Updates changes | Pass, 57 of 57. |
+| RT-NOTES-MOVE-01 | `NotesView.test.ts`: rename held in flight | The editor is read-only and **Move to trash** is disabled until the rename answers | Pass (component test; no live screenshot this round). |
+| RT-DESIGN-DUP-01 | `designDocument.test.ts`: duplicate a layer inside a group, then the group | Fresh ids for every copied layer, the copy stays in the group, the whole subtree is offset | Pass (unit test). |
+| RT-DESIGN-LEAVE-01 | `DesignDocuments.test.ts`: rename, then **All designs** before the answer | The late answer reopens nothing | Pass (component test; fails without the fix). |
+
+The Notes, Design and Updates changes were checked by component and unit
+tests, not by a live run with screenshots.
+
 ## Result — 2026-12-15 (second review)
 
 Chromium from Playwright on Windows, serving the source build from a

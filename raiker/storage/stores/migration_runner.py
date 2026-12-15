@@ -83,6 +83,15 @@ def _discard_template(directory: str) -> None:
     shutil.rmtree(directory, ignore_errors=True)
 
 
+def _starts_plaintext(path: Path) -> bool:
+    """Whether ``path`` is an unencrypted SQLite file: its first 16 bytes only."""
+    try:
+        with path.open("rb") as handle:
+            return handle.read(16).startswith(b"SQLite format 3")
+    except OSError:
+        return False
+
+
 class MigrationRunner:
     #: The migration ids read once at the start of a bootstrap pass; ``None`` outside one.
     _applied: set[str] | None
@@ -427,14 +436,23 @@ CREATE TABLE IF NOT EXISTS model_session_state (
                 connection.execute(_alter_sql)
 
     def _migrate_plaintext_database(self: SQLiteStore) -> None:
-        """Convert a legacy stdlib-SQLite file before SQLCipher opens it."""
-        if not self.db_path.exists() or not self.db_path.read_bytes()[:16].startswith(
-            b"SQLite format 3"
-        ):
+        """Convert a legacy stdlib-SQLite file before SQLCipher opens it.
+
+        The plaintext file is kept as ``.plaintext-backup`` until the encrypted
+        copy is complete and is deleted last. One still present at start means
+        an earlier conversion never finished: the partial copy is discarded and
+        the conversion runs again from the kept file, so an interrupted
+        conversion never opens as an empty workspace.
+        """
+        legacy_path = self.db_path.with_suffix(".plaintext-backup")
+        if legacy_path.is_file() and _starts_plaintext(legacy_path):
+            for partial in (self.db_path, *(self.db_path.with_name(self.db_path.name + tail) for tail in ("-wal", "-shm"))):
+                partial.unlink(missing_ok=True)
+            legacy_path.replace(self.db_path)
+        if not self.db_path.exists() or not _starts_plaintext(self.db_path):
             return
         import sqlite3 as plaintext_sqlite
 
-        legacy_path = self.db_path.with_suffix(".plaintext-backup")
         self.db_path.replace(legacy_path)
         try:
             # `with connection:` commits but does not close, and Windows refuses

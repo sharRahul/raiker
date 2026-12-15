@@ -73,3 +73,27 @@ def test_a_grant_made_after_the_withdrawal_survives_the_replay(ws: Path) -> None
     restored = GitCredentialBroker(SQLiteStore(ws), OWNER)
     restored.grant("once")
     assert restored.live_grant() is not None
+
+
+def test_a_removal_committed_while_the_backup_was_being_taken_is_replayed(ws: Path) -> None:
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    from raiker.storage.backup import MANIFEST, backups_dir
+
+    store = SQLiteStore(ws)
+    broker = GitCredentialBroker(store, OWNER)
+    broker.store_token(TOKEN)
+    record = create_backup(store.connect(), ws)
+    # A slow export: the copy still held the token, and its manifest's
+    # created_at was stamped after the owner's removal was journalled.
+    manifest = backups_dir(ws) / record.backup_id / MANIFEST
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    later = datetime.now(UTC) + timedelta(seconds=60)
+    data["created_at"] = later.isoformat().replace("+00:00", "Z")
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+    broker.forget_token()
+    restore_in_place(ws, record.backup_id)
+
+    assert GitCredentialBroker(SQLiteStore(ws), OWNER).token_configured() is False

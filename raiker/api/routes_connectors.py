@@ -474,14 +474,19 @@ async def invoke_connector_action(
             requires_approval=True,
             proposed_by=session.principal_id,
         )
+        try:
+            # The definition the owner is about to review: execution checks it.
+            reviewed = invoker.digest(connector_id, body.operation_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail={"reason_code": str(exc)}) from exc
         store.insert_tool_action(action, body.session_id, None, "approval_required")
         store.insert_approval(approval_id, action)
         with store.connect() as connection:
             connection.execute(
                 """INSERT INTO connector_write_intents
                    (intent_id, approval_id, principal_id, connector_id, operation_id,
-                    arguments_json, status, created_at, account_id)
-                   VALUES (?, ?, ?, ?, ?, ?, 'pending_approval', ?, ?)""",
+                    arguments_json, status, created_at, account_id, operation_digest)
+                   VALUES (?, ?, ?, ?, ?, ?, 'pending_approval', ?, ?, ?)""",
                 (
                     intent_id,
                     approval_id,
@@ -491,6 +496,7 @@ async def invoke_connector_action(
                     json.dumps(body.arguments, sort_keys=True),
                     utc_now(),
                     account_id,
+                    reviewed,
                 ),
             )
         queued: ConnectorActionQueued = {

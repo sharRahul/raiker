@@ -20,7 +20,16 @@ from raiker.app.updater import check_for_update, download_and_apply
 
 
 def wait_for_exit(pid: int, *, poll_seconds: float = 0.2) -> None:
-    """Wait for the named parent without trusting a pid file or arbitrary path."""
+    """Wait for the named parent without trusting a pid file or arbitrary path.
+
+    On Windows ``os.kill(pid, 0)`` is not a liveness probe: CPython sends a
+    console control event for 0 and otherwise calls ``TerminateProcess``, so it
+    could stop the very host being waited on. There the wait is on a process
+    handle opened with SYNCHRONIZE only, which cannot affect the process.
+    """
+    if sys.platform == "win32":
+        _wait_for_exit_windows(pid)
+        return
     while True:
         try:
             os.kill(pid, 0)
@@ -31,6 +40,35 @@ def wait_for_exit(pid: int, *, poll_seconds: float = 0.2) -> None:
             # of view. Retrying is safer than changing files under it.
             pass
         time.sleep(poll_seconds)
+
+
+def _wait_for_exit_windows(pid: int) -> None:
+    if sys.platform != "win32":  # pragma: no cover - narrows the type check on POSIX
+        raise OSError("windows_only")
+    import ctypes
+    from ctypes import wintypes
+
+    synchronize = 0x00100000
+    infinite = 0xFFFFFFFF
+    error_invalid_parameter = 87  # no such process: it has already exited
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    while True:
+        handle = kernel32.OpenProcess(synchronize, False, pid)
+        if handle:
+            try:
+                kernel32.WaitForSingleObject(handle, infinite)
+            finally:
+                kernel32.CloseHandle(handle)
+            return
+        if ctypes.get_last_error() == error_invalid_parameter:
+            return
+        # Access denied or a transient failure: still treat it as alive.
+        time.sleep(0.2)
 
 
 def apply_after_host_exit(
