@@ -443,13 +443,23 @@ fn listener() -> (String, Arc<AtomicUsize>) {
     let accepted = Arc::new(AtomicUsize::new(0));
     let counter = accepted.clone();
     std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            if stream.is_ok() {
-                counter.fetch_add(1, Ordering::SeqCst);
-            }
+        for stream in listener.incoming().flatten() {
+            counter.fetch_add(1, Ordering::SeqCst);
+            echo(stream);
         }
     });
     (address, accepted)
+}
+
+/// Answer the proof child's one byte, so its `connect` exits only after the
+/// connection reached this listener. A probe that sends nothing just closes.
+fn echo<S: std::io::Read + std::io::Write + Send + 'static>(mut stream: S) {
+    std::thread::spawn(move || {
+        let mut byte = [0u8; 1];
+        if stream.read_exact(&mut byte).is_ok() {
+            let _ = stream.write_all(&byte);
+        }
+    });
 }
 
 fn host_reaches(address: &str, accepted: &AtomicUsize) -> bool {
@@ -525,10 +535,9 @@ fn a_filtered_network_reaches_only_its_proxy() {
             let accepted = Arc::new(AtomicUsize::new(0));
             let counter = accepted.clone();
             std::thread::spawn(move || {
-                for stream in listener.incoming() {
-                    if stream.is_ok() {
-                        counter.fetch_add(1, Ordering::SeqCst);
-                    }
+                for stream in listener.incoming().flatten() {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    echo(stream);
                 }
             });
             if UnixStream::connect(path).is_err()

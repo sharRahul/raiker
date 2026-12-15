@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Rehearse a published-to-candidate desktop upgrade on a disposable CI runner."""
 
 from __future__ import annotations

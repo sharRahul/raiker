@@ -26,6 +26,21 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1681 — First CI run of the release gates failed on a race and a licence header
+
+**Severity: Medium. Area: CI. Status: Fixed 2026-12-15.**
+
+**Observed.** On `56aa416a` the Bubblewrap x64 leg failed `network_filtered`:
+the proof child connected to the proxy bridge and exited before the bridge had
+reached the host's proxy socket. Separately, `scripts/rehearse_desktop_upgrade.py`
+had no SPDX header, which failed *Licensing and SBOM* and every
+*Desktop package* target.
+
+**Fixed.** The proof child's `connect` now sends one byte and exits 0 only
+after the listener echoes it, so a relay must reach the host first. Both test
+listeners echo. The script carries its header. The new gate,
+*All required checks pass (v1)*, failed as designed on that run.
+
 ## FIXED-1680 — End-to-end review: restore, update, scheduler, import, pagination and budgets
 
 **Severity: High. Area: Data safety, Updates, Scheduler, Memory, UI, Budgets. Status: Fixed 2026-12-15.**
@@ -4351,6 +4366,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
 | [FIXED-1680](#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets) | High | Data safety / Updates / Scheduler / Memory / UI | Fixed 2026-12-15 |
+| [FIXED-1681](#fixed-1681--first-ci-run-of-the-release-gates-failed-on-a-race-and-a-licence-header) | Medium | CI | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1677](#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs) | High | Release / Recovery / Connectors / Memory / Chat / Notes / Design / Desktop | Fixed 2026-12-15 |

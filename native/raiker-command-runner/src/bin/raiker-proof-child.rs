@@ -9,13 +9,15 @@
 //!   workspace) that the program ran and is about to try, then try to write
 //!   `<path>`. Exit 0 if that write landed, 11 if it was refused. The ledger is
 //!   what tells a denied write apart from a program that never started.
-//! * `connect <host:port>` — open a TCP connection; exit 0 if it connected,
-//!   10 if it did not.
+//! * `connect <host:port>` — open a TCP connection, send one byte and wait for
+//!   the listener's one-byte reply; exit 0 only after that round trip, 10
+//!   otherwise. The round trip means a relay (the Linux proxy bridge) has
+//!   reached the host before the program exits.
 //! * `spin <path>` — append to a file forever.
 //! * `spin-tree <path>` — start a descendant spinning on `<path>.child`, then
 //!   spin on `<path>` itself, so cancellation must reach both.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
@@ -53,7 +55,14 @@ fn main() {
                 .parse::<SocketAddr>()
                 .ok()
                 .and_then(|target| TcpStream::connect_timeout(&target, Duration::from_secs(3)).ok())
-                .is_some();
+                .is_some_and(|mut stream| {
+                    let mut reply = [0u8; 1];
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(5)))
+                        .is_ok()
+                        && stream.write_all(b"x").is_ok()
+                        && stream.read_exact(&mut reply).is_ok()
+                });
             std::process::exit(if connected { 0 } else { 10 });
         }
         (Some("spin"), Some(path), _) => spin(path),
