@@ -108,3 +108,13 @@ def test_rename_leaves_link_shaped_code_alone(tmp_path: Path) -> None:
     vault.create("Ref.md", "see [[Old]] and `[[Old]]`\n\n```\n[[Old]]\n```\n")
     vault.rename("Old.md", "New.md")
     assert vault.read("Ref.md")["content"] == "see [[New]] and `[[Old]]`\n\n```\n[[Old]]\n```\n"
+
+
+def test_agent_write_refuses_the_memory_folder_in_any_case(tmp_path: Path) -> None:
+    from raiker.memory.vault import MEMORY_FOLDER
+
+    vault = NotesVault(tmp_path / "Notes")
+    (tmp_path / "Notes" / MEMORY_FOLDER).mkdir(parents=True)
+    for name in (MEMORY_FOLDER, MEMORY_FOLDER.lower(), MEMORY_FOLDER.upper()):
+        with pytest.raises(NotesError, match="note_in_memory_folder"):
+            vault.agent_write(f"{name}/x.md", "x", mode="create", expected_sha256=None)

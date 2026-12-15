@@ -529,7 +529,14 @@ class NotesVault:
 
         path = self.resolve_path(relative)
         rel = self.relative(path)
-        if rel.split("/", 1)[0] == MEMORY_FOLDER:
+        # Case-folded and by resolved location: on a case-insensitive disk
+        # "raiker memory/x.md" is the same folder as the memory folder.
+        memory = (self.root / MEMORY_FOLDER).resolve()
+        if (
+            rel.split("/", 1)[0].casefold() == MEMORY_FOLDER.casefold()
+            or path == memory
+            or memory in path.parents
+        ):
             raise NotesError("note_in_memory_folder")
         if len(content.encode("utf-8")) > MAX_NOTE_BYTES:
             raise NotesError("note_too_large")
