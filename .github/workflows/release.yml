@@ -102,7 +102,7 @@ jobs:
           exit 1
       # Release gate — a release must be made from a commit that passed the
       # complete beta-critical suite, not merely the sandbox runner tests.
-      # Each name is a GitHub Actions check from CI or llama.cpp engine CI.
+      # Each name is a GitHub Actions check from CI, macOS, Data safety or llama.cpp engine CI.
       # The desktop workflow below rebuilds, installs and validates the signed
       # candidate itself, so it is deliberately not a prerequisite here.
       - name: Refuse a commit whose required verification did not pass
@@ -113,20 +113,12 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, subprocess, sys
+          # The two aggregate gates stand for every job of ci.yml and
+          # macos.yml (sandbox proof legs included); a job added there is
+          # required here without editing this list.
           required = {
-              "Python 3.11",
-              "Python tests (shard 1 of 3)",
-              "Python tests (shard 2 of 3)",
-              "Python tests (shard 3 of 3)",
-              "Source measurement",
-              "Dependency vulnerabilities",
-              "Windows lifecycle tests",
-              "Remote access (windows-latest)",
-              "Remote access (macos-15)",
-              "Web UI (Node 24)",
-              "Electron shell",
-              "Licensing and SBOM",
-              "Build faults (host killed mid-check)",
+              "All required checks pass (v2)",
+              "macOS checks pass (v1)",
               "Data safety drills",
               "Engine tests (ubuntu-24.04)",
               "Engine tests (macos-15)",
@@ -134,8 +126,6 @@ jobs:
               "Live install and inference (ubuntu-24.04)",
               "Live install and inference (macos-15)",
               "Live install and inference (windows-latest)",
-              *{f"Native runner ({os_})" for os_ in
-                ("ubuntu-24.04", "windows-2025", "macos-15", "macos-15-intel")},
           }
           # Only GitHub Actions' own check runs count: another app with
           # checks:write could post a run under the same name. A job re-run

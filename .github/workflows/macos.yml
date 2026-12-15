@@ -1,0 +1,191 @@
+# The macOS legs of CI, kept out of the merge gate on purpose.
+#
+# Hosted macOS runners run short of capacity: a job can wait, then be dropped
+# with "not acquired by Runner". In ci.yml that blocked every merge, even a
+# docs edit. Here a shortage blocks nothing. Evidence is not dropped either:
+#
+# - every push to main, every pull request touching the code these jobs
+#   cover, a nightly run and a manual dispatch all run the full set;
+# - `ci-capacity-retry.yml` reruns jobs GitHub never started, at most twice;
+# - `release.yml` refuses a commit whose `macOS checks pass` is not green.
+#
+# Job names match the old ci.yml legs, so earlier evidence reads the same.
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "native/**"
+      - "raiker/execution/**"
+      - "raiker/remote/**"
+      - "raiker/api/**"
+      - "raiker/auth/**"
+      - "scripts/build_native_runner.py"
+      - "scripts/check_sandbox_proof.py"
+      - "tests/test_remote_access.py"
+      - "tests/test_remote_auth.py"
+      - "tests/test_proxied_loopback.py"
+      - "tests/test_api_rest_hardening.py"
+      - "tests/test_sandbox_proof_approval.py"
+      - ".github/workflows/macos.yml"
+      - ".github/actions/**"
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  remote-access:
+    # BUG-347 / BUG-358 — IPv6 loopback and socket permissions differ on
+    # macOS; the remote-access, MFA-session and listener tests run here.
+    name: Remote access (macos-15)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Set up Python and install the package
+        uses: ./.github/actions/setup-python
+        with:
+          install: dev
+          cache: pip
+      - name: Remote access, listener and MFA-session tests
+        run: |
+          python -m pytest -q -p no:cacheprovider tests/test_remote_access.py tests/test_remote_auth.py tests/test_proxied_loopback.py tests/test_api_rest_hardening.py
+
+  native:
+    # The sandbox runner built and tested on both macOS architectures.
+    name: Native runner (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Show toolchain
+        working-directory: native
+        run: |
+          rustc --version
+          cargo --version
+      - name: Check formatting
+        working-directory: native
+        run: cargo fmt --check
+      - name: Lint
+        working-directory: native
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Set up the macOS sandbox account
+        # Hosted macOS runners have passwordless sudo, so the one-time setup an
+        # owner approves with their administrator password runs here directly.
+        # The account tests below then require it rather than skipping.
+        working-directory: native
+        run: |
+          cargo build -p raiker-command-runner
+          sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
+          ./target/debug/raiker-command-runner --account-status
+          echo "RAIKER_REQUIRE_ACCOUNT_SANDBOX=1" >> "$GITHUB_ENV"
+      - name: Test
+        working-directory: native
+        run: cargo test --all --no-fail-fast
+      - name: Show Seatbelt denials
+        # Diagnostic only: the failing test step above still fails the job.
+        if: failure()
+        run: |
+          log show --last 15m --style compact --predicate 'sender == "Sandbox"' | grep -E 'Sandbox: (cat|sh|bash|runner|raiker[^ ]*)\(' | tail -n 300
+      - name: Build and install into the package
+        run: python scripts/build_native_runner.py
+
+  sandbox-proof:
+    # The macOS leg of the native sandbox proof (see ci.yml's sandbox-proof):
+    # the sandbox account, measured from the host through the installed runner.
+    name: Sandbox proof (macos_account, macos-15)
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      RAIKER_SANDBOX_PROOF: macos_account
+      RAIKER_REQUIRE_ACCOUNT_SANDBOX: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Set up Python and install the package
+        uses: ./.github/actions/setup-python
+        with:
+          install: dev
+          cache: pip
+      - name: Short report folder
+        run: echo "RAIKER_SANDBOX_PROOF_REPORT=${RUNNER_TEMP}/sp" >> "$GITHUB_ENV"
+      - name: Build the runner
+        working-directory: native
+        run: cargo build -p raiker-command-runner
+      - name: Provision the macOS sandbox account
+        working-directory: native
+        run: sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
+      - name: Preflight — the required boundary is available
+        working-directory: native
+        run: |
+          set -euo pipefail
+          status="$(./target/debug/raiker-command-runner --account-status)"
+          echo "$status"
+          python -c 'import json,sys; s=json.loads(sys.argv[1]); sys.exit(0 if s.get("configured") is True else "account not configured")' "$status"
+      - name: Install the runner into the package
+        run: |
+          set -euo pipefail
+          python scripts/build_native_runner.py
+          runner="$(python -c 'from raiker.execution.commands.backends.native import NativeSandboxDriver; print(NativeSandboxDriver(".").runner_path())')"
+          test -x "$runner"
+          echo "RAIKER_SANDBOX_PROOF_RUNNER=$runner" >> "$GITHUB_ENV"
+      - name: Provision the packaged macOS runner
+        run: |
+          set -euo pipefail
+          sudo "$RAIKER_SANDBOX_PROOF_RUNNER" --setup-account --owner-uid "$(id -u)"
+          "$RAIKER_SANDBOX_PROOF_RUNNER" --probe --workspace "$RUNNER_TEMP"
+      - name: Native proof cases
+        working-directory: native
+        run: cargo test -p raiker-command-runner --test sandbox_proof -- --test-threads=1
+      - name: Approval route through the installed runner
+        if: always()
+        run: python -m pytest -q -p no:cacheprovider tests/test_sandbox_proof_approval.py
+      - name: Require every proof case
+        if: always()
+        run: python scripts/check_sandbox_proof.py --leg macos_account --report "${{ env.RAIKER_SANDBOX_PROOF_REPORT }}"
+      - name: Show Seatbelt denials
+        if: failure()
+        run: |
+          log show --last 15m --style compact --predicate 'sender == "Sandbox"' | tail -n 300
+      - name: Upload the proof report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
+        with:
+          name: sandbox-proof-macos_account-macos-15
+          path: ${{ env.RAIKER_SANDBOX_PROOF_REPORT }}
+          if-no-files-found: warn
+
+  # The macOS verdict the release requires. Not required by branch protection.
+  all-checks-pass:
+    name: macOS checks pass (v1)
+    if: always()
+    needs: [remote-access, native, sandbox-proof]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every macOS job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | python3 -c '
+          import json, sys
+          bad = {k: v["result"] for k, v in json.load(sys.stdin).items() if v["result"] != "success"}
+          for name, result in sorted(bad.items()):
+              print(f"::error::{name} finished {result}")
+          sys.exit(1 if bad else 0)
+          '

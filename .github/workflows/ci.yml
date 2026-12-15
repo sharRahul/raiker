@@ -295,7 +295,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15]
+        os: [windows-latest]
     steps:
       - name: Checkout
         # actions/checkout v5.0.1 (Node 24 runtime)
@@ -321,7 +321,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
+        os: [ubuntu-24.04, windows-2025]
     steps:
       - name: Checkout
         # actions/checkout v5.0.1 (Node 24 runtime)
@@ -353,25 +353,9 @@ jobs:
           cargo build -p raiker-command-runner
           ./target/debug/raiker-command-runner.exe --setup-account
           echo "RAIKER_REQUIRE_ACCOUNT_SANDBOX=1" >> $env:GITHUB_ENV
-      - name: Set up the macOS sandbox account
-        # Hosted macOS runners have passwordless sudo, so the one-time setup an
-        # owner approves with their administrator password runs here directly.
-        # The account tests below then require it rather than skipping.
-        if: runner.os == 'macOS'
-        working-directory: native
-        run: |
-          cargo build -p raiker-command-runner
-          sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
-          ./target/debug/raiker-command-runner --account-status
-          echo "RAIKER_REQUIRE_ACCOUNT_SANDBOX=1" >> "$GITHUB_ENV"
       - name: Test
         working-directory: native
         run: cargo test --all --no-fail-fast
-      - name: Show Seatbelt denials
-        # Diagnostic only: the failing test step above still fails the job.
-        if: failure() && runner.os == 'macOS'
-        run: |
-          log show --last 15m --style compact --predicate 'sender == "Sandbox"' | grep -E 'Sandbox: (cat|sh|bash|runner|raiker[^ ]*)\(' | tail -n 300
       - name: Build and install into the package
         run: python scripts/build_native_runner.py
 
@@ -395,8 +379,6 @@ jobs:
             leg: bubblewrap
           - os: windows-2025
             leg: appcontainer
-          - os: macos-15
-            leg: macos_account
     env:
       RAIKER_SANDBOX_PROOF: ${{ matrix.leg }}
       RAIKER_REQUIRE_ACCOUNT_SANDBOX: "1"
@@ -427,10 +409,6 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: native
         run: ./target/debug/raiker-command-runner.exe --setup-account
-      - name: Provision the macOS sandbox account
-        if: runner.os == 'macOS'
-        working-directory: native
-        run: sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
       - name: Preflight — the required boundary is available
         # Fails here, before any test, if the leg's boundary cannot be built.
         shell: bash
@@ -441,7 +419,7 @@ jobs:
             bubblewrap)
               bwrap --unshare-user --unshare-net --ro-bind / / --dev /dev true
               ;;
-            appcontainer|macos_account)
+            appcontainer)
               status="$(./target/debug/raiker-command-runner --account-status)"
               echo "$status"
               python -c 'import json,sys; s=json.loads(sys.argv[1]); sys.exit(0 if s.get("configured") is True else "account not configured")' "$status"
@@ -457,13 +435,6 @@ jobs:
           runner="$(python -c 'from raiker.execution.commands.backends.native import NativeSandboxDriver; print(NativeSandboxDriver(".").runner_path())')"
           test -x "$runner"
           echo "RAIKER_SANDBOX_PROOF_RUNNER=$runner" >> "$GITHUB_ENV"
-      - name: Provision the packaged macOS runner
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo "$RAIKER_SANDBOX_PROOF_RUNNER" --setup-account --owner-uid "$(id -u)"
-          "$RAIKER_SANDBOX_PROOF_RUNNER" --probe --workspace "$RUNNER_TEMP"
       - name: Native proof cases
         working-directory: native
         run: cargo test -p raiker-command-runner --test sandbox_proof -- --test-threads=1
@@ -473,10 +444,6 @@ jobs:
       - name: Require every proof case
         if: always()
         run: python scripts/check_sandbox_proof.py --leg ${{ matrix.leg }} --report "${{ env.RAIKER_SANDBOX_PROOF_REPORT }}"
-      - name: Show Seatbelt denials
-        if: failure() && runner.os == 'macOS'
-        run: |
-          log show --last 15m --style compact --predicate 'sender == "Sandbox"' | tail -n 300
       - name: Upload the proof report
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
@@ -657,12 +624,15 @@ jobs:
           retention-days: 14
 
   # The one check branch protection requires on main. Matrix legs and job
-  # names change; this name does not. Every job above must be in `needs`
+  # names change; this name does not. macOS legs live in macos.yml: hosted
+  # macOS capacity runs short, and a shortage must not block a merge. The
+  # release refuses any commit without a green macOS run instead.
+  # Every job above must be in `needs`
   # (tests/test_ci_workflow.py enforces it). A failed, cancelled or skipped
   # need fails the verdict. When the required set changes in a way old greens
   # should not satisfy, bump the version here and in the ruleset together.
   all-checks-pass:
-    name: All required checks pass (v1)
+    name: All required checks pass (v2)
     if: always()
     needs: [python, python-tests, source-measurement, supply-chain, windows-lifecycle, remote-access, native, sandbox-proof, web, desktop, licensing, build-faults]
     runs-on: ubuntu-latest

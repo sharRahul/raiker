@@ -1,0 +1,52 @@
+# Reruns jobs GitHub never started, and nothing else.
+#
+# Hosted runners (macOS most often) can run short: a job waits, then is
+# dropped with "The job was not acquired by Runner". That says nothing about
+# the code, so its run is retried, at most twice. A job that started and
+# failed is never retried here: a red test stays red until someone looks.
+name: Runner capacity retry
+
+on:
+  workflow_run:
+    workflows: ["CI", "macOS", "llama.cpp engine", "Desktop package"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  retry:
+    name: Retry jobs that never got a runner
+    if: >-
+      github.event.workflow_run.conclusion != 'success'
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Rerun only if a job was never acquired
+        run: |
+          set -euo pipefail
+          starved=0; failed=0
+          # The gate jobs fail because a need was starved; they are not counted.
+          while IFS=$'\t' read -r id conclusion name; do
+            case "$name" in *"checks pass"*) continue ;; esac
+            if [ "$conclusion" = "cancelled" ] && gh api "repos/$GH_REPO/check-runs/$id/annotations" \
+                --jq '.[].message' | grep -q "not acquired by Runner"; then
+              starved=$((starved + 1))
+            elif [ "$conclusion" = "failure" ] || [ "$conclusion" = "timed_out" ]; then
+              failed=$((failed + 1))
+            fi
+          done < <(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | [.id, .conclusion, .name] | @tsv')
+          echo "jobs never acquired: $starved; jobs that ran and failed: $failed"
+          if [ "$starved" -gt 0 ] && [ "$failed" -eq 0 ]; then
+            gh run rerun "$RUN_ID" --failed
+            echo "rerun requested for run $RUN_ID (attempt $((ATTEMPT + 1)))"
+          fi

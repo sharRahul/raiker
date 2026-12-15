@@ -26,6 +26,21 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1682 — A macOS runner shortage blocked every merge, and the release gate missed the sandbox proof
+
+**Severity: Medium. Area: CI / Release. Status: Fixed 2026-12-15.**
+
+**Observed.** On `42e5999e`, three attempts left macOS jobs "not acquired by
+Runner": nothing ran, yet the merge gate stayed red for every change. The
+release's own list of required checks also named no sandbox proof leg.
+
+**Fixed.** The macOS legs moved to `macos.yml` with their own gate,
+*macOS checks pass (v1)*, run on every push to `main`, on relevant pull
+requests and nightly. The merge gate is now *All required checks pass (v2)*,
+Linux and Windows only. `ci-capacity-retry.yml` reruns a run, at most twice,
+only when a job never got a runner and nothing that ran failed. `release.yml`
+requires both gates (so every sandbox proof leg) instead of a hand-kept list.
+
 ## FIXED-1681 — First CI run of the release gates failed on a race and a licence header
 
 **Severity: Medium. Area: CI. Status: Fixed 2026-12-15.**
@@ -4367,6 +4382,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
 | [FIXED-1680](#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets) | High | Data safety / Updates / Scheduler / Memory / UI | Fixed 2026-12-15 |
 | [FIXED-1681](#fixed-1681--first-ci-run-of-the-release-gates-failed-on-a-race-and-a-licence-header) | Medium | CI | Fixed 2026-12-15 |
+| [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1677](#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs) | High | Release / Recovery / Connectors / Memory / Chat / Notes / Design / Desktop | Fixed 2026-12-15 |

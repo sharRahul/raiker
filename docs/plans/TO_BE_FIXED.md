@@ -56,14 +56,12 @@ the `native` job.
 [FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)
 then added an arm64 Bubblewrap leg. Its first CI run is still to come.
 
-- **Required check.** `ci.yml` now ends in one gate job,
-  `All required checks pass (v1)`, that fails unless every other job,
-  every sandbox-proof leg included, succeeded. Decision (2026-12-15): add a
-  `main` ruleset that requires only that check, applies to administrators,
-  and has an empty bypass list. Changes still reach `main` through a pull
-  request. In an emergency the owner edits the ruleset, which GitHub logs,
-  rather than holding a standing bypass. Left: create the ruleset (owner
-  setting), after the gate's first green run.
+- **Required check.** Decision (2026-12-15): a `main` ruleset requires only
+  `All required checks pass (v2)` (every `ci.yml` job, Linux and Windows),
+  applies to administrators and has no bypass list. macOS runs in `macos.yml`
+  outside the merge gate, retried when GitHub has no runner, and the release
+  refuses a commit without a green `macOS checks pass (v1)`. Left: create the
+  ruleset after the v2 gate's first green run.
 - **The Windows leg proves a boundary owners do not use.** Raiker's Windows
   backends are `account`, `wsl` and `mxc` (`sandbox_backend.py`), and the
   AppContainer is retired as an execution boundary

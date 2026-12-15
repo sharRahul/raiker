@@ -208,25 +208,10 @@ def test_a_release_requires_the_complete_beta_critical_suite() -> None:
     plan = _workflow()["jobs"]["plan"]
     assert plan["permissions"]["checks"] == "read"
     gate = _step(plan, "Refuse a commit whose required verification did not pass")["run"]
-    ci = _workflow(ROOT / ".github" / "workflows" / "ci.yml")
-    platforms = ci["jobs"]["native"]["strategy"]["matrix"]["os"]
-    assert platforms, "the native runner is tested on no platform"
-    for platform in platforms:
-        assert f'"{platform}"' in gate, f"{platform} is tested in CI but not required here"
+    for workflow_file, gate_job in (("ci.yml", "all-checks-pass"), ("macos.yml", "all-checks-pass")):
+        name = _workflow(ROOT / ".github" / "workflows" / workflow_file)["jobs"][gate_job]["name"]
+        assert f'"{name}"' in gate, f"{workflow_file}'s gate is not required for a release"
     for required in (
-        "Python 3.11",
-        "Python tests (shard 1 of 3)",
-        "Python tests (shard 2 of 3)",
-        "Python tests (shard 3 of 3)",
-        "Source measurement",
-        "Dependency vulnerabilities",
-        "Windows lifecycle tests",
-        "Remote access (windows-latest)",
-        "Remote access (macos-15)",
-        "Web UI (Node 24)",
-        "Electron shell",
-        "Licensing and SBOM",
-        "Build faults (host killed mid-check)",
         "Data safety drills",
         "Engine tests (ubuntu-24.04)",
         "Engine tests (macos-15)",

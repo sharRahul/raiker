@@ -117,3 +117,25 @@ def test_the_required_gate_needs_every_other_job() -> None:
     assert gate["name"].startswith("All required checks pass")
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == set(jobs) - {"all-checks-pass"}
+
+
+def test_macos_runs_outside_the_merge_gate_with_its_own_complete_gate() -> None:
+    def load(name: str) -> dict:
+        return yaml.load(
+            Path(f".github/workflows/{name}").read_text(encoding="utf-8"), Loader=yaml.BaseLoader
+        )
+
+    ci = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "runs-on: macos" not in ci and "macos-15" not in ci
+    macos = load("macos.yml")
+    gate = macos["jobs"]["all-checks-pass"]
+    assert gate["if"] == "always()"
+    assert set(gate["needs"]) == set(macos["jobs"]) - {"all-checks-pass"}
+    assert "main" in macos["on"]["push"]["branches"] and "schedule" in macos["on"]
+
+
+def test_capacity_retry_reruns_only_jobs_that_never_got_a_runner() -> None:
+    retry = Path(".github/workflows/ci-capacity-retry.yml").read_text(encoding="utf-8")
+    assert "not acquired by Runner" in retry
+    assert "run_attempt < 3" in retry
+    assert '[ "$failed" -eq 0 ]' in retry
