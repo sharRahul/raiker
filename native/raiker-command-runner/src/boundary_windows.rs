@@ -232,8 +232,10 @@ pub fn launch(policy: &LaunchPolicy, argv: &[String]) -> Result<i32, String> {
     if let Ok(base) = account::base()
         && strip_verbatim(&policy.workspace_root).starts_with(&base)
     {
+        crate::attest::record("windows_account");
         return account::launch(policy, argv);
     }
+    crate::attest::record("appcontainer");
     // A terminal needs the account's pseudo-console broker; an AppContainer
     // cannot reach the console objects one is built from.
     if policy.pty {

@@ -14,6 +14,47 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1678 — CI could not show that the shipped sandbox boundary ran
+
+**Severity: High. Area: Sandbox, CI. Status: Fixed 2026-12-15.**
+
+**Observed.** The native runner job ran `cargo test --all`. That shows the code
+builds and the tests that ran passed. It cannot show which boundary handled a
+command: a case that returned early, a fallback to another boundary, or a
+backend that was not there all looked like a pass.
+
+**Fixed.**
+
+- *Which boundary ran* (`native/raiker-command-runner/src/attest.rs`). With
+  `--attest <file>` before `--`, the runner records the boundary it chose for
+  the run (`bubblewrap`, `seatbelt`, `appcontainer`, `windows_account`,
+  `macos_account`, `wsl`, `mxc`) before the command starts. Without the flag
+  nothing is written.
+- *Proof cases* (`tests/sandbox_proof.rs`, `src/bin/raiker-proof-child.rs`).
+  The cases run through the production entry point and check each result from
+  the host, with a positive control beside every denial:
+  - a workspace write;
+  - an outside write that must leave the host file unchanged;
+  - two concurrent sessions that cannot touch each other's copy;
+  - cancellation, which must stop the program and its descendant;
+  - a denied network, which must reach no host listener;
+  - a filtered network, which must reach only its proxy.
+
+  The child program is built for tests only and is never installed.
+- *Windows*. The cases run in the AppContainer. The restricted account must
+  refuse with `native_sandbox_account_profile_isolation_unavailable`, both at
+  the runner and through the approval route
+  (`tests/test_sandbox_proof_approval.py`).
+- *Gate* (`scripts/check_sandbox_proof.py`, the `sandbox-proof` job in
+  `ci.yml`). There is one leg per boundary, and each fails at preflight if its
+  boundary cannot be built. The job fails on a missing report, a case that ran
+  on another boundary, or any skipped or failed case. The report is uploaded
+  either way.
+
+**Tests.** `tests/test_check_sandbox_proof.py`; the proof suite and the approval
+route test passed on Windows (see `WEB_APP_LIVE_TEST.md`).
+
+
 ## FIXED-1677 — Third review: update handoff, restore isolation, connector approvals, spend caps, design duplicate and manual installs
 
 **Severity: High. Area: Release, Recovery, Connectors, Memory, Chat, Notes, Design, Desktop. Status: Fixed 2026-12-15.**
@@ -4221,6 +4262,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 |---|---|---|---|
 | [FIXED-1603](#fixed-1603--every-new-chat-said-it-was-not-moved-into-a-project-that-did-not-exist) | Medium | Chat / projects | Fixed 2026-11-28 |
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
+| [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1677](#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs) | High | Release / Recovery / Connectors / Memory / Chat / Notes / Design / Desktop | Fixed 2026-12-15 |
 | [FIXED-1676](#fixed-1676--second-review-interrupted-restore-update-channel-settlement-races-release-evidence-and-desktop-launch) | High | Recovery / Release / Tasks / Notes / Chat / Desktop | Fixed 2026-12-15 |
 | [FIXED-1675](#fixed-1675--end-to-end-review-restore-replay-memory-inbox-notes-canvas-and-scheduler-gaps) | High | Recovery / Chat / Memory / Notes / Tasks | Fixed 2026-12-15 |

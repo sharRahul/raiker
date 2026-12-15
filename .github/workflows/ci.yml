@@ -375,6 +375,100 @@ jobs:
       - name: Build and install into the package
         run: python scripts/build_native_runner.py
 
+  sandbox-proof:
+    # The native sandbox proof: one required boundary per leg, measured from
+    # the host through the production runner entry point. `cargo test` passes
+    # with the proof switched off, so the gate is the report check below: a
+    # missing report, a case on another boundary, or a skipped or failed case
+    # fails the job. Windows runs the AppContainer and proves the restricted
+    # account still refuses, at the runner and through the approval route.
+    name: Sandbox proof (${{ matrix.leg }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            leg: bubblewrap
+          - os: windows-2025
+            leg: appcontainer
+          - os: macos-15
+            leg: macos_account
+    env:
+      RAIKER_SANDBOX_PROOF: ${{ matrix.leg }}
+      RAIKER_REQUIRE_ACCOUNT_SANDBOX: "1"
+    steps:
+      - name: Checkout
+        # actions/checkout v5.0.1 (Node 24 runtime)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Set up Python and install the package
+        uses: ./.github/actions/setup-python
+        with:
+          install: dev
+          cache: pip
+      - name: Short report folder
+        # A short path under the runner's temp area keeps Windows fixture paths
+        # well inside the path-length limit.
+        shell: bash
+        run: echo "RAIKER_SANDBOX_PROOF_REPORT=${RUNNER_TEMP}/sp" >> "$GITHUB_ENV"
+      - name: Build the runner
+        working-directory: native
+        run: cargo build -p raiker-command-runner
+      - name: Provision Bubblewrap
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap apparmor-profiles
+          sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+      - name: Provision the restricted account
+        if: runner.os == 'Windows'
+        working-directory: native
+        run: ./target/debug/raiker-command-runner.exe --setup-account
+      - name: Provision the macOS sandbox account
+        if: runner.os == 'macOS'
+        working-directory: native
+        run: sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
+      - name: Preflight — the required boundary is available
+        # Fails here, before any test, if the leg's boundary cannot be built.
+        shell: bash
+        working-directory: native
+        run: |
+          set -euo pipefail
+          case "${RAIKER_SANDBOX_PROOF}" in
+            bubblewrap)
+              bwrap --unshare-user --unshare-net --ro-bind / / --dev /dev true
+              ;;
+            appcontainer|macos_account)
+              status="$(./target/debug/raiker-command-runner --account-status)"
+              echo "$status"
+              python -c 'import json,sys; s=json.loads(sys.argv[1]); sys.exit(0 if s.get("configured") is True else "account not configured")' "$status"
+              ;;
+          esac
+      - name: Native proof cases
+        working-directory: native
+        run: cargo test -p raiker-command-runner --test sandbox_proof -- --test-threads=1
+      - name: Install the runner into the package
+        if: always()
+        run: python scripts/build_native_runner.py
+      - name: Approval route through the installed runner
+        if: always()
+        run: python -m pytest -q -p no:cacheprovider tests/test_sandbox_proof_approval.py
+      - name: Require every proof case
+        if: always()
+        run: python scripts/check_sandbox_proof.py --leg ${{ matrix.leg }} --report "${{ env.RAIKER_SANDBOX_PROOF_REPORT }}"
+      - name: Show Seatbelt denials
+        if: failure() && runner.os == 'macOS'
+        run: |
+          log show --last 15m --style compact --predicate 'sender == "Sandbox"' | tail -n 300
+      - name: Upload the proof report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
+        with:
+          name: sandbox-proof-${{ matrix.leg }}
+          path: ${{ env.RAIKER_SANDBOX_PROOF_REPORT }}
+          if-no-files-found: warn
+
   web:
     # GCR-15 — the web client is compiled and its mocked end-to-end suite run on
     # every change, not only on `web/**`: the backend produces the contracts it

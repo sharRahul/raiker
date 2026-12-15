@@ -36,6 +36,21 @@ the revoked-token wording
 and the release checksums
 ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)).
 
+## Sandbox proof job — waits on CI and the owner (found 2026-12-15)
+
+[FIXED-1678](FIXED_ITEMS.md#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran)
+added the `sandbox-proof` job. Only the Windows leg was run here.
+
+- **Linux and macOS legs.** They have not run yet. The Bubblewrap and
+  sandbox-account cases may need fixture changes on their first run: an
+  executable inside the workspace, and loopback reached through the proxy
+  bridge. Acceptance: all three legs green on one CI run.
+- **Required check.** The job is a required check only once branch protection
+  lists the three `Sandbox proof (…)` checks. That is an owner setting.
+- **Windows restricted account.** The proof records the account's refusal, not
+  its enforcement. When its isolation gaps close, the Windows leg should move
+  to `windows_account`, with the same cases.
+
 ## Third review — waits on real platforms (found 2026-12-15)
 
 [FIXED-1677](FIXED_ITEMS.md#fixed-1677--third-review-update-handoff-restore-isolation-connector-approvals-spend-caps-design-duplicate-and-manual-installs)

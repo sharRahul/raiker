@@ -3867,6 +3867,19 @@ All modes passed the owner, project, and Incognito isolation gates. Neither
 local embedder recalled a revoked fact. Both returned irrelevant memories for
 the unrelated query, so the ranking work remains open.
 
+## Result — 2026-12-15 (native sandbox proof, Windows)
+
+Windows 11 test PC with the restricted account set up. Run with
+`RAIKER_SANDBOX_PROOF=appcontainer`.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| SB-PROOF-WIN-01 | `cargo test --test sandbox_proof -- --test-threads=1` | 7 cases pass, each on the boundary it names: `appcontainer` for six, `windows_account` (refused) for one | Pass, 7 of 7, 12.3 s. |
+| SB-PROOF-WIN-02 | `tests/test_sandbox_proof_approval.py` with the account backend chosen | The approved `shell` action is refused with `native_sandbox_account_profile_isolation_unavailable` and leaves no successful receipt | Pass. |
+| SB-PROOF-WIN-03 | `scripts/check_sandbox_proof.py --leg appcontainer` | Every required case is present and passing | Pass, 8 of 8. |
+
+The Linux and macOS legs run only in CI.
+
 ## Result — 2026-12-15 (third review)
 
 Chromium from Playwright on Windows, serving the source build from a

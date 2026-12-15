@@ -306,7 +306,8 @@ pub fn launch(policy: &LaunchPolicy, argv: &[String]) -> Result<i32, String> {
     if policy.pty && !cfg!(target_os = "linux") {
         return Err("native_sandbox_pty_unsupported".into());
     }
-    let (_, tool) = mechanism();
+    let (name, tool) = mechanism();
+    crate::attest::record(name);
     let deadline = std::time::Instant::now()
         .checked_add(std::time::Duration::from_secs(policy.deadline_seconds))
         .ok_or("native_sandbox_deadline_invalid")?;

@@ -36,6 +36,7 @@
 //! * `--linger <marker>` — the probe's detached grandchild, which exists to
 //!   prove containment reaches descendants and not merely the first executable.
 
+mod attest;
 #[cfg(target_os = "linux")]
 #[path = "egress_bridge_linux.rs"]
 mod egress_bridge;
@@ -253,6 +254,9 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
     if argv.is_empty() {
         return Err("runner_arguments_invalid".into());
     }
+    if let Some(target) = named(&arguments[..separator], "--attest") {
+        attest::set(PathBuf::from(target));
+    }
     let path = named(&arguments[..separator], "--policy").ok_or("runner_policy_required")?;
     let text =
         std::fs::read_to_string(PathBuf::from(path)).map_err(|_| "runner_policy_unreadable")?;
@@ -262,17 +266,20 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
     // everything else keeps plain Seatbelt.
     #[cfg(target_os = "macos")]
     if boundary::account::owns(&launch) {
+        attest::record("macos_account");
         return boundary::account::launch(&launch, &text, argv);
     }
     // RU-05 — the owner chose Microsoft's ProcessContainer (Windows).
     #[cfg(windows)]
     if policy::requested_boundary(&text).as_deref() == Some("mxc") {
+        attest::record("mxc");
         return mxc_windows::launch(&launch, argv);
     }
     // A copy inside Raiker's WSL distribution runs there, under the Linux
     // runner (Windows, opt-in).
     #[cfg(windows)]
     if boundary::wsl::owns(&launch) {
+        attest::record("wsl");
         return boundary::wsl::launch(&launch, &text, argv);
     }
     boundary::launch(&launch, argv)
