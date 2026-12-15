@@ -60,8 +60,10 @@ then added an arm64 Bubblewrap leg. Its first CI run is still to come.
   `All required checks pass (v2)` (every `ci.yml` job, Linux and Windows),
   applies to administrators and has no bypass list. macOS runs in `macos.yml`
   outside the merge gate, retried when GitHub has no runner, and the release
-  refuses a commit without a green `macOS checks pass (v1)`. Left: create the
-  ruleset after the v2 gate's first green run.
+  refuses a commit without a green `macOS checks pass (v1)`. The ruleset
+  `protect-main` is active since 2026-12-15 (pull request, squash only,
+  required check, no deletion or force-push, empty bypass list), so this
+  item is closed.
 - **The Windows leg proves a boundary owners do not use.** Raiker's Windows
   backends are `account`, `wsl` and `mxc` (`sandbox_backend.py`), and the
   AppContainer is retired as an execution boundary
