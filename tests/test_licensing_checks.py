@@ -20,6 +20,14 @@ def test_license_classifier_rejects_unknown_and_prohibited_licenses() -> None:
     assert classify_license("GPL-3.0-only", policy) == "prohibited"
 
 
+def test_license_classifier_checks_every_term_in_a_conjunction() -> None:
+    policy = load_policy(Path(__file__).resolve().parents[1])
+    assert classify_license("BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0", policy) == "permitted"
+    assert classify_license("Apache-2.0 AND CNRI-Python", policy) == "permitted"
+    assert classify_license("MIT AND GPL-3.0-only", policy) == "prohibited"
+    assert classify_license("MIT AND unknown", policy) == "unknown"
+
+
 def test_license_classifier_normalizes_pystrays_metadata_label() -> None:
     assert normalize_license("LGPLv3") == "LGPL-3.0-only"
 

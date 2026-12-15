@@ -1,5 +1,14 @@
 # Fixed items
 
+## CI follow-up — 2026-12-15
+
+- The Bubblewrap proof provides the Unix proxy socket used by the production
+  boundary. Concurrent Windows proof runs use distinct AppContainer profiles,
+  and macOS provisions the same packaged runner that the approval route uses.
+- The proof validator requires each report to identify its case. Its SPDX
+  header, the reviewed SQL scanner fingerprints, and macOS dependency licence
+  handling bring the CI and packaging checks into line with the new inputs.
+
 ## December review follow-up (2026-12-14)
 
 - Cloud dictation is bound to the named provider's standard origin and uses

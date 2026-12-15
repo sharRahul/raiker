@@ -49,3 +49,10 @@ def test_a_failed_case_fails(tmp_path: Path) -> None:
 
 def test_an_unknown_leg_fails(tmp_path: Path) -> None:
     assert problems("plain", tmp_path)
+
+
+def test_a_report_for_another_case_fails(tmp_path: Path) -> None:
+    _write_all(tmp_path, "bubblewrap")
+    source = tmp_path / "workspace_write.json"
+    (tmp_path / "outside_write.json").write_bytes(source.read_bytes())
+    assert problems("bubblewrap", tmp_path) == ["outside_write: invalid case report"]

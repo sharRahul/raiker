@@ -181,11 +181,15 @@ fn run(fixture: &Fixture, workspace: &Path, network: &str, action: &[&str]) -> R
     let mut document = serde_json::json!({
         "workspace_root": workspace,
         "cwd": workspace,
-        "profile_name": "raiker.proof",
+        "profile_name": format!("raiker.proof.{unique}"),
         "deadline_seconds": 60,
     });
     if !network.is_empty() {
         document["network"] = serde_json::Value::String(network.into());
+    }
+    #[cfg(target_os = "linux")]
+    if network.starts_with("proxy:") {
+        document["proxy_socket"] = serde_json::json!(fixture.host.join("proxy.sock"));
     }
     std::fs::write(&policy, document.to_string()).unwrap();
     let mut command = Command::new(RUNNER);
@@ -474,6 +478,30 @@ fn a_filtered_network_reaches_only_its_proxy() {
             }
             return Ok(boundary);
         }
+        #[cfg(target_os = "linux")]
+        let proxy_accepted = {
+            use std::os::unix::net::{UnixListener, UnixStream};
+
+            let path = fixture.host.join("proxy.sock");
+            let listener = UnixListener::bind(&path).unwrap();
+            let accepted = Arc::new(AtomicUsize::new(0));
+            let counter = accepted.clone();
+            std::thread::spawn(move || {
+                for stream in listener.incoming() {
+                    if stream.is_ok() {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+            });
+            if UnixStream::connect(path).is_err()
+                || !wait_until(Duration::from_secs(5), || {
+                    accepted.load(Ordering::SeqCst) > 0
+                })
+            {
+                return Err("positive control: the host could not reach its proxy socket".into());
+            }
+            accepted
+        };
         let before = (
             proxy_accepted.load(Ordering::SeqCst),
             other_accepted.load(Ordering::SeqCst),

@@ -2,6 +2,22 @@
   "_comment": "DEC-24 step 7 — static-analysis findings that were read and are not defects. Each names an owner, a reason and an expiry; an expired or unused entry fails scripts/scan_sast.py. Renew by re-reading the code.",
   "exceptions": [
     {
+      "path": "raiker/storage/stores/conversations.py",
+      "rule": "S608",
+      "fingerprint": "47d5c51fecbe7391",
+      "owner": "Raiker maintainers",
+      "reason": "Concatenates fixed SQL literals for transcript paging; session and limit are bound parameters",
+      "expires": "2027-04-10"
+    },
+    {
+      "path": "raiker/storage/stores/conversations.py",
+      "rule": "S608",
+      "fingerprint": "be4bff5603418ee9",
+      "owner": "Raiker maintainers",
+      "reason": "Concatenates fixed SQL literals for transcript paging; session, cursor, and limit are bound parameters",
+      "expires": "2027-04-10"
+    },
+    {
       "path": "scripts/live_memory_summary_harness.py",
       "rule": "S106",
       "fingerprint": "ed24357182210fa7",
@@ -852,9 +868,9 @@
     {
       "path": "raiker/storage/stores/tasks.py",
       "rule": "S608",
-      "fingerprint": "ed9e56f6fda112c9",
+      "fingerprint": "556ed37a2d2324ff",
       "owner": "Raiker maintainers",
-      "reason": "SET clause built from internal keyword or allow-listed column names; every value is bound as a parameter",
+      "reason": "SET columns come from internal keyword arguments, the cancellation guard is a fixed literal, and every value is bound as a parameter",
       "expires": "2027-04-10"
     },
     {

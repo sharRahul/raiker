@@ -17,6 +17,8 @@ UNKNOWN = {"", "UNKNOWN", "NOASSERTION", "UNLICENSED", "NONE"}
 LICENSE_ALIASES = {
     "Apache License 2.0": "Apache-2.0",
     "Apache 2.0": "Apache-2.0",
+    "Apache 2.0 License": "Apache-2.0",
+    "ISC License": "ISC",
     "3-Clause BSD License": "BSD-3-Clause",
     "Apache Software License": "Apache-2.0",
     "BSD License": "BSD-3-Clause",
@@ -98,12 +100,20 @@ def classify_license(value: str | None, policy: dict[str, list[str]]) -> str:
     value = normalize_license(value)
     if value is None or value.upper() in UNKNOWN:
         return "unknown"
-    choices = [choice.strip(" ()") for choice in re.split(r"\s+OR\s+", value, flags=re.IGNORECASE)]
-    if any(choice in policy["permitted"] for choice in choices):
+    if " AND " in value and ("(" in value or ")" in value):
+        return "unknown"
+    choices = [
+        [term.strip(" ()") for term in re.split(r"\s+AND\s+", choice, flags=re.IGNORECASE)]
+        for choice in re.split(r"\s+OR\s+", value, flags=re.IGNORECASE)
+    ]
+    if any(all(term in policy["permitted"] for term in choice) for choice in choices):
         return "permitted"
-    if any(choice in policy["prohibited"] for choice in choices):
+    if all(any(term in policy["prohibited"] for term in choice) for choice in choices):
         return "prohibited"
-    if any(choice in policy["review"] for choice in choices):
+    if any(
+        all(term in policy["permitted"] or term in policy["review"] for term in choice)
+        for choice in choices
+    ):
         return "review"
     return "unknown"
 

@@ -451,6 +451,14 @@ jobs:
       - name: Install the runner into the package
         if: always()
         run: python scripts/build_native_runner.py
+      - name: Provision the packaged macOS runner for the approval route
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner="$(python -c 'from raiker.execution.commands.backends.native import NativeSandboxDriver; print(NativeSandboxDriver(".").runner_path())')"
+          sudo "$runner" --setup-account --owner-uid "$(id -u)"
+          "$runner" --probe --workspace "$RUNNER_TEMP"
       - name: Approval route through the installed runner
         if: always()
         run: python -m pytest -q -p no:cacheprovider tests/test_sandbox_proof_approval.py

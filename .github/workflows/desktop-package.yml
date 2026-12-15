@@ -33,6 +33,8 @@ on:
       - "docs/guide/**"
       - "scripts/build_desktop*.py"
       - "scripts/build_native_runner.py"
+      - "scripts/licensing_check.py"
+      - "docs/licensing/**"
       - "pyproject.toml"
       - "uv.lock"
       - "requirements/**"

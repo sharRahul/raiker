@@ -1,8 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
 """Fail unless the native sandbox proof ran every case on the expected boundary.
 
 `cargo test --test sandbox_proof` passes when the proof is switched off, so its
 exit code alone proves nothing. This reads the per-case reports the suite
-writes and fails on a missing report, a missing or extra-failing case, a case
+writes and fails on a missing report, a missing required case, a case
 that ran on another boundary, or a case that did not pass.
 
 Usage: python scripts/check_sandbox_proof.py --leg bubblewrap --report DIR
@@ -54,6 +55,9 @@ def problems(leg: str, report: Path) -> list[str]:
             entry = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             found.append(f"{case}: unreadable report")
+            continue
+        if not isinstance(entry, dict) or entry.get("case") != case:
+            found.append(f"{case}: invalid case report")
             continue
         if entry.get("leg") != leg:
             found.append(f"{case}: reported for leg {entry.get('leg')!r}, not {leg}")
