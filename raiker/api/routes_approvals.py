@@ -140,14 +140,20 @@ def _nudge_scheduler(request: Request, session_id: str) -> None:
     tab, so without this signal it would wait for the next 15-second sweep with
     its card still reading *waiting for approval*.
 
-    Scoped to the Inbox sessions scheduled work actually runs in: a Chat or Build
+    Scoped to the Inbox and task-thread sessions scheduled work runs in: a Chat or Build
     approval is continued by the client that made it and has nothing for the
     scheduler to do. Nudging is best-effort in both directions — an unstarted or
     already-shutting-down host simply falls back to the sweep, and a nudge that
     arrives while a sweep is running is coalesced into the next one.
     """
     if not session_id.startswith("sess_inbox_"):
-        return
+        # A scheduled task's turns run in the task's own thread.
+        try:
+            task = SQLiteStore(_ws(request)).load_task_for_thread_session(session_id)
+        except Exception:
+            return
+        if task is None:
+            return
     wakeup = getattr(request.app.state, "scheduler_wakeup", None)
     if wakeup is not None:
         wakeup.request()

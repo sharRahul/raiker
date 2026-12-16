@@ -98,4 +98,7 @@ jobs:
           # Unauthenticated GitHub API calls are rate-limited per runner IP.
           RAIKER_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
-          python -X faulthandler -m pytest -vv -s -p no:cacheprovider tests/test_llama_cpp_live.py
+          python -X faulthandler -m pytest -vv -s -p no:cacheprovider --junitxml="$RUNNER_TEMP/live.xml" tests/test_llama_cpp_live.py
+          # The release trusts this check. A skipped live case (a busy port, a
+          # missing download) is not inference, so it fails here.
+          python -c 'from xml.etree import ElementTree as ET; import sys; cases = ET.parse(sys.argv[1]).findall(".//testcase"); sys.exit(0 if cases and all(case.find("skipped") is None for case in cases) else "No unskipped live inference result")' "$RUNNER_TEMP/live.xml"

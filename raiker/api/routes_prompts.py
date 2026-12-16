@@ -905,9 +905,6 @@ async def interrupts(
     # STOP / interrupts are human-only, like runtime-gate changes.
     require_human(principal)
     store = SQLiteStore(_ws(request))
-    writer = EventLogWriter(store)
-    controller = InterruptController(store, writer)
-    manager = TaskManager(store, writer)
     user_id = store.principal_user_id(principal.principal_id)
     session = store.load_session(body.session_id)
     if session is None or session.get("user_id") != user_id:
@@ -936,11 +933,41 @@ async def interrupts(
         )
         if verdict == "stale":
             raise refusal(status.HTTP_409_CONFLICT, "control_command_stale")
+        if verdict.startswith("refused|"):
+            _, code, reason_code = verdict.split("|", 2)
+            raise refusal(int(code), reason_code)
         if verdict == "duplicate":
             repeated: InterruptResult = {
                 "applied": [], "safe_boundary": True, "turn_control": None, "duplicate": True,
             }
             return serialize_dto(repeated)
+        try:
+            answer: InterruptResult = await _apply_interrupt(body, request, store, principal, session, user_id)
+        except HTTPException as refused:
+            detail = refused.detail
+            reason_code = str(detail.get("reason_code") if isinstance(detail, dict) else detail)
+            store.record_control_refusal(
+                body.session_id, body.client_id, int(body.client_sequence), digest,
+                refused.status_code, reason_code,
+            )
+            raise
+    else:
+        answer = await _apply_interrupt(body, request, store, principal, session, user_id)
+    return serialize_dto(answer)
+
+
+async def _apply_interrupt(
+    body: InterruptRequest,
+    request: Request,
+    store: SQLiteStore,
+    principal: Principal,
+    session: dict[str, Any],
+    user_id: str | None,
+) -> InterruptResult:
+    """Apply one interrupt the sequence check admitted."""
+    writer = EventLogWriter(store)
+    controller = InterruptController(store, writer)
+    manager = TaskManager(store, writer)
 
     if body.all:
         targets = [
@@ -1032,8 +1059,7 @@ async def interrupts(
                 )
             )
 
-    answer: InterruptResult = {"applied": applied, "safe_boundary": True, "turn_control": turn_control}
-    return serialize_dto(answer)
+    return {"applied": applied, "safe_boundary": True, "turn_control": turn_control}
 
 
 def _commands(request: Request) -> Any:

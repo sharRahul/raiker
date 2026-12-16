@@ -333,4 +333,16 @@ describe("Notes", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Notes could not be read");
     expect(screen.queryByText("No notes yet. Make one, or open today's.")).toBeNull();
   });
+  it("opens a new note without waiting for the sidebar to refresh", async () => {
+    routes({ "POST /api/notes/note": { path: "Gamma.md" } });
+    render(NotesView);
+    await screen.findByText("Alpha");
+    // The index walk never answers: the new note's editor must still open.
+    vi.spyOn(api.notes, "list").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api.notes, "read").mockResolvedValue({ ...note, path: "Gamma.md", name: "Gamma", content: "# Gamma\n\n" });
+    await fireEvent.click(screen.getByRole("button", { name: "New note" }));
+    await fireEvent.input(screen.getByRole("textbox", { name: "New note name" }), { target: { value: "Gamma" } });
+    await fireEvent.submit(screen.getByRole("textbox", { name: "New note name" }).closest("form")!);
+    expect(await screen.findByRole("textbox", { name: "Note text" })).toHaveValue("# Gamma\n\n");
+  });
 });

@@ -553,7 +553,9 @@ def test_a_failed_marker_write_leaves_the_workspace_usable(
     restore_in_place(tmp_path, record.backup_id)
 
 
-def test_a_restore_live_in_another_process_is_not_rolled_back(tmp_path: Path) -> None:
+def test_a_restore_live_in_another_process_is_not_rolled_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import subprocess
     import sys
 
@@ -580,9 +582,114 @@ def test_a_restore_live_in_another_process_is_not_rolled_back(tmp_path: Path) ->
         assert backup._held_elsewhere(runtime)
         assert backup.resolve_interrupted_restore(runtime) is False
         assert (runtime / backup.RESTORE_PENDING).is_file()
+        unrelated = backup.internal_io_path(tmp_path / "other" / ".raiker")
+        backup._begin_restore(unrelated)
+        try:
+            monkeypatch.setattr(backup, "RESTORE_WAIT_SECONDS", 0)
+            with pytest.raises(backup.BackupError, match="being restored"):
+                backup.wait_for_restore(runtime)
+        finally:
+            backup._end_restore(unrelated)
     finally:
         holder.kill()
         holder.wait()
-    # Its process is gone, so the lock is free and the marker is a real leftover.
+    # Windows can release a dead process's byte-range lock after wait returns.
+    # Use the same bounded wait as a host opening the workspace.
+    monkeypatch.setattr(backup, "RESTORE_WAIT_SECONDS", 5)
+    backup.wait_for_restore(runtime)
     assert not backup._held_elsewhere(runtime)
     assert backup.resolve_interrupted_restore(runtime) is True
+
+
+def test_a_failed_restore_takes_back_the_files_it_added(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Additions to checkpoints were outside both rollbacks; a failure left them behind."""
+    import raiker.storage.backup as backup
+
+    checkpoints = tmp_path / ".raiker" / "checkpoints"
+    checkpoints.mkdir(parents=True, exist_ok=True)
+    (checkpoints / "a.bin").write_bytes(b"a")
+    (checkpoints / "b.bin").write_bytes(b"b")
+    store = SQLiteStore(tmp_path)
+    store.create_session("sess_kept", str(tmp_path))
+    record = create_backup(store.connect(), tmp_path)
+    for name in ("a.bin", "b.bin"):
+        (checkpoints / name).unlink()
+    invalidate_workspace_connections(tmp_path)
+
+    real_copy = backup.shutil.copy2
+    copies: list[object] = []
+
+    def copy_once_then_fail(source: object, target: object, *args: object) -> object:
+        if str(target).endswith(".bin"):
+            if copies:
+                raise OSError("disk full")
+            copies.append(target)
+        return real_copy(source, target, *args)  # type: ignore[arg-type,call-overload]
+
+    monkeypatch.setattr(backup.shutil, "copy2", copy_once_then_fail)
+    with pytest.raises(OSError):
+        restore_in_place(tmp_path, record.backup_id)
+    assert not list(checkpoints.glob("*.bin"))
+
+
+def test_a_restart_takes_back_what_an_interrupted_restore_added(tmp_path: Path) -> None:
+    import json as json_module
+
+    from raiker.storage.backup import ADDED_JOURNAL, RESTORE_PENDING, quarantine_dir
+
+    SQLiteStore(tmp_path).create_session("sess_survives", str(tmp_path))
+    invalidate_workspace_connections(tmp_path)
+    runtime = tmp_path / ".raiker"
+    held = quarantine_dir(tmp_path) / "20261215T000001"
+    held.mkdir(parents=True)
+    added = runtime / "checkpoints" / "restored.bin"
+    added.parent.mkdir(parents=True, exist_ok=True)
+    added.write_bytes(b"from the backup")
+    outside = tmp_path / "owner-file.txt"
+    outside.write_text("mine", encoding="utf-8")
+    (held / ADDED_JOURNAL).write_text(
+        json.dumps(str(added)) + "\n" + json.dumps(str(outside)) + "\n", encoding="utf-8"
+    )
+    (runtime / RESTORE_PENDING).write_text(json_module.dumps({"quarantine": held.name, "staged": "x.restoring"}))
+
+    assert _has_session(SQLiteStore(tmp_path), "sess_survives")
+    assert not added.exists()
+    # A journal line outside the restored trees is never acted on.
+    assert outside.read_text(encoding="utf-8") == "mine"
+
+
+def test_backup_verification_covers_the_markdown_memory_mirror(tmp_path: Path) -> None:
+    from raiker.storage.backup import backups_dir, verify_backup
+
+    memory = tmp_path / ".raiker" / "memory"
+    memory.mkdir(parents=True, exist_ok=True)
+    (memory / "note.md").write_text("kept", encoding="utf-8")
+    store = SQLiteStore(tmp_path)
+    record = create_backup(store.connect(), tmp_path)
+    copied = backups_dir(tmp_path) / record.backup_id / "memory" / "note.md"
+
+    copied.write_text("changed", encoding="utf-8")
+    changed = verify_backup(tmp_path, record.backup_id)
+    assert changed.state == "damaged" and "memory" in changed.detail
+
+    copied.unlink()
+    removed = verify_backup(tmp_path, record.backup_id)
+    assert removed.state == "damaged" and "memory" in removed.detail
+
+
+def test_an_older_backup_says_its_memory_mirror_was_not_checked(tmp_path: Path) -> None:
+    from raiker.storage.backup import MANIFEST, backups_dir, verify_backup
+
+    memory = tmp_path / ".raiker" / "memory"
+    memory.mkdir(parents=True, exist_ok=True)
+    (memory / "note.md").write_text("kept", encoding="utf-8")
+    record = create_backup(SQLiteStore(tmp_path).connect(), tmp_path)
+    manifest = backups_dir(tmp_path) / record.backup_id / MANIFEST
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    del data["trees"]["memory"]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+    checked = verify_backup(tmp_path, record.backup_id)
+    assert checked.state == "verified" and "not checked" in checked.detail

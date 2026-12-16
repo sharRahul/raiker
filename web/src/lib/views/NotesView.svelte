@@ -350,11 +350,11 @@
       const made = await api.notes.create(path, `# ${path.split("/").pop()}\n\n`);
       if (!currentRequest(request)) return;
       creating = false; newName = "";
-      await loadIndex();
-      if (!currentRequest(request)) return;
       // Open it here rather than waiting on a hashchange, which does not fire
-      // when the address already names this note.
+      // when the address already names this note. The sidebar refreshes on its
+      // own: a slow index walk must not hold the new note's editor closed.
       showNote(made.path);
+      void loadIndex();
       await open(made.path);
       mode = "edit";
     } catch (error) {

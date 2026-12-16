@@ -594,6 +594,22 @@ class ConversationStore:
             turn.pop("turn_rowid", None)
         return turns
 
+    def record_control_refusal(
+        self: SQLiteStore,
+        session_id: str,
+        client_id: str,
+        sequence: int,
+        digest: str,
+        status_code: int,
+        reason_code: str,
+    ) -> None:
+        """Keep a refused command's answer under its number, so a retry replays it."""
+        self._execute(
+            """UPDATE session_control_sequences SET last_digest = ?
+                WHERE session_id = ? AND client_id = ? AND last_sequence = ? AND last_digest = ?""",
+            (f"{digest}|{status_code}|{reason_code}", session_id, client_id, sequence, digest),
+        )
+
     def claim_control_sequence(
         self: SQLiteStore, session_id: str, client_id: str, sequence: int, digest: str
     ) -> str:
@@ -616,8 +632,13 @@ class ConversationStore:
                 verdict = "new"
                 if row is not None:
                     last = int(row["last_sequence"])
-                    if sequence == last and str(row["last_digest"]) == digest:
+                    recorded = str(row["last_digest"])
+                    if sequence == last and recorded == digest:
                         verdict = "duplicate"
+                    elif sequence == last and recorded.startswith(digest + "|"):
+                        # The first copy was refused: the retry gets that refusal,
+                        # not a success that applied nothing.
+                        verdict = "refused|" + recorded.removeprefix(digest + "|")
                     elif sequence <= last:
                         verdict = "stale"
                 if verdict == "new":

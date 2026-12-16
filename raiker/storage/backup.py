@@ -56,6 +56,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import os
 import shutil
 import sys
 import threading
@@ -233,22 +234,21 @@ def wait_for_restore(runtime: str | Path) -> None:
     waits here until the restore is published. The restoring thread passes.
     """
     path = internal_io_path(Path(runtime))
-    if not _RESTORING:
-        # Another process's restore: its marker exists and it holds the lock.
-        if (path / RESTORE_PENDING).is_file():
-            deadline = time.monotonic() + RESTORE_WAIT_SECONDS
-            while _held_elsewhere(path):
-                if time.monotonic() >= deadline:
-                    raise BackupError("restore_in_progress", "The workspace is being restored.")
-                time.sleep(0.1)
-        return
     key = str(path)
     with _BARRIER:
         owner = _RESTORING.get(key)
-        if owner is None or owner == threading.get_ident():
+        if owner == threading.get_ident():
             return
         if not _BARRIER.wait_for(lambda: key not in _RESTORING, timeout=RESTORE_WAIT_SECONDS):
             raise BackupError("restore_in_progress", "The workspace is being restored.")
+    # Another workspace can be restoring in this process at the same time.
+    # The marker and the process lock belong to the workspace being opened.
+    if (path / RESTORE_PENDING).is_file():
+        deadline = time.monotonic() + RESTORE_WAIT_SECONDS
+        while _held_elsewhere(path):
+            if time.monotonic() >= deadline:
+                raise BackupError("restore_in_progress", "The workspace is being restored.")
+            time.sleep(0.1)
 
 
 def resolve_interrupted_restore(runtime: Path) -> bool:
@@ -276,6 +276,26 @@ def resolve_interrupted_restore(runtime: Path) -> bool:
     if held.name and (runtime / "quarantine" / held.name).is_dir():
         held = runtime / "quarantine" / held.name
         partial = held / "interrupted"
+        journal = held / ADDED_JOURNAL
+        if journal.is_file():
+            # Only paths inside this workspace's file trees are taken back.
+            def plain(path: str) -> str:
+                # Long-path prefixes and case differ between writers on Windows.
+                return os.path.normcase(os.path.abspath(path.removeprefix("\\\\?\\")))
+
+            trees = [plain(str(runtime / name)) + os.sep for name in FILE_TREES]
+            listed = []
+            for line in journal.read_text(encoding="utf-8").splitlines():
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue  # An interrupted append cannot precede a copy.
+                if isinstance(entry, str):
+                    listed.append(entry)
+            _take_back_additions(
+                [Path(line) for line in listed if line and plain(line).startswith(tuple(trees))],
+                partial / "added",
+            )
         for name in _RESTORED_NAMES:
             original = held / name
             if not original.exists():
@@ -317,11 +337,8 @@ def _key_for(workspace_root: Path, fingerprint: str) -> bytes | None:
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def _tree_summary(path: Path) -> dict[str, Any]:
@@ -352,19 +369,39 @@ def _copy_tree(source: Path, destination: Path) -> None:
         shutil.copy2(entry, target)
 
 
-def _add_missing(source: Path, destination: Path) -> int:
-    """Copy into ``destination`` only the files it does not already have."""
-    added = 0
+ADDED_JOURNAL = "added.jsonl"
+"""Inside a restore's quarantine folder: every file the restore added to the workspace."""
+
+
+def _add_missing(source: Path, destination: Path, journal: Path, added: list[Path]) -> None:
+    """Copy into ``destination`` only the files it does not already have.
+
+    Each target is journalled durably *before* it is copied, so both the
+    in-process rollback (``added``) and a restart's recovery (``journal``) can
+    take back an addition a failed restore made, a half-written one included.
+    """
     for entry in sorted(source.rglob("*")):
         if entry.is_symlink() or not entry.is_file():
             continue
         target = destination / entry.relative_to(source)
         if target.exists():
             continue
+        with journal.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(str(target)) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        added.append(target)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(entry, target)
-        added += 1
-    return added
+
+
+def _take_back_additions(paths: list[Path], into: Path) -> None:
+    """Move a failed restore's additions out of the workspace (kept, not deleted)."""
+    for path in reversed(paths):
+        if not path.is_file():
+            continue
+        into.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(into / f"{len(list(into.iterdir()))}-{path.name}"))
 
 
 def _open_copy(path: Path, key_hex: str) -> Any:
@@ -524,6 +561,9 @@ def create_backup(connection: Any, workspace_root: Path, *, reason: str = "owner
             if live.is_dir():
                 _copy_tree(live, target / name)
             trees[name] = _tree_summary(target / name)
+        # The Markdown memory mirror is checked like the other trees. The
+        # encrypted database stays the canonical memory store.
+        trees[MEMORY_DIR] = _tree_summary(target / MEMORY_DIR)
         integrity, migrations, counts, generation = _inspect(database, key_hex)
         if integrity != "ok":
             raise BackupError("backup_damaged", f"The new copy failed its integrity check: {integrity[:200]}")
@@ -627,11 +667,17 @@ def verify_backup(workspace_root: Path, backup_id: str) -> BackupRecord:
     if state == "verified":
         for name, summary in record.trees.items():
             if _tree_summary(target / name)["sha256"] != summary.get("sha256"):
-                label = "checkpoint files" if name == "checkpoints" else "uploaded files"
+                label = {
+                    "checkpoints": "checkpoint files",
+                    MEMORY_DIR: "memory files",
+                }.get(name, "uploaded files")
                 state, detail = "damaged", (
                     f"The {label} copied into this backup no longer match what was copied."
                 )
                 break
+    if state == "verified" and MEMORY_DIR not in record.trees and (target / MEMORY_DIR).is_dir():
+        # A backup made before the mirror had a checksum: say what was not checked.
+        detail = "Its Markdown memory files were made before they had a checksum, so they were not checked."
     if state == "verified" and not record.opens_here:
         state, detail = "newer", (
             f"A newer Raiker made this backup (schema {record.schema_generation}; this build "
@@ -809,7 +855,6 @@ def _restore_under_barrier(
     checked: BackupRecord,
     backup_id: str,
 ) -> InPlaceRestore:
-    import os
 
     from raiker.storage.sqlite import invalidate_workspace_connections
 
@@ -822,6 +867,7 @@ def _restore_under_barrier(
     # it was installed, and only after its original was moved aside.
     installed_db = False
     installed_memory = False
+    added: list[Path] = []
     try:
         for name in _RESTORED_NAMES:
             current = runtime / name
@@ -841,7 +887,7 @@ def _restore_under_barrier(
         # backup has and the workspace lost is added back, and nothing is replaced.
         for name in FILE_TREES:
             if (source / name).is_dir():
-                _add_missing(source / name, runtime / name)
+                _add_missing(source / name, runtime / name, held / ADDED_JOURNAL, added)
         applied = _reapply_after(root, root, checked.replay_cutoff)
         integrity, _migrations, counts, _generation = _inspect(live_db, _key_hex(root))
         if integrity != "ok":
@@ -854,6 +900,7 @@ def _restore_under_barrier(
                 (runtime / name).unlink(missing_ok=True)
         if installed_memory:
             shutil.rmtree(runtime / MEMORY_DIR, ignore_errors=True)
+        _take_back_additions(added, held / "interrupted" / "added")
         for kept, original in reversed(moved):
             shutil.move(str(kept), str(original))
         staged.unlink(missing_ok=True)

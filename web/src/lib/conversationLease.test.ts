@@ -115,4 +115,32 @@ describe("ConversationLease", () => {
     lease.watch("s1");
     expect(lease.held).toBe(true);
   });
+  it("takes over from a holder window that died without releasing", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+    const first = await aWindow();
+    const dead = FakeChannel.open[0];
+    const second = await aWindow();
+    first.watch("s1");
+    settle();
+    second.watch("s1");
+    settle();
+    expect(second.held).toBe(false);
+
+    // The holder's process is gone: it sends nothing more, not even release.
+    dead.postMessage = () => {};
+    vi.advanceTimersByTime(10_000);
+    expect(second.held).toBe(true);
+  });
+
+  it("keeps a live holder's lease while it beats", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+    const first = await aWindow();
+    const second = await aWindow();
+    first.watch("s1");
+    settle();
+    second.watch("s1");
+    vi.advanceTimersByTime(30_000);
+    expect(first.held).toBe(true);
+    expect(second.held).toBe(false);
+  });
 });

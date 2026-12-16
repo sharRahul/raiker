@@ -736,6 +736,20 @@ class AgentGateway:
             return ""
         return response.message[:TURN_SUMMARY_MAX_CHARS]
 
+    async def _settle_scheduled_task(self, session_id: str, response: AgentResponse) -> None:
+        """A scheduled task's turn the owner continued lands on its task card.
+
+        The scheduler settles the continuations it runs itself. One continued
+        from the browser finished the turn and left the task waiting.
+        """
+        from raiker.tasks.scheduler import TaskScheduler
+
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(
+                TaskScheduler(self.workspace_root).settle_owner_continuation,
+                session_id, response.status, response.message or "",
+            )
+
     async def _afinalize_turn(
         self, prompt_envelope: PromptEnvelope, response: AgentResponse
     ) -> AgentResponse:
@@ -1402,6 +1416,7 @@ class AgentGateway:
                     final = event.response
             assert final is not None
             finalized = await self._afinalize_turn(envelope, final)
+            await self._settle_scheduled_task(envelope.session_id, finalized)
             return finalized
         finally:
             if final is None or final.status != "needs_approval":
@@ -1439,7 +1454,9 @@ class AgentGateway:
 
         async def finish(final: AgentResponse | None) -> AgentResponse:
             assert final is not None
-            return await self._afinalize_turn(envelope, final)
+            finalized = await self._afinalize_turn(envelope, final)
+            await self._settle_scheduled_task(envelope.session_id, finalized)
+            return finalized
 
         def settle(final: AgentResponse | None) -> None:
             if final is None or final.status != "needs_approval":
