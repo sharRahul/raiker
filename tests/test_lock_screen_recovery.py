@@ -553,7 +553,9 @@ def test_a_failed_marker_write_leaves_the_workspace_usable(
     restore_in_place(tmp_path, record.backup_id)
 
 
-def test_a_restore_live_in_another_process_is_not_rolled_back(tmp_path: Path) -> None:
+def test_a_restore_live_in_another_process_is_not_rolled_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import subprocess
     import sys
 
@@ -580,10 +582,21 @@ def test_a_restore_live_in_another_process_is_not_rolled_back(tmp_path: Path) ->
         assert backup._held_elsewhere(runtime)
         assert backup.resolve_interrupted_restore(runtime) is False
         assert (runtime / backup.RESTORE_PENDING).is_file()
+        unrelated = backup.internal_io_path(tmp_path / "other" / ".raiker")
+        backup._begin_restore(unrelated)
+        try:
+            monkeypatch.setattr(backup, "RESTORE_WAIT_SECONDS", 0)
+            with pytest.raises(backup.BackupError, match="being restored"):
+                backup.wait_for_restore(runtime)
+        finally:
+            backup._end_restore(unrelated)
     finally:
         holder.kill()
         holder.wait()
-    # Its process is gone, so the lock is free and the marker is a real leftover.
+    # Windows can release a dead process's byte-range lock after wait returns.
+    # Use the same bounded wait as a host opening the workspace.
+    monkeypatch.setattr(backup, "RESTORE_WAIT_SECONDS", 5)
+    backup.wait_for_restore(runtime)
     assert not backup._held_elsewhere(runtime)
     assert backup.resolve_interrupted_restore(runtime) is True
 

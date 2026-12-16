@@ -234,22 +234,21 @@ def wait_for_restore(runtime: str | Path) -> None:
     waits here until the restore is published. The restoring thread passes.
     """
     path = internal_io_path(Path(runtime))
-    if not _RESTORING:
-        # Another process's restore: its marker exists and it holds the lock.
-        if (path / RESTORE_PENDING).is_file():
-            deadline = time.monotonic() + RESTORE_WAIT_SECONDS
-            while _held_elsewhere(path):
-                if time.monotonic() >= deadline:
-                    raise BackupError("restore_in_progress", "The workspace is being restored.")
-                time.sleep(0.1)
-        return
     key = str(path)
     with _BARRIER:
         owner = _RESTORING.get(key)
-        if owner is None or owner == threading.get_ident():
+        if owner == threading.get_ident():
             return
         if not _BARRIER.wait_for(lambda: key not in _RESTORING, timeout=RESTORE_WAIT_SECONDS):
             raise BackupError("restore_in_progress", "The workspace is being restored.")
+    # Another workspace can be restoring in this process at the same time.
+    # The marker and the process lock belong to the workspace being opened.
+    if (path / RESTORE_PENDING).is_file():
+        deadline = time.monotonic() + RESTORE_WAIT_SECONDS
+        while _held_elsewhere(path):
+            if time.monotonic() >= deadline:
+                raise BackupError("restore_in_progress", "The workspace is being restored.")
+            time.sleep(0.1)
 
 
 def resolve_interrupted_restore(runtime: Path) -> bool:
