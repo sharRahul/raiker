@@ -139,3 +139,9 @@ def test_capacity_retry_reruns_only_jobs_that_never_got_a_runner() -> None:
     assert "not acquired by Runner" in retry
     assert "run_attempt < 3" in retry
     assert '[ "$failed" -eq 0 ]' in retry
+
+
+def test_the_live_inference_check_the_release_trusts_fails_on_a_skip() -> None:
+    workflow = Path(".github/workflows/llama-cpp.yml").read_text(encoding="utf-8")
+    assert "No unskipped live inference result" in workflow
+    assert "--junitxml" in workflow

@@ -26,6 +26,52 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1683 — Readiness review: approvals, claims, restore, continuations, controls, Notes and the send lease
+
+**Severity: High. Area: Tasks / Data safety / Chat / Notes / CI. Status: Fixed 2026-12-15.**
+
+**Observed.** A readiness review at `21cc0648b` found these:
+
+- A routine cycle parked on an approval was re-armed and lost its pending decision.
+- A pass claimed a batch of due tasks at once, so later claims went stale while
+  earlier ones ran.
+- A failed or interrupted restore left behind the files it had added.
+- Backup verification never checked the Markdown memory mirror.
+- Approved continuations ran inside the housekeeping tick, with no run limit.
+- A scheduled turn continued from the browser left its task card waiting.
+- A routine's webhook delivery blocked the event loop.
+- A retried Stop, Pause or Steer whose first attempt was refused came back as an
+  applied duplicate.
+- Creating a note waited for the whole sidebar index before it opened.
+- The llama.cpp check the release trusts passed when its live case was skipped.
+- A window that crashed kept the conversation's Send lease.
+
+**Fixed.**
+
+- **Approvals and claims.** A cycle waiting on an approval stays parked until
+  it settles. A pass claims one task at a time, up to `CLAIMS_PER_PASS`.
+- **Restore.** A restore journals each file it adds, durably, before copying
+  it. On failure, or at the next start after an interruption, the additions
+  move to quarantine.
+- **Backups.** A backup now records a checksum tree for the memory mirror.
+  Verify checks it, and says when an older backup has none.
+- **Continuations.** They run in a tracked worker beside the tick, and are held
+  to the task's run limit.
+- **Browser resumes.** A resume settles the task through
+  `TaskScheduler.settle_owner_continuation`. An approval decided in a task
+  thread wakes the scheduler.
+- **Webhook delivery.** It runs off the event loop.
+- **Control retries.** A refused control command records its refusal under its
+  sequence number, and a retry replays that refusal.
+- **Notes.** A new note opens at once, and the index refreshes on its own.
+- **Live inference check.** `llama-cpp.yml` fails without an unskipped live
+  inference result.
+- **Send lease.** The holding window beats every 2 s. A holder unheard for 6 s
+  is treated as released, and `pagehide` releases it too.
+
+`hashlib.file_digest` replaces the hand-written hash loops in
+`backup.py` and `huggingface.py`.
+
 ## FIXED-1682 — A macOS runner shortage blocked every merge, and the release gate missed the sandbox proof
 
 **Severity: Medium. Area: CI / Release. Status: Fixed 2026-12-15.**
@@ -4382,6 +4428,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1604](#fixed-1604--build-could-not-pause-a-running-turn) | Medium | Build (RU-14) | Fixed 2026-11-28 |
 | [FIXED-1680](#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets) | High | Data safety / Updates / Scheduler / Memory / UI | Fixed 2026-12-15 |
 | [FIXED-1681](#fixed-1681--first-ci-run-of-the-release-gates-failed-on-a-race-and-a-licence-header) | Medium | CI | Fixed 2026-12-15 |
+| [FIXED-1683](#fixed-1683--readiness-review-approvals-claims-restore-continuations-controls-notes-and-the-send-lease) | High | Tasks / Data safety / Chat / Notes / CI | Fixed 2026-12-15 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |

@@ -36,6 +36,19 @@ the revoked-token wording
 and the release checksums
 ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)).
 
+## Readiness review at `21cc0648b` — 2026-12-15
+
+The code findings are closed by
+[FIXED-1683](FIXED_ITEMS.md#fixed-1683--readiness-review-approvals-claims-restore-continuations-controls-notes-and-the-send-lease).
+These qualification items need hardware or a release and are still open:
+
+- **Windows containment and the Git journey.** Run the RU-07 Build journey on a
+  Windows host with the native runner in place
+  ([RU-07](#ru-07-build-journey-on-windows--found-2026-11-29)).
+- **Signed upgrade and rollback.** Install a signed release, upgrade to the next
+  one, and roll back, on Windows and Linux (macOS ships unsigned).
+- **Restore across two hosts.** See the item below.
+
 ## End-to-end code review — 2026-12-15
 
 All findings are closed by

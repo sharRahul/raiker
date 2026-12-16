@@ -21,6 +21,9 @@
  *   window id, so two windows taking at once agree on one.
  * - a holder that leaves sends `release`; every window drops it from its peers
  *   and the lowest remaining id takes — exactly one, not every waiter.
+ * - a holder repeats `beat` while it holds. A window that crashed or was
+ *   killed sends no `release`, so a holder unheard for `HOLDER_TTL_MS` is
+ *   treated as having released.
  *
  * Only session ids, a random window id and a counter cross the channel, and
  * only between this origin's own windows.
@@ -28,13 +31,18 @@
 const CHANNEL = "raiker.conversation-lease";
 /** How long a waiting window gives the chosen successor before taking over itself. */
 export const ELECTION_MS = 120;
+/** How often a holding window says it is still there. */
+export const BEAT_MS = 2_000;
+/** How long a holder may go unheard before the other windows take over. */
+export const HOLDER_TTL_MS = 3 * BEAT_MS;
 
 type Message =
   | { type: "hello"; sessionId: string; from: string }
   | { type: "here"; sessionId: string; from: string; to: string; holder: string | null; gen: number }
   | { type: "take"; sessionId: string; from: string; gen: number }
   | { type: "release"; sessionId: string; from: string; gen: number }
-  | { type: "bye"; sessionId: string; from: string };
+  | { type: "bye"; sessionId: string; from: string }
+  | { type: "beat"; sessionId: string; from: string; gen: number };
 
 const windowId = typeof crypto !== "undefined" && "randomUUID" in crypto
   ? crypto.randomUUID()
@@ -57,10 +65,25 @@ export class ConversationLease {
   private peers = new Set<string>();
   private sessionId: string | null = null;
   private election: ReturnType<typeof setTimeout> | null = null;
+  private pulse: ReturnType<typeof setInterval> | null = null;
+  private heardAt = 0;
   private readonly onMessage = (event: MessageEvent<Message>) => this.receive(event.data);
 
   constructor() {
     open()?.addEventListener("message", this.onMessage);
+    this.pulse = setInterval(() => this.tick(), BEAT_MS);
+  }
+
+  /** Beat while holding; take over from a holder that has gone silent. */
+  private tick(): void {
+    if (this.sessionId === null) return;
+    if (this.held) {
+      if (this.gen >= 0) open()?.postMessage({ type: "beat", sessionId: this.sessionId, from: windowId, gen: this.gen } satisfies Message);
+      return;
+    }
+    if (this.holderId !== null && Date.now() - this.heardAt > HOLDER_TTL_MS) {
+      this.receive({ type: "release", sessionId: this.sessionId, from: this.holderId, gen: this.gen });
+    }
   }
 
   /** True while this window may send to the conversation. */
@@ -110,6 +133,8 @@ export class ConversationLease {
   dispose(): void {
     this.release();
     this.sessionId = null;
+    if (this.pulse !== null) clearInterval(this.pulse);
+    this.pulse = null;
     open()?.removeEventListener("message", this.onMessage);
   }
 
@@ -122,6 +147,7 @@ export class ConversationLease {
     if (gen > this.gen || (gen === this.gen && (this.holderId === null || from < this.holderId))) {
       this.gen = gen;
       this.holderId = from;
+      this.heardAt = Date.now();
     }
   }
 
@@ -167,6 +193,11 @@ export class ConversationLease {
         }
         break;
       }
+      case "beat":
+        this.peers.add(message.from);
+        if (message.from === this.holderId) this.heardAt = Date.now();
+        else this.adopt(message.from, message.gen);
+        break;
       case "bye":
         this.peers.delete(message.from);
         break;

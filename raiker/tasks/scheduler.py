@@ -88,6 +88,10 @@ class TaskResumed(TypedDict):
     summary: NotRequired[str]
 
 
+CLAIMS_PER_PASS = 10
+"""Most scheduled runs one pass starts, one after another."""
+
+
 class TaskScheduler:
     """Runs due dashboard tasks inside the same always-on Raiker host."""
 
@@ -256,9 +260,14 @@ class TaskScheduler:
             if not self.store.continue_paused_task(task.task_id, "Continuing where it paused"):
                 break
             try:
-                response = await AgentGateway(
-                    self.workspace_root, principal_id=principal_id
-                ).aresume_after_approval(pause_id)
+                response = await self._continue_within_limit(
+                    manager, task, principal_id,
+                    AgentGateway(
+                        self.workspace_root, principal_id=principal_id
+                    ).aresume_after_approval(pause_id),
+                )
+                if response is None:
+                    break
             except TurnSuspensionError as error:
                 manager.report_resume_blocked(task.task_id, _resume_block_reason(str(error)))
                 continue
@@ -269,10 +278,52 @@ class TaskScheduler:
                 )
                 continue
             resumed += 1
-            self._settle_turn(
+            landed = self._settle_turn(
                 manager, task.task_id, str(turn["turn_id"]), response.status, response.message
             )
+            if landed and response.status == "completed":
+                await asyncio.to_thread(self._deliver, task, response.message or "")
         return resumed
+
+    async def _continue_within_limit(
+        self,
+        manager: TaskManager,
+        task: TaskRecord,
+        principal_id: str,
+        continuation: Coroutine[Any, Any, AgentResponse],
+    ) -> AgentResponse | None:
+        """A continuation is held to the run limit a fresh run has; ``None`` when it overran.
+
+        Continuations used to skip the guard, so an approved step could run on
+        for as long as it liked. An overrun settles the task as a stopped run.
+        """
+        minutes = effective_minutes(task.max_run_minutes)
+        response, overran = await self._within_limit(
+            continuation,
+            seconds=minutes * 60,
+            session_id=task.run_session_id or task.session_id,
+            principal_id=principal_id,
+        )
+        if overran:
+            self._land_outcome(manager, task.task_id, "failed", stopped_message(minutes))
+            return None
+        return response
+
+    def settle_owner_continuation(self, session_id: str, status: str, message: str) -> bool:
+        """Land a turn the owner continued outside the scheduler on its task.
+
+        Only a task still waiting on that decision is settled here: the
+        scheduler's own continuations mark the task continuing first and land
+        their outcome themselves, so nothing is settled twice.
+        """
+        task = self.store.load_task_for_thread_session(session_id)
+        if task is None or task.status not in ("waiting_for_approval", "paused"):
+            return False
+        manager = TaskManager(self.store, EventLogWriter(self.store))
+        landed = self._land_outcome(manager, task.task_id, status, message)
+        if landed and status == "completed":
+            self._deliver(task, message)
+        return landed
 
     def _settle_turn(
         self,
@@ -367,9 +418,14 @@ class TaskScheduler:
                 task_id, str(turn.get("tool_name") or ""), approval_id=approval_id
             )
             try:
-                response = await AgentGateway(
-                    self.workspace_root, principal_id=principal_id
-                ).aresume_after_approval(approval_id)
+                response = await self._continue_within_limit(
+                    manager, current, principal_id,
+                    AgentGateway(
+                        self.workspace_root, principal_id=principal_id
+                    ).aresume_after_approval(approval_id),
+                )
+                if response is None:
+                    break
             except TurnSuspensionError as error:
                 # `suspended_turn_already_resumed` means a browser tab won the
                 # race — the turn continued, just not here, so the task goes
@@ -386,7 +442,8 @@ class TaskScheduler:
                 )
                 continue
             resumed += 1
-            self._land_outcome(manager, task_id, response.status, response.message)
+            if self._land_outcome(manager, task_id, response.status, response.message) and response.status == "completed":
+                await asyncio.to_thread(self._deliver, task, response.message or "")
         return resumed
 
     def settle_interrupted_runs(self) -> list[str]:
@@ -490,7 +547,12 @@ class TaskScheduler:
             )
             return False
         outcome, summary = run_outcome(status, message)
-        if is_repeating(task.recurrence) and task.scheduled_at:
+        if outcome == "waiting_for_approval":
+            # A routine's cycle waiting on the owner stays parked as this cycle.
+            # Re-arming here sent it back to ``queued`` with its approval
+            # stranded; it moves to its next slot when the continuation lands.
+            manager.block_task_on_approval(task_id, summary)
+        elif is_repeating(task.recurrence) and task.scheduled_at:
             self._rearm(
                 manager,
                 task,
@@ -500,8 +562,6 @@ class TaskScheduler:
             )
         elif outcome == "completed":
             manager.complete_task(task_id, summary)
-        elif outcome == "waiting_for_approval":
-            manager.block_task_on_approval(task_id, summary)
         else:
             manager.fail_task(task_id, summary)
         # Landed only if the write did: a cancellation that came in while this
@@ -602,15 +662,25 @@ class TaskScheduler:
         # working on any more is settled. Done whether or not the host is
         # paused: settling starts no work, and a lapsed run is not progress.
         self.settle_lapsed_runs()
-        if HostControl(self.workspace_root).is_paused():
+        host = HostControl(self.workspace_root)
+        if host.is_paused():
             return 0
         # PA-D01 — each running goal files the steps that are now due as
         # ordinary queued tasks, which the claim below then picks up. A goal
         # adds no executor of its own; this is the only place it is advanced
         # without an owner action.
         self._advance_goals()
-        tasks = self.store.claim_due_tasks(utc_now())
-        for task in tasks:
+        # One claim at a time, taken only when this worker is free to run it.
+        # Claiming a batch up front let a long first run hold the rest past
+        # their lease, so a concurrent pass settled them as lapsed and this
+        # pass then started a run whose claim was already gone.
+        tasks: list[TaskRecord] = []
+        while len(tasks) < CLAIMS_PER_PASS and not host.is_paused():
+            batch = self.store.claim_due_tasks(utc_now(), limit=1)
+            if not batch:
+                break
+            task = batch[0]
+            tasks.append(task)
             try:
                 if self._skip_missed(task):
                     continue
@@ -813,10 +883,18 @@ class TaskScheduler:
         if landed and response.status == "completed":
             # QUI-F06 — and to the channel the owner consented to, through
             # the channel's own gates. A refused send never fails the run.
-            from raiker.tasks.routine_delivery import deliver
+            await asyncio.to_thread(self._deliver, task, response.message or "")
 
-            with suppress(Exception):
-                deliver(self.workspace_root, self.store, task_id=task.task_id, title=task.title, result=response.message or "")
+    def _deliver(self, task: TaskRecord, result: str) -> None:
+        """Send a completed run to the owner's channel; a refused send never fails it.
+
+        Called off the event loop by the scheduler: delivery waits on the
+        destination's network, and must not hold unrelated requests.
+        """
+        from raiker.tasks.routine_delivery import deliver
+
+        with suppress(Exception):
+            deliver(self.workspace_root, self.store, task_id=task.task_id, title=task.title, result=result)
 
 
 # How a governed turn's terminal status lands on the task the scheduler ran, and

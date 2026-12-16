@@ -98,3 +98,23 @@ def test_a_half_or_malformed_sequence_is_refused(workspace: Path, extra: dict[st
     answer = _post(workspace, action_type="cancel", **extra)
     assert answer.status_code == 422  # type: ignore[attr-defined]
     assert answer.json()["detail"]["reason_code"] == "control_command_sequence_invalid"  # type: ignore[attr-defined]
+
+
+def test_a_retry_of_a_refused_command_gets_the_same_refusal(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A full steer queue returned 429, then the identical retry read as an applied duplicate."""
+    from raiker.storage.stores.conversations import SteerQueueFull
+
+    def full(*_args: object, **_kwargs: object) -> int:
+        raise SteerQueueFull(8)
+
+    monkeypatch.setattr(SQLiteStore, "queue_turn_steer", full)
+    body = {"action_type": "steer", "steer_text": "x", "client_id": "tab-a", "client_sequence": 4}
+    first = _post(workspace, **body)
+    again = _post(workspace, **body)
+
+    assert first.status_code == 429  # type: ignore[attr-defined]
+    assert again.status_code == 429  # type: ignore[attr-defined]
+    assert again.json()["detail"]["reason_code"] == "steer_queue_full"  # type: ignore[attr-defined]
+    assert "duplicate" not in again.json()  # type: ignore[attr-defined]

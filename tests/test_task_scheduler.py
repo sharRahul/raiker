@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from raiker.cli.principal_resolver import bootstrap_owner
-from raiker.contracts.models import PARKED_FOR_APPROVAL_NOTICE
+from raiker.contracts.models import PARKED_FOR_APPROVAL_NOTICE, TaskRecord
 from raiker.events.writer import EventLogWriter
 from raiker.storage.sqlite import SQLiteStore
 from raiker.tasks.manager import TaskManager
@@ -291,11 +291,18 @@ def test_granted_approval_continues_the_scheduled_run(
     async def resumed(*_args, **_kwargs):  # type: ignore[no-untyped-def]
         return SimpleNamespace(status="completed", message="Report written.")
 
+    deliveries: list[tuple[str, str]] = []
+
+    def deliver(_scheduler: TaskScheduler, task: TaskRecord, message: str) -> None:
+        deliveries.append((task.task_id, message))
+
     monkeypatch.setattr("raiker.tasks.scheduler.AgentGateway.aresume_after_approval", resumed)
+    monkeypatch.setattr(TaskScheduler, "_deliver", deliver)
     assert asyncio.run(TaskScheduler(tmp_path).resume_approved()) == 1
     saved = store.load_task(task_id)
     assert saved is not None and saved.status == "completed"
     assert saved.summary == "Report written."
+    assert deliveries == [(task_id, "Report written.")]
 
 
 def test_a_cancelled_task_is_never_continued(
@@ -719,3 +726,109 @@ def test_a_settlement_that_fails_after_its_fence_is_recovered_by_the_lease(
     assert scheduler.settle_lapsed_runs(later) == [task_id]
     task = store.load_task(task_id)
     assert task is not None and task.status == "failed" and task.summary == LEASE_LAPSED
+
+
+def test_a_routine_cycle_waiting_on_approval_stays_parked_until_it_settles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A routine's approval used to re-arm it to ``queued``, stranding the decision."""
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    store = SQLiteStore(tmp_path)
+    session_id = "sess_inbox_principal_owner"
+    store.create_session(session_id, str(tmp_path))
+    manager = TaskManager(store, EventLogWriter(store))
+    task = manager.create_task(
+        session_id=session_id, title="Publish", objective="Publish the note",
+        scheduled_at="2020-01-01T09:00:00Z", recurrence="daily",
+    )
+
+    async def needs_approval(*_args, **_kwargs):  # type: ignore[no-untyped-def]
+        return SimpleNamespace(status="needs_approval", message=PARKED_FOR_APPROVAL_NOTICE)
+
+    monkeypatch.setattr("raiker.tasks.scheduler.AgentGateway.submit_prompt_async", needs_approval)
+    asyncio.run(TaskScheduler(tmp_path).run_due())
+    parked = store.load_task(task.task_id)
+    assert parked is not None and parked.status == "waiting_for_approval"
+    assert parked.scheduled_at == "2020-01-01T09:00:00Z"
+
+    # The continuation's outcome is what moves the routine to its next slot.
+    TaskScheduler(tmp_path)._land_outcome(manager, task.task_id, "completed", "Published.")
+    rearmed = store.load_task(task.task_id)
+    assert rearmed is not None and rearmed.status == "queued"
+    assert rearmed.scheduled_at is not None and rearmed.scheduled_at > "2020-01-01T09:00:00Z"
+
+
+def test_a_pass_claims_each_task_only_when_it_is_ready_to_run_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A batch claim left later tasks claimed behind a long run, past their lease."""
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    store = SQLiteStore(tmp_path)
+    session_id = "sess_inbox_principal_owner"
+    store.create_session(session_id, str(tmp_path))
+    manager = TaskManager(store, EventLogWriter(store))
+    first = manager.create_task(
+        session_id=session_id, title="Long", objective="Long",
+        scheduled_at="2020-01-01T09:00:00Z",
+    )
+    second = manager.create_task(
+        session_id=session_id, title="Next", objective="Next",
+        scheduled_at="2020-01-01T09:01:00Z",
+    )
+    seen: dict[str, str] = {}
+
+    async def submit(_gateway, envelope):  # type: ignore[no-untyped-def]
+        if envelope.prompt.text == "Long":
+            waiting = store.load_task(second.task_id)
+            seen["second_while_first_runs"] = waiting.status if waiting else ""
+        return SimpleNamespace(status="completed", message="Done.")
+
+    monkeypatch.setattr("raiker.tasks.scheduler.AgentGateway.submit_prompt_async", submit)
+    assert asyncio.run(TaskScheduler(tmp_path).run_due()) == 2
+    # Still queued while the first runs, so no concurrent pass can lapse it.
+    assert seen["second_while_first_runs"] == "queued"
+    for task_id in (first.task_id, second.task_id):
+        done = store.load_task(task_id)
+        assert done is not None and done.status == "completed"
+
+
+def test_a_continuation_is_held_to_the_run_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Continuations skipped the duration guard a fresh run has."""
+    import raiker.tasks.scheduler as scheduler_module
+
+    store, task_id, _ = _parked_task(tmp_path)
+    store.record_suspended_turn_outcome("apr_1", '{"status": "approved_and_executed"}')
+
+    async def forever(*_args, **_kwargs):  # type: ignore[no-untyped-def]
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr("raiker.tasks.scheduler.AgentGateway.aresume_after_approval", forever)
+    monkeypatch.setattr(scheduler_module, "effective_minutes", lambda _limit: 0.001)
+    monkeypatch.setattr(scheduler_module, "STOP_GRACE_SECONDS", 0.01)
+    monkeypatch.setattr(TaskScheduler._within_limit, "__kwdefaults__", {"grace_seconds": 0.01})
+    asyncio.run(TaskScheduler(tmp_path).resume_approved())
+    saved = store.load_task(task_id)
+    assert saved is not None and saved.status == "failed"
+
+
+def test_a_turn_the_owner_continued_in_the_browser_settles_its_task(tmp_path: Path) -> None:
+    """A browser resume finished the turn and left the scheduled task waiting."""
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    store = SQLiteStore(tmp_path)
+    inbox = "sess_inbox_principal_owner"
+    thread = "sess_task_thread_1"
+    store.create_session(inbox, str(tmp_path))
+    store.create_session(thread, str(tmp_path))
+    task = TaskManager(store, EventLogWriter(store)).create_task(
+        session_id=inbox, title="Report", objective="Write it", thread_session_id=thread,
+    )
+    store.block_task_on_approval(task.task_id, "Waiting for your approval.")
+
+    scheduler = TaskScheduler(tmp_path)
+    assert scheduler.settle_owner_continuation(thread, "completed", "Written.")
+    saved = store.load_task(task.task_id)
+    assert saved is not None and saved.status == "completed" and saved.summary == "Written."
+    # Settled once: a second report of the same turn changes nothing.
+    assert not scheduler.settle_owner_continuation(thread, "completed", "Again.")

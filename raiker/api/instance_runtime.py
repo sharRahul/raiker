@@ -66,6 +66,7 @@ class InstanceRuntime:
         self._tasks: list[asyncio.Task[None]] = []
         #: The scheduled-work pass in flight, if any (DEC-24 step 1).
         self._due_work: asyncio.Task[None] | None = None
+        self._continuing: asyncio.Task[None] | None = None
         self._started = False
         self._resuming = asyncio.Lock()
 
@@ -117,7 +118,7 @@ class InstanceRuntime:
             # throws must not stop the next tick from starting due runs, and
             # a failed due run must not stop approved work from finishing
             # (BUG-25).
-            await self._contained("approved_continuations", self._resume_approved(scheduler))
+            self._start_continuations(scheduler)
             await self._contained("model_capacity_refresh", scheduler.refresh_model_capacities())
             # BUG-276 — the governed record leaves on the cadence its
             # destination carries, not only when somebody presses a button.
@@ -166,6 +167,18 @@ class InstanceRuntime:
             return
         self._due_work = asyncio.create_task(
             self._contained("scheduled_tasks", scheduler.run_due())
+        )
+
+    def _start_continuations(self, scheduler: TaskScheduler) -> None:
+        """Continue approved work beside the tick, as due work is started.
+
+        Awaited inline, one slow continuation held up scheduling, model checks
+        and approval expiry for as long as it ran.
+        """
+        if self._continuing is not None and not self._continuing.done():
+            return
+        self._continuing = asyncio.create_task(
+            self._contained("approved_continuations", self._resume_approved(scheduler))
         )
 
     def _check_indexes(self) -> None:
@@ -345,9 +358,10 @@ class InstanceRuntime:
             engines_for(self.workspace_root).stop_all(reason="host_stopped")
         with suppress(Exception):
             self.app.state.scheduler_wakeup.request()
-        if self._due_work is not None:
-            self._tasks.append(self._due_work)
-            self._due_work = None
+        for running in (self._due_work, self._continuing):
+            if running is not None:
+                self._tasks.append(running)
+        self._due_work = self._continuing = None
         for task in self._tasks:
             task.cancel()
         for task in self._tasks:

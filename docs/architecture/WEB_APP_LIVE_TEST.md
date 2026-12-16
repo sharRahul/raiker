@@ -3867,6 +3867,20 @@ All modes passed the owner, project, and Incognito isolation gates. Neither
 local embedder recalled a revoked fact. Both returned irrelevant memories for
 the unrelated query, so the ranking work remains open.
 
+## Result — 2026-12-15 (readiness review)
+
+[FIXED-1683](../plans/FIXED_ITEMS.md#fixed-1683--readiness-review-approvals-claims-restore-continuations-controls-notes-and-the-send-lease).
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-SMOKE-NOTES-04 | [Host smoke](../../web/e2e/host-smoke.spec.ts) through `scripts/live_browser_smoke.py` | A new note opens its editor without waiting for the index; its text survives a reload and a reconnect | Pass, 29.3 s. |
+| RT-MOCKED-1683 | `npx playwright test --project=mocked` | Every mocked page flow still passes | Pass, 57 of 57. |
+| RT-NOTES-CREATE-02 | `NotesView.test.ts`: create a note while the index never answers | The new note's editor opens | Pass (component test). |
+| RT-LEASE-01 | `conversationLease.test.ts`: the holder window dies without a release | The other window takes Send within the 6 s limit; a live holder keeps it | Pass (unit test). |
+
+The lease was checked by unit tests with a simulated channel, not with two
+live windows.
+
 ## Result — 2026-12-15 (native sandbox proof, Windows)
 
 Windows 11 test PC with the restricted account set up. Run with
