@@ -48,7 +48,7 @@ FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     "web": {
-        "tools": ("web_search", "web_fetch", "web_extract", "weather_lookup"),
+        "tools": ("web_search", "web_fetch", "web_extract", "weather_lookup", "browser", "browser_act"),
         "capabilities": ("web_fetch",),
     },
     "messages": {

@@ -215,6 +215,8 @@ TOOL_LABELS: dict[str, str] = {
     "rename_symbol": "Rename symbol",
     "background_run": "Background run",
     "web_fetch": "Fetch page",
+    "browser": "Use the browser",
+    "browser_act": "Act on a web page",
     "web_search": "Web search",
     "web_extract": "Read part of a page",
     "weather_lookup": "Weather",

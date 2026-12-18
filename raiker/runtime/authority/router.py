@@ -131,6 +131,8 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # separate gate would let an owner who turned web access off still send
     # a request to a third party, which is the opposite of a switch.
     "web_extract": "web_fetch",
+    "browser": "web_fetch",
+    "browser_act": "web_fetch",
     "weather_lookup": "web_fetch",
     "graph_indexing": "graph_indexing_runtime",
     # B9 — the repository code map. `code_map_search` is a *read* of a local,

@@ -63,6 +63,8 @@ _CONNECTOR_SUBJECTS: dict[str, str] = {
     "web_fetch": "web",
     "web_search": "web",
     "web_extract": "web",
+    "browser": "web",
+    "browser_act": "web",
     "weather_lookup": "web",
 }
 

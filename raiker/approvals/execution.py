@@ -83,6 +83,8 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     "connector_gmail_runtime",
     "connector_gcal_runtime",
     "connector_slack_runtime",
+    # An approved browser_act clicks or types on the page the session has open.
+    "web_fetch",
     # BUG-71 — durable memory. A memory row is local, owner-scoped and
     # individually reversible (`memory_forget` removes exactly the record the
     # owner is looking at), which is the same argument that put a task row and a

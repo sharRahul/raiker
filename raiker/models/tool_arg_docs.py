@@ -140,6 +140,16 @@ TOOL_ARG_DOCS: dict[tuple[str, str], dict[str, Any]] = {
         "The owner's answer to the invitation.", enum=["accepted", "declined", "tentative"]
     ),
     ("slack_write", "operation"): _s("The Slack write to make.", enum=list(SLACK_OPERATIONS)),
+    ("browser", "action"): _s("What to do.", enum=["open", "read", "links", "follow", "back", "scroll", "screenshot", "close"]),
+    ("browser", "url"): _s("The https URL to open (action=open)."),
+    ("browser", "ref"): _s("A link's ref from action=links (action=follow)."),
+    ("browser", "direction"): _s("Which way to scroll.", enum=["down", "up"]),
+    ("browser_act", "action"): _s("What to do on the page.", enum=["click", "type", "select", "press"]),
+    ("browser_act", "ref"): _s("The control's ref from browser action=links."),
+    ("browser_act", "text"): _s("The text to type (action=type)."),
+    ("browser_act", "submit"): {"type": "boolean", "description": "Press Enter after typing."},
+    ("browser_act", "value"): _s("The option to choose (action=select)."),
+    ("browser_act", "key"): _s("The key to press, such as Enter or Tab (action=press)."),
     ("cloud_execute", "command"): _s("The command to run in the cloud sandbox."),
     ("remote_execute", "command"): _s("The command to run on the remote machine."),
 }

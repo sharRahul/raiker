@@ -46,6 +46,8 @@ _SERVICE_BY_TOOL: dict[str, str] = {
     "github_read": "GitHub",
     "github_write": "GitHub",
     "gmail_write": "Gmail",
+    "browser": "the web",
+    "browser_act": "the web",
     "gcal_write": "Google Calendar",
     "slack_write": "Slack",
     "git_push": "the Git remote",

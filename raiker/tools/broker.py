@@ -523,6 +523,7 @@ class ToolBroker:
             "create_document": self._create_document,
             "run_command": self._run_command,
             "run_tests": self._run_tests,
+            "browser": self._browser,
             "background_run": self._background_run,
             "update_plan": self._update_plan,
             "record_lesson": self._record_lesson,
@@ -852,6 +853,15 @@ class ToolBroker:
             reason = exc.reason_code if isinstance(exc, CommandServiceError) else str(exc)
             return {"status": "failed", "error": {"type": reason}}
         return {"status": "success", **result}
+
+    def _browser(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
+        """One read action in this conversation's browser tab, under the web_fetch rules."""
+        from raiker.tools.browser import browse, web_url_check
+
+        check, refusal = web_url_check(self.workspace_root, self.store, context.owner_principal_id)
+        if refusal is not None:
+            return refusal
+        return browse(context.session_id, dict(args), check)
 
     def _run_tests(
         self, args: dict[str, Any], context: ToolExecutionContext
@@ -1727,6 +1737,12 @@ class ToolBroker:
                     return (
                         "Approving sends this branch to the named remote with your own "
                         "credential, once."
+                    )
+                if action.tool_name == "browser_act":
+                    what = str(action.arguments.get("action", "act"))
+                    return (
+                        f"Approving lets the browser {what} on the page it has open, once. "
+                        "That can submit a form or send something on that site."
                     )
                 if action.tool_name in {"gmail_write", "gcal_write", "slack_write"}:
                     operation = str(action.arguments.get("operation", "post_message"))
@@ -2666,7 +2682,7 @@ class ToolBroker:
                         # checkpoint rewinds.
                         "repository": action.tool_name in {"git_branch", "git_commit", "git_push", "git_clone", "github_write"},
                         "memory": action.tool_name in {"memory_write", "memory_forget"},
-                        "network": action.tool_name in {"shell", "remote_execute", "cloud_execute", "connector_write", "github_write", "git_push", "git_fetch", "git_clone"},
+                        "network": action.tool_name in {"shell", "remote_execute", "cloud_execute", "connector_write", "github_write", "browser_act", "git_push", "git_fetch", "git_clone"},
                         "shell": action.tool_name in {"shell", "remote_execute", "cloud_execute"},
                         "provider": False,
                         "export": False,

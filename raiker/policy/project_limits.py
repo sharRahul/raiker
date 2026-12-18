@@ -182,6 +182,10 @@ def refusal(
                 repo = ""
         if repo not in limits["repositories"]:
             return "project_limit_repository"
+    # The browser follows links and runs a page's script, so it cannot be held
+    # to a project's list of web domains; a project that has one leaves it off.
+    if tool_name in {"browser", "browser_act"} and limits["web_domains"]:
+        return "project_limit_web_domain"
     if tool_name in _WEB_TOOLS and limits["web_domains"]:
         host = (urlsplit(str(arguments.get("url") or "")).hostname or "").lower()
         if not host or not any(host == domain or host.endswith("." + domain) for domain in limits["web_domains"]):

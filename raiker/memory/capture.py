@@ -69,6 +69,8 @@ SOURCE_TYPES: Mapping[str, str] = {
     "github_read": "connector",
     "gmail_read": "connector",
     "gmail_write": "connector",
+    "browser": "external_web",
+    "browser_act": "external_web",
     "gcal_write": "connector",
     "slack_write": "connector",
     "gcal_read": "connector",

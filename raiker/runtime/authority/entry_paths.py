@@ -151,7 +151,8 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("code_map_indexing", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),
     _own("language_intelligence", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),
     _own("graph_indexing_runtime", ENTRY_MODEL_TOOL),
-    _own("web_fetch", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),
+    # The approval relay carries an approved browser_act.
+    _own("web_fetch", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY, ENTRY_LOCAL_ADMISSION),
     # B7 — delegation answers to its own switch. The subagent's steps are still
     # re-brokered one at a time against the read-only delegable set, so the gate
     # decides *whether the owner allows delegation at all*, not what a subagent

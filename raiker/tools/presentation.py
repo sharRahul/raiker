@@ -261,6 +261,8 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
     if tool_name in {"gmail_write", "gcal_write"}:
         # The operation alone: recipients and event ids stay out of the row.
         return _clean(args.get("operation"))[:_MAX_PHRASE]
+    if tool_name in {"browser", "browser_act"}:
+        return _joined(_clean(args.get("action")), _clean(args.get("url")))[:_MAX_PHRASE]
     if tool_name == "slack_write":
         return "post message"
     if tool_name in {"connector_read", "connector_write"}:
