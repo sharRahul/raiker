@@ -471,9 +471,9 @@ def main(argv: list[str]) -> int:
             print("Add one with: raiker mcp install <id>")
             return 0
         if args.command == "install":
-            from raiker.runtime.mcp_directory import entry
+            from raiker.runtime.mcp_directory import entry as directory_entry
 
-            found = entry(args.id)
+            found = directory_entry(args.id)
             if found is None:
                 raise McpConfigError(f"No connector {args.id!r}. See `raiker mcp directory`.")
             headers = (
