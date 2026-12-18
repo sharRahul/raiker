@@ -1,5 +1,5 @@
 {
-  "_comment": "DEC-24 step 7 — static-analysis findings that were read and are not defects. Each names an owner, a reason and an expiry; an expired or unused entry fails scripts/scan_sast.py. Renew by re-reading the code.",
+  "_comment": "DEC-24 step 7 \u2014 static-analysis findings that were read and are not defects. Each names an owner, a reason and an expiry; an expired or unused entry fails scripts/scan_sast.py. Renew by re-reading the code.",
   "exceptions": [
     {
       "path": "raiker/storage/stores/conversations.py",
@@ -205,30 +205,6 @@
       "path": "raiker/runtime/connectors.py",
       "rule": "S105",
       "fingerprint": "0a8d02b5090c39d5",
-      "owner": "Raiker maintainers",
-      "reason": "A constant naming an environment variable, a redaction marker or a status label, not a credential",
-      "expires": "2027-04-10"
-    },
-    {
-      "path": "raiker/runtime/connectors.py",
-      "rule": "S105",
-      "fingerprint": "a79c528453267d8f",
-      "owner": "Raiker maintainers",
-      "reason": "A constant naming an environment variable, a redaction marker or a status label, not a credential",
-      "expires": "2027-04-10"
-    },
-    {
-      "path": "raiker/runtime/connectors.py",
-      "rule": "S105",
-      "fingerprint": "25ea2c39ea1c757d",
-      "owner": "Raiker maintainers",
-      "reason": "A constant naming an environment variable, a redaction marker or a status label, not a credential",
-      "expires": "2027-04-10"
-    },
-    {
-      "path": "raiker/runtime/connectors.py",
-      "rule": "S105",
-      "fingerprint": "97ea2dcc8e23c90e",
       "owner": "Raiker maintainers",
       "reason": "A constant naming an environment variable, a redaction marker or a status label, not a credential",
       "expires": "2027-04-10"
