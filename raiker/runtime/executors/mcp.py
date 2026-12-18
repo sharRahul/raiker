@@ -625,6 +625,9 @@ class _SessionCtx:
     command: list[str] = field(default_factory=list)
     endpoint_url: str | None = None
     started_at: str = ""
+    # Header values sent to a remote server, replaced in what it returns so a
+    # server that echoes a token hands nobody the token.
+    redact: tuple[str, ...] = ()
     # BUG-234 — what the remote transport was observed doing, so the server card
     # can name what Raiker does not use rather than silently degrading. Set on
     # the http path only; a stdio session leaves them at their defaults.
@@ -842,31 +845,27 @@ class McpConnectorExecutor:
         if not trust.allowed:
             return self._fail(action.action_id, trust.reason)
         ctx.endpoint_url = endpoint_url
-        token, token_error = self._resolve_remote_token(
-            str(action.arguments.get("auth_ref", "")).strip() or None
+        # The legacy token reference, the owner's headers and a signed-in
+        # account's token, resolved now and never written anywhere.
+        from raiker.runtime.mcp_remote_auth import remote_headers
+
+        auth_headers, auth_error = remote_headers(
+            self._store,
+            principal_id,
+            str(action.arguments.get("server_id", "")).strip() or None,
+            str(action.arguments.get("auth_ref", "")).strip() or None,
         )
-        if token_error is not None:
-            return self._fail(action.action_id, token_error)
+        if auth_error is not None:
+            return self._fail(action.action_id, auth_error)
+        ctx.redact = tuple(value for value in auth_headers.values() if len(value) >= 8)
         try:
             responses, bytes_in, bytes_out = self._run_http_session(
-                endpoint_url, token, requests, timeout, ctx
+                endpoint_url, auth_headers, requests, timeout, ctx
             )
         except SandboxError as exc:
             self._observe_failure(action, principal_id, ctx)
             return self._fail(action.action_id, str(exc))
         return self._finish(action, principal_id, ctx, responses, bytes_in, bytes_out)
-
-    @staticmethod
-    def _resolve_remote_token(auth_ref: str | None) -> tuple[str | None, str | None]:
-        """Resolve the owner token for a remote endpoint from the env var named
-        by ``auth_ref``. ``None`` auth_ref means an open server (no token). A
-        named-but-absent env var fails closed (missing prerequisite)."""
-        if not auth_ref:
-            return None, None
-        token = os.environ.get(auth_ref)
-        if not token:
-            return None, "mcp_remote_token_missing"
-        return token, None
 
     # ── result interpretation (shared by both transports) ──
     def _finish(
@@ -889,6 +888,10 @@ class McpConnectorExecutor:
             # crosses into the monitor; the raw value is dropped here.
             arg_label = shape_sensitivity(_safe_json(ctx.tool_arguments))
             text = _call_result_text(responses)
+            if ctx.redact:
+                from raiker.runtime.mcp_secrets import redact_values
+
+                text = redact_values(text, ctx.redact)
             result_label = shape_sensitivity(text)
             if self._content_sink is not None:
                 self._content_sink(text)
@@ -1197,7 +1200,7 @@ class McpConnectorExecutor:
     def _run_http_session(
         self,
         endpoint_url: str,
-        token: str | None,
+        auth_headers: dict[str, str],
         requests: list[dict[str, Any]],
         timeout: float,
         ctx: _SessionCtx | None = None,
@@ -1243,9 +1246,7 @@ class McpConnectorExecutor:
         index = 0
 
         def session_headers(*, resume: bool = False) -> dict[str, str]:
-            out: dict[str, str] = {}
-            if token:
-                out["Authorization"] = f"Bearer {token}"
+            out: dict[str, str] = dict(auth_headers)
             if session_id:
                 out["Mcp-Session-Id"] = session_id
             if negotiated:
@@ -1341,7 +1342,7 @@ class McpConnectorExecutor:
             )
             index += 1
         if session_id:
-            self._end_http_session(endpoint_url, token, session_id, negotiated, timeout)
+            self._end_http_session(endpoint_url, auth_headers, session_id, negotiated, timeout)
         return responses, bytes_in, bytes_out
 
     def _answer_server_requests(
@@ -1380,7 +1381,7 @@ class McpConnectorExecutor:
     def _end_http_session(
         self,
         endpoint_url: str,
-        token: str | None,
+        auth_headers: dict[str, str],
         session_id: str,
         negotiated: str | None,
         timeout: float,
@@ -1390,9 +1391,7 @@ class McpConnectorExecutor:
         Best-effort: the read has already succeeded, and a server that refuses
         to let clients end sessions is behaving as the specification permits.
         """
-        headers = {"Mcp-Session-Id": session_id}
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
+        headers = {**auth_headers, "Mcp-Session-Id": session_id}
         if negotiated:
             headers["MCP-Protocol-Version"] = negotiated
         with contextlib.suppress(Exception):

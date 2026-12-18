@@ -61,6 +61,31 @@ class McpServerSecrets(TypedDict):
     updated_at: NotRequired[str | None]
 
 
+class McpRemoteHeader(TypedDict):
+    """One request header a remote server is sent: its name and where its value comes from."""
+
+    name: str
+    source: Literal["environment", "stored"]
+    #: The environment variable a ``${VAR}`` value names.
+    variable: NotRequired[str]
+
+
+class McpRemoteAuth(TypedDict):
+    """How Raiker authenticates to one remote server. Never a header value or token."""
+
+    ok: bool
+    server_id: str
+    headers: list[McpRemoteHeader]
+    signed_in: bool
+    token_reference: str | None
+
+
+class McpSignInStarted(TypedDict):
+    ok: bool
+    server_id: str
+    authorize_url: str
+
+
 class McpCallModeSet(TypedDict):
     ok: bool
     server_id: str

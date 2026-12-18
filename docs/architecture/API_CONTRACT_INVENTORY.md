@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**602 operations: 581 verified, 0 eligible, 0 deferred, 21 special.**
+**608 operations: 586 verified, 0 eligible, 0 deferred, 22 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -307,6 +307,7 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/local-runtimes/detect` |  | LocalRuntimes | verified | declared LocalRuntimes |
 | DELETE | `/api/managed-files/{file_id}` |  | ManagedFileChanged | verified | declared by cast |
 | POST | `/api/managed-files/{file_id}/retry` |  | ManagedFileChanged | verified | declared by cast |
+| GET | `/api/mcp-oauth/callback` |  |  | special | special |
 | GET | `/api/mcp/agent-access` |  | McpAgentAccess | verified | mcp_agent_access |
 | GET | `/api/mcp/offers` |  | McpOffer[] | verified | DashboardService.list_mcp_offers |
 | GET | `/api/mcp/servers` |  | McpServerView[] | verified | DashboardService.list_mcp_servers |
@@ -315,9 +316,12 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/mcp/servers/remote` | CreateRemoteMcpServerRequest | RemoteMcpServerCreated | verified | declared by cast |
 | DELETE | `/api/mcp/servers/{server_id}` |  | McpServerDeleted | verified | declared by cast |
 | PUT | `/api/mcp/servers/{server_id}` | RenameMcpServerRequest | McpServerRenamed | verified | declared by cast |
+| GET | `/api/mcp/servers/{server_id}/auth` |  | McpRemoteAuth | verified | declared by cast |
 | PUT | `/api/mcp/servers/{server_id}/call-mode` | McpCallModeRequest | McpCallModeSet | verified | declared by cast |
 | POST | `/api/mcp/servers/{server_id}/connect` |  | McpServerConnected | verified | declared by cast |
 | GET | `/api/mcp/servers/{server_id}/findings` |  | SecurityFindingView[] | verified | DashboardService.list_mcp_findings |
+| DELETE | `/api/mcp/servers/{server_id}/headers/{name}` |  | McpRemoteAuth | verified | declared by cast |
+| PUT | `/api/mcp/servers/{server_id}/headers/{name}` | McpServerSecretRequest | McpRemoteAuth | verified | declared by cast |
 | POST | `/api/mcp/servers/{server_id}/kill` |  | McpContainment | verified | declared by cast |
 | POST | `/api/mcp/servers/{server_id}/pause` |  | McpContainment | verified | declared by cast |
 | POST | `/api/mcp/servers/{server_id}/resume` |  | McpResumed | verified | declared by cast |
@@ -325,6 +329,8 @@ and types are available in the generated OpenAPI document.
 | DELETE | `/api/mcp/servers/{server_id}/secrets/{name}` |  | McpServerSecrets | verified | declared by cast |
 | PUT | `/api/mcp/servers/{server_id}/secrets/{name}` | McpServerSecretRequest | McpServerSecrets | verified | declared by cast |
 | GET | `/api/mcp/servers/{server_id}/sessions` |  | McpSessionView[] | verified | DashboardService.list_mcp_sessions |
+| DELETE | `/api/mcp/servers/{server_id}/sign-in` |  | McpRemoteAuth | verified | declared by cast |
+| POST | `/api/mcp/servers/{server_id}/sign-in` | McpSignInRequest | McpSignInStarted | verified | declared by cast |
 | POST | `/api/mcp/servers/{server_id}/tools/approve` | ApproveMcpToolsRequest | McpToolsApproved | verified | declared by cast |
 | GET | `/api/memory` |  | MemoryControlView[] | verified | DashboardService.list_memories |
 | PUT | `/api/memory/ask-before-remembering` | dict | AskBeforeRememberingSet | verified | declared by cast |

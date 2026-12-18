@@ -753,6 +753,58 @@ def _loopback_host(monkeypatch: Any) -> None:
     )
 
 
+def _remote_server(client: TestClient, h: dict[str, str]) -> str:
+    created = client.post(
+        "/api/mcp/servers/remote",
+        json={"name": "remote", "endpoint_url": "https://mcp.example.com/rpc"},
+        headers=h,
+    )
+    assert created.status_code == 200, created.text
+    return str(created.json()["server_id"])
+
+
+def _remote_header(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    """A remote server sent one header, to read or remove."""
+    server_id = _remote_server(client, h)
+    given = client.put(
+        f"/api/mcp/servers/{server_id}/headers/X-Api-Key", json={"value": "${DOCS_KEY}"}, headers=h
+    )
+    assert given.status_code == 200, given.text
+    return f"/api/mcp/servers/{server_id}/headers/X-Api-Key"
+
+
+def _remote_auth(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    return _remote_header(ws, client, h).rsplit("/headers/", 1)[0] + "/auth"
+
+
+def _on_remote(suffix: str, body: Any = None) -> Seed:
+    def seed(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+        path = f"/api/mcp/servers/{_remote_server(client, h)}{suffix}"
+        return path if body is None else (path, body)
+
+    return seed
+
+
+def _mcp_oauth_stand_in(monkeypatch: Any) -> None:
+    """A remote server whose sign-in is found without reaching the network."""
+    _vault_key(monkeypatch)
+    from raiker.runtime import mcp_remote_auth
+
+    monkeypatch.setattr(mcp_remote_auth, "redirect_uri", lambda _base: "http://127.0.0.1:8765/api/mcp-oauth/callback")
+    monkeypatch.setattr(mcp_remote_auth, "_checked", lambda url: url)
+    monkeypatch.setattr(
+        mcp_remote_auth,
+        "discover",
+        lambda _http, _url: {
+            "metadata": {
+                "authorization_endpoint": "https://auth.example.com/authorize",
+                "token_endpoint": "https://auth.example.com/token",
+            },
+            "scopes": ["read"],
+        },
+    )
+
+
 def _vault_and_loopback(monkeypatch: Any) -> None:
     _vault_key(monkeypatch)
     _loopback_host(monkeypatch)
@@ -811,6 +863,15 @@ CASES: Cases = {
     ("GET", "/api/connector-oauth/clients"): plain("/api/connector-oauth/clients"),
     ("PUT", "/api/connector-oauth/clients/{provider}"): patched(_google_client, _vault_key),
     ("POST", "/api/connector-oauth/{connector_id}/start"): patched(_sign_in_started, _vault_and_loopback),
+    ("GET", "/api/mcp/servers/{server_id}/auth"): patched(_remote_auth, _vault_key),
+    ("PUT", "/api/mcp/servers/{server_id}/headers/{name}"): patched(
+        _on_remote("/headers/X-Api-Key", {"value": "${DOCS_KEY}"}), _vault_key
+    ),
+    ("DELETE", "/api/mcp/servers/{server_id}/headers/{name}"): patched(_remote_header, _vault_key),
+    ("POST", "/api/mcp/servers/{server_id}/sign-in"): patched(
+        _on_remote("/sign-in", {"client_id": "raiker-test"}), _mcp_oauth_stand_in
+    ),
+    ("DELETE", "/api/mcp/servers/{server_id}/sign-in"): patched(_on_remote("/sign-in"), _vault_key),
     ("POST", "/api/approvals/{approval_id}/undo-send"): _held_send,
     ("GET", "/api/connector-store/{connector_id}/accounts"): _accounts,
     ("PUT", "/api/connector-store/{connector_id}/preset"): _preset,

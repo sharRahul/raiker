@@ -4239,6 +4239,22 @@ export type McpOffer = {
   scope: McpScope;
 };
 
+/** How Raiker authenticates to one remote server. Never a header value or token. */
+export type McpRemoteAuth = {
+  ok: boolean;
+  server_id: string;
+  headers: McpRemoteHeader[];
+  signed_in: boolean;
+  token_reference: string | null;
+};
+
+/** One request header a remote server is sent: its name and where its value comes from. */
+export type McpRemoteHeader = {
+  name: string;
+  source: "environment" | "stored";
+  variable?: string;
+};
+
 /** A resume and the connection test it re-ran (DEC-15 step 12). */
 export type McpResumed = {
   ok: boolean;
@@ -4354,6 +4370,17 @@ export type McpSessionView = {
   outcome: string;
   started_at: string;
   ended_at: string | null;
+};
+
+export type McpSignInRequest = {
+  client_id?: string | null;
+  client_secret?: string | null;
+};
+
+export type McpSignInStarted = {
+  ok: boolean;
+  server_id: string;
+  authorize_url: string;
 };
 
 /** What one MCP tool said it takes — the argument names, never a schema dump. */
@@ -8652,12 +8679,18 @@ export const contract = {
     call<McpServerDeleted>("DELETE", withQuery(`/api/mcp/servers/${encodeURIComponent(serverId)}`, query)),
   renameMcpServer: (serverId: string, body: RenameMcpServerRequest) =>
     call<McpServerRenamed>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}`, { body }),
+  mcpRemoteAuth: (serverId: string) =>
+    request<McpRemoteAuth>(`/api/mcp/servers/${encodeURIComponent(serverId)}/auth`),
   setMcpServerCallMode: (serverId: string, body: McpCallModeRequest) =>
     call<McpCallModeSet>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}/call-mode`, { body }),
   connectMcpServer: (serverId: string) =>
     call<McpServerConnected>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/connect`),
   listMcpFindings: (serverId: string) =>
     request<SecurityFindingView[]>(`/api/mcp/servers/${encodeURIComponent(serverId)}/findings`),
+  removeMcpRemoteHeader: (serverId: string, name: string) =>
+    call<McpRemoteAuth>("DELETE", `/api/mcp/servers/${encodeURIComponent(serverId)}/headers/${encodeURIComponent(name)}`),
+  setMcpRemoteHeader: (serverId: string, name: string, body: McpServerSecretRequest) =>
+    call<McpRemoteAuth>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}/headers/${encodeURIComponent(name)}`, { body }),
   killMcpServer: (serverId: string, body?: ContainMcpServerRequest | null) =>
     call<McpContainment>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/kill`, { body }),
   pauseMcpServer: (serverId: string, body?: ContainMcpServerRequest | null) =>
@@ -8672,6 +8705,10 @@ export const contract = {
     call<McpServerSecrets>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}/secrets/${encodeURIComponent(name)}`, { body }),
   listMcpSessions: (serverId: string) =>
     request<McpSessionView[]>(`/api/mcp/servers/${encodeURIComponent(serverId)}/sessions`),
+  signOutMcpServer: (serverId: string) =>
+    call<McpRemoteAuth>("DELETE", `/api/mcp/servers/${encodeURIComponent(serverId)}/sign-in`),
+  startMcpSignIn: (serverId: string, body: McpSignInRequest) =>
+    call<McpSignInStarted>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/sign-in`, { body }),
   approveMcpTools: (serverId: string, body: ApproveMcpToolsRequest) =>
     call<McpToolsApproved>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/tools/approve`, { body }),
   listMemories: (query: { scope?: string; include_inactive?: boolean } = {}) =>

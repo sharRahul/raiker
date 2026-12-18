@@ -32,6 +32,7 @@ Where Raiker is stricter than Claude, it says so:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import platform
@@ -40,8 +41,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-_ENV_REF = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
-_BEARER = re.compile(r"^\s*authorization\s*:\s*bearer\s+(.+?)\s*$", re.IGNORECASE)
 _NEXT_STEP = "Next: connect it and accept its tools in Extensions -> MCP servers."
 
 
@@ -49,36 +48,22 @@ class McpConfigError(ValueError):
     """A server entry Raiker cannot add as written."""
 
 
-def _token_ref(value: str) -> str:
-    """The environment variable a ``${VAR}`` token names; a literal is refused."""
-    match = _ENV_REF.match(value.strip())
-    if match is None:
-        raise McpConfigError(
-            "Raiker never stores a remote server's token. Write it as ${VARIABLE} "
-            "and set that variable where Raiker runs."
-        )
-    return match.group(1)
+def _checked_headers(name: str, headers: dict[str, str]) -> dict[str, str]:
+    """Headers as written; ``${VAR}`` stays a reference, a literal is stored encrypted."""
+    from raiker.runtime.mcp_remote_auth import validate_header
 
-
-def _auth_ref_from_headers(headers: dict[str, str]) -> str | None:
-    auth_ref: str | None = None
     for key, value in headers.items():
-        if key.strip().lower() != "authorization":
-            raise McpConfigError(
-                f"Only an Authorization header is supported for a remote server, not {key!r}."
-            )
-        match = _BEARER.match(f"{key}: {value}")
-        if match is None:
-            raise McpConfigError("The Authorization header must be 'Bearer ${VARIABLE}'.")
-        auth_ref = _token_ref(match.group(1))
-    return auth_ref
+        refused = validate_header(key, value)
+        if refused:
+            raise McpConfigError(f"{name}: header {key!r} refused ({refused}).")
+    return headers
 
 
 def parse_server_entry(name: str, entry: Any) -> dict[str, Any]:
     """One ``mcpServers`` entry, in Claude's shape, as what Raiker will add.
 
     Returns ``{"transport": "stdio", "command", "args", "env"}`` or
-    ``{"transport": "http", "url", "auth_ref"}``.
+    ``{"transport": "http", "url", "auth_ref", "headers"}``.
     """
     if not isinstance(entry, dict):
         raise McpConfigError(f"{name}: a server entry must be an object.")
@@ -93,7 +78,10 @@ def parse_server_entry(name: str, entry: Any) -> dict[str, Any]:
         return {
             "transport": "http",
             "url": url,
-            "auth_ref": _auth_ref_from_headers({str(k): str(v) for k, v in headers.items()}),
+            "auth_ref": None,
+            "headers": _checked_headers(
+                name, {str(k).strip(): str(v).strip() for k, v in headers.items()}
+            ),
         }
     if kind not in {"", "stdio"}:
         raise McpConfigError(f"{name}: unknown server type {kind!r}.")
@@ -155,6 +143,18 @@ def add_server(
     if not result.ok:
         return False, f"{name}: not added ({result.reason_code})."
     added = (result.data or {}).get("name", name)
+    server_id = str((result.data or {}).get("server_id") or "")
+    for header, value in (spec.get("headers") or {}).items():
+        set_result = control.set_mcp_remote_header(principal_id, server_id, header, value)
+        if not set_result.ok:
+            # Nothing half-added: a server without the header it needs would only fail later.
+            control.delete_mcp_server(principal_id, server_id, expected_name=str(added))
+            return False, f"{name}: not added (header {header}: {set_result.reason_code})."
+    if spec["transport"] == "http" and not spec.get("headers"):
+        return True, (
+            f"Added http MCP server {added}. If it asks you to sign in, run "
+            f"`raiker mcp login {added}`."
+        )
     return True, f"Added {spec['transport']} MCP server {added}."
 
 
@@ -191,6 +191,160 @@ def _describe(row: dict[str, Any]) -> str:
     )
 
 
+def user_config_path() -> Path:
+    """The owner's servers for every workspace, as Claude Code's user scope."""
+    from raiker.app.launcher import default_workspace
+
+    return default_workspace() / "mcp.json"
+
+
+def scope_path(workspace: Path, scope: str) -> Path | None:
+    """The file a scope writes to: project is the shared ``.mcp.json``, user is the
+    owner's own file, local is this workspace's store alone."""
+    if scope == "project":
+        return workspace / ".mcp.json"
+    if scope == "user":
+        return user_config_path()
+    return None
+
+
+def _entry_for_file(spec: dict[str, Any], raw: dict[str, Any], scope: str) -> dict[str, Any]:
+    if scope == "project":
+        # A project file is shared with everyone who has the repository.
+        for key, value in (raw.get("headers") or {}).items():
+            if "${" not in str(value):
+                raise McpConfigError(
+                    f"A project-scoped server is shared; write header {key} as ${{VARIABLE}}."
+                )
+    return raw
+
+
+def write_scoped(path: Path, name: str, entry: dict[str, Any]) -> None:
+    data: dict[str, Any] = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise McpConfigError(f"{path} is not valid JSON: {exc}") from None
+    if not isinstance(data, dict):
+        raise McpConfigError(f"{path} is not a JSON object.")
+    servers = data.setdefault("mcpServers", {})
+    if not isinstance(servers, dict):
+        raise McpConfigError(f"{path} has an mcpServers value that is not an object.")
+    servers[name] = entry
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    if path.name == "mcp.json":
+        with contextlib.suppress(OSError):
+            path.chmod(0o600)
+
+
+def drop_scoped(path: Path, name: str) -> bool:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return False
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    if not isinstance(servers, dict) or name not in servers:
+        return False
+    del servers[name]
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return True
+
+
+def scopes_of(workspace: Path, name: str) -> list[str]:
+    found = []
+    for scope in ("project", "user"):
+        path = scope_path(workspace, scope)
+        try:
+            servers = _load_servers(path) if path else {}
+        except McpConfigError:
+            servers = {}
+        if name in servers:
+            found.append(scope)
+    return found or ["local"]
+
+
+def login(workspace: Path, name: str, *, client_id: str | None, open_browser: bool) -> int:
+    """Sign in to a remote server in the browser, as Claude Code's ``/mcp`` does: a
+    one-time listener on the loopback address takes the browser's return."""
+    import http.server
+    import threading
+    import urllib.parse
+    import webbrowser
+
+    from raiker.runtime import mcp_remote_auth
+    from raiker.runtime.executors.mcp import _normalize_server_name
+
+    store, principal_id = _store(workspace)
+    if principal_id is None:
+        print("No Raiker owner in this workspace yet; finish setup first.", file=sys.stderr)
+        return 1
+    row = store.get_mcp_server_by_name(principal_id, _normalize_server_name(name) or name)
+    if row is None:
+        print(f"No MCP server named {name}.", file=sys.stderr)
+        return 1
+    outcome: dict[str, str] = {}
+    done = threading.Event()
+
+    class Callback(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 - the stdlib's name
+            parts = urllib.parse.urlsplit(self.path)
+            if parts.path != "/api/mcp-oauth/callback":
+                self.send_response(404)
+                self.end_headers()
+                return
+            query = dict(urllib.parse.parse_qsl(parts.query))
+            try:
+                mcp_remote_auth.complete(
+                    store, query.get("state", ""), query.get("code"), query.get("error")
+                )
+                outcome["ok"] = "1"
+                text = "Signed in. You can close this tab and go back to the terminal."
+            except mcp_remote_auth.RemoteAuthError as exc:
+                outcome["reason"] = exc.reason
+                text = f"Sign-in did not finish ({exc.reason})."
+            body = f"<!doctype html><title>Raiker</title><p>{text}</p>".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            done.set()
+
+        def log_message(self, *_args: Any) -> None:
+            return
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Callback)
+    serving = False
+    try:
+        base_url = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            url = mcp_remote_auth.start(
+                store, principal_id, dict(row), base_url, client_id=client_id
+            )
+        except mcp_remote_auth.RemoteAuthError as exc:
+            print(f"Cannot sign in to {name} ({exc.reason}).", file=sys.stderr)
+            return 1
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        serving = True
+        print(f"Open this address to sign in to {name}:\n{url}")
+        if open_browser:
+            webbrowser.open(url)
+        if not done.wait(mcp_remote_auth.ATTEMPT_SECONDS):
+            print("Sign-in timed out.", file=sys.stderr)
+            return 1
+    finally:
+        if serving:
+            server.shutdown()
+        server.server_close()
+    if outcome.get("ok"):
+        print(f"Signed in to {name}. {_NEXT_STEP}")
+        return 0
+    print(f"Sign-in did not finish ({outcome.get('reason')}).", file=sys.stderr)
+    return 1
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="raiker mcp", description="Add and manage MCP servers.")
     parser.add_argument(
@@ -207,7 +361,11 @@ def _parser() -> argparse.ArgumentParser:
         "-s",
         choices=["local", "user", "project"],
         default="local",
-        help="Accepted for Claude compatibility; Raiker keeps servers per owner.",
+        help=(
+            "local: this workspace only. project: also written to the workspace's "
+            ".mcp.json, to share with the repository. user: also written to your own "
+            "mcp.json, for `raiker mcp import --from user` in other workspaces."
+        ),
     )
     add.add_argument("name")
     add.add_argument(
@@ -222,17 +380,25 @@ def _parser() -> argparse.ArgumentParser:
 
     imp = sub.add_parser("import", help="Add every server in an mcpServers file.")
     imp.add_argument("path", nargs="?", help="Default: .mcp.json in the workspace.")
-    imp.add_argument("--from", dest="source", choices=["claude-desktop"])
+    imp.add_argument("--from", dest="source", choices=["claude-desktop", "user"])
+
+    log_in = sub.add_parser("login", help="Sign in to a remote server in the browser.")
+    log_in.add_argument("name")
+    log_in.add_argument("--client-id", help="A client the server's owner gave you.")
+    log_in.add_argument("--no-browser", action="store_true", help="Print the address only.")
+    log_out = sub.add_parser("logout", help="Forget the sign-in for a remote server.")
+    log_out.add_argument("name")
 
     sub.add_parser("list", help="List the owner's servers.")
     get = sub.add_parser("get", help="Show one server.")
     get.add_argument("name")
     remove = sub.add_parser("remove", help="Remove one server.")
     remove.add_argument("name")
+    remove.add_argument("--scope", "-s", choices=["local", "user", "project"])
     return parser
 
 
-def _spec_from_add(args: argparse.Namespace) -> dict[str, Any]:
+def _spec_from_add(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     target = list(args.target)
     if target[:1] == ["--"]:
         target = target[1:]
@@ -254,7 +420,7 @@ def _spec_from_add(args: argparse.Namespace) -> dict[str, Any]:
                 raise McpConfigError(f"An environment entry is KEY=value, not {pair!r}.")
             env[key] = value
         entry = {"command": target[0], "args": target[1:], "env": env}
-    return parse_server_entry(args.name, entry)
+    return parse_server_entry(args.name, entry), entry
 
 
 def _load_servers(path: Path) -> dict[str, Any]:
@@ -275,9 +441,19 @@ def main(argv: list[str]) -> int:
     workspace = Path(args.workspace)
     try:
         if args.command == "add":
-            ok, message = add_server(workspace, args.name, _spec_from_add(args))
+            spec, raw = _spec_from_add(args)
+            path = scope_path(workspace, args.scope)
+            entry = _entry_for_file(spec, raw, args.scope) if path else None
+            ok, message = add_server(workspace, args.name, spec)
+            if ok and path and entry is not None:
+                write_scoped(path, args.name, entry)
+                message += f" Saved to {path} ({args.scope} scope)."
             print(message + (f" {_NEXT_STEP}" if ok else ""))
             return 0 if ok else 1
+        if args.command == "login":
+            return login(
+                workspace, args.name, client_id=args.client_id, open_browser=not args.no_browser
+            )
         if args.command == "add-json":
             try:
                 entry = json.loads(args.json)
@@ -290,6 +466,8 @@ def main(argv: list[str]) -> int:
             path = (
                 claude_desktop_config_path()
                 if args.source == "claude-desktop"
+                else user_config_path()
+                if args.source == "user"
                 else Path(args.path)
                 if args.path
                 else workspace / ".mcp.json"
@@ -321,13 +499,30 @@ def main(argv: list[str]) -> int:
             print(f"No MCP server named {args.name}.", file=sys.stderr)
             return 1
         if args.command == "get":
-            print(_describe(row))
+            print(f"{_describe(row)}  scope={','.join(scopes_of(workspace, str(row['name'])))}")
             return 0
+        if args.command == "logout":
+            from raiker.control.service import RuntimeControlService
+
+            result = RuntimeControlService(workspace).sign_out_mcp_server(
+                None, str(row["server_id"])
+            )
+            print(
+                f"Signed out of {args.name}."
+                if result.ok
+                else f"Not signed out ({result.reason_code})."
+            )
+            return 0 if result.ok else 1
         from raiker.control.service import RuntimeControlService
 
         result = RuntimeControlService(workspace).delete_mcp_server(
             None, str(row["server_id"]), expected_name=str(row["name"])
         )
+        if result.ok:
+            for scope in [args.scope] if args.scope else ["project", "user"]:
+                path = scope_path(workspace, scope)
+                if path and drop_scoped(path, args.name):
+                    print(f"Removed {args.name} from {path}.")
         print(f"Removed {args.name}." if result.ok else f"Not removed ({result.reason_code}).")
         return 0 if result.ok else 1
     except McpConfigError as exc:

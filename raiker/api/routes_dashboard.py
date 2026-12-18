@@ -38,6 +38,7 @@ from raiker.api.schemas import (
     ExportSessionRequest,
     McpCallModeRequest,
     McpServerSecretRequest,
+    McpSignInRequest,
     ModelCatalogueRefreshRequest,
     ModelConnectionRequest,
     ModelPriceRequest,
@@ -91,12 +92,14 @@ from raiker.api.wire.mcp import (
     LocalMcpServerCreated,
     McpCallModeSet,
     McpContainment,
+    McpRemoteAuth,
     McpResumed,
     McpServerConnected,
     McpServerCreated,
     McpServerDeleted,
     McpServerRenamed,
     McpServerSecrets,
+    McpSignInStarted,
     McpToolsApproved,
     RemoteMcpServerCreated,
 )
@@ -683,6 +686,85 @@ async def remove_mcp_server_secret(
         auth_data[0].principal_id, server_id, name
     )
     answer = cast(McpServerSecrets, _mcp_secret_result(result))
+    return serialize_dto(answer)
+
+
+# ── Remote servers: request headers and browser sign-in ──────────────────────
+def _mcp_remote_result(result: Any) -> dict[str, Any]:
+    if result.ok:
+        return {"ok": True, **result.data}
+    reason = result.reason_code or ""
+    if reason.startswith("unknown_mcp_server") or reason == "unknown_mcp_header":
+        raise refusal(status.HTTP_404_NOT_FOUND, reason)
+    if reason.startswith(("mcp_header_", "mcp_sign_in_", "connector_vault")) or reason == "mcp_remote_only":
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, reason)
+    raise refusal(status.HTTP_403_FORBIDDEN, reason)
+
+
+@router.get("/api/mcp/servers/{server_id}/auth")
+async def mcp_remote_auth(
+    server_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """A remote server's header names and sign-in state. Never a value or a token."""
+    result = _service(request).control.mcp_remote_auth(auth_data[0].principal_id, server_id)
+    answer = cast(McpRemoteAuth, _mcp_remote_result(result))
+    return serialize_dto(answer)
+
+
+@router.put("/api/mcp/servers/{server_id}/headers/{name}")
+async def set_mcp_remote_header(
+    server_id: str,
+    name: str,
+    body: McpServerSecretRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Send a remote server one request header. ``${VAR}`` is read when Raiker connects;
+    any other value is kept encrypted."""
+    result = _service(request).control.set_mcp_remote_header(
+        auth_data[0].principal_id, server_id, name, body.value
+    )
+    answer = cast(McpRemoteAuth, _mcp_remote_result(result))
+    return serialize_dto(answer)
+
+
+@router.delete("/api/mcp/servers/{server_id}/headers/{name}")
+async def remove_mcp_remote_header(
+    server_id: str,
+    name: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    result = _service(request).control.remove_mcp_remote_header(auth_data[0].principal_id, server_id, name)
+    answer = cast(McpRemoteAuth, _mcp_remote_result(result))
+    return serialize_dto(answer)
+
+
+@router.post("/api/mcp/servers/{server_id}/sign-in")
+async def start_mcp_sign_in(
+    server_id: str,
+    body: McpSignInRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Begin the browser sign-in to a remote server, as Claude's Connect button does."""
+    result = _service(request).control.start_mcp_sign_in(
+        auth_data[0].principal_id, server_id, str(request.base_url), body.client_id, body.client_secret
+    )
+    answer = cast(McpSignInStarted, _mcp_remote_result(result))
+    return serialize_dto(answer)
+
+
+@router.delete("/api/mcp/servers/{server_id}/sign-in")
+async def sign_out_mcp_server(
+    server_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    result = _service(request).control.sign_out_mcp_server(auth_data[0].principal_id, server_id)
+    answer = cast(McpRemoteAuth, _mcp_remote_result(result))
     return serialize_dto(answer)
 
 
