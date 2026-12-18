@@ -83,7 +83,7 @@ dependencies = [
 # This is hygiene, not a fix: the resolver walks *every* package, so narrowing
 # one leg moves the cost to the next. What actually stops the download storm is
 # the interpreter check in `setup.py` — see FIXED-407.
-dev = ["pytest>=8", "ruff>=0.15", "mypy>=1.10", "PyYAML>=6.0", "types-PyYAML>=6.0.12", "httpx2>=2.9", "pyinstaller>=6.10"]
+dev = ["pytest>=8", "ruff>=0.15", "mypy>=1.10,<2.5", "PyYAML>=6.0", "types-PyYAML>=6.0.12", "httpx2>=2.9", "pyinstaller>=6.10"]
 
 [project.scripts]
 raiker = "raiker.cli.main:main"
