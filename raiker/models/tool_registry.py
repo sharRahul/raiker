@@ -1368,7 +1368,7 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
             ("limit", {"type": "integer", "description": "Number of lines to read from offset."}),
             ("pages", {"type": "string", "description": "For a PDF: the page or page range to read, e.g. '3' or '1-5' (at most 20 pages)."}),
         ),
-        description="Read a file inside the workspace: UTF-8 text, a line range of it (offset, limit), or the text of a PDF's pages (pages). Results report the line or page span returned.",
+        description="Read a file inside the workspace: UTF-8 text, a line range of it (offset, limit), the text of a PDF's pages (pages), or an image (PNG, JPEG, GIF or WebP, up to 5 MB), which is shown to you so you can look at screenshots, diagrams and design output. Results report the line or page span returned.",
     ),
     ToolDefinition(
         name="remote_execute",

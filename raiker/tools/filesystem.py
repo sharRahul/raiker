@@ -78,6 +78,38 @@ MAX_LINE_RANGE_SOURCE_BYTES = 5_000_000
 MAX_READ_PDF_PAGES = 20
 #: The largest PDF `read_file` will open; the reader holds the whole file.
 MAX_READ_PDF_BYTES = 50_000_000
+#: Largest image read_file hands to the model (providers cap images near 5 MB).
+MAX_READ_IMAGE_BYTES = 5_000_000
+
+
+def image_media_type(head: bytes) -> str | None:
+    """The image type a file's first bytes name, for the formats every vision model reads."""
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if head.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def load_workspace_image(
+    workspace_root: str | Path, path: str | Path, *, authority: Any = None
+) -> tuple[str, bytes] | None:
+    """An image read_file already reported, as (media type, bytes); None if it is gone or changed."""
+    try:
+        resolved = resolve_workspace_path(workspace_root, path, authority=authority)
+        if not _io.is_file(resolved, authority):
+            return None
+        data = _io.read_bytes(resolved, authority, MAX_READ_IMAGE_BYTES + 1)
+    except Exception:  # noqa: BLE001 - a missing image is reported, not raised
+        return None
+    media_type = image_media_type(data[:12])
+    if media_type is None or len(data) > MAX_READ_IMAGE_BYTES:
+        return None
+    return media_type, data
 _PAGE_SPEC = re.compile(r"^\s*(\d+)\s*(?:-\s*(\d+))?\s*$")
 
 
@@ -181,7 +213,7 @@ def read_file(
     offset: int | None = None, limit: int | None = None, pages: str | None = None,
     authority: Any = None,
 ) -> dict[str, Any]:
-    """Read a workspace file: UTF-8 text, a line range of one, or a PDF's pages.
+    """Read a workspace file: UTF-8 text, a line range of one, a PDF's pages, or an image.
 
     TOOL-02 added ``offset`` (first line, 1-based) and ``limit`` (number of
     lines) for reading a long file in parts, and PDF text by ``pages``
@@ -192,8 +224,23 @@ def read_file(
         return {"status": "failed", "error": {"type": "not_found", "path": str(path)}}
     if not _io.is_file(resolved, authority):
         return {"status": "failed", "error": {"type": "not_file", "path": str(path)}}
-    head = _io.read_bytes(resolved, authority, 5)
-    if head == b"%PDF-":
+    head = _io.read_bytes(resolved, authority, 12)
+    image_type = image_media_type(head)
+    if image_type is not None:
+        if pages or offset is not None or limit is not None:
+            return _failure("ranges_not_for_images")
+        size = _io.stat_info(resolved, authority).st_size
+        if size > MAX_READ_IMAGE_BYTES:
+            return _failure("image_too_large", limit=MAX_READ_IMAGE_BYTES)
+        # The bytes are not in the result: the turn loads the image and shows it
+        # to the model, so tool records and the event log stay small.
+        return {
+            "status": "success",
+            "path": _relative_path(workspace_root, resolved, authority=authority),
+            "image": {"media_type": image_type, "bytes": size},
+            "text": "Image file. It is attached for you to view.",
+        }
+    if head[:5] == b"%PDF-":
         return _read_pdf(workspace_root, resolved, pages, max_bytes=max_bytes, authority=authority)
     if pages:
         return _failure("pages_only_for_pdf")
