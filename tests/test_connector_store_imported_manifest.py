@@ -142,7 +142,7 @@ def act(
     auth: dict[str, str],
     operation_id: str,
     arguments: dict[str, Any] | None = None,
-) -> httpx.Response:
+) -> Any:
     return client.post(
         "/api/connector-store/outlook/actions",
         headers=auth,
