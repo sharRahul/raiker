@@ -21665,8 +21665,23 @@
             "title": "Already Added",
             "type": "boolean"
           },
+          "authorize_params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Authorize Params",
+            "type": "object"
+          },
           "category": {
             "title": "Category",
+            "type": "string"
+          },
+          "client": {
+            "enum": [
+              "google",
+              "microsoft"
+            ],
+            "title": "Client",
             "type": "string"
           },
           "description": {
@@ -21688,6 +21703,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
           },
           "server_id": {
             "anyOf": [

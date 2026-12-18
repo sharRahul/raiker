@@ -4236,6 +4236,9 @@ export type McpDirectoryEntry = {
   sign_in: "oauth" | "token";
   header?: string;
   header_value?: string;
+  client?: "google" | "microsoft";
+  scopes?: string[];
+  authorize_params?: Record<string, string>;
   server_id: string | null;
   already_added: boolean;
 };

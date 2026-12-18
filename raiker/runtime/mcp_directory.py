@@ -34,6 +34,12 @@ def _checked(entry: Any) -> dict[str, Any]:
         raise DirectoryError(f"sign_in:{entry['id']}")
     if entry["sign_in"] == "token" and not (entry.get("header") and entry.get("header_value")):
         raise DirectoryError(f"token_header:{entry['id']}")
+    if entry.get("client") is not None and entry["client"] not in {"google", "microsoft"}:
+        raise DirectoryError(f"client:{entry['id']}")
+    if not isinstance(entry.get("scopes", []), list) or not isinstance(
+        entry.get("authorize_params", {}), dict
+    ):
+        raise DirectoryError(f"scopes:{entry['id']}")
     return dict(entry)
 
 

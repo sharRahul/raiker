@@ -170,3 +170,45 @@ def test_headers_are_stored_without_showing_their_values(
     assert auth.remove_header(store, "owner1", "mcp_1", "x-team")
     auth.forget_server(store, "owner1", "mcp_1")
     assert auth.header_view(store, "owner1", "mcp_1") == []
+
+
+def test_googles_own_gmail_server_signs_in_with_the_saved_google_client(
+    store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from raiker.runtime import connector_oauth
+
+    gmail = {
+        "server_id": "mcp_g",
+        "transport": "http",
+        "endpoint_url": "https://gmailmcp.googleapis.com/mcp/v1",
+    }
+    monkeypatch.setattr(
+        auth,
+        "discover",
+        lambda _http, _url: {
+            "metadata": {
+                "authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+                "token_endpoint": "https://oauth2.googleapis.com/token",
+            },
+            "scopes": ["https://mail.google.com/"],
+        },
+    )
+    monkeypatch.setattr(connector_oauth, "client_for", lambda *_a: None)
+    with pytest.raises(auth.RemoteAuthError) as missing:
+        auth.start(store, "owner1", gmail, "http://127.0.0.1:8765")
+    assert missing.value.reason == "mcp_sign_in_client_required:google"
+
+    monkeypatch.setattr(
+        connector_oauth,
+        "client_for",
+        lambda *_a: {"client_id": "g-id", "client_secret": "g-secret"},
+    )
+    url = auth.start(store, "owner1", gmail, "http://127.0.0.1:8765")
+    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+    assert query["client_id"] == "g-id"
+    # The least scope, not full mailbox access; and a refresh token.
+    assert query["scope"].split() == [
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.compose",
+    ]
+    assert query["access_type"] == "offline" and query["prompt"] == "consent"

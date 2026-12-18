@@ -376,6 +376,13 @@ def redirect_uri(base_url: str) -> str:
     return f"http://127.0.0.1{port}/api/mcp-oauth/callback"
 
 
+def _directory_entry(endpoint_url: str) -> dict[str, Any] | None:
+    from raiker.runtime.mcp_directory import directory
+
+    wanted = canonical_resource(endpoint_url)
+    return next((dict(e) for e in directory() if canonical_resource(e["url"]) == wanted), None)
+
+
 def start(
     store: SQLiteStore,
     principal_id: str,
@@ -391,6 +398,16 @@ def start(
         raise RemoteAuthError("mcp_sign_in_remote_only")
     endpoint_url = str(server["endpoint_url"])
     callback = redirect_uri(base_url)
+    listed = _directory_entry(endpoint_url)
+    if not client_id and listed and listed.get("client"):
+        # A provider without self-registration (Google): the client the owner
+        # saved for that provider's built-in connectors signs this in too.
+        from raiker.runtime.connector_oauth import client_for
+
+        saved = client_for(store, principal_id, str(listed["client"]))
+        if saved is None:
+            raise RemoteAuthError(f"mcp_sign_in_client_required:{listed['client']}")
+        client_id, client_secret = saved["client_id"], saved.get("client_secret")
     owned = http is None
     client_http = http or httpx.Client(timeout=15.0, follow_redirects=False)
     try:
@@ -435,8 +452,13 @@ def start(
         "code_challenge_method": "S256",
         "resource": resource,
     }
-    if found["scopes"]:
-        query["scope"] = " ".join(found["scopes"])
+    # A listed connector asks for the least scope it needs, not every scope
+    # the server could grant (Gmail's list starts with full mailbox access).
+    scopes = list(listed.get("scopes") or []) if listed else []
+    if scopes or found["scopes"]:
+        query["scope"] = " ".join(scopes or found["scopes"])
+    if listed:
+        query.update({str(k): str(v) for k, v in (listed.get("authorize_params") or {}).items()})
     separator = "&" if urllib.parse.urlsplit(authorize).query else "?"
     return f"{authorize}{separator}{urllib.parse.urlencode(query)}"
 

@@ -450,8 +450,17 @@ raiker mcp directory          # the list
 raiker mcp install notion     # add it and sign in in the browser
 ```
 
-Gmail, Google Calendar and Outlook stay Raiker's own built-in connectors under
-Connections. GitHub's server takes a token: it is added reading
+**Gmail and Google Calendar** are also listed as Google's own MCP servers
+(`gmailmcp.googleapis.com`, `calendarmcp.googleapis.com`). Google does not let
+apps register themselves, so they sign in with the Google OAuth client you save
+for Raiker's built-in Gmail connector (a **Desktop app** client); if Google
+refuses the call, enable those MCP APIs in that Google Cloud project. They ask for the same
+least scopes as the built-in connectors (read, plus drafting and sending mail;
+read, plus events), never full mailbox access. Raiker's built-in Gmail, Google
+Calendar and Outlook connectors under Connections stay as they are. Outlook has
+no listed MCP server yet: Microsoft's Work IQ servers need a work or school
+tenant and a Microsoft 365 Copilot licence, and are added under **Add custom
+connector** with your tenant's app registration. GitHub's server takes a token: it is added reading
 `Bearer ${GITHUB_TOKEN}` where Raiker runs.
 
 ### Add a custom connector in the app

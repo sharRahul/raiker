@@ -117,6 +117,40 @@
       "header_value": "Bearer ${GITHUB_TOKEN}"
     },
     {
+      "id": "gmail",
+      "name": "Gmail",
+      "category": "Communication",
+      "description": "Google's own Gmail server: search and read mail, and draft and send replies.",
+      "url": "https://gmailmcp.googleapis.com/mcp/v1",
+      "sign_in": "oauth",
+      "client": "google",
+      "scopes": [
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.compose"
+      ],
+      "authorize_params": {
+        "access_type": "offline",
+        "prompt": "consent"
+      }
+    },
+    {
+      "id": "google-calendar",
+      "name": "Google Calendar",
+      "category": "Productivity",
+      "description": "Google's own Calendar server: read your calendars and create and update events.",
+      "url": "https://calendarmcp.googleapis.com/mcp/v1",
+      "sign_in": "oauth",
+      "client": "google",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar.readonly",
+        "https://www.googleapis.com/auth/calendar.events"
+      ],
+      "authorize_params": {
+        "access_type": "offline",
+        "prompt": "consent"
+      }
+    },
+    {
       "id": "hex",
       "name": "Hex",
       "category": "Data",
