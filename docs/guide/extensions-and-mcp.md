@@ -393,6 +393,34 @@ the mode for the others — subscription client keeps an approval mode per serve
 Code an allow rule per server for the same reason. A new or changed tool still
 waits for your review, and *Deny* still refuses every MCP call.
 
+### Add servers from the terminal, as in Claude Code
+
+`raiker mcp` takes the same commands and the same `mcpServers` format as Claude
+Code's `claude mcp`, so a server set up for Claude moves over as written:
+
+```
+raiker mcp add files -- npx -y @modelcontextprotocol/server-filesystem ~/Documents
+raiker mcp add -e API_REGION=eu weather -- uvx weather-mcp
+raiker mcp add --transport http --header "Authorization: Bearer ${DOCS_TOKEN}" docs https://mcp.example.com/mcp
+raiker mcp add-json clock '{"command": "uvx", "args": ["mcp-server-time"]}'
+raiker mcp import                       # every server in this project's .mcp.json
+raiker mcp import --from claude-desktop # every server in Claude Desktop's config
+raiker mcp list | get <name> | remove <name>
+```
+
+Where Raiker is stricter than Claude:
+
+- A server is added unconnected. Its tools reach the model only after you
+  connect it and accept each tool here in Extensions → MCP servers. That is
+  Raiker's form of the prompt Claude shows before a project's servers run.
+- A remote server's token is never stored. Write it as `${VARIABLE}` and set
+  that variable where Raiker runs; a literal token is refused.
+- A local server's `env` values are kept as that server's secrets, never on its
+  command line. `${VAR}` and `${VAR:-default}` in them expand as in `.mcp.json`.
+- `--scope` is accepted for compatibility; Raiker keeps servers per owner.
+- Only you add servers. A model can build one with the `mcp-builder` skill, and
+  then hands you the `raiker mcp add` command or the `.mcp.json` entry for it.
+
 ### On Windows, with WSL2 chosen
 
 With **WSL2** chosen as the command sandbox (Settings › Advanced), MCP servers

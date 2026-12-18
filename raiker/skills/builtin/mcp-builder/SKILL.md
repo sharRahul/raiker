@@ -159,10 +159,20 @@ the failures above.
 
 Raiker connects local stdio servers through the governed `mcp_server_create` and
 `mcp_connect` capabilities, and remote servers through an owner-added HTTP
-endpoint. A server you build is not reachable until the owner adds it under
-**Extensions → MCP servers** and its capability gate is on — building it grants
-nothing by itself, which is the intended separation, not an obstacle to work
-around.
+endpoint. A server you build is not reachable until the owner adds it and its
+capability gate is on — building it grants nothing by itself, which is the
+intended separation, not an obstacle to work around. You cannot add it
+yourself; finish by handing the owner the exact way to, in the same shapes
+Claude Code uses:
+
+- the command for their terminal, `raiker mcp add <name> -- <command> [args...]`
+  for a local server, or `raiker mcp add --transport http <name> <url>` for a
+  remote one (a token goes in as
+  `--header "Authorization: Bearer ${VARIABLE}"`, never as the token itself);
+- or an entry for the project's `.mcp.json`, in Claude's `mcpServers` format,
+  which they add with `raiker mcp import`.
+
+Then they connect it and accept its tools under **Extensions → MCP servers**.
 
 An MCP server is a **trust boundary**, and the current revision does not change
 that: tool descriptions, tool results and elicitation prompts all arrive from
@@ -177,7 +187,7 @@ model can satisfy on their behalf.
 
 | Control | Elsewhere | In Raiker |
 |---|---|---|
-| Adding a server | Other agent hosts: a JSON or TOML server list, a CLI `add` command, or a connectors screen | Extensions → MCP servers, behind `mcp_server_create` |
+| Adding a server | Other agent hosts: a JSON or TOML server list, a CLI `add` command, or a connectors screen | `raiker mcp add` / `add-json` / `import` (Claude's `mcpServers` format, `.mcp.json`) or Extensions → MCP servers; the owner adds, never the model |
 | Transports | stdio, streamable HTTP (HTTP+SSE deprecated) | The same, with remote endpoints owner-added |
 | Tool permission | Session-level allowlists | Per-capability gate plus approval on effect |
 | Credentials | Env vars in the client config | Encrypted vault; never on argv, never in a tool argument |
