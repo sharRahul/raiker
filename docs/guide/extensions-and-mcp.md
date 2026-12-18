@@ -402,9 +402,14 @@ Code's `claude mcp`, so a server set up for Claude moves over as written:
 raiker mcp add files -- npx -y @modelcontextprotocol/server-filesystem ~/Documents
 raiker mcp add -e API_REGION=eu weather -- uvx weather-mcp
 raiker mcp add --transport http --header "Authorization: Bearer ${DOCS_TOKEN}" docs https://mcp.example.com/mcp
+raiker mcp add --transport http -H "X-Api-Key: ${WIKI_KEY}" --scope project wiki https://wiki.example.com/mcp
+raiker mcp add --transport http linear https://mcp.linear.app/mcp
+raiker mcp login linear                 # sign in in the browser, as Claude's /mcp does
+raiker mcp logout linear
 raiker mcp add-json clock '{"command": "uvx", "args": ["mcp-server-time"]}'
 raiker mcp import                       # every server in this project's .mcp.json
 raiker mcp import --from claude-desktop # every server in Claude Desktop's config
+raiker mcp import --from user           # every server you added with --scope user
 raiker mcp list | get <name> | remove <name>
 ```
 
@@ -413,13 +418,32 @@ Where Raiker is stricter than Claude:
 - A server is added unconnected. Its tools reach the model only after you
   connect it and accept each tool here in Extensions → MCP servers. That is
   Raiker's form of the prompt Claude shows before a project's servers run.
-- A remote server's token is never stored. Write it as `${VARIABLE}` and set
-  that variable where Raiker runs; a literal token is refused.
+- A remote server takes any request header except the ones Raiker sets itself
+  (Host, Content-Type, Mcp-Session-Id and the like). A `${VARIABLE}` value is
+  read where Raiker runs; any other value is kept in the encrypted vault, never
+  in the server list, and is replaced in what the server writes back.
+- A server that signs in with OAuth needs no token: `raiker mcp login <name>`
+  (or **Connect** on its card) opens its sign-in page, and the token is kept
+  encrypted and refreshed. Sign-in from the app needs Raiker opened on this
+  computer (127.0.0.1); from another device, use `raiker mcp login`.
 - A local server's `env` values are kept as that server's secrets, never on its
   command line. `${VAR}` and `${VAR:-default}` in them expand as in `.mcp.json`.
-- `--scope` is accepted for compatibility; Raiker keeps servers per owner.
+- `--scope` works as in Claude Code: `local` is this workspace only, `project`
+  also writes the entry to the workspace's `.mcp.json` (headers must be
+  `${VARIABLE}` there, since the file is shared), and `user` also writes it to
+  your own `mcp.json` in Raiker's data folder. `raiker mcp get` shows a
+  server's scope and `remove` takes it out of those files too.
 - Only you add servers. A model can build one with the `mcp-builder` skill, and
   then hands you the `raiker mcp add` command or the `.mcp.json` entry for it.
+
+### Add a custom connector in the app
+
+**Extensions → Advanced → MCP → Add custom connector** is Claude's dialog of
+the same name: a name and the remote server's URL, with an OAuth client ID and
+secret and any request headers under **Advanced settings**. Each remote
+server's card then has **Connect** (sign in in the browser) or **Sign out**,
+and lists its headers by name and where each value comes from — never the
+value.
 
 ### On Windows, with WSL2 chosen
 

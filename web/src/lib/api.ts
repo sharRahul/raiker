@@ -447,6 +447,18 @@ export const api = {
     endpoint_url: string,
     auth_ref: string | null,
   ) => contract.createRemoteMcpServer({ name, endpoint_url, auth_ref }),
+  // A remote server's request headers and browser sign-in. Values go in;
+  // only names and where each value comes from come back.
+  mcpRemoteAuth: (serverId: string) => contract.mcpRemoteAuth(serverId),
+  setMcpRemoteHeader: (serverId: string, name: string, value: string) =>
+    contract.setMcpRemoteHeader(serverId, name, { value }),
+  removeMcpRemoteHeader: (serverId: string, name: string) => contract.removeMcpRemoteHeader(serverId, name),
+  startMcpSignIn: (serverId: string, clientId?: string, clientSecret?: string) =>
+    contract.startMcpSignIn(serverId, {
+      ...(clientId ? { client_id: clientId } : {}),
+      ...(clientSecret ? { client_secret: clientSecret } : {}),
+    }),
+  signOutMcpServer: (serverId: string) => contract.signOutMcpServer(serverId),
   mcpSessions: (serverId: string) => contract.listMcpSessions(serverId),
   mcpFindings: (serverId: string) => contract.listMcpFindings(serverId),
   pauseMcpServer: (serverId: string) => contract.pauseMcpServer(serverId),
