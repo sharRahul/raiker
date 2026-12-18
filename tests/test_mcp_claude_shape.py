@@ -38,10 +38,11 @@ def test_a_server_that_declared_nothing_gets_an_open_object() -> None:
 
 def test_the_broker_passes_arguments_through_and_unwraps_an_old_call(monkeypatch: Any) -> None:
     seen: list[dict[str, Any]] = []
-    monkeypatch.setattr(
-        "raiker.tools.broker.mcp_call",
-        lambda root, name, arguments, **kw: seen.append(arguments) or {},
-    )
+    def fake_call(root: object, name: str, arguments: dict[str, Any], **kw: object) -> dict[str, Any]:
+        seen.append(arguments)
+        return {}
+
+    monkeypatch.setattr("raiker.tools.broker.mcp_call", fake_call)
     broker = SimpleNamespace(workspace_root=".", store=None, principal_id=None)
     for args in ({"query": "x"}, {"arguments": {"query": "x"}}):
         ToolBroker._mcp_call(broker, SimpleNamespace(tool_name="mcp__docs__search", arguments=args))  # type: ignore[arg-type]
