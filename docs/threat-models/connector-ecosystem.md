@@ -57,6 +57,7 @@ and stages POST/PUT/PATCH/DELETE requests behind action-bound approvals.
 - Catalog coverage, encrypted-at-rest storage, fail-closed key handling,
   principal isolation, install/auth/enable/uninstall lifecycle, manifest bounds,
   model tool exposure, session context, write approval, exactly-once execution,
-  and sub-200 ms manifest compilation were covered by
-  `tests/test_connector_ecosystem.py`, which was retired with the old store
-  catalogue (2026-12-18); the catalogue now lists Outlook alone.
+  and sub-200 ms manifest compilation are covered by
+  `tests/test_connector_store_imported_manifest.py`, which drives the store
+  through an imported Microsoft Graph manifest on Outlook, the one catalogue
+  entry left.
