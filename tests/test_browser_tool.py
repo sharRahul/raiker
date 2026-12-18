@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from raiker.models.tool_registry import TOOL_DEFINITIONS
+from raiker.models.tool_registry import TOOL_DEFINITIONS, ToolDefinition
 from raiker.tools import browser
 
 _PAGE = (
@@ -21,7 +21,7 @@ _PAGE = (
 )
 
 
-def _definition(name: str):  # noqa: ANN202
+def _definition(name: str) -> ToolDefinition:
     return next(d for d in TOOL_DEFINITIONS if d.name == name)
 
 
@@ -86,7 +86,9 @@ def test_a_page_is_read_after_its_script_runs_and_private_requests_are_blocked(s
     assert browser.act("t1", {"action": "click", "ref": "3"}, check)["title"] == "clicked"
 
     shot = browser.browse("t1", {"action": "screenshot"}, check)
-    media_type, data = browser.manager().take_screenshot(shot["screenshot_id"])
+    taken = browser.manager().take_screenshot(shot["screenshot_id"])
+    assert taken is not None
+    media_type, data = taken
     assert media_type == "image/png" and data.startswith(b"\x89PNG")
     assert browser.manager().take_screenshot(shot["screenshot_id"]) is None
     browser.browse("t1", {"action": "close"}, check)

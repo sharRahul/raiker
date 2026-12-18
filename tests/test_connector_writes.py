@@ -24,7 +24,7 @@ class _FakeRead:
         return "tok"
 
 
-def _service(cls: type, calls: list[tuple[str, str, Any]], reply: dict[str, Any]) -> Any:
+def _service(cls: Any, calls: list[tuple[str, str, Any]], reply: dict[str, Any]) -> Any:
     def send(method: str, url: str, payload: Any, headers: dict[str, str]) -> dict[str, Any]:
         calls.append((method, url, payload))
         return {"status_code": 200, "body_text": json.dumps(reply)}

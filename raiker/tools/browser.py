@@ -77,11 +77,9 @@ def _failed(kind: str, message: str) -> dict[str, Any]:
 
 
 def playwright_available() -> bool:
-    try:
-        import playwright.sync_api  # noqa: F401
-    except ImportError:
-        return False
-    return True
+    import importlib.util
+
+    return importlib.util.find_spec("playwright") is not None
 
 
 def _chromium_path() -> str | None:
@@ -151,7 +149,10 @@ class BrowserManager:
     def _ensure_browser(self) -> None:
         if self._browser is not None:
             return
-        from playwright.sync_api import sync_playwright
+        import importlib
+
+        # Imported by name: Playwright is optional and ships no type stubs.
+        sync_playwright = importlib.import_module("playwright.sync_api").sync_playwright
 
         self._playwright = sync_playwright().start()
         try:
