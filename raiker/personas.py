@@ -55,6 +55,7 @@ FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
         "tools": (
             "connector_read", "connector_write", "gmail_read", "outlook_read",
             "slack_read", "gcal_read", "suggest_connection",
+            "gmail_write", "gcal_write", "slack_write",
         ),
         "capabilities": (
             "connector_gmail_runtime", "connector_outlook_runtime", "connector_slack_runtime",

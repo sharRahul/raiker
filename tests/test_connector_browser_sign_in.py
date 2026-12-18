@@ -90,7 +90,10 @@ class TestStartingASignIn:
         q = _query(url)
         assert q["redirect_uri"] == "http://127.0.0.1:8765/api/connector-oauth/callback"
         assert q["code_challenge_method"] == "S256" and len(q["code_challenge"]) >= 43
-        assert q["scope"] == "https://www.googleapis.com/auth/gmail.readonly"
+        # Read plus compose (drafts and sending, each still approved per call).
+        assert q["scope"] == (
+            "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose"
+        )
         assert q["access_type"] == "offline" and len(q["state"]) >= 40
         # The secret is used only at the token endpoint, never in the browser URL.
         assert "GOCSPX" not in url

@@ -1728,6 +1728,13 @@ class ToolBroker:
                         "Approving sends this branch to the named remote with your own "
                         "credential, once."
                     )
+                if action.tool_name in {"gmail_write", "gcal_write", "slack_write"}:
+                    operation = str(action.arguments.get("operation", "post_message"))
+                    service = {"gmail_write": "Gmail", "gcal_write": "Google Calendar", "slack_write": "Slack"}[action.tool_name]
+                    return (
+                        f"Approving runs this {service} {operation.replace('_', ' ')} "
+                        "with your connected account, once."
+                    )
                 if action.tool_name == "github_write":
                     repo = str(self._redact_value(str(action.arguments.get("repo", ""))))
                     operation = str(action.arguments.get("operation", ""))

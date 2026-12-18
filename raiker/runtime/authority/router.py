@@ -110,6 +110,10 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # `github_read`, so it answers to the connector's own gate rather than
     # inventing a second one.
     "github_write": "connector_github_runtime",
+    # Mail, calendar and Slack writes answer to their connector's own gate.
+    "gmail_write": "connector_gmail_runtime",
+    "gcal_write": "connector_gcal_runtime",
+    "slack_write": "connector_slack_runtime",
     "shell": "shell_execution",
     # BUG-308 — the router's own reclassification of a code-running command that
     # would run with the host's network (`_place_code`). Named here so its gate,

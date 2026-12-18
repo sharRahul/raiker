@@ -1124,6 +1124,129 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
     # Governed inside the tool: connector_gmail_runtime gate + decision mode
     # (default `ask` withholds) + owner credential + egress allowlist.
     ToolDefinition(
+        name="gmail_write",
+        label="Write Gmail",
+        family=FAMILY_CONNECTOR,
+        audit=AUDIT_CONTENT_WITHHELD,
+        risk="high",
+        risk_signals=(
+            "changes_state",
+            "leaves_this_machine",
+            "observable_by_others",
+            "not_covered_by_checkpoint",
+            "spends_owner_credential",
+        ),
+        requires_approval=True,
+        model_exposed=True,
+        contract_known=False,
+        capability="connector_gmail_runtime",
+        source_kind=None,
+        delegable=False,
+        read_shaped=False,
+        required_args=("operation",),
+        required_list_args=(),
+        optional_args=("to", "cc", "bcc", "subject", "body", "message_id"),
+        arg_schemas=(
+            (
+                "operation",
+                {"type": "string", "enum": ["create_draft", "send_message", "reply", "forward"]},
+            ),
+            ("to", {"type": "array", "items": {"type": "string"}, "description": "Recipient email addresses. For reply, defaults to the original sender."}),
+            ("cc", {"type": "array", "items": {"type": "string"}}),
+            ("bcc", {"type": "array", "items": {"type": "string"}}),
+            ("subject", {"type": "string", "description": "For create_draft and send_message; reply and forward reuse the original's."}),
+            ("body", {"type": "string", "description": "Plain-text message body."}),
+            ("message_id", {"type": "string", "description": "For reply and forward: the Gmail id of the message (from gmail_read)."}),
+        ),
+        description=(
+            "Propose one Gmail write; the owner approves each one. operation: create_draft "
+            "(saved, not sent), send_message (to, subject, body), reply (message_id, body; "
+            "threads with the original), or forward (message_id, to, optional note in body). "
+            "Prefer create_draft when the owner has not said to send. Only available when "
+            "the owner connected Gmail."
+        ),
+    ),
+    ToolDefinition(
+        name="gcal_write",
+        label="Write Google Calendar",
+        family=FAMILY_CONNECTOR,
+        audit=AUDIT_CONTENT_WITHHELD,
+        risk="high",
+        risk_signals=(
+            "changes_state",
+            "leaves_this_machine",
+            "observable_by_others",
+            "not_covered_by_checkpoint",
+            "spends_owner_credential",
+        ),
+        requires_approval=True,
+        model_exposed=True,
+        contract_known=False,
+        capability="connector_gcal_runtime",
+        source_kind=None,
+        delegable=False,
+        read_shaped=False,
+        required_args=("operation",),
+        required_list_args=(),
+        optional_args=("calendar_id", "event_id", "summary", "description", "location", "start", "end", "time_zone", "attendees", "response", "notify_attendees"),
+        arg_schemas=(
+            (
+                "operation",
+                {"type": "string", "enum": ["create_event", "update_event", "delete_event", "respond_to_event"]},
+            ),
+            ("calendar_id", {"type": "string", "description": "Default 'primary'."}),
+            ("event_id", {"type": "string", "description": "For update, delete and respond."}),
+            ("start", {"type": "string", "description": "RFC 3339 time (2026-12-20T10:00:00+01:00) or a date (2026-12-20) for all day."}),
+            ("end", {"type": "string", "description": "Same form as start."}),
+            ("time_zone", {"type": "string", "description": "IANA zone such as Europe/London."}),
+            ("attendees", {"type": "array", "items": {"type": "string"}, "description": "Attendee email addresses."}),
+            ("response", {"type": "string", "enum": ["accepted", "declined", "tentative"]}),
+            ("notify_attendees", {"type": "boolean", "description": "Email attendees about the change (default true)."}),
+        ),
+        description=(
+            "Propose one Google Calendar change; the owner approves each one. operation: "
+            "create_event (summary, start, end, optional description, location, attendees), "
+            "update_event (event_id and the fields to change), delete_event (event_id), or "
+            "respond_to_event (event_id, response). Only available when the owner connected "
+            "Google Calendar."
+        ),
+    ),
+    ToolDefinition(
+        name="slack_write",
+        label="Post to Slack",
+        family=FAMILY_CONNECTOR,
+        audit=AUDIT_CONTENT_WITHHELD,
+        risk="high",
+        risk_signals=(
+            "changes_state",
+            "leaves_this_machine",
+            "observable_by_others",
+            "not_covered_by_checkpoint",
+            "spends_owner_credential",
+        ),
+        requires_approval=True,
+        model_exposed=True,
+        contract_known=False,
+        capability="connector_slack_runtime",
+        source_kind=None,
+        delegable=False,
+        read_shaped=False,
+        required_args=("channel", "text"),
+        required_list_args=(),
+        optional_args=("operation", "thread_ts"),
+        arg_schemas=(
+            ("operation", {"type": "string", "enum": ["post_message"]}),
+            ("channel", {"type": "string", "description": "Channel id such as C0123456789 (from slack_read)."}),
+            ("text", {"type": "string", "description": "The message, in Slack markdown."}),
+            ("thread_ts", {"type": "string", "description": "Reply in this message's thread."}),
+        ),
+        description=(
+            "Propose posting one Slack message; the owner approves each one. Needs channel "
+            "(an id) and text; thread_ts replies in a thread. Only available when the owner "
+            "connected Slack with a token that can post."
+        ),
+    ),
+    ToolDefinition(
         name="gmail_read",
         label="Read Gmail",
         family=FAMILY_CONNECTOR,

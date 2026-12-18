@@ -104,13 +104,30 @@ class SignInTarget:
     api_host: str
 
 
-#: Read-only scopes: the connector tools only read.
+#: Read scopes plus the one write scope each write tool needs. As with Claude's
+#: connectors, access is asked for once, when the account is connected, and every
+#: write still needs the owner's approval at the time (`gmail_write`,
+#: `gcal_write`). `gmail.compose` covers drafts and sending, not deleting mail;
+#: `calendar.events` covers events, not calendar settings or sharing. An account
+#: connected before this keeps its read-only grant until it is reconnected.
 TARGETS: dict[str, SignInTarget] = {
     "gmail": SignInTarget(
-        "gmail", "google", ("https://www.googleapis.com/auth/gmail.readonly",), "gmail.googleapis.com"
+        "gmail",
+        "google",
+        (
+            "https://www.googleapis.com/auth/gmail.readonly",
+            "https://www.googleapis.com/auth/gmail.compose",
+        ),
+        "gmail.googleapis.com",
     ),
     "gcal": SignInTarget(
-        "gcal", "google", ("https://www.googleapis.com/auth/calendar.readonly",), "www.googleapis.com"
+        "gcal",
+        "google",
+        (
+            "https://www.googleapis.com/auth/calendar.readonly",
+            "https://www.googleapis.com/auth/calendar.events",
+        ),
+        "www.googleapis.com",
     ),
     "outlook": SignInTarget(
         "outlook",

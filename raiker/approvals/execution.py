@@ -79,6 +79,10 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     # ADD-27 GH-23 — a fetch or clone approved is a fetch or clone run.
     "git_fetch_execution",
     "connector_github_runtime",
+    # An approved mail, calendar or Slack write is carried out like github_write.
+    "connector_gmail_runtime",
+    "connector_gcal_runtime",
+    "connector_slack_runtime",
     # BUG-71 — durable memory. A memory row is local, owner-scoped and
     # individually reversible (`memory_forget` removes exactly the record the
     # owner is looking at), which is the same argument that put a task row and a

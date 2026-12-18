@@ -50,6 +50,9 @@ class StaticPolicyConfig:
             # same reason `remote_execution_cap` is: a capability in neither set
             # is hard-denied on its way to the executor that carries it out.
             "git_branch", "git_commit", "git_write_execution", "github_write",
+            # Mail, calendar and Slack writes: each one leaves the machine with
+            # the owner's account, so each waits for the owner.
+            "gmail_write", "gcal_write", "slack_write",
             # BUG-67 — the push, and the capability the runtime authority routes
             # it on. Listed for the same reason the pair above is: a capability
             # in neither set is hard-denied on its way to its own executor.

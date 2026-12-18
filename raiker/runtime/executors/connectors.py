@@ -265,9 +265,27 @@ class GmailConnectorExecutor:
         self._fetch_fn = fetch_fn
 
     def execute(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
+        from raiker.runtime.connector_writes import GMAIL_OPERATIONS, GmailWriteService
         from raiker.runtime.connectors import GmailConnectorService
 
         operation = str(action.arguments.get("operation", "read")).strip()
+        if operation in GMAIL_OPERATIONS:
+            # An approved write: the router's authority is what lets it run.
+            written = GmailWriteService(
+                self._workspace_root,
+                self._store,
+                principal_id=principal.principal_id if principal is not None else action.principal_id,
+            ).write(dict(action.arguments), authority=current_routed_authority(action.action_id))
+            if written.get("status") != "success":
+                error = written.get("error", {})
+                return self._fail(action.action_id, str(error.get("type", "connector_failed")))
+            return ExecutionResult(
+                ok=True,
+                capability=self.capability,
+                action_id=action.action_id,
+                summary=f"Gmail {operation.replace('_', ' ')} done; content withheld from artifacts.",
+                artifacts={**{k: v for k, v in written.items() if k != "status"}, "content_redacted": True},
+            )
         if operation != "read":
             return self._fail(action.action_id, f"unknown_operation:{operation or 'missing'}")
 
@@ -332,9 +350,27 @@ class GcalConnectorExecutor:
         self._fetch_fn = fetch_fn
 
     def execute(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
+        from raiker.runtime.connector_writes import GCAL_OPERATIONS, GcalWriteService
         from raiker.runtime.connectors import GcalConnectorService
 
         operation = str(action.arguments.get("operation", "read")).strip()
+        if operation in GCAL_OPERATIONS:
+            # An approved write: the router's authority is what lets it run.
+            written = GcalWriteService(
+                self._workspace_root,
+                self._store,
+                principal_id=principal.principal_id if principal is not None else action.principal_id,
+            ).write(dict(action.arguments), authority=current_routed_authority(action.action_id))
+            if written.get("status") != "success":
+                error = written.get("error", {})
+                return self._fail(action.action_id, str(error.get("type", "connector_failed")))
+            return ExecutionResult(
+                ok=True,
+                capability=self.capability,
+                action_id=action.action_id,
+                summary=f"Google Calendar {operation.replace('_', ' ')} done; content withheld from artifacts.",
+                artifacts={**{k: v for k, v in written.items() if k != "status"}, "content_redacted": True},
+            )
         if operation != "read":
             return self._fail(action.action_id, f"unknown_operation:{operation or 'missing'}")
 
@@ -463,9 +499,27 @@ class SlackConnectorExecutor:
         self._fetch_fn = fetch_fn
 
     def execute(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
+        from raiker.runtime.connector_writes import SLACK_OPERATIONS, SlackWriteService
         from raiker.runtime.connectors import SlackConnectorService
 
         operation = str(action.arguments.get("operation", "read")).strip()
+        if operation in SLACK_OPERATIONS:
+            # An approved write: the router's authority is what lets it run.
+            written = SlackWriteService(
+                self._workspace_root,
+                self._store,
+                principal_id=principal.principal_id if principal is not None else action.principal_id,
+            ).write(dict(action.arguments), authority=current_routed_authority(action.action_id))
+            if written.get("status") != "success":
+                error = written.get("error", {})
+                return self._fail(action.action_id, str(error.get("type", "connector_failed")))
+            return ExecutionResult(
+                ok=True,
+                capability=self.capability,
+                action_id=action.action_id,
+                summary=f"Slack {operation.replace('_', ' ')} done; content withheld from artifacts.",
+                artifacts={**{k: v for k, v in written.items() if k != "status"}, "content_redacted": True},
+            )
         if operation != "read":
             return self._fail(action.action_id, f"unknown_operation:{operation or 'missing'}")
 

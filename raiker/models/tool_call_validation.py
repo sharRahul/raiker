@@ -5,6 +5,7 @@ from typing import Any
 from raiker.contracts.ids import new_id
 from raiker.contracts.models import OWNER_QUESTION_TOOL, ToolAction
 from raiker.models.contracts import ToolCallProposal, ToolSpec
+from raiker.models.tool_arg_docs import arg_doc
 from raiker.models.tool_registry import (
     ARG_SCHEMAS,
     MODEL_EXPOSED_TOOLS,
@@ -174,8 +175,10 @@ def tool_spec(name: str) -> ToolSpec:
     """
     required = [*_REQUIRED_ARGS.get(name, ()), *_REQUIRED_LIST_ARGS.get(name, ())]
     schemas = _ARG_SCHEMAS.get(name, {})
+    # Claude's tool shape: every property has a type and a description. A
+    # tool's own schema wins; otherwise the shared parameter docs fill it in.
     properties: dict[str, Any] = {
-        arg: schemas.get(arg, {"type": "string"})
+        arg: {**(arg_doc(name, arg) or {"type": "string"}), **schemas.get(arg, {})}
         for arg in (*required, *_OPTIONAL_ARGS.get(name, ()))
     }
     return ToolSpec(

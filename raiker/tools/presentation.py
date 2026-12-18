@@ -258,6 +258,11 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
         # address, and an address in a transcript is a disclosure the row does
         # not need to make to be useful.
         return _clean(args.get("resource"))[:_MAX_PHRASE]
+    if tool_name in {"gmail_write", "gcal_write"}:
+        # The operation alone: recipients and event ids stay out of the row.
+        return _clean(args.get("operation"))[:_MAX_PHRASE]
+    if tool_name == "slack_write":
+        return "post message"
     if tool_name in {"connector_read", "connector_write"}:
         return _joined(
             _clean(args.get("connector_id"), identifier=True),
