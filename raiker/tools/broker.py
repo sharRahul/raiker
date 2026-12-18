@@ -1056,11 +1056,18 @@ class ToolBroker:
         approval flow by the time this runs; the MCP service adds the capability
         gate, the decision mode, containment, and the advertised-tool check.
         """
-        nested = action.arguments.get("arguments")
+        # The model now passes a server's arguments at the top level, as the
+        # server declared them. A call proposed before that change (one parked
+        # for approval, say) wrapped them as {"arguments": {...}}; it is unwrapped
+        # so an approval granted then still runs what the owner saw.
+        arguments = dict(action.arguments)
+        nested = arguments.get("arguments")
+        if set(arguments) == {"arguments"} and isinstance(nested, dict):
+            arguments = dict(nested)
         return mcp_call(
             self.workspace_root,
             action.tool_name,
-            nested if isinstance(nested, dict) else {},
+            arguments,
             store=self.store,
             principal_id=self.principal_id,
             # 2026-12-14 — the conversation the call belongs to. Without it a

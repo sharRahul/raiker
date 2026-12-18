@@ -210,9 +210,8 @@ def validate_tool_call(proposal: ToolCallProposal) -> ToolAction:
     if not isinstance(arguments, dict):
         raise ToolCallRejected("arguments_not_object", tool_name=tool_name)
     if mcp_tool is not None:
-        nested = arguments.get("arguments", {})
-        if not isinstance(nested, dict):
-            raise ToolCallRejected("arguments_not_object", tool_name=tool_name)
+        # The server's own arguments, at the top level as it declared them; the
+        # server validates them against its schema.
         risk_level, requires_approval = _MCP_TOOL_RISK
         return ToolAction(
             action_id=new_id("act_"),

@@ -134,11 +134,10 @@ class TestTheDeclarationReachesTheModel:
 
         specs = McpToolService(workspace, store, principal_id=_OWNER).tool_specs()
         echo = next(spec for spec in specs if spec.name == mcp_tool_name("echo", "echo"))
-        arguments = echo.parameters["properties"]["arguments"]
-
-        assert arguments["type"] == "object"
-        assert "text" in arguments["properties"]
-        assert arguments["required"] == ["text"]
+        # Claude's shape: the server's schema is the tool's input schema.
+        assert echo.parameters["type"] == "object"
+        assert "text" in echo.parameters["properties"]
+        assert echo.parameters["required"] == ["text"]
 
     def test_the_servers_own_sentence_rides_with_it_and_is_marked_as_the_servers(
         self, workspace: Path, store: SQLiteStore
@@ -170,11 +169,10 @@ class TestTheDeclarationReachesTheModel:
         ping = next(
             spec for spec in specs if spec.name == mcp_tool_name("echo", "workspace_ping")
         )
-        arguments = ping.parameters["properties"]["arguments"]
-
-        assert arguments["type"] == "object"
-        assert not arguments.get("properties")
-        assert ping.parameters["required"] == []
+        assert ping.parameters["type"] == "object"
+        assert not ping.parameters.get("properties")
+        assert not ping.parameters.get("required")
+        assert "additionalProperties" not in ping.parameters
 
     def test_a_tool_whose_server_declared_nothing_keeps_the_open_object(
         self, workspace: Path, store: SQLiteStore
@@ -196,21 +194,23 @@ class TestTheDeclarationReachesTheModel:
         specs = McpToolService(workspace, store, principal_id=_OWNER).tool_specs()
         bare = next(spec for spec in specs if spec.name == mcp_tool_name("bare", "do_thing"))
 
-        assert bare.parameters["properties"]["arguments"] == {
+        assert bare.parameters == {
             "type": "object",
-            "description": "Arguments for the MCP tool.",
+            "properties": {},
+            "additionalProperties": True,
         }
         assert "The server describes it as" not in bare.description
 
-    def test_the_wire_shape_is_unchanged(self, workspace: Path, store: SQLiteStore) -> None:
-        """A call is still `{"arguments": {...}}`, so validation and the audit
-        row see exactly what they always did."""
+    def test_arguments_are_top_level_as_claude_offers_them(
+        self, workspace: Path, store: SQLiteStore
+    ) -> None:
+        """No `{"arguments": {...}}` wrapper: the declared names are the call's."""
         _allow(workspace, store)
         _connect_echo(workspace, store)
 
         specs = McpToolService(workspace, store, principal_id=_OWNER).tool_specs()
         for spec in specs:
-            assert set(spec.parameters["properties"]) == {"arguments"}
+            assert "arguments" not in spec.parameters["properties"]
 
 
 class TestDeclaredTextIsBoundedBeforeItIsBelieved:
