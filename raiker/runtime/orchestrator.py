@@ -2455,9 +2455,8 @@ class RuntimeOrchestrator:
         """
         import base64
 
-        from raiker.tools.filesystem import load_workspace_image
-
         from raiker.tools.browser import manager as browser_manager
+        from raiker.tools.filesystem import load_workspace_image
 
         found: list[tuple[str, ModelImage]] = []
         for _proposal, name, payload in answered:
