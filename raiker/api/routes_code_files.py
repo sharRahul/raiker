@@ -334,6 +334,9 @@ async def read_code_repo_file(
         result = read_file(_ws(request), target, max_bytes=MAX_VIEW_BYTES, authority=authority)
     except (OSError, FilesystemSafetyError):
         result = {"status": "failed", "error": {"type": "task_copy_unsafe_entry"}}
+    if result.get("image"):
+        # read_file hands images to the model; this text viewer cannot show one.
+        result = {"status": "failed", "error": {"type": "binary_file"}}
     if result.get("status") != "success":
         error = result.get("error") or {}
         answer_1: CodeRepoFileView = {
