@@ -35,15 +35,10 @@ MAX_ENTRIES = 20
 
 #: Tools a connection limit applies to, and the connection each one uses.
 _CONNECTION_TOOLS = {
-    "gmail_read": "gmail",
-    "gcal_read": "gcal",
     "outlook_read": "outlook",
-    "slack_read": "slack",
+    "outlook_write": "outlook",
     "github_read": "github",
     "github_write": "github",
-    "gmail_write": "gmail",
-    "gcal_write": "gcal",
-    "slack_write": "slack",
 }
 _WEB_TOOLS = frozenset({"web_fetch", "web_extract"})
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")

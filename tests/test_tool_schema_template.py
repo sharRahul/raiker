@@ -40,6 +40,4 @@ def test_claude_shape() -> None:
 
 
 def test_copied_operation_lists_match_the_runtime() -> None:
-    assert tool_arg_docs.GMAIL_OPERATIONS == connector_writes.GMAIL_OPERATIONS
-    assert tool_arg_docs.GCAL_OPERATIONS == connector_writes.GCAL_OPERATIONS
-    assert tool_arg_docs.SLACK_OPERATIONS == connector_writes.SLACK_OPERATIONS
+    assert tool_arg_docs.OUTLOOK_OPERATIONS == connector_writes.OUTLOOK_OPERATIONS

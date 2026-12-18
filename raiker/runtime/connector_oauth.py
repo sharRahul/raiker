@@ -104,35 +104,25 @@ class SignInTarget:
     api_host: str
 
 
-#: Read scopes plus the one write scope each write tool needs. As with Claude's
+#: Read scopes plus the write scopes ``outlook_write`` needs. As with Claude's
 #: connectors, access is asked for once, when the account is connected, and every
-#: write still needs the owner's approval at the time (`gmail_write`,
-#: `gcal_write`). `gmail.compose` covers drafts and sending, not deleting mail;
-#: `calendar.events` covers events, not calendar settings or sharing. An account
-#: connected before this keeps its read-only grant until it is reconnected.
+#: write still needs the owner's approval at the time. ``Mail.Send`` sends,
+#: ``Mail.ReadWrite`` saves drafts, and ``Calendars.ReadWrite`` changes events;
+#: none of them reaches mailbox settings or other people's mailboxes. Signing in
+#: through the ``common`` endpoint takes a personal Outlook.com, Hotmail or Live
+#: account as well as a work one. An account connected before this keeps its
+#: read-only grant until it is reconnected.
 TARGETS: dict[str, SignInTarget] = {
-    "gmail": SignInTarget(
-        "gmail",
-        "google",
-        (
-            "https://www.googleapis.com/auth/gmail.readonly",
-            "https://www.googleapis.com/auth/gmail.compose",
-        ),
-        "gmail.googleapis.com",
-    ),
-    "gcal": SignInTarget(
-        "gcal",
-        "google",
-        (
-            "https://www.googleapis.com/auth/calendar.readonly",
-            "https://www.googleapis.com/auth/calendar.events",
-        ),
-        "www.googleapis.com",
-    ),
     "outlook": SignInTarget(
         "outlook",
         "microsoft",
-        ("offline_access", "User.Read", "Mail.Read", "Calendars.Read"),
+        (
+            "offline_access",
+            "User.Read",
+            "Mail.ReadWrite",
+            "Mail.Send",
+            "Calendars.ReadWrite",
+        ),
         "graph.microsoft.com",
     ),
 }

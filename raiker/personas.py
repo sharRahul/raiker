@@ -53,13 +53,11 @@ FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "messages": {
         "tools": (
-            "connector_read", "connector_write", "gmail_read", "outlook_read",
-            "slack_read", "gcal_read", "suggest_connection",
-            "gmail_write", "gcal_write", "slack_write",
+            "connector_read", "connector_write", "outlook_read", "outlook_write",
+            "suggest_connection",
         ),
         "capabilities": (
-            "connector_gmail_runtime", "connector_outlook_runtime", "connector_slack_runtime",
-            "connector_gcal_runtime", "email_runtime", "calendar_runtime", "external_channel_runtime",
+            "connector_outlook_runtime", "email_runtime", "calendar_runtime", "external_channel_runtime",
         ),
     },
     "memory": {

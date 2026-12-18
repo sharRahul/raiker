@@ -280,8 +280,8 @@ def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
         score = 2 * name_hits + sum(1 for term in unique if term in described)
         if score >= PRESELECT_MIN_SCORE:
             scored.append((score, name, frozenset(term for term in unique if term in named)))
-    # Siblings matched by the same name word ("gmail" in gmail_read and
-    # gmail_write) keep only the better match: "read my gmail" means the read.
+    # Siblings matched by the same name word ("outlook" in outlook_read and
+    # outlook_write) keep only the better match: "read my outlook" means the read.
     best: dict[frozenset[str], int] = {}
     for score, _name, hits in scored:
         best[hits] = max(best.get(hits, 0), score)

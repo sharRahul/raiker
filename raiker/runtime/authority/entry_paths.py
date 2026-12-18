@@ -132,14 +132,10 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("git_fetch_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("connector_github_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
          ENTRY_LOCAL_ADMISSION),
-    # The Gmail, Calendar and Slack writes (`gmail_write`, `gcal_write`,
-    # `slack_write`) reach their connector the way `github_write` does: by an
-    # approved model tool. Their reads still check the gate themselves.
-    _own("connector_gmail_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
-         ENTRY_LOCAL_ADMISSION),
-    _own("connector_gcal_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
-         ENTRY_LOCAL_ADMISSION),
-    _own("connector_slack_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
+    # The Outlook write (`outlook_write`) reaches its connector the way
+    # `github_write` does: by an approved model tool. Its read still checks the
+    # gate itself.
+    _own("connector_outlook_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
          ENTRY_LOCAL_ADMISSION),
     _own("memory_write_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("memory_forget_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
@@ -176,7 +172,6 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("plugin_install", ENTRY_CONTROL_PLANE),
     # ── Reached by a caller that reads the gate itself (§4) ────────────────
     _own("advisor_model_runtime", ENTRY_LOCAL_ADMISSION),
-    _own("connector_outlook_runtime", ENTRY_LOCAL_ADMISSION),
     _own("vector_embedding_runtime", ENTRY_LOCAL_ADMISSION),
     _own("hosted_model_runtime", ENTRY_LOCAL_ADMISSION),
     _own("private_network_model_runtime", ENTRY_LOCAL_ADMISSION),

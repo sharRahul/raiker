@@ -20,7 +20,7 @@ SKILL_MD = "---\nname: tidy-imports\ndescription: Sort and group imports.\n---\n
 SKILL_URL = "https://raw.githubusercontent.com/o/r/main/skills/tidy/SKILL.md"
 MANIFEST = {
     "openapi": "3.0.0",
-    "servers": [{"url": "https://api.github.com"}],
+    "servers": [{"url": "https://graph.microsoft.com"}],
     "paths": {
         "/user": {"get": {"operationId": "get_user", "summary": "Who am I"}},
         "/user/repos": {"post": {"operationId": "create_repo", "summary": "Create a repository"}},
@@ -84,13 +84,13 @@ def _vault_key(monkeypatch: Any) -> None:
 
 
 def _installed(client: TestClient, h: dict[str, str]) -> None:
-    assert client.post("/api/connector-store/github/install", headers=h).status_code == 200
+    assert client.post("/api/connector-store/outlook/install", headers=h).status_code == 200
 
 
 def _credited(client: TestClient, h: dict[str, str]) -> None:
     _installed(client, h)
     credited = client.put(
-        "/api/connector-store/github/credentials", json={"values": {"token": "gho_contract"}}, headers=h
+        "/api/connector-store/outlook/credentials", json={"values": {"token": "gho_contract"}}, headers=h
     )
     assert credited.status_code == 200, credited.text
 
@@ -98,66 +98,66 @@ def _credited(client: TestClient, h: dict[str, str]) -> None:
 def _store_view(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _credited(client, h)
     assert client.post(
-        "/api/connector-store/github/manifest", json={"manifest": MANIFEST}, headers=h
+        "/api/connector-store/outlook/manifest", json={"manifest": MANIFEST}, headers=h
     ).status_code == 200
     return "/api/connector-store"
 
 
 def _uninstall(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github"
+    return "/api/connector-store/outlook"
 
 
 def _credentials(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/credentials", {"values": {"token": "gho_contract"}}
+    return "/api/connector-store/outlook/credentials", {"values": {"token": "gho_contract"}}
 
 
 def _enable(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _credited(client, h)
-    return "/api/connector-store/github/enabled?enabled=true"
+    return "/api/connector-store/outlook/enabled?enabled=true"
 
 
 def _account(client: TestClient, h: dict[str, str]) -> str:
     """QUI-F07 — a second, named account on the installed connector."""
     _installed(client, h)
-    added = client.post("/api/connector-store/github/accounts", json={"label": "Personal"}, headers=h)
+    added = client.post("/api/connector-store/outlook/accounts", json={"label": "Personal"}, headers=h)
     assert added.status_code == 201, added.text
     return str(added.json()["account_id"])
 
 
 def _accounts(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _account(client, h)
-    return "/api/connector-store/github/accounts"
+    return "/api/connector-store/outlook/accounts"
 
 
 def _preset(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     """QUI-P04 — a new connection starts Read only; the owner chooses Ask before changes."""
     _installed(client, h)
-    return "/api/connector-store/github/preset", {"preset": "ask"}
+    return "/api/connector-store/outlook/preset", {"preset": "ask"}
 
 
 def _activity(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/activity"
+    return "/api/connector-store/outlook/activity"
 
 
 def _add_account(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/accounts", {"label": "Personal"}
+    return "/api/connector-store/outlook/accounts", {"label": "Personal"}
 
 
 def _rename_account(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/accounts/default", {"label": "Work"}
+    return "/api/connector-store/outlook/accounts/default", {"label": "Work"}
 
 
 def _remove_account(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    return f"/api/connector-store/github/accounts/{_account(client, h)}"
+    return f"/api/connector-store/outlook/accounts/{_account(client, h)}"
 
 
 def _account_credentials(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    return f"/api/connector-store/github/accounts/{_account(client, h)}/credentials", {"values": {"token": "gho_two"}}
+    return f"/api/connector-store/outlook/accounts/{_account(client, h)}/credentials", {"values": {"token": "gho_two"}}
 
 
 def _held_send(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
@@ -177,7 +177,7 @@ def _held_send(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     )
     store._execute(
         "INSERT INTO connector_write_intents (intent_id, approval_id, principal_id, connector_id, operation_id, "
-        "arguments_json, status, created_at) VALUES ('cwi_held', 'appr_held', ?, 'github', 'postRepo', '{}', "
+        "arguments_json, status, created_at) VALUES ('cwi_held', 'appr_held', ?, 'outlook', 'postRepo', '{}', "
         "'pending_approval', '2026-10-26T00:00:00Z')",
         (principal,),
     )
@@ -740,9 +740,9 @@ def _google_client(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _sign_in_started(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    saved = client.put("/api/connector-oauth/clients/google", json=_GOOGLE_CLIENT, headers=h)
+    saved = client.put("/api/connector-oauth/clients/microsoft", json={"client_id": "00000000-aaaa-bbbb-cccc-000000000000"}, headers=h)
     assert saved.status_code == 200, saved.text
-    return "/api/connector-oauth/gmail/start"
+    return "/api/connector-oauth/outlook/start"
 
 
 def _loopback_host(monkeypatch: Any) -> None:
@@ -882,12 +882,12 @@ CASES: Cases = {
     ("PUT", "/api/connector-store/{connector_id}/accounts/{account_id}"): _rename_account,
     ("DELETE", "/api/connector-store/{connector_id}/accounts/{account_id}"): _remove_account,
     ("PUT", "/api/connector-store/{connector_id}/accounts/{account_id}/credentials"): patched(_account_credentials, _vault_key),
-    ("POST", "/api/connector-store/{connector_id}/install"): plain("/api/connector-store/github/install"),
+    ("POST", "/api/connector-store/{connector_id}/install"): plain("/api/connector-store/outlook/install"),
     ("DELETE", "/api/connector-store/{connector_id}"): _uninstall,
     ("PUT", "/api/connector-store/{connector_id}/credentials"): patched(_credentials, _vault_key),
     ("PUT", "/api/connector-store/{connector_id}/enabled"): patched(_enable, _vault_key),
     ("POST", "/api/connector-store/{connector_id}/manifest"): plain(
-        "/api/connector-store/github/manifest", {"manifest": MANIFEST}
+        "/api/connector-store/outlook/manifest", {"manifest": MANIFEST}
     ),
     ("GET", "/api/git-credential"): patched(_git_token, _vault_key),
     ("PUT", "/api/git-credential"): patched(plain("/api/git-credential", {"token": "ghp_contract"}), _vault_key),

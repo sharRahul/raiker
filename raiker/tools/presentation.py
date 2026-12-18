@@ -252,19 +252,17 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
             _clean(args.get("repo")),
             _clean(args.get("resource")) or _clean(args.get("operation")),
         )[:_MAX_PHRASE]
-    if tool_name in {"gmail_read", "gcal_read", "outlook_read", "slack_read"}:
+    if tool_name == "outlook_read":
         # The resource names *what kind* of record was read. The message id,
         # calendar id and channel stay in the event: a calendar id is usually an
         # address, and an address in a transcript is a disclosure the row does
         # not need to make to be useful.
         return _clean(args.get("resource"))[:_MAX_PHRASE]
-    if tool_name in {"gmail_write", "gcal_write"}:
+    if tool_name == "outlook_write":
         # The operation alone: recipients and event ids stay out of the row.
         return _clean(args.get("operation"))[:_MAX_PHRASE]
     if tool_name in {"browser", "browser_act"}:
         return _joined(_clean(args.get("action")), _clean(args.get("url")))[:_MAX_PHRASE]
-    if tool_name == "slack_write":
-        return "post message"
     if tool_name in {"connector_read", "connector_write"}:
         return _joined(
             _clean(args.get("connector_id"), identifier=True),

@@ -4,7 +4,7 @@
 
 | Tab | What it holds |
 |---|---|
-| **Services** | The services you have connected — Gmail, Slack, GitHub sign-in — and **Add connection**, which holds the whole catalogue |
+| **Services** | The services you have connected — Outlook, GitHub sign-in — and **Add connection** |
 | **Channels** | Linked messaging channels — see [Messaging](messaging.md) |
 | **Advanced** | **MCP servers**, **Skills**, **Hooks** and **Plugins**, chosen with the switch at the top of the list |
 
@@ -34,47 +34,40 @@ The Services list shows installed connections; select one to review its
 readiness and account sign-in. Adding a service keeps its dialog open for
 sign-in and **Done**.
 
-Reference connectors with real, governed read paths: **GitHub**, **Gmail**,
-**Google Calendar**, **Outlook**, **Slack**. Each needs, at minimum:
+Built-in connectors: **Outlook** (mail and calendar, personal or work
+accounts) and **GitHub** (sign-in for git push and pull requests). Gmail,
+Google Calendar, Slack and the rest connect as MCP servers from **Browse
+connectors** (below). A built-in connector needs, at minimum:
 
 1. its capability gate on (`connector_github_runtime`, etc.);
 2. a decision mode above the default `ask`;
-3. an account: signed in from **Connect** (Gmail, Google Calendar, Outlook), or
+3. an account: signed in from **Connect** (Outlook), or
    an owner credential in the server environment (`RAIKER_GITHUB_TOKEN`, …);
 4. its host reachable: a signed-in account, or a token you stored for it on
    Connections, reaches its own service's host and no other; anything else
    needs the host on `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`.
 
-**GitHub** comes with read-only activities built in: who the account is, its
-repositories, a repository, issues, pull requests and issue search. Store a
-fine-grained token under **Connections → GitHub**, turn the connection on and
-Raiker can read them; nothing it does with these activities changes GitHub.
-Importing a manifest of your own replaces the built-in activities.
-Other catalogue services list no activities until you import their manifest.
-
 ### Signing in with your browser
 
-**Gmail**, **Google Calendar** and **Outlook** connect with **Sign in with
-Google** or **Sign in with Microsoft**. The provider's own sign-in page opens in
+**Outlook** connects with **Sign in with Microsoft**, and works with a
+personal Microsoft account (Outlook.com, Hotmail, Live) as well as a work or
+school one. The provider's own sign-in page opens in
 your browser; Raiker never sees your password. After you approve, the provider
 sends the browser back to Raiker on this computer, and the connection turns
-*connected*. Raiker asks only for read access, and keeps the tokens encrypted
+*connected*. Raiker asks to read and write mail and calendar — every send,
+reply, forward and calendar change still waits for your approval — and keeps the tokens encrypted
 in its vault, renewing them when they expire. Sign-in works when Raiker is
 opened on this computer (`127.0.0.1`). On a host without a browser, use
 **Paste a token instead**.
 
-The first time, the sign-in needs an app registered to your own account, once
-per provider. The panel shows the steps:
-
-* **Google:** in Google Cloud Console, enable the Gmail API and the Google
-  Calendar API, set the consent screen to *External* with yourself as a test
-  user, and create an OAuth client of type **Desktop app**. Paste its client ID
-  and secret.
-* **Microsoft:** in the Microsoft Entra admin center, register an app for
-  personal and work accounts, add the **Mobile and desktop** platform with the
-  redirect URI `http://localhost/api/connector-oauth/callback`, and add the
-  Microsoft Graph permissions `Mail.Read` and `Calendars.Read`. Paste its
-  application (client) ID.
+The first time, the sign-in needs an app registered to your own account. The
+panel shows the steps: in the Microsoft Entra admin center, register an app
+for **personal Microsoft accounts** (or personal and work accounts), add the
+**Mobile and desktop** platform with the redirect URI
+`http://localhost/api/connector-oauth/callback`, and add the delegated
+Microsoft Graph permissions `Mail.ReadWrite`, `Mail.Send` and
+`Calendars.ReadWrite`. Paste its application (client) ID. If you signed in
+before writes existed, connect again so Microsoft grants the new permissions.
 
 **GitHub** signs in with a GitHub App. **Advanced: your own GitHub App** has
 **Create my GitHub App on GitHub**, which fills in GitHub's own registration
@@ -94,7 +87,7 @@ service, or **Can't be undone** (a delete), and *Asks first* where the runtime
 stops for your decision. The method and path stay underneath in small print.
 
 **Accounts.** A connection can hold more than one account of the same service,
-named by you (*Work Gmail*, *Personal Gmail*). The one you connected first is
+named by you (*Work*, *Personal*). The one you connected first is
 the default; each one added has its own credential, saved from its row. Raiker
 is told the names, never the credentials, and a request for an account you did
 not create is refused rather than sent from the default. Every approval for a
@@ -452,15 +445,13 @@ raiker mcp install notion     # add it and sign in in the browser
 
 **Gmail and Google Calendar** are also listed as Google's own MCP servers
 (`gmailmcp.googleapis.com`, `calendarmcp.googleapis.com`). Google does not let
-apps register themselves, so they sign in with the Google OAuth client you save
-for Raiker's built-in Gmail connector (a **Desktop app** client); if Google
-refuses the call, enable those MCP APIs in that Google Cloud project. They ask for the same
-least scopes as the built-in connectors (read, plus drafting and sending mail;
-read, plus events), never full mailbox access. Raiker's built-in Gmail, Google
-Calendar and Outlook connectors under Connections stay as they are. Outlook has
-no listed MCP server yet: Microsoft's Work IQ servers need a work or school
-tenant and a Microsoft 365 Copilot licence, and are added under **Add custom
-connector** with your tenant's app registration. GitHub's server takes a token: it is added reading
+apps register themselves: the first time, open **Advanced settings** on the
+card and enter a Google OAuth client of type **Desktop app** (in Google Cloud
+Console, enable the Gmail and Calendar MCP APIs, set the consent screen to
+*External* with yourself as a test user). Raiker remembers it for both. They
+ask for least scopes (read, plus drafting and sending mail; read, plus
+events), never full mailbox access. Outlook has no listed MCP server for
+personal accounts, so it stays a built-in connector under Connections. GitHub's server takes a token: it is added reading
 `Bearer ${GITHUB_TOKEN}` where Raiker runs.
 
 ### Add a custom connector in the app

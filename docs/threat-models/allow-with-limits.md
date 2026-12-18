@@ -70,7 +70,7 @@ widen or reuse.
 
 ## Evidence
 
-* `tests/test_grant_limits.py`, `tests/test_connector_presets.py`
+* `tests/test_grant_limits.py`
 * `web/src/lib/limitRules.test.ts`, `LimitRuleForm.test.ts`, `SafetyCard.test.ts`,
   `ConnectionPresets.test.ts`
 * [`approval-execution-relay.md`](approval-execution-relay.md),

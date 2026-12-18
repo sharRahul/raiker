@@ -416,7 +416,7 @@ describe("task groups (UX-PERM-01)", () => {
     expect(capabilityTaskGroup("git_push_execution")).toBe("Git and GitHub");
     expect(capabilityTaskGroup("web_fetch")).toBe("Web");
     expect(capabilityTaskGroup("external_channel_runtime")).toBe("Messages and calendar");
-    expect(capabilityTaskGroup("connector_slack_runtime")).toBe("Messages and calendar");
+    expect(capabilityTaskGroup("connector_outlook_runtime")).toBe("Messages and calendar");
     expect(capabilityTaskGroup("memory_forget_execution")).toBe("Memory");
     expect(capabilityTaskGroup("scheduled_routines")).toBe("Commands");
     expect(capabilityTaskGroup("reminder_runtime")).toBe("Messages and calendar");
@@ -448,11 +448,8 @@ describe("the ten permission families (RU-06)", () => {
       "checkpoint_restore_execution",
       "cloud_execution_cap",
       "code_map_indexing",
-      "connector_gcal_runtime",
       "connector_github_runtime",
-      "connector_gmail_runtime",
       "connector_outlook_runtime",
-      "connector_slack_runtime",
       "dashboard",
       "desktop_ui",
       "email_runtime",

@@ -127,7 +127,7 @@
       <ol class="steps">
         <li>In the Microsoft Entra admin center, register an app for <strong>personal and work accounts</strong>.</li>
         <li>Under Authentication, add the <strong>Mobile and desktop</strong> platform with the redirect URI <span class="mono">http://localhost/api/connector-oauth/callback</span>.</li>
-        <li>Under API permissions, add Microsoft Graph <span class="mono">Mail.Read</span> and <span class="mono">Calendars.Read</span>, then copy the application (client) ID here.</li>
+        <li>Under API permissions, add Microsoft Graph <span class="mono">Mail.ReadWrite</span>, <span class="mono">Mail.Send</span> and <span class="mono">Calendars.ReadWrite</span> (delegated), then copy the application (client) ID here.</li>
       </ol>
     {/if}
     <label class="field-label" for={`oauth-client-${connectorId}`}>Client ID</label>

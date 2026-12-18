@@ -46,7 +46,7 @@
     mcp_sign_in_pkce_unsupported:
       "This server's sign-in does not support the secure (PKCE) flow Raiker requires.",
     mcp_sign_in_client_required:
-      "This server signs in with your own Google OAuth client. Save it under Connections → Gmail (Set up Google sign-in), then choose Connect again.",
+      "This server signs in with your own Google OAuth client. Enter the client ID and secret of a Google Cloud OAuth client of type Desktop app under Advanced settings, then choose Connect. Raiker remembers it for Google.",
     mcp_header_name_invalid: "A header name is letters, digits and - only, such as X-Api-Key.",
     mcp_header_reserved: "Raiker sets that header itself for every request. Choose another header.",
     mcp_header_value_invalid: "A header value is one line, up to 8 KB.",

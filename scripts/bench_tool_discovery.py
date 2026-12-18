@@ -64,7 +64,7 @@ TASKS = (
         "Where is the function plan_through defined?",
         frozenset({"find_definition", "grep", "code_map_search"}),
     ),
-    Task("deferred_gmail", "Check my Gmail for the invoice from last week.", frozenset({"gmail_read"})),
+    Task("deferred_outlook", "Check my Outlook inbox for the invoice from last week.", frozenset({"outlook_read"})),
     Task(
         "deferred_memory_forget",
         "Forget what you remembered about my old home address.",

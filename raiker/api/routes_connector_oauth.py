@@ -79,7 +79,7 @@ async def connector_sign_in_callback(
     except connector_oauth.SignInError as exc:
         body = _REASONS.get(exc.reason, "The sign-in did not complete.")
         return HTMLResponse(_PAGE.format(title="Sign-in did not complete", body=escape(body)), status_code=400)
-    name = {"gmail": "Gmail", "gcal": "Google Calendar", "outlook": "Outlook"}.get(connector_id, connector_id)
+    name = {"outlook": "Outlook"}.get(connector_id, connector_id)
     return HTMLResponse(_PAGE.format(title=f"Signed in to {escape(name)}", body="You can close this tab and go back to Raiker."))
 
 

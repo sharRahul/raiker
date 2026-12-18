@@ -53,11 +53,8 @@ from raiker.tools.codemap_tools import code_map_references, code_map_search
 from raiker.tools.connection_tools import suggest_connection
 from raiker.tools.connector_tools import (
     connector_read,
-    gcal_read,
     github_read,
-    gmail_read,
     outlook_read,
-    slack_read,
 )
 from raiker.tools.conversation_tools import conversation_search
 from raiker.tools.filesystem import (
@@ -388,33 +385,11 @@ class ToolBroker:
                 store=self.store,
                 principal_id=self.principal_id,
             ),
-            "gmail_read": lambda args: gmail_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("message_id", "")),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
-            "gcal_read": lambda args: gcal_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("calendar_id", "")),
-                str(args.get("event_id", "")),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
             "outlook_read": lambda args: outlook_read(
                 self.workspace_root,
                 str(args.get("resource", "")),
                 str(args.get("item_id", "")),
                 args.get("count"),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
-            "slack_read": lambda args: slack_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("channel", "")),
                 store=self.store,
                 principal_id=self.principal_id,
             ),
@@ -1751,11 +1726,10 @@ class ToolBroker:
                         f"Approving lets the browser {what} on the page it has open, once. "
                         "That can submit a form or send something on that site."
                     )
-                if action.tool_name in {"gmail_write", "gcal_write", "slack_write"}:
-                    operation = str(action.arguments.get("operation", "post_message"))
-                    service = {"gmail_write": "Gmail", "gcal_write": "Google Calendar", "slack_write": "Slack"}[action.tool_name]
+                if action.tool_name == "outlook_write":
+                    operation = str(action.arguments.get("operation", "write"))
                     return (
-                        f"Approving runs this {service} {operation.replace('_', ' ')} "
+                        f"Approving runs this Outlook {operation.replace('_', ' ')} "
                         "with your connected account, once."
                     )
                 if action.tool_name == "github_write":

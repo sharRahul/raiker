@@ -35,18 +35,16 @@ plugins and MCP servers added, not only the built-in ones:
 |---|---|---|
 | calendar | `outlook_read` (`events`) | an MCP or plugin tool that lists events |
 | email | `outlook_read` (`messages`) | an MCP or plugin tool that searches or lists mail |
-| chat | `slack_read` (`channel_history`, for known channel IDs) | an MCP or plugin tool that searches or lists messages |
+| chat | — | an MCP or plugin tool that searches or lists messages, such as Slack's |
 | other | `github_read`, `note_search`, `memory_search` | task trackers, docs via MCP (`mcp_call_tool`) or `connector_read` |
 
 A missing role is skipped and the page adapts. Read-only throughout: a brief
 never sends, replies, accepts, archives or marks anything read.
-The built-in `gcal_read` and `gmail_read` can open items whose IDs you already
-have. They do not supply an event listing or inbox search for the brief. For
-those roles, use a listing or search tool connected through MCP or a plugin.
+For Gmail or Google Calendar, use their MCP servers from Connections.
 
 **Missing core roles.** When calendar, email or chat has no tool and the turn
 is interactive, call `suggest_connection` for Outlook if calendar or email is
-missing, and for Slack if chat is missing,
+missing,
 with the reason "for your morning brief". Each returns where the owner
 connects it, and the chat shows it as a card the owner can act on. Name, in
 one sentence, that a service the catalogue does not list can be added as an
@@ -69,8 +67,8 @@ Then, on connected roles, in this order:
    could answer is not a bottleneck. With Outlook, use `messages` with
    `count=10` and screen the recent inbox results. Unread alone does not establish an unanswered ask.
 2. Chat: mentions and direct messages from about 2 days, ending in a question
-   the owner has not answered or reacted to. With `slack_read`, scan only the
-   known channels the owner asked you to watch. Skip workspace searches when
+   the owner has not answered or reacted to. Scan only the
+   channels the owner asked you to watch. Skip workspace searches when
    no connected tool supports them.
 3. Tomorrow prep: for each project name from above, one chat search for it
    over the last 7 days, and skim the doc the event links, if any — so a prep

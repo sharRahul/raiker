@@ -227,7 +227,7 @@ def test_what_the_audit_trail_keeps_is_read_from_the_definition() -> None:
     assert by_audit["metadata_only"] == broker._METADATA_ONLY_TOOLS  # noqa: SLF001
     # The two that matter most, named, so a regression reads as what it is.
     assert broker._drops_argument_values("consult_advisor")  # noqa: SLF001
-    for fetched in ("web_fetch", "gmail_read", "run_command", "spawn_subagent"):
+    for fetched in ("web_fetch", "outlook_read", "run_command", "spawn_subagent"):
         assert broker._drops_result_content(fetched), fetched  # noqa: SLF001
     assert not broker._drops_result_content("read_file")  # noqa: SLF001
     # And the transcript's names and glyphs are the definitions' own.

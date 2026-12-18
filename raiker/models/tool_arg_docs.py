@@ -15,9 +15,10 @@ from typing import Any
 
 # Copied, not imported: importing the runtime from here would be circular. A
 # test checks them against raiker.runtime.connector_writes.
-GMAIL_OPERATIONS = ("create_draft", "send_message", "reply", "forward")
-GCAL_OPERATIONS = ("create_event", "update_event", "delete_event", "respond_to_event")
-SLACK_OPERATIONS = ("post_message",)
+OUTLOOK_OPERATIONS = (
+    "create_draft", "send_message", "reply", "forward",
+    "create_event", "update_event", "delete_event", "respond_to_event",
+)
 
 
 def _s(description: str, **extra: Any) -> dict[str, Any]:
@@ -115,31 +116,19 @@ TOOL_ARG_DOCS: dict[tuple[str, str], dict[str, Any]] = {
     ),
     ("github_write", "body"): _s("The pull request description, comment or reply text."),
     ("github_write", "title"): _s("The pull request title."),
-    ("gmail_read", "resource"): _s("What to read.", enum=["message", "thread"]),
-    ("gcal_read", "resource"): _s("What to read.", enum=["event", "calendar"]),
-    ("slack_read", "resource"): _s("What to read.", enum=["channel_history", "channel_info"]),
     ("outlook_read", "resource"): _s(
         "What to read.", enum=["messages", "message", "events", "event"]
     ),
-    ("gmail_write", "operation"): _s("The Gmail write to make.", enum=list(GMAIL_OPERATIONS)),
-    ("gmail_write", "cc"): {
-        "type": "array",
-        "items": {"type": "string"},
-        "description": "Cc addresses.",
-    },
-    ("gmail_write", "bcc"): {
-        "type": "array",
-        "items": {"type": "string"},
-        "description": "Bcc addresses.",
-    },
-    ("gcal_write", "operation"): _s("The calendar change to make.", enum=list(GCAL_OPERATIONS)),
-    ("gcal_write", "summary"): _s("The event's title."),
-    ("gcal_write", "description"): _s("The event's notes."),
-    ("gcal_write", "location"): _s("Where the event is."),
-    ("gcal_write", "response"): _s(
+    ("outlook_write", "operation"): _s("The Outlook write to make.", enum=list(OUTLOOK_OPERATIONS)),
+    ("outlook_write", "cc"): {"type": "array", "items": {"type": "string"}, "description": "Addresses to copy."},
+    ("outlook_write", "bcc"): {"type": "array", "items": {"type": "string"}, "description": "Addresses to blind-copy."},
+    ("outlook_write", "summary"): _s("The event's title."),
+    ("outlook_write", "description"): _s("The event's notes."),
+    ("outlook_write", "location"): _s("Where the event is."),
+    ("outlook_write", "comment"): _s("A note sent with an answer to an invitation."),
+    ("outlook_write", "response"): _s(
         "The owner's answer to the invitation.", enum=["accepted", "declined", "tentative"]
     ),
-    ("slack_write", "operation"): _s("The Slack write to make.", enum=list(SLACK_OPERATIONS)),
     ("browser", "action"): _s("What to do.", enum=["open", "read", "links", "follow", "back", "scroll", "screenshot", "close"]),
     ("browser", "url"): _s("The https URL to open (action=open)."),
     ("browser", "ref"): _s("A link's ref from action=links (action=follow)."),

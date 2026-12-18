@@ -24,6 +24,7 @@ Raiker's sign-in at this machine's own network.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import os
 import re
@@ -399,7 +400,13 @@ def start(
     endpoint_url = str(server["endpoint_url"])
     callback = redirect_uri(base_url)
     listed = _directory_entry(endpoint_url)
-    if not client_id and listed and listed.get("client"):
+    if client_id and listed and listed.get("client"):
+        # Remembered for the provider, so its other listed servers sign in too.
+        from raiker.runtime.connector_oauth import SignInError, save_client
+
+        with contextlib.suppress(SignInError, ValueError):
+            save_client(store, principal_id, str(listed["client"]), client_id.strip(), client_secret)
+    elif listed and listed.get("client"):
         # A provider without self-registration (Google): the client the owner
         # saved for that provider's built-in connectors signs this in too.
         from raiker.runtime.connector_oauth import client_for

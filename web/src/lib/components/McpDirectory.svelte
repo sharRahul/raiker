@@ -69,7 +69,7 @@
         code === "mcp_sign_in_needs_loopback"
           ? `${entry.name} was added. Sign-in works when Raiker is opened on this computer; or run raiker mcp login ${entry.id} in a terminal.`
           : code.startsWith("mcp_sign_in_client_required")
-            ? `${entry.name} was added. Google does not let apps register themselves, so it signs in with your own Google OAuth client: save it under Connections → Gmail (Set up Google sign-in), then choose Sign in here.`
+            ? `${entry.name} was added. Google does not let apps register themselves, so it signs in with your own Google OAuth client: open Advanced settings on its card below, enter the client ID and secret of a Google Cloud OAuth client of type Desktop app, and choose Connect. Raiker remembers it for Google.`
             : `Could not connect ${entry.name}${code ? ` (${code})` : ""}. Check its card below before trying again.`;
       await load();
       onadded?.();

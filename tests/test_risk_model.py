@@ -187,7 +187,7 @@ def test_leaving_the_machine_is_never_below_high() -> None:
 def test_a_local_read_is_not_banded_like_a_credentialled_one() -> None:
     """The distinction the old two-band vocabulary could not express."""
     assert tool_risk_band("read_file") == "low"
-    assert tool_risk_band("gmail_read") == "high"
+    assert tool_risk_band("outlook_read") == "high"
     assert tool_risk_band("web_fetch") == "high"
     assert tool_risk_band("consult_advisor") == "high"
 

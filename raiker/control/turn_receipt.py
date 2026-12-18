@@ -39,17 +39,12 @@ _SERVICE_BY_FAMILY: dict[str, str] = {"web": "the web"}
 
 #: Tools whose successful calls reach a named service.
 _SERVICE_BY_TOOL: dict[str, str] = {
-    "gmail_read": "Gmail",
-    "gcal_read": "Google Calendar",
     "outlook_read": "Outlook",
-    "slack_read": "Slack",
+    "outlook_write": "Outlook",
     "github_read": "GitHub",
     "github_write": "GitHub",
-    "gmail_write": "Gmail",
     "browser": "the web",
     "browser_act": "the web",
-    "gcal_write": "Google Calendar",
-    "slack_write": "Slack",
     "git_push": "the Git remote",
     "git_fetch": "the Git remote",
     "git_clone": "the Git remote",
