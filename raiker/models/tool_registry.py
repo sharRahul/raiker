@@ -597,6 +597,77 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         description="Unified diff between two workspace files.",
     ),
     ToolDefinition(
+        name="rename_symbol",
+        label="Rename symbol",
+        family=FAMILY_FILE_READ,
+        audit=AUDIT_FULL,
+        risk="low",
+        risk_signals=(),
+        requires_approval=False,
+        model_exposed=True,
+        contract_known=True,
+        capability=None,
+        source_kind=None,
+        delegable=True,
+        read_shaped=True,
+        required_args=("old_name", "new_name"),
+        required_list_args=(),
+        optional_args=("path", "include"),
+        arg_schemas=(
+            ("old_name", {"type": "string", "description": "The identifier to rename, e.g. parse_config."}),
+            ("new_name", {"type": "string", "description": "The new identifier."}),
+            ("path", {"type": "string", "description": "File or folder to rename within (default: the whole workspace)."}),
+            ("include", {"type": "string", "description": "Only change files whose name matches this glob, e.g. '*.py'."}),
+        ),
+        description=(
+            "Rename an identifier across workspace files as whole words and return one multi-file "
+            "patch plus every changed line, without writing anything. Check the lines: a text "
+            "rename also changes matching words in strings and comments. Then call apply_patch "
+            "with the patch (and no path) to make the change."
+        ),
+    ),
+    ToolDefinition(
+        name="run_tests",
+        label="Run tests",
+        family=FAMILY_SHELL,
+        audit=AUDIT_CONTENT_WITHHELD,
+        risk="high",
+        risk_signals=("changes_state", "crosses_sandbox_boundary"),
+        requires_approval=False,
+        model_exposed=True,
+        contract_known=False,
+        capability=None,
+        source_kind=None,
+        delegable=False,
+        read_shaped=True,
+        required_args=(),
+        required_list_args=(),
+        optional_args=("command", "cwd", "timeout"),
+        arg_schemas=(
+            (
+                "command",
+                {
+                    "type": "string",
+                    "description": (
+                        "The test command, e.g. 'python -m pytest -q tests/test_api.py'. Leave it "
+                        "out to use the project's own: pytest for a Python project, npm test for "
+                        "a Node one."
+                    ),
+                },
+            ),
+            ("cwd", {"type": "string", "description": "Workspace-relative folder to run the tests in."}),
+            (
+                "timeout",
+                {"type": "integer", "description": "Seconds before stopping; can only shorten the grant's deadline."},
+            ),
+        ),
+        description=(
+            "Run the project's tests and get structured results: passed and failed counts, each "
+            "failing test with its message, and the end of the output. Runs through run_command, "
+            "so the command must match this session's command grant."
+        ),
+    ),
+    ToolDefinition(
         name="edit_file",
         label="Edit file",
         family=FAMILY_FILE_WRITE,
@@ -1411,8 +1482,18 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         read_shaped=True,
         required_args=("command",),
         required_list_args=(),
-        optional_args=("background", "cwd"),
+        optional_args=("background", "cwd", "timeout"),
         arg_schemas=(
+            (
+                "timeout",
+                {
+                    "type": "integer",
+                    "description": (
+                        "Seconds to wait before stopping the command. It can only shorten "
+                        "the deadline the owner's command grant sets, never lengthen it."
+                    ),
+                },
+            ),
             (
                 "cwd",
                 {
@@ -1436,7 +1517,7 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
                 },
             ),
         ),
-        description="Run an owner-authorised command in the workspace and return bounded stdout, stderr, and its exit code. The command must match this session's active command grant. Set background to true for a long-running command — you then get a run_id back instead of output, and observe it with the background_run tool.",
+        description="Run an owner-authorised command in the workspace and return bounded stdout, stderr, and its exit code. The command must match this session's active command grant. Optional timeout shortens how long it may run. Set background to true for a long-running command — you then get a run_id back instead of output, and observe it with the background_run tool.",
     ),
     # BUG-194 — the observing half of background execution. Shipping `background`
     # without this would leave an agent starting work it cannot see the end of,

@@ -198,6 +198,8 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
         return _path(args) or "the proposed hunks"
     if tool_name == "diff_files":
         return _path(args, "after_path")
+    if tool_name == "rename_symbol":
+        return _clean(args.get("old_name"), locator=True)[:_MAX_PHRASE]
     if tool_name == "glob":
         return _clean(args.get("pattern"), locator=True)[:_MAX_PHRASE]
 
@@ -237,6 +239,8 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
         return _host(str(args.get("url", "")))
     if tool_name in {"shell", "run_command", "remote_execute", "cloud_execute"}:
         return _program(str(args.get("command", "")))
+    if tool_name == "run_tests":
+        return _program(str(args.get("command") or "")) or "the project's tests"
 
     # ── Governance-relevant identifiers the event keeps verbatim ─────────────
     if tool_name == "git_branch":

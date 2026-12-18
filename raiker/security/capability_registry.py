@@ -70,6 +70,7 @@ _CONNECTOR_SUBJECTS: dict[str, str] = {
 # share rather than by the individual call.
 _EXECUTION_SUBJECTS: dict[str, str] = {
     "run_command": "shell",
+    "run_tests": "shell",
     "apply_patch": "patch",
     "write_file": "file_write",
     "edit_file": "file_write",

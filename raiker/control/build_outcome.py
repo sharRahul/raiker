@@ -63,7 +63,7 @@ ReadBack = Literal["matches", "present", "changed_since", "missing", "unreadable
 WRITE_TOOLS: frozenset[str] = frozenset(
     item.name for item in TOOL_DEFINITIONS if item.family == FAMILY_FILE_WRITE
 )
-COMMAND_TOOLS: frozenset[str] = frozenset({"run_command", "shell"})
+COMMAND_TOOLS: frozenset[str] = frozenset({"run_command", "run_tests", "shell"})
 _UNKNOWN_STATES = frozenset({"timed_out", "cancelled", "contained", "lost", "queued", "starting", "running", "finalizing"})
 
 _REASONS: dict[str, str] = {

@@ -650,7 +650,7 @@ class RuntimeOrchestrator:
         from raiker.models.tool_projection import preselect_for_prompt
 
         self._ungranted_tools = (
-            frozenset({"run_command"}) if not self._has_command_grant(envelope) else frozenset()
+            frozenset({"run_command", "run_tests"}) if not self._has_command_grant(envelope) else frozenset()
         )
         persona = envelope.prompt.metadata.get("persona")
         self._persona_excluded_tools = frozenset()
@@ -1700,7 +1700,7 @@ class RuntimeOrchestrator:
 
     def _with_kept_lesson(self, envelope: PromptEnvelope, action: Any, payload: Any) -> Any:
         """RU-12 — a failed command comes back with the kept lesson about it, if any."""
-        if action.tool_name not in {"shell", "run_command"} or not isinstance(payload, dict):
+        if action.tool_name not in {"shell", "run_command", "run_tests"} or not isinstance(payload, dict):
             return payload
         store = getattr(self.tool_broker, "store", None)
         if store is None:

@@ -211,6 +211,8 @@ TOOL_LABELS: dict[str, str] = {
     "glob": "Find files",
     "shell": "Run command",
     "run_command": "Run command",
+    "run_tests": "Run tests",
+    "rename_symbol": "Rename symbol",
     "background_run": "Background run",
     "web_fetch": "Fetch page",
     "web_search": "Web search",

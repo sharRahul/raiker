@@ -90,6 +90,7 @@ from raiker.tools.memory_tools import (
     memory_search,
 )
 from raiker.tools.presentation import tool_row
+from raiker.tools.refactor import rename_symbol
 from raiker.tools.search import glob, grep
 from raiker.tools.skill_tools import skill_load, skill_search
 from raiker.tools.vector_tools import vector_get
@@ -281,6 +282,14 @@ class ToolBroker:
                 self.workspace_root,
                 str(args.get("before_path", ".")),
                 str(args.get("after_path", ".")),
+                authority=self.path_authority,
+            ),
+            "rename_symbol": lambda args: rename_symbol(
+                self.workspace_root,
+                str(args.get("old_name", "")),
+                str(args.get("new_name", "")),
+                str(args.get("path") or "."),
+                include=str(args.get("include") or "*"),
                 authority=self.path_authority,
             ),
             "git_status": lambda args: self._with_copy_changes(
@@ -513,6 +522,7 @@ class ToolBroker:
             "assign_session_project": self._assign_session_project,
             "create_document": self._create_document,
             "run_command": self._run_command,
+            "run_tests": self._run_tests,
             "background_run": self._background_run,
             "update_plan": self._update_plan,
             "record_lesson": self._record_lesson,
@@ -829,13 +839,54 @@ class ToolBroker:
                     "background": True,
                     "next": "Use background_run with this run_id to poll, log, wait or kill.",
                 }
+            # Claude-style `timeout`: the model may ask for a shorter deadline,
+            # never a longer one -- the grant's deadline is the owner's ceiling.
+            timeout_seconds = float(grant["timeout_seconds"])
+            requested = args.get("timeout")
+            if isinstance(requested, (int, float)) and not isinstance(requested, bool) and requested > 0:
+                timeout_seconds = min(timeout_seconds, float(requested))
             result = self.command_service.run_foreground(
-                **invocation, timeout_seconds=float(grant["timeout_seconds"])
+                **invocation, timeout_seconds=timeout_seconds
             )
         except (SandboxError, CommandServiceError) as exc:
             reason = exc.reason_code if isinstance(exc, CommandServiceError) else str(exc)
             return {"status": "failed", "error": {"type": reason}}
         return {"status": "success", **result}
+
+    def _run_tests(
+        self, args: dict[str, Any], context: ToolExecutionContext
+    ) -> dict[str, Any]:
+        """Run the project's tests through ``run_command`` and read the results.
+
+        The same grant, allowlist, sandbox and working-folder rules apply; this
+        only picks the project's test command when none is given and turns the
+        output into counts and failing tests.
+        """
+        from raiker.tools.tests_runner import TAIL_CHARS, default_test_command, parse_test_output
+
+        command = str(args.get("command") or "").strip()
+        if not command:
+            folder, refusal = self._command_cwd(args.get("cwd"))
+            if refusal is not None:
+                return {"status": "denied", "error": {"type": refusal}}
+            command = default_test_command(Path(self.workspace_root) / folder) or ""
+            if not command:
+                return {"status": "failed", "error": {"type": "no_test_command_found", "next": "Pass command."}}
+        run_args: dict[str, Any] = {"command": command, **{k: args[k] for k in ("cwd", "timeout") if k in args}}
+        result = self._run_command(run_args, context)
+        if result.get("status") != "success":
+            return {**result, "command": command}
+        output = "\n".join(str(result.get(key) or "") for key in ("stdout", "stderr"))
+        exit_code = result.get("exit_code", result.get("returncode"))
+        parsed = parse_test_output(output)
+        return {
+            "status": "success",
+            "command": command,
+            "exit_code": exit_code,
+            "all_passed": exit_code == 0 and parsed["failed"] == 0,
+            **parsed,
+            "output_tail": output[-TAIL_CHARS:],
+        }
 
     def _command_cwd(self, requested: Any) -> tuple[str, str | None]:
         """BR-D01 — the folder a granted command runs in, confined to the workspace.

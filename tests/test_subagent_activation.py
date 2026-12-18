@@ -206,7 +206,8 @@ def test_subagent_has_its_own_principal_and_parks_mutation_for_parent(tmp_path: 
          # call, no write, no network.
          "list_directory", "memory_get", "memory_list", "memory_reflect", "memory_search", "note_read",
          "note_search", "read_file",
-         "skill_load", "stat_path", "vector_get"]
+         # `rename_symbol` only computes a patch; applying it is a parent write.
+         "rename_symbol", "skill_load", "stat_path", "vector_get"]
     )
     assert store.list_approvals(status="pending")
     assert not (ws / "x.txt").exists()

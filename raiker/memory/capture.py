@@ -52,6 +52,7 @@ from raiker.storage.sqlite import SQLiteStore
 SOURCE_TYPES: Mapping[str, str] = {
     "read_file": "workspace_file",
     "diff_files": "workspace_file",
+    "rename_symbol": "workspace_file",
     "stat_path": "workspace_file",
     "list_directory": "workspace_index",
     "glob": "workspace_index",
@@ -59,6 +60,7 @@ SOURCE_TYPES: Mapping[str, str] = {
     "code_map_search": "workspace_index",
     "code_map_references": "workspace_index",
     "run_command": "command_output",
+    "run_tests": "command_output",
     "background_run": "command_output",
     "web_fetch": "external_web",
     "web_search": "external_web",

@@ -189,7 +189,7 @@ class PolicyEngine:
                     "governed_document_creation_allowed"
                     if action.tool_name == "create_document"
                     else "session_command_grant_required"
-                    if action.tool_name == "run_command"
+                    if action.tool_name in {"run_command", "run_tests"}
                     else "workspace_read_allowed"
                 ],
                 requires_user_approval=False,
