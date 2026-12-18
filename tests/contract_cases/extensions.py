@@ -774,7 +774,9 @@ def _remote_header(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _remote_auth(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    return _remote_header(ws, client, h).rsplit("/headers/", 1)[0] + "/auth"
+    path = _remote_header(ws, client, h)
+    assert isinstance(path, str)
+    return path.rsplit("/headers/", 1)[0] + "/auth"
 
 
 def _on_remote(suffix: str, body: Any = None) -> Seed:
