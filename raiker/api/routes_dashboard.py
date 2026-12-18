@@ -448,6 +448,19 @@ async def list_mcp_offers(
     return serialize_dto(_service(request).list_mcp_offers(auth_data[0].principal_id))
 
 
+@router.get("/api/mcp/directory")
+async def list_mcp_directory(
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> list[dict[str, Any]]:
+    """Official remote MCP servers Raiker lists, as Claude's connector directory does.
+
+    Inert: adding one posts to the ordinary remote create route, and signing in
+    is the browser sign-in on the server's card.
+    """
+    return serialize_dto(_service(request).list_mcp_directory(auth_data[0].principal_id))
+
+
 @router.get("/api/mcp/agent-access")
 async def get_mcp_agent_access(
     request: Request,

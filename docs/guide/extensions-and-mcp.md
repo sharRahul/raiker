@@ -436,6 +436,24 @@ Where Raiker is stricter than Claude:
 - Only you add servers. A model can build one with the `mcp-builder` skill, and
   then hands you the `raiker mcp add` command or the `.mcp.json` entry for it.
 
+### Browse connectors
+
+**Extensions → Advanced → MCP → Browse connectors** lists official remote MCP
+servers, the way Claude's connector directory does: Notion, Linear, Asana,
+Atlassian, Figma, Canva, Slack, Stripe, PayPal, Zapier and more, each the
+vendor's own published endpoint (the list is `raiker/config/mcp-directory.json`).
+**Connect** adds the server and opens its sign-in page; you then choose **Test**
+on its card and accept the tools Raiker may use. From a terminal:
+
+```
+raiker mcp directory          # the list
+raiker mcp install notion     # add it and sign in in the browser
+```
+
+Gmail, Google Calendar and Outlook stay Raiker's own built-in connectors under
+Connections. GitHub's server takes a token: it is added reading
+`Bearer ${GITHUB_TOKEN}` where Raiker runs.
+
 ### Add a custom connector in the app
 
 **Extensions → Advanced → MCP → Add custom connector** is Claude's dialog of

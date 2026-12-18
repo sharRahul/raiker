@@ -382,6 +382,17 @@ def _parser() -> argparse.ArgumentParser:
     imp.add_argument("path", nargs="?", help="Default: .mcp.json in the workspace.")
     imp.add_argument("--from", dest="source", choices=["claude-desktop", "user"])
 
+    sub.add_parser("directory", help="List the official connectors Raiker can add in one step.")
+    install = sub.add_parser(
+        "install",
+        help="Add a connector from the directory and sign in to it, as Claude's Connect does.",
+    )
+    install.add_argument("id")
+    install.add_argument("--no-login", action="store_true", help="Add it without signing in.")
+    install.add_argument(
+        "--no-browser", action="store_true", help="Print the sign-in address only."
+    )
+
     log_in = sub.add_parser("login", help="Sign in to a remote server in the browser.")
     log_in.add_argument("name")
     log_in.add_argument("--client-id", help="A client the server's owner gave you.")
@@ -450,6 +461,38 @@ def main(argv: list[str]) -> int:
                 message += f" Saved to {path} ({args.scope} scope)."
             print(message + (f" {_NEXT_STEP}" if ok else ""))
             return 0 if ok else 1
+        if args.command == "directory":
+            from raiker.runtime.mcp_directory import directory
+
+            for item in directory():
+                print(
+                    f"{item['id']:<14} {item['category']:<14} {item['name']} — {item['description']}"
+                )
+            print("Add one with: raiker mcp install <id>")
+            return 0
+        if args.command == "install":
+            from raiker.runtime.mcp_directory import entry
+
+            found = entry(args.id)
+            if found is None:
+                raise McpConfigError(f"No connector {args.id!r}. See `raiker mcp directory`.")
+            headers = (
+                {found["header"]: found["header_value"]} if found["sign_in"] == "token" else {}
+            )
+            spec = {"transport": "http", "url": found["url"], "auth_ref": None, "headers": headers}
+            ok, message = add_server(workspace, found["id"], spec)
+            if not ok:
+                print(message, file=sys.stderr)
+                return 1
+            if found["sign_in"] == "token":
+                print(
+                    f"Added {found['name']}. It reads {found['header_value']} where Raiker runs. {_NEXT_STEP}"
+                )
+                return 0
+            if args.no_login:
+                print(f"Added {found['name']}. Sign in with `raiker mcp login {found['id']}`.")
+                return 0
+            return login(workspace, found["id"], client_id=None, open_browser=not args.no_browser)
         if args.command == "login":
             return login(
                 workspace, args.name, client_id=args.client_id, open_browser=not args.no_browser

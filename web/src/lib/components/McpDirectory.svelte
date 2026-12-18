@@ -1,0 +1,139 @@
+<!--
+  Browse connectors, as Claude's connector directory does: official remote MCP
+  servers, each added in one step. Connect adds the server, then opens its own
+  sign-in page; the token is kept encrypted on this computer. Its tools still
+  wait on its card for you to accept them before Raiker may use them.
+-->
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { api, ApiError } from "../api";
+  import type { McpDirectoryEntry } from "../generated/apiContract";
+
+  let { onadded }: { onadded?: () => void } = $props();
+
+  let entries = $state<McpDirectoryEntry[] | null>(null);
+  let unavailable = $state(false);
+  let query = $state("");
+  let category = $state("All");
+  let busy = $state<string | null>(null);
+  let error = $state<string | null>(null);
+  let notice = $state<string | null>(null);
+
+  const categories = $derived(["All", ...new Set((entries ?? []).map((e) => e.category))].sort((a, b) => (a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b))));
+  const shown = $derived(
+    (entries ?? []).filter(
+      (e) =>
+        (category === "All" || e.category === category) &&
+        `${e.name} ${e.description} ${e.category}`.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
+  );
+
+  async function load() {
+    try {
+      entries = await api.mcpDirectory();
+    } catch {
+      // The page's own server list says when the API is unreachable; the
+      // directory stays out of the way rather than adding a second alarm.
+      entries = null;
+      unavailable = true;
+    }
+  }
+
+  onMount(() => void load());
+
+  async function connect(entry: McpDirectoryEntry) {
+    busy = entry.id;
+    error = null;
+    notice = null;
+    try {
+      let serverId = entry.server_id;
+      if (!serverId) {
+        const created = await api.createRemoteMcpServer(entry.id, entry.url, null);
+        serverId = created.server_id;
+        if (entry.sign_in === "token" && entry.header && entry.header_value) {
+          await api.setMcpRemoteHeader(serverId, entry.header, entry.header_value);
+        }
+      }
+      if (entry.sign_in === "oauth") {
+        const started = await api.startMcpSignIn(serverId);
+        window.open(started.authorize_url, "_blank", "noopener");
+        notice = `Finish signing in to ${entry.name} in the tab that opened. Then choose Test on its card and review its tools.`;
+      } else {
+        notice = `Added ${entry.name}. It reads ${entry.header_value} where Raiker runs; set that, then choose Test on its card.`;
+      }
+      await load();
+      onadded?.();
+    } catch (e) {
+      const code = e instanceof ApiError ? (e.reasonCode ?? "") : "";
+      error =
+        code === "mcp_sign_in_needs_loopback"
+          ? `${entry.name} was added. Sign-in works when Raiker is opened on this computer; or run raiker mcp login ${entry.id} in a terminal.`
+          : `Could not connect ${entry.name}${code ? ` (${code})` : ""}. Check its card below before trying again.`;
+      await load();
+      onadded?.();
+    } finally {
+      busy = null;
+    }
+  }
+</script>
+
+{#if !unavailable}
+<section class="directory" aria-labelledby="mcp-directory-h" data-testid="mcp-directory">
+  <h2 id="mcp-directory-h">Browse connectors</h2>
+  <p class="intro">
+    Official remote MCP servers from each service's own developer. Connect adds one and opens its sign-in;
+    you then accept the tools Raiker may use on its card.
+  </p>
+  <div class="filters">
+    <input class="input" type="search" bind:value={query} placeholder="Search connectors" aria-label="Search connectors" />
+    <select class="select" bind:value={category} aria-label="Category">
+      {#each categories as c (c)}<option value={c}>{c}</option>{/each}
+    </select>
+  </div>
+  {#if error}<p class="notice notice-danger" role="alert">{error}</p>{/if}
+  {#if notice}<p class="notice notice-ok">{notice}</p>{/if}
+  {#if !entries}
+    <p class="muted">Loading connectors…</p>
+  {:else if shown.length === 0}
+    <p class="muted">No connector matches. Add any other server under Add custom connector.</p>
+  {:else}
+    <ul class="grid">
+      {#each shown as e (e.id)}
+        <li class="card">
+          <div class="head">
+            <strong>{e.name}</strong>
+            <span class="cat">{e.category}</span>
+          </div>
+          <p class="desc">{e.description}</p>
+          {#if e.already_added && e.sign_in === "token"}
+            <span class="added">Added</span>
+          {:else}
+            <button
+              class="btn btn-sm"
+              class:btn-primary={!e.already_added}
+              type="button"
+              onclick={() => connect(e)}
+              disabled={busy !== null}
+              aria-label={`${e.already_added ? "Sign in to" : "Connect"} ${e.name}`}
+            >{busy === e.id ? "Connecting…" : e.already_added ? "Sign in" : "Connect"}</button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
+{/if}
+
+<style>
+  .directory { margin-top: var(--space-5); }
+  h2 { font-size: var(--text-md); margin: 0 0 var(--space-2); }
+  .intro, .muted { color: var(--text-2); font-size: var(--text-sm); }
+  .filters { display: flex; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
+  .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3); display: grid; gap: var(--space-2); align-content: start; }
+  .head { display: flex; justify-content: space-between; gap: var(--space-2); align-items: baseline; }
+  .cat { font-size: var(--text-xs); color: var(--text-2); }
+  .desc { margin: 0; font-size: var(--text-sm); color: var(--text-2); }
+  .added { font-size: var(--text-sm); color: var(--text-2); }
+  .card .btn { justify-self: start; }
+</style>

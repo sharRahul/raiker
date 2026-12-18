@@ -428,6 +428,8 @@ export const api = {
   // a connection: adding one posts to the ordinary create routes above, so the
   // capability gate and the audit event apply exactly as they would by hand.
   mcpOffers: () => contract.listMcpOffers(),
+  // Official remote MCP servers, as Claude's connector directory lists them.
+  mcpDirectory: () => contract.listMcpDirectory(),
   // Whether a connected server's tools can actually be called in a turn. The
   // handshake and the agent's reach are separate facts, so the page states both.
   mcpAgentAccess: () => contract.getMcpAgentAccess(),

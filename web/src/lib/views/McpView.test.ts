@@ -987,3 +987,32 @@ describe("server creation and resume recovery", () => {
     expect(screen.getByRole("button", { name: "Resume" })).toBeEnabled();
   });
 });
+
+describe("McpView connector directory", () => {
+  const DIRECTORY = [
+    { id: "notion", name: "Notion", category: "Productivity", description: "Pages and databases.", url: "https://mcp.notion.com/mcp", sign_in: "oauth", server_id: null, already_added: false },
+    { id: "stripe", name: "Stripe", category: "Finance", description: "Payments.", url: "https://mcp.stripe.com", sign_in: "oauth", server_id: null, already_added: false },
+  ];
+
+  it("connects a listed connector: adds it, then opens its sign-in", async () => {
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "GET /api/mcp/directory": DIRECTORY,
+      "POST /api/mcp/servers/remote": { ok: true, server_id: "mcp_n", name: "notion", transport: "http" },
+      "POST /api/mcp/servers/mcp_n/sign-in": { ok: true, server_id: "mcp_n", authorize_url: "https://mcp.notion.com/authorize?x=1" },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.input(await screen.findByLabelText("Search connectors"), { target: { value: "notion" } });
+    expect(screen.queryByText("Stripe")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Connect Notion" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledWith("https://mcp.notion.com/authorize?x=1", "_blank", "noopener"));
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/mcp/servers/remote"),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "notion", endpoint_url: "https://mcp.notion.com/mcp", auth_ref: null }) }),
+    );
+  });
+});

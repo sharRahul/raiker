@@ -7,6 +7,7 @@
   import { onMount } from "svelte";
   import Icon from "../components/Icon.svelte";
   import McpRemoteAuthPanel from "../components/McpRemoteAuthPanel.svelte";
+  import McpDirectory from "../components/McpDirectory.svelte";
   import { api, ApiError } from "../api";
   import { connectionFailure } from "../connectionRecovery";
   import { runtimeBlock } from "../capabilityModel";
@@ -1028,6 +1029,8 @@
   is the same one, and because hiding it entirely would leave the empty state
   pointing at nothing.
 -->
+<McpDirectory onadded={load} />
+
 <section class="local" aria-labelledby="mcp-remote-h" data-testid="mcp-remote">
   <h2 id="mcp-remote-h" class="local-h">Add custom connector</h2>
   <p class="local-scope">

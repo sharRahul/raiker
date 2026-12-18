@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**608 operations: 586 verified, 0 eligible, 0 deferred, 22 special.**
+**609 operations: 587 verified, 0 eligible, 0 deferred, 22 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -309,6 +309,7 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/managed-files/{file_id}/retry` |  | ManagedFileChanged | verified | declared by cast |
 | GET | `/api/mcp-oauth/callback` |  |  | special | special |
 | GET | `/api/mcp/agent-access` |  | McpAgentAccess | verified | mcp_agent_access |
+| GET | `/api/mcp/directory` |  | McpDirectoryEntry[] | verified | DashboardService.list_mcp_directory |
 | GET | `/api/mcp/offers` |  | McpOffer[] | verified | DashboardService.list_mcp_offers |
 | GET | `/api/mcp/servers` |  | McpServerView[] | verified | DashboardService.list_mcp_servers |
 | POST | `/api/mcp/servers` | CreateMcpServerRequest | McpServerCreated | verified | declared by cast |

@@ -294,6 +294,23 @@ class McpOffer(TypedDict):
     scope: McpScope
 
 
+class McpDirectoryEntry(TypedDict):
+    """An official remote MCP server Raiker lists, as Claude's connector directory does."""
+
+    id: str
+    name: str
+    category: str
+    description: str
+    url: str
+    #: ``oauth``: Connect signs in in the browser. ``token``: send ``header``.
+    sign_in: Literal["oauth", "token"]
+    header: NotRequired[str]
+    header_value: NotRequired[str]
+    #: The owner's server added from this entry, if any (matched by name).
+    server_id: str | None
+    already_added: bool
+
+
 class HookHandlerView(TypedDict):
     id: str
     type: str

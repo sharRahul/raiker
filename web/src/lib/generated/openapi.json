@@ -21658,6 +21658,74 @@
         "title": "McpContainment",
         "type": "object"
       },
+      "McpDirectoryEntry": {
+        "description": "An official remote MCP server Raiker lists, as Claude's connector directory does.",
+        "properties": {
+          "already_added": {
+            "title": "Already Added",
+            "type": "boolean"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "header": {
+            "title": "Header",
+            "type": "string"
+          },
+          "header_value": {
+            "title": "Header Value",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "server_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Id"
+          },
+          "sign_in": {
+            "enum": [
+              "oauth",
+              "token"
+            ],
+            "title": "Sign In",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "description",
+          "url",
+          "sign_in",
+          "server_id",
+          "already_added"
+        ],
+        "title": "McpDirectoryEntry",
+        "type": "object"
+      },
       "McpOffer": {
         "description": "An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221).",
         "properties": {
@@ -53433,6 +53501,28 @@
           }
         },
         "summary": "Get Mcp Agent Access"
+      }
+    },
+    "/api/mcp/directory": {
+      "get": {
+        "description": "Official remote MCP servers Raiker lists, as Claude's connector directory does.\n\nInert: adding one posts to the ordinary remote create route, and signing in\nis the browser sign-in on the server's card.",
+        "operationId": "list_mcp_directory_api_mcp_directory_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/McpDirectoryEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Mcp Directory"
       }
     },
     "/api/mcp/offers": {

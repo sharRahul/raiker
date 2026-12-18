@@ -931,6 +931,7 @@ CASES: Cases = {
         "/tools/approve", {"tools": ["echo"]}
     ),
     ("GET", "/api/mcp/offers"): _mcp_offer,
+    ("GET", "/api/mcp/directory"): plain("/api/mcp/directory"),
     ("GET", "/api/mcp/agent-access"): plain("/api/mcp/agent-access"),
     ("GET", "/api/command-runs"): _runs,
     ("GET", "/api/command-runs/{run_id}"): _run(""),

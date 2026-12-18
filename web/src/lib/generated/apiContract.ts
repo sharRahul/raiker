@@ -4226,6 +4226,20 @@ export type McpContainment = {
   monitor_state: "active" | "paused" | "killed";
 };
 
+/** An official remote MCP server Raiker lists, as Claude's connector directory does. */
+export type McpDirectoryEntry = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  url: string;
+  sign_in: "oauth" | "token";
+  header?: string;
+  header_value?: string;
+  server_id: string | null;
+  already_added: boolean;
+};
+
 /** An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221). */
 export type McpOffer = {
   plugin_id: string;
@@ -8665,6 +8679,8 @@ export const contract = {
     call<ManagedFileChanged>("POST", `/api/managed-files/${encodeURIComponent(fileId)}/retry`),
   getMcpAgentAccess: () =>
     request<McpAgentAccess>("/api/mcp/agent-access"),
+  listMcpDirectory: () =>
+    request<McpDirectoryEntry[]>("/api/mcp/directory"),
   listMcpOffers: () =>
     request<McpOffer[]>("/api/mcp/offers"),
   listMcpServers: () =>

@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "note": "Official remote MCP servers, added in one step and signed in to in the browser, as Claude's connector directory does. Each URL is the vendor's own published endpoint.",
+  "connectors": [
+    {
+      "id": "ahrefs",
+      "name": "Ahrefs",
+      "category": "Marketing",
+      "description": "Query Ahrefs keyword, backlink and site data.",
+      "url": "https://api.ahrefs.com/mcp/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "airwallex",
+      "name": "Airwallex",
+      "category": "Finance",
+      "description": "Read Airwallex balances, payments and transfers.",
+      "url": "https://mcp.airwallex.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "amplitude",
+      "name": "Amplitude",
+      "category": "Data",
+      "description": "Query Amplitude charts, events and cohorts.",
+      "url": "https://mcp.amplitude.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "apollo",
+      "name": "Apollo.io",
+      "category": "Sales",
+      "description": "Search and enrich Apollo contacts and companies.",
+      "url": "https://mcp.apollo.io/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "asana",
+      "name": "Asana",
+      "category": "Productivity",
+      "description": "Read and manage Asana tasks, projects and portfolios.",
+      "url": "https://mcp.asana.com/v2/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "atlassian",
+      "name": "Atlassian (Jira & Confluence)",
+      "category": "Engineering",
+      "description": "Search and update Jira issues and Confluence pages.",
+      "url": "https://mcp.atlassian.com/v1/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "category": "Design",
+      "description": "Search, create and export Canva designs.",
+      "url": "https://mcp.canva.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "clay",
+      "name": "Clay",
+      "category": "Sales",
+      "description": "Find and enrich companies and people with Clay.",
+      "url": "https://api.clay.com/v3/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "clickup",
+      "name": "ClickUp",
+      "category": "Productivity",
+      "description": "Work with ClickUp tasks, lists and docs.",
+      "url": "https://mcp.clickup.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "category": "Engineering",
+      "description": "Query Datadog metrics, logs, monitors and dashboards.",
+      "url": "https://mcp.datadoghq.com/v1/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "docusign",
+      "name": "Docusign",
+      "category": "Productivity",
+      "description": "Read Docusign envelopes and agreements.",
+      "url": "https://mcp.docusign.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "expensify",
+      "name": "Expensify",
+      "category": "Finance",
+      "description": "Read and file Expensify expenses and reports.",
+      "url": "https://www.expensify.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "category": "Design",
+      "description": "Read Figma designs and generate code from frames.",
+      "url": "https://mcp.figma.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "Engineering",
+      "description": "Read and work with repositories, issues and pull requests.",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "sign_in": "token",
+      "header": "Authorization",
+      "header_value": "Bearer ${GITHUB_TOKEN}"
+    },
+    {
+      "id": "hex",
+      "name": "Hex",
+      "category": "Data",
+      "description": "Search and run Hex projects and data.",
+      "url": "https://app.hex.tech/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "category": "Engineering",
+      "description": "Search models, datasets and Spaces on the Hugging Face Hub.",
+      "url": "https://huggingface.co/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "intercom",
+      "name": "Intercom",
+      "category": "Support",
+      "description": "Search Intercom conversations, contacts and articles.",
+      "url": "https://mcp.intercom.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "klaviyo",
+      "name": "Klaviyo",
+      "category": "Marketing",
+      "description": "Read Klaviyo campaigns, flows, lists and metrics.",
+      "url": "https://mcp.klaviyo.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "category": "Engineering",
+      "description": "Find, create and update Linear issues, projects and cycles.",
+      "url": "https://mcp.linear.app/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "monday",
+      "name": "monday.com",
+      "category": "Productivity",
+      "description": "Read and update monday.com boards and items.",
+      "url": "https://mcp.monday.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "category": "Productivity",
+      "description": "Search, read and update pages and databases in your Notion workspace.",
+      "url": "https://mcp.notion.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "pagerduty",
+      "name": "PagerDuty",
+      "category": "Engineering",
+      "description": "Read and act on PagerDuty incidents, services and on-call schedules.",
+      "url": "https://mcp.pagerduty.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "Finance",
+      "description": "Read PayPal transactions, invoices and disputes.",
+      "url": "https://mcp.paypal.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "ramp",
+      "name": "Ramp",
+      "category": "Finance",
+      "description": "Read Ramp spend, cards, bills and reimbursements.",
+      "url": "https://mcp.ramp.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "category": "Commerce",
+      "description": "Read Shopify products, orders and customers.",
+      "url": "https://setup.shopify.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "similarweb",
+      "name": "Similarweb",
+      "category": "Marketing",
+      "description": "Query Similarweb traffic and market data.",
+      "url": "https://mcp.similarweb.com",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "category": "Communication",
+      "description": "Search and send Slack messages in the channels you can reach.",
+      "url": "https://mcp.slack.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "square",
+      "name": "Square",
+      "category": "Finance",
+      "description": "Read Square payments, orders, catalog and customers.",
+      "url": "https://mcp.squareup.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "category": "Finance",
+      "description": "Look up Stripe customers, payments and invoices.",
+      "url": "https://mcp.stripe.com",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "supermetrics",
+      "name": "Supermetrics",
+      "category": "Marketing",
+      "description": "Query marketing data across ad and analytics platforms.",
+      "url": "https://mcp.supermetrics.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "trello",
+      "name": "Trello",
+      "category": "Productivity",
+      "description": "Read and update Trello boards, lists and cards.",
+      "url": "https://mcp.trello.com/v1",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "wix",
+      "name": "Wix",
+      "category": "Commerce",
+      "description": "Manage Wix sites, content and stores.",
+      "url": "https://mcp.wix.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "xero",
+      "name": "Xero",
+      "category": "Finance",
+      "description": "Read Xero invoices, contacts and accounts.",
+      "url": "https://mcp.xero.com/mcp",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "zapier",
+      "name": "Zapier",
+      "category": "Automation",
+      "description": "Run the Zapier actions you set up, across thousands of apps.",
+      "url": "https://mcp.zapier.com/api/v1/connect",
+      "sign_in": "oauth"
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "category": "Communication",
+      "description": "Read Zoom meetings, recordings and summaries.",
+      "url": "https://mcp.zoom.us/mcp/zoom/streamable",
+      "sign_in": "oauth"
+    }
+  ]
+}

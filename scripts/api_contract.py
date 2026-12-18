@@ -334,6 +334,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/local-runtimes"),
         ("GET", "/api/mcp/agent-access"),
         ("GET", "/api/mcp/offers"),
+        ("GET", "/api/mcp/directory"),
         ("GET", "/api/mcp/servers"),
         ("GET", "/api/mcp/servers/{server_id}/findings"),
         ("GET", "/api/mcp/servers/{server_id}/sessions"),
