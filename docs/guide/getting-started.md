@@ -368,7 +368,9 @@ The command gets the session as JSON on stdin (`model`, `workspace`,
 `context_window.used_percentage`, `cost.total_duration_ms`, plus a `raiker`
 block) and prints the line. It must finish within 2 seconds; at most 3 lines
 of 400 characters are shown. If it fails or prints nothing, the built-in line
-is drawn. A symlinked `statusline.json` is ignored.
+is drawn. A symlinked `statusline.json` is ignored. The command is run directly,
+not through a shell, so put pipes and redirections in a script and point
+`command` at it.
 
 ## First run
 

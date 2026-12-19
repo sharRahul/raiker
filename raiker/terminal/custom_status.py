@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -76,10 +77,18 @@ def render_custom_status(ctx: StatusContext, workspace_root: str | Path) -> str 
     if configured is None:
         return None
     command, padding = configured
+    # No shell: the command line is split into an argv, as this repo requires of
+    # every process it starts. A script that needs pipes can be a script file.
     try:
-        result = subprocess.run(  # noqa: S602 - the owner's own command, from a file only they can write
-            os.path.expanduser(command),
-            shell=True,
+        argv = shlex.split(command)
+    except ValueError:
+        return None
+    if not argv:
+        return None
+    argv[0] = os.path.expanduser(argv[0])
+    try:
+        result = subprocess.run(  # noqa: S603 - the owner's own command, from a file only they can write
+            argv,
             input=json.dumps(session_json(ctx, workspace_root)),
             capture_output=True,
             text=True,

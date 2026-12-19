@@ -93,6 +93,7 @@ def test_prompt_input_provenance_defaults_to_typed_and_preserves_dictation(
         "input_mode",
         "surface",
         "project_id",
+        "output_style",
     }
 
 

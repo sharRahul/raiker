@@ -46,6 +46,7 @@ FACTS = "read-only system facts"
 OWNER = "owner-approved host operation"
 
 REVIEWED: dict[str, tuple[str, str]] = {
+    "raiker/terminal/custom_status.py": (OWNER, "The owner's statusLine command from .raiker/statusline.json (links refused), argv without a shell, 2 s timeout"),
     "raiker/execution/commands/backends/native.py": (SANDBOX, "Launches the native runner that applies the boundary"),
     "raiker/execution/commands/runner.py": (SANDBOX, "The command lifecycle under the native runner; process-tree stop via a fixed OS tool"),
     "raiker/execution/commands/process_freeze.py": (SANDBOX, "Pause finds a command's descendants with a fixed read-only OS listing (ps) where /proc is absent"),
