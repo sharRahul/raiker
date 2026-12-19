@@ -1930,7 +1930,7 @@ test("Home offers a morning brief: sources first, then one repeating routine", a
   await expect(offer.getByTestId("brief-role-email")).toContainText("Not connected");
   await expect(offer.getByTestId("brief-role-calendar").getByRole("link", { name: "Connect Outlook" })).toHaveAttribute("href", "#/connections?add=outlook");
   await expect(offer.getByTestId("brief-role-chat").getByRole("link", { name: "Connect Slack" })).toBeVisible();
-  await expect(offer.getByRole("link", { name: "MCP server" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=mcp");
+  await expect(offer.getByRole("link", { name: "connector directory" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=mcp");
   await expect(offer.getByRole("link", { name: "plugin" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=plugins");
   await capture(page, join(shots, "home-morning-brief-offer.png"));
   await offer.locator('input[type="time"]').fill("08:15");
