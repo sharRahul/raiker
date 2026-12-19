@@ -45,7 +45,7 @@ Existing encrypted owner/project instructions remain supported.
 |---|---|---|
 | **Reviewed global + project-root files (approved)** | Portable files and automatic reuse; repository/agent edits cannot activate standing rules by themselves | Each new or changed revision needs owner review |
 | Enabled hierarchy with automatic live reload | Fewer interruptions and familiar edit/reload workflow | Pulls, dependencies and agent edits can alter future instructions without review |
-| Nested subdirectory files too | Closer to external coding assistant's per-folder files | Removed by the owner: more files to review and scoped-conflict rules; may return as a later design |
+| Nested subdirectory files too | Closer to external coding assistant's per-folder files | **Added 2026-12-19** (with `@path` imports), under the project file's single review: one digest covers every included path and its bytes, projection version `raiker-md-2` |
 
 This changes [the earlier repository-file decision](../architecture/REFERENCE_PLATFORM_COMPATIBILITY.md#37-project-instructions-are-owner-records-not-repository-files),
 while preserving the rule that instruction text never grants capabilities.

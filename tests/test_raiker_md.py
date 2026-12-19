@@ -208,15 +208,12 @@ def test_review_binds_the_exact_revision_and_a_change_needs_a_new_one(client: Te
     folder = tmp_path / "site"
     project_id = _attached_project(client, h, folder)
     (folder / "RAIKER.md").write_text("Run the linter before you finish.\n", encoding="utf-8")
-    (folder / "sub").mkdir()
-    (folder / "sub" / "RAIKER.md").write_text("never read", encoding="utf-8")
 
     view = client.get(f"/api/projects/{project_id}/instruction-files", headers=h).json()
     assert view["enabled"] is False and view["needs_review"] is False
     project = _sources(view)["project"]
     assert project["state"] == "unreviewed"
     assert project["preview"] == "Run the linter before you finish."
-    assert "never read" not in str(view)
 
     on = client.put(f"/api/projects/{project_id}/instruction-files", json={"enabled": True}, headers=h).json()
     assert on["enabled"] is True and on["needs_review"] is True  # turning on approves nothing
@@ -386,3 +383,44 @@ def test_the_loaded_event_is_a_catalogued_event_type() -> None:
     from raiker.contracts.models import EVENT_TYPES
 
     assert "instruction_files_loaded" in EVENT_TYPES
+
+
+# --- imports and subfolder files ------------------------------------------------
+
+
+def _expanded(folder: Path) -> Any:
+    from raiker.context.raiker_md import PROJECT_FILENAMES, expand_project, read_instruction_file
+
+    return expand_project(folder, read_instruction_file(folder, PROJECT_FILENAMES))
+
+
+def test_an_import_line_brings_in_the_file(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "style.md").write_text("Use tabs.\n", encoding="utf-8")
+    (tmp_path / "RAIKER.md").write_text("Rules:\n@docs/style.md\n", encoding="utf-8")
+    read = _expanded(tmp_path)
+    assert read.state == "read"
+    assert "Use tabs." in read.text and "@docs" not in read.text
+    before = read.digest
+    (tmp_path / "docs" / "style.md").write_text("Use spaces.\n", encoding="utf-8")
+    assert _expanded(tmp_path).digest != before  # editing an import asks for a new review
+
+
+def test_an_import_outside_the_project_refuses_the_source(tmp_path: Path) -> None:
+    project = tmp_path / "p"
+    project.mkdir()
+    (tmp_path / "secret.md").write_text("x", encoding="utf-8")
+    (project / "RAIKER.md").write_text("@../secret.md\n", encoding="utf-8")
+    assert _expanded(project).state == "unsafe"
+
+
+def test_a_subfolder_file_is_added_under_its_folder(tmp_path: Path) -> None:
+    (tmp_path / "RAIKER.md").write_text("Root rule.\n", encoding="utf-8")
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "CLAUDE.md").write_text("API rule.\n", encoding="utf-8")
+    (tmp_path / "node_modules" / "x").mkdir(parents=True)
+    (tmp_path / "node_modules" / "x" / "RAIKER.md").write_text("vendored\n", encoding="utf-8")
+    read = _expanded(tmp_path)
+    assert "Root rule." in read.text
+    assert "## Instructions for api/ (from api/CLAUDE.md)" in read.text
+    assert "vendored" not in read.text

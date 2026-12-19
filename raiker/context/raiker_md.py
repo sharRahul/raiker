@@ -6,8 +6,11 @@ In short:
 
 * Two files only: the account's global file under the data folder
   (``.raiker/user-instructions/<user id>/RAIKER.md``) and the project root's
-  ``RAIKER.md``. A ``RAIKER.md`` in a subdirectory is never read, and no
-  import or ``@file`` expansion exists. A project root with no ``RAIKER.md``
+  ``RAIKER.md``. The project's file may import others with a line that is only
+  ``@relative/path.md`` (inside the project, up to three deep), and a
+  ``RAIKER.md``/``AGENTS.md``/``CLAUDE.md`` in a subfolder (two levels down) is
+  added under its path, as Claude Code reads per-folder files. All of them are
+  one source with one digest: a change to any of them asks for a new review. A project root with no ``RAIKER.md``
   is read for ``AGENTS.md``, then ``CLAUDE.md``, then ``.cursorrules``, then Cursor's
   ``.cursor/rules`` folder (RU-16), under the same review: one source per project, the
   first present, never merged. The folder's ``.mdc``/``.md`` files are one source, in name order.
@@ -48,7 +51,7 @@ CURSOR_RULE_SUFFIXES: Final = (".mdc", ".md")
 #: Bumped when what the model is shown for the same bytes changes (the
 #: redactor's projection or the wrapper). A review binds to it, so a new
 #: projection is reviewed again rather than trusted on the old approval.
-PROJECTION_VERSION: Final = "raiker-md-1"
+PROJECTION_VERSION: Final = "raiker-md-2"
 MAX_FILE_BYTES: Final = 8192
 MAX_FILE_CHARS: Final = 4000
 MAX_TOTAL_CHARS: Final = 16_000
@@ -320,6 +323,120 @@ def _read_pinned(path: Path) -> FileRead:
     return FileRead("read", text=text, digest=digest, raw_bytes=len(data))
 
 
+#: Imports and subfolder files: how deep, how many, and which folders are skipped.
+MAX_IMPORT_DEPTH: Final = 3
+MAX_INCLUDED_FILES: Final = 20
+SUBFOLDER_DEPTH: Final = 2
+SUBFOLDER_NAMES: Final = (FILENAME, "AGENTS.md", "CLAUDE.md")
+_SKIPPED_DIRS: Final = frozenset({"node_modules", "vendor", "dist", "build", "target", "__pycache__", "venv"})
+
+
+def _inside(root: Path, candidate: Path) -> bool:
+    try:
+        candidate.resolve(strict=False).relative_to(root.resolve(strict=False))
+    except ValueError:
+        return False
+    return True
+
+
+def _expand_imports(
+    root: Path, base: Path, text: str, depth: int, seen: set[Path], parts: list[tuple[str, str]]
+) -> str | None:
+    """Text with each ``@path`` line replaced by that file, or None when an import is refused."""
+    out: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        target = stripped[1:] if stripped.startswith("@") and " " not in stripped and len(stripped) > 1 else ""
+        if not target:
+            out.append(line)
+            continue
+        path = (base / target) if not target.startswith("/") else Path("/nonexistent")
+        if depth >= MAX_IMPORT_DEPTH or not _inside(root, path) or len(parts) >= MAX_INCLUDED_FILES:
+            return None
+        key = path.resolve(strict=False)
+        if key in seen:
+            continue
+        read = _read_pinned(path)
+        if read.state == "empty":
+            continue
+        if read.state != "read":
+            return None
+        seen.add(key)
+        rel = key.relative_to(root.resolve(strict=False)).as_posix()
+        parts.append((rel, read.text))
+        inner = _expand_imports(root, path.parent, read.text, depth + 1, seen, parts)
+        if inner is None:
+            return None
+        out.append(inner.strip())
+    return "\n".join(out)
+
+
+def _subfolder_files(root: Path) -> list[Path]:
+    found: list[Path] = []
+    level = [root]
+    for _ in range(SUBFOLDER_DEPTH):
+        nxt: list[Path] = []
+        for directory in level:
+            try:
+                names = sorted(os.listdir(directory))
+            except OSError:
+                continue
+            for name in names:
+                child = directory / name
+                if name.startswith(".") or name in _SKIPPED_DIRS or not _safe_directory(child):
+                    continue
+                nxt.append(child)
+                present = _first_name_present(child, SUBFOLDER_NAMES)
+                if present is not None:
+                    found.append(child / present)
+        level = nxt
+    return found
+
+
+def expand_project(root: Path, read: FileRead) -> FileRead:
+    """The project source with its imports and subfolder files folded in.
+
+    One digest covers every file's path and bytes, so reviewing the source
+    reviews all of them and editing any one asks again. A refused import (a
+    link, outside the project, too deep) refuses the whole source as ``unsafe``.
+    """
+    parts: list[tuple[str, str]] = []
+    if read.state == "read":
+        expanded = _expand_imports(root, root, read.text, 0, {(root / read.name).resolve(strict=False)}, parts)
+        if expanded is None:
+            return FileRead("unsafe", digest=read.digest, raw_bytes=read.raw_bytes, name=read.name)
+        text = expanded
+    else:
+        text = ""
+    sections: list[str] = [text.strip()] if text.strip() else []
+    for path in _subfolder_files(root):
+        if len(parts) >= MAX_INCLUDED_FILES:
+            break
+        sub = _read_pinned(path)
+        if sub.state == "empty" or sub.state == "absent":
+            continue
+        if sub.state != "read":
+            return FileRead(sub.state, name=read.name)
+        rel = path.relative_to(root).as_posix()
+        parts.append((rel, sub.text))
+        folder = path.parent.relative_to(root).as_posix()
+        sections.append(f"## Instructions for {folder}/ (from {rel})\n\n{sub.text.strip()}")
+    if not parts:
+        return read
+    if read.state not in {"read", "absent", "empty"}:
+        return read
+    hasher = hashlib.sha256((read.digest or "").encode() + b"\x00")
+    total = read.raw_bytes
+    for rel, body in parts:
+        encoded = body.encode("utf-8")
+        hasher.update(rel.encode("utf-8") + b"\x00" + encoded + b"\x00")
+        total += len(encoded)
+    combined = "\n\n".join(sections)
+    if len(combined) > MAX_TOTAL_CHARS - MAX_FILE_CHARS:
+        return FileRead("oversized", raw_bytes=total, name=read.name)
+    return FileRead("read", text=combined, digest=hasher.hexdigest(), raw_bytes=total, name=read.name)
+
+
 def projection(text: str) -> str:
     """What the model is shown for a file's text: the secret redactor applied."""
     redacted, _changed = redact_text(text.strip())
@@ -517,7 +634,7 @@ def project_source(
             reviewed_digest=str(review.get("digest") or "") if review else "",
         )
     root_id = f"{root.kind}:{root.root_id}:{project_id}"
-    read = read_instruction_file(Path(root.path), PROJECT_FILENAMES)
+    read = expand_project(Path(root.path), read_instruction_file(Path(root.path), PROJECT_FILENAMES))
     if read.name != FILENAME:
         # A review binds to the file's name too: AGENTS.md approved, then a
         # RAIKER.md added with the same bytes, is a different instruction file.
