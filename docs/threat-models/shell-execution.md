@@ -18,13 +18,29 @@ owner's selected execution profile.
 Two properties of that hand-off matter more than anything else here:
 
 - **`shell=False`.** The argv list is executed directly. There is no shell
-  interpreter in the path, so `;`, `&&`, `|`, backticks and `$(…)` are literal
-  argument text rather than operators. A proposal that "chains" commands does not
-  chain them.
+  interpreter in the path, so backticks, `$(…)`, `<`, here-documents and
+  variable expansion are literal argument text rather than operators.
+- **Lists, pipes and one output file are Raiker's, not a shell's.**
+  `command_policy.split_compound` splits `;`, `&&`, `||` and `|` itself, and
+  every part is checked against the allowlist, the deny rules and the
+  workspace on its own; a part that fails refuses the whole command. Each part
+  runs as its own argv. Filters after a pipe (`head`, `tail`, `grep`, `wc`,
+  `sort`, `uniq`, `cut`, `jq`…) read the previous part's captured output in
+  process. A trailing `> file` or `>> file` (`split_output_redirect`) is written
+  by Raiker after the command finishes, through `_save_output`: the path must
+  resolve inside the workspace, its parent must exist, and a symlink or
+  directory target is refused. Any other redirect is refused.
 - **Authority must be bound.** The executor refuses with
   `command_authority_missing` unless the action carries an `authority_kind` and
-  `authority_id` — an approval or a standing grant. A command with no recorded
-  human authority does not run, even with the gate on.
+  `authority_id`. The broker binds `approval` (an approval you gave),
+  `standing_grant` (a rule or an *Always allow*, by grant id) or
+  `read_only_command` (a command `is_read_only_command` accepts, by action id).
+  A command with no recorded authority does not run, even with the gate on.
+- **Read-only commands run without asking.** Listing, reading and searching
+  commands (`ls`, `cat`, `grep`, `find` without `-exec`/`-delete`, `tree`,
+  `du`, `git status`/`log`/`diff`, `git branch` and `git remote` listings…)
+  are recorded as `read_only_command` and run under *Ask me* too. A command
+  that writes, a `> file`, or an unknown flag still asks.
 
 Defaults: 30-second timeout, 100 000 bytes of captured output.
 

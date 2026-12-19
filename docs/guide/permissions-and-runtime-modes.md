@@ -190,7 +190,33 @@ It is bounded by design: a critical action is never covered by one, the grant
 names the tool and the scope pattern it matches, and every use is recorded
 against the grant so the record shows what it actually authorised. **Settings →
 Security** lists the grants you hold, their use count, and when each expires.
-No grant lasts longer than a week.
+A grant lasts at most a week, with two exceptions that last until you revoke
+them: a low-risk rule you choose to keep **until revoked**, and an **Always
+allow**.
+
+### Always allow a command or a site
+
+When Raiker asks before a shell command, the card can offer **Always allow
+`npm test …`**: a grant for that command's first one or two words, so
+`npm test` and `npm test -- --watch` run without asking from then on. It is
+offered only for a single plain command — not a list or a pipe, not one that
+starts with `cd`, and never for `rm`, `mv`, `cp`, `chmod`, `chown`, `dd`,
+`git`, or an interpreter such as `python`, `node` or `npx`, whose words do not
+say what they will do. When Raiker asks before reading a page, **Always allow
+reading *host*** covers that site. Both are made from the stored approval, are
+listed under **Settings → Security** as *Runs “npm test …” without asking* or
+*Reads host without asking*, and stop at once when you revoke them. A command
+part your Permissions deny is still refused.
+
+### Commands that never ask
+
+Commands that only read — `ls`, `cat`, `head`, `grep`, `find` (without
+`-exec` or `-delete`), `tree`, `du`, `jq`, `git status`, `git log`,
+`git diff`, and `git branch` / `git remote` when they only list — run without a
+prompt whenever *Shell commands* is on, and the audit log records them as
+read-only. Raiker also understands `;`, `&&`, `||` and `|` itself, checking
+every part, and writes a trailing `> file` or `>> file` inside the workspace
+after the command ends; a command with an output file still asks first.
 
 ### Allow with limits
 
@@ -354,6 +380,14 @@ through the same path the row's own **Turn on** uses, and none of their decision
 modes change. The shared policy and saved rules still govern each action,
 including verified sandbox preparation and approval before consequential effects. The
 section disappears once all five are on.
+
+### Set up for Chat
+
+The first-run **Posture** step has a **Set up for Chat** box, off unless you
+tick it. Ticked, it turns on what a conversation uses — memory, notes, tasks,
+reminders and saving files — through the same path as each row's **Turn on**.
+Reading the web and running commands stay off; turning on web reads is a
+critical change that asks you to confirm in Permissions.
 
 ### Not decided here
 

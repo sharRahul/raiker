@@ -1,5 +1,25 @@
 # Fixed items
 
+## Fewer prompts — 2026-12-19
+
+- **Always allow** on a shell or page-reading approval makes an until-revoked
+  grant for the command's first words (`cmd:npm test`) or the site
+  (`site:host`): `GET`/`POST /api/approvals/{id}/always-allow`,
+  `subject_grants.py`. Never offered for lists, `cd`, interpreters, `git` or
+  file-changing commands (`always_allow_not_offered`).
+- Read-only commands run without asking under every posture, bound as
+  `read_only_command` authority; `tree`, `du` and `jq` join the allowlist, with
+  more read-only `find` and `git` forms.
+- A trailing `> file` / `>> file` is written by Raiker inside the workspace
+  after the command, refusing symlinks, directories and missing parents.
+- MCP held tools the server marks read-only can be accepted together; the mark
+  only groups the card.
+- First run offers **Set up for Chat** (off by default; web reads and commands
+  stay off). Low-risk rules can be kept until revoked.
+- Found in live testing and fixed: read-only commands still asked under *Ask
+  me*; granted commands failed with `command_authority_missing`; the in-chat
+  card lacked Always allow.
+
 ## CI follow-up — 2026-12-15
 
 - The Bubblewrap proof provides the Unix proxy socket used by the production

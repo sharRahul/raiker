@@ -334,6 +334,10 @@ the way you accepted it.
   nothing is accepted and the card shows what it says now; if it changes after
   you accept, it is held again. Each acceptance is recorded in the
   audit log by tool name.
+- A held tool the server marks as only reading (`readOnlyHint`, and not also
+  `destructiveHint`) is tagged **Only reads, the server says**, and **Accept the
+  N that only read** takes those together. The tag is the server's claim:
+  it groups the card and changes no decision, so each call still asks as before.
 - **Rename** and **Delete** act only on the server as this page shows it: if
   another tab renamed it meanwhile, nothing changes and the page says so.
 - **Test** says how many it held, and the notification centre tells you once
