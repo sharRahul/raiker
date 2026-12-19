@@ -95,8 +95,8 @@ not deleted, and **Undo** on the new one brings the old one back.
 
 To approve everything yourself, turn on **Ask before remembering** in
 Memory › Controls. Choosing **Ask** or **Deny** for saving memories in
-Permissions also turns off saving without asking. Saving memories must be
-switched on in Permissions, like file writes.
+Permissions also turns off saving without asking. Where Permissions shows saving
+memories as off, nothing is saved, asked or not.
 
 ## Notes
 

@@ -243,7 +243,22 @@ def test_chat_task_tools_accept_no_model_supplied_session_id() -> None:  # type:
 
 
 def test_broker_memory_write_requires_approval_and_does_not_mutate(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # With memory set to Ask in Permissions, every save waits for the owner.
+    # (By default an everyday save is kept and shown with Undo:
+    # tests/test_memory_dense_and_live.py.)
     broker = _broker(tmp_path)
+    broker.store.upsert_capability_decision_mode(
+        {
+            "capability": "memory_write_execution",
+            "decision_mode": "ask",
+            "set_by": "principal_owner",
+            "set_at": "2026-12-19T00:00:00Z",
+            "reason": "test",
+            "event_id": "",
+            "created_at": "2026-12-19T00:00:00Z",
+            "updated_at": "2026-12-19T00:00:00Z",
+        }
+    )
     result, decision = broker.execute(
         ToolAction(
             new_id("act_"),
