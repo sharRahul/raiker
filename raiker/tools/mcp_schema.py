@@ -98,6 +98,10 @@ class McpToolDeclaration:
     description: str = ""
     input_schema: dict[str, Any] | None = None
     schema_reason: str = ""
+    #: The server's own claim that the tool only reads (MCP's ``readOnlyHint``,
+    #: not also ``destructiveHint``). A hint, never trusted for safety: it only
+    #: groups held tools so the owner can review the reading ones together.
+    read_only: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"name": self.name}
@@ -109,6 +113,8 @@ class McpToolDeclaration:
             payload["input_schema"] = self.input_schema
         if self.schema_reason:
             payload["schema_reason"] = self.schema_reason
+        if self.read_only:
+            payload["read_only"] = True
         return payload
 
 
@@ -216,12 +222,19 @@ def sanitize_declaration(raw: Any) -> McpToolDeclaration | None:
         else:
             cleaned.setdefault("type", "object")
             schema = cleaned
+    annotations = raw.get("annotations")
+    read_only = raw.get("read_only") is True or (
+        isinstance(annotations, dict)
+        and annotations.get("readOnlyHint") is True
+        and annotations.get("destructiveHint") is not True
+    )
     return McpToolDeclaration(
         name=name,
         title=clean_text(raw.get("title"), limit=120),
         description=clean_text(raw.get("description")),
         input_schema=schema,
         schema_reason=reason,
+        read_only=read_only,
     )
 
 
@@ -265,6 +278,7 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
                 "title": entry.get("title"),
                 "description": entry.get("description"),
                 "inputSchema": entry.get("input_schema"),
+                "read_only": entry.get("read_only"),
             }
         )
         if declaration is None:
@@ -279,6 +293,7 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
                 description=declaration.description,
                 input_schema=declaration.input_schema,
                 schema_reason="" if declaration.input_schema is not None else reason,
+                read_only=declaration.read_only,
             )
         )
     return out

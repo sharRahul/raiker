@@ -36,6 +36,7 @@
   import Icon from "./Icon.svelte";
   import ApprovalDecisionButton from "./ApprovalDecisionButton.svelte";
   import { GRANT_TIMEOUT_SECONDS, GRANT_TTL_MINUTES, grantableCommand } from "../commandGrant";
+  import { contract, type AlwaysAllowOffer } from "../generated/apiContract";
 
   /** How often pending approvals are re-read while the tab is visible. */
   const POLL_MS = 5000;
@@ -225,6 +226,40 @@
     await decide(true);
   }
 
+  /**
+   * Always allow one command by its first words (`npm test …`) or one site,
+   * until revoked in Security. The server reads the shape from the approval
+   * itself and offers nothing broader; nothing critical is ever offered.
+   */
+  let offer = $state<AlwaysAllowOffer | null>(null);
+  $effect(() => {
+    const id = current?.approval_id;
+    const askable = current !== null && !current.critical && current.tool_name !== OWNER_QUESTION_TOOL;
+    offer = null;
+    if (!id || !askable) return;
+    let live = true;
+    contract.alwaysAllowOffer(id).then(
+      (answer) => { if (live && answer.kind) offer = answer; },
+      () => {},
+    );
+    return () => { live = false; };
+  });
+
+  async function alwaysAllow() {
+    if (current === null || offer === null || busy) return;
+    busy = true;
+    failure = null;
+    try {
+      await contract.createAlwaysAllow(current.approval_id);
+    } catch (error) {
+      failure = describeFailure("It was not allowed for good", "Nothing changed.", "Choose again, or Allow once.", error);
+      busy = false;
+      return;
+    }
+    busy = false;
+    await decide(true);
+  }
+
   function later() {
     if (current === null) return;
     deferred = [...deferred, current.approval_id];
@@ -357,11 +392,24 @@
         <ApprovalDecisionButton decision="approve" {busy} recordOnly={current.executes_action === false}
           onclick={() => void decide(true)} />
         <!-- QUI-P05 — the same words on every surface that decides: Decline
-             and Allow once. There is no "Always allow". -->
+             and Allow once. "Always allow" appears below only for one
+             command's first words or one site. -->
         <ApprovalDecisionButton decision="deny" {busy} onclick={() => void decide(false)} />
         <ApprovalDecisionButton decision="task" {busy} onclick={review} />
         <button type="button" class="quiet" onclick={review}>Details</button>
       </div>
+      {#if offer !== null}
+        <!-- Exactly this command's first words, or this one site, until the
+             owner revokes it in Security. A deny setting still wins. -->
+        <button type="button" class="quiet grant" disabled={busy} onclick={() => void alwaysAllow()}
+          title="Until you revoke it in Settings → Security">
+          {#if offer.kind === "command"}
+            Always allow <code>{offer.subject} …</code>
+          {:else}
+            Always allow reading <code>{offer.subject}</code>
+          {/if}
+        </button>
+      {/if}
       {#if grantWords !== null}
         <!-- RU-07 — this exact command, in the sandbox, for this conversation
              for eight hours; revocable, and nothing else is widened. -->

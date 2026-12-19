@@ -153,6 +153,8 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/api/projects/{project_id}/limits"),
         ("GET", "/api/approvals/{approval_id}/limit-rule"),
         ("POST", "/api/approvals/{approval_id}/limit-rule"),
+        ("GET", "/api/approvals/{approval_id}/always-allow"),
+        ("POST", "/api/approvals/{approval_id}/always-allow"),
         ("GET", "/api/limit-rules/suggestions"),
         ("PUT", "/api/connector-store/{connector_id}/preset"),
         ("GET", "/api/connector-store/{connector_id}/activity"),

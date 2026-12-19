@@ -67,6 +67,10 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     remediation: "Sign in as the owner, who holds that role.",
   },
   // Standing grants (router.py).
+  always_allow_not_offered: {
+    plain: "This one can't be allowed for good.",
+    remediation: "Only one plain command's first words, or one website, can be. Allow this one once.",
+  },
   grant_target_is_critical: {
     plain: "A critical action can't be allowed ahead of time.",
     remediation: "It is approved one action at a time, every time.",

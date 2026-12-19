@@ -1073,6 +1073,26 @@ describe("the Model step with connected providers", () => {
     expect(calls.mock.calls.some(([url]) => String(url).includes("/api/capability-modes/web_fetch"))).toBe(false);
   });
 
+  it("turns on the chat setup only when the owner ticks it", async () => {
+    const off = { state: "disabled", allowed_transitions: ["enabled_policy_gated"], decision_mode: "ask" };
+    const calls = stubFetch({
+      "GET /api/setup": { ...required, status: "in_progress", stage: "privacy" },
+      "PUT /api/setup": { ...required, status: "in_progress", stage: "permissions", privacy_mode: "balanced" },
+      "GET /api/models": { profiles: [], chat_profiles: [] },
+      "PUT /api/settings/composer-approval-mode": { approval_mode: "manual" },
+      "GET /api/capability-gates": [{ capability: "note_write_execution", ...off }, { capability: "shell_execution", ...off }],
+      "POST /api/capability-gates/note_write_execution/set": { ok: true },
+    });
+    render(ModelSetupView);
+    await fireEvent.click(await screen.findByRole("checkbox", { name: /Set up for Chat/ }));
+    await fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() =>
+      expect(calls.mock.calls.some(([url]) => String(url).includes("/api/capability-gates/note_write_execution/set"))).toBe(true),
+    );
+    // Running commands is not part of it.
+    expect(calls.mock.calls.some(([url]) => String(url).includes("/shell_execution/set"))).toBe(false);
+  });
+
   it("selects the sandbox default only with measured enforcement", async () => {
     stubFetch({
       "GET /api/setup": { ...required, status: "in_progress", stage: "privacy" },

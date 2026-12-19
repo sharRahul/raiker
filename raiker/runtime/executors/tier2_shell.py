@@ -100,10 +100,24 @@ class ShellExecutor:
             )
         from raiker.runtime.command_policy import (
             CommandRejected,
+            _assert_contained,
             apply_pipe_filter,
             split_compound,
+            split_output_redirect,
         )
 
+        redirect = split_output_redirect(source)
+        if redirect is not None:
+            try:
+                _assert_contained(redirect.path, self._workspace_root, "command_redirect_path_denied")
+            except CommandRejected as exc:
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=exc.reason_code,
+                    summary="Shell execution denied: output can only be saved to a file inside the "
+                    "workspace, and never under .git or .raiker.",
+                )
+            source = redirect.command
         try:
             parts = split_compound(source)
         except CommandRejected as exc:
@@ -212,6 +226,19 @@ class ShellExecutor:
         assert last is not None
         stdout = "".join(stdout_all)
         stderr = "".join(stderr_all)
+        saved_to: str | None = None
+        if redirect is not None:
+            denied = self._save_output(redirect.path, stdout, append=redirect.append, cwd=cwd)
+            if denied is not None:
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=denied,
+                    summary="Shell command ran, but its output was not saved: the file must be "
+                    "inside the workspace, not a folder, and not under .git or .raiker.",
+                    artifacts={"stdout": stdout, "stderr": stderr, "returncode": returncode},
+                )
+            saved_to = redirect.path
+            stdout = ""
         return ExecutionResult(
             ok=returncode == 0,
             capability=self.capability,
@@ -230,8 +257,25 @@ class ShellExecutor:
                 "run_id": run_ids[-1] if len(run_ids) == 1 else ",".join(run_ids),
                 "receipt_digest": digests[-1] if len(digests) == 1 else (",".join(digests) or None),
                 "truncated": truncated,
+                **({"saved_to": saved_to} if saved_to else {}),
             },
         )
+
+    def _save_output(self, path: str, text: str, *, append: bool, cwd: str) -> str | None:
+        """Write a command's output to *path*, as `>` / `>>` would. A reason on refusal."""
+        from raiker.runtime.command_policy import CommandRejected, _assert_contained
+
+        relative = str(Path(cwd) / path) if cwd != "." else path
+        try:
+            _assert_contained(relative, self._workspace_root, "command_redirect_path_denied")
+        except CommandRejected as exc:
+            return exc.reason_code
+        target = self._workspace_root / relative
+        if target.is_symlink() or target.is_dir() or not target.parent.is_dir():
+            return "command_redirect_path_denied"
+        with target.open("a" if append else "w", encoding="utf-8") as handle:
+            handle.write(text)
+        return None
 
 
 class ProcessExecutor:

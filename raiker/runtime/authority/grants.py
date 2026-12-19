@@ -21,7 +21,9 @@ Invariants enforced here (never relaxed):
   grant matches nothing. The one exception is a grant *until revoked*, which
   Claude Code's own allow rules are: allowed only at the ``low`` ceiling and
   only for an action whose effect stays on this machine and can be undone
-  (the router checks the effect class), and still listed and revocable.
+  (the router checks the effect class), and still listed and revocable — or
+  for a grant naming one exact command prefix or one site
+  (:mod:`raiker.runtime.authority.subject_grants`).
 * **Narrowing only, revocable, listed.** A grant can only narrow from the human
   decision that created it; it is always listed in Security Settings and can be
   revoked at any time (revocation is immediate — the resting state is deny).
@@ -176,7 +178,14 @@ def build_grant_record(
         # The mandatory-expiry invariant has a ceiling too: no grant outlives a
         # week, so "until revoked" cannot be spelled as a very large number.
         raise GrantValidationError("grant_ttl_too_long")
-    if until_revoked and risk_ceiling != RiskLevelValue.LOW:
+    from raiker.runtime.authority import subject_grants
+
+    named = subject_grants.is_subject_pattern(scope_pattern or "")
+    if named and not subject_grants.valid_pattern(scope_pattern):
+        raise GrantValidationError("grant_subject_pattern_invalid")
+    # A grant that names one command or one site may last until revoked at
+    # any sub-critical ceiling: it allows exactly that and nothing near it.
+    if until_revoked and not named and risk_ceiling != RiskLevelValue.LOW:
         raise GrantValidationError("grant_until_revoked_needs_low_ceiling")
     created = datetime.now(UTC).replace(microsecond=0)
     created_at = created.isoformat().replace("+00:00", "Z")

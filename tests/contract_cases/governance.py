@@ -119,6 +119,17 @@ def _limit_rule(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
     }
 
 
+def _always_allow(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    """Always allow one command by its first words, until revoked."""
+    approval_id = _pending(ws, "shell", {"command": "npm test -- --watch"})
+    return f"/api/approvals/{approval_id}/always-allow", {}
+
+
+def _always_allow_offer(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    approval_id = _pending(ws, "shell", {"command": "npm test"})
+    return f"/api/approvals/{approval_id}/always-allow"
+
+
 def _elevated(ws: Path) -> dict[str, str]:
     token, _session = ApiSessionStore(ws).create_session(
         OWNER, scope="elevated", expires_in_seconds=60
@@ -351,6 +362,8 @@ CASES: Cases = {
     ("POST", "/api/approvals/{approval_id}/resolve-critical"): _resolve_critical,
     ("GET", "/api/approvals/{approval_id}/limit-rule"): _limit_rule_draft,
     ("POST", "/api/approvals/{approval_id}/limit-rule"): _limit_rule,
+    ("GET", "/api/approvals/{approval_id}/always-allow"): _always_allow_offer,
+    ("POST", "/api/approvals/{approval_id}/always-allow"): _always_allow,
     ("GET", "/api/limit-rules/suggestions"): plain("/api/limit-rules/suggestions"),
     ("POST", "/api/runtime-mode/activate"): plain(
         "/api/runtime-mode/activate", {"mode_name": "local_single_user_runtime", "reason": "contract"}

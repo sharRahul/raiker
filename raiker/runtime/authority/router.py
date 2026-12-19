@@ -955,7 +955,9 @@ class RuntimeAuthority:
                 "criterion": critical_match.code,
             })
             return AuthorityReason.GRANT_TARGET_IS_CRITICAL
-        if until_revoked:
+        from raiker.runtime.authority import subject_grants
+
+        if until_revoked and not subject_grants.is_subject_pattern(scope_pattern):
             # Only an effect that stays here and can be undone may be allowed
             # for good: never one that leaves the machine, cannot be undone, or
             # changes what Raiker may do next.

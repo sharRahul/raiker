@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { contract } from "../generated/apiContract";
 import { api, setToken } from "../api";
 import type { ApprovalView } from "../apiTypes";
 import { uiPrefs } from "../prefs.svelte";
@@ -338,4 +339,30 @@ it("decides the card in front, and the deck closes up", async () => {
   await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_2", expect.objectContaining({ approve: false })));
   expect(await screen.findByText("Write file")).toBeInTheDocument();
   expect(screen.queryByText(/of 2/)).toBeNull();
+});
+
+it("always allows a command by its first words, until revoked, then approves this one", async () => {
+  vi.spyOn(api, "approvals").mockResolvedValue([
+    approval({ tool_name: "shell", capability: "shell_execution", target: "npm test -- --watch" }),
+  ]);
+  vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: "command", subject: "npm test" });
+  const made = vi.spyOn(contract, "createAlwaysAllow").mockResolvedValue({ ok: true } as never);
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({
+    ok: true, approval_id: "ap_1", status: "approved", executes_action: true,
+  } as never);
+  render(ApprovalPrompt);
+  await fireEvent.click(await screen.findByRole("button", { name: /Always allow npm test …/ }));
+  await waitFor(() => expect(resolve).toHaveBeenCalled());
+  expect(made).toHaveBeenCalledWith("ap_1");
+});
+
+it("offers no Always allow when the server has nothing narrow enough", async () => {
+  vi.spyOn(api, "approvals").mockResolvedValue([
+    approval({ tool_name: "shell", capability: "shell_execution", target: "rm -rf build" }),
+  ]);
+  const asked = vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: null, subject: null });
+  render(ApprovalPrompt);
+  expect(await screen.findByRole("button", { name: /Approve once/ })).toBeInTheDocument();
+  await waitFor(() => expect(asked).toHaveBeenCalled());
+  expect(screen.queryByRole("button", { name: /Always allow/ })).toBeNull();
 });

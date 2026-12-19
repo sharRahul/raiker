@@ -89,6 +89,10 @@ class ShellNode:
     #: The words of each command between operators, with the operator that
     #: came before it (``None`` for the first). Filled on the root only.
     segments: list[tuple[str | None, list[str]]] = field(default_factory=list)
+    #: Each redirect: (operator, segment index, words before it in that
+    #: segment, offset in the source). Used only to recognise one plain
+    #: `> file` / `>> file` at the very end of a command.
+    redirects: list[tuple[str, int, int, int]] = field(default_factory=list)
 
     def walk(self) -> list[ShellNode]:
         nodes = [self]
@@ -206,6 +210,8 @@ def parse_shell(source: str) -> ShellNode:
             if source.startswith(token, index):
                 flush_word()
                 root.children.append(ShellNode(kind, text=token))
+                if kind == NodeKind.REDIRECT:
+                    root.redirects.append((token, len(root.segments), len(segment), index))
                 if kind in _SEGMENT_OPERATORS:
                     close_segment(token)
                 index += len(token)
@@ -348,6 +354,53 @@ def split_compound(source: str) -> list[CommandPart]:
     return parts
 
 
+@dataclass(frozen=True)
+class OutputRedirect:
+    """A trailing `> path` or `>> path`: the command's output saved in the workspace."""
+
+    command: str
+    path: str
+    append: bool
+
+
+_PLAIN_PATH = re.compile(r"^[A-Za-z0-9_./@%+,=-]+$")
+
+
+def split_output_redirect(source: str) -> OutputRedirect | None:
+    """Recognise one `> path` / `>> path` that ends *source*, or return None.
+
+    Only the plainest form: one redirect, the last thing on the line, writing
+    standard output (no `2>`, `&>`, `<`, here-documents or file descriptors),
+    to a plain relative path. Raiker writes the file itself, inside the
+    workspace and never under `.git` or `.raiker` (the executor checks that);
+    the command before it is checked like any other. Anything else is left to
+    the ordinary refusal.
+    """
+    if len(source) > MAX_COMMAND_CHARS:
+        return None
+    tree = parse_shell(source)
+    if len(tree.redirects) != 1:
+        return None
+    token, segment_index, words_before, offset = tree.redirects[0]
+    if token not in {">", ">>"} or segment_index != len(tree.segments) - 1:
+        return None
+    words = tree.segments[-1][1]
+    if len(words) != words_before + 1 or words_before == 0:
+        return None
+    # `2>`, `1>` and `&>` touch other streams; a quoted or escaped target is
+    # not plain enough to read back.
+    if offset and (source[offset - 1].isdigit() or source[offset - 1] == "&"):
+        return None
+    target = words[-1]
+    tail = source[offset + len(token):].strip()
+    if tail != target or not _PLAIN_PATH.fullmatch(target) or target.startswith("/"):
+        return None
+    command = source[:offset].rstrip()
+    if not command or command.endswith(("|", "&", ";")):
+        return None
+    return OutputRedirect(command=command, path=target, append=token == ">>")
+
+
 def _filter_count(argv: Sequence[str], default: int) -> int:
     count = default
     items = list(argv[1:])
@@ -465,6 +518,7 @@ READ_ONLY_BINARIES: frozenset[str] = frozenset({
     "ls", "cat", "head", "tail", "pwd", "wc", "which", "stat", "file", "diff",
     "grep", "rg", "sort", "uniq", "cut", "tr", "echo", "date", "basename",
     "dirname", "realpath", "md5sum", "sha256sum", "true", "false", "cd",
+    "tree", "du", "jq",
 })
 
 #: `git` subcommands that only read the repository.
@@ -472,6 +526,17 @@ READ_ONLY_GIT: frozenset[str] = frozenset({
     "status", "diff", "log", "show", "rev-parse", "ls-files", "blame",
     "shortlog", "describe", "grep",
 })
+
+#: Git subcommands that only read when given no other words than these:
+#: `git branch` lists, but `git branch new-name` creates; `git remote -v`
+#: lists, `git remote add` changes.
+READ_ONLY_GIT_EXACT: dict[str, frozenset[str]] = {
+    "branch": frozenset({"-a", "-r", "-v", "-vv", "--list", "--show-current", "--all"}),
+    "remote": frozenset({"-v", "--verbose"}),
+}
+
+#: `find` actions that run a program, delete or write a file.
+_FIND_ACTIONS = frozenset({"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls"})
 
 #: Flags that make an otherwise read-only program write. `sort -o` writes a
 #: file; `git diff --output` does too; `--ext-diff`/`--textconv` run programs.
@@ -489,6 +554,7 @@ def is_read_only_command(source: str) -> bool:
     try:
         parts = split_compound(source)
     except CommandRejected:
+        # A trailing `> file` writes, so it is never read-only.
         return False
     for part in parts:
         binary, args = part.argv[0], part.argv[1:]
@@ -497,8 +563,16 @@ def is_read_only_command(source: str) -> bool:
         if any(arg == flag or arg.startswith(flag + "=") for arg in args for flag in _WRITING_FLAGS):
             return False
         if binary == "git":
+            if args and args[0] in READ_ONLY_GIT_EXACT:
+                if not set(args[1:]) <= READ_ONLY_GIT_EXACT[args[0]]:
+                    return False
+                continue
             subcommand = next((arg for arg in args if not arg.startswith("-")), None)
             if subcommand not in READ_ONLY_GIT or args[0].startswith("-"):
+                return False
+            continue
+        if binary == "find":
+            if any(arg in _FIND_ACTIONS or arg.startswith("-fprint") for arg in args):
                 return False
             continue
         if binary not in READ_ONLY_BINARIES:

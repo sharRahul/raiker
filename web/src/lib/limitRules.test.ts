@@ -68,3 +68,11 @@ describe("a permission changed in one place is announced to every surface", () =
     expect(listener).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("grantSummary — Always allow rules", () => {
+  const base = { tool_name: "shell", risk_ceiling: "high", use_count: 0, limits_words: [] as string[] };
+  it("names the command or the site", () => {
+    expect(grantSummary({ ...base, scope_pattern: "cmd:npm test" })).toBe("Runs “npm test …” without asking");
+    expect(grantSummary({ ...base, scope_pattern: "site:docs.python.org" })).toBe("Reads docs.python.org without asking");
+  });
+});

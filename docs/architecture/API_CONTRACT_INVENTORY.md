@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**611 operations: 588 verified, 0 eligible, 0 deferred, 23 special.**
+**613 operations: 590 verified, 0 eligible, 0 deferred, 23 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -24,6 +24,8 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/approvals` |  | ApprovalView[] | verified | DashboardService.list_approvals |
 | GET | `/api/approvals/resumable` |  | ResumableTurns | verified | declared ResumableTurns |
 | GET | `/api/approvals/{approval_id}` |  | ApprovalDetailView | verified | DashboardService.get_approval |
+| GET | `/api/approvals/{approval_id}/always-allow` |  | AlwaysAllowOffer | verified | declared AlwaysAllowOffer |
+| POST | `/api/approvals/{approval_id}/always-allow` |  | LimitRuleCreated | verified | declared LimitRuleCreated |
 | POST | `/api/approvals/{approval_id}/answer` | AnswerOwnerQuestionRequest | OwnerQuestionAnswered | verified | declared OwnerQuestionAnswered |
 | GET | `/api/approvals/{approval_id}/limit-rule` |  | LimitRuleDraft | verified | declared LimitRuleDraft |
 | POST | `/api/approvals/{approval_id}/limit-rule` | LimitRuleRequest | LimitRuleCreated | verified | declared LimitRuleCreated |

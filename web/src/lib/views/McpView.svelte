@@ -962,7 +962,8 @@
                 <li>
                   <div class="held-copy">
                     <span class="held-name"><code>{held.name}</code>
-                      <span class="held-change">{held.change === "new" ? "New" : "Changed"}</span></span>
+                      <span class="held-change">{held.change === "new" ? "New" : "Changed"}</span>
+                      {#if held.read_only}<span class="held-reads" title="The server's own description of this tool">Only reads, the server says</span>{/if}</span>
                     <span class="held-says">
                       {held.description
                         ? `The server says: “${held.description}”`
@@ -979,6 +980,16 @@
                 </li>
               {/each}
             </ul>
+            {#if s.pending_tools.some((held) => held.read_only) && s.pending_tools.some((held) => !held.read_only)}
+              <!-- One decision for the tools the server says only read; every
+                   tool that can change something is still accepted on its own. -->
+              <button
+                class="btn btn-sm"
+                type="button"
+                onclick={() => acceptTools(s, s.pending_tools.filter((held) => held.read_only).map((held) => held.name))}
+                disabled={busy === s.server_id}
+              >Accept the {s.pending_tools.filter((held) => held.read_only).length} that only read</button>
+            {/if}
             {#if s.pending_tools.length > 1}
               <button
                 class="btn btn-sm"
@@ -1209,6 +1220,7 @@
   .held li { display: flex; gap: var(--space-3); align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
   .held-copy { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 16rem; }
   .held-name { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .held-reads { font-size: var(--text-xs); color: var(--text-3); }
   .held-change { font-size: var(--text-xs); font-weight: 600; color: var(--warn); }
   .held-says { font-size: var(--text-xs); color: var(--text-3); overflow-wrap: anywhere; }
   .unsupported { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }

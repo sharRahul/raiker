@@ -108,7 +108,7 @@ def test_read_only_commands_are_recognised(command: str) -> None:
 @pytest.mark.parametrize(
     "command",
     ["npm install", "git commit -m x", "git push", "sed -i s/a/b/ f", "ls && npm test",
-     "sort -o out.txt in.txt", "git diff --output=x", "git -c core.pager=sh log", "find . -name x",
+     "sort -o out.txt in.txt", "git diff --output=x", "git -c core.pager=sh log", "find . -name x -delete",
      "/bin/ls", "ls > x"],
 )
 def test_anything_that_may_write_is_not_read_only(command: str) -> None:

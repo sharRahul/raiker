@@ -80,6 +80,13 @@ export type AgentResponse = {
   schema_version: string;
 };
 
+/** What **Always allow** made from an approval would cover. Grants nothing. */
+export type AlwaysAllowOffer = {
+  approval_id: string;
+  kind: string | null;
+  subject: string | null;
+};
+
 /** The owner's answer to a mid-turn question (ADD-22). */
 export type AnswerOwnerQuestionRequest = {
   answers?: Record<string, unknown>;
@@ -5523,6 +5530,7 @@ export type PendingTool = {
   change: "new" | "changed";
   description: string;
   fingerprint: string;
+  read_only: boolean;
 };
 
 export type PersonaFamily = {
@@ -8143,6 +8151,10 @@ export const contract = {
     request<ResumableTurns>(withQuery("/api/approvals/resumable", query)),
   getApproval: (approvalId: string) =>
     request<ApprovalDetailView>(`/api/approvals/${encodeURIComponent(approvalId)}`),
+  alwaysAllowOffer: (approvalId: string) =>
+    request<AlwaysAllowOffer>(`/api/approvals/${encodeURIComponent(approvalId)}/always-allow`),
+  createAlwaysAllow: (approvalId: string) =>
+    call<LimitRuleCreated>("POST", `/api/approvals/${encodeURIComponent(approvalId)}/always-allow`),
   answerOwnerQuestion: (approvalId: string, body: AnswerOwnerQuestionRequest) =>
     call<OwnerQuestionAnswered>("POST", `/api/approvals/${encodeURIComponent(approvalId)}/answer`, { body }),
   limitRuleDraft: (approvalId: string) =>

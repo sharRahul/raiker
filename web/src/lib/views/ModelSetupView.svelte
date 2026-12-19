@@ -24,6 +24,7 @@
     SetupVerification,
   } from "../apiTypes";
   import type { VoiceStatus } from "../generated/apiContract";
+  import { CHAT_PRESET, enableableTargets, presetPendingFor } from "../capabilityModel";
   import { modelName } from "../modelPresentation";
   import { inferenceLocation, inferenceSentence, type InferenceLocation } from "../inferenceLocation";
   import { setModels } from "../models.svelte";
@@ -265,10 +266,39 @@
     }
   }
 
+  /*
+   * The everyday-chat set, offered here so a new owner need not find
+   * Permissions first. Off unless ticked: one of its rows (web pages) reaches
+   * outside this machine, and nothing does that until the owner chooses it.
+   */
+  let chatSetup = $state(false);
+  async function applyChatSetup(): Promise<void> {
+    if (!chatSetup) return;
+    try {
+      const pending = presetPendingFor(CHAT_PRESET, await api.capabilityGates());
+      let failed = 0;
+      for (const gate of pending) {
+        const target = enableableTargets(gate)[0];
+        if (!target) { failed += 1; continue; }
+        try {
+          await api.setCapabilityState(gate.capability, { target_state: target, reason: "Chat setup chosen in first run" });
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0) {
+        postureNote = `${postureNote ? `${postureNote} ` : ""}${failed} of the chat setup ${failed === 1 ? "was" : "were"} not turned on; finish in Permissions.`;
+      }
+    } catch {
+      postureNote = "The chat setup could not be applied; use Set up for Chat in Permissions.";
+    }
+  }
+
   async function acknowledgePrivacy() {
     busy = true;
     try {
       await applyChosenPosture();
+      await applyChatSetup();
     } finally {
       busy = false;
     }
@@ -921,6 +951,12 @@
             </label>
           {/each}
         </div>
+        <label class="posture-choice chat-setup">
+          <input type="checkbox" bind:checked={chatSetup} disabled={busy} />
+          <span><strong>Set up for Chat</strong> — turn on what everyday chat needs: reading web pages (each one asks first),
+            memory, notes, tasks, reminders and saving files it makes. Running commands stays off;
+            <em>Set up for Build</em> in Permissions turns that on.</span>
+        </label>
         <p class="card-foot">Change it any time in <a href="#/capabilities">Permissions</a>.</p>
         {#if postureNote}<p class="note" role="status">{postureNote}</p>{/if}
       </div>

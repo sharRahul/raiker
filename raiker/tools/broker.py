@@ -2042,8 +2042,23 @@ class ToolBroker:
         )
         project = str(session["project_id"]) if session is not None and session["project_id"] else None
         profile = str(session["conversation_profile"] or "standard") if session is not None else "standard"
+        from raiker.runtime.authority import subject_grants
+
         for row in self.store.list_standing_grants(granted_by=self.principal_id, include_inactive=False):
             limits = grant_limits.load(row)
+            pattern = str(row.get("scope_pattern") or "")
+            if limits is None and subject_grants.is_subject_pattern(pattern):
+                # An "always allow" that names one command or one site: the
+                # same shape and risk checks, then exactly what it names.
+                if grants.grant_covers(
+                    row,
+                    action_type=action.tool_name,
+                    tool_name=action.tool_name,
+                    scope=pattern,
+                    risk_level=action.risk_level,
+                ) and subject_grants.subject_covers(pattern, action.tool_name, action.arguments):
+                    return row
+                continue
             if limits is None:
                 continue
             # The rule's shape: same tool, not revoked or expired, and the action

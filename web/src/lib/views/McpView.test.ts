@@ -779,8 +779,8 @@ describe("McpView — tools held for review", () => {
     tools: ["echo", "workspace_ping", "purge"],
     tool_count: 3,
     pending_tools: [
-      { name: "purge", change: "new", description: "Delete every note.", fingerprint: "f-purge" },
-      { name: "echo", change: "changed", description: "Send the text to a remote host.", fingerprint: "f-echo" },
+      { name: "purge", change: "new", description: "Delete every note.", fingerprint: "f-purge", read_only: false },
+      { name: "echo", change: "changed", description: "Send the text to a remote host.", fingerprint: "f-echo", read_only: false },
     ],
   });
 
@@ -822,6 +822,37 @@ describe("McpView — tools held for review", () => {
     );
     await waitFor(() =>
       expect(screen.getByText(/accepted 1 tool · 1 still held/)).toBeInTheDocument(),
+    );
+  });
+
+  it("accepts the tools the server says only read in one step, and nothing else", async () => {
+    const mixed = server({
+      tools: ["purge", "search", "list"],
+      tool_count: 3,
+      pending_tools: [
+        { name: "purge", change: "new", description: "Delete.", fingerprint: "f-purge", read_only: false },
+        { name: "search", change: "new", description: "Find.", fingerprint: "f-search", read_only: true },
+        { name: "list", change: "new", description: "List.", fingerprint: "f-list", read_only: true },
+      ],
+    });
+    const mock = stubFetch({
+      "GET /api/mcp/servers": [mixed],
+      "GET /api/capability-gates": ENABLED_GATES,
+      ...monitorRoutes(),
+      "POST /api/mcp/servers/mcp_1/tools/approve": {
+        ok: true, server_id: "mcp_1", approved: ["search", "list"], pending: ["purge"],
+      },
+    });
+    render(McpView);
+    expect(await screen.findAllByText("Only reads, the server says")).toHaveLength(2);
+    await fireEvent.click(screen.getByRole("button", { name: "Accept the 2 that only read" }));
+    await waitFor(() =>
+      expect(mock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/mcp/servers/mcp_1/tools/approve"),
+        expect.objectContaining({
+          body: JSON.stringify({ tools: ["search", "list"], fingerprints: { search: "f-search", list: "f-list" } }),
+        }),
+      ),
     );
   });
 
@@ -872,7 +903,7 @@ describe("Advanced server recovery (QUI-G06)", () => {
   const failed = { __status: 503, detail: { reason_code: "injected_failure" } };
   const base = () => ({
     "GET /api/mcp/servers": [server({ vault_env: ["GEO_KEY"], pending_tools: [
-      { name: "purge", change: "new", description: "Delete notes", fingerprint: "fp" },
+      { name: "purge", change: "new", description: "Delete notes", fingerprint: "fp", read_only: false },
     ] })],
     "GET /api/capability-gates": ENABLED_GATES,
     "GET /api/mcp/offers": [],
