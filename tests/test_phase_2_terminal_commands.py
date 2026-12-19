@@ -179,11 +179,11 @@ class TestTerminalCommands:
         store_output = handle_slash_command(
             '/memory-store "project note"', workspace_root=str(tmp_path)
         )
-        assert "status: approval_required" in store_output
-        # BUG-71 — the proposal is still a decision, but resolving it now really
-        # writes the record, so the sentence has to say so. Asserting the old
-        # "does not execute the action" wording would be asserting the defect.
-        assert "Approving stores this exact text as a durable project memory, once." in store_output
+        # An everyday fact is kept without asking and can be undone (forgotten),
+        # as Claude and Hermes keep memory; sensitive text still asks
+        # (tests/test_memory_dense_and_live.py).
+        assert "executed: True" in store_output
+        assert "approval_mode: standing_allow" in store_output
         with SQLiteStore(tmp_path).connect() as connection:
             active = connection.execute(
                 "SELECT COUNT(*) AS count FROM turn_machine_identities WHERE is_active = 1"
