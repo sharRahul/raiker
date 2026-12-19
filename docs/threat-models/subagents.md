@@ -58,3 +58,13 @@ token. AI principals can never flip the gate.
 - Out of scope for this slice: autonomous model-driven subagents, mutating
   delegated tools, cross-machine/remote spawning, and external-channel fan-out.
   Those remain gated and fail closed.
+
+## Markdown definitions (2026-12-19)
+
+`.raiker/agents/*.md` files name subagents and may list `tools`. A definition can
+only narrow `SPAWNABLE_TOOLS`: one naming anything outside it is dropped whole,
+links and files over 16 KB are skipped, and the body is data in the contract, not
+authority. A repository that ships a definition therefore cannot widen what
+delegation may do. Subagents still follow fixed steps: there is no model loop
+inside one, and no write tool is delegable.
+

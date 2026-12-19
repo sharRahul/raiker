@@ -1013,3 +1013,28 @@ Channels moved to their own page and their own guide: see
 [Messaging](messaging.md). A connector, an MCP server, a skill, a hook and a
 plugin are all things the agent *uses*; a channel is a place a person writes to
 it from, which is a different kind of thing and answers to a different contract.
+
+## Your own subagents
+
+When **Subagents** is on in Capabilities, the model can hand a bounded,
+read-only investigation to a subagent and get back only its findings. You can
+define named subagents, as Claude Code's `.claude/agents/` does, with a Markdown
+file in `.raiker/agents/` in the workspace:
+
+```markdown
+---
+name: code-scout
+description: Finds where something is defined and used.
+tools: search_files, read_file
+---
+Look for definitions first, then call sites. Report paths and line numbers.
+```
+
+The model asks for it by name (`agent: code-scout`). `tools` can only narrow:
+every tool listed must be one a subagent may run anyway (reads of the workspace
+and memory), and a file that names a write, a command or a connector is ignored
+whole. Without a `tools` line the subagent gets the whole read-only set. The body
+is added to the subagent's brief. A subagent still cannot write, run commands,
+reach the network or start another subagent, and each of its steps passes the
+same policy as one the main turn ran.
+

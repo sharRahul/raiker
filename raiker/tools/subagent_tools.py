@@ -82,7 +82,7 @@ def _failed(reason: str, message: str) -> dict[str, Any]:
     return {"status": "failed", "error": {"type": reason, "message": message}}
 
 
-def _parse_steps(raw: object) -> list[SubagentStep]:
+def _parse_steps(raw: object, allowed: frozenset[str] = SPAWNABLE_TOOLS) -> list[SubagentStep]:
     """Validate the model's step list fail-closed, naming every rejection."""
     if not isinstance(raw, list) or not raw:
         raise SubagentSpecError("subagent_steps_required")
@@ -97,6 +97,8 @@ def _parse_steps(raw: object) -> list[SubagentStep]:
             raise SubagentSpecError(f"subagent_step_missing_tool_name:{index}")
         if tool_name not in SPAWNABLE_TOOLS:
             raise SubagentSpecError(f"subagent_tool_not_delegable:{tool_name}")
+        if tool_name not in allowed:
+            raise SubagentSpecError(f"subagent_tool_not_in_agent_definition:{tool_name}")
         arguments = entry.get("arguments") or {}
         if not isinstance(arguments, dict):
             raise SubagentSpecError(f"subagent_step_arguments_not_an_object:{index}")
@@ -195,14 +197,30 @@ def spawn_subagent(
     if not objective:
         return _failed("subagent_objective_required", "A subagent needs a stated objective.")
     name = str(arguments.get("name", "")).strip() or "research"
+    allowed = SPAWNABLE_TOOLS
+    agent_name = str(arguments.get("agent", "") or "").strip()
+    if agent_name:
+        from raiker.agents.definitions import load_definitions
+
+        definitions = load_definitions(workspace_root, SPAWNABLE_TOOLS)
+        definition = definitions.get(agent_name)
+        if definition is None:
+            return _failed(
+                "subagent_definition_not_found",
+                f"No subagent named '{agent_name}' in .raiker/agents. Defined: "
+                + (", ".join(sorted(definitions)) or "none")
+                + ".",
+            )
+        allowed = definition.tools
+        name = definition.name
+        if definition.brief:
+            objective = f"{objective}\n\nStanding brief ({definition.name}): {definition.brief}"
     try:
-        steps = _parse_steps(arguments.get("steps"))
+        steps = _parse_steps(arguments.get("steps"), allowed)
     except SubagentSpecError as exc:
         return _failed(
             str(exc),
-            "A subagent may only run read-only workspace and memory reads: "
-            + ", ".join(sorted(SPAWNABLE_TOOLS))
-            + ".",
+            "This subagent may only run: " + ", ".join(sorted(allowed)) + ".",
         )
 
     spec = SubagentSpec(
@@ -210,12 +228,12 @@ def spawn_subagent(
         # then joinable to the exact turn that delegated it.
         parent_task_id=turn_id or session_id or "turn",
         name=name[:64],
-        objective=objective[:500],
+        objective=objective[:2500],
         depth=1,
         max_depth=2,
         max_steps=DEFAULT_MAX_STEPS,
         max_runtime_seconds=DEFAULT_RUNTIME_SECONDS,
-        allowed_tools=SPAWNABLE_TOOLS,
+        allowed_tools=allowed,
         steps=tuple(steps),
         max_tool_calls=DEFAULT_MAX_STEPS,
         max_tokens=min(DEFAULT_MAX_TOKENS, MAX_SUBAGENT_TOKENS),

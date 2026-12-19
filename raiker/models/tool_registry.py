@@ -1684,9 +1684,16 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         read_shaped=True,
         required_args=("objective",),
         required_list_args=("steps",),
-        optional_args=("name",),
+        optional_args=("name", "agent"),
         arg_schemas=(
             ("name", {"type": "string", "description": "Short label for this subagent."}),
+            (
+                "agent",
+                {
+                    "type": "string",
+                    "description": "A subagent defined in .raiker/agents/<name>.md; its tool list then limits the steps.",
+                },
+            ),
             (
                 "steps",
                 {
