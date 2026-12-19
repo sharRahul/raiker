@@ -1618,6 +1618,11 @@ class ToolBroker:
                 "scope": str(action.arguments.get("scope", "project")),
                 "memory_type": str(action.arguments.get("memory_type", "project")),
                 "sensitivity": sensitivity.value,
+                **(
+                    {"replaces": str(action.arguments["replaces"])}
+                    if action.arguments.get("replaces")
+                    else {}
+                ),
             }
         if action.tool_name == "memory_forget":
             memory_id = str(action.arguments.get("memory_id", "")).strip()

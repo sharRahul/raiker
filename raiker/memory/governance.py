@@ -156,6 +156,27 @@ class GovernedMemoryService:
                     "sensitivity": sensitivity.value,
                 },
             }
+        owner = owner_principal_id or action.proposed_by
+        replaces = str(action.arguments.get("replaces") or "").strip()
+        if self.store is not None:
+            live = self.store.list_approved_memory(limit=200, owner_principal_id=owner)
+            if replaces and not any(str(row.get("memory_id")) == replaces for row in live):
+                return {"status": "failed", "error": {"type": "memory_to_replace_not_found"}}
+            # Hermes keeps memory dense: a save that repeats what is already
+            # remembered is not stored twice; the model is told which record it
+            # repeats, so it can patch that one with `replaces` instead.
+            from raiker.memory.near_duplicate import nearest_approved
+
+            others = [row for row in live if str(row.get("memory_id")) != replaces]
+            repeat = nearest_approved(text, others)
+            if repeat is not None:
+                return {
+                    "status": "success",
+                    "already_remembered": True,
+                    "memory_id": repeat["memory_id"],
+                    "existing_text": repeat["text"],
+                    "note": "Already remembered; nothing new was stored. To change it, save again with replaces set to this memory_id.",
+                }
         try:
             governance = self._build_governance(action, session_id=session_id, turn_id=turn_id)
         except ValueError as exc:
@@ -170,8 +191,17 @@ class GovernedMemoryService:
             source=str(action.arguments.get("source", "agent")),
             store=self.store,
             governance=governance,
-            owner_principal_id=owner_principal_id or action.proposed_by,
+            owner_principal_id=owner,
         )
+        replaced = False
+        if replaces and self.store is not None:
+            from raiker.contracts.ids import utc_now as _now
+
+            # Patch, not pile up: the old record is superseded (its history
+            # stays readable), the new one answers from now on.
+            replaced = self.store.supersede_approved_memory(
+                replaces, entry.memory_id, at=_now(), owner_principal_id=owner
+            )
         self._append_event(
             session_id=session_id,
             turn_id=turn_id,
@@ -198,6 +228,7 @@ class GovernedMemoryService:
             "confidence": entry.confidence,
             "trust_score": entry.trust_score,
             "provenance": entry.provenance,
+            **({"replaced_memory_id": replaces} if replaced else {}),
         }
 
     def forget_from_action(

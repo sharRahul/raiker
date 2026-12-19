@@ -358,6 +358,8 @@ EVENT_TYPES = {
     # RAIKER.md — a Build turn carried reviewed instruction files (scopes,
     # states and digest prefixes only; never the text or a path).
     "instruction_files_loaded",
+    "session_memory_recalled",
+    "memory_review_prompted",
     # ADR-0005 — a turn was sent as an owner-written `@persona` (name, id,
     # instructions hash prefix and tool ceiling; never the instructions).
     "persona_applied",

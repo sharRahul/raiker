@@ -1431,9 +1431,9 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         read_shaped=False,
         required_args=("text",),
         required_list_args=(),
-        optional_args=("scope", "memory_type", "tags"),
+        optional_args=("scope", "memory_type", "tags", "replaces"),
         arg_schemas=(),
-        description='Remember one durable fact or preference the user has asked you to keep, or that will clearly matter in later conversations. Requires text (one short, self-contained statement); optional scope ("project" or "global"), memory_type and tags. This is a governed write: the owner sees exactly what would be stored and decides, and text that looks like a credential or secret is refused outright. Do not use it for anything only relevant to this conversation — the transcript already holds that.',
+        description='Remember one durable fact or preference the user has asked you to keep, or that will clearly matter in later conversations. Requires text (one short, self-contained statement); optional scope ("project" or "global"), memory_type and tags. This is a governed write: the owner sees exactly what would be stored and decides, and text that looks like a credential or secret is refused outright. Do not use it for anything only relevant to this conversation — the transcript already holds that. Keep memory dense: to correct or update a fact you already remember, pass replaces with that memory_id (from the memory brief, memory_search or memory_list) instead of saving a second copy; a save that repeats a remembered fact is not stored twice.',
     ),
     ToolDefinition(
         name="read_file",

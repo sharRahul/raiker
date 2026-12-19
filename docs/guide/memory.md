@@ -214,14 +214,29 @@ slightly different words. **Memory › Controls › Merge near-copies** keeps th
 newest wording and retires the others. Nothing is deleted: the older wording
 stays in the memory's history.
 
+Raiker also stops most repeats before they are kept. When the model saves a fact
+that Raiker already remembers, nothing new is stored, and the model is told
+which memory it repeats. To change a fact, the model saves the new wording with
+`replaces` set to the old memory's id. The old memory is retired, not deleted,
+and the approval card shows which memory would be replaced.
+
 ### Memory in a long conversation
 
 Raiker reads its memory brief once, at the start of a conversation, and reuses
 it on every later turn. The start of the prompt then stays the same, so the
-model can reuse its cached input, which keeps long chats cheaper and faster. A
-memory kept during the conversation is already in the conversation, and the
-next one starts with it. Forgetting, editing or archiving a memory takes effect
-on the very next turn, as does turning Use memory off or Incognito on.
+model can reuse its cached input, which keeps long chats cheaper and faster.
+
+A memory kept during the conversation is used for the rest of it. Raiker lists it
+under "Remembered earlier in this conversation" in the part of the prompt that
+changes every turn, so the cached start stays the same. The next conversation
+starts with it in its brief. Forgetting, editing or archiving a memory takes
+effect on the very next turn, as does turning Use memory off or Incognito on.
+
+Every 10th turn, Raiker asks the model to look back over the conversation for
+anything you would not want to repeat, and to save it or update a memory it
+already has. The usual rules still apply: what the model writes waits for your
+review unless you allowed memory saves, and nothing is saved in Incognito or
+with memory off.
 
 ### Recall by time
 
