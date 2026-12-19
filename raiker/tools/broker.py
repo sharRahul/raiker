@@ -2601,6 +2601,12 @@ class ToolBroker:
         # write capabilities for *this turn*, Edit forces each one to a decision,
         # and neither touches what the owner set in Permissions.
         turn_mode = self._turn_capability_mode(action, turn_capability_modes)
+        # A turn-scoped deny means "this turn writes nothing" (Plan). A shell
+        # command that only reads — the same list that runs without asking —
+        # writes nothing, so Plan lets it through to normal policy, as Claude
+        # Code's Plan mode lets read-only commands run.
+        if turn_mode == "deny" and self._is_read_only_shell(action):
+            turn_mode = None
         if turn_mode == "deny" and decision.decision != "deny":
             decision = self._turn_posture_deny_decision(action, decision)
         elif turn_mode == "ask":

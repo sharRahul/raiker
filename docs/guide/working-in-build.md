@@ -41,7 +41,7 @@ posture** sent with the prompt, not a setting you have to remember to put back.
 
 | Mode | What it does | When to use it |
 |---|---|---|
-| **Plan** | Refuses file writes, patches and commands outright. The runtime refuses them under `denied_by_turn_posture` — it is not prompt wording asking the model to behave | Reading an unfamiliar codebase, or getting a proposal before anything moves |
+| **Plan** | Refuses file writes, patches and commands that change anything outright. The runtime refuses them under `denied_by_turn_posture` — it is not prompt wording asking the model to behave. Read-only commands (`git status`, `ls`, `grep` and the rest of the read-only list) still run, as in Claude Code's Plan mode | Reading an unfamiliar codebase, or getting a proposal before anything moves |
 | **Suggest changes** | Turns every file write, patch and command into a decision you accept or reject, and the unattended approval modes cannot swallow it | Changing code you want to see change |
 | **Run within limits** | Adds no restriction of its own. The turn runs under exactly the permissions you already granted | Work you have already decided the shape of |
 

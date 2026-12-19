@@ -184,3 +184,29 @@ class TestThePostureSurvivesAnApproval:
             }
         )
         assert restored.options.capability_modes == {_WRITE: "deny"}
+
+
+class TestPlanStillRunsReadOnlyCommands:
+    """As Claude Code's Plan mode: a command that only reads is not a write."""
+
+    def _shell(self, command: str) -> ToolAction:
+        return ToolAction(new_id("act_"), "shell", {"command": command}, "medium", True)
+
+    def test_a_read_only_command_is_not_refused_by_the_plan_posture(self, workspace: Path) -> None:
+        _result, decision = _broker(workspace).execute(
+            self._shell("git status"),
+            session_id="sess_1",
+            turn_id="turn_1",
+            turn_capability_modes={"shell_execution": "deny"},
+        )
+        assert "denied_by_turn_posture" not in decision.reasons
+
+    @pytest.mark.parametrize("command", ["rm notes.md", "git commit -m x", "ls > out.txt"])
+    def test_a_writing_command_is_still_refused(self, workspace: Path, command: str) -> None:
+        _result, decision = _broker(workspace).execute(
+            self._shell(command),
+            session_id="sess_1",
+            turn_id="turn_1",
+            turn_capability_modes={"shell_execution": "deny"},
+        )
+        assert decision.decision == "deny"
