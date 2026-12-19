@@ -70,6 +70,19 @@ running the same cycle twice. Build's side panel offers the same choice for a
 standing agent; leaving its **First run** empty starts the first cycle on the
 next scheduler tick.
 
+**Custom schedules.** A routine draft's **Repeat** also offers **Custom…**,
+which takes either an interval or a cron line, as Claude Code's scheduled tasks
+do:
+
+- `every:30m`, `every:2h`, `every:3d` — a fixed gap, counted from the first run.
+  The shortest is 10 minutes and the longest 60 days.
+- `cron:0 9 * * 1-5` — the usual five fields (minute, hour, day of month,
+  month, day of week), with `*`, lists, ranges and `/` steps, read in the
+  routine's own zone. A line that would run more than six times an hour is
+  refused, as is anything malformed.
+
+The same strings are accepted wherever the API takes a `recurrence`.
+
 **Daily, Weekdays and Weekly keep the time on your clock.** The zone the form
 names is stored with the routine, and each slot is counted in calendar days in
 that zone from the first run — so a routine for 09:00 in London runs at 09:00

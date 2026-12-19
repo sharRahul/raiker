@@ -20,7 +20,9 @@
     { id: "weekdays", label: "Weekdays" },
     { id: "weekly", label: "Every week" },
     { id: "hourly", label: "Every hour" },
+    { id: "custom", label: "Custom…" },
   ];
+  const NAMED = new Set(REPEATS.map((option) => option.id));
 
   /** An ISO instant as the value a datetime-local input shows, in local time. */
   function localValue(iso: string | null | undefined): string {
@@ -38,7 +40,11 @@
   // svelte-ignore state_referenced_locally
   let when = $state(localValue(task.scheduled_at));
   // svelte-ignore state_referenced_locally
-  let repeat = $state(task.recurrence ?? "");
+  let repeat = $state(NAMED.has(task.recurrence ?? "") ? (task.recurrence ?? "") : "custom");
+  // svelte-ignore state_referenced_locally
+  let custom = $state(NAMED.has(task.recurrence ?? "") ? "" : (task.recurrence ?? ""));
+  /** What is saved: a named cadence, or the custom `every:`/`cron:` text. */
+  const recurrence = $derived(repeat === "custom" ? custom.trim() : repeat);
   let busy = $state(false);
   let notice = $state<string | null>(null);
   let problem = $state<string | null>(null);
@@ -48,7 +54,7 @@
     title !== task.title ||
       instruction !== (task.objective ?? "") ||
       when !== localValue(task.scheduled_at) ||
-      repeat !== (task.recurrence ?? ""),
+      recurrence !== (task.recurrence ?? ""),
   );
 
   async function save(): Promise<TaskView | null> {
@@ -60,7 +66,7 @@
       title: title.trim(),
       description: instruction,
       scheduled_at: when ? new Date(when).toISOString() : null,
-      recurrence: repeat || null,
+      recurrence: recurrence || null,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     onChanged?.(updated);
@@ -122,6 +128,11 @@
         {#each REPEATS as option (option.id)}<option value={option.id}>{option.label}</option>{/each}
       </select>
     </label>
+    {#if repeat === "custom"}
+      <label>Schedule
+        <input bind:value={custom} placeholder="every:30m or cron:0 9 * * 1-5" maxlength="120" />
+      </label>
+    {/if}
   </div>
   <div class="actions">
     <button type="submit" class="btn btn-ghost btn-sm" disabled={busy || !dirty}>Save draft</button>
