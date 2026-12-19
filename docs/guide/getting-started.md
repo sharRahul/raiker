@@ -356,6 +356,20 @@ There is also a terminal client:
 raiker
 ```
 
+The terminal client draws a status line above the prompt. To replace it with
+your own, as Claude Code's `statusLine` does, create `.raiker/statusline.json`
+in the workspace:
+
+```json
+{"statusLine": {"type": "command", "command": "~/bin/my-status.sh", "padding": 0}}
+```
+
+The command gets the session as JSON on stdin (`model`, `workspace`,
+`context_window.used_percentage`, `cost.total_duration_ms`, plus a `raiker`
+block) and prints the line. It must finish within 2 seconds; at most 3 lines
+of 400 characters are shown. If it fails or prints nothing, the built-in line
+is drawn. A symlinked `statusline.json` is ignored.
+
 ## First run
 
 The lock screen greets you with **"Hello! I am Raiker."** and a **Create a User
