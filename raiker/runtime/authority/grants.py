@@ -17,8 +17,11 @@ Invariants enforced here (never relaxed):
 * **Sub-critical ceiling.** ``risk_ceiling`` is strictly below ``critical`` by
   construction, so no grant can ever pre-authorize a critical action. Critical
   actions are floored to a live human decision regardless of any grant.
-* **Mandatory expiry.** Every grant has an ``expires_at`` (default 7 days). There
-  is no permanent "always allow" grant; an expired grant matches nothing.
+* **Expiry.** Every grant has an ``expires_at`` (default 7 days); an expired
+  grant matches nothing. The one exception is a grant *until revoked*, which
+  Claude Code's own allow rules are: allowed only at the ``low`` ceiling and
+  only for an action whose effect stays on this machine and can be undone
+  (the router checks the effect class), and still listed and revocable.
 * **Narrowing only, revocable, listed.** A grant can only narrow from the human
   decision that created it; it is always listed in Security Settings and can be
   revoked at any time (revocation is immediate — the resting state is deny).
@@ -132,6 +135,11 @@ def grant_covers(
     return fnmatch.fnmatch(scope or "", pattern)
 
 
+#: The ``expires_at`` of a grant that lasts until the owner revokes it. A
+#: timestamp, so every comparison that already reads expiry keeps working.
+UNTIL_REVOKED = "9999-12-31T23:59:59Z"
+
+
 class GrantValidationError(ValueError):
     """Raised when a grant creation request violates a grant invariant."""
 
@@ -147,6 +155,7 @@ def build_grant_record(
     reason: str = "",
     ttl_days: float = DEFAULT_GRANT_TTL_DAYS,
     limits_json: str = "{}",
+    until_revoked: bool = False,
 ) -> dict[str, Any]:
     """Validate the invariants and build a grant row ready to persist.
 
@@ -167,9 +176,15 @@ def build_grant_record(
         # The mandatory-expiry invariant has a ceiling too: no grant outlives a
         # week, so "until revoked" cannot be spelled as a very large number.
         raise GrantValidationError("grant_ttl_too_long")
+    if until_revoked and risk_ceiling != RiskLevelValue.LOW:
+        raise GrantValidationError("grant_until_revoked_needs_low_ceiling")
     created = datetime.now(UTC).replace(microsecond=0)
     created_at = created.isoformat().replace("+00:00", "Z")
-    expires_at = (created + timedelta(days=ttl_days)).isoformat().replace("+00:00", "Z")
+    expires_at = (
+        UNTIL_REVOKED
+        if until_revoked
+        else (created + timedelta(days=ttl_days)).isoformat().replace("+00:00", "Z")
+    )
     return {
         "grant_id": new_id("grn_"),
         "principal_id": principal_id,

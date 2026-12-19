@@ -172,6 +172,7 @@
   let grants = $state<StandingGrant[]>([]);
   let grantActionType = $state("");
   let grantRiskCeiling = $state("medium");
+  let grantUntilRevoked = $state(false);
   let grantScope = $state("*");
 
   async function loadGrants() {
@@ -189,8 +190,10 @@
         action_type: grantActionType.trim(),
         risk_ceiling: grantRiskCeiling,
         scope_pattern: grantScope.trim() || "*",
+        until_revoked: grantUntilRevoked && grantRiskCeiling === "low",
       });
       grantActionType = "";
+      grantUntilRevoked = false;
       grantScope = "*";
       notice = { kind: "ok", text: "Standing grant created." };
       await loadGrants();
@@ -849,6 +852,17 @@
         Create grant
       </button>
     </div>
+    <label class="grant-forever">
+      <input type="checkbox" bind:checked={grantUntilRevoked} disabled={grantRiskCeiling !== "low"} />
+      <span>
+        Until I revoke it
+        <span class="sub">
+          {grantRiskCeiling === "low"
+            ? "Low risk only, for actions that stay on this computer and can be undone. Otherwise a grant lasts up to a week."
+            : "Only a Low grant can last until revoked; this one lasts up to a week."}
+        </span>
+      </span>
+    </label>
     {#if grants.length === 0}
       <p class="sub">No standing grants.</p>
     {:else}
@@ -862,7 +876,7 @@
               {#if g.revoked}
                 <span class="pill pill-danger">Revoked</span>
               {:else}
-                <span class="sub">expires {g.expires_at.slice(0, 10)} · used {g.use_count}×</span>
+                <span class="sub">{g.expires_at.startsWith("9999") ? "until you revoke it" : `expires ${g.expires_at.slice(0, 10)}`} · used {g.use_count}×</span>
               {/if}
             </span>
             {#if !g.revoked}
@@ -1108,5 +1122,14 @@
     display: grid;
     gap: 0.1rem;
     min-width: 0;
+  }
+  .grant-forever {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-block: 0.5rem 0.75rem;
+  }
+  .grant-forever .sub {
+    display: block;
   }
 </style>

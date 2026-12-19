@@ -9870,6 +9870,11 @@
               }
             ],
             "title": "Ttl Days"
+          },
+          "until_revoked": {
+            "default": false,
+            "title": "Until Revoked",
+            "type": "boolean"
           }
         },
         "required": [

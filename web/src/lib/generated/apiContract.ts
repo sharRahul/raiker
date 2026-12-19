@@ -1961,6 +1961,7 @@ export type CreateStandingGrantRequest = {
   reason?: string;
   ttl_days?: number | null;
   as_principal?: string | null;
+  until_revoked?: boolean;
   limits?: Record<string, unknown> | null;
 };
 

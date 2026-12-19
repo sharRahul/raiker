@@ -187,6 +187,8 @@ class CreateStandingGrantRequest:
     reason: str = ""
     ttl_days: float | None = None
     as_principal: str | None = None
+    #: Last until the owner revokes it. Low ceiling, local and undoable only.
+    until_revoked: bool = False
     #: QUI-P03 — Allow with limits. When present, ``scope`` is ``project`` or
     #: ``future`` (a rule for one conversation is made from its approval), and
     #: ``expires_hours`` replaces ``ttl_days``.

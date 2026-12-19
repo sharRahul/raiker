@@ -251,6 +251,33 @@ export const BUILD_PRESET: readonly { capability: string; what: string; acknowle
   },
 ];
 
+/**
+ * The everyday-chat preset: what a normal chat needs that a new account has
+ * off. None of it runs code, and none of it changes what Raiker may do next;
+ * each row keeps its decision mode, so reading the web and writing memory
+ * still ask until the owner chooses otherwise.
+ */
+export const CHAT_PRESET: readonly { capability: string; what: string; acknowledge?: boolean }[] = [
+  { capability: "web_fetch", what: "Search the web and read pages you ask about — each request asks you first" },
+  { capability: "memory_write_execution", what: "Remember what you tell it to" },
+  { capability: "semantic_memory_runtime", what: "Find memories by meaning, on this computer" },
+  { capability: "note_write_execution", what: "Write in your notes" },
+  { capability: "task_management_runtime", what: "Create and update your tasks" },
+  { capability: "reminder_runtime", what: "Set reminders" },
+  { capability: "file_write_execution", what: "Save files it makes into the workspace" },
+];
+
+/** The rows of *preset* that are not on yet. */
+export function presetPendingFor(
+  preset: readonly { capability: string }[],
+  gates: CapabilityGate[],
+): CapabilityGate[] {
+  const byName = new Map(gates.map((g) => [g.capability, g]));
+  return preset.map((row) => byName.get(row.capability)).filter(
+    (gate): gate is CapabilityGate => gate !== undefined && !isAvailable(gate),
+  );
+}
+
 /** True when every capability in the preset is already available. */
 export function buildPresetSatisfied(gates: CapabilityGate[]): boolean {
   const byName = new Map(gates.map((g) => [g.capability, g]));

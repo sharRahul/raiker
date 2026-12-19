@@ -468,6 +468,7 @@ async def create_standing_grant(
         ttl_days=body.ttl_days,
         limits=body.limits,
         project_id=project_id,
+        until_revoked=body.until_revoked,
     )
     if not result.ok:
         _deny(result.reason_code)

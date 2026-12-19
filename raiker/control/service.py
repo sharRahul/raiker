@@ -538,6 +538,7 @@ class RuntimeControlService:
         limits: dict[str, Any] | None = None,
         session_id: str | None = None,
         project_id: str | None = None,
+        until_revoked: bool = False,
     ) -> ControlResult:
         from raiker.runtime.authority import grant_limits, grants
 
@@ -562,6 +563,7 @@ class RuntimeControlService:
             reason=reason,
             ttl_days=ttl_days if ttl_days is not None else grants.DEFAULT_GRANT_TTL_DAYS,
             limits=cleaned,
+            until_revoked=until_revoked and cleaned is None,
         )
         if isinstance(outcome, str):
             return ControlResult(ok=False, reason_code=outcome)

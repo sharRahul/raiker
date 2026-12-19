@@ -938,6 +938,7 @@ class RuntimeAuthority:
         reason: str = "",
         ttl_days: float = grants.DEFAULT_GRANT_TTL_DAYS,
         limits: dict[str, Any] | None = None,
+        until_revoked: bool = False,
     ) -> str | dict[str, Any]:
         """Create a scoped standing grant (a critical, human-decided action).
 
@@ -954,6 +955,20 @@ class RuntimeAuthority:
                 "criterion": critical_match.code,
             })
             return AuthorityReason.GRANT_TARGET_IS_CRITICAL
+        if until_revoked:
+            # Only an effect that stays here and can be undone may be allowed
+            # for good: never one that leaves the machine, cannot be undone, or
+            # changes what Raiker may do next.
+            from raiker.runtime.authority.capability_authority import CAPABILITY_AUTHORITY
+
+            capability = CAPABILITY_GATE_MAP.get(action_type) or CAPABILITY_GATE_MAP.get(tool_name)
+            entry = CAPABILITY_AUTHORITY.get(capability or "")
+            effect = getattr(entry, "side_effect", None)
+            if effect not in {"read", "reversible"}:
+                self._event("standing_grant_denied", granted_by.principal_id, {
+                    "action_type": action_type, "reason": "grant_until_revoked_effect",
+                })
+                return "grant_until_revoked_effect"
         try:
             record = grants.build_grant_record(
                 principal_id=principal_id,
@@ -965,6 +980,7 @@ class RuntimeAuthority:
                 reason=reason,
                 ttl_days=ttl_days,
                 limits_json=json.dumps(limits, sort_keys=True) if limits else "{}",
+                until_revoked=until_revoked,
             )
         except grants.GrantValidationError as exc:
             self._event("standing_grant_denied", granted_by.principal_id, {
