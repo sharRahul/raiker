@@ -158,6 +158,8 @@ class GovernedMemoryService:
             }
         owner = owner_principal_id or action.proposed_by
         replaces = str(action.arguments.get("replaces") or "").strip()
+        auto_update = False
+        live: list[dict[str, Any]] = []
         if self.store is not None:
             live = self.store.list_approved_memory(limit=200, owner_principal_id=owner)
             if replaces and not any(str(row.get("memory_id")) == replaces for row in live):
@@ -169,6 +171,16 @@ class GovernedMemoryService:
 
             others = [row for row in live if str(row.get("memory_id")) != replaces]
             repeat = nearest_approved(text, others)
+            if repeat is None and not replaces:
+                # Claude rewrites a memory when the facts change. A save that
+                # restates a remembered fact with a new value updates it; the
+                # owner's Undo brings the old wording back.
+                from raiker.memory.near_duplicate import nearest_updated
+
+                updated = nearest_updated(text, others)
+                if updated is not None:
+                    replaces = updated["memory_id"]
+                    auto_update = True
             if repeat is not None:
                 return {
                     "status": "success",
@@ -199,8 +211,32 @@ class GovernedMemoryService:
 
             # Patch, not pile up: the old record is superseded (its history
             # stays readable), the new one answers from now on.
+            prior = next((row for row in live if str(row.get("memory_id")) == replaces), {})
             replaced = self.store.supersede_approved_memory(
                 replaces, entry.memory_id, at=_now(), owner_principal_id=owner
+            )
+            if replaced:
+                self.store.record_memory_lifecycle_event(
+                    replaces, "correct", owner or "agent_runtime",
+                    {
+                        "reason": "updated_by_newer_fact",
+                        "replacement_id": entry.memory_id,
+                        "auto_update": auto_update,
+                        "prior_approval_state": str(prior.get("approval_state") or "approved"),
+                    },
+                )
+        if self.store is not None and owner:
+            # Shown under the answer as "Remembered: …" with Undo, as the
+            # owner's own words kept on their own already are.
+            self.store.record_memory_lifecycle_event(
+                entry.memory_id, "approve", owner,
+                {
+                    "auto": True,
+                    "model_write": True,
+                    "source_session_id": session_id,
+                    "source_turn_id": turn_id,
+                    **({"replaced_memory_id": replaces} if replaced else {}),
+                },
             )
         self._append_event(
             session_id=session_id,
@@ -229,6 +265,7 @@ class GovernedMemoryService:
             "trust_score": entry.trust_score,
             "provenance": entry.provenance,
             **({"replaced_memory_id": replaces} if replaced else {}),
+            **({"updated_automatically": True} if replaced and auto_update else {}),
         }
 
     def forget_from_action(

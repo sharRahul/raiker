@@ -53,6 +53,36 @@ def similarity(left: str, right: str) -> float:
     return len(a & b) / len(a | b)
 
 
+#: A save that restates a remembered fact with a new value ("deploy region is
+#: eu-west-1" → "… us-east-2") is the same fact, updated. Kept conservative:
+#: at least four shared content words, covering more than half of the shorter
+#: text, and below the near-duplicate line.
+UPDATE_MIN_OVERLAP = 0.55
+_UPDATE_MIN_SHARED = 4
+
+
+def nearest_updated(text: str, approved: Iterable[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """The remembered fact this text most plausibly updates, if any."""
+    new = _words(text)
+    best: tuple[float, Mapping[str, Any]] | None = None
+    for memory in approved:
+        old = _words(str(memory.get("text") or ""))
+        if not new or not old:
+            continue
+        shared = len(new & old)
+        overlap = shared / min(len(new), len(old))
+        if (
+            shared >= _UPDATE_MIN_SHARED
+            and overlap >= UPDATE_MIN_OVERLAP
+            and similarity(text, str(memory.get("text") or "")) < THRESHOLD
+            and (best is None or overlap > best[0])
+        ):
+            best = (overlap, memory)
+    if best is None:
+        return None
+    return {"memory_id": str(best[1].get("memory_id") or ""), "text": str(best[1].get("text") or "")}
+
+
 def nearest_approved(
     text: str, approved: Iterable[Mapping[str, Any]]
 ) -> dict[str, Any] | None:

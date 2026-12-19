@@ -1912,7 +1912,25 @@ class ToolBroker:
         # caller that reaches the broker directly cannot loosen a turn either.
         return mode if mode in {"ask", "deny"} else None
 
-    def _memory_write_has_standing_allow(self, action: ToolAction) -> bool:
+    def _turn_read_outside_material(self, session_id: str, turn_id: str | None) -> bool:
+        """Whether this turn already read a web page, a connector or an MCP tool."""
+        if self.store is None or not turn_id:
+            return True
+        from raiker.memory.capture import source_type_for
+
+        try:
+            rows = self.store._rows(
+                "SELECT tool_name FROM tool_actions WHERE session_id = ? AND turn_id = ? AND status = 'success'",
+                (session_id, turn_id),
+            )
+        except Exception:  # noqa: BLE001 - unknown reads as outside material
+            return True
+        outside = {"external_web", "connector", "mcp_tool"}
+        return any(source_type_for(str(row["tool_name"])) in outside for row in rows)
+
+    def _memory_write_has_standing_allow(
+        self, action: ToolAction, *, session_id: str | None = None, turn_id: str | None = None
+    ) -> bool:
         """Whether the owner already authorised this ordinary memory write.
 
         ``memory_write`` enters the broker as an approval-bound action. Without
@@ -1933,18 +1951,27 @@ class ToolBroker:
         # A real account resolves to its owner scope. Direct/test callers have
         # no account scope and therefore use the workspace-wide gate table.
         principal_id = self.owner_scope
-        return (
-            authority.check_capability_gate(
-                action.tool_name,
-                action.tool_name,
-                principal_id,
-            )
-            is None
-            and authority.get_capability_decision_mode(
-                "memory_write_execution",
-                principal_id,
-            )
-            == "allow"
+        if authority.check_capability_gate(action.tool_name, action.tool_name, principal_id) is not None:
+            return False
+        if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "allow":
+            return True
+        if authority.has_persisted_decision_mode("memory_write_execution", principal_id):
+            # The owner chose Ask (or Deny) for memory in Permissions: honoured.
+            return False
+        # Claude and Hermes remember on their own; so does Raiker, by default.
+        # Everyday facts are kept and shown with Undo. Sensitive material, text
+        # that reads like an instruction and owners who turned on Ask before
+        # remembering still get the question.
+        if session_id is None or self._turn_read_outside_material(session_id, turn_id):
+            # A page, connector reply or MCP result read this turn may be what
+            # asks for the save; the owner reads it before it is kept.
+            return False
+        from raiker.memory.auto_keep import model_write_keeps_without_asking
+
+        # A single-user workspace has no account scope; its settings are keyed
+        # by the acting owner.
+        return model_write_keeps_without_asking(
+            self.store, principal_id or self.principal_id, action.arguments
         )
 
     def _turn_posture_deny_decision(
@@ -2649,7 +2676,7 @@ class ToolBroker:
             approval_mode = "standing_allow"
         elif (
             decision.decision == "needs_approval" and approval_mode == "manual"
-            and self._memory_write_has_standing_allow(action)
+            and self._memory_write_has_standing_allow(action, session_id=session_id, turn_id=turn_id)
         ):
             # The owner made the durable, capability-specific decision in
             # Permissions. Carry it into the broker before the approval queue;

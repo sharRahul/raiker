@@ -648,6 +648,16 @@ class RuntimeAuthority:
         mode = parse_decision_mode(persisted) if persisted else None
         return mode or DEFAULT_DECISION_MODE
 
+    def has_persisted_decision_mode(self, capability: str, principal_id: str | None = None) -> bool:
+        """Whether the owner chose a mode for this capability, rather than the default."""
+        control_scope = self._control_scope(principal_id)
+        persisted = (
+            self.store.get_principal_capability_decision_mode(control_scope, capability)
+            if control_scope is not None
+            else self.store.get_capability_decision_mode(capability)
+        )
+        return bool(persisted and parse_decision_mode(persisted) is not None)
+
     def get_capability_decision_mode(self, capability: str, principal_id: str | None = None) -> str:
         return self._resolve_decision_mode(capability, principal_id).value
 

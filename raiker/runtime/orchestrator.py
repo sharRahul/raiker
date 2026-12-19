@@ -170,7 +170,9 @@ MEMORY_REVIEW_PROMPT = (
     "anything durable the owner would not want to repeat: a preference, a correction, a fact "
     "about them or this project. Save each with memory_write; to change something already "
     "remembered, pass replaces with its memory_id instead of saving a copy. Save nothing that "
-    "only matters to this conversation, and say nothing about this review if nothing is worth keeping."
+    "only matters to this conversation. If you have walked the owner through the same multi-step "
+    "procedure more than once, offer in one line to write it up as a skill they can add; do not "
+    "write one unasked. Say nothing about this review if nothing is worth keeping."
 )
 
 

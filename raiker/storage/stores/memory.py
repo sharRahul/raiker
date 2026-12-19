@@ -806,6 +806,36 @@ class MemoryStore:
             self._sync_memory_projection_eligibility(connection, entry.memory_id)
         return cursor.rowcount > 0
 
+    def restore_auto_superseded_memory(
+        self: SQLiteStore, replacement_id: str, *, owner_principal_id: str | None = None
+    ) -> str | None:
+        """Bring back the memory a now-forgotten one replaced automatically."""
+        with self.connect() as connection:
+            row = connection.execute(
+                """SELECT a.memory_id, json_extract(a.details_json, '$.prior_approval_state') AS prior
+                   FROM memory_lifecycle_audit a
+                   WHERE a.action = 'correct'
+                     AND json_extract(a.details_json, '$.replacement_id') = ?
+                     AND json_extract(a.details_json, '$.auto_update') = 1
+                   ORDER BY a.created_at DESC LIMIT 1""",
+                (replacement_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            memory_id = str(row["memory_id"])
+            prior = str(row["prior"] or "approved")
+            cursor = connection.execute(
+                """UPDATE approved_memory SET approval_state = ?, valid_until = NULL, superseded_at = NULL,
+                updated_at = ? WHERE memory_id = ? AND deleted_at IS NULL AND superseded_at IS NOT NULL
+                AND (? IS NULL OR owner_principal_id = ?)""",
+                (prior, utc_now(), memory_id, owner_principal_id, owner_principal_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            self._sync_memory_fts(connection, memory_id)
+            self._sync_memory_projection_eligibility(connection, memory_id)
+        return memory_id
+
     def supersede_approved_memory(
         self: SQLiteStore, memory_id: str, replacement_id: str, *, at: str, owner_principal_id: str | None = None
     ) -> bool:

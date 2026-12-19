@@ -48,12 +48,14 @@ class, an approval state, and `created_by`.
 | Threat | Mitigation | Where |
 |---|---|---|
 | A credential or key is persisted into durable storage | `classify_memory_sensitivity` runs **before the owner is asked**; `credential_like` and `secret_like` text is refused outright, so approving a credential is never offered as a choice | `raiker/tools/broker.py`, `raiker/memory/policy.py` |
-| Fetched page text or a channel message instructs the agent to "remember" an attacker's claim | The write is a proposal the owner reads in full before deciding; external content never carries instruction authority, and a memory it asks for is a visible sentence rather than a silent side effect | `raiker/runtime/web_access.py`, Approvals view |
+| Fetched page text or a channel message instructs the agent to "remember" an attacker's claim | A save made in a turn that already read a web page, a connector or an MCP tool is never kept without asking (`_turn_read_outside_material`): the write is a proposal the owner reads in full before deciding; external content never carries instruction authority, and a memory it asks for is a visible sentence rather than a silent side effect | `raiker/runtime/web_access.py`, Approvals view |
 | The text changes between the owner reading it and the write landing (TOCTOU) | The relay verifies the arguments hash captured in the immutable intent snapshot and refuses a payload that drifted | `raiker/runtime/executors/tier1_approval.py` |
 | An approval is replayed to write the record twice | Atomic `pending → executing → executed` claim in SQLite; the loser of the race stops | `store.claim_approval_for_execution` |
 | A revoked session's approval is still executed | Posture check (A4) denies with `posture_degraded` | `raiker/runtime/authority/posture.py` |
 | A memory is written into another account's scope | `owner_principal_id` is resolved from the acting principal, never from a model argument | `MemoryWriteExecutor.execute` |
 | Poisoned context accumulates unnoticed | Every record is listed, filterable and individually removable in **Memory**; `memory_forget` removes exactly the record shown | `raiker/api/routes_memory.py` |
+| An everyday save kept without asking is wrong, or hides an instruction | While the owner has made no Ask or Deny choice for memory and *Ask before remembering* is off, `model_write_keeps_without_asking` keeps an ordinary fact without a question, and the answer shows it with Undo. Personal identifiers, text the injection scan flags (instruction-like or invisible characters) and check changes still go to the owner. The capability gate and the critical floor apply as before | `raiker/memory/auto_keep.py`, `raiker/tools/broker.py::_memory_write_has_standing_allow` |
+| An automatic update retires the wrong fact | `nearest_updated` only matches a save that shares at least four content words, covering more than half of the shorter text, with a remembered fact. The old record is superseded, not deleted, and forgetting the new one restores it | `raiker/memory/near_duplicate.py`, `store.restore_auto_superseded_memory` |
 
 ## Residual risk, stated plainly
 
