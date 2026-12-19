@@ -98,19 +98,19 @@ class ShellExecutor:
                 reason_code="missing_argument:command",
                 summary="Shell execution denied: no command provided.",
             )
+        from raiker.runtime.command_policy import (
+            CommandRejected,
+            apply_pipe_filter,
+            split_compound,
+        )
+
         try:
-            command = shlex.split(source, posix=True)
-        except ValueError:
+            parts = split_compound(source)
+        except CommandRejected as exc:
             return ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
-                reason_code="invalid_argument:command",
-                summary="Shell execution denied: the approved command could not be parsed.",
-            )
-        if not command:
-            return ExecutionResult(
-                ok=False, capability=self.capability, action_id=action.action_id,
-                reason_code="missing_argument:command",
-                summary="Shell execution denied: no command provided.",
+                reason_code=exc.reason_code,
+                summary=f"Shell execution denied: {exc.reason_code.replace('_', ' ')}.",
             )
         timeout = float(action.arguments.get("timeout", 30))
         max_output = int(action.arguments.get("max_output_bytes", 100_000))
@@ -120,47 +120,116 @@ class ShellExecutor:
                 reason_code="command_authority_missing",
                 summary="Shell execution denied: no approval or grant authority was bound.",
             )
-        try:
-            result = self._commands.run_foreground(
-                owner_principal_id=_command_owner(self._commands, action, principal),
-                acting_principal_id=principal.principal_id,
-                session_id=action.origin_session_id or action.session_id,
-                turn_id=action.turn_id or "turn_unavailable",
-                action_id=action.action_id,
-                authority_kind=action.authority_kind,
-                authority_id=action.authority_id,
-                command=source,
-                argv=command,
-                timeout_seconds=timeout,
-                max_output_bytes=max_output,
-                host_network_code=self._host_network_code,
-            )
-        except CommandServiceError as exc:
-            hint = missing_program_hint(command[0]) if exc.reason_code == UNREACHABLE else None
-            return ExecutionResult(
-                ok=False, capability=self.capability, action_id=action.action_id,
-                reason_code=exc.reason_code,
-                summary=hint or "Shell execution blocked by governed command lifecycle.",
-                artifacts={"hint": hint} if hint else {},
-            )
+        cwd = "."
+        if parts[0].argv[0] == "cd":
+            target = (self._workspace_root / parts[0].argv[1]).resolve()
+            if not target.is_relative_to(self._workspace_root) or not target.is_dir():
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code="command_cd_denied",
+                    summary="Shell execution denied: `cd` must name a folder inside the workspace.",
+                )
+            cwd = str(target.relative_to(self._workspace_root)) or "."
+            parts = parts[1:]
+            if not parts:
+                return ExecutionResult(
+                    ok=True, capability=self.capability, action_id=action.action_id,
+                    reason_code=None, summary="Shell command exit 0 (0b out, 0b err).",
+                    artifacts={"returncode": 0, "stdout": "", "stderr": "", "stdout_bytes": 0,
+                               "stderr_bytes": 0, "run_id": None, "receipt_digest": None,
+                               "truncated": False},
+                )
+        # Group the parts into runs: a run is one real command followed by any
+        # number of `| filter` parts, joined to the next run by `&&`, `||` or `;`.
+        runs: list[tuple[str | None, list[str], list[tuple[str, ...]]]] = []
+        for part in parts:
+            if part.operator == "|" and runs:
+                runs[-1][2].append(part.argv)
+            else:
+                runs.append((part.operator, list(part.argv), []))
+        stdout_all: list[str] = []
+        stderr_all: list[str] = []
+        run_ids: list[str] = []
+        digests: list[str] = []
+        truncated = False
+        returncode = 0
+        last: dict[str, Any] | None = None
+        for index, (operator, command, filters) in enumerate(runs):
+            if index and operator == "&&" and returncode != 0:
+                continue
+            if index and operator == "||" and returncode == 0:
+                continue
+            try:
+                result = self._commands.run_foreground(
+                    owner_principal_id=_command_owner(self._commands, action, principal),
+                    acting_principal_id=principal.principal_id,
+                    session_id=action.origin_session_id or action.session_id,
+                    turn_id=action.turn_id or "turn_unavailable",
+                    action_id=action.action_id,
+                    authority_kind=action.authority_kind,
+                    authority_id=action.authority_id,
+                    command=shlex.join(command),
+                    argv=command,
+                    cwd=cwd,
+                    timeout_seconds=timeout,
+                    max_output_bytes=max_output,
+                    host_network_code=self._host_network_code,
+                )
+            except CommandServiceError as exc:
+                hint = missing_program_hint(command[0]) if exc.reason_code == UNREACHABLE else None
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=exc.reason_code,
+                    summary=hint or (
+                        "Shell execution blocked by governed command lifecycle."
+                        if len(runs) == 1
+                        else f"Shell execution blocked at `{shlex.join(command)[:80]}` by governed command lifecycle."
+                    ),
+                    artifacts={"hint": hint, "stdout": "".join(stdout_all)} if hint else {"stdout": "".join(stdout_all)},
+                )
+            last = result
+            returncode = int(result["returncode"] or 0) if result["returncode"] is not None else 1
+            out = str(result["stdout"])
+            try:
+                for argv in filters:
+                    out = apply_pipe_filter(argv, out)
+            except CommandRejected as exc:
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=exc.reason_code,
+                    summary=f"Shell execution denied: {exc.reason_code.replace('_', ' ')}.",
+                )
+            # As with `set -o pipefail`: a failing command is not hidden by the
+            # filter after it, so `npm test | tail` still reports the failure.
+            if filters and returncode == 0 and filters[-1][0] == "grep" and not out:
+                returncode = 1
+            stdout_all.append(out)
+            stderr_all.append(str(result["stderr"]))
+            run_ids.append(str(result["run_id"]))
+            if result.get("receipt_digest"):
+                digests.append(str(result["receipt_digest"]))
+            truncated = truncated or bool(result["truncated"])
+        assert last is not None
+        stdout = "".join(stdout_all)
+        stderr = "".join(stderr_all)
         return ExecutionResult(
-            ok=result["returncode"] == 0,
+            ok=returncode == 0,
             capability=self.capability,
             action_id=action.action_id,
-            reason_code=None if result["returncode"] == 0 else f"exit_code:{result['returncode']}",
+            reason_code=None if returncode == 0 else f"exit_code:{returncode}",
             summary=_with_module_note(
-                f"Shell command exit {result['returncode']} ({result['stdout_bytes']}b out, {result['stderr_bytes']}b err).",
-                result,
+                f"Shell command exit {returncode} ({len(stdout.encode())}b out, {len(stderr.encode())}b err).",
+                last,
             ),
             artifacts={
-                "returncode": result["returncode"],
-                "stdout_bytes": result["stdout_bytes"],
-                "stderr_bytes": result["stderr_bytes"],
-                "stdout": result["stdout"],
-                "stderr": result["stderr"],
-                "run_id": result["run_id"],
-                "receipt_digest": result["receipt_digest"],
-                "truncated": result["truncated"],
+                "returncode": returncode,
+                "stdout_bytes": len(stdout.encode()),
+                "stderr_bytes": len(stderr.encode()),
+                "stdout": stdout,
+                "stderr": stderr,
+                "run_id": run_ids[-1] if len(run_ids) == 1 else ",".join(run_ids),
+                "receipt_digest": digests[-1] if len(digests) == 1 else (",".join(digests) or None),
+                "truncated": truncated,
             },
         )
 

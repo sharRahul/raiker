@@ -1759,6 +1759,25 @@ class RuntimeAuthority:
                 action = replace(
                     action, authority_kind="sandbox_preparation", authority_id=action.action_id,
                 )
+        # Read-only shell commands run without asking, as in Claude Code: `ls`,
+        # `cat`, `git status`, `git diff`, `grep` and the like, every part of a
+        # compound command included. Deny still wins (checked first), the
+        # capability's own switch still applies, and the command still meets
+        # the workspace boundary and every other check when it runs.
+        if (
+            mode == DecisionMode.ASK
+            and action.tool_or_service_name == "shell"
+            and action.action_type != "host_network_code_execution"
+            and principal.principal_type != PrincipalType.HUMAN
+            and isinstance(action.arguments.get("command"), str)
+        ):
+            from raiker.runtime.command_policy import is_read_only_command
+
+            if is_read_only_command(str(action.arguments["command"])):
+                mode = DecisionMode.ALWAYS_ALLOW
+                action = replace(
+                    action, authority_kind="read_only_command", authority_id=action.action_id,
+                )
         if mode == DecisionMode.DENY:
             return GovernedActionResult(
                 action_id=action.action_id,
