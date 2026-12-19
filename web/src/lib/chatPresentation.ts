@@ -78,8 +78,27 @@ const WEB_REFUSALS: Record<string, string> = {
   web_url_invalid: "not a web address",
 };
 
+/**
+ * Governance refusals in words. Internal bookkeeping codes (that the runtime's
+ * own protection was kept) carry no news for the owner and are dropped.
+ */
+const POLICY_REFUSALS: Record<string, string> = {
+  disabled_by_capability_gate: "turned off in Permissions",
+  denied_by_decision_mode: "set to Never in Permissions",
+  path_outside_workspace: "outside the workspace",
+  protected_path: "a protected folder",
+};
+const SILENT_REASONS = new Set(["runtime_protection_preserved"]);
+
 export function reasonWords(code: string): string {
-  return WEB_REFUSALS[code.split(":")[0]] ?? code;
+  const family = code.split(":")[0];
+  return WEB_REFUSALS[family] ?? POLICY_REFUSALS[family] ?? code;
+}
+
+/** The reasons worth showing, in words, without internal bookkeeping codes. */
+export function shownReasons(codes: readonly string[]): string[] {
+  const kept = codes.filter((code) => !SILENT_REASONS.has(code.split(":")[0]));
+  return [...new Set((kept.length > 0 ? kept : codes).map(reasonWords))];
 }
 
 function alertsFrom(raw: unknown): { kind: string; message: string }[] {
@@ -183,7 +202,7 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       label: str(payload.label) || toolName,
       action: str(payload.action),
       state: STATES[str(payload.status)] ?? "running",
-      reasons: (reasons.length > 0 ? reasons : reason ? [reason] : []).map(reasonWords),
+      reasons: shownReasons(reasons.length > 0 ? reasons : reason ? [reason] : []),
       ...(remediationRoute ? { remediationRoute } : {}),
       ...(connection ? { connection } : {}),
       ...(alerts.length > 0 ? { alerts } : {}),

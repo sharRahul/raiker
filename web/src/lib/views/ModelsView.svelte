@@ -46,6 +46,7 @@
     refusedForWorkspace,
     removeConnection,
     saveConnection as storeConnection,
+    saveWorkspace,
     type ConnectionRefusal,
   } from "../providerConnections";
   import { modelDecisions } from "../surfaceModel.svelte";
@@ -2043,6 +2044,19 @@
     onclose={closePicker}
     onuse={(model) => pickerFor && void select(pickerFor, model)}
     onsaved={() => void load()}
+    onworkspace={async (workspaceId) => {
+      const profileId = pickerProfile.profile_id;
+      const outcome = await saveWorkspace(profileId, workspaceId);
+      if (!outcome.ok) {
+        return outcome.guidance
+          ? `${outcome.guidance.message} ${outcome.guidance.fix}`
+          : "The provider would not accept that workspace ID.";
+      }
+      pickerFor = null;
+      await load();
+      await openPicker(profileId);
+      return null;
+    }}
   />
 {/if}
 

@@ -128,3 +128,10 @@ describe("BUG-289 — the last-resort sentence names a remedy the owner has", ()
     expect(unreachableProviderNote("Ollama", false)).toMatch(/^Ollama/);
   });
 });
+
+describe("a refused key", () => {
+  it("says the provider refused it, not that it was unreachable", () => {
+    const guidance = providerErrorGuidance("provider_auth_failed:http_403");
+    expect(guidance?.message).toMatch(/did not accept this key/);
+  });
+});

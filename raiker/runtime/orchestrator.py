@@ -95,6 +95,7 @@ from raiker.runtime.identity.presentation import (
 )
 from raiker.runtime.live_turns import live_turn
 from raiker.runtime.model_usage import ModelUsageLedger
+from raiker.runtime.plain_denial import plain_denial
 from raiker.runtime.planner import SimplePlanner
 from raiker.runtime.retrieval import RetrievalAugmentor
 from raiker.runtime.state_machine import RuntimeStateMachine
@@ -4275,7 +4276,10 @@ class RuntimeOrchestrator:
                         for reason in refused_decision.reasons
                         if reason not in denial_reasons
                     )
-                message = f"Action denied by policy: {', '.join(denial_reasons)}"
+                message = plain_denial(
+                    [refused_action.tool_name for _p, refused_action, _r, _d in refusals],
+                    denial_reasons,
+                )
                 break
             if boundary is not None:
                 boundary_index, proposal, action, tool_result, decision = boundary

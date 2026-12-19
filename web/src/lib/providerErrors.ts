@@ -73,6 +73,12 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
   // The key is valid and the provider will not run this model for Raiker:
   // OpenRouter offers some models only to apps on its own list. Sending the
   // owner to rotate a working key was the defect.
+  // The provider answered and refused the key: not a network problem, so it
+  // must not read as "unreachable".
+  provider_auth_failed: {
+    message: "The provider answered but did not accept this key.",
+    fix: "Check the key is active and has permission to list models (and, for an identity-linked key, that the workspace ID matches), then connect again.",
+  },
   provider_model_refused: {
     message: "The provider accepted your key but will not run this model for Raiker.",
     fix: "Some models are offered only to apps on the provider's own list. Choose another model — your key is fine.",
