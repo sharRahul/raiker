@@ -2017,14 +2017,15 @@ class ToolBroker:
         from raiker.tools.mcp_tools import McpToolService
 
         try:
-            asks = McpToolService(
-                self.workspace_root, self.store, principal_id=self.principal_id
-            ).needs_owner_decision(action.tool_name)
+            service = McpToolService(self.workspace_root, self.store, principal_id=self.principal_id)
+            asks = service.needs_owner_decision(action.tool_name)
+            # The server asked for every call to be approved: no rule skips it.
+            always_asks = service.requires_interaction(action.tool_name)
         except Exception:  # noqa: BLE001 — the call's own checks refuse it
             return base
         if not asks:
             return base
-        rule = self._covering_limit_rule(action, session_id)
+        rule = None if always_asks else self._covering_limit_rule(action, session_id)
         if rule is not None and self.store.claim_standing_grant_use(rule):
             self._mcp_owner_approved.add(action.action_id)
             return PolicyDecision(

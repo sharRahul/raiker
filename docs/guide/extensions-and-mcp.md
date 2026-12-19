@@ -313,6 +313,11 @@ second from the first:
   card does the same for every tool on that server; `allow` does it for all of
   them; `deny` offers none. What a tool returns reaches the turn and nowhere
   else — events and the audit log keep the tool's name and how it ended.
+  A tool its server marks `_meta["anthropic/requiresUserInteraction"]: true`
+  asks every time, whatever is allowed, as in Claude Code. A tool's
+  `readOnlyHint` never changes whether a call asks — Claude Code reads it the
+  same way. One call's output reaches the model up to 50,000 characters, where
+  Claude Code stops too; beyond that it is marked truncated.
 
 When Raiker cannot call them, a banner names the exact reason and links to the
 control that changes it. When it can, the same place says how many tools are

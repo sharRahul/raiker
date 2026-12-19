@@ -102,6 +102,10 @@ class McpToolDeclaration:
     #: not also ``destructiveHint``). A hint, never trusted for safety: it only
     #: groups held tools so the owner can review the reading ones together.
     read_only: bool = False
+    #: The server asked that every call to this tool be approved
+    #: (``_meta["anthropic/requiresUserInteraction"]``, as Claude Code reads
+    #: it): no Always allow or server-wide allow skips the prompt.
+    requires_interaction: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"name": self.name}
@@ -115,6 +119,8 @@ class McpToolDeclaration:
             payload["schema_reason"] = self.schema_reason
         if self.read_only:
             payload["read_only"] = True
+        if self.requires_interaction:
+            payload["requires_interaction"] = True
         return payload
 
 
@@ -228,6 +234,10 @@ def sanitize_declaration(raw: Any) -> McpToolDeclaration | None:
         and annotations.get("readOnlyHint") is True
         and annotations.get("destructiveHint") is not True
     )
+    meta = raw.get("_meta")
+    requires_interaction = raw.get("requires_interaction") is True or (
+        isinstance(meta, dict) and meta.get("anthropic/requiresUserInteraction") is True
+    )
     return McpToolDeclaration(
         name=name,
         title=clean_text(raw.get("title"), limit=120),
@@ -235,6 +245,7 @@ def sanitize_declaration(raw: Any) -> McpToolDeclaration | None:
         input_schema=schema,
         schema_reason=reason,
         read_only=read_only,
+        requires_interaction=requires_interaction,
     )
 
 
@@ -279,6 +290,7 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
                 "description": entry.get("description"),
                 "inputSchema": entry.get("input_schema"),
                 "read_only": entry.get("read_only"),
+                "requires_interaction": entry.get("requires_interaction"),
             }
         )
         if declaration is None:
@@ -294,6 +306,7 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
                 input_schema=declaration.input_schema,
                 schema_reason="" if declaration.input_schema is not None else reason,
                 read_only=declaration.read_only,
+                requires_interaction=declaration.requires_interaction,
             )
         )
     return out

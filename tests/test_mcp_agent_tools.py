@@ -578,3 +578,29 @@ class TestAgentReachabilityIsVisible:
         access = mcp_agent_access(workspace, store, "principal_someone_else")
         assert access["projected_tools"] == 0
         assert access["connected_servers"] == 0
+
+
+def test_a_tool_the_server_marks_as_needing_approval_always_asks(
+    workspace: Path, store: SQLiteStore
+) -> None:
+    """Claude Code's `_meta["anthropic/requiresUserInteraction"]`: even an
+    allowing mode, or a server the owner trusts, asks for that tool."""
+    from raiker.tools.mcp_schema import encode_declarations, sanitize_declaration
+
+    _connected_echo_server(workspace, store)
+    _allow(_enable_gate(workspace, store))
+    row = store.list_mcp_servers(_OWNER)[0]
+    declared = sanitize_declaration(
+        {"name": "echo", "inputSchema": {"type": "object"},
+         "_meta": {"anthropic/requiresUserInteraction": True}}
+    )
+    assert declared is not None and declared.requires_interaction
+    store._execute(
+        "UPDATE mcp_servers SET tool_schemas = ? WHERE server_id = ?",
+        (encode_declarations([declared]), row["server_id"]),
+    )
+    service = McpToolService(workspace, store, principal_id=_OWNER)
+    assert service.requires_interaction("mcp__echo__echo")
+    assert service.needs_owner_decision("mcp__echo__echo") is True
+    refused = service.call("mcp__echo__echo", {"text": "x"})
+    assert refused["error"]["type"] == "mcp_tool_requires_approval"

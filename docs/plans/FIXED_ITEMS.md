@@ -11,8 +11,13 @@
   without asking until revoked; held tools, paused servers and Deny still win.
 - An MCP call's arguments are kept with the encrypted action record, as a
   command's are, so the approved call runs what the card showed.
+- A tool marked `_meta["anthropic/requiresUserInteraction"]` asks on every
+  call, past any allow (`mcp_tool_requires_approval` from the service). An MCP
+  result reaches the model up to 50,000 characters (was 20,000), Claude Code's
+  own threshold.
 - Not changed: MCP still has to be turned on in Permissions with its
-  confirmation; adding a server does not turn it on.
+  confirmation; adding a server does not turn it on. Claude Code needs no
+  separate switch; that change was refused by the safety check here.
 
 ## Fewer prompts — 2026-12-19
 

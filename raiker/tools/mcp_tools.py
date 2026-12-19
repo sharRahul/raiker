@@ -69,8 +69,10 @@ _SEGMENT = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 # Bound what one call may return to the model. A server is an outside program:
 # it can answer with megabytes, and an unbounded result would blow the turn's
-# context rather than fail honestly.
-MAX_CONTENT_CHARS = 20_000
+# context rather than fail honestly. 50,000 characters is where Claude Code
+# stops putting a text result into the context (its default limit is 25,000
+# tokens, about the same); beyond it the result says it was truncated.
+MAX_CONTENT_CHARS = 50_000
 
 # Servers whose tools may be projected: a completed handshake, and a connection
 # the monitor has not paused or killed.
@@ -230,10 +232,22 @@ class McpToolService:
         server's accepted tools run without asking.
         """
         parsed = parse_mcp_tool_name(name)
-        if parsed is None or not self.callable_now()[0] or not self.asks_per_call():
+        if parsed is None or not self.callable_now()[0]:
+            return False
+        if self.requires_interaction(name):
+            return True
+        if not self.asks_per_call():
             return False
         server = self._find_server(parsed[0])
         return server is not None and not self._server_allows(server)
+
+    def requires_interaction(self, name: str) -> bool:
+        """True when the server marked this tool as always needing approval."""
+        parsed = parse_mcp_tool_name(name)
+        if parsed is None:
+            return False
+        declaration = self.declarations_by_server().get(parsed[0], {}).get(parsed[1])
+        return declaration is not None and declaration.requires_interaction
 
     def _server_allows(self, row: dict[str, Any]) -> bool:
         """MCP-HOST — this server's own standing allow, which a DENY mode still overrides."""
@@ -349,6 +363,12 @@ class McpToolService:
             mode == DecisionMode.AUTO and auto_requires_approval(_CALL_RISK)
         )
         server = self._find_server(server_name)
+        if not owner_approved and self.requires_interaction(name):
+            return _denied(
+                "mcp_tool_requires_approval",
+                "MCP tool call withheld: the server asks that every call to this tool be "
+                "approved by the owner.",
+            )
         if withheld and not owner_approved and (server is None or not self._server_allows(server)):
             return _denied(
                 f"mcp_withheld_{mode.value}",
