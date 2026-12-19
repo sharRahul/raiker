@@ -89,6 +89,7 @@ TOOL_ARG_DOCS: dict[tuple[str, str], dict[str, Any]] = {
     ("memory_write", "text"): _s("One short, self-contained fact or preference to remember."),
     ("memory_write", "memory_type"): _s("The kind of memory, such as 'preference' or 'fact'."),
     ("memory_write", "tags"): _s("Comma-separated tags."),
+    ("memory_write", "replaces"): _s("The memory_id of a remembered fact this one updates; the old one is retired."),
     ("memory_reflect", "scope"): _s("Which memory to gather from.", enum=["project", "global"]),
     ("skill_load", "name"): _s("The installed skill's name."),
     ("skill_load", "file"): _s("One of the files the skill lists, to read it."),
