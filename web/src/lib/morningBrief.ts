@@ -21,13 +21,14 @@ export type BriefRole = {
   id: "calendar" | "email" | "chat";
   label: string;
   /** Catalogue connectors that serve this role, first is the suggestion. */
-  connectors: readonly { id: string; name: string }[];
+  connectors: readonly { id: string; name: string; href?: string }[];
 };
 
 export const BRIEF_ROLES: readonly BriefRole[] = [
   { id: "calendar", label: "Calendar", connectors: [{ id: "outlook", name: "Outlook" }] },
   { id: "email", label: "Email", connectors: [{ id: "outlook", name: "Outlook" }] },
-  { id: "chat", label: "Chat", connectors: [{ id: "slack", name: "Slack" }] },
+  // Slack is not built in: its own MCP server is in the connector directory.
+  { id: "chat", label: "Chat", connectors: [{ id: "slack", name: "Slack", href: "#/connections?tab=advanced&kind=mcp" }] },
 ];
 
 export const MCP_HREF = "#/connections?tab=advanced&kind=mcp";

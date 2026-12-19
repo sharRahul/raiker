@@ -153,6 +153,63 @@ describe("McpView", () => {
     expect(await screen.findByText(/is started with GEO_KEY from now on/)).toBeInTheDocument();
   });
 
+  it("adds a custom connector by URL with a header, like Claude's", async () => {
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "POST /api/mcp/servers/remote": { ok: true, server_id: "mcp_r", name: "linear", transport: "http" },
+      "PUT /api/mcp/servers/mcp_r/headers/X-Api-Key": {
+        ok: true, server_id: "mcp_r", headers: [{ name: "X-Api-Key", source: "environment", variable: "LINEAR_KEY" }],
+        signed_in: false, token_reference: null,
+      },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.input(await screen.findByLabelText("Connector name"), { target: { value: "linear" } });
+    await fireEvent.input(screen.getByLabelText("Remote MCP server URL"), { target: { value: "https://mcp.linear.example/mcp" } });
+    await fireEvent.input(screen.getByLabelText(/^Request headers/), { target: { value: "X-Api-Key: ${LINEAR_KEY}" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/mcp/servers/mcp_r/headers/X-Api-Key"),
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ value: "${LINEAR_KEY}" }) }),
+      ),
+    );
+    expect(await screen.findByText(/Choose Connect on its card to sign in/)).toBeInTheDocument();
+  });
+
+  it("signs a remote server in through the browser and lists header names only", async () => {
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    const remote = server({
+      server_id: "mcp_1", name: "acme", transport: "http", command: [], template: null,
+      endpoint_url: "https://mcp.acme.example/mcp", scope: remoteScope(),
+    });
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [remote],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "GET /api/mcp/servers/mcp_1/auth": {
+        ok: true, server_id: "mcp_1", headers: [{ name: "X-Team", source: "stored" }],
+        signed_in: false, token_reference: null,
+      },
+      "POST /api/mcp/servers/mcp_1/sign-in": {
+        ok: true, server_id: "mcp_1", authorize_url: "https://auth.acme.example/authorize?state=s",
+      },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(opened).toHaveBeenCalledWith("https://auth.acme.example/authorize?state=s", "_blank", "noopener"),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/mcp/servers/mcp_1/sign-in"),
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(screen.getByText("X-Team")).toBeInTheDocument();
+    expect(screen.getByText("stored, encrypted")).toBeInTheDocument();
+  });
+
   it("says on each row where the server came from (PL-5)", async () => {
     stubFetch({
       "GET /api/mcp/servers": [
@@ -295,7 +352,11 @@ describe("McpView", () => {
       ],
     });
     render(McpView);
-    await waitFor(() => expect(screen.getAllByText(/is turned off/i).length).toBe(2));
+    // One cause, one link: the two gates share a single banner.
+    await waitFor(() =>
+      expect(screen.getAllByText(/The MCP builder and the MCP connector are turned off/i).length).toBe(1),
+    );
+    expect(screen.getByRole("link", { name: "Turn them on in Permissions" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
       "href",
       "#/capabilities",
@@ -325,9 +386,9 @@ describe("McpView", () => {
     });
     render(McpView);
     await waitFor(() =>
-      expect(screen.getAllByText(/enabled, but only at/i).length).toBe(2),
+      expect(screen.getAllByText(/The MCP builder and the MCP connector are enabled, but only at/i).length).toBe(1),
     );
-    expect(screen.queryByText(/is turned off/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
     // One runtime: raising a capability to runtime level is a Permissions
     // action, so the link goes there rather than to a mode picker.
     expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
@@ -928,5 +989,34 @@ describe("server creation and resume recovery", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not resume");
     expect(screen.getByRole("alert")).toHaveTextContent("current state is unconfirmed");
     expect(screen.getByRole("button", { name: "Resume" })).toBeEnabled();
+  });
+});
+
+describe("McpView connector directory", () => {
+  const DIRECTORY = [
+    { id: "notion", name: "Notion", category: "Productivity", description: "Pages and databases.", url: "https://mcp.notion.com/mcp", sign_in: "oauth", server_id: null, already_added: false },
+    { id: "stripe", name: "Stripe", category: "Finance", description: "Payments.", url: "https://mcp.stripe.com", sign_in: "oauth", server_id: null, already_added: false },
+  ];
+
+  it("connects a listed connector: adds it, then opens its sign-in", async () => {
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "GET /api/mcp/directory": DIRECTORY,
+      "POST /api/mcp/servers/remote": { ok: true, server_id: "mcp_n", name: "notion", transport: "http" },
+      "POST /api/mcp/servers/mcp_n/sign-in": { ok: true, server_id: "mcp_n", authorize_url: "https://mcp.notion.com/authorize?x=1" },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.input(await screen.findByLabelText("Search connectors"), { target: { value: "notion" } });
+    expect(screen.queryByText("Stripe")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Connect Notion" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledWith("https://mcp.notion.com/authorize?x=1", "_blank", "noopener"));
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/mcp/servers/remote"),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "notion", endpoint_url: "https://mcp.notion.com/mcp", auth_ref: null }) }),
+    );
   });
 });

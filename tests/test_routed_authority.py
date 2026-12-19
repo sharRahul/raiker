@@ -25,9 +25,7 @@ from raiker.storage.sqlite import SQLiteStore
 
 _GOVERNED_SERVICES = (
     connectors.GithubConnectorService,
-    connectors.GmailConnectorService,
-    connectors.GcalConnectorService,
-    connectors.SlackConnectorService,
+    connectors.OutlookConnectorService,
     web_access.WebAccessService,
     advisor.AdvisorService,
 )

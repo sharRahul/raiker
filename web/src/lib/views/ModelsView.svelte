@@ -1192,7 +1192,7 @@
     />
   {/if}
 {:else}
-<div class="head-row">
+<div class="head-row page-toolbar models-toolbar">
   <GuideLink route="models" />
   <div class="head-actions">
     <button
@@ -2942,4 +2942,7 @@
   .env-credential input { margin-top: .2rem; }
   .env-credential small { display: block; color: var(--text-3); font-size: var(--text-2xs); }
   .pool-line { margin: .4rem 0 0; color: var(--text-3); font-size: var(--text-xs); }
+  /* The toolbar sat flush on the profile card; the gap every other page's
+     toolbar keeps above its content. */
+  .models-toolbar { margin-bottom: var(--space-3); }
 </style>

@@ -113,6 +113,10 @@ def main(argv: list[str] | None = None) -> int:
         return doctor(arguments[1:])
     if arguments[:1] == ["mcp-serve"]:
         return mcp_serve(arguments[1:])
+    if arguments[:1] == ["mcp"]:
+        from raiker.cli.mcp import main as mcp_main
+
+        return mcp_main(arguments[1:])
     parser = argparse.ArgumentParser(prog="raiker", description="Open the Raiker terminal client.")
     parser.add_argument(
         "--workspace", default=".", help="Workspace root for local Phase 1 runtime state."

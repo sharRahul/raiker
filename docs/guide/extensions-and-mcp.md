@@ -4,7 +4,7 @@
 
 | Tab | What it holds |
 |---|---|
-| **Services** | The services you have connected — Gmail, Slack, GitHub sign-in — and **Add connection**, which holds the whole catalogue |
+| **Services** | The services you have connected — Outlook, GitHub sign-in — and **Add connection** |
 | **Channels** | Linked messaging channels — see [Messaging](messaging.md) |
 | **Advanced** | **MCP servers**, **Skills**, **Hooks** and **Plugins**, chosen with the switch at the top of the list |
 
@@ -34,54 +34,59 @@ The Services list shows installed connections; select one to review its
 readiness and account sign-in. Adding a service keeps its dialog open for
 sign-in and **Done**.
 
-Reference connectors with real, governed read paths: **GitHub**, **Gmail**,
-**Google Calendar**, **Outlook**, **Slack**. Each needs, at minimum:
+Built-in connectors: **Outlook** (mail and calendar, personal or work
+accounts) and **GitHub** (sign-in for git push and pull requests). Gmail,
+Google Calendar, Slack and the rest connect as MCP servers from **Browse
+connectors** (below). A built-in connector needs, at minimum:
 
 1. its capability gate on (`connector_github_runtime`, etc.);
 2. a decision mode above the default `ask`;
-3. an account: signed in from **Connect** (Gmail, Google Calendar, Outlook), or
+3. an account: signed in from **Connect** (Outlook), or
    an owner credential in the server environment (`RAIKER_GITHUB_TOKEN`, …);
 4. its host reachable: a signed-in account, or a token you stored for it on
    Connections, reaches its own service's host and no other; anything else
    needs the host on `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`.
 
-**GitHub** comes with read-only activities built in: who the account is, its
-repositories, a repository, issues, pull requests and issue search. Store a
-fine-grained token under **Connections → GitHub**, turn the connection on and
-Raiker can read them; nothing it does with these activities changes GitHub.
-Importing a manifest of your own replaces the built-in activities.
-Other catalogue services list no activities until you import their manifest.
-
 ### Signing in with your browser
 
-**Gmail**, **Google Calendar** and **Outlook** connect with **Sign in with
-Google** or **Sign in with Microsoft**. The provider's own sign-in page opens in
+**Outlook** connects with **Sign in with Microsoft**, and works with a
+personal Microsoft account (Outlook.com, Hotmail, Live) as well as a work or
+school one. The provider's own sign-in page opens in
 your browser; Raiker never sees your password. After you approve, the provider
 sends the browser back to Raiker on this computer, and the connection turns
-*connected*. Raiker asks only for read access, and keeps the tokens encrypted
+*connected*. Raiker asks to read and write mail and calendar — every send,
+reply, forward and calendar change still waits for your approval — and keeps the tokens encrypted
 in its vault, renewing them when they expire. Sign-in works when Raiker is
 opened on this computer (`127.0.0.1`). On a host without a browser, use
 **Paste a token instead**.
 
-The first time, the sign-in needs an app registered to your own account, once
-per provider. The panel shows the steps:
+The first time, the sign-in needs an app registered to your own account. The
+panel shows the steps: in the Microsoft Entra admin center, register an app
+for **personal Microsoft accounts** (or personal and work accounts), add the
+**Mobile and desktop** platform with the redirect URI
+`http://localhost/api/connector-oauth/callback`, and add the delegated
+Microsoft Graph permissions `Mail.ReadWrite`, `Mail.Send` and
+`Calendars.ReadWrite`. Paste its application (client) ID. If you signed in
+before writes existed, connect again so Microsoft grants the new permissions.
 
-* **Google:** in Google Cloud Console, enable the Gmail API and the Google
-  Calendar API, set the consent screen to *External* with yourself as a test
-  user, and create an OAuth client of type **Desktop app**. Paste its client ID
-  and secret.
-* **Microsoft:** in the Microsoft Entra admin center, register an app for
-  personal and work accounts, add the **Mobile and desktop** platform with the
-  redirect URI `http://localhost/api/connector-oauth/callback`, and add the
-  Microsoft Graph permissions `Mail.Read` and `Calendars.Read`. Paste its
-  application (client) ID.
+**GitHub** signs in with a GitHub App, the way GitHub documents it: the
+browser sign-in uses the web flow with `state` and PKCE, a terminal uses the
+device flow, and Git pushes over HTTPS with the App's user token. Once you are
+signed in, Raiker may reach `api.github.com` to open pull requests without
+adding it to `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`; a pasted token still needs it.
 
-**GitHub** signs in with a GitHub App. **Advanced: your own GitHub App** has
-**Create my GitHub App on GitHub**, which fills in GitHub's own registration
-form with only what Raiker needs: Contents write, Pull requests write, Issues
-read and Metadata read, with webhooks off. Click **Create GitHub App**, turn on
-**Enable Device Flow** on the App's page, then paste its Client ID and App ID
-into Raiker and install the App on the repositories Raiker may use.
+To use your own App, **Advanced: your own GitHub App** has **Create my GitHub
+App on GitHub**. It uses GitHub's
+[App manifest flow](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest):
+Raiker posts a manifest asking only for Contents write, Pull requests write,
+Issues read and Metadata read, private and with webhooks off, to your account's
+(or an organisation's) new-App page. Click **Create GitHub App** and GitHub
+sends you back to Raiker, which exchanges the one-time code within the hour and
+keeps the App's secret and private key in the vault — nothing to copy or paste.
+Then install the App on the repositories Raiker may use and sign in. For the
+device flow, also turn on **Enable Device Flow** on the App's page; a manifest
+cannot set it. **Enter an existing App by hand** is still there for an App you
+registered before.
 
 Miss any one and the read fails closed with a named reason —
 `connector_gate_disabled`, `connector_withheld_ask`, `connector_not_configured`,
@@ -94,7 +99,7 @@ service, or **Can't be undone** (a delete), and *Asks first* where the runtime
 stops for your decision. The method and path stay underneath in small print.
 
 **Accounts.** A connection can hold more than one account of the same service,
-named by you (*Work Gmail*, *Personal Gmail*). The one you connected first is
+named by you (*Work*, *Personal*). The one you connected first is
 the default; each one added has its own credential, saved from its row. Raiker
 is told the names, never the credentials, and a request for an account you did
 not create is refused rather than sent from the default. Every approval for a
@@ -392,6 +397,83 @@ server you trust lets Raiker call the tools you accepted on it, without changing
 the mode for the others — subscription client keeps an approval mode per server and external assistant
 Code an allow rule per server for the same reason. A new or changed tool still
 waits for your review, and *Deny* still refuses every MCP call.
+
+### Add servers from the terminal, as in Claude Code
+
+`raiker mcp` takes the same commands and the same `mcpServers` format as Claude
+Code's `claude mcp`, so a server set up for Claude moves over as written:
+
+```
+raiker mcp add files -- npx -y @modelcontextprotocol/server-filesystem ~/Documents
+raiker mcp add -e API_REGION=eu weather -- uvx weather-mcp
+raiker mcp add --transport http --header "Authorization: Bearer ${DOCS_TOKEN}" docs https://mcp.example.com/mcp
+raiker mcp add --transport http -H "X-Api-Key: ${WIKI_KEY}" --scope project wiki https://wiki.example.com/mcp
+raiker mcp add --transport http linear https://mcp.linear.app/mcp
+raiker mcp login linear                 # sign in in the browser, as Claude's /mcp does
+raiker mcp logout linear
+raiker mcp add-json clock '{"command": "uvx", "args": ["mcp-server-time"]}'
+raiker mcp import                       # every server in this project's .mcp.json
+raiker mcp import --from claude-desktop # every server in Claude Desktop's config
+raiker mcp import --from user           # every server you added with --scope user
+raiker mcp list | get <name> | remove <name>
+```
+
+Where Raiker is stricter than Claude:
+
+- A server is added unconnected. Its tools reach the model only after you
+  connect it and accept each tool here in Extensions → MCP servers. That is
+  Raiker's form of the prompt Claude shows before a project's servers run.
+- A remote server takes any request header except the ones Raiker sets itself
+  (Host, Content-Type, Mcp-Session-Id and the like). A `${VARIABLE}` value is
+  read where Raiker runs; any other value is kept in the encrypted vault, never
+  in the server list, and is replaced in what the server writes back.
+- A server that signs in with OAuth needs no token: `raiker mcp login <name>`
+  (or **Connect** on its card) opens its sign-in page, and the token is kept
+  encrypted and refreshed. Sign-in from the app needs Raiker opened on this
+  computer (127.0.0.1); from another device, use `raiker mcp login`.
+- A local server's `env` values are kept as that server's secrets, never on its
+  command line. `${VAR}` and `${VAR:-default}` in them expand as in `.mcp.json`.
+- `--scope` works as in Claude Code: `local` is this workspace only, `project`
+  also writes the entry to the workspace's `.mcp.json` (headers must be
+  `${VARIABLE}` there, since the file is shared), and `user` also writes it to
+  your own `mcp.json` in Raiker's data folder. `raiker mcp get` shows a
+  server's scope and `remove` takes it out of those files too.
+- Only you add servers. A model can build one with the `mcp-builder` skill, and
+  then hands you the `raiker mcp add` command or the `.mcp.json` entry for it.
+
+### Browse connectors
+
+**Extensions → Advanced → MCP → Browse connectors** lists official remote MCP
+servers, the way Claude's connector directory does: Notion, Linear, Asana,
+Atlassian, Figma, Canva, Slack, Stripe, PayPal, Zapier and more, each the
+vendor's own published endpoint (the list is `raiker/config/mcp-directory.json`).
+**Connect** adds the server and opens its sign-in page; you then choose **Test**
+on its card and accept the tools Raiker may use. From a terminal:
+
+```
+raiker mcp directory          # the list
+raiker mcp install notion     # add it and sign in in the browser
+```
+
+**Gmail and Google Calendar** are also listed as Google's own MCP servers
+(`gmailmcp.googleapis.com`, `calendarmcp.googleapis.com`). Google does not let
+apps register themselves: the first time, open **Advanced settings** on the
+card and enter a Google OAuth client of type **Desktop app** (in Google Cloud
+Console, enable the Gmail and Calendar MCP APIs, set the consent screen to
+*External* with yourself as a test user). Raiker remembers it for both. They
+ask for least scopes (read, plus drafting and sending mail; read, plus
+events), never full mailbox access. Outlook has no listed MCP server for
+personal accounts, so it stays a built-in connector under Connections. GitHub's server takes a token: it is added reading
+`Bearer ${GITHUB_TOKEN}` where Raiker runs.
+
+### Add a custom connector in the app
+
+**Extensions → Advanced → MCP → Add custom connector** is Claude's dialog of
+the same name: a name and the remote server's URL, with an OAuth client ID and
+secret and any request headers under **Advanced settings**. Each remote
+server's card then has **Connect** (sign in in the browser) or **Sign out**,
+and lists its headers by name and where each value comes from — never the
+value.
 
 ### On Windows, with WSL2 chosen
 

@@ -81,19 +81,13 @@ def create_setup_backup(
         ) from exc
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
     current = store.load_setup_state(session.principal_id)
-    saved = store.save_setup_state(
-        SetupState(
-            **(
-                current.to_dict()
-                | {
-                    "backup_mode": "local",
-                    "backup_target": str(Path(body.target).expanduser().resolve()),
-                    "backup_verified_at": result.created_at,
-                    "updated_at": None,
-                }
-            )
-        )
-    )
+    fields: dict[str, Any] = current.to_dict() | {
+        "backup_mode": "local",
+        "backup_target": str(Path(body.target).expanduser().resolve()),
+        "backup_verified_at": result.created_at,
+        "updated_at": None,
+    }
+    saved = store.save_setup_state(SetupState(**fields))
     answer: SetupBackupCreated = {"ok": True, "path": str(result.path), "setup": saved}
     return serialize_dto(answer)
 

@@ -84,16 +84,14 @@ def test_no_description_is_the_fallback_in_disguise() -> None:
 
 
 def test_the_connector_capabilities_say_that_they_only_read() -> None:
-    """The regression this check was written for. Each of the four reaches into
-    an account the owner owns, and 'read only' is the fact that decides whether
-    an owner turns it on."""
+    """The regression this check was written for. GitHub's connector reaches
+    into an account the owner owns, and 'read only' is the fact that decides
+    whether an owner turns it on. Outlook also writes, so its switch must say
+    that each write waits for the owner."""
     entries = _copy_entries()
-    for capability in (
-        "connector_github_runtime",
-        "connector_gmail_runtime",
-        "connector_gcal_runtime",
-        "connector_slack_runtime",
-    ):
+    assert "only when you approve each one" in entries["connector_outlook_runtime"]
+    assert "untrusted data" in entries["connector_outlook_runtime"]
+    for capability in ("connector_github_runtime",):
         description = entries[capability]
         assert "Reads only" in description, capability
         # Anything a connector brings back is somebody else's text. Saying so on

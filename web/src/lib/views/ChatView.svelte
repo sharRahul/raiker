@@ -2920,6 +2920,7 @@
                 type="button"
                 role="menuitem"
                 disabled={sessionId === null}
+                title={sessionId === null ? "Send a first message to have something to export" : undefined}
                 onclick={openExport}
                 onkeydown={openExportFromKeyboard}
               >Export conversation…</button>

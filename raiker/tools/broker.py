@@ -53,11 +53,8 @@ from raiker.tools.codemap_tools import code_map_references, code_map_search
 from raiker.tools.connection_tools import suggest_connection
 from raiker.tools.connector_tools import (
     connector_read,
-    gcal_read,
     github_read,
-    gmail_read,
     outlook_read,
-    slack_read,
 )
 from raiker.tools.conversation_tools import conversation_search
 from raiker.tools.filesystem import (
@@ -90,6 +87,7 @@ from raiker.tools.memory_tools import (
     memory_search,
 )
 from raiker.tools.presentation import tool_row
+from raiker.tools.refactor import rename_symbol
 from raiker.tools.search import glob, grep
 from raiker.tools.skill_tools import skill_load, skill_search
 from raiker.tools.vector_tools import vector_get
@@ -283,6 +281,14 @@ class ToolBroker:
                 str(args.get("after_path", ".")),
                 authority=self.path_authority,
             ),
+            "rename_symbol": lambda args: rename_symbol(
+                self.workspace_root,
+                str(args.get("old_name", "")),
+                str(args.get("new_name", "")),
+                str(args.get("path") or "."),
+                include=str(args.get("include") or "*"),
+                authority=self.path_authority,
+            ),
             "git_status": lambda args: self._with_copy_changes(
                 run_git(self.git_root(), "status", ["--short"]), None, with_diffs=False
             ),
@@ -379,33 +385,11 @@ class ToolBroker:
                 store=self.store,
                 principal_id=self.principal_id,
             ),
-            "gmail_read": lambda args: gmail_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("message_id", "")),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
-            "gcal_read": lambda args: gcal_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("calendar_id", "")),
-                str(args.get("event_id", "")),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
             "outlook_read": lambda args: outlook_read(
                 self.workspace_root,
                 str(args.get("resource", "")),
                 str(args.get("item_id", "")),
                 args.get("count"),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
-            "slack_read": lambda args: slack_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("channel", "")),
                 store=self.store,
                 principal_id=self.principal_id,
             ),
@@ -513,6 +497,8 @@ class ToolBroker:
             "assign_session_project": self._assign_session_project,
             "create_document": self._create_document,
             "run_command": self._run_command,
+            "run_tests": self._run_tests,
+            "browser": self._browser,
             "background_run": self._background_run,
             "update_plan": self._update_plan,
             "record_lesson": self._record_lesson,
@@ -829,13 +815,63 @@ class ToolBroker:
                     "background": True,
                     "next": "Use background_run with this run_id to poll, log, wait or kill.",
                 }
+            # Claude-style `timeout`: the model may ask for a shorter deadline,
+            # never a longer one -- the grant's deadline is the owner's ceiling.
+            timeout_seconds = float(grant["timeout_seconds"])
+            requested = args.get("timeout")
+            if isinstance(requested, (int, float)) and not isinstance(requested, bool) and requested > 0:
+                timeout_seconds = min(timeout_seconds, float(requested))
             result = self.command_service.run_foreground(
-                **invocation, timeout_seconds=float(grant["timeout_seconds"])
+                **invocation, timeout_seconds=timeout_seconds
             )
         except (SandboxError, CommandServiceError) as exc:
             reason = exc.reason_code if isinstance(exc, CommandServiceError) else str(exc)
             return {"status": "failed", "error": {"type": reason}}
         return {"status": "success", **result}
+
+    def _browser(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
+        """One read action in this conversation's browser tab, under the web_fetch rules."""
+        from raiker.tools.browser import browse, web_url_check
+
+        check, refusal = web_url_check(self.workspace_root, self.store, context.owner_principal_id)
+        if refusal is not None:
+            return refusal
+        return browse(context.session_id, dict(args), check)
+
+    def _run_tests(
+        self, args: dict[str, Any], context: ToolExecutionContext
+    ) -> dict[str, Any]:
+        """Run the project's tests through ``run_command`` and read the results.
+
+        The same grant, allowlist, sandbox and working-folder rules apply; this
+        only picks the project's test command when none is given and turns the
+        output into counts and failing tests.
+        """
+        from raiker.tools.tests_runner import TAIL_CHARS, default_test_command, parse_test_output
+
+        command = str(args.get("command") or "").strip()
+        if not command:
+            folder, refusal = self._command_cwd(args.get("cwd"))
+            if refusal is not None:
+                return {"status": "denied", "error": {"type": refusal}}
+            command = default_test_command(Path(self.workspace_root) / folder) or ""
+            if not command:
+                return {"status": "failed", "error": {"type": "no_test_command_found", "next": "Pass command."}}
+        run_args: dict[str, Any] = {"command": command, **{k: args[k] for k in ("cwd", "timeout") if k in args}}
+        result = self._run_command(run_args, context)
+        if result.get("status") != "success":
+            return {**result, "command": command}
+        output = "\n".join(str(result.get(key) or "") for key in ("stdout", "stderr"))
+        exit_code = result.get("exit_code", result.get("returncode"))
+        parsed = parse_test_output(output)
+        return {
+            "status": "success",
+            "command": command,
+            "exit_code": exit_code,
+            "all_passed": exit_code == 0 and parsed["failed"] == 0,
+            **parsed,
+            "output_tail": output[-TAIL_CHARS:],
+        }
 
     def _command_cwd(self, requested: Any) -> tuple[str, str | None]:
         """BR-D01 — the folder a granted command runs in, confined to the workspace.
@@ -995,11 +1031,18 @@ class ToolBroker:
         approval flow by the time this runs; the MCP service adds the capability
         gate, the decision mode, containment, and the advertised-tool check.
         """
-        nested = action.arguments.get("arguments")
+        # The model now passes a server's arguments at the top level, as the
+        # server declared them. A call proposed before that change (one parked
+        # for approval, say) wrapped them as {"arguments": {...}}; it is unwrapped
+        # so an approval granted then still runs what the owner saw.
+        arguments = dict(action.arguments)
+        nested = arguments.get("arguments")
+        if set(arguments) == {"arguments"} and isinstance(nested, dict):
+            arguments = dict(nested)
         return mcp_call(
             self.workspace_root,
             action.tool_name,
-            nested if isinstance(nested, dict) else {},
+            arguments,
             store=self.store,
             principal_id=self.principal_id,
             # 2026-12-14 — the conversation the call belongs to. Without it a
@@ -1676,6 +1719,18 @@ class ToolBroker:
                     return (
                         "Approving sends this branch to the named remote with your own "
                         "credential, once."
+                    )
+                if action.tool_name == "browser_act":
+                    what = str(action.arguments.get("action", "act"))
+                    return (
+                        f"Approving lets the browser {what} on the page it has open, once. "
+                        "That can submit a form or send something on that site."
+                    )
+                if action.tool_name == "outlook_write":
+                    operation = str(action.arguments.get("operation", "write"))
+                    return (
+                        f"Approving runs this Outlook {operation.replace('_', ' ')} "
+                        "with your connected account, once."
                     )
                 if action.tool_name == "github_write":
                     repo = str(self._redact_value(str(action.arguments.get("repo", ""))))
@@ -2608,7 +2663,7 @@ class ToolBroker:
                         # checkpoint rewinds.
                         "repository": action.tool_name in {"git_branch", "git_commit", "git_push", "git_clone", "github_write"},
                         "memory": action.tool_name in {"memory_write", "memory_forget"},
-                        "network": action.tool_name in {"shell", "remote_execute", "cloud_execute", "connector_write", "github_write", "git_push", "git_fetch", "git_clone"},
+                        "network": action.tool_name in {"shell", "remote_execute", "cloud_execute", "connector_write", "github_write", "browser_act", "git_push", "git_fetch", "git_clone"},
                         "shell": action.tool_name in {"shell", "remote_execute", "cloud_execute"},
                         "provider": False,
                         "export": False,

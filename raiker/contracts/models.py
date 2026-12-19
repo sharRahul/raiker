@@ -589,6 +589,9 @@ EVENT_TYPES = {
     "channel_reply_held",
     "mcp_server_secret_set",
     "mcp_server_secret_removed",
+    "mcp_remote_header_set",
+    "mcp_remote_header_removed",
+    "mcp_remote_signed_out",
     # ADD-27 GH-14 — the Git credential's decisions, metadata only.
     "git_credential_stored",
     "git_credential_forgotten",

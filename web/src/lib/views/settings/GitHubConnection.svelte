@@ -1,6 +1,6 @@
 <script lang="ts">
   import { failure } from "../../errorCopy";
-  import { githubAppRegistrationUrl } from "../../githubAppLink";
+  import { postGithubAppManifest } from "../../githubAppLink";
   /**
    * ADD-27 GH-19 — Settings → Connections → GitHub.
    *
@@ -290,6 +290,15 @@
       routineKey = newIdempotencyKey();
       routinePlan = null;
     }, "Scheduled as a Build task. Its writes run only under the delegation; anything else waits in Approvals.");
+  }
+
+  let appOrganization = $state("");
+
+  async function createApp(): Promise<void> {
+    await run(async () => {
+      const started = await api.startGithubAppManifest({ organization: appOrganization.trim() || null });
+      postGithubAppManifest(started.action_url, started.manifest);
+    });
   }
 
   async function saveApp(event: SubmitEvent): Promise<void> {
@@ -662,29 +671,33 @@
       <summary>Advanced: your own GitHub App</summary>
       <div class="register-app">
         <p class="lead">
-          Create the App on GitHub in one step. The link fills in GitHub's own form with only what
-          Raiker needs: read issues, push a branch you approve, and open pull requests. Check it and
-          click <strong>Create GitHub App</strong>.
+          Create the App with GitHub's own App Manifest flow. GitHub opens its <strong>Create GitHub App</strong>
+          page with only what Raiker needs: read issues, push a branch you approve, and open pull requests.
+          Click <strong>Create GitHub App</strong> and GitHub returns the App to Raiker. Nothing to copy.
         </p>
-        <a class="btn btn-primary" href={githubAppRegistrationUrl(window.location.origin)} target="_blank" rel="noopener noreferrer">
-          Create my GitHub App on GitHub
-        </a>
+        <label class="field-label" for="app-org">Organisation (leave empty for your own account)</label>
+        <input id="app-org" class="input" autocomplete="off" bind:value={appOrganization} placeholder="acme-co" />
+        <div class="actions">
+          <button class="btn btn-primary" type="button" onclick={createApp} disabled={busy}>Create my GitHub App on GitHub</button>
+        </div>
         <ol class="register-steps">
-          <li>On the App's page, turn on <strong>Enable Device Flow</strong> and save. Raiker signs in with it.</li>
-          <li>Copy its <strong>Client ID</strong> and <strong>App ID</strong> into the fields below, then Save.</li>
-          <li>Click <strong>Install App</strong> on GitHub and choose the repositories Raiker may use.</li>
+          <li>After GitHub returns you, click <strong>install it</strong> and choose the repositories Raiker may use.</li>
+          <li>Sign in from this page. Raiker signs in with GitHub's web flow on this computer.</li>
+          <li>To sign in from a terminal or a host without a browser, turn on <strong>Enable Device Flow</strong> in the App's settings.</li>
         </ol>
       </div>
-      <p class="lead">
-        Signing in needs only the Client ID. A private key is optional, for acting as the App
-        itself; give a file path readable only by you. Raiker records where it is, not what it is.
-      </p>
       {#each connection.apps.filter((app) => app.app_ref === "byo") as app (app.app_ref)}
         <p class="state">
           Configured: <code>{app.client_id}</code>{app.slug ? ` (${app.slug})` : ""} ·
           {app.private_key_configured ? "key set" : "no key"} · {app.webhooks_enabled ? "webhooks on" : "webhooks off"}
         </p>
       {/each}
+      <details class="manual">
+        <summary>Enter an existing App by hand</summary>
+      <p class="lead">
+        Signing in needs only the Client ID. A private key is optional, for acting as the App
+        itself; give a file path readable only by you. Raiker records where it is, not what it is.
+      </p>
       <form class="app" onsubmit={saveApp}>
         <label class="field-label" for="app-client">Client ID</label>
         <input id="app-client" class="input" autocomplete="off" bind:value={appClientId} />
@@ -701,6 +714,7 @@
           <button class="btn btn-danger" type="button" onclick={removeApp} disabled={busy}>Remove</button>
         </div>
       </form>
+      </details>
       {#if validation}
         <ul class="rows" data-testid="github-app-validation">
           {#each validation.checks as item (item.check)}

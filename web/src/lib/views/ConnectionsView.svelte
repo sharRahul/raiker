@@ -13,6 +13,7 @@
    * credential and the capability gates in Permissions still decide.
    */
   import ConnectionPresets from "../components/ConnectionPresets.svelte";
+  import ConnectorLogo from "../components/ConnectorLogo.svelte";
   import EmptyState from "../components/EmptyState.svelte";
   import { onMount } from "svelte";
   import Icon from "../components/Icon.svelte";
@@ -348,7 +349,7 @@
     bind:selectedId
   >
     {#snippet row(service)}
-      <span class="logo" aria-hidden="true">{service.name[0]}</span>
+      <ConnectorLogo id={service.id} name={service.name} size={36} />
       <span class="row-copy">
         <span class="row-name">{service.name}</span>
         <span class="row-status">{service.status}</span>
@@ -379,7 +380,7 @@
         {@const pending = pendingFor(extension)}
         <div class="detail">
           <header class="detail-head">
-            <span class="logo" aria-hidden="true">{connector.display_name[0]}</span>
+            <ConnectorLogo id={connector.connector_id} name={connector.display_name} size={36} />
             <div>
               <h2>{connector.display_name}</h2>
               <p>{connector.description}</p>
@@ -641,17 +642,6 @@
   }
   .attention-row span {
     flex: 1;
-  }
-  .logo {
-    display: grid;
-    place-items: center;
-    flex: 0 0 36px;
-    height: 36px;
-    border: 1px solid var(--accent-border);
-    border-radius: 8px;
-    color: var(--accent);
-    background: var(--accent-soft);
-    font-weight: 800;
   }
   .row-copy {
     display: grid;

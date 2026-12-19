@@ -52,10 +52,7 @@ CAPABILITY_GATE_TOOLS: dict[str, tuple[str, ...]] = {
     "cloud_execution_cap": ("cloud_execute",),
     "web_fetch": ("web_fetch", "web_search"),
     "connector_github_runtime": ("github_read",),
-    "connector_gmail_runtime": ("gmail_read",),
-    "connector_gcal_runtime": ("gcal_read",),
     "connector_outlook_runtime": ("outlook_read",),
-    "connector_slack_runtime": ("slack_read",),
     "advisor_model_runtime": ("consult_advisor",),
     "mcp_connector_runtime": ("mcp__<server>__<tool>",),
     # GEP-04 — delegation answers to a real switch now, so the model has to be

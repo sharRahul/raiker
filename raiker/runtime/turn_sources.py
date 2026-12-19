@@ -519,29 +519,11 @@ def source_from_tool_result(
             ),
             tool_name=tool_name, passage=passage,
         )
-    if tool_name == "gmail_read":
-        return SourceDraft(
-            kind=kind, title=_text(output.get("subject")) or "Email",
-            locator=_text(output.get("message_id"), 200), tool_name=tool_name,
-            passage=passage,
-        )
-    if tool_name == "gcal_read":
-        return SourceDraft(
-            kind=kind, title=_text(output.get("title")) or "Calendar",
-            locator=_text(output.get("event_id") or output.get("calendar_id"), 200),
-            tool_name=tool_name, passage=passage,
-        )
     if tool_name == "outlook_read":
         return SourceDraft(
             kind=kind, title=_text(output.get("title")) or "Outlook",
             locator=_text(output.get("item_id") or output.get("resource"), 200),
             tool_name=tool_name, passage=passage,
-        )
-    if tool_name == "slack_read":
-        channel = _text(args.get("channel"), 200)
-        return SourceDraft(
-            kind=kind, title=f"Slack: {channel}" if channel else "Slack",
-            locator=channel, tool_name=tool_name, passage=passage,
         )
     if tool_name == "connector_read":
         connector = _text(args.get("connector_id"), 120)

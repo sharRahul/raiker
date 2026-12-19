@@ -37,9 +37,7 @@ export const PERMISSION_GOALS: readonly PermissionGoal[] = [
     capabilities: [
       "email_runtime",
       "external_channel_runtime",
-      "connector_gmail_runtime",
       "connector_outlook_runtime",
-      "connector_slack_runtime",
     ],
   },
   { id: "memory", goal: "remember things about you", capabilities: ["memory_write_execution"] },

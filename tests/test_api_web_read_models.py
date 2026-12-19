@@ -90,7 +90,11 @@ class TestExtensionsOverview:
     def test_fresh_workspace_has_nothing_usable_and_says_why(self, client: TestClient) -> None:
         body = client.get("/api/extensions", headers=_headers(client)).json()
         assert body["counts"]["usable"] == 0
-        assert {e["blocked_reason"] for e in body["extensions"]} == {"not_installed"}
+        reasons = {e["extension_id"]: e["blocked_reason"] for e in body["extensions"]}
+        # Outlook, the one catalogue entry, is not installed. GitHub's built-in
+        # sign-in (used for push and pull requests) has no account yet.
+        assert reasons["connector:outlook"] == "not_installed"
+        assert set(reasons.values()) <= {"not_installed", "account_not_connected"}
 
     def test_installing_advances_only_the_installed_fact(self, client: TestClient) -> None:
         headers = _headers(client)

@@ -207,4 +207,30 @@ describe("Settings → GitHub", () => {
       repository: "github.com/octo/demo", issue_number: 7, work_branch: "raiker/issue-7", delegation_id: "gdel_1",
     });
   });
+
+  it("registers the owner's App with GitHub's App Manifest flow, posting to GitHub's own page", async () => {
+    const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {});
+    const manifest = JSON.stringify({ public: false, default_permissions: { contents: "write" } });
+    const fetch = stubFetch({
+      "GET /api/github": connection(),
+      "GET /api/git-credential": GIT_STATUS,
+      "POST /api/github/app/manifest": {
+        action_url: "https://github.com/organizations/acme-co/settings/apps/new?state=s1", manifest, expires_in: 3600,
+      },
+    });
+    render(GitHubConnection);
+    await fireEvent.input(await screen.findByLabelText("Organisation (leave empty for your own account)"), {
+      target: { value: "acme-co" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Create my GitHub App on GitHub" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    const sent = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/github/app/manifest"));
+    expect(JSON.parse(String((sent?.[1] as RequestInit).body))).toEqual({ organization: "acme-co" });
+    const form = document.querySelector<HTMLFormElement>("form[action^='https://github.com/organizations/acme-co/']");
+    expect(form?.method).toBe("post");
+    expect(form?.querySelector<HTMLInputElement>("input[name=manifest]")?.value).toBe(manifest);
+    // No step asks the owner to copy an ID back from GitHub.
+    expect(screen.queryByText(/Copy its/)).toBeNull();
+    submit.mockRestore();
+  });
 });

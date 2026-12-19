@@ -61,7 +61,7 @@ class KokoroSynthesiser:
     engine = "kokoro"
 
     def __init__(self, model: Path, voices: Path, threads: int) -> None:
-        import onnxruntime  # type: ignore[import-not-found,unused-ignore]
+        import onnxruntime  # type: ignore[import-not-found,import-untyped,unused-ignore]
         from kokoro_onnx import Kokoro  # type: ignore[import-not-found,unused-ignore]
 
         options = onnxruntime.SessionOptions()

@@ -1,22 +1,36 @@
-import { expect, it } from "vitest";
-import { GITHUB_APP_PERMISSIONS, githubAppRegistrationUrl, suggestedAppName } from "./githubAppLink";
+import { expect, it, vi } from "vitest";
+import { githubManifestForm, isGithubNewAppPage, postGithubAppManifest } from "./githubAppLink";
 
-it("pre-fills GitHub's own registration form with only the permissions Raiker needs", () => {
-  const url = new URL(githubAppRegistrationUrl("http://127.0.0.1:8765/", "Raiker test"));
-  expect(`${url.origin}${url.pathname}`).toBe("https://github.com/settings/apps/new");
-  const q = url.searchParams;
-  expect(q.get("name")).toBe("Raiker test");
-  expect(q.getAll("callback_urls[]")).toEqual(["http://127.0.0.1:8765/api/github/callback"]);
-  expect(q.get("public")).toBe("false");
-  expect(q.get("webhook_active")).toBe("false");
-  expect(Object.fromEntries(Object.keys(GITHUB_APP_PERMISSIONS).map((k) => [k, q.get(k)]))).toEqual({
-    contents: "write", pull_requests: "write", issues: "read", metadata: "read",
-  });
-  // Nothing else is asked for: no workflows, no administration, no secrets.
-  for (const wider of ["workflows", "administration", "secrets", "actions"]) expect(q.has(wider)).toBe(false);
+const MANIFEST = JSON.stringify({ url: "https://github.com/sharRahul/Raiker", default_permissions: { contents: "write" } });
+
+it("posts the manifest to GitHub's own new-App page, as the App Manifest flow requires", () => {
+  const form = githubManifestForm(document, "https://github.com/settings/apps/new?state=abc", MANIFEST);
+  expect(form.method).toBe("post");
+  expect(form.action).toBe("https://github.com/settings/apps/new?state=abc");
+  const field = form.querySelector<HTMLInputElement>("input[name=manifest]");
+  expect(field?.value).toBe(MANIFEST);
+  expect(form.elements).toHaveLength(1);
 });
 
-it("suggests a fresh name, because GitHub App names are unique across GitHub", () => {
-  expect(suggestedAppName(() => 0)).toBe("Raiker 0000");
-  expect(suggestedAppName(() => 0.5)).toMatch(/^Raiker [0-9a-z]{4}$/);
+it("accepts an organisation's page and nothing that is not GitHub's", () => {
+  expect(isGithubNewAppPage("https://github.com/organizations/acme-co/settings/apps/new?state=s")).toBe(true);
+  for (const bad of [
+    "http://github.com/settings/apps/new",
+    "https://evil.test/settings/apps/new",
+    "https://github.com.evil.test/settings/apps/new",
+    "https://github.com/settings/apps/new/../../login",
+    "https://github.com/login/oauth/authorize",
+    "not a url",
+  ]) {
+    expect(isGithubNewAppPage(bad)).toBe(false);
+    expect(() => githubManifestForm(document, bad, MANIFEST)).toThrow("github_app_manifest_target_invalid");
+  }
+});
+
+it("submits the form in this tab", () => {
+  const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {});
+  postGithubAppManifest("https://github.com/settings/apps/new?state=abc", MANIFEST);
+  expect(submit).toHaveBeenCalledOnce();
+  expect(document.body.querySelector("form[action='https://github.com/settings/apps/new?state=abc']")).not.toBeNull();
+  submit.mockRestore();
 });

@@ -93,7 +93,7 @@ class TestWhatComesBack:
     def test_it_finds_a_tool_by_what_it_does(self) -> None:
         """A model that has not guessed the name should still reach it."""
         assert "git_commit" in matching_tools("commit my work")
-        assert "gcal_read" in matching_tools("read my calendar")
+        assert "outlook_read" in matching_tools("read my outlook calendar")
 
     def test_an_empty_query_lists_the_catalogue(self) -> None:
         """"What else is there" is a fair question and the list is small."""
@@ -118,11 +118,11 @@ class TestRevealingOne:
     def test_and_leaves_the_others_deferred(self) -> None:
         projected = project_specs(default_tool_specs(), revealed=frozenset({"git_commit"}))
         names = {spec.name for spec in projected}
-        assert "gcal_read" not in names
+        assert "outlook_read" not in names
         search = next(spec for spec in projected if spec.name == TOOL_SEARCH)
         # No longer offered as available-on-request, because it is now present.
         assert "git_commit:" not in search.description
-        assert "gcal_read:" in search.description
+        assert "outlook_read:" in search.description
 
 
 class TestItGrantsNothing:

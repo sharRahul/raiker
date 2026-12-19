@@ -428,6 +428,8 @@ export const api = {
   // a connection: adding one posts to the ordinary create routes above, so the
   // capability gate and the audit event apply exactly as they would by hand.
   mcpOffers: () => contract.listMcpOffers(),
+  // Official remote MCP servers, as Claude's connector directory lists them.
+  mcpDirectory: () => contract.listMcpDirectory(),
   // Whether a connected server's tools can actually be called in a turn. The
   // handshake and the agent's reach are separate facts, so the page states both.
   mcpAgentAccess: () => contract.getMcpAgentAccess(),
@@ -447,6 +449,18 @@ export const api = {
     endpoint_url: string,
     auth_ref: string | null,
   ) => contract.createRemoteMcpServer({ name, endpoint_url, auth_ref }),
+  // A remote server's request headers and browser sign-in. Values go in;
+  // only names and where each value comes from come back.
+  mcpRemoteAuth: (serverId: string) => contract.mcpRemoteAuth(serverId),
+  setMcpRemoteHeader: (serverId: string, name: string, value: string) =>
+    contract.setMcpRemoteHeader(serverId, name, { value }),
+  removeMcpRemoteHeader: (serverId: string, name: string) => contract.removeMcpRemoteHeader(serverId, name),
+  startMcpSignIn: (serverId: string, clientId?: string, clientSecret?: string) =>
+    contract.startMcpSignIn(serverId, {
+      ...(clientId ? { client_id: clientId } : {}),
+      ...(clientSecret ? { client_secret: clientSecret } : {}),
+    }),
+  signOutMcpServer: (serverId: string) => contract.signOutMcpServer(serverId),
   mcpSessions: (serverId: string) => contract.listMcpSessions(serverId),
   mcpFindings: (serverId: string) => contract.listMcpFindings(serverId),
   pauseMcpServer: (serverId: string) => contract.pauseMcpServer(serverId),
@@ -964,6 +978,7 @@ export const api = {
   revokeGithubDelegation: (delegationId: string) => contract.revokeGithubDelegation(delegationId),
   planIssueToPrRoutine: (body: Parameters<typeof contract.planIssueToPrRoutine>[0]) => contract.planIssueToPrRoutine(body),
   configureGithubApp: (body: Parameters<typeof contract.configureGithubApp>[0]) => contract.configureGithubApp(body),
+  startGithubAppManifest: (body: Parameters<typeof contract.startGithubAppManifest>[0]) => contract.startGithubAppManifest(body),
   validateGithubApp: () => contract.validateGithubApp(),
   removeGithubApp: () => contract.removeGithubApp(),
   // ── Reliable memory controls (backlog item 3) ────────────────────────

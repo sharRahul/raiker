@@ -58,4 +58,6 @@ and stages POST/PUT/PATCH/DELETE requests behind action-bound approvals.
   principal isolation, install/auth/enable/uninstall lifecycle, manifest bounds,
   model tool exposure, session context, write approval, exactly-once execution,
   and sub-200 ms manifest compilation are covered by
-  `tests/test_connector_ecosystem.py`.
+  `tests/test_connector_store_imported_manifest.py`, which drives the store
+  through an imported Microsoft Graph manifest on Outlook, the one catalogue
+  entry left.

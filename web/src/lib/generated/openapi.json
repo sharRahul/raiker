@@ -471,6 +471,37 @@
         "title": "AppConfigRequest",
         "type": "object"
       },
+      "AppManifestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 34,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "maxLength": 39,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
+          }
+        },
+        "title": "AppManifestRequest",
+        "type": "object"
+      },
       "ApplyUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -14814,6 +14845,30 @@
         "title": "GitHubAppCheck",
         "type": "object"
       },
+      "GitHubAppManifestStart": {
+        "description": "Where to POST the manifest (GitHub's App Manifest flow), and the manifest itself.",
+        "properties": {
+          "action_url": {
+            "title": "Action Url",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "manifest": {
+            "title": "Manifest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_url",
+          "manifest",
+          "expires_in"
+        ],
+        "title": "GitHubAppManifestStart",
+        "type": "object"
+      },
       "GitHubAppValidation": {
         "properties": {
           "checks": {
@@ -21658,6 +21713,96 @@
         "title": "McpContainment",
         "type": "object"
       },
+      "McpDirectoryEntry": {
+        "description": "An official remote MCP server Raiker lists, as Claude's connector directory does.",
+        "properties": {
+          "already_added": {
+            "title": "Already Added",
+            "type": "boolean"
+          },
+          "authorize_params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Authorize Params",
+            "type": "object"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "client": {
+            "enum": [
+              "google",
+              "microsoft"
+            ],
+            "title": "Client",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "header": {
+            "title": "Header",
+            "type": "string"
+          },
+          "header_value": {
+            "title": "Header Value",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "server_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Id"
+          },
+          "sign_in": {
+            "enum": [
+              "oauth",
+              "token"
+            ],
+            "title": "Sign In",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "description",
+          "url",
+          "sign_in",
+          "server_id",
+          "already_added"
+        ],
+        "title": "McpDirectoryEntry",
+        "type": "object"
+      },
       "McpOffer": {
         "description": "An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221).",
         "properties": {
@@ -21717,6 +21862,77 @@
           "scope"
         ],
         "title": "McpOffer",
+        "type": "object"
+      },
+      "McpRemoteAuth": {
+        "description": "How Raiker authenticates to one remote server. Never a header value or token.",
+        "properties": {
+          "headers": {
+            "items": {
+              "$ref": "#/components/schemas/McpRemoteHeader"
+            },
+            "title": "Headers",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "server_id": {
+            "title": "Server Id",
+            "type": "string"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "boolean"
+          },
+          "token_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Reference"
+          }
+        },
+        "required": [
+          "ok",
+          "server_id",
+          "headers",
+          "signed_in",
+          "token_reference"
+        ],
+        "title": "McpRemoteAuth",
+        "type": "object"
+      },
+      "McpRemoteHeader": {
+        "description": "One request header a remote server is sent: its name and where its value comes from.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "environment",
+              "stored"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "variable": {
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source"
+        ],
+        "title": "McpRemoteHeader",
         "type": "object"
       },
       "McpResumed": {
@@ -22403,6 +22619,58 @@
           "ended_at"
         ],
         "title": "McpSessionView",
+        "type": "object"
+      },
+      "McpSignInRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          }
+        },
+        "title": "McpSignInRequest",
+        "type": "object"
+      },
+      "McpSignInStarted": {
+        "properties": {
+          "authorize_url": {
+            "title": "Authorize Url",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "server_id": {
+            "title": "Server Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "server_id",
+          "authorize_url"
+        ],
+        "title": "McpSignInStarted",
         "type": "object"
       },
       "McpToolDeclaration": {
@@ -50052,6 +50320,100 @@
         "summary": "Configure Github App"
       }
     },
+    "/api/github/app/manifest": {
+      "post": {
+        "description": "Begin GitHub's App Manifest flow: the browser posts this manifest to GitHub.",
+        "operationId": "start_github_app_manifest_api_github_app_manifest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppManifestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubAppManifestStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Github App Manifest"
+      }
+    },
+    "/api/github/app/manifest/callback": {
+      "get": {
+        "description": "Where GitHub sends the browser after **Create GitHub App**: exchange the code, keep the App.",
+        "operationId": "github_app_manifest_callback_api_github_app_manifest_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Github App Manifest Callback"
+      }
+    },
     "/api/github/app/validate": {
       "post": {
         "description": "Check the App against GitHub: its key, its id, its permissions, its installations.",
@@ -53222,6 +53584,77 @@
         "summary": "Retry Managed File"
       }
     },
+    "/api/mcp-oauth/callback": {
+      "get": {
+        "description": "Where a remote MCP server's sign-in sends the browser back (see ``mcp_remote_auth``).",
+        "operationId": "mcp_sign_in_callback_api_mcp_oauth_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mcp Sign In Callback"
+      }
+    },
     "/api/mcp/agent-access": {
       "get": {
         "description": "Whether this owner's connected MCP tools can actually be called in a turn.\n\nTwo owner controls stand between a connected server and the model — the\ncapability gate and the decision mode — and until now the MCP page reported\nonly the handshake. A server could read `connected · 2 tool(s)` while every\ncall was withheld, which is a claim the product could not keep.",
@@ -53239,6 +53672,28 @@
           }
         },
         "summary": "Get Mcp Agent Access"
+      }
+    },
+    "/api/mcp/directory": {
+      "get": {
+        "description": "Official remote MCP servers Raiker lists, as Claude's connector directory does.\n\nInert: adding one posts to the ordinary remote create route, and signing in\nis the browser sign-in on the server's card.",
+        "operationId": "list_mcp_directory_api_mcp_directory_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/McpDirectoryEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Mcp Directory"
       }
     },
     "/api/mcp/offers": {
@@ -53504,6 +53959,46 @@
         "summary": "Rename Mcp Server"
       }
     },
+    "/api/mcp/servers/{server_id}/auth": {
+      "get": {
+        "description": "A remote server's header names and sign-in state. Never a value or a token.",
+        "operationId": "mcp_remote_auth_api_mcp_servers__server_id__auth_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpRemoteAuth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mcp Remote Auth"
+      }
+    },
     "/api/mcp/servers/{server_id}/call-mode": {
       "put": {
         "description": "MCP-HOST — `allow` lets this server's accepted tools be used without asking.",
@@ -53635,6 +54130,111 @@
           }
         },
         "summary": "List Mcp Findings"
+      }
+    },
+    "/api/mcp/servers/{server_id}/headers/{name}": {
+      "delete": {
+        "operationId": "remove_mcp_remote_header_api_mcp_servers__server_id__headers__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpRemoteAuth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Mcp Remote Header"
+      },
+      "put": {
+        "description": "Send a remote server one request header. ``${VAR}`` is read when Raiker connects;\nany other value is kept encrypted.",
+        "operationId": "set_mcp_remote_header_api_mcp_servers__server_id__headers__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpServerSecretRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpRemoteAuth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Mcp Remote Header"
       }
     },
     "/api/mcp/servers/{server_id}/kill": {
@@ -53978,6 +54578,93 @@
           }
         },
         "summary": "List Mcp Sessions"
+      }
+    },
+    "/api/mcp/servers/{server_id}/sign-in": {
+      "delete": {
+        "operationId": "sign_out_mcp_server_api_mcp_servers__server_id__sign_in_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpRemoteAuth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign Out Mcp Server"
+      },
+      "post": {
+        "description": "Begin the browser sign-in to a remote server, as Claude's Connect button does.",
+        "operationId": "start_mcp_sign_in_api_mcp_servers__server_id__sign_in_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpSignInStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Mcp Sign In"
       }
     },
     "/api/mcp/servers/{server_id}/tools/approve": {

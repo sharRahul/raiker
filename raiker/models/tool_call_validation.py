@@ -5,6 +5,7 @@ from typing import Any
 from raiker.contracts.ids import new_id
 from raiker.contracts.models import OWNER_QUESTION_TOOL, ToolAction
 from raiker.models.contracts import ToolCallProposal, ToolSpec
+from raiker.models.tool_arg_docs import arg_doc
 from raiker.models.tool_registry import (
     ARG_SCHEMAS,
     MODEL_EXPOSED_TOOLS,
@@ -174,8 +175,10 @@ def tool_spec(name: str) -> ToolSpec:
     """
     required = [*_REQUIRED_ARGS.get(name, ()), *_REQUIRED_LIST_ARGS.get(name, ())]
     schemas = _ARG_SCHEMAS.get(name, {})
+    # Claude's tool shape: every property has a type and a description. A
+    # tool's own schema wins; otherwise the shared parameter docs fill it in.
     properties: dict[str, Any] = {
-        arg: schemas.get(arg, {"type": "string"})
+        arg: {**(arg_doc(name, arg) or {"type": "string"}), **schemas.get(arg, {})}
         for arg in (*required, *_OPTIONAL_ARGS.get(name, ()))
     }
     return ToolSpec(
@@ -207,9 +210,8 @@ def validate_tool_call(proposal: ToolCallProposal) -> ToolAction:
     if not isinstance(arguments, dict):
         raise ToolCallRejected("arguments_not_object", tool_name=tool_name)
     if mcp_tool is not None:
-        nested = arguments.get("arguments", {})
-        if not isinstance(nested, dict):
-            raise ToolCallRejected("arguments_not_object", tool_name=tool_name)
+        # The server's own arguments, at the top level as it declared them; the
+        # server validates them against its schema.
         risk_level, requires_approval = _MCP_TOOL_RISK
         return ToolAction(
             action_id=new_id("act_"),

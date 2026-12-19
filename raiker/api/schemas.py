@@ -948,6 +948,13 @@ class CreateMcpServerRequest(StrictRequest):
     template: str
 
 
+class McpSignInRequest(StrictRequest):
+    # Optional, as in Claude's advanced settings: a client the owner registered
+    # with the server's provider, for a server that does not register clients.
+    client_id: str | None = None
+    client_secret: str | None = None
+
+
 class McpServerSecretRequest(StrictRequest):
     # DEC-15 step 2 — the value of one secret a local MCP server is given. It is
     # written to the encrypted vault and never returned by any read.

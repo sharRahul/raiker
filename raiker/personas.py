@@ -37,7 +37,7 @@ from raiker.contracts.ids import new_id, utc_now
 FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
     "files": {
         "tools": (
-            "read_file", "list_directory", "stat_path", "glob", "grep", "diff_files",
+            "read_file", "list_directory", "stat_path", "glob", "grep", "diff_files", "rename_symbol",
             "write_file", "edit_file", "apply_patch", "create_document",
             "code_map_search", "code_map_references", "document_symbols",
             "find_definition", "diagnostics", "note_write",
@@ -48,17 +48,16 @@ FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     "web": {
-        "tools": ("web_search", "web_fetch", "web_extract", "weather_lookup"),
+        "tools": ("web_search", "web_fetch", "web_extract", "weather_lookup", "browser", "browser_act"),
         "capabilities": ("web_fetch",),
     },
     "messages": {
         "tools": (
-            "connector_read", "connector_write", "gmail_read", "outlook_read",
-            "slack_read", "gcal_read", "suggest_connection",
+            "connector_read", "connector_write", "outlook_read", "outlook_write",
+            "suggest_connection",
         ),
         "capabilities": (
-            "connector_gmail_runtime", "connector_outlook_runtime", "connector_slack_runtime",
-            "connector_gcal_runtime", "email_runtime", "calendar_runtime", "external_channel_runtime",
+            "connector_outlook_runtime", "email_runtime", "calendar_runtime", "external_channel_runtime",
         ),
     },
     "memory": {
@@ -75,7 +74,7 @@ FAMILIES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     "commands": {
-        "tools": ("shell", "run_command", "background_run", "remote_execute", "cloud_execute", "spawn_subagent"),
+        "tools": ("shell", "run_command", "run_tests", "background_run", "remote_execute", "cloud_execute", "spawn_subagent"),
         "capabilities": (
             "shell_execution", "process_execution", "remote_execution_cap", "cloud_execution_cap", "subagents",
         ),

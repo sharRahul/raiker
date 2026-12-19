@@ -165,7 +165,7 @@ class TestValidationAcceptsProjectedTools:
             ToolCallProposal(
                 call_id="1",
                 tool_name="mcp__echo__echo",
-                arguments={"arguments": {"text": "hi"}},
+                arguments={"text": "hi"},
             )
         )
         assert action.tool_name == "mcp__echo__echo"
@@ -183,13 +183,11 @@ class TestValidationAcceptsProjectedTools:
             )
         assert "unknown_tool" in excinfo.value.reason
 
-    def test_non_object_arguments_are_rejected(self) -> None:
-        with pytest.raises(ToolCallRejected):
-            validate_tool_call(
-                ToolCallProposal(
-                    call_id="1", tool_name="mcp__echo__echo", arguments={"arguments": "nope"}
-                )
-            )
+    def test_arguments_pass_through_at_the_top_level(self) -> None:
+        action = validate_tool_call(
+            ToolCallProposal(call_id="1", tool_name="mcp__echo__echo", arguments={"text": "hi"})
+        )
+        assert action.arguments == {"text": "hi"}
 
 
 # ── Discovery: fail closed, and never offer what the runtime would refuse ────
@@ -402,7 +400,7 @@ class TestBrokerRoutesProjectedTools:
             ToolCallProposal(
                 call_id="1",
                 tool_name="mcp__echo__echo",
-                arguments={"arguments": {"text": payload}},
+                arguments={"text": payload},
             )
         )
         broker = self._broker(workspace, store)

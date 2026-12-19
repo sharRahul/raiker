@@ -50,6 +50,9 @@ class StaticPolicyConfig:
             # same reason `remote_execution_cap` is: a capability in neither set
             # is hard-denied on its way to the executor that carries it out.
             "git_branch", "git_commit", "git_write_execution", "github_write",
+            # Outlook mail and calendar writes leave the machine with the
+            # owner's account, so each waits for the owner.
+            "outlook_write", "browser_act",
             # BUG-67 — the push, and the capability the runtime authority routes
             # it on. Listed for the same reason the pair above is: a capability
             # in neither set is hard-denied on its way to its own executor.
@@ -76,8 +79,7 @@ class StaticPolicyConfig:
             "external_channel_runtime", "channel_approval_relay",
             "remote_execution_cap", "cloud_execution_cap",
             "hosted_model_runtime", "private_network_model_runtime", "advisor_model_runtime",
-            "connector_github_runtime", "connector_gmail_runtime",
-            "connector_gcal_runtime", "connector_outlook_runtime", "connector_slack_runtime",
+            "connector_github_runtime", "connector_outlook_runtime",
             # A manifest-driven connector write (POST/PUT/PATCH/DELETE). The
             # broker stores an immutable intent and the approval resolution
             # path executes the exact approved operation once.

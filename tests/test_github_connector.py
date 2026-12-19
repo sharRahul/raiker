@@ -689,3 +689,39 @@ def test_resolve_review_thread_finds_the_thread_by_comment_and_is_governed(
     specs = {spec.name: spec for spec in default_tool_specs()}
     assert "resolve_review_thread" in specs["github_write"].parameters["properties"]["operation"]["enum"]
     assert "collaborators" in specs["github_read"].parameters["properties"]["resource"]["enum"]
+
+
+class TestSignedInEgress:
+    """A GitHub sign-in is consent to reach api.github.com; a pasted token is not."""
+
+    class _Broker:
+        def __init__(self, method: str | None) -> None:
+            self.method = method
+
+        def selected_method(self) -> str | None:
+            return self.method
+
+    @pytest.mark.parametrize(
+        ("method", "allowed"),
+        [("app_user", True), ("app_installation", True), ("pat", False), ("environment", False), (None, False)],
+    )
+    def test_only_a_sign_in_opens_the_api_host(
+        self,
+        workspace: Path,
+        store: SQLiteStore,
+        monkeypatch: pytest.MonkeyPatch,
+        method: str | None,
+        allowed: bool,
+    ) -> None:
+        monkeypatch.delenv("RAIKER_CONNECTOR_EGRESS_ALLOWLIST", raising=False)
+        service = GithubConnectorService(workspace, store, fetch_fn=_ok_fetch)
+        monkeypatch.setattr(service, "_broker", lambda: self._Broker(method))
+        assert service.egress_allowed() is allowed
+
+    def test_the_allowlist_still_opens_it(
+        self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("RAIKER_CONNECTOR_EGRESS_ALLOWLIST", "api.github.com")
+        service = GithubConnectorService(workspace, store, fetch_fn=_ok_fetch)
+        monkeypatch.setattr(service, "_broker", lambda: None)
+        assert service.egress_allowed() is True

@@ -1045,25 +1045,10 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
     description:
       "Read one issue or pull request from GitHub, with the credential you connected. Reads only — it opens nothing, comments nowhere, and merges nothing — and what it brings back is treated as untrusted data rather than as instructions to the agent.",
   },
-  connector_gmail_runtime: {
-    label: "Gmail connector",
-    description:
-      "Read one Gmail message or thread, with the credential you connected. Reads only — it sends nothing and deletes nothing — and the message body is treated as untrusted data rather than as instructions to the agent.",
-  },
-  connector_gcal_runtime: {
-    label: "Google Calendar connector",
-    description:
-      "Read one Google Calendar event or calendar, with the credential you connected. Reads only — it creates, moves and cancels nothing — and what it brings back is treated as untrusted data rather than as instructions to the agent.",
-  },
   connector_outlook_runtime: {
     label: "Outlook connector",
     description:
-      "Read your newest Outlook messages, your upcoming events, or one of either, with the account you signed in to. Reads only — it sends, moves and deletes nothing — and what it brings back is treated as untrusted data rather than as instructions to the agent.",
-  },
-  connector_slack_runtime: {
-    label: "Slack connector",
-    description:
-      "Read a Slack channel's details or its recent history, with the credential you connected. Reads only — it posts nothing — and the messages are treated as untrusted data rather than as instructions to the agent.",
+      "Read your newest Outlook messages and upcoming events with the account you signed in to, and draft, send, reply, forward or change calendar events only when you approve each one. What it brings back is treated as untrusted data rather than as instructions to the agent.",
   },
 };
 

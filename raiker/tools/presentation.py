@@ -198,6 +198,8 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
         return _path(args) or "the proposed hunks"
     if tool_name == "diff_files":
         return _path(args, "after_path")
+    if tool_name == "rename_symbol":
+        return _clean(args.get("old_name"), locator=True)[:_MAX_PHRASE]
     if tool_name == "glob":
         return _clean(args.get("pattern"), locator=True)[:_MAX_PHRASE]
 
@@ -237,6 +239,8 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
         return _host(str(args.get("url", "")))
     if tool_name in {"shell", "run_command", "remote_execute", "cloud_execute"}:
         return _program(str(args.get("command", "")))
+    if tool_name == "run_tests":
+        return _program(str(args.get("command") or "")) or "the project's tests"
 
     # ── Governance-relevant identifiers the event keeps verbatim ─────────────
     if tool_name == "git_branch":
@@ -248,12 +252,17 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
             _clean(args.get("repo")),
             _clean(args.get("resource")) or _clean(args.get("operation")),
         )[:_MAX_PHRASE]
-    if tool_name in {"gmail_read", "gcal_read", "outlook_read", "slack_read"}:
+    if tool_name == "outlook_read":
         # The resource names *what kind* of record was read. The message id,
         # calendar id and channel stay in the event: a calendar id is usually an
         # address, and an address in a transcript is a disclosure the row does
         # not need to make to be useful.
         return _clean(args.get("resource"))[:_MAX_PHRASE]
+    if tool_name == "outlook_write":
+        # The operation alone: recipients and event ids stay out of the row.
+        return _clean(args.get("operation"))[:_MAX_PHRASE]
+    if tool_name in {"browser", "browser_act"}:
+        return _joined(_clean(args.get("action")), _clean(args.get("url")))[:_MAX_PHRASE]
     if tool_name in {"connector_read", "connector_write"}:
         return _joined(
             _clean(args.get("connector_id"), identifier=True),

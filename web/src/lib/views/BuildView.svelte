@@ -2779,6 +2779,7 @@
                 type="button"
                 role="menuitem"
                 disabled={sessionId === null}
+                title={sessionId === null ? "Send a first message to have something to export" : undefined}
                 onclick={() => { conversationMenuOpen = false; exportOpen = true; }}
               >Export conversation…</button>
               <button type="button" role="menuitem" onclick={printConversation}>
@@ -4148,9 +4149,10 @@
   }
   .build-starters {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    /* The same even 2 × 2 as Chat's starters, never three and an orphan. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
-    max-width: 40rem;
+    width: min(100%, 34rem);
     margin: var(--space-3) auto 0;
     padding: 0;
     list-style: none;

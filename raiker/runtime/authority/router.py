@@ -110,6 +110,8 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # `github_read`, so it answers to the connector's own gate rather than
     # inventing a second one.
     "github_write": "connector_github_runtime",
+    # An Outlook mail or calendar write answers to the connector's own gate.
+    "outlook_write": "connector_outlook_runtime",
     "shell": "shell_execution",
     # BUG-308 — the router's own reclassification of a code-running command that
     # would run with the host's network (`_place_code`). Named here so its gate,
@@ -127,6 +129,8 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # separate gate would let an owner who turned web access off still send
     # a request to a third party, which is the opposite of a switch.
     "web_extract": "web_fetch",
+    "browser": "web_fetch",
+    "browser_act": "web_fetch",
     "weather_lookup": "web_fetch",
     "graph_indexing": "graph_indexing_runtime",
     # B9 — the repository code map. `code_map_search` is a *read* of a local,
@@ -170,10 +174,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "private_network_model_runtime": "private_network_model_runtime",
     "advisor_model_runtime": "advisor_model_runtime",
     "connector_github_runtime": "connector_github_runtime",
-    "connector_gmail_runtime": "connector_gmail_runtime",
-    "connector_gcal_runtime": "connector_gcal_runtime",
     "connector_outlook_runtime": "connector_outlook_runtime",
-    "connector_slack_runtime": "connector_slack_runtime",
     "scheduled_routines": "scheduled_routines",
     # Governed local stdio MCP builder + connector (Control Deck task 4).
     "mcp_server_create": "mcp_builder_runtime",

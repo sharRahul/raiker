@@ -1539,7 +1539,7 @@ requires-dist = [
     { name = "huggingface-hub", specifier = ">=1.25,<2" },
     { name = "keyring", marker = "sys_platform != 'win32'", specifier = ">=25.6" },
     { name = "mlx-lm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.31.3" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10,<2.5" },
     { name = "pillow", specifier = ">=10.4" },
     { name = "pyinstaller", marker = "extra == 'dev'", specifier = ">=6.10" },
     { name = "pyotp", specifier = ">=2.9" },

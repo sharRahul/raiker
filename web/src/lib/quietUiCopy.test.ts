@@ -67,6 +67,9 @@ const MCP_PLACES = [
   "lib/views/ConnectionsView.svelte",
   "lib/views/ExtensionsView.svelte",
   "lib/views/McpView.svelte",
+  // Parts of the MCP page.
+  "lib/components/McpDirectory.svelte",
+  "lib/components/McpRemoteAuthPanel.svelte",
   "lib/components/MorningBriefOffer.svelte",
 ];
 // The components behind the Developer & runtime sections of SETTINGS_SECTIONS.
