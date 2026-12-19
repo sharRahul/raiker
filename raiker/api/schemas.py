@@ -313,6 +313,8 @@ class AnswerOwnerQuestionRequest(StrictRequest):
 
 class CompactConversationRequest(StrictRequest):
     through_turn_id: str
+    #: What the summary should keep in view, as Claude Code's `/compact [instructions]`.
+    focus: str | None = Field(default=None, max_length=1000)
 
 
 class LoginRequest(StrictRequest):

@@ -433,6 +433,7 @@ export const api = {
   // Whether a connected server's tools can actually be called in a turn. The
   // handshake and the agent's reach are separate facts, so the page states both.
   mcpAgentAccess: () => contract.getMcpAgentAccess(),
+  outputStyles: () => contract.listOutputStyles(),
   mcpPrompts: () => contract.listMcpPrompts().then((body) => body.prompts),
   mcpPrompt: (server: string, prompt: string, args: Record<string, string>) =>
     contract.getMcpPrompt({ server, prompt, arguments: args }).then((body) => body.text),
@@ -867,8 +868,11 @@ export const api = {
     approvalId: string,
     body: { answers?: Record<string, string | string[]>; response?: string },
   ) => contract.answerOwnerQuestion(approvalId, body),
-  compactConversation: (sessionId: string, throughTurnId: string) =>
-    contract.compactConversation(sessionId, { through_turn_id: throughTurnId }),
+  compactConversation: (sessionId: string, throughTurnId: string, focus?: string) =>
+    contract.compactConversation(sessionId, {
+      through_turn_id: throughTurnId,
+      ...(focus ? { focus } : {}),
+    }),
   conversationBranchOrigin: (sessionId: string) => contract.getConversationBranchOrigin(sessionId),
   // ── Installed skills (Extensions → Skills) ───────────────────────────
   // A skill is instruction text the owner installs; it grants no capability and

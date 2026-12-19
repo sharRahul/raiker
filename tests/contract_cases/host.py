@@ -273,6 +273,7 @@ CASES: Cases = {
     ("POST", "/api/host/update/apply"): patched(plain("/api/host/update/apply", {"confirm": True}), _no_stop),
     ("GET", "/api/settings"): plain("/api/settings"),
     ("PUT", "/api/settings"): plain("/api/settings", {"settings": {"general.theme": "dark"}}),
+    ("GET", "/api/settings/output-styles"): plain("/api/settings/output-styles"),
     ("GET", "/api/settings/composer-approval-mode"): plain("/api/settings/composer-approval-mode"),
     ("PUT", "/api/settings/composer-approval-mode"): plain(
         "/api/settings/composer-approval-mode", {"approval_mode": "manual"}

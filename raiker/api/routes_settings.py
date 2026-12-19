@@ -19,7 +19,13 @@ from fastapi import APIRouter, HTTPException, Request, status
 from raiker.api.auth import AuthMiddleware
 from raiker.api.dependencies import workspace_root as _ws
 from raiker.api.schemas import ComposerApprovalModeRequest, SettingsRequest, serialize_dto
-from raiker.api.wire.settings import ApprovalMode, ComposerApprovalMode, SettingsSaved, SettingsView
+from raiker.api.wire.settings import (
+    ApprovalMode,
+    ComposerApprovalMode,
+    OutputStyleList,
+    SettingsSaved,
+    SettingsView,
+)
 from raiker.auth.accounts import AccountService
 from raiker.auth.vault_key_file import vault_status
 from raiker.context.redaction import redact_text
@@ -101,6 +107,16 @@ def load_answer_style(ws: str | Path, principal_id: str) -> str:
     """The owner's Answer style, or ``auto`` when unset or unreadable."""
     value = _load(ws, principal_id).get(ANSWER_STYLE_SETTING)
     return value if isinstance(value, str) and value in ANSWER_STYLE_VALUES else "auto"
+
+
+def load_output_style(ws: str | Path, principal_id: str) -> str:
+    """The owner's output style id, or ``default`` when unset or no longer there."""
+    from raiker.runtime.output_styles import DEFAULT_STYLE, OUTPUT_STYLE_SETTING, find_style
+
+    value = _load(ws, principal_id).get(OUTPUT_STYLE_SETTING)
+    if isinstance(value, str) and find_style(ws, value) is not None:
+        return value
+    return DEFAULT_STYLE
 
 
 def _leaf_keys(value: Any, prefix: str = "") -> set[str]:
@@ -221,6 +237,16 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="invalid_personalisation_value",
             )
+    from raiker.runtime.output_styles import DEFAULT_STYLE, OUTPUT_STYLE_SETTING, find_style
+
+    output_style = body.settings.get(OUTPUT_STYLE_SETTING)
+    if output_style is not None and output_style != DEFAULT_STYLE and (
+        not isinstance(output_style, str) or find_style(_ws(request), output_style) is None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="invalid_output_style",
+        )
     answer_style = body.settings.get(ANSWER_STYLE_SETTING)
     if answer_style is not None and answer_style not in ANSWER_STYLE_VALUES:
         raise HTTPException(
@@ -296,6 +322,24 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
         "settings": settings,
         "revision": settings_revision(ws, principal.principal_id),
         "merged_keys": [key for key in merged_keys if key != "voice"],
+    }
+    return serialize_dto(answer)
+
+
+@router.get("/api/settings/output-styles")
+async def list_output_styles(request: Request) -> dict[str, Any]:
+    """Output styles to choose from, as Claude Code's `/output-style`: Default, four
+    built-in styles, and the owner's own from ``.raiker/output-styles/*.md``."""
+    from raiker.runtime.output_styles import all_styles
+
+    _session, principal = AuthMiddleware(_ws(request)).authenticate(request)
+    ws = _ws(request)
+    answer: OutputStyleList = {
+        "styles": [
+            {"id": s.id, "name": s.name, "description": s.description, "source": s.source}
+            for s in all_styles(ws)
+        ],
+        "selected": load_output_style(ws, principal.principal_id),
     }
     return serialize_dto(answer)
 

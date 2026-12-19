@@ -237,6 +237,21 @@ Explicit Ask/Deny restrictions and critical human confirmation still apply.
 Legacy Automatically approve maps to sandbox preparation; Skip maps to manual.
 Neither is offered as a bypass. See [Permissions](permissions-and-runtime-modes.md#composer-approval-policy).
 
+### Output style
+
+**Settings › General › Output style** sets how Raiker answers in every
+conversation, as Claude Code's output styles do. **Default** is Raiker's usual
+way. **Concise** leads with the result and skips preamble. **Explanatory**
+explains its choices with short insights. **Learning** teaches as it goes and
+leaves small parts for you to write, marked `TODO(human)`. **Proactive** takes
+the obvious next step and says what it did.
+
+Your own styles are Markdown files in `.raiker/output-styles/` in the workspace,
+for example `.raiker/output-styles/reviewer.md`. Optional `name` and
+`description` frontmatter label it, and the body is the style. A file over 16 KB,
+an empty one, or one named like a built-in style is not offered. A style shapes
+how Raiker answers, never what it may do: it grants no tool, folder or approval.
+
 ### Personas — `@` a specialist
 
 A **persona** is a way of answering you wrote once and pick with `@`:

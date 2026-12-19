@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from "../../api";
+  import type { OutputStyleView } from "../../generated/apiContract";
   import { inDesktopShell } from "../../desktopShell";
   import BetaFeedback from "./BetaFeedback.svelte";
   import { DISPLAY_LOCALES } from "../../format";
@@ -62,6 +63,34 @@
     ["auto", "text", "visual"].includes(settings["chat.answer_style"] as string)
       ? (settings["chat.answer_style"] as string)
       : "auto",
+  );
+
+  /**
+   * As Claude Code's output styles: how Raiker answers. Default, four built-in
+   * styles, and the owner's own from `.raiker/output-styles/*.md`.
+   */
+  let outputStyles = $state<OutputStyleView[]>([]);
+  let outputStyleSelected = $state("default");
+  $effect(() => {
+    void Promise.resolve()
+      .then(() => api.outputStyles())
+      .then((view) => {
+        outputStyles = view.styles;
+        outputStyleSelected = view.selected;
+      })
+      .catch(() => {
+        outputStyles = [];
+      });
+  });
+  const outputStyle = $derived(
+    typeof settings["chat.output_style"] === "string" &&
+      outputStyles.some((style) => style.id === settings["chat.output_style"])
+      ? (settings["chat.output_style"] as string)
+      : outputStyleSelected,
+  );
+  const outputStyleDetail = $derived(
+    outputStyles.find((style) => style.id === outputStyle)?.description ??
+      "Raiker's usual way of answering.",
   );
 
   // QUI-W06 — reopen first-run setup on its model step.
@@ -232,6 +261,20 @@
       <option value="auto">Auto</option>
       <option value="text">Mostly text</option>
       <option value="visual">Visual where it helps</option>
+    </select>
+  </label>
+  <label id="output-style">
+    <span>Output style</span>
+    <small>{outputStyleDetail} Add your own as Markdown files in .raiker/output-styles.</small>
+    <select
+      aria-label="Output style"
+      value={outputStyle}
+      onchange={(e) => save({ "chat.output_style": e.currentTarget.value })}
+    >
+      <option value="default">Default</option>
+      {#each outputStyles as style (style.id)}
+        <option value={style.id}>{style.name}{style.source === "custom" ? " (yours)" : ""}</option>
+      {/each}
     </select>
   </label>
   <!-- QUI-W06 — setup can be run again. It reopens the same focused setup on

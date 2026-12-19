@@ -1502,6 +1502,7 @@ export type CommitProvenance = {
 
 export type CompactConversationRequest = {
   through_turn_id: string;
+  focus?: string | null;
 };
 
 /** The undo a completed write offers, and until when. */
@@ -5443,6 +5444,19 @@ export type OperationReview = {
   confirmed: boolean;
 };
 
+/** The output styles an owner can choose: built-in, then their own files. */
+export type OutputStyleList = {
+  styles: OutputStyleView[];
+  selected: string;
+};
+
+export type OutputStyleView = {
+  id: string;
+  name: string;
+  description: string;
+  source: string;
+};
+
 export type OwnerQuestionAnswered = {
   approval_id: string;
   status: "answered";
@@ -9255,6 +9269,8 @@ export const contract = {
     request<ComposerApprovalMode>("/api/settings/composer-approval-mode"),
   putComposerApprovalMode: (body: ComposerApprovalModeRequest) =>
     call<ComposerApprovalMode>("PUT", "/api/settings/composer-approval-mode", { body }),
+  listOutputStyles: () =>
+    request<OutputStyleList>("/api/settings/output-styles"),
   getSetup: () =>
     request<SetupState>("/api/setup"),
   updateSetup: (body: SetupUpdateRequest) =>

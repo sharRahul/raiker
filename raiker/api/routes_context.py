@@ -163,6 +163,7 @@ async def compact_conversation(
         capacity_tokens=capacity,
         plan=plan,
         active=active,
+        focus=body.focus,
     )
     if outcome.record is None:
         # The reason is the owner's to see: a hook refused, or the model did not

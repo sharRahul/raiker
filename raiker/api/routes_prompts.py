@@ -16,7 +16,11 @@ from raiker.api.dependencies import authenticate as _auth
 from raiker.api.dependencies import refusal, require_human
 from raiker.api.dependencies import workspace_root as _ws
 from raiker.api.redaction import redact_response_body
-from raiker.api.routes_settings import load_answer_style, load_composer_approval_mode
+from raiker.api.routes_settings import (
+    load_answer_style,
+    load_composer_approval_mode,
+    load_output_style,
+)
 from raiker.api.schemas import (
     ElicitationAnswerRequest,
     InterruptRequest,
@@ -227,6 +231,8 @@ def _build_envelope(
         # Carried on the turn, not looked up later: the boundary a turn
         # ran under has to be part of what the turn recorded.
         "project_id": (body.project_id or "").strip() or None,
+        # As Claude Code's output styles: how answers are shaped, never what a turn may do.
+        "output_style": load_output_style(workspace, principal_id) if workspace is not None else "default",
     }
     if command_trigger is not None:
         metadata["skill_command"] = command_trigger

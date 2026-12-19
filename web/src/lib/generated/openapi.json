@@ -7556,6 +7556,18 @@
       "CompactConversationRequest": {
         "additionalProperties": false,
         "properties": {
+          "focus": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
           "through_turn_id": {
             "title": "Through Turn Id",
             "type": "string"
@@ -28172,6 +28184,56 @@
           "confirmed"
         ],
         "title": "OperationReview",
+        "type": "object"
+      },
+      "OutputStyleList": {
+        "description": "The output styles an owner can choose: built-in, then their own files.",
+        "properties": {
+          "selected": {
+            "title": "Selected",
+            "type": "string"
+          },
+          "styles": {
+            "items": {
+              "$ref": "#/components/schemas/OutputStyleView"
+            },
+            "title": "Styles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "styles",
+          "selected"
+        ],
+        "title": "OutputStyleList",
+        "type": "object"
+      },
+      "OutputStyleView": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "source"
+        ],
+        "title": "OutputStyleView",
         "type": "object"
       },
       "OwnerQuestionAnswered": {
@@ -63823,6 +63885,25 @@
           }
         },
         "summary": "Put Composer Approval Mode"
+      }
+    },
+    "/api/settings/output-styles": {
+      "get": {
+        "description": "Output styles to choose from, as Claude Code's `/output-style`: Default, four\nbuilt-in styles, and the owner's own from ``.raiker/output-styles/*.md``.",
+        "operationId": "list_output_styles_api_settings_output_styles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputStyleList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Output Styles"
       }
     },
     "/api/setup": {

@@ -87,3 +87,17 @@ class InstanceCreated(TypedDict):
 
     name: str
     url: str
+
+
+class OutputStyleView(TypedDict):
+    id: str
+    name: str
+    description: str
+    source: str
+
+
+class OutputStyleList(TypedDict):
+    """The output styles an owner can choose: built-in, then their own files."""
+
+    styles: list[OutputStyleView]
+    selected: str

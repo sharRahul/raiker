@@ -89,7 +89,12 @@ const SHARED: readonly SlashCommand[] = [
   // so far for the model (the transcript keeps every word); `/insights` shows
   // what this conversation used and cost. Neither sends anything to the model
   // on the owner's behalf beyond what the turn menu's Summarise already does.
-  { name: "compress", summary: "Summarise this conversation so far for the model", action: "compress" },
+  {
+    name: "compress",
+    summary: "Summarise this conversation so far for the model",
+    action: "compress",
+    args: "[what to focus on]",
+  },
   { name: "insights", summary: "Show what this conversation used and cost", action: "insights" },
 ];
 

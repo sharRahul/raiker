@@ -2058,7 +2058,13 @@
       case "compress": {
         const through = latestSettledTurnId(turns);
         if (through === null) projectNotice = "There is nothing to summarise yet.";
-        else void continuity.compactThroughTurn(through);
+        // As Claude Code's `/compact [instructions]`: anything typed after the
+        // command says what the summary should keep in view.
+        else {
+          const focus = draft.text.trim();
+          if (focus) draft.text = "";
+          void continuity.compactThroughTurn(through, focus || undefined);
+        }
         break;
       }
       case "insights": insightsOpen = true; void refreshContextUsage(); break;

@@ -361,6 +361,7 @@ EVENT_TYPES = {
     # ADR-0005 — a turn was sent as an owner-written `@persona` (name, id,
     # instructions hash prefix and tool ceiling; never the instructions).
     "persona_applied",
+    "output_style_applied",
     # The Knowledge Map's access to one folder on this machine was granted or
     # withdrawn. The payload carries the path deliberately: what an owner opened
     # to the graph, and when, is the whole substance of the record — and

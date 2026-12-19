@@ -157,6 +157,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/approvals/{approval_id}/always-allow"),
         ("GET", "/api/limit-rules/suggestions"),
         ("GET", "/api/mcp/prompts"),
+        ("GET", "/api/settings/output-styles"),
         ("POST", "/api/mcp/prompts/get"),
         ("GET", "/api/mcp/resources"),
         ("POST", "/api/mcp/resources/read"),

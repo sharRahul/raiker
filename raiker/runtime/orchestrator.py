@@ -3247,6 +3247,16 @@ class RuntimeOrchestrator:
             text, metadata = persona_prompt
             head.append(ModelMessage(role="system", content=text))
             self._event(envelope, "persona_applied", metadata)
+        from raiker.runtime.output_styles import style_prompt
+
+        output_style = style_prompt(
+            self.workspace_root, str(envelope.prompt.metadata.get("output_style") or "")
+        )
+        if output_style is not None:
+            head.append(ModelMessage(role="system", content=output_style))
+            self._event(
+                envelope, "output_style_applied", {"style": envelope.prompt.metadata.get("output_style")}
+            )
         instruction_files = self._instruction_files_prompt(envelope)
         if instruction_files is not None:
             text, metadata = instruction_files

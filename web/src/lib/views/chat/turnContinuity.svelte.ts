@@ -145,7 +145,7 @@ export class TurnContinuity {
     }
   };
 
-  compactThroughTurn = async (turnId: string) => {
+  compactThroughTurn = async (turnId: string, focus?: string) => {
     const session = this.session();
     if (session === null || this.streaming()) return;
     const request = this.startAction();
@@ -153,7 +153,7 @@ export class TurnContinuity {
     this.compactingTurn = turnId;
     this.notify(null);
     try {
-      const result = await api.compactConversation(session, turnId);
+      const result = await api.compactConversation(session, turnId, focus);
       if (current()) this.notify(compressNotice(result));
     } catch (error) {
       if (!current()) return;
