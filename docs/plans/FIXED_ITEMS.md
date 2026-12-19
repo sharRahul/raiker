@@ -2,11 +2,11 @@
 
 ## Fewer prompts — 2026-12-19
 
-- **Always allow** on a shell or page-reading approval makes an until-revoked
-  grant for the command's first words (`cmd:npm test`) or the site
-  (`site:host`): `GET`/`POST /api/approvals/{id}/always-allow`,
+- **Always allow** on a shell approval makes an until-revoked
+  grant for the command's first words (`cmd:npm test`): `GET`/`POST /api/approvals/{id}/always-allow`,
   `subject_grants.py`. Never offered for lists, `cd`, interpreters, `git` or
   file-changing commands (`always_allow_not_offered`).
+  No per-site form: web reads never ask, so it would have nothing to remove.
 - Read-only commands run without asking under every posture, bound as
   `read_only_command` authority; `tree`, `du` and `jq` join the allowlist, with
   more read-only `find` and `git` forms.

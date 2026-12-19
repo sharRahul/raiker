@@ -107,7 +107,6 @@ export function grantSummary(grant: GrantLike): string {
   const pattern = grant.scope_pattern ?? "";
   // "Always allow" rules name one command's first words or one site.
   if (pattern.startsWith("cmd:")) return `Runs “${pattern.slice(4)} …” without asking`;
-  if (pattern.startsWith("site:")) return `Reads ${pattern.slice(5)} without asking`;
   const scope = pattern && pattern !== "*" ? `On ${pattern} · ` : "";
   return `${scope}up to ${grant.risk_ceiling} risk · used ${grant.use_count} ${grant.use_count === 1 ? "time" : "times"}`;
 }

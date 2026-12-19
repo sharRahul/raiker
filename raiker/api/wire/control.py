@@ -332,9 +332,8 @@ class LimitRuleDraft(TypedDict):
 class AlwaysAllowOffer(TypedDict):
     """What **Always allow** made from an approval would cover. Grants nothing.
 
-    ``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``),
-    ``site`` (``subject`` is the host), or null when nothing narrow enough can be
-    offered for this action.
+    ``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``), or
+    null when nothing narrow enough can be offered for this action.
     """
 
     approval_id: str

@@ -399,15 +399,11 @@
         <button type="button" class="quiet" onclick={review}>Details</button>
       </div>
       {#if offer !== null}
-        <!-- Exactly this command's first words, or this one site, until the
+        <!-- Exactly this command's first words, until the
              owner revokes it in Security. A deny setting still wins. -->
         <button type="button" class="quiet grant" disabled={busy} onclick={() => void alwaysAllow()}
           title="Until you revoke it in Settings → Security">
-          {#if offer.kind === "command"}
-            Always allow <code>{offer.subject} …</code>
-          {:else}
-            Always allow reading <code>{offer.subject}</code>
-          {/if}
+          Always allow <code>{offer.subject} …</code>
         </button>
       {/if}
       {#if grantWords !== null}

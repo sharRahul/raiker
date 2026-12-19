@@ -1,4 +1,4 @@
-"""Always allow one command or one site; `> file`; more read-only commands."""
+"""Always allow one command; `> file`; more read-only commands."""
 
 from __future__ import annotations
 
@@ -56,18 +56,16 @@ def test_a_command_grant_covers_exactly_what_it_names() -> None:
     assert not subject_grants.subject_covers(pattern, "web_fetch", {"url": "https://npm.test/"})
 
 
-def test_a_site_grant_covers_that_host_only() -> None:
-    pattern = "site:docs.python.org"
-    assert subject_grants.subject_covers(
-        pattern, "web_fetch", {"url": "https://docs.python.org/3/"}
-    )
+def test_there_is_no_site_always_allow() -> None:
+    # Web reads never ask, so there is nothing for a site rule to stop asking.
+    assert subject_grants.pattern_for("web_fetch", {"url": "https://docs.python.org/3/"}) is None
+    assert not subject_grants.valid_pattern("site:docs.python.org")
     assert not subject_grants.subject_covers(
-        pattern, "web_fetch", {"url": "https://docs.python.org.evil.com/"}
+        "site:docs.python.org", "web_fetch", {"url": "https://docs.python.org/3/"}
     )
-    assert not subject_grants.subject_covers(
-        pattern, "web_fetch", {"url": "https://x.docs.python.org/"}
-    )
-    assert not subject_grants.subject_covers(pattern, "web_fetch", {"url": "file:///etc/passwd"})
+    # A stored one is still read as a named-subject pattern, so it is never
+    # mistaken for a broad effect-class pattern.
+    assert subject_grants.is_subject_pattern("site:docs.python.org")
 
 
 def test_a_named_grant_may_last_until_revoked_and_a_broad_one_may_not() -> None:
@@ -112,10 +110,7 @@ def test_always_allow_is_shaped_from_the_approval(owner: Any) -> None:  # noqa: 
     assert grant["scope_pattern"] == "cmd:npm test"
     assert grant["expires_at"] == grants.UNTIL_REVOKED
     site = _approval_for_owner(ws, "web_fetch", {"url": "https://docs.python.org/3/"}, name="site")
-    assert (
-        client.get(f"/api/approvals/{site}/always-allow", headers=h).json()["subject"]
-        == "docs.python.org"
-    )
+    assert client.get(f"/api/approvals/{site}/always-allow", headers=h).json()["kind"] is None
     broad = _approval_for_owner(ws, "shell", {"command": "rm -rf build"}, name="broad")
     assert client.get(f"/api/approvals/{broad}/always-allow", headers=h).json()["kind"] is None
     refused = client.post(f"/api/approvals/{broad}/always-allow", headers=h)

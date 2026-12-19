@@ -71,8 +71,7 @@ describe("a permission changed in one place is announced to every surface", () =
 
 describe("grantSummary — Always allow rules", () => {
   const base = { tool_name: "shell", risk_ceiling: "high", use_count: 0, limits_words: [] as string[] };
-  it("names the command or the site", () => {
+  it("names the command", () => {
     expect(grantSummary({ ...base, scope_pattern: "cmd:npm test" })).toBe("Runs “npm test …” without asking");
-    expect(grantSummary({ ...base, scope_pattern: "site:docs.python.org" })).toBe("Reads docs.python.org without asking");
   });
 });

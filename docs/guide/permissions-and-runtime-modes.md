@@ -194,7 +194,7 @@ A grant lasts at most a week, with two exceptions that last until you revoke
 them: a low-risk rule you choose to keep **until revoked**, and an **Always
 allow**.
 
-### Always allow a command or a site
+### Always allow a command
 
 When Raiker asks before a shell command, the card can offer **Always allow
 `npm test …`**: a grant for that command's first one or two words, so
@@ -202,10 +202,11 @@ When Raiker asks before a shell command, the card can offer **Always allow
 offered only for a single plain command — not a list or a pipe, not one that
 starts with `cd`, and never for `rm`, `mv`, `cp`, `chmod`, `chown`, `dd`,
 `git`, or an interpreter such as `python`, `node` or `npx`, whose words do not
-say what they will do. When Raiker asks before reading a page, **Always allow
-reading *host*** covers that site. Both are made from the stored approval, are
-listed under **Settings → Security** as *Runs “npm test …” without asking* or
-*Reads host without asking*, and stop at once when you revoke them. A command
+say what they will do. It is made from the stored approval, is listed under
+**Settings → Security** as *Runs “npm test …” without asking*, and stops at
+once when you revoke it. There is no per-site version: Raiker never asks before
+reading a page — **Settings → Web access** and its deny list decide where it
+may read — so a site rule would have no prompt to remove. A command
 part your Permissions deny is still refused.
 
 ### Commands that never ask

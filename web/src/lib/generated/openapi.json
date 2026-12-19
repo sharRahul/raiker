@@ -372,7 +372,7 @@
         "type": "object"
       },
       "AlwaysAllowOffer": {
-        "description": "What **Always allow** made from an approval would cover. Grants nothing.\n\n``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``),\n``site`` (``subject`` is the host), or null when nothing narrow enough can be\noffered for this action.",
+        "description": "What **Always allow** made from an approval would cover. Grants nothing.\n\n``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``), or\nnull when nothing narrow enough can be offered for this action.",
         "properties": {
           "approval_id": {
             "title": "Approval Id",
@@ -42425,7 +42425,7 @@
     },
     "/api/approvals/{approval_id}/always-allow": {
       "get": {
-        "description": "What **Always allow** would cover for this approval: one command or one site.",
+        "description": "What **Always allow** would cover for this approval: one command, by its first words.",
         "operationId": "always_allow_offer_api_approvals__approval_id__always_allow_get",
         "parameters": [
           {
@@ -42463,7 +42463,7 @@
         "summary": "Always Allow Offer"
       },
       "post": {
-        "description": "**Always allow** this command (by its first words) or this site, until revoked.\n\nThe shape is read from the approval's own stored action, never from the\nrequest, so a client cannot widen it. The rule is listed under Security\nand revoked there; a deny setting still wins over it, and nothing critical\nis ever covered.",
+        "description": "**Always allow** this command (by its first words), until revoked.\n\nThe shape is read from the approval's own stored action, never from the\nrequest, so a client cannot widen it. The rule is listed under Security\nand revoked there; a deny setting still wins over it, and nothing critical\nis ever covered.",
         "operationId": "create_always_allow_api_approvals__approval_id__always_allow_post",
         "parameters": [
           {

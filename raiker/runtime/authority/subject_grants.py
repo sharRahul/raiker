@@ -1,15 +1,16 @@
-"""Grants that name what they allow: one command, or one site.
+"""Grants that name what they allow: one command.
 
-Claude Code's allow rules read ``Bash(npm test:*)`` and ``WebFetch(domain:x)``.
-The same two shapes live here, stored in a standing grant's ``scope_pattern``:
+Claude Code's allow rule ``Bash(npm test:*)`` has the same shape, stored here
+in a standing grant's ``scope_pattern``: ``cmd:<words>`` covers a shell command
+whose words start with exactly these words, as one plain command.
+``cmd:npm test`` covers ``npm test`` and ``npm test -- --watch``, never
+``npm test && rm x`` or ``npm install``.
 
-* ``cmd:<words>`` covers a shell command whose words start with exactly these
-  words, as one plain command: ``cmd:npm test`` covers ``npm test`` and
-  ``npm test -- --watch``, never ``npm test && rm x`` or ``npm install``.
-* ``site:<host>`` covers a web read of exactly that host (``docs.python.org``,
-  not ``evil.docs.python.org.example``).
+There is no per-site form. Claude Code offers one because it asks before each
+new site; Raiker never asks before a web read (the egress policy and the deny
+list in Web access decide), so a site rule would have nothing to stop asking.
 
-Because each one names exactly what it allows, the owner may keep it until they
+Because it names exactly what it allows, the owner may keep it until they
 revoke it. Everything else about a grant still holds: only a person makes one,
 critical actions are never covered, a deny setting still wins, and the command
 or fetch still meets every check when it runs.
@@ -19,13 +20,12 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from urllib.parse import urlsplit
 
 COMMAND_PREFIX = "cmd:"
-SITE_PREFIX = "site:"
+#: A per-site form briefly existed; a stored one is recognised and covers nothing.
+_RETIRED_SITE_PREFIX = "site:"
 
 SHELL_TOOLS = frozenset({"shell", "run_command", "shell_command"})
-WEB_TOOLS = frozenset({"web_fetch", "web_extract"})
 
 #: A first word that would make a prefix allow anything: interpreters and
 #: programs that run another program, delete, or change who may do what.
@@ -52,11 +52,10 @@ _NEVER_PREFIX = frozenset(
     }
 )
 _PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
-_HOST = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
 
 def is_subject_pattern(pattern: str) -> bool:
-    return pattern.startswith((COMMAND_PREFIX, SITE_PREFIX))
+    return pattern.startswith((COMMAND_PREFIX, _RETIRED_SITE_PREFIX))
 
 
 def command_prefix(command: str) -> list[str] | None:
@@ -87,27 +86,11 @@ def command_prefix(command: str) -> list[str] | None:
     return argv[:1]
 
 
-def site_of(url: object) -> str | None:
-    if not isinstance(url, str):
-        return None
-    try:
-        parts = urlsplit(url.strip())
-    except ValueError:
-        return None
-    if parts.scheme not in {"http", "https"}:
-        return None
-    host = (parts.hostname or "").lower().rstrip(".")
-    return host if _HOST.fullmatch(host) else None
-
-
 def pattern_for(tool_name: str, arguments: dict[str, Any]) -> str | None:
     """The pattern an "always allow" made from this action would store."""
     if tool_name in SHELL_TOOLS:
         prefix = command_prefix(str(arguments.get("command") or ""))
         return COMMAND_PREFIX + " ".join(prefix) if prefix else None
-    if tool_name in WEB_TOOLS:
-        host = site_of(arguments.get("url"))
-        return SITE_PREFIX + host if host else None
     return None
 
 
@@ -127,10 +110,6 @@ def subject_covers(pattern: str, tool_name: str, arguments: dict[str, Any]) -> b
             return False
         argv = list(parts[0].argv)
         return bool(words) and argv[: len(words)] == words
-    if pattern.startswith(SITE_PREFIX):
-        if tool_name not in WEB_TOOLS:
-            return False
-        return site_of(arguments.get("url")) == pattern[len(SITE_PREFIX) :]
     return False
 
 
@@ -138,7 +117,4 @@ def valid_pattern(pattern: str) -> bool:
     if pattern.startswith(COMMAND_PREFIX):
         words = pattern[len(COMMAND_PREFIX) :]
         return command_prefix(words) == words.split(" ")
-    if pattern.startswith(SITE_PREFIX):
-        host = pattern[len(SITE_PREFIX) :]
-        return bool(_HOST.fullmatch(host))
     return False
