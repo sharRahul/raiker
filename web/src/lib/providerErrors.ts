@@ -78,13 +78,13 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
     fix: "Some models are offered only to apps on the provider's own list. Choose another model — your key is fine.",
   },
   connector_vault_key_unset: {
-    message: "There is no vault key, so Raiker cannot encrypt the credential you just entered.",
+    message: "There is no encryption key yet, so Raiker cannot encrypt the credential you just entered.",
     fix: "Open Settings → Security & Login, select Generate key, confirm your password and save. Then connect the provider again.",
     href: "#/settings",
     linkLabel: "Open Settings",
   },
   connector_vault_key_invalid: {
-    message: "The stored vault key is not a valid Fernet key, so credentials cannot be encrypted.",
+    message: "The stored vault key is not valid, so credentials cannot be encrypted.",
     fix: "Open Settings → Security & Login and replace it using Generate key.",
     href: "#/settings",
     linkLabel: "Open Settings",

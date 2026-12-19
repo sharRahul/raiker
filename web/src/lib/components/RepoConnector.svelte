@@ -481,7 +481,7 @@
           {#if githubReadable}
             GitHub reads run through the governed connector — gate <strong>{humanize(view.github_gate_state)}</strong>,
             decision mode <strong>{view.github_decision_mode}</strong
-            >{#if !view.github_token_configured}, and no owner token is configured yet, so reads will fail closed until
+            >{#if !view.github_token_configured}, and no owner token is configured yet, so reading is blocked until
               one is{/if}.
           {:else}
             The GitHub connector is closed right now (gate <strong>{humanize(view.github_gate_state)}</strong>, decision

@@ -331,7 +331,7 @@
   <!-- The one readiness fact that stops a connection, shown only when true. -->
   <div class="attention-row" role="status">
     <Icon name="lock" size="sm" />
-    <span>Linking an account needs the vault key. Credentials fail closed until it is set.</span>
+    <span>Linking an account needs an encryption key first. Set it up once, and Raiker uses it to protect every account you link.</span>
     <a class="btn btn-sm" href="#/settings?tab=security">Set up</a>
   </div>
 {/if}

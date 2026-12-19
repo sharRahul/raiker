@@ -20,7 +20,7 @@ describe("capability copy", () => {
   });
 
   it("keeps honest descriptions for fail-closed sensitive domains", () => {
-    expect(capabilityDescription("finance_runtime").toLowerCase()).toContain("fails closed");
+    expect(capabilityDescription("finance_runtime").toLowerCase()).toContain("stays off");
     expect(capabilityDescription("email_runtime").toLowerCase()).toContain("never transmits");
   });
 });

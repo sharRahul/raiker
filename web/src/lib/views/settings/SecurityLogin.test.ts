@@ -125,7 +125,7 @@ describe("Security settings", () => {
     });
     render(SecurityLogin);
     await waitFor(() => {
-      expect(within(settingRow("Vault key")).getByText(/Missing — connections fail closed/)).toBeInTheDocument();
+      expect(within(settingRow("Vault key")).getByText(/Not set — you can't link accounts yet/)).toBeInTheDocument();
     });
     expect(within(settingRow("Two-step sign-in")).getByText("Off")).toBeInTheDocument();
     await waitFor(() => expect(within(settingRow("Security scan")).getByText("1 finding")).toBeInTheDocument());

@@ -408,7 +408,7 @@
       const result = await api.clearVaultKey();
       vaultState = result.state;
       elevatePassword = "";
-      notice = { kind: "ok", text: "Vault key cleared. Connectors now fail closed." };
+      notice = { kind: "ok", text: "Encryption key cleared. Connected services are blocked until you set a new one." };
     } catch (e) {
       notice = { kind: "error", text: message(e, "The vault key was not cleared and is still stored. Reload this page and choose Clear again.") };
     } finally {
@@ -516,7 +516,7 @@
   </div>
   <div class="setting-row">
     <h3>Vault key</h3>
-    <span class="setting-value">{!settingsLoaded ? "Reading…" : vaultState === "configured_valid" ? "Set" : "Missing — connections fail closed"}</span>
+    <span class="setting-value">{!settingsLoaded ? "Reading…" : vaultState === "configured_valid" ? "Set" : "Not set — you can't link accounts yet"}</span>
     <button type="button" class="btn btn-sm" onclick={() => openPanel("vault")}>{vaultState === "configured_valid" ? "Change" : "Set up"}</button>
   </div>
   <!-- BUG-354 — the workspace key sits with the encryption it opens. -->
@@ -705,7 +705,7 @@
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
-    <p class="sub">Encrypts the credentials of the services you connect. Without it, linking an account fails closed.</p>
+    <p class="sub">Encrypts the credentials of the services you connect. Without it, you can't link an account.</p>
     <label>
       Vault key
       <input

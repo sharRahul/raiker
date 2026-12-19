@@ -941,24 +941,24 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   },
   reminder_runtime: { label: "Reminders (local)", description: "Local reminder store — create and list." },
   // Sensitive domains — fail closed, no executor.
-  finance_runtime: { label: "Finance", description: "No executor; fails closed pending a per-domain threat model." },
+  finance_runtime: { label: "Finance", description: "Not available yet: this kind of work stays off until it has its own safety review." },
   investment_runtime: {
     label: "Investments",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
-  medical_runtime: { label: "Medical", description: "No executor; fails closed pending a per-domain threat model." },
+  medical_runtime: { label: "Medical", description: "Not available yet: this kind of work stays off until it has its own safety review." },
   pregnancy_baby_runtime: {
     label: "Pregnancy & baby",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
-  cctv_runtime: { label: "CCTV", description: "No executor; fails closed pending a per-domain threat model." },
+  cctv_runtime: { label: "CCTV", description: "Not available yet: this kind of work stays off until it has its own safety review." },
   home_security_runtime: {
     label: "Home security",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
   hardware_operator_runtime: {
     label: "Hardware operator",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
   // Plugins.
   plugin_install: {
@@ -971,7 +971,7 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   },
   plugin_revocation_cap: {
     label: "Plugin revocation",
-    description: "The off-switch: revoke an installed plugin so it fails closed.",
+    description: "The off-switch: revoke an installed plugin so it stops working.",
   },
   plugin_runtime_cap: {
     label: "Plugin runtime",
