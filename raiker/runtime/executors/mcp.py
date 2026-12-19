@@ -109,6 +109,55 @@ _SHELLS: frozenset[str] = frozenset(
 
 MCP_SESSION_TIMEOUT = 20.0
 _MAX_TIMEOUT = 60.0
+# Claude Code's own settings, read the same way: milliseconds, MCP_TIMEOUT for
+# connecting and listing a server's tools, MCP_TOOL_TIMEOUT for a tool call. A
+# value set here may run longer than the 60-second cap, up to ten minutes.
+_ENV_TIMEOUT_CAP = 600.0
+LIST_CHANGED = "notifications/tools/list_changed"
+
+
+#: Reads the owner makes for their own message: a server's prompt templates
+#: and resources. Never offered to the model as tools.
+OWNER_READS = frozenset(
+    {"mcp_list_prompts", "mcp_get_prompt", "mcp_list_resources", "mcp_read_resource"}
+)
+
+
+def _owner_read_request(
+    operation: str, arguments: Mapping[str, Any]
+) -> tuple[str | None, dict[str, Any]]:
+    """The JSON-RPC method and params for one owner read, or (None, {}) when invalid."""
+    if operation == "mcp_list_prompts":
+        return "prompts/list", {}
+    if operation == "mcp_list_resources":
+        return "resources/list", {}
+    if operation == "mcp_get_prompt":
+        name = str(arguments.get("prompt_name", "")).strip()
+        values = arguments.get("prompt_arguments") or {}
+        if not name or not isinstance(values, dict):
+            return None, {}
+        return "prompts/get", {"name": name, "arguments": {str(k): str(v) for k, v in values.items()}}
+    if operation == "mcp_read_resource":
+        uri = str(arguments.get("uri", "")).strip()
+        if not uri:
+            return None, {}
+        return "resources/read", {"uri": uri}
+    return None, {}
+
+
+def configured_timeout(operation: str) -> float | None:
+    """Seconds from MCP_TOOL_TIMEOUT (a call) or MCP_TIMEOUT (anything else), if set."""
+    name = "MCP_TOOL_TIMEOUT" if operation == "mcp_call_tool" else "MCP_TIMEOUT"
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    try:
+        seconds = float(raw) / 1000.0
+    except ValueError:
+        return None
+    if seconds <= 0:
+        return None
+    return min(max(seconds, 1.0), _ENV_TIMEOUT_CAP)
 MCP_MAX_OUTPUT_BYTES = 200_000
 #: How much of a local server's stderr is kept: the tail, for a diagnostic. The
 #: rest is read and dropped so a chatty server cannot stall on a full pipe.
@@ -727,12 +776,14 @@ class McpConnectorExecutor:
         )
         if unmonitored is not None:
             return self._fail(action.action_id, unmonitored)
-        try:
-            requested = float(action.arguments.get("timeout", MCP_SESSION_TIMEOUT))
-        except (TypeError, ValueError):
-            requested = MCP_SESSION_TIMEOUT
-        timeout = min(max(requested, 1.0), _MAX_TIMEOUT)
         operation = action.action_type
+        configured = configured_timeout(operation)
+        default = configured if configured is not None else MCP_SESSION_TIMEOUT
+        try:
+            requested = float(action.arguments.get("timeout", default))
+        except (TypeError, ValueError):
+            requested = default
+        timeout = min(max(requested, 1.0), max(_MAX_TIMEOUT, default))
 
         transport = str(action.arguments.get("transport", "stdio")).strip() or "stdio"
         # Only an HTTP session can answer while the call is open (stdio writes
@@ -759,6 +810,17 @@ class McpConnectorExecutor:
                 _initialize_rpc(elicitation=can_ask),
                 _notification("notifications/initialized"),
                 _rpc(3, "tools/call", {"name": tool_name, "arguments": tool_arguments}),
+            ]
+        elif operation in OWNER_READS:
+            # A server's prompts and resources, read for the owner to put in
+            # their own message, as Claude Code's slash commands and @ mentions do.
+            method, params = _owner_read_request(operation, action.arguments)
+            if method is None:
+                return self._fail(action.action_id, "mcp_owner_read_invalid")
+            requests = [
+                _initialize_rpc(),
+                _notification("notifications/initialized"),
+                _rpc(2, method, params),
             ]
         else:  # mcp_connect / mcp_list_tools both initialize + enumerate tools.
             requests = [
@@ -877,6 +939,8 @@ class McpConnectorExecutor:
         bytes_in: int,
         bytes_out: int,
     ) -> ExecutionResult:
+        if ctx.operation in OWNER_READS:
+            return self._finish_owner_read(action, principal_id, ctx, responses, bytes_in, bytes_out)
         if ctx.operation == "mcp_call_tool":
             reason, blocks, length = _extract_call(responses)
             if reason is not None:
@@ -906,6 +970,8 @@ class McpConnectorExecutor:
                 action, principal_id, transport=ctx.transport,
                 command=ctx.command, endpoint_url=ctx.endpoint_url,
             )
+            if LIST_CHANGED in ctx.server_requests:
+                self._refresh_tools(action)
             return ExecutionResult(
                 ok=True,
                 capability=self.capability,
@@ -967,6 +1033,66 @@ class McpConnectorExecutor:
                 "content_redacted": True,
             },
         )
+
+    def _finish_owner_read(
+        self,
+        action: GovernedAction,
+        principal_id: str,
+        ctx: _SessionCtx,
+        responses: dict[Any, dict[str, Any]],
+        bytes_in: int,
+        bytes_out: int,
+    ) -> ExecutionResult:
+        """A prompts/resources read: the result goes to the content sink only."""
+        init = responses.get(1)
+        if init is None or "result" not in init:
+            self._observe_failure(action, principal_id, ctx, bytes_in, bytes_out)
+            return self._fail(action.action_id, "mcp_initialize_failed")
+        refusal = _protocol_refusal(init["result"])
+        if refusal is not None:
+            return self._fail(action.action_id, refusal)
+        answer = responses.get(2)
+        if answer is None or not isinstance(answer.get("result"), dict):
+            self._observe_failure(action, principal_id, ctx, bytes_in, bytes_out)
+            return self._fail(action.action_id, "mcp_owner_read_failed")
+        text = _safe_json(answer["result"])
+        if ctx.redact:
+            from raiker.runtime.mcp_secrets import redact_values
+
+            text = redact_values(text, ctx.redact)
+        if self._content_sink is not None:
+            self._content_sink(text)
+        self._observe(
+            self._build_telemetry(
+                action, principal_id, ctx, outcome="ok", bytes_in=bytes_in, bytes_out=bytes_out
+            )
+        )
+        return ExecutionResult(
+            ok=True,
+            capability=self.capability,
+            action_id=action.action_id,
+            summary=f"MCP {ctx.operation} returned {len(text)} char(s); content withheld.",
+            artifacts={"content_length": len(text), "content_redacted": True},
+        )
+
+    def _refresh_tools(self, action: GovernedAction) -> None:
+        """List the server's tools again after it said its list changed, as
+        Claude Code does. A tool that is new is held for the owner's review,
+        like any newly listed tool. Best effort: the call already succeeded."""
+        from dataclasses import replace
+
+        arguments = {
+            key: value
+            for key, value in action.arguments.items()
+            if key not in ("tool_name", "tool_arguments")
+        }
+        try:
+            self.execute(
+                replace(action, action_type="mcp_list_tools", arguments=arguments),
+                None,  # type: ignore[arg-type]
+            )
+        except Exception:  # noqa: BLE001 - a refresh must not fail the call
+            return
 
     # ── monitoring: hand redacted telemetry to the session monitor ──
     def _observe(self, telemetry: McpSessionTelemetry) -> None:

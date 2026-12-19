@@ -37,8 +37,8 @@
     detail?: string;
     /** ADR-0005 — the labelled group this row belongs to (*Personas*, *Files*). */
     group?: string;
-    /** What choosing it does: insert text (the default) or pick a persona. */
-    kind?: "persona";
+    /** What choosing it does: insert text (the default), pick a persona, or put an MCP resource's text in. */
+    kind?: "persona" | "mcp-resource";
   }
 
   let {

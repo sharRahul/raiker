@@ -844,6 +844,32 @@ def _skill_draft_decide(ws: Path, client: TestClient, h: dict[str, str]) -> Call
     return f"/api/skill-drafts/{_skill_draft_id(ws, client, h)}/decision", {"decision": "approved", "name": "weekly-report"}
 
 
+_READS = "raiker.tools.mcp_owner_reads.McpOwnerReads"
+
+
+def _mcp_reads(monkeypatch: Any) -> None:
+    """A connected server's prompts and resources, without a server process."""
+    monkeypatch.setattr(
+        f"{_READS}.list_prompts",
+        lambda _self: [
+            {
+                "server": "docs", "name": "review", "command": "mcp__docs__review",
+                "description": "Review a page",
+                "arguments": [{"name": "page", "description": "", "required": True}],
+            }
+        ],
+    )
+    monkeypatch.setattr(f"{_READS}.get_prompt", lambda _self, *_a: "Review the page.")
+    monkeypatch.setattr(
+        f"{_READS}.list_resources",
+        lambda _self: [
+            {"server": "docs", "uri": "file:///a.md", "name": "a.md", "description": "",
+             "mime_type": "text/markdown"}
+        ],
+    )
+    monkeypatch.setattr(f"{_READS}.read_resource", lambda _self, *_a: "# A")
+
+
 CASES: Cases = {
     ("GET", "/api/skills"): _skills,
     ("POST", "/api/skills"): plain("/api/skills", _upload_body()),
@@ -1009,4 +1035,12 @@ CASES: Cases = {
     ("POST", "/api/channels/{connector_id}/inbound"): patched(_inbound, _inbound_secret),
     ("POST", "/api/channels/{connector_id}/telegram"): patched(_telegram, _inbound_secret),
     ("POST", "/api/channels/{connector_id}/approval-response"): patched(_approval_response, _inbound_secret),
+    ("GET", "/api/mcp/prompts"): patched(plain("/api/mcp/prompts"), _mcp_reads),
+    ("POST", "/api/mcp/prompts/get"): patched(
+        plain("/api/mcp/prompts/get", {"server": "docs", "prompt": "review"}), _mcp_reads
+    ),
+    ("GET", "/api/mcp/resources"): patched(plain("/api/mcp/resources"), _mcp_reads),
+    ("POST", "/api/mcp/resources/read"): patched(
+        plain("/api/mcp/resources/read", {"server": "docs", "uri": "file:///a.md"}), _mcp_reads
+    ),
 }

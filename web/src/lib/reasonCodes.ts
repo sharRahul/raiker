@@ -71,6 +71,22 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "This one can't be allowed for good.",
     remediation: "Only one plain command's first words, or one MCP tool, can be. Allow this one once.",
   },
+  mcp_prompt_unavailable: {
+    plain: "That MCP prompt could not be read.",
+    remediation: "Check that its server is connected on the MCP page, and that every required argument was given.",
+  },
+  mcp_resource_unavailable: {
+    plain: "That MCP resource could not be read.",
+    remediation: "Check that its server is connected on the MCP page. Only resources with text can be added to a message.",
+  },
+  mcp_owner_read_invalid: {
+    plain: "The MCP server was asked for a prompt or resource without saying which.",
+    remediation: "Choose the prompt or resource again from the composer's menu.",
+  },
+  mcp_owner_read_failed: {
+    plain: "The MCP server did not answer with the prompt or resource.",
+    remediation: "Test the server on the MCP page, then try again.",
+  },
   mcp_tool_call_asks: {
     plain: "Raiker asks before each MCP tool call.",
     remediation: "Allow it once, or Always allow that tool. Permissions can let every MCP call run without asking.",

@@ -189,10 +189,27 @@ takes — `echo · text · optional: uppercase` — read from the server's own
 declaration. A tool that takes nothing says so; one whose server declared nothing
 says *No arguments declared*, which is a different fact and is worded as one.
 
-The card also names anything that server offers and Raiker does not use —
-resources (including any `ui://` interface), prompt templates, a log stream, or
-an event-stream transport Raiker reads whole rather than streaming. A server
-offering only tools shows nothing there.
+The card also says what else the server offers: its prompt templates and
+resources, which you use from the composer (below), and anything Raiker does not
+use, such as a `ui://` interface, a log stream, or an event-stream transport
+Raiker reads whole rather than streaming. A server offering only tools shows
+nothing there.
+
+### Prompts and resources in the composer
+
+As in Claude Code, a connected server's **prompt templates** are slash commands
+in Chat and Build, named `/mcp__server__prompt`. Type the prompt's arguments
+after it, in the order the server lists them, separated by spaces; the last
+argument takes the rest of the line. The server's text is put in the box for you
+to read and send.
+
+Its **resources** are offered under `@` as `@server:uri`. Choosing one puts its
+text in the box, marked as data from the server and not instructions. Only
+resources with text can be added; a `ui://` app interface is not offered.
+
+Neither asks for approval, because each is you putting text in your own
+message. Both stop while MCP is turned off in Permissions, and for a server that
+is not connected or that the monitor paused.
 
 It names the other direction of the wire too: anything the server **asked Raiker
 to do**. A connected server may send Raiker a request of its own — a keep-alive
@@ -320,7 +337,17 @@ second from the first:
   asks every time, whatever is allowed, as in Claude Code. A tool's
   `readOnlyHint` never changes whether a call asks — Claude Code reads it the
   same way. One call's output reaches the model up to 50,000 characters, where
-  Claude Code stops too; beyond that it is marked truncated.
+  Claude Code stops too. Beyond that, the full output is saved under
+  `.raiker/mcp-output/` and the model is told the path, so it can read the rest
+  with `read_file` in parts (lines over 2,000 characters are wrapped, so an output
+  sent as one line can still be read by line range). The newest 20 saved outputs
+  are kept. Set
+  `MAX_MCP_OUTPUT_TOKENS` to show more or less at once (about four characters a
+  token), as in Claude Code.
+- **Timeouts.** Raiker waits 20 seconds for a server by default. As in Claude
+  Code, `MCP_TIMEOUT` sets the wait for connecting and listing tools, and
+  `MCP_TOOL_TIMEOUT` the wait for a tool call, both in milliseconds, up to ten
+  minutes. Set them in the environment Raiker starts in.
 
 When Raiker cannot call them, a banner names the exact reason and links to the
 control that changes it. When it can, the same place says how many tools are
@@ -331,7 +358,9 @@ the runtime.
 ### When a server's tools change
 
 A server says what tools it has every time Raiker connects to it, and it can say
-something different next time. Raiker does not take its word for the change.
+something different next time. A server can also say during a call that its tool
+list changed (`notifications/tools/list_changed`); Raiker then reads the list
+again, as Claude Code does. Raiker does not take its word for the change.
 What you accepted is remembered per tool — its name, its description and the
 arguments it takes — and the model is offered a tool only while it still reads
 the way you accepted it.

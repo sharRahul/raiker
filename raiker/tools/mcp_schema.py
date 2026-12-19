@@ -336,10 +336,10 @@ ASKED_PREFIX = "asked:"
 
 _FEATURE_NOTES: dict[str, str] = {
     "resources": (
-        "Offers resources — including any ui:// app interface. Raiker reads this "
-        "server's tools only."
+        "Offers resources. Add one to a message with @server:uri in the composer; "
+        "a ui:// app interface is not offered there."
     ),
-    "prompts": "Offers prompt templates. Raiker does not load them.",
+    "prompts": "Offers prompt templates, as /mcp__server__prompt commands in the composer.",
     "logging": "Offers a log stream. Raiker does not subscribe to it.",
     "completions": "Offers argument completions. Raiker does not request them.",
     "experimental": "Declares experimental capabilities. Raiker uses none of them.",
@@ -462,13 +462,15 @@ def unsupported_feature_notes(features: Any) -> list[dict[str, str]]:
 # something the model cannot see anyway, so the block is named by its media type
 # and its size.
 
-#: The most one rendered block may contribute. A server's own text is already
-#: bounded by the transport's byte ceiling; this bounds one block's share of it
-#: so a single enormous block cannot crowd out the ones after it.
-MAX_BLOCK_CHARS = 20_000
+#: The most one rendered block may contribute, so a single enormous block cannot
+#: crowd out the ones after it. The model is shown less than a result at once;
+#: the rest is saved to a file it can read, as in Claude Code
+#: (`mcp_tools.save_long_output`), so these are set near the transport's own
+#: 200,000-byte ceiling rather than at what the model sees.
+MAX_BLOCK_CHARS = 150_000
 
 #: The most one tool result may contribute in total.
-MAX_RESULT_CHARS = 60_000
+MAX_RESULT_CHARS = 200_000
 
 #: Appended when either ceiling above cut something, so a truncated answer says
 #: it was truncated rather than reading as a complete one.

@@ -433,6 +433,12 @@ export const api = {
   // Whether a connected server's tools can actually be called in a turn. The
   // handshake and the agent's reach are separate facts, so the page states both.
   mcpAgentAccess: () => contract.getMcpAgentAccess(),
+  mcpPrompts: () => contract.listMcpPrompts().then((body) => body.prompts),
+  mcpPrompt: (server: string, prompt: string, args: Record<string, string>) =>
+    contract.getMcpPrompt({ server, prompt, arguments: args }).then((body) => body.text),
+  mcpResources: () => contract.listMcpResources().then((body) => body.resources),
+  mcpResource: (server: string, uri: string) =>
+    contract.readMcpResource({ server, uri }).then((body) => body.text),
   createMcpServer: (name: string, template: string) => contract.createMcpServer({ name, template }),
   connectMcpServer: (serverId: string) => contract.connectMcpServer(serverId),
   // §13.2 item 6 — `expectedName` is the name the page showed; a profile

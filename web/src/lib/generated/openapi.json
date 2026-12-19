@@ -21912,6 +21912,123 @@
         "title": "McpOffer",
         "type": "object"
       },
+      "McpPromptArgument": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "required"
+        ],
+        "title": "McpPromptArgument",
+        "type": "object"
+      },
+      "McpPromptGetRequest": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Arguments",
+            "type": "object"
+          },
+          "prompt": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "server": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Server",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "prompt"
+        ],
+        "title": "McpPromptGetRequest",
+        "type": "object"
+      },
+      "McpPromptList": {
+        "properties": {
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/McpPromptView"
+            },
+            "title": "Prompts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prompts"
+        ],
+        "title": "McpPromptList",
+        "type": "object"
+      },
+      "McpPromptView": {
+        "properties": {
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/McpPromptArgument"
+            },
+            "title": "Arguments",
+            "type": "array"
+          },
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "server": {
+            "title": "Server",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "name",
+          "command",
+          "description",
+          "arguments"
+        ],
+        "title": "McpPromptView",
+        "type": "object"
+      },
+      "McpReadText": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "McpReadText",
+        "type": "object"
+      },
       "McpRemoteAuth": {
         "description": "How Raiker authenticates to one remote server. Never a header value or token.",
         "properties": {
@@ -21981,6 +22098,77 @@
           "source"
         ],
         "title": "McpRemoteHeader",
+        "type": "object"
+      },
+      "McpResourceList": {
+        "properties": {
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/McpResourceView"
+            },
+            "title": "Resources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "resources"
+        ],
+        "title": "McpResourceList",
+        "type": "object"
+      },
+      "McpResourceReadRequest": {
+        "properties": {
+          "server": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Server",
+            "type": "string"
+          },
+          "uri": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "uri"
+        ],
+        "title": "McpResourceReadRequest",
+        "type": "object"
+      },
+      "McpResourceView": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "server": {
+            "title": "Server",
+            "type": "string"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "uri",
+          "name",
+          "description",
+          "mime_type"
+        ],
+        "title": "McpResourceView",
         "type": "object"
       },
       "McpResumed": {
@@ -53847,6 +54035,122 @@
           }
         },
         "summary": "List Mcp Offers"
+      }
+    },
+    "/api/mcp/prompts": {
+      "get": {
+        "description": "The prompt templates the owner's connected MCP servers offer.",
+        "operationId": "list_mcp_prompts_api_mcp_prompts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpPromptList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Mcp Prompts"
+      }
+    },
+    "/api/mcp/prompts/get": {
+      "post": {
+        "description": "One prompt's text, for the owner to read and send.",
+        "operationId": "get_mcp_prompt_api_mcp_prompts_get_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpPromptGetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpReadText"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Mcp Prompt"
+      }
+    },
+    "/api/mcp/resources": {
+      "get": {
+        "description": "The resources the owner's connected MCP servers offer.",
+        "operationId": "list_mcp_resources_api_mcp_resources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResourceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Mcp Resources"
+      }
+    },
+    "/api/mcp/resources/read": {
+      "post": {
+        "description": "One resource's text, for the owner to put in their message.",
+        "operationId": "read_mcp_resource_api_mcp_resources_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpResourceReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpReadText"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Mcp Resource"
       }
     },
     "/api/mcp/servers": {

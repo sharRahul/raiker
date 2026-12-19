@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**613 operations: 590 verified, 0 eligible, 0 deferred, 23 special.**
+**617 operations: 594 verified, 0 eligible, 0 deferred, 23 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -315,6 +315,10 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/mcp/agent-access` |  | McpAgentAccess | verified | mcp_agent_access |
 | GET | `/api/mcp/directory` |  | McpDirectoryEntry[] | verified | DashboardService.list_mcp_directory |
 | GET | `/api/mcp/offers` |  | McpOffer[] | verified | DashboardService.list_mcp_offers |
+| GET | `/api/mcp/prompts` |  | McpPromptList | verified | declared by cast |
+| POST | `/api/mcp/prompts/get` | McpPromptGetRequest | McpReadText | verified | declared by cast |
+| GET | `/api/mcp/resources` |  | McpResourceList | verified | declared by cast |
+| POST | `/api/mcp/resources/read` | McpResourceReadRequest | McpReadText | verified | declared by cast |
 | GET | `/api/mcp/servers` |  | McpServerView[] | verified | DashboardService.list_mcp_servers |
 | POST | `/api/mcp/servers` | CreateMcpServerRequest | McpServerCreated | verified | declared by cast |
 | POST | `/api/mcp/servers/local` | CreateLocalMcpServerRequest | LocalMcpServerCreated | verified | declared by cast |

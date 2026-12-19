@@ -64,7 +64,8 @@ export interface SlashCommand {
     | "shortcuts"
     | "compress"
     | "insights"
-    | "skill";
+    | "skill"
+    | "mcp-prompt";
 }
 
 /**
@@ -137,8 +138,9 @@ const GROUP_OF: Record<SlashCommand["action"], string> = {
   tasks: "Work",
   shortcuts: "Help",
   skill: "Your skills",
+  "mcp-prompt": "MCP prompts",
 };
-const GROUP_ORDER = ["Conversation", "Turn", "Model and files", "Work", "Your skills", "Help"];
+const GROUP_ORDER = ["Conversation", "Turn", "Model and files", "Work", "Your skills", "MCP prompts", "Help"];
 
 export function commandGroup(command: SlashCommand): string {
   return GROUP_OF[command.action] ?? "Your skills";

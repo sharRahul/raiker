@@ -279,7 +279,7 @@ describe("McpView", () => {
       "GET /api/mcp/servers": [
         server({
           unsupported_features: [
-            { feature: "resources", note: "Raiker reads this server's tools only." },
+            { feature: "resources", note: "Offers resources. Add one to a message with @server:uri in the composer." },
           ],
         }),
       ],
@@ -290,7 +290,7 @@ describe("McpView", () => {
     await screen.findByText("echo-server");
 
     expect(screen.getByText("resources")).toBeInTheDocument();
-    expect(screen.getByText(/reads this server's tools only/)).toBeInTheDocument();
+    expect(screen.getByText(/Add one to a message with @server:uri/)).toBeInTheDocument();
   });
 
   // A closed connector gate produced two amber notices one under the other,

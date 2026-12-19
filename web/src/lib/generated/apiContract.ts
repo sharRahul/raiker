@@ -4277,6 +4277,34 @@ export type McpOffer = {
   scope: McpScope;
 };
 
+export type McpPromptArgument = {
+  name: string;
+  description: string;
+  required: boolean;
+};
+
+export type McpPromptGetRequest = {
+  server: string;
+  prompt: string;
+  arguments?: Record<string, string>;
+};
+
+export type McpPromptList = {
+  prompts: McpPromptView[];
+};
+
+export type McpPromptView = {
+  server: string;
+  name: string;
+  command: string;
+  description: string;
+  arguments: McpPromptArgument[];
+};
+
+export type McpReadText = {
+  text: string;
+};
+
 /** How Raiker authenticates to one remote server. Never a header value or token. */
 export type McpRemoteAuth = {
   ok: boolean;
@@ -4291,6 +4319,23 @@ export type McpRemoteHeader = {
   name: string;
   source: "environment" | "stored";
   variable?: string;
+};
+
+export type McpResourceList = {
+  resources: McpResourceView[];
+};
+
+export type McpResourceReadRequest = {
+  server: string;
+  uri: string;
+};
+
+export type McpResourceView = {
+  server: string;
+  uri: string;
+  name: string;
+  description: string;
+  mime_type: string;
 };
 
 /** A resume and the connection test it re-ran (DEC-15 step 12). */
@@ -8714,6 +8759,14 @@ export const contract = {
     request<McpDirectoryEntry[]>("/api/mcp/directory"),
   listMcpOffers: () =>
     request<McpOffer[]>("/api/mcp/offers"),
+  listMcpPrompts: () =>
+    request<McpPromptList>("/api/mcp/prompts"),
+  getMcpPrompt: (body: McpPromptGetRequest) =>
+    call<McpReadText>("POST", "/api/mcp/prompts/get", { body }),
+  listMcpResources: () =>
+    request<McpResourceList>("/api/mcp/resources"),
+  readMcpResource: (body: McpResourceReadRequest) =>
+    call<McpReadText>("POST", "/api/mcp/resources/read", { body }),
   listMcpServers: () =>
     request<McpServerView[]>("/api/mcp/servers"),
   createMcpServer: (body: CreateMcpServerRequest) =>

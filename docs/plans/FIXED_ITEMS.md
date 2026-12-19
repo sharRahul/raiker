@@ -19,6 +19,14 @@
   (`policy_state.mcp_consented_by_configuration`, read by admission and the
   router): no Permissions switch first. Turning `mcp_connector_runtime` off
   still stops every server; adding stays human-only and each call still asks.
+- More Claude Code MCP behaviour (`tests/test_mcp_claude_parity.py`):
+  `notifications/tools/list_changed` during a call reads the tool list again,
+  a new tool held for review; `MCP_TIMEOUT` and `MCP_TOOL_TIMEOUT` set the
+  waits; an output over the shown limit is saved under `.raiker/mcp-output/`
+  for `read_file`, and `MAX_MCP_OUTPUT_TOKENS` sets the limit; prompts are
+  `/mcp__server__prompt` commands and resources `@server:uri` mentions in the
+  composer (`routes_mcp_reads.py`). A project `.mcp.json` is never loaded by
+  itself, so it needs no separate approval step.
 
 ## Fewer prompts — 2026-12-19
 
