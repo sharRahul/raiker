@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -231,8 +232,25 @@ _FORBIDDEN: dict[NodeKind, str] = {
 }
 
 
+#: Claude Code always stops for a person on a command this long: nobody reviews
+#: ten thousand characters, so a command that size is refused rather than run.
+MAX_COMMAND_CHARS = 10_000
+
+
 def assert_single_command(source: str) -> list[str]:
-    """Return the words of *source*, or refuse it for being more than one command."""
+    """Return the words of *source*, or refuse it for being more than one command.
+
+    A command that cannot be read one way only — an unterminated quote, a
+    trailing escape — is refused as well: what the owner approves must be what
+    runs, and an ambiguous line can mean something else to the program reading
+    it. Claude Code treats a command it cannot parse the same way.
+    """
+    if len(source) > MAX_COMMAND_CHARS:
+        raise CommandRejected("command_too_long", f"{len(source)} characters")
+    try:
+        shlex.split(source, posix=True)
+    except ValueError as exc:
+        raise CommandRejected("command_unparseable", str(exc)[:80]) from exc
     tree = parse_shell(source)
     for node in tree.children:
         reason = _FORBIDDEN.get(node.kind)
