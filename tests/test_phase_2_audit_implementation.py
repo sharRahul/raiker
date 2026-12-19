@@ -216,7 +216,8 @@ def test_tampered_approval_payload_cannot_be_resolved(
 
 
 def test_memory_and_doctor_terminal_commands(tmp_path: Path) -> None:
-    assert "durable_writes_enabled: False" in handle_slash_command(
+    # Memory saving is on by default (Incognito keeps nothing).
+    assert "durable_writes_enabled: True" in handle_slash_command(
         "/memory", workspace_root=tmp_path
     )
     doctor = handle_slash_command("/doctor", workspace_root=tmp_path)
