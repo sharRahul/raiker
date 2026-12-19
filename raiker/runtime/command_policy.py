@@ -381,8 +381,8 @@ def split_output_redirect(source: str) -> OutputRedirect | None:
     tree = parse_shell(source)
     if len(tree.redirects) != 1:
         return None
-    token, segment_index, words_before, offset = tree.redirects[0]
-    if token not in {">", ">>"} or segment_index != len(tree.segments) - 1:
+    operator, segment_index, words_before, offset = tree.redirects[0]
+    if operator not in {">", ">>"} or segment_index != len(tree.segments) - 1:
         return None
     words = tree.segments[-1][1]
     if len(words) != words_before + 1 or words_before == 0:
@@ -392,13 +392,13 @@ def split_output_redirect(source: str) -> OutputRedirect | None:
     if offset and (source[offset - 1].isdigit() or source[offset - 1] == "&"):
         return None
     target = words[-1]
-    tail = source[offset + len(token):].strip()
+    tail = source[offset + len(operator):].strip()
     if tail != target or not _PLAIN_PATH.fullmatch(target) or target.startswith("/"):
         return None
     command = source[:offset].rstrip()
     if not command or command.endswith(("|", "&", ";")):
         return None
-    return OutputRedirect(command=command, path=target, append=token == ">>")
+    return OutputRedirect(command=command, path=target, append=operator == ">>")
 
 
 def _filter_count(argv: Sequence[str], default: int) -> int:
