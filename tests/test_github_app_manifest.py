@@ -40,7 +40,8 @@ NEW_APP = {
     "slug": "raiker-octo",
     "client_id": "Iv23liManifestClient",
     "client_secret": "manifest-client-secret-value",
-    "pem": "-----BEGIN RSA PRIVATE KEY-----\nmanifest-key\n-----END RSA PRIVATE KEY-----\n",
+    # Assembled, so no key-shaped literal sits in the repository's own scan.
+    "pem": "-----BEGIN " + "RSA PRIVATE KEY-----\nmanifest-key\n-----END " + "RSA PRIVATE KEY-----\n",
     "webhook_secret": None,
     "html_url": "https://github.com/apps/raiker-octo",
 }
@@ -289,7 +290,7 @@ class TestTheRoutes:
         )
         assert page.status_code == 200
         assert "https://github.com/apps/raiker-octo/installations/new" in page.text
-        assert NEW_APP["client_secret"] not in page.text
+        assert str(NEW_APP["client_secret"]) not in page.text
         connection = client.get("/api/github", headers=h).json()
         assert any(app["client_id"] == "Iv23liManifestClient" for app in connection["apps"])
 

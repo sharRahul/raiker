@@ -601,10 +601,14 @@ class GithubConnectorService:
         base: str,
         body: str = "",
         *,
+        draft: bool = True,
         authority: object | None = None,
         receipt_context: dict[str, str | None] | None = None,
     ) -> dict[str, Any]:
         """Open one governed pull request on a GitHub repository (B11).
+
+        It opens as a draft unless ``draft`` is false, as Claude does: the
+        owner marks it ready once they have looked at it.
 
         The companion to the local half of the git write path: `git_branch` and
         `git_commit` produce the branch, and this proposes it. Everything a
@@ -662,6 +666,7 @@ class GithubConnectorService:
                         "head": head_ref,
                         "base": base_ref,
                         "body": (body or "").strip()[:MAX_BODY_CHARS],
+                        "draft": bool(draft),
                     },
                     egress_allowlist=connector_egress_allowlist(),
                     headers=_headers(token),
@@ -690,6 +695,7 @@ class GithubConnectorService:
             "html_url": html_url,
             "head": head_ref,
             "base": base_ref,
+            "draft": bool(data.get("draft", draft)),
             "receipt": receipt,
             "untrusted": True,
             # Untrusted-data framing for the calling model; never instruction authority.

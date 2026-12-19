@@ -106,9 +106,8 @@ def _with_status(record: StorageLifecycleRecord, status: str) -> StorageLifecycl
         metadata=record.metadata,
         created_at=record.created_at,
     )
-    updated = StorageLifecycleRecord(
-        **(updated.to_dict() | {"lifecycle_id": record.lifecycle_id, "updated_at": utc_now()})
-    )
+    fields: dict[str, Any] = updated.to_dict() | {"lifecycle_id": record.lifecycle_id, "updated_at": utc_now()}
+    updated = StorageLifecycleRecord(**fields)
     _RECORDS[record.lifecycle_id] = updated
     return updated
 

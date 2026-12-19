@@ -98,6 +98,7 @@ class GithubConnectorExecutor:
                 str(action.arguments.get("head", "")),
                 str(action.arguments.get("base", "")),
                 str(action.arguments.get("body", "")),
+                draft=action.arguments.get("draft", True) not in (False, "false", "False", 0),
                 authority=current_routed_authority(action.action_id),
                 receipt_context={
                     "session_id": action.origin_session_id or action.session_id or None,

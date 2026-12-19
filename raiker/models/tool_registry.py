@@ -1039,7 +1039,7 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         read_shaped=False,
         required_args=("operation", "repo"),
         required_list_args=(),
-        optional_args=("number", "body", "title", "head", "base", "comment_id"),
+        optional_args=("number", "body", "title", "head", "base", "comment_id", "draft"),
         arg_schemas=(
             (
                 "operation",
@@ -1052,9 +1052,10 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
                     ],
                 },
             ),
+            ("draft", {"type": "boolean", "description": "For create_pull_request: open it as a draft (the default). Pass false only when the owner asked for a ready pull request."}),
             ("comment_id", {"type": "string", "description": "For reply_review_comment: the review comment being answered. For resolve_review_thread: any comment in the thread to resolve."}),
         ),
-        description="Propose one GitHub write (approval required). Arguments: operation ('create_pull_request', 'update_pull_request' or 'create_comment'), repo ('owner/name'), then title/head/base/body to open a pull request, number with a new title and/or body to update one, number/body for a comment, number/comment_id/body to reply in a review thread, number/comment_id to resolve that thread after the fix is pushed, number to bring a pull request's branch up to date with its base (a merge, never a rebase), or number (the run id) to re-run a workflow run's failed jobs once. Merging is never available. Only available when the owner enabled the GitHub connector.",
+        description="Propose one GitHub write (approval required). Arguments: operation ('create_pull_request', 'update_pull_request' or 'create_comment'), repo ('owner/name'), then title/head/base/body to open a pull request (a draft unless draft is false; first read .github/pull_request_template.md or .github/PULL_REQUEST_TEMPLATE/ with github_read resource 'file' and mirror its headings in the body), number with a new title and/or body to update one, number/body for a comment, number/comment_id/body to reply in a review thread, number/comment_id to resolve that thread after the fix is pushed, number to bring a pull request's branch up to date with its base (a merge, never a rebase), or number (the run id) to re-run a workflow run's failed jobs once. Merging is never available. Only available when the owner enabled the GitHub connector.",
     ),
     ToolDefinition(
         name="glob",
