@@ -173,6 +173,11 @@ _DIRECT_CONSTRUCTIONS: dict[tuple[str, str], str] = {
         "decision mode before it constructs the connector, the governed-service "
         "pattern CR-03 describes."
     ),
+    ("raiker/tools/mcp_owner_reads.py", "McpConnectorExecutor"): (
+        "The owner's own read of a server's prompts and resources, for their "
+        "message: it applies `mcp_connector_runtime`'s gate and the connection's "
+        "containment before it constructs the connector, and never runs a tool."
+    ),
 }
 
 
