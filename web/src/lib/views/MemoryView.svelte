@@ -1107,7 +1107,7 @@
   /* A switch that reads as one: a track the knob slides along, then its label. */
   .switch { min-height:44px; display:inline-flex; align-items:center; gap:.55rem; border:1px solid var(--border); border-radius:var(--r-pill); padding:.25rem .8rem .25rem .55rem; background:var(--surface); color:var(--text-2); cursor:pointer; font:inherit; }
   .switch span { position:relative; width:2.1rem; height:1.2rem; flex:0 0 auto; border-radius:var(--r-pill); background:var(--border-strong); transition:background .15s; }
-  .switch span::after { content:""; position:absolute; top:.15rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%; background:var(--brand-white); box-shadow:0 1px 2px rgb(0 0 0 / .25); transition:transform .15s; }
+  .switch span::after { content:""; position:absolute; top:.15rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%; background:var(--brand-white); box-shadow:var(--shadow-1); transition:transform .15s; }
   .switch.on { color:var(--text-1); }
   .switch.on span { background:var(--accent); }
   .switch.on span::after { transform:translateX(.9rem); }
