@@ -106,9 +106,9 @@ const SURFACES: Surface[] = [
   // Work
   { name: "tasks-schedule-menu", route: "work?tab=tasks", steps: [clickIn("main", /^Runs now/)] },
   { name: "tasks-details", route: "work?tab=tasks", steps: [clickIn("main", /^Runs now/), click(/Title, priority/)] },
-  { name: "tasks-history", route: "work?tab=tasks", steps: [clickIn("main", /^History/)] },
+  { name: "tasks-history", route: "work?tab=tasks", steps: [clickIn("main", /History/)] },
   { name: "goals-new", route: "work?tab=goals", steps: [click("New goal")] },
-  { name: "projects-name", route: "work?tab=projects", steps: [click(/Name your first project|Create project/)] },
+  { name: "projects-name", route: "work?tab=projects", steps: [click(/Name your first project/)] },
   { name: "projects-attach", route: "work?tab=projects", steps: [click(/Attach existing folder/)] },
   { name: "threads-filters", route: "work?tab=threads", steps: [] },
   // Models
@@ -143,7 +143,7 @@ const SURFACES: Surface[] = [
   { name: "connections-hooks", route: "connections?tab=advanced&kind=hooks", steps: [] },
   { name: "connections-plugins", route: "connections?tab=advanced&kind=plugins", steps: [] },
   // Permissions
-  { name: "permissions-change", route: "capabilities", steps: [clickIn("main", /^Change$/)] },
+  { name: "permissions-change", route: "capabilities", steps: [clickIn("main", /^Work in the sandbox|^Ask first|^Read-only/)] },
   { name: "permissions-turn-on-build", route: "capabilities", steps: [click(/What this turns on/)] },
   { name: "permissions-files", route: "capabilities", steps: [click(/^Files \d/)] },
   { name: "permissions-advanced", route: "capabilities", steps: [click(/^Advanced/)] },
@@ -223,7 +223,8 @@ async function openSurface(page: Page, surface: Surface): Promise<void> {
   await page.goto("about:blank");
   await page.goto(`${BASE}/#/${surface.route}`);
   await expect(page.locator("main#main")).toBeVisible({ timeout: 20_000 });
-  await page.waitForLoadState("networkidle").catch(() => {});
+  // A page that polls never goes quiet; wait a little, not the default 30s.
+  await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
   await page.waitForTimeout(900);
   for (const step of surface.steps) {
     await step(page);

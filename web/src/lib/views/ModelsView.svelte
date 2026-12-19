@@ -1270,7 +1270,7 @@
               {surfaceOnlyDefaults.length === 1
                 ? `Only ${surfaceOnlyDefaults[0]} has a model of its own.`
                 : `Only ${surfaceOnlyDefaults.join(" and ")} have models of their own.`}
-              Everything else waits for a default; choose one with Change.
+              Everything else waits for a default; choose one with Choose default.
             {:else}
               Chat and Build need a model before they can answer. Add one that runs on this computer
               or connect an account you have.
@@ -1318,7 +1318,9 @@
         </label>
         <button type="button" class="btn btn-ghost btn-sm" onclick={() => (changing = false)}>Cancel</button>
       {:else if globalChoices.length > 0}
-        <button type="button" class="btn btn-sm" onclick={() => (changing = true)}>Change</button>
+        <button type="button" class="btn btn-sm" onclick={() => (changing = true)}
+          >{inForce === null ? "Choose default" : "Change"}</button
+        >
       {/if}
     </div>
   </section>
