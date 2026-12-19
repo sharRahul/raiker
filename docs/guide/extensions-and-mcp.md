@@ -125,9 +125,11 @@ whose connection test failed stays paused or stopped and names the next check.
 
 Raiker can build, connect to, and monitor Model Context Protocol servers.
 
-**Prerequisites:** both `mcp_builder_runtime` and `mcp_connector_runtime` must
-be at a **runtime** state — turn each on in **Permissions**. Until then the form
-is disabled and the page says which of the two is missing.
+**No switch to turn on first.** As in Claude, adding a server is your consent to
+use it: once you add one, **Test** and its tools work without visiting
+Permissions, and each call still asks under the default *Ask me*. If you turn
+`mcp_connector_runtime` **off** in Permissions, that wins — every server stops,
+and the page says so. Only the **Developer example** needs `mcp_builder_runtime`.
 
 The page leads with the two real ways a server gets here: **Offered by your
 plugins**, where an installed plugin describes a server it works with, and the
@@ -303,7 +305,8 @@ path as everything else. **Two owner controls stand between "connected" and
 "callable", and the page states both** rather than leaving you to infer the
 second from the first:
 
-- the `mcp_connector_runtime` **capability gate**; and
+- the `mcp_connector_runtime` **capability gate**, on as soon as you add a server
+  unless you turned it off; and
 - that capability's **decision mode**. Under the default `ask` the tools are
   offered and **each call asks first**, as Claude does: the turn stops on an
   approval card showing the tool and what it will send, **Allow once** runs

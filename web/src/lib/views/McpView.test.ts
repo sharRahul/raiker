@@ -296,9 +296,24 @@ describe("McpView", () => {
   // A closed connector gate produced two amber notices one under the other,
   // saying the same fact in different words and naming the same page by two
   // different names — which reads as two problems rather than one.
-  it("says a closed connector gate once, not twice", async () => {
+  it("asks for no switch before the first server is added, as Claude does", async () => {
     stubFetch({
       "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": [
+        makeGate({ capability: "mcp_builder_runtime", state: "disabled", runtime_enabled: false }),
+        makeGate({ capability: "mcp_connector_runtime", state: "disabled", runtime_enabled: false }),
+      ],
+      ...monitorRoutes(access({ gate_enabled: false, callable: false, reason_code: "mcp_gate_disabled" })),
+    });
+    render(McpView);
+    await screen.findByRole("button", { name: "Refresh servers" });
+    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cannot call any MCP tool/)).not.toBeInTheDocument();
+  });
+
+  it("says the connector is off once when servers exist and it was turned off", async () => {
+    stubFetch({
+      "GET /api/mcp/servers": [server()],
       "GET /api/capability-gates": [
         makeGate({ capability: "mcp_builder_runtime", runtime_enabled: true }),
         makeGate({
@@ -308,18 +323,26 @@ describe("McpView", () => {
           allowed_transitions: ["enabled_policy_gated", "enabled_runtime"],
         }),
       ],
-      ...monitorRoutes(access({ callable: false, reason_code: "mcp_gate_disabled" })),
+      ...monitorRoutes(access({ gate_enabled: false, callable: false, reason_code: "mcp_gate_disabled" })),
     });
     render(McpView);
-    await waitFor(() =>
-      expect(screen.getByText(/The MCP connector is turned off/)).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(/The MCP connector is turned off/)).toBeInTheDocument());
     expect(screen.queryByText(/cannot call any MCP tool/)).not.toBeInTheDocument();
-    // And the page an owner is sent to is called by the name the rail gives it.
-    expect(screen.queryByRole("link", { name: "Capabilities" })).not.toBeInTheDocument();
   });
 
-  // The other reasons are not duplicates of anything, so they still show.
+  it("treats an added server as consent: Test works with the connector switch untouched", async () => {
+    stubFetch({
+      "GET /api/mcp/servers": [server()],
+      "GET /api/capability-gates": [
+        makeGate({ capability: "mcp_connector_runtime", state: "disabled", runtime_enabled: false }),
+      ],
+      ...monitorRoutes(access({ gate_enabled: true, decision_mode: "ask", asks_per_call: true })),
+    });
+    render(McpView);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Test" })).not.toBeDisabled());
+    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
+  });
+
   it("still explains a decision mode that withholds every MCP tool", async () => {
     stubFetch({
       "GET /api/mcp/servers": [],
@@ -331,70 +354,6 @@ describe("McpView", () => {
     render(McpView);
     await waitFor(() =>
       expect(screen.getByText(/set to Deny/)).toBeInTheDocument(),
-    );
-  });
-
-  it("warns and points to Permissions when the gate is off", async () => {
-    stubFetch({
-      "GET /api/mcp/servers": [],
-      "GET /api/capability-gates": [
-        makeGate({
-          capability: "mcp_builder_runtime",
-          state: "disabled",
-          runtime_enabled: false,
-          allowed_transitions: ["enabled_policy_gated", "enabled_runtime"],
-        }),
-        makeGate({
-          capability: "mcp_connector_runtime",
-          state: "disabled",
-          runtime_enabled: false,
-          allowed_transitions: ["enabled_policy_gated", "enabled_runtime"],
-        }),
-      ],
-    });
-    render(McpView);
-    // One cause, one link: the two gates share a single banner.
-    await waitFor(() =>
-      expect(screen.getAllByText(/The MCP builder and the MCP connector are turned off/i).length).toBe(1),
-    );
-    expect(screen.getByRole("link", { name: "Turn them on in Permissions" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
-      "href",
-      "#/capabilities",
-    );
-  });
-
-  // BUG-11 — the old copy said "disabled … enable it in Capabilities" even when
-  // the capability was already enabled, just below runtime level. Following it
-  // changed nothing; the real blocker is the runtime mode.
-  it("says a capability is enabled but below runtime level, and points at the runtime mode", async () => {
-    stubFetch({
-      "GET /api/mcp/servers": [],
-      "GET /api/capability-gates": [
-        makeGate({
-          capability: "mcp_builder_runtime",
-          state: "enabled_policy_gated",
-          runtime_enabled: false,
-          allowed_transitions: ["disabled", "enabled_runtime"],
-        }),
-        makeGate({
-          capability: "mcp_connector_runtime",
-          state: "enabled_policy_gated",
-          runtime_enabled: false,
-          allowed_transitions: ["disabled", "enabled_runtime"],
-        }),
-      ],
-    });
-    render(McpView);
-    await waitFor(() =>
-      expect(screen.getAllByText(/The MCP builder and the MCP connector are enabled, but only at/i).length).toBe(1),
-    );
-    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
-    // One runtime: raising a capability to runtime level is a Permissions
-    // action, so the link goes there rather than to a mode picker.
-    expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
-      "href",
-      "#/capabilities",
     );
   });
 

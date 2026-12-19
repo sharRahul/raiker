@@ -79,16 +79,23 @@
   const builderEnabled = $derived(
     gates.find((g) => g.capability === "mcp_builder_runtime")?.runtime_enabled ?? false,
   );
+  // As in Claude, adding a server is the consent to use it: the host reports
+  // the connector on once a server is added (unless it was turned off).
   const connectorEnabled = $derived(
-    gates.find((g) => g.capability === "mcp_connector_runtime")?.runtime_enabled ?? false,
+    (gates.find((g) => g.capability === "mcp_connector_runtime")?.runtime_enabled ?? false) ||
+      agentAccess?.gate_enabled === true,
   );
   // BUG-11 — say which of the three shut states this is. "Enable it in
   // Capabilities" was wrong whenever the capability was already enabled but
   // below runtime level: following it changed nothing.
   const blocks = $derived(
     [
-      runtimeBlock(gates.find((g) => g.capability === "mcp_builder_runtime"), "The MCP builder"),
-      runtimeBlock(gates.find((g) => g.capability === "mcp_connector_runtime"), "The MCP connector"),
+      // The builder only makes the developer example; its form says so itself.
+      // The connector needs no switch once a server is added.
+      // Shown only when servers exist and it is still off: the owner turned it off.
+      ...((servers?.length ?? 0) > 0 && !connectorEnabled
+        ? [runtimeBlock(gates.find((g) => g.capability === "mcp_connector_runtime"), "The MCP connector")]
+        : []),
     ].filter((block) => block.kind !== "none"),
   );
 

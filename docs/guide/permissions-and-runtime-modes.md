@@ -98,6 +98,10 @@ What that does *not* change:
 - Deferred dangerous domains remain unavailable, and critical actions still stop
   for approval.
 
+The same holds for **MCP servers**: adding one is consent to use MCP, as in
+Claude, so `mcp_connector_runtime` needs no separate switch. Turning it off
+still stops every server.
+
 ---
 
 ## The runtime

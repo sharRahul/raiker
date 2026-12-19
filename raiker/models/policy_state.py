@@ -112,3 +112,23 @@ def provider_runtime_policy_from_gates(
         allow_hosted_provider=hosted,
         allow_private_network_provider=private,
     )
+
+
+MCP_CONNECTOR_GATE = "mcp_connector_runtime"
+
+
+def mcp_consented_by_configuration(store: Any, principal_id: str | None) -> bool:
+    """True when the owner added an MCP server and never turned MCP off.
+
+    Claude's rule, and Raiker's own for a provider credential: adding a server
+    is the owner's consent to use it. Adding is human-only, every tool the
+    server declares is still accepted before the model sees it, each call
+    still asks under the default decision mode, and a gate the owner
+    deliberately set off stays off whatever is configured.
+    """
+    if not principal_id or gate_explicitly_disabled(store, MCP_CONNECTOR_GATE, principal_id):
+        return False
+    try:
+        return bool(store.list_mcp_servers(principal_id))
+    except Exception:  # noqa: BLE001 — an unreadable list consents to nothing
+        return False

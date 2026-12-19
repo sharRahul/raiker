@@ -290,10 +290,18 @@ def capability_admission(
     if unset not in UNSET_RESOLUTIONS:
         raise ValueError(f"capability_admission_unset_invalid:{unset}")
     control_scope = _control_scope(store, principal_id)
+    state = _gate_state(store, control_scope, capability, unset=unset)
+    if state not in ENABLED_GATE_STATES and capability == "mcp_connector_runtime":
+        # Adding a server is the consent, as in Claude and as for a provider
+        # credential; an explicit off stays off (`mcp_consented_by_configuration`).
+        from raiker.models.policy_state import mcp_consented_by_configuration
+
+        if mcp_consented_by_configuration(store, principal_id):
+            state = "enabled_runtime"
     return CapabilityAdmission(
         capability=capability,
         control_scope=control_scope,
-        state=_gate_state(store, control_scope, capability, unset=unset),
+        state=state,
         decision_mode=_decision_mode(store, control_scope, capability),
         runtime_active=_runtime_active(store, control_scope),
     )

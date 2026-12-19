@@ -81,6 +81,12 @@ def _enable_gate(workspace: Path, store: SQLiteStore) -> RuntimeControlService:
     return ctrl
 
 
+def _turn_off(workspace: Path, store: SQLiteStore) -> None:
+    ctrl = _enable_gate(workspace, store)
+    result = ctrl.set_capability_state(_CAP, "disabled", _OWNER, "owner turned it off")
+    assert result.ok, result.reason_code
+
+
 def _allow(ctrl: RuntimeControlService) -> None:
     result = ctrl.set_capability_decision_mode(_CAP, "allow", _OWNER, "test")
     assert result.ok, result.reason_code
@@ -196,6 +202,7 @@ class TestValidationAcceptsProjectedTools:
 class TestDiscoveryIsFailClosed:
     def test_a_disabled_gate_offers_nothing(self, workspace: Path, store: SQLiteStore) -> None:
         _connected_echo_server(workspace, store)
+        _turn_off(workspace, store)  # an added server is consent; only an explicit off blocks
         assert mcp_tool_specs(workspace, store, _OWNER) == []
 
     def test_an_enabled_gate_and_an_allowing_mode_project_the_discovered_tools(
@@ -267,6 +274,7 @@ class TestDiscoveryIsFailClosed:
 class TestDecisionModeGovernsTheCall:
     def test_the_gate_being_off_denies(self, workspace: Path, store: SQLiteStore) -> None:
         _connected_echo_server(workspace, store)
+        _turn_off(workspace, store)  # an added server is consent; only an explicit off blocks
         outcome = McpToolService(workspace, store, principal_id=_OWNER).call(
             "mcp__echo__echo", {"text": "hi"}
         )
@@ -540,6 +548,7 @@ class TestAgentReachabilityIsVisible:
 
     def test_a_disabled_gate_reports_itself(self, workspace: Path, store: SQLiteStore) -> None:
         _connected_echo_server(workspace, store)
+        _turn_off(workspace, store)  # an added server is consent; only an explicit off blocks
         access = mcp_agent_access(workspace, store, _OWNER)
         assert access["callable"] is False
         assert access["reason_code"] == "mcp_gate_disabled"
@@ -604,3 +613,31 @@ def test_a_tool_the_server_marks_as_needing_approval_always_asks(
     assert service.needs_owner_decision("mcp__echo__echo") is True
     refused = service.call("mcp__echo__echo", {"text": "x"})
     assert refused["error"]["type"] == "mcp_tool_requires_approval"
+
+
+def test_adding_a_server_is_consent_to_use_it_as_in_claude(
+    workspace: Path, store: SQLiteStore
+) -> None:
+    """No separate MCP switch: a server the owner added makes the connector
+    usable, and each call still asks under the default mode."""
+    from raiker.models.policy_state import mcp_consented_by_configuration
+
+    assert not mcp_consented_by_configuration(store, _OWNER)
+    _connected_echo_server(workspace, store)
+    assert mcp_consented_by_configuration(store, _OWNER)
+    service = McpToolService(workspace, store, principal_id=_OWNER)
+    assert service.gate_enabled() is True
+    assert service.needs_owner_decision("mcp__echo__echo") is True
+
+
+def test_turning_mcp_off_wins_over_an_added_server(workspace: Path, store: SQLiteStore) -> None:
+    from raiker.models.policy_state import mcp_consented_by_configuration
+
+    _connected_echo_server(workspace, store)
+    ctrl = _enable_gate(workspace, store)
+    turned_off = ctrl.set_capability_state(_CAP, "disabled", _OWNER, "owner turned it off")
+    assert turned_off.ok, turned_off.reason_code
+    assert not mcp_consented_by_configuration(store, _OWNER)
+    service = McpToolService(workspace, store, principal_id=_OWNER)
+    assert service.gate_enabled() is False
+    assert service.call("mcp__echo__echo", {"text": "x"}, owner_approved=True)["status"] == "denied"

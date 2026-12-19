@@ -580,6 +580,11 @@ class RuntimeAuthority:
         cap_name = CAPABILITY_GATE_MAP.get(action_type) or CAPABILITY_GATE_MAP.get(tool_or_service_name)
         if cap_name is None:
             return None
+        if cap_name == "mcp_connector_runtime":
+            from raiker.models.policy_state import mcp_consented_by_configuration
+
+            if mcp_consented_by_configuration(self.store, principal_id):
+                return None
         control_scope = self._control_scope(principal_id)
         persisted = (
             self.store.get_principal_capability_gate_state(control_scope, cap_name)
