@@ -862,8 +862,8 @@ export const api = {
   // file and needs no approval. `branchOrigin` answers "is this a branch, and of
   // what", and reports a root conversation as such rather than as an error.
   conversationBranchPlan: (checkpointId: string) => contract.getConversationBranchPlan(checkpointId),
-  branchConversation: (checkpointId: string, title = "") =>
-    contract.branchConversation(checkpointId, { title }),
+  branchConversation: (checkpointId: string, title = "", withConversation = false) =>
+    contract.branchConversation(checkpointId, { title, with_conversation: withConversation }),
   answerOwnerQuestion: (
     approvalId: string,
     body: { answers?: Record<string, string | string[]>; response?: string },

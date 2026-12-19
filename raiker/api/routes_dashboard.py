@@ -4043,6 +4043,7 @@ async def branch_conversation(
         checkpoint_id,
         title=(body.title or None),
         user_id=principal.delegated_by_user_id,
+        with_conversation=body.with_conversation,
     )
     if result is None:
         raise HTTPException(

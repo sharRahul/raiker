@@ -578,6 +578,8 @@ class ConversationBranch(TypedDict):
     summary: str
     memory_candidate_count: int
     seed_manifest_path: str
+    #: Exchanges copied from the source up to the checkpoint (0 unless asked).
+    copied_turns: NotRequired[int]
 
 
 class TaskInterrupted(TypedDict):

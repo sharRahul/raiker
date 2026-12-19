@@ -250,8 +250,13 @@ class CheckpointService:
         new_session_id: str | None = None,
         title: str | None = None,
         user_id: str | None = None,
+        with_conversation: bool = False,
     ) -> dict[str, object]:
         """Materialize a new session seeded from the checkpoint (B3).
+
+        With ``with_conversation`` the completed exchanges up to the checkpoint
+        are copied into the new session under new turn ids, so the branch
+        continues the conversation itself rather than a summary of it.
 
         Creates a fresh session and records a metadata-only fork manifest
         capturing its lineage and seed (state summary + memory candidates). No
@@ -273,6 +278,11 @@ class CheckpointService:
             user_id=user_id,
         )
 
+        copied = (
+            self._copy_turns(str(seed["source_session_id"]), session_id, str(checkpoint["created_at"]))
+            if with_conversation
+            else 0
+        )
         manifest = {
             "session_id": session_id,
             "forked_from_checkpoint_id": checkpoint_id,
@@ -297,7 +307,38 @@ class CheckpointService:
             "summary": summary,
             "memory_candidate_count": len(seed["memory_candidates"]),  # type: ignore[arg-type]
             "seed_manifest_path": str(manifest_path),
+            "copied_turns": copied,
         }
+
+    def _copy_turns(self, source_session_id: str, session_id: str, through: str) -> int:
+        """Copy the source's completed exchanges created at or before *through*."""
+        copied = 0
+        with self.store.connect() as connection:
+            rows = connection.execute(
+                "SELECT turn_type, status, prompt_text, created_at, completed_at, summary FROM turns "
+                "WHERE session_id = ? AND created_at <= ? AND status IN ('completed', 'stopped') "
+                "ORDER BY created_at, turn_id",
+                (source_session_id, through),
+            ).fetchall()
+            for row in rows:
+                turn_id = new_id("turn_")
+                connection.execute(
+                    "INSERT INTO turns (turn_id, session_id, parent_turn_id, turn_type, status, "
+                    "prompt_text, created_at, completed_at, summary) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)",
+                    (
+                        turn_id,
+                        session_id,
+                        row["turn_type"],
+                        row["status"],
+                        row["prompt_text"],
+                        row["created_at"],
+                        row["completed_at"],
+                        row["summary"],
+                    ),
+                )
+                self.store._sync_conversation_fts(connection, turn_id)  # noqa: SLF001
+                copied += 1
+        return copied
 
     def load_fork_seed(self, session_id: str) -> dict[str, object] | None:
         """Return the fork manifest for a forked session, or ``None``."""

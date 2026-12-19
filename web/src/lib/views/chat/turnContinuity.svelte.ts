@@ -105,7 +105,9 @@ export class TurnContinuity {
         this.notify("No checkpoint was written for that turn, so there is no point to branch from.");
         return;
       }
-      const branch = await api.branchConversation(point.checkpoint_id);
+      // As Claude Code's rewind restores the conversation: the branch carries
+      // the exchanges up to this turn, not only a summary of them.
+      const branch = await api.branchConversation(point.checkpoint_id, "", true);
       if (!stillHere()) return;
       window.location.hash = `#/new-chat?session=${encodeURIComponent(branch.session_id)}`;
     } catch (error) {

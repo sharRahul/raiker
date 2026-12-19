@@ -9016,6 +9016,10 @@
             "title": "Checkpoint Id",
             "type": "string"
           },
+          "copied_turns": {
+            "title": "Copied Turns",
+            "type": "integer"
+          },
           "memory_candidate_count": {
             "title": "Memory Candidate Count",
             "type": "integer"
@@ -9166,12 +9170,17 @@
       },
       "ConversationBranchRequest": {
         "additionalProperties": false,
-        "description": "A title for the branch, and nothing else (GAP-CHAT C14).\n\nThe checkpoint is in the path and the owner comes from the authenticated\nsession, so the only thing a caller may supply is what to call the new\nconversation. An empty title lets the service derive one from the\ncheckpoint's own summary rather than accepting a caller-chosen default.",
+        "description": "A title for the branch, and nothing else (GAP-CHAT C14).\n\nThe checkpoint is in the path and the owner comes from the authenticated\nsession, so the only thing a caller may supply is what to call the new\nconversation. An empty title lets the service derive one from the\ncheckpoint's own summary rather than accepting a caller-chosen default.\n\n``with_conversation`` also copies the exchanges up to the checkpoint into\nthe branch, as Claude Code's rewind restores the conversation. The source\nkeeps every turn; nothing is rewritten.",
         "properties": {
           "title": {
             "default": "",
             "title": "Title",
             "type": "string"
+          },
+          "with_conversation": {
+            "default": false,
+            "title": "With Conversation",
+            "type": "boolean"
           }
         },
         "title": "ConversationBranchRequest",

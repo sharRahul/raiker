@@ -987,6 +987,14 @@ The rewind itself is captured, so it can be rewound the same way. The same
 preflight opens from Diagnostics → Checkpoints; it is one control, reachable
 from the record and from the conversation.
 
+**Rewinding the conversation too.** A rewind changes files, not the
+conversation. To go back in the conversation as well, as Claude Code's rewind
+can, choose **Branch** on the same message: the new conversation carries every
+completed exchange up to that turn, so the model continues from there with the
+real history rather than a summary, and the original keeps every turn. Do both
+to restore code and conversation; the code half still waits for your approval.
+Over the API, `POST /api/checkpoints/{id}/branch` takes `with_conversation: true`.
+
 ## Known limits
 
 Raiker's documentation does not run ahead of its code. As of 2026-08-29, these

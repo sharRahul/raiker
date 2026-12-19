@@ -586,9 +586,14 @@ class ConversationBranchRequest(StrictRequest):
     session, so the only thing a caller may supply is what to call the new
     conversation. An empty title lets the service derive one from the
     checkpoint's own summary rather than accepting a caller-chosen default.
+
+    ``with_conversation`` also copies the exchanges up to the checkpoint into
+    the branch, as Claude Code's rewind restores the conversation. The source
+    keeps every turn; nothing is rewritten.
     """
 
     title: str = ""
+    with_conversation: bool = False
 
 
 class ModelPriceRequest(StrictModelRequest):

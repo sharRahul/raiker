@@ -1806,6 +1806,7 @@ export type ConversationBranch = {
   summary: string;
   memory_candidate_count: number;
   seed_manifest_path: string;
+  copied_turns?: number;
 };
 
 /** Where a branched conversation came from; the source is null for a root one. */
@@ -1832,6 +1833,7 @@ export type ConversationBranchPlan = {
 /** A title for the branch, and nothing else (GAP-CHAT C14). */
 export type ConversationBranchRequest = {
   title?: string;
+  with_conversation?: boolean;
 };
 
 /** A compaction, or why there was nothing to compact (``compacted: false``). */

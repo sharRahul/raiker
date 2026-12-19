@@ -414,7 +414,12 @@ class WebReadModels:
             return None
 
     def branch_conversation(
-        self, checkpoint_id: str, *, title: str | None = None, user_id: str | None = None
+        self,
+        checkpoint_id: str,
+        *,
+        title: str | None = None,
+        user_id: str | None = None,
+        with_conversation: bool = False,
     ) -> dict[str, Any] | None:
         """Materialise the branch, owned by the same user as the source.
 
@@ -430,7 +435,7 @@ class WebReadModels:
         try:
             return dict(
                 CheckpointService(self.store).execute_fork(
-                    checkpoint_id, title=title, user_id=owner
+                    checkpoint_id, title=title, user_id=owner, with_conversation=with_conversation
                 )
             )
         except ValueError:
