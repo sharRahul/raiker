@@ -43,7 +43,7 @@
   import Icon from "./Icon.svelte";
   import DiffView from "./DiffView.svelte";
   import LimitRuleForm from "./LimitRuleForm.svelte";
-  import { limitRuleReason } from "../limitRules";
+  import { alwaysAllowSubject, limitRuleReason } from "../limitRules";
   import { announcePermissionsChanged } from "../permissionSync";
   import type { AlwaysAllowOffer, LimitRuleLimits } from "../generated/apiContract";
 
@@ -175,7 +175,9 @@
     if (!allowed) return;
     try {
       await contract.createAlwaysAllow(approval.approval_id);
-      ruleNote = `Allowed. “${offer?.subject} …” now runs without asking, until you revoke it in Security.`;
+      ruleNote = offer
+        ? `Allowed. “${alwaysAllowSubject(offer)}” now runs without asking, until you revoke it in Security.`
+        : "Allowed.";
       announcePermissionsChanged("rules");
     } catch (error) {
       ruleNote = `Allowed once. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`;
@@ -329,7 +331,7 @@
       <div class="actions">
         <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
           title="Until you revoke it in Settings → Security" onclick={() => void alwaysAllow()}>
-          Always allow <code>{offer.subject} …</code>
+          Always allow <code>{alwaysAllowSubject(offer)}</code>
         </button>
       </div>
     {/if}

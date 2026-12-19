@@ -128,13 +128,13 @@ def _always_allow_pattern(row: dict[str, Any]) -> str | None:
 
 @router.get("/api/approvals/{approval_id}/always-allow")
 async def always_allow_offer(approval_id: str, request: Request) -> dict[str, Any]:
-    """What **Always allow** would cover for this approval: one command, by its first words."""
+    """What **Always allow** would cover for this approval: one command, or one MCP tool."""
     _store, row, _owner = _approval(request, approval_id)
     pattern = _always_allow_pattern(row)
     kind: str | None = None
     subject: str | None = None
     if pattern is not None:
-        kind = "command"
+        kind = "mcp_tool" if pattern.startswith(subject_grants.MCP_PREFIX) else "command"
         subject = pattern.split(":", 1)[1]
     answer: AlwaysAllowOffer = {"approval_id": approval_id, "kind": kind, "subject": subject}
     return serialize_dto(answer)
@@ -142,7 +142,7 @@ async def always_allow_offer(approval_id: str, request: Request) -> dict[str, An
 
 @router.post("/api/approvals/{approval_id}/always-allow")
 async def create_always_allow(approval_id: str, request: Request) -> dict[str, Any]:
-    """**Always allow** this command (by its first words), until revoked.
+    """**Always allow** this command (by its first words) or this MCP tool, until revoked.
 
     The shape is read from the approval's own stored action, never from the
     request, so a client cannot widen it. The rule is listed under Security

@@ -683,7 +683,10 @@
     <span>
       {agentAccess.projected_tools}
       {agentAccess.projected_tools === 1 ? "tool is" : "tools are"} available to Raiker in Chat and Build
-      as <code>mcp__server__tool</code>. Every call is still policy-reviewed, monitored, and audited.
+      as <code>mcp__server__tool</code>.
+      {#if agentAccess.asks_per_call}Raiker asks before each call; <strong>Always allow</strong> on a call
+        stops asking for that one tool.{/if}
+      Every call is still policy-reviewed, monitored, and audited.
     </span>
   </div>
 {/if}

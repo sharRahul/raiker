@@ -251,3 +251,41 @@ def test_a_command_run_without_asking_says_what_authorised_it(tmp_path: Path) ->
     assert broker._command_authority(npm, "standing_allow") == ("", "")
     broker._limit_rule_applied[npm.action_id] = {"grant_id": "grn_1"}
     assert broker._command_authority(npm, "limit_rule") == ("standing_grant", "grn_1")
+
+
+def test_approving_an_mcp_call_runs_it_and_hands_the_turn_its_output(
+    owner: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """As in Claude: Allow once on an MCP tool call runs that call, once."""
+    client, h, ws = owner
+    seen: list[tuple[str, dict[str, Any], bool]] = []
+
+    def fake_call(root: object, name: str, arguments: dict[str, Any], **kw: Any) -> dict[str, Any]:
+        seen.append((name, arguments, bool(kw.get("owner_approved"))))
+        return {"status": "success", "content": "TOOL-SAID-HELLO", "truncated": False}
+
+    monkeypatch.setattr("raiker.api.routes_approvals.mcp_call", fake_call)
+    approval_id = _approval_for_owner(ws, "mcp__docs__search", {"query": "llamas"}, name="mcp")
+    offer = client.get(f"/api/approvals/{approval_id}/always-allow", headers=h).json()
+    assert (offer["kind"], offer["subject"]) == ("mcp_tool", "mcp__docs__search")
+    decided = client.post(
+        f"/api/approvals/{approval_id}/resolve", json={"approve": True, "reason": ""}, headers=h
+    )
+    assert decided.status_code == 200, decided.text
+    body = decided.json()
+    assert body["status"] == "executed" and body["executes_action"] is True
+    assert seen == [("mcp__docs__search", {"query": "llamas"}, True)]
+    # What the tool returned never enters the event log.
+    logs = [path.read_text(encoding="utf-8") for path in ws.rglob("*.jsonl")]
+    assert logs and all("TOOL-SAID-HELLO" not in text for text in logs)
+
+
+def test_an_mcp_tool_always_allow_names_exactly_that_tool() -> None:
+    pattern = subject_grants.pattern_for("mcp__docs__search", {"query": "x"})
+    assert pattern == "mcp:mcp__docs__search"
+    assert subject_grants.valid_pattern(pattern)
+    assert subject_grants.subject_covers(pattern, "mcp__docs__search", {"query": "y"})
+    assert not subject_grants.subject_covers(pattern, "mcp__docs__delete", {})
+    assert not subject_grants.subject_covers(pattern, "mcp__other__search", {})
+    assert not subject_grants.valid_pattern("mcp:not-an-mcp-tool")

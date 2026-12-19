@@ -304,9 +304,15 @@ path as everything else. **Two owner controls stand between "connected" and
 second from the first:
 
 - the `mcp_connector_runtime` **capability gate**; and
-- that capability's **decision mode**. The default `ask` withholds a tool call
-  for a decision a running turn cannot wait for, so tools are projected only at
-  **Allow** (or at **Auto** with a low-risk floor).
+- that capability's **decision mode**. Under the default `ask` the tools are
+  offered and **each call asks first**, as Claude does: the turn stops on an
+  approval card showing the tool and what it will send, **Allow once** runs
+  that call and the turn carries on with what the tool returned, and **Always
+  allow *server · tool*** stops asking for that one tool until you revoke it in
+  **Settings → Security**. **Use its accepted tools without asking** on a server
+  card does the same for every tool on that server; `allow` does it for all of
+  them; `deny` offers none. What a tool returns reaches the turn and nowhere
+  else — events and the audit log keep the tool's name and how it ended.
 
 When Raiker cannot call them, a banner names the exact reason and links to the
 control that changes it. When it can, the same place says how many tools are

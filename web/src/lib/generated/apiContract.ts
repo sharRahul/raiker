@@ -4227,6 +4227,7 @@ export type McpAgentAccess = {
   reason_code: string;
   projected_tools: number;
   connected_servers: number;
+  asks_per_call: boolean;
 };
 
 export type McpCallModeRequest = {

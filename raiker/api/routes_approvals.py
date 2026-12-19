@@ -56,6 +56,7 @@ from raiker.runtime.turn_suspension import (
     owner_answer_outcome,
 )
 from raiker.storage.sqlite import SQLiteStore
+from raiker.tools.mcp_tools import is_mcp_tool, mcp_call
 from raiker.tools.patch_selection import unknown_hunk_ids
 
 router = APIRouter()
@@ -856,6 +857,18 @@ async def resolve_approval(
                 ),
             }
             return serialize_dto(wrote)
+    approved_tool = str(approval_row.get("tool_name", ""))
+    if body.approve and is_mcp_tool(approved_tool) and not approval_row.get("critical"):
+        # As in Claude: approving an MCP tool call runs that call, once, and the
+        # parked turn reads what the tool returned. The output goes to the turn
+        # and nowhere else; events and the audit log keep metadata only.
+        return serialize_dto(
+            await _run_approved_mcp_call(
+                request, store, approval_row, approval_id, resolution,
+                body_reason=body.reason, owner_user_id=owner_user_id,
+                principal_id=session.principal_id,
+            )
+        )
     proposed_by, approved_by, machine_identity = _approval_attribution(
         request, approval_id, user_id=owner_user_id, principal_id=session.principal_id
     )
@@ -895,6 +908,76 @@ async def resolve_approval(
     if blocking_gate:
         decided["not_executed_reason"] = f"{METADATA_ONLY_PREFIX}{blocking_gate}"
     return serialize_dto(decided)
+
+
+async def _run_approved_mcp_call(
+    request: Request,
+    store: SQLiteStore,
+    approval_row: dict[str, Any],
+    approval_id: str,
+    resolution: Any,
+    *,
+    body_reason: str,
+    owner_user_id: str | None,
+    principal_id: str,
+) -> ApprovalResolved:
+    tool_name = str(approval_row.get("tool_name", ""))
+    raw = await asyncio.to_thread(
+        lambda: mcp_call(
+            _ws(request),
+            tool_name,
+            approval_arguments(approval_row),
+            store=store,
+            principal_id=principal_id,
+            session_id=str(approval_row.get("session_id") or "") or None,
+            owner_approved=True,
+        )
+    )
+    ran = raw.get("status") == "success"
+    reason_code = None if ran else str((raw.get("error") or {}).get("type") or "mcp_call_failed")
+    EventLogWriter(store).append(
+        make_event(
+            session_id=str(approval_row.get("session_id") or "approval_inbox"),
+            turn_id=approval_row.get("turn_id"),
+            event_type="approval_executed" if ran else "approval_execution_denied",
+            actor="approval_inbox",
+            # Metadata only: which tool, how it ended, never what it returned.
+            payload={
+                "approval_id": approval_id,
+                "tool_name": tool_name,
+                "capability": "mcp_connector_runtime",
+                **({"reason_code": reason_code} if reason_code else {}),
+            },
+        )
+    )
+    proposed_by, approved_by, machine_identity = _approval_attribution(
+        request, approval_id, user_id=owner_user_id, principal_id=principal_id
+    )
+    outcome = approval_outcome(
+        approved=True,
+        executed=ran,
+        capability="mcp_connector_runtime",
+        artifacts=(
+            {"content": raw.get("content", ""), "truncated": bool(raw.get("truncated"))}
+            if ran
+            else {}
+        ),
+        reason_code=reason_code,
+    )
+    answer: ApprovalResolved = {
+        "approval_id": resolution.approval_id,
+        "action_id": resolution.action_id,
+        "status": "executed" if ran else "execution_failed",
+        "executes_action": True,
+        "reason": body_reason,
+        "proposed_by": proposed_by,
+        "approved_by": approved_by,
+        "machine_identity": machine_identity,
+        "resume": _record_resume_outcome(request, store, approval_id, outcome),
+    }
+    if reason_code:
+        answer["not_executed_reason"] = reason_code
+    return answer
 
 
 # B2 — resolving an approval unblocks the turn that proposed the action; these

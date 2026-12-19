@@ -194,7 +194,7 @@ A grant lasts at most a week, with two exceptions that last until you revoke
 them: a low-risk rule you choose to keep **until revoked**, and an **Always
 allow**.
 
-### Always allow a command
+### Always allow a command or an MCP tool
 
 When Raiker asks before a shell command, the card can offer **Always allow
 `npm test …`**: a grant for that command's first one or two words, so
@@ -204,7 +204,9 @@ starts with `cd`, and never for `rm`, `mv`, `cp`, `chmod`, `chown`, `dd`,
 `git`, or an interpreter such as `python`, `node` or `npx`, whose words do not
 say what they will do. It is made from the stored approval, is listed under
 **Settings → Security** as *Runs “npm test …” without asking*, and stops at
-once when you revoke it. There is no per-site version: Raiker never asks before
+once when you revoke it. An MCP tool call offers **Always allow *server · tool***, which covers that one
+tool on that server — a new or reworded tool is still held for you to accept,
+and a paused server still refuses. There is no per-site version: Raiker never asks before
 reading a page — **Settings → Web access** and its deny list decide where it
 may read — so a site rule would have no prompt to remove. A command
 part your Permissions deny is still refused.

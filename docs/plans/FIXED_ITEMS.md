@@ -1,5 +1,19 @@
 # Fixed items
 
+## MCP calls ask, as in Claude — 2026-12-19
+
+- Under the default *Ask me*, connected MCP tools are offered and each call
+  stops on an approval card (`mcp_tool_call_asks`), instead of being hidden
+  from every turn. **Allow once** runs that call and the parked turn resumes
+  with its output (`routes_approvals._run_approved_mcp_call`); events keep
+  metadata only. `McpToolService.call` still refuses an unapproved call.
+- **Always allow *server · tool*** (`mcp:<mcp__server__tool>`) runs that tool
+  without asking until revoked; held tools, paused servers and Deny still win.
+- An MCP call's arguments are kept with the encrypted action record, as a
+  command's are, so the approved call runs what the card showed.
+- Not changed: MCP still has to be turned on in Permissions with its
+  confirmation; adding a server does not turn it on.
+
 ## Fewer prompts — 2026-12-19
 
 - **Always allow** on a shell approval makes an until-revoked

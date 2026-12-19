@@ -106,6 +106,7 @@ function access(partial: Partial<McpAgentAccess> = {}): McpAgentAccess {
     reason_code: "",
     projected_tools: 2,
     connected_servers: 1,
+    asks_per_call: false,
     ...partial,
   };
 }
@@ -514,6 +515,17 @@ describe("McpView", () => {
     await waitFor(() =>
       expect(screen.getByText(/available to Raiker in Chat and Build/)).toBeInTheDocument(),
     );
+    expect(screen.getByText("Callable by Raiker")).toBeInTheDocument();
+  });
+
+  it("says each call asks under the default mode, as Claude does", async () => {
+    stubFetch({
+      "GET /api/mcp/servers": [server()],
+      "GET /api/capability-gates": ENABLED_GATES,
+      ...monitorRoutes(access({ decision_mode: "ask", asks_per_call: true })),
+    });
+    render(McpView);
+    await waitFor(() => expect(screen.getByText(/Raiker asks before each call/)).toBeInTheDocument());
     expect(screen.getByText("Callable by Raiker")).toBeInTheDocument();
   });
 

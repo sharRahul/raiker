@@ -372,7 +372,7 @@
         "type": "object"
       },
       "AlwaysAllowOffer": {
-        "description": "What **Always allow** made from an approval would cover. Grants nothing.\n\n``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``), or\nnull when nothing narrow enough can be offered for this action.",
+        "description": "What **Always allow** made from an approval would cover. Grants nothing.\n\n``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``),\n``mcp_tool`` (``subject`` is ``mcp__<server>__<tool>``), or null when\nnothing narrow enough can be offered for this action.",
         "properties": {
           "approval_id": {
             "title": "Approval Id",
@@ -21646,6 +21646,10 @@
       "McpAgentAccess": {
         "description": "Whether a connected server's tools would really run this turn.",
         "properties": {
+          "asks_per_call": {
+            "title": "Asks Per Call",
+            "type": "boolean"
+          },
           "callable": {
             "title": "Callable",
             "type": "boolean"
@@ -21677,7 +21681,8 @@
           "callable",
           "reason_code",
           "projected_tools",
-          "connected_servers"
+          "connected_servers",
+          "asks_per_call"
         ],
         "title": "McpAgentAccess",
         "type": "object"
@@ -42425,7 +42430,7 @@
     },
     "/api/approvals/{approval_id}/always-allow": {
       "get": {
-        "description": "What **Always allow** would cover for this approval: one command, by its first words.",
+        "description": "What **Always allow** would cover for this approval: one command, or one MCP tool.",
         "operationId": "always_allow_offer_api_approvals__approval_id__always_allow_get",
         "parameters": [
           {
@@ -42463,7 +42468,7 @@
         "summary": "Always Allow Offer"
       },
       "post": {
-        "description": "**Always allow** this command (by its first words), until revoked.\n\nThe shape is read from the approval's own stored action, never from the\nrequest, so a client cannot widen it. The rule is listed under Security\nand revoked there; a deny setting still wins over it, and nothing critical\nis ever covered.",
+        "description": "**Always allow** this command (by its first words) or this MCP tool, until revoked.\n\nThe shape is read from the approval's own stored action, never from the\nrequest, so a client cannot widen it. The rule is listed under Security\nand revoked there; a deny setting still wins over it, and nothing critical\nis ever covered.",
         "operationId": "create_always_allow_api_approvals__approval_id__always_allow_post",
         "parameters": [
           {

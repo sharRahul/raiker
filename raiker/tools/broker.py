@@ -211,6 +211,8 @@ class ToolBroker:
         self._alignment_withheld: dict[str, AlignmentVerdict] = {}
         # QUI-P03 — the Allow-with-limits rule a parked action ran under.
         self._limit_rule_applied: dict[str, dict[str, Any]] = {}
+        #: MCP calls the owner pre-approved with an Always allow for that tool.
+        self._mcp_owner_approved: set[str] = set()
         self.command_service = CommandService.for_workspace(self.workspace_root)
         self.memory_service = GovernedMemoryService(
             self.workspace_root,
@@ -1049,6 +1051,7 @@ class ToolBroker:
             # remote server could never put a question to the owner: Raiker
             # offers questions only where a card has a conversation to show in.
             session_id=session_id,
+            owner_approved=action.action_id in self._mcp_owner_approved,
         )
 
     def _create_task(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
@@ -1997,6 +2000,52 @@ class ToolBroker:
             timestamp=utc_now(),
         )
 
+    def _mcp_decision(
+        self, action: ToolAction, base: PolicyDecision, session_id: str
+    ) -> PolicyDecision:
+        """Ask before an MCP tool call, as Claude does, unless the owner said not to.
+
+        Under the default *Ask me* each call stops on an ordinary approval card
+        and the turn resumes with what the tool returned. An **Always allow**
+        the owner made for exactly this tool runs it without asking, counted
+        against that rule. A server the owner let run without asking, a deny
+        mode, a gate that is off and a held tool are all decided inside the
+        MCP service, as before.
+        """
+        if self.store is None:
+            return base
+        from raiker.tools.mcp_tools import McpToolService
+
+        try:
+            asks = McpToolService(
+                self.workspace_root, self.store, principal_id=self.principal_id
+            ).needs_owner_decision(action.tool_name)
+        except Exception:  # noqa: BLE001 — the call's own checks refuse it
+            return base
+        if not asks:
+            return base
+        rule = self._covering_limit_rule(action, session_id)
+        if rule is not None and self.store.claim_standing_grant_use(rule):
+            self._mcp_owner_approved.add(action.action_id)
+            return PolicyDecision(
+                decision_id=new_id("pol_"),
+                action_id=action.action_id,
+                decision="allow",
+                reasons=[f"mcp_always_allow:{rule.get('grant_id', '')}", *base.reasons],
+                requires_user_approval=False,
+                risk_level=action.risk_level,
+                timestamp=utc_now(),
+            )
+        return PolicyDecision(
+            decision_id=new_id("pol_"),
+            action_id=action.action_id,
+            decision="needs_approval",
+            reasons=["mcp_tool_call_asks", *base.reasons],
+            requires_user_approval=True,
+            risk_level=action.risk_level,
+            timestamp=utc_now(),
+        )
+
     def _hook_ask_decision(self, action: ToolAction, base: PolicyDecision) -> PolicyDecision:
         return PolicyDecision(
             decision_id=new_id("pol_"),
@@ -2462,9 +2511,12 @@ class ToolBroker:
         sanitized_action = ToolAction(
             action_id=action.action_id,
             tool_name=action.tool_name,
+            # An MCP call keeps its arguments here, as a command does: the
+            # owner approves what it sends, and the approved call runs exactly
+            # that. Events still carry only their lengths.
             arguments=(
                 self._event_safe_arguments(action)
-                if _drops_argument_values(action.tool_name)
+                if _drops_argument_values(action.tool_name) and not is_mcp_tool(action.tool_name)
                 else dict(action.arguments)
             ),
             risk_level=action.risk_level,
@@ -2517,6 +2569,8 @@ class ToolBroker:
                 and decision.decision == "allow"
             ):
                 decision = self._hook_ask_decision(action, decision)
+        if decision.decision == "allow" and is_mcp_tool(action.tool_name):
+            decision = self._mcp_decision(action, decision, session_id)
         # QUI-F21 — the project this conversation is filed in may narrow what
         # it can reach. Applied after policy and only ever toward a refusal.
         if decision.decision != "deny":

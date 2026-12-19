@@ -69,7 +69,11 @@ const REASON_CODES: Record<string, ReasonCopy> = {
   // Standing grants (router.py).
   always_allow_not_offered: {
     plain: "This one can't be allowed for good.",
-    remediation: "Only one plain command's first words, or one website, can be. Allow this one once.",
+    remediation: "Only one plain command's first words, or one MCP tool, can be. Allow this one once.",
+  },
+  mcp_tool_call_asks: {
+    plain: "Raiker asks before each MCP tool call.",
+    remediation: "Allow it once, or Always allow that tool. Permissions can let every MCP call run without asking.",
   },
   grant_target_is_critical: {
     plain: "A critical action can't be allowed ahead of time.",

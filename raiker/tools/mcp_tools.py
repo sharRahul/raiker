@@ -203,18 +203,37 @@ class McpToolService:
         are not reachable, instead of showing `connected · 2 tool(s)` beside a
         model that can never call them.
         """
-        from raiker.runtime.authority.decision_modes import DecisionMode, auto_requires_approval
+        from raiker.runtime.authority.decision_modes import DecisionMode
 
+        # Ask, and an Auto that would hold a medium-risk call, now ask per
+        # call (``asks_per_call``) instead of hiding the server's tools.
         if not self.gate_enabled():
             return False, "mcp_gate_disabled"
-        mode = self._mode()
-        if mode == DecisionMode.DENY:
+        if self._mode() == DecisionMode.DENY:
             return False, "mcp_denied_by_decision_mode"
-        if mode == DecisionMode.ASK:
-            return False, "mcp_withheld_ask"
-        if mode == DecisionMode.AUTO and auto_requires_approval(_CALL_RISK):
-            return False, "mcp_withheld_auto"
         return True, ""
+
+    def asks_per_call(self) -> bool:
+        """True when each call stops for the owner, as Claude asks before an MCP tool."""
+        from raiker.runtime.authority.decision_modes import DecisionMode, auto_requires_approval
+
+        mode = self._mode()
+        return mode == DecisionMode.ASK or (
+            mode == DecisionMode.AUTO and auto_requires_approval(_CALL_RISK)
+        )
+
+    def needs_owner_decision(self, name: str) -> bool:
+        """Whether a call to *name* must be approved before it runs.
+
+        False when nothing could run it anyway (the call's own refusal says
+        why), when the mode already allows it, or when the owner let this
+        server's accepted tools run without asking.
+        """
+        parsed = parse_mcp_tool_name(name)
+        if parsed is None or not self.callable_now()[0] or not self.asks_per_call():
+            return False
+        server = self._find_server(parsed[0])
+        return server is not None and not self._server_allows(server)
 
     def _server_allows(self, row: dict[str, Any]) -> bool:
         """MCP-HOST — this server's own standing allow, which a DENY mode still overrides."""
@@ -294,8 +313,16 @@ class McpToolService:
         return out
 
     # ── Execution ────────────────────────────────────────────────────────
-    def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Run one projected MCP tool call; returns a tool-result-shaped dict."""
+    def call(
+        self, name: str, arguments: dict[str, Any], *, owner_approved: bool = False
+    ) -> dict[str, Any]:
+        """Run one projected MCP tool call; returns a tool-result-shaped dict.
+
+        ``owner_approved`` is set only by the broker and the approval route,
+        after the owner approved this exact call or an Always allow they made
+        covers it. Everything else — gate, deny mode, containment, held tools —
+        still applies.
+        """
         from raiker.contracts.ids import new_id
         from raiker.runtime.authority import GovernedAction
         from raiker.runtime.authority.decision_modes import DecisionMode, auto_requires_approval
@@ -322,7 +349,7 @@ class McpToolService:
             mode == DecisionMode.AUTO and auto_requires_approval(_CALL_RISK)
         )
         server = self._find_server(server_name)
-        if withheld and (server is None or not self._server_allows(server)):
+        if withheld and not owner_approved and (server is None or not self._server_allows(server)):
             return _denied(
                 f"mcp_withheld_{mode.value}",
                 "MCP tool call withheld: running a tool on a registered MCP server needs a "
@@ -427,6 +454,8 @@ class McpAgentAccess(TypedDict):
     reason_code: str
     projected_tools: int
     connected_servers: int
+    #: True when each call stops for the owner's approval (the default).
+    asks_per_call: bool
 
 
 def mcp_agent_access(
@@ -447,6 +476,7 @@ def mcp_agent_access(
             "reason_code": "mcp_gate_disabled",
             "projected_tools": 0,
             "connected_servers": 0,
+            "asks_per_call": True,
         }
     service = McpToolService(workspace_root, store, principal_id=principal_id)
     gate_enabled = service.gate_enabled()
@@ -475,6 +505,7 @@ def mcp_agent_access(
         "reason_code": reason,
         "projected_tools": len(specs),
         "connected_servers": connected,
+        "asks_per_call": service.asks_per_call(),
     }
 
 
@@ -486,6 +517,7 @@ def mcp_call(
     store: SQLiteStore | None = None,
     principal_id: str | None = None,
     session_id: str | None = None,
+    owner_approved: bool = False,
 ) -> dict[str, Any]:
     """Brokered entry point for a projected MCP tool call.
 
@@ -500,7 +532,7 @@ def mcp_call(
         principal_id=principal_id,
         session_id=session_id,
     )
-    return service.call(name, arguments)
+    return service.call(name, arguments, owner_approved=owner_approved)
 
 
 __all__ = [

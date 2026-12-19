@@ -766,8 +766,8 @@ An approved email or message is **held for ten seconds** before it is sent: the
 card reads *Sending in N s* with **Undo**, and **Undo** (or **Stop** on the
 turn) means it is never sent. When the service has more than one account, the
 card names the one it will use. A critical action opens Approvals for your password or code, and never offers
-*Always allow*. A shell command can offer **Always allow** for that command
-([Permissions](permissions-and-runtime-modes.md#always-allow-a-command)). Answering anywhere clears the card, the count in the top bar
+*Always allow*. A shell command or an MCP tool call can offer **Always allow** for that command
+or tool ([Permissions](permissions-and-runtime-modes.md#always-allow-a-command-or-an-mcp-tool)). Answering anywhere clears the card, the count in the top bar
 and the Approvals queue together.
 
 An approval nobody answers expires after the time limit in **Settings →

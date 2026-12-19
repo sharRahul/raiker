@@ -1,5 +1,6 @@
 <script lang="ts">
   import { failure as describeFailure } from "../errorCopy";
+  import { alwaysAllowSubject } from "../limitRules";
   /**
    * The decision, where the owner is standing.
    *
@@ -403,7 +404,7 @@
              owner revokes it in Security. A deny setting still wins. -->
         <button type="button" class="quiet grant" disabled={busy} onclick={() => void alwaysAllow()}
           title="Until you revoke it in Settings → Security">
-          Always allow <code>{offer.subject} …</code>
+          Always allow <code>{alwaysAllowSubject(offer)}</code>
         </button>
       {/if}
       {#if grantWords !== null}

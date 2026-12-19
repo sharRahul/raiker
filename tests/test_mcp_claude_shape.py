@@ -43,7 +43,9 @@ def test_the_broker_passes_arguments_through_and_unwraps_an_old_call(monkeypatch
         return {}
 
     monkeypatch.setattr("raiker.tools.broker.mcp_call", fake_call)
-    broker = SimpleNamespace(workspace_root=".", store=None, principal_id=None)
+    broker = SimpleNamespace(
+        workspace_root=".", store=None, principal_id=None, _mcp_owner_approved=set()
+    )
     for args in ({"query": "x"}, {"arguments": {"query": "x"}}):
-        ToolBroker._mcp_call(broker, SimpleNamespace(tool_name="mcp__docs__search", arguments=args))  # type: ignore[arg-type]
+        ToolBroker._mcp_call(broker, SimpleNamespace(action_id="a", tool_name="mcp__docs__search", arguments=args))  # type: ignore[arg-type]
     assert seen == [{"query": "x"}, {"query": "x"}]
