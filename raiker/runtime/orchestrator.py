@@ -3257,6 +3257,11 @@ class RuntimeOrchestrator:
             self._event(
                 envelope, "output_style_applied", {"style": envelope.prompt.metadata.get("output_style")}
             )
+        from raiker.agents.definitions import roster_prompt
+
+        roster = roster_prompt(self.workspace_root)
+        if roster is not None:
+            head.append(ModelMessage(role="system", content=roster))
         instruction_files = self._instruction_files_prompt(envelope)
         if instruction_files is not None:
             text, metadata = instruction_files
@@ -3484,16 +3489,26 @@ class RuntimeOrchestrator:
         )
         if refusal is not None:
             return self._contained_tool_result(envelope, action, refusal)
-        result, decision = await asyncio.to_thread(
-            self.tool_broker.execute,
-            action,
-            session_id=envelope.session_id,
-            turn_id=envelope.turn_id,
-            machine_identity=identity,
-            client=envelope.client,
-            approval_mode=envelope.options.approval_mode,
-            turn_capability_modes=envelope.options.capability_modes,
-        )
+        from raiker.agents.turn_model import current_turn_model
+
+        try:
+            turn_model = self._provider_chain(envelope)[0]
+        except Exception:  # noqa: BLE001 — a subagent then has no model to inherit, and says so
+            turn_model = None
+        model_token = current_turn_model.set(turn_model)
+        try:
+            result, decision = await asyncio.to_thread(
+                self.tool_broker.execute,
+                action,
+                session_id=envelope.session_id,
+                turn_id=envelope.turn_id,
+                machine_identity=identity,
+                client=envelope.client,
+                approval_mode=envelope.options.approval_mode,
+                turn_capability_modes=envelope.options.capability_modes,
+            )
+        finally:
+            current_turn_model.reset(model_token)
         if breaker is not None and result.status in {"success", "failed"}:
             await asyncio.to_thread(
                 self._record_tool_outcome, breaker, owner, action, result, family

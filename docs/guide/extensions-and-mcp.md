@@ -1016,25 +1016,47 @@ it from, which is a different kind of thing and answers to a different contract.
 
 ## Your own subagents
 
-When **Subagents** is on in Capabilities, the model can hand a bounded,
-read-only investigation to a subagent and get back only its findings. You can
-define named subagents, as Claude Code's `.claude/agents/` does, with a Markdown
-file in `.raiker/agents/` in the workspace:
+When **Subagents** is on in Capabilities, the model can hand work to a subagent
+that runs in **a context of its own**, as Claude Code's subagents do. It decides
+its own steps with a model, reads what it needs, and hands back only its final
+answer, so a wide search does not fill your conversation. By default it uses the
+same model as the turn that started it.
+
+You can define named subagents with a Markdown file in `.raiker/agents/`:
 
 ```markdown
 ---
 name: code-scout
 description: Finds where something is defined and used.
-tools: search_files, read_file
+tools: search_files, read_file, git_log
+model: inherit
+max_turns: 8
+memory: project
 ---
-Look for definitions first, then call sites. Report paths and line numbers.
+You are a code scout. Look for definitions first, then call sites.
+Report paths and line numbers, nothing else.
 ```
 
-The model asks for it by name (`agent: code-scout`). `tools` can only narrow:
-every tool listed must be one a subagent may run anyway (reads of the workspace
-and memory), and a file that names a write, a command or a connector is ignored
-whole. Without a `tools` line the subagent gets the whole read-only set. The body
-is added to the subagent's brief. A subagent still cannot write, run commands,
-reach the network or start another subagent, and each of its steps passes the
-same policy as one the main turn ran.
+- **The body is its instructions**: its system prompt, as in Claude Code.
+- **`description`** is what the main assistant reads to decide when to use it.
+  Every defined subagent is listed for it at the start of each turn.
+- **`tools`** can only narrow. A subagent may use the read-only tools (reads of
+  the workspace and memory) and, if you list them, `write_file`, `edit_file` and
+  `apply_patch`. **A change it proposes is parked in Approvals** and is not
+  applied while it runs; it is told so and carries on. A file that names a
+  command, a connector or any other tool is ignored whole. Without a `tools`
+  line it gets the read-only set.
+- **`model`**: `inherit` (the default) or `<provider>/<model>`, using your saved
+  connection for it.
+- **`max_turns`**: how many model calls it may make, at most 15 (default 8).
+- **`memory`**: `project` (`.raiker/agent-memory/<name>/`), `local`
+  (`.raiker/agent-memory-local/<name>/`) or `user` (per account). The subagent
+  gets its own `MEMORY.md`: the first 200 lines (at most 25 KB) are read into its
+  instructions each run, and it can rewrite that file, and nothing else, with
+  its `update_agent_memory` tool. A linked memory folder is never written.
 
+A subagent cannot run commands, reach the network, use a connector or start
+another subagent. Each of its steps passes the same policy, capability gates and
+budgets as one the main turn ran. Its answer comes back to the main assistant
+marked as data, not instructions. The main assistant can still give a subagent
+an exact list of read-only steps instead, and then no model runs inside it.

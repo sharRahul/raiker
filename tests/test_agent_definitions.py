@@ -29,9 +29,31 @@ def test_a_definition_is_read_with_its_tools_and_brief(tmp_path: Path) -> None:
     assert found["scout"].brief == "Look first."
 
 
-def test_a_definition_naming_a_write_tool_is_refused_whole(tmp_path: Path) -> None:
-    _write(tmp_path, "bad.md", "---\nname: bad\ntools: write_file, read_file\n---\nx\n")
+def test_a_definition_naming_a_command_tool_is_refused_whole(tmp_path: Path) -> None:
+    _write(tmp_path, "bad.md", "---\nname: bad\ntools: shell, read_file\n---\nx\n")
     assert "bad" not in load_definitions(tmp_path, SPAWNABLE_TOOLS)
+
+
+def test_file_changes_may_be_listed_and_still_ask(tmp_path: Path) -> None:
+    _write(tmp_path, "fixer.md", "---\nname: fixer\ntools: read_file, edit_file\nmodel: openai/gpt-4.1-mini\nmax_turns: 5\nmemory: project\n---\nFix it.\n")
+    found = load_definitions(tmp_path, SPAWNABLE_TOOLS)["fixer"]
+    assert found.tools == {"read_file", "edit_file"}
+    assert (found.model, found.max_turns, found.memory) == ("openai/gpt-4.1-mini", 5, "project")
+
+
+@pytest.mark.parametrize("line", ["memory: everywhere", "max_turns: lots", "model: not a model"])
+def test_a_bad_optional_field_refuses_the_definition(tmp_path: Path, line: str) -> None:
+    _write(tmp_path, "x.md", f"---\nname: x\n{line}\n---\nb\n")
+    assert "x" not in load_definitions(tmp_path, SPAWNABLE_TOOLS)
+
+
+def test_the_roster_lists_definitions_as_descriptions(tmp_path: Path) -> None:
+    from raiker.agents.definitions import roster_prompt
+
+    assert roster_prompt(tmp_path) is None
+    _write(tmp_path, "scout.md", "---\nname: scout\ndescription: Finds code.\n---\nb\n")
+    roster = roster_prompt(tmp_path)
+    assert roster is not None and "- scout: Finds code." in roster
 
 
 def test_no_tools_line_means_the_whole_read_only_set(tmp_path: Path) -> None:
