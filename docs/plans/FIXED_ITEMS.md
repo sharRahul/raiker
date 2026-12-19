@@ -16,6 +16,10 @@
   only groups the card.
 - First run offers **Set up for Chat** (off by default; web reads and commands
   stay off). Low-risk rules can be kept until revoked.
+- Earlier in this round: routine audit rows hidden behind **Show N routine
+  checks**; a turn whose every action was refused ends in a plain sentence
+  (`plain_denial.py`); a provider answering 401/403 is reported as refusing the
+  key, not unreachable.
 - Found in live testing and fixed: read-only commands still asked under *Ask
   me*; granted commands failed with `command_authority_missing`; the in-chat
   card lacked Always allow.

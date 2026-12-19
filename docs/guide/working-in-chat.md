@@ -443,6 +443,11 @@ A call still running shows a small pulse. A call waiting on your decision says
 failed or was refused says why on its own line, with a link to the page that
 would let it through where one exists.
 
+When **every** action a turn tried was refused, the reply says so in one plain
+sentence instead of a reason code — for example *I couldn't do that: running
+commands is turned off in Permissions. Turn it on there, then ask again.* The
+code itself stays in the audit record and the turn's evidence.
+
 **The line is deliberately a summary.** A page it fetched is named by its host
 and never its full address, and a command by the program it ran and never its
 arguments — both can carry a credential in a place that looks ordinary. The
@@ -760,8 +765,9 @@ Memory, **Dismiss** keeps nothing.
 An approved email or message is **held for ten seconds** before it is sent: the
 card reads *Sending in N s* with **Undo**, and **Undo** (or **Stop** on the
 turn) means it is never sent. When the service has more than one account, the
-card names the one it will use. A critical action opens Approvals for your password or code. There is no
-*Always allow*. Answering anywhere clears the card, the count in the top bar
+card names the one it will use. A critical action opens Approvals for your password or code, and never offers
+*Always allow*. A shell command or a page read can offer **Always allow** for
+that command or site ([Permissions](permissions-and-runtime-modes.md#always-allow-a-command-or-a-site)). Answering anywhere clears the card, the count in the top bar
 and the Approvals queue together.
 
 An approval nobody answers expires after the time limit in **Settings →

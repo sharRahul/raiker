@@ -12,7 +12,7 @@ widen or reuse.
 * A rule is a standing grant (`raiker/runtime/authority/grants.py`) with
   limits (`grant_limits.py`): where it applies (one conversation, one project,
   or future work), the recipients, sites, repositories or channels it may
-  reach, an account, a use count (at most 100), an expiry (at most a week),
+  reach, an account, a use count (at most 100), an expiry (at most a week, or until revoked for a low-risk rule),
   and whether attachments and sensitive content still ask.
 * **Allow for this task** on the approval card makes a rule for that
   conversation (`POST /api/approvals/{id}/limit-rule`). The rule's tool, risk

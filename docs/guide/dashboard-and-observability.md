@@ -64,6 +64,11 @@ Use **Diagnostics** when you need evidence rather than a summary:
 - **Activity / Audit log** records governed steps and can be filtered and
   exported when the audit-export capability is enabled.
 
+  The bookkeeping written on every request — *Principal resolved* and the
+  other per-turn mechanics — is hidden by default, so a new account's log is
+  not a wall of sign-in checks. **Show N routine checks** brings them back; a
+  failed check is a different event and is always listed.
+
   It holds **every governed step in this account, in full detail**: your own
   conversations, and the runtime steps taken outside them — connecting a
   provider, pinning a model, changing a permission. Other people's conversations
