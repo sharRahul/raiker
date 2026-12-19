@@ -2779,6 +2779,7 @@
                 type="button"
                 role="menuitem"
                 disabled={sessionId === null}
+                title={sessionId === null ? "Send a first message to have something to export" : undefined}
                 onclick={() => { conversationMenuOpen = false; exportOpen = true; }}
               >Export conversation…</button>
               <button type="button" role="menuitem" onclick={printConversation}>

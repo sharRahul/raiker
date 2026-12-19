@@ -224,6 +224,11 @@
     /* Never sideways: the hints wrap instead (they inherited the shared
        menu-item `nowrap` and ran off the right edge, 2026-12-05). */
     overflow-x: hidden;
+    /* Scroll inside the menu rather than cutting off the last tools when the
+       composer sits low and the list is taller than the room above it. */
+    overflow-y: auto;
+    max-height: min(32rem, calc(100vh - 8rem));
+    overscroll-behavior: contain;
   }
   .menu-heading {
     margin: 0;

@@ -204,30 +204,34 @@ test("open and capture every pop-up surface", async ({ page }) => {
   for (const surface of SURFACES) {
     if (ONLY && !ONLY.test(surface.name)) continue;
     try {
-      // Start each surface from a fresh document: an open dialog can rewrite
-      // the address to the route the next surface asks for, and a hash change
-      // to the same address is no navigation at all.
-      await page.goto("about:blank");
-      await page.goto(`${BASE}/#/${surface.route}`);
-      await expect(page.locator("main#main")).toBeVisible({ timeout: 20_000 });
-      await page.waitForLoadState("networkidle").catch(() => {});
-      await page.waitForTimeout(900);
-      for (const step of surface.steps) {
-        await step(page);
-        await page.waitForTimeout(500);
-      }
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: `${DIR}/${surface.name}.png` });
+      await Promise.race([openSurface(page, surface), new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout: surface took over 45s")), 45_000))]);
       results.push({ name: surface.name, opened: true });
     } catch (error) {
       results.push({ name: surface.name, opened: false, reason: String(error).split("\n").filter((line) => /intercepts|Timeout|resolved/.test(line)).join(" | ").slice(0, 400) });
     }
+    writeFileSync(`${DIR}/opened.json`, JSON.stringify(results, null, 2));
     await page.keyboard.press("Escape").catch(() => {});
   }
-  writeFileSync(`${DIR}/opened.json`, JSON.stringify(results, null, 2));
   const opened = results.filter((entry) => entry.opened).length;
   expect(opened).toBeGreaterThanOrEqual(Number(process.env.SWEEP_MIN ?? 1));
 });
+
+async function openSurface(page: Page, surface: Surface): Promise<void> {
+  // Start each surface from a fresh document: an open dialog can rewrite
+  // the address to the route the next surface asks for, and a hash change
+  // to the same address is no navigation at all.
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/#/${surface.route}`);
+  await expect(page.locator("main#main")).toBeVisible({ timeout: 20_000 });
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(900);
+  for (const step of surface.steps) {
+    await step(page);
+    await page.waitForTimeout(500);
+  }
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${DIR}/${surface.name}.png`, timeout: 15_000 });
+}
 
 test("capture every destination and sub-page, full length", async ({ page }) => {
   test.skip(process.env.SWEEP_PAGES !== "1", "set SWEEP_PAGES=1");
