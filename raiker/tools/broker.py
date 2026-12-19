@@ -2025,6 +2025,27 @@ class ToolBroker:
 
         return ordinary_approval(action, decision)
 
+    def _command_authority(self, action: ToolAction, approval_mode: str) -> tuple[str, str]:
+        if action.tool_name != "shell":
+            return "", ""
+        rule = self._limit_rule_applied.get(action.action_id) if approval_mode == "limit_rule" else None
+        if rule is not None:
+            return "standing_grant", str(rule["grant_id"])
+        if approval_mode == "standing_allow" and self._is_read_only_shell(action):
+            return "read_only_command", action.action_id
+        return "", ""
+
+    @staticmethod
+    def _is_read_only_shell(action: ToolAction) -> bool:
+        if action.tool_name != "shell" or action.risk_level == "critical":
+            return False
+        command = action.arguments.get("command")
+        if not isinstance(command, str):
+            return False
+        from raiker.runtime.command_policy import is_read_only_command
+
+        return is_read_only_command(command)
+
     def _covering_limit_rule(self, action: ToolAction, session_id: str) -> dict[str, Any] | None:
         """QUI-P03 — the owner's Allow-with-limits rule that covers this action, if any.
 
@@ -2171,6 +2192,7 @@ class ToolBroker:
             ),
             path_authority=self.path_authority,
         )
+        command_authority = self._command_authority(action, approval_mode)
         governed = GovernedAction(
             action_id=action.action_id,
             principal_id=principal.principal_id,
@@ -2184,6 +2206,11 @@ class ToolBroker:
             # ordinary and a task scope or explicit owner authority may cover it.
             decision_mode_override=None if approval_mode == "sandbox" else "always_allow",
             approval_posture="sandbox" if approval_mode == "sandbox" else "",
+            # What authorised a command, for the command lifecycle's receipt:
+            # the owner's rule, or the read-only list. Without one the shell
+            # executor refuses to run it.
+            authority_kind=command_authority[0],
+            authority_id=command_authority[1],
         )
         # GH-50 — a push or GitHub write is not the composer mode's to wave
         # through: without a delegation that covers it, it goes to the owner's
@@ -2264,7 +2291,7 @@ class ToolBroker:
             decision="allow",
             reasons=[
                 *decision.reasons,
-                "capability_mode:allow"
+                ("read_only_command" if self._is_read_only_shell(action) else "capability_mode:allow")
                 if approval_mode == "standing_allow"
                 else f"limit_rule:{rule['grant_id']}"
                 if rule is not None
@@ -2545,6 +2572,15 @@ class ToolBroker:
             # executor's own checks still apply, and the rule's use is counted.
             self._limit_rule_applied[action.action_id] = rule
             approval_mode = "limit_rule"
+        elif (
+            decision.decision == "needs_approval" and approval_mode == "manual"
+            and self._is_read_only_shell(action)
+        ):
+            # A command that only reads (`ls`, `git status`, `find` without
+            # -exec …) runs without asking, as in Claude Code. The authority
+            # still applies the owner's deny setting, the capability's switch
+            # and every command check before anything runs.
+            approval_mode = "standing_allow"
         elif (
             decision.decision == "needs_approval" and approval_mode == "manual"
             and self._memory_write_has_standing_allow(action)

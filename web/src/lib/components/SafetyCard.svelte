@@ -10,8 +10,10 @@
    * the top bar's count, the floating card and the Approvals queue, because
    * every one of them reads the same record and hears the same announcement.
    *
-   * What it never offers: "Always allow". **Allow for this task** waits for
-   * limits the runtime can enforce (QUI-P03), so it is not shown yet. A
+   * "Always allow" is offered only for one command's first words or one
+   * website, read by the server from this approval, and kept until revoked
+   * in Security. **Allow for this task** waits for limits the runtime can
+   * enforce (QUI-P03). A
    * critical action keeps its password-or-code ceremony in Approvals.
    *
    * QUI-P06 — an approval nobody answered within the owner's time limit is
@@ -43,7 +45,7 @@
   import LimitRuleForm from "./LimitRuleForm.svelte";
   import { limitRuleReason } from "../limitRules";
   import { announcePermissionsChanged } from "../permissionSync";
-  import type { LimitRuleLimits } from "../generated/apiContract";
+  import type { AlwaysAllowOffer, LimitRuleLimits } from "../generated/apiContract";
 
   let {
     approval,
@@ -150,6 +152,32 @@
     try {
       const made = await contract.createLimitRule(approval.approval_id, { limits });
       ruleNote = `Allowed. ${made.grant.limits_words.slice(0, 3).join(" · ")}.`;
+      announcePermissionsChanged("rules");
+    } catch (error) {
+      ruleNote = `Allowed once. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`;
+    }
+  }
+
+  let offer = $state<AlwaysAllowOffer | null>(null);
+  $effect(() => {
+    if (detail === null || settled || critical) { offer = null; return; }
+    let live = true;
+    contract.alwaysAllowOffer(approval.approval_id).then(
+      (answer) => { if (live) offer = answer.kind ? answer : null; },
+      () => {},
+    );
+    return () => { live = false; };
+  });
+
+  /** Allow this one, then keep "always allow" for the same command words or site. */
+  async function alwaysAllow() {
+    const allowed = await decide(true);
+    if (!allowed) return;
+    try {
+      await contract.createAlwaysAllow(approval.approval_id);
+      ruleNote = offer?.kind === "command"
+        ? `Allowed. “${offer.subject} …” now runs without asking, until you revoke it in Security.`
+        : `Allowed. Reading ${offer?.subject} no longer asks, until you revoke it in Security.`;
       announcePermissionsChanged("rules");
     } catch (error) {
       ruleNote = `Allowed once. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`;
@@ -299,6 +327,14 @@
       <ApprovalDecisionButton decision="approve" {busy} {disabled}
         recordOnly={detail?.executes_on_approval === false} onclick={() => void decide(true)} />
     </div>
+    {#if offer !== null}
+      <div class="actions">
+        <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
+          title="Until you revoke it in Settings → Security" onclick={() => void alwaysAllow()}>
+          {#if offer.kind === "command"}Always allow <code>{offer.subject} …</code>{:else}Always allow reading <code>{offer.subject}</code>{/if}
+        </button>
+      </div>
+    {/if}
   {/if}
   {#if ruleNote}<p class="note rule-note" role="status">{ruleNote}</p>{/if}
 </section>

@@ -93,7 +93,7 @@ def test_broker_approval_delivers_notification(tmp_path: pytest.TempPathFactory)
         writer=EventLogWriter(store),
     )
     result, decision = broker.execute(
-        ToolAction(new_id("act_"), "shell", {"command": "echo hi"}, "high", True),
+        ToolAction(new_id("act_"), "shell", {"command": "npm test"}, "high", True),
         session_id=new_id("sess_"),
         turn_id=new_id("turn_"),
     )

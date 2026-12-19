@@ -219,3 +219,40 @@ def test_the_broker_finds_a_named_rule_for_exactly_its_command(tmp_path: Path) -
     assert broker._covering_limit_rule(action("npm test && rm -rf x"), "sess_x") is None
     store.revoke_standing_grant(record["grant_id"], revoked_by=broker.principal_id)
     assert broker._covering_limit_rule(action("npm test"), "sess_x") is None
+
+
+def test_every_read_only_program_may_also_run() -> None:
+    from raiker.runtime.command_policy import DEFAULT_ALLOWED_BINARIES, READ_ONLY_BINARIES
+
+    assert READ_ONLY_BINARIES - {"cd"} <= DEFAULT_ALLOWED_BINARIES
+
+
+def test_the_broker_runs_a_read_only_command_without_parking_it() -> None:
+    from raiker.tools.broker import ToolBroker
+    from tests.factories import tool_action
+
+    def action(command: str) -> Any:
+        return tool_action("shell", {"command": command}, risk_level="high", requires_approval=True)
+
+    assert ToolBroker._is_read_only_shell(action("find . -maxdepth 1 -type d"))
+    assert ToolBroker._is_read_only_shell(action("git status"))
+    assert not ToolBroker._is_read_only_shell(action("npm test"))
+    assert not ToolBroker._is_read_only_shell(action("ls > out.txt"))
+
+
+def test_a_command_run_without_asking_says_what_authorised_it(tmp_path: Path) -> None:
+    from tests.factories import tool_action
+    from tests.test_model_tool_call_loop import FakeRouter, _orchestrator
+
+    broker = _orchestrator(tmp_path, FakeRouter([])).tool_broker
+    find = tool_action(
+        "shell", {"command": "find . -type d"}, risk_level="high", requires_approval=True
+    )
+    assert broker._command_authority(find, "standing_allow") == (
+        "read_only_command",
+        find.action_id,
+    )
+    npm = tool_action("shell", {"command": "npm test"}, risk_level="high", requires_approval=True)
+    assert broker._command_authority(npm, "standing_allow") == ("", "")
+    broker._limit_rule_applied[npm.action_id] = {"grant_id": "grn_1"}
+    assert broker._command_authority(npm, "limit_rule") == ("standing_grant", "grn_1")

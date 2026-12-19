@@ -638,6 +638,7 @@ DEFAULT_ALLOWED_BINARIES: frozenset[str] = frozenset({
     "git", "python", "python3", "pip", "node", "npm", "npx",
     "diff", "grep", "rg", "find", "sort", "wc", "uniq", "cut", "tr", "sed", "awk",
     "date", "true", "false", "basename", "dirname", "realpath", "md5sum", "sha256sum",
+    "tree", "du", "jq",
 })
 
 #: Names that look like a path and must therefore stay in the workspace.

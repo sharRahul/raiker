@@ -268,14 +268,19 @@
 
   /*
    * The everyday-chat set, offered here so a new owner need not find
-   * Permissions first. Off unless ticked: one of its rows (web pages) reaches
-   * outside this machine, and nothing does that until the owner chooses it.
+   * Permissions first. Off unless ticked, and only what stays on this
+   * computer: reading the web is confirmed in Permissions.
    */
   let chatSetup = $state(false);
   async function applyChatSetup(): Promise<void> {
     if (!chatSetup) return;
     try {
-      const pending = presetPendingFor(CHAT_PRESET, await api.capabilityGates());
+      // Reading the web is turned on in Permissions, where turning it on is
+      // confirmed: it is the one part of the set that reaches outside.
+      const pending = presetPendingFor(
+        CHAT_PRESET.filter((row) => row.capability !== "web_fetch"),
+        await api.capabilityGates(),
+      );
       let failed = 0;
       for (const gate of pending) {
         const target = enableableTargets(gate)[0];
@@ -953,9 +958,9 @@
         </div>
         <label class="posture-choice chat-setup">
           <input type="checkbox" bind:checked={chatSetup} disabled={busy} />
-          <span><strong>Set up for Chat</strong> — turn on what everyday chat needs: reading web pages (each one asks first),
-            memory, notes, tasks, reminders and saving files it makes. Running commands stays off;
-            <em>Set up for Build</em> in Permissions turns that on.</span>
+          <span><strong>Set up for Chat</strong> — turn on what everyday chat needs on this computer:
+            memory, notes, tasks, reminders and saving files it makes. Reading the web and running
+            commands stay off; turn them on in Permissions, where each asks you to confirm.</span>
         </label>
         <p class="card-foot">Change it any time in <a href="#/capabilities">Permissions</a>.</p>
         {#if postureNote}<p class="note" role="status">{postureNote}</p>{/if}
