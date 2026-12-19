@@ -228,6 +228,13 @@ class CodeService:
                 "branch": result["branch"],
             },
         )
+        from raiker.hooks.observe import observe
+
+        observe(
+            self.store,
+            "WorktreeCreate",
+            {"repo_id": new_repo, "worktree_of": repo_id, "branch": result["branch"], "local_subpath": result["local_subpath"]},
+        )
         return ControlResult(
             ok=True,
             data={
@@ -260,6 +267,9 @@ class CodeService:
             user_id,
             {"repo_id": repo_id, "worktree_removed": True, "branch_kept": result["branch"]},
         )
+        from raiker.hooks.observe import observe
+
+        observe(self.store, "WorktreeRemove", {"repo_id": repo_id, "branch_kept": result["branch"]})
         return ControlResult(ok=True, data={"repo_id": repo_id, "branch": result["branch"]})
 
     def select_code_repo(self: DashboardService, repo_id: str | None, *, owner_principal_id: str) -> ControlResult:

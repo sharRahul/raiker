@@ -862,6 +862,11 @@ easiest to misread:
   per batch of tool calls the model proposed, after every call in it reached an
   outcome, and says how many ran, how many were refused, whether they ran
   concurrently, and whether the batch parked on an approval.
+- **`WorktreeCreate`** and **`WorktreeRemove`** observe a Build task worktree
+  being created or removed, with the repository id and branch.
+- **`Elicitation`** and **`ElicitationResult`** observe an MCP server asking you
+  a question: the server, whether it is a form or a link, and whether you
+  answered, declined or let it lapse. Your answers are never passed to a hook.
 - **`Notification`** observes a notification that has already been delivered. It
   carries the kind and the ids, never the title or body.
 

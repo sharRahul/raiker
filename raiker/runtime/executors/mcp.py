@@ -840,7 +840,9 @@ class McpConnectorExecutor:
             from raiker.runtime import mcp_elicitation
 
             server = self._server_label(action)
-            ctx.ask = lambda params: mcp_elicitation.ask(action.session_id, server, params)
+            store = self._store
+            session_id = action.session_id
+            ctx.ask = lambda params: mcp_elicitation.observed_ask(store, session_id, server, params)
         if transport == "http":
             return self._execute_http(action, principal_id, ctx, requests, timeout)
         return self._execute_stdio(action, principal_id, ctx, requests, timeout)
