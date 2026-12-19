@@ -96,6 +96,11 @@ export type AppConfigRequest = {
   webhooks_enabled?: boolean;
 };
 
+export type AppManifestRequest = {
+  organization?: string | null;
+  name?: string | null;
+};
+
 export type ApplyUpdateRequest = {
   confirm?: boolean;
 };
@@ -2923,6 +2928,13 @@ export type GitGrantRequest = {
 export type GitHubAppCheck = {
   check: string;
   result: string;
+};
+
+/** Where to POST the manifest (GitHub's App Manifest flow), and the manifest itself. */
+export type GitHubAppManifestStart = {
+  action_url: string;
+  manifest: string;
+  expires_in: number;
 };
 
 export type GitHubAppValidation = {
@@ -8516,6 +8528,8 @@ export const contract = {
     call<GitHubConnection>("DELETE", "/api/github/app"),
   configureGithubApp: (body: AppConfigRequest) =>
     call<GitHubAppView>("PUT", "/api/github/app", { body }),
+  startGithubAppManifest: (body: AppManifestRequest) =>
+    call<GitHubAppManifestStart>("POST", "/api/github/app/manifest", { body }),
   validateGithubApp: () =>
     call<GitHubAppValidation>("POST", "/api/github/app/validate"),
   addGithubCredential: (body: AddCredentialRequest) =>

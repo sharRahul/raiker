@@ -978,6 +978,7 @@ export const api = {
   revokeGithubDelegation: (delegationId: string) => contract.revokeGithubDelegation(delegationId),
   planIssueToPrRoutine: (body: Parameters<typeof contract.planIssueToPrRoutine>[0]) => contract.planIssueToPrRoutine(body),
   configureGithubApp: (body: Parameters<typeof contract.configureGithubApp>[0]) => contract.configureGithubApp(body),
+  startGithubAppManifest: (body: Parameters<typeof contract.startGithubAppManifest>[0]) => contract.startGithubAppManifest(body),
   validateGithubApp: () => contract.validateGithubApp(),
   removeGithubApp: () => contract.removeGithubApp(),
   // ── Reliable memory controls (backlog item 3) ────────────────────────

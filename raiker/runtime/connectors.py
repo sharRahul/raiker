@@ -159,9 +159,24 @@ class GithubConnectorService:
         with broker.borrow_for_api(repository=f"github.com/{repo}", operation=operation) as token:
             yield token
 
-    @staticmethod
-    def egress_allowed() -> bool:
-        return GITHUB_HOST in connector_egress_allowlist()
+    def egress_allowed(self) -> bool:
+        """Whether ``api.github.com`` may be reached.
+
+        A GitHub sign-in (the App's user token or an installation) is the
+        owner's consent to reach GitHub's one API host, as a connected Outlook
+        account is for Graph. A token pasted in or read from the environment
+        still needs the host on ``RAIKER_CONNECTOR_EGRESS_ALLOWLIST``.
+        """
+        if GITHUB_HOST in connector_egress_allowlist():
+            return True
+        from raiker.github.credentials import METHOD_APP_INSTALLATION, METHOD_APP_USER
+
+        broker = self._broker()
+        try:
+            method = broker.selected_method() if broker is not None else None
+        except Exception:  # noqa: BLE001 - an unreadable connection grants nothing
+            return False
+        return method in (METHOD_APP_USER, METHOD_APP_INSTALLATION)
 
     # ── Read ─────────────────────────────────────────────────────────────
     def read(
@@ -270,7 +285,7 @@ class GithubConnectorService:
         if not self.credential_configured():
             return _denied(
                 "connector_not_configured",
-                f"GitHub read denied: no owner credential is configured ({GITHUB_TOKEN_ENV}).",
+                "GitHub read denied: no GitHub account is connected. Sign in under Settings › Connections › GitHub.",
             )
         if not self.egress_allowed():
             return _denied(
@@ -531,7 +546,7 @@ class GithubConnectorService:
         if not self.credential_configured():
             return _denied(
                 "connector_not_configured",
-                f"GitHub write denied: no owner credential is configured ({GITHUB_TOKEN_ENV}).",
+                "GitHub write denied: no GitHub account is connected. Sign in under Settings › Connections › GitHub.",
             )
         if not self.egress_allowed():
             return _denied(
@@ -629,7 +644,7 @@ class GithubConnectorService:
         if not self.credential_configured():
             return _denied(
                 "connector_not_configured",
-                f"GitHub write denied: no owner credential is configured ({GITHUB_TOKEN_ENV}).",
+                "GitHub write denied: no GitHub account is connected. Sign in under Settings › Connections › GitHub.",
             )
         if not self.egress_allowed():
             return _denied(
@@ -721,7 +736,7 @@ class GithubConnectorService:
         if not self.credential_configured():
             return _denied(
                 "connector_not_configured",
-                f"GitHub write denied: no owner credential is configured ({GITHUB_TOKEN_ENV}).",
+                "GitHub write denied: no GitHub account is connected. Sign in under Settings › Connections › GitHub.",
             )
         if not self.egress_allowed():
             return _denied(
@@ -805,7 +820,7 @@ class GithubConnectorService:
         if not self.credential_configured():
             return _denied(
                 "connector_not_configured",
-                f"GitHub write denied: no owner credential is configured ({GITHUB_TOKEN_ENV}).",
+                "GitHub write denied: no GitHub account is connected. Sign in under Settings › Connections › GitHub.",
             )
         if not self.egress_allowed():
             return _denied(

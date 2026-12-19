@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**609 operations: 587 verified, 0 eligible, 0 deferred, 22 special.**
+**611 operations: 588 verified, 0 eligible, 0 deferred, 23 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -221,6 +221,8 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/github` |  | GitHubConnection | verified | _connection |
 | DELETE | `/api/github/app` |  | GitHubConnection | verified | _connection |
 | PUT | `/api/github/app` | AppConfigRequest | GitHubAppView | verified | declared GitHubAppView |
+| POST | `/api/github/app/manifest` | AppManifestRequest | GitHubAppManifestStart | verified | declared GitHubAppManifestStart |
+| GET | `/api/github/app/manifest/callback` |  |  | special | special |
 | POST | `/api/github/app/validate` |  | GitHubAppValidation | verified | declared GitHubAppValidation |
 | GET | `/api/github/callback` |  |  | special | special |
 | POST | `/api/github/credentials` | AddCredentialRequest | GitHubConnection | verified | _methods_call |

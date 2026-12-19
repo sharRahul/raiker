@@ -272,3 +272,23 @@ class TestRoutes:
         assert client.get("/api/connector-oauth/clients", headers=h).json() == {"google": True, "microsoft": False}
         page = client.get("/api/connector-oauth/callback", params={"state": "forged", "code": "c"})
         assert page.status_code == 400 and "expired or was already used" in page.text
+
+
+def test_the_sign_in_url_survives_the_api_intact(workspace: Path, store: SQLiteStore) -> None:
+    """Found 2026-12-18: the response redactor replaced ``state`` and
+    ``code_challenge`` with ``[REDACTED_SECRET]``, so the browser was sent to a
+    sign-in that could never complete. Both are public by design; any real
+    secret in the URL is still redacted."""
+    _microsoft(store)
+    token, _ = ApiSessionStore(workspace).create_session(OWNER)
+    client = TestClient(create_app(workspace), base_url="http://127.0.0.1:8765")
+    started = client.post("/api/connector-oauth/outlook/start", headers={"Authorization": f"Bearer {token}"})
+    assert started.status_code == 200, started.text
+    url = started.json()["authorize_url"]
+    assert "REDACTED" not in url
+    q = _query(url)
+    state = q["state"]
+    assert len(state) >= 40 and len(q["code_challenge"]) >= 43
+    # And the state the browser carries is the one the callback will accept.
+    http = _token_server([], {"access_token": "tok", "refresh_token": "r", "expires_in": 3600})
+    assert connector_oauth.complete(store, state, "code", client=http) == "outlook"

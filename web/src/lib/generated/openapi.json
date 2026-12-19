@@ -471,6 +471,37 @@
         "title": "AppConfigRequest",
         "type": "object"
       },
+      "AppManifestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 34,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "maxLength": 39,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
+          }
+        },
+        "title": "AppManifestRequest",
+        "type": "object"
+      },
       "ApplyUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -14812,6 +14843,30 @@
           "result"
         ],
         "title": "GitHubAppCheck",
+        "type": "object"
+      },
+      "GitHubAppManifestStart": {
+        "description": "Where to POST the manifest (GitHub's App Manifest flow), and the manifest itself.",
+        "properties": {
+          "action_url": {
+            "title": "Action Url",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "manifest": {
+            "title": "Manifest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_url",
+          "manifest",
+          "expires_in"
+        ],
+        "title": "GitHubAppManifestStart",
         "type": "object"
       },
       "GitHubAppValidation": {
@@ -50263,6 +50318,100 @@
           }
         },
         "summary": "Configure Github App"
+      }
+    },
+    "/api/github/app/manifest": {
+      "post": {
+        "description": "Begin GitHub's App Manifest flow: the browser posts this manifest to GitHub.",
+        "operationId": "start_github_app_manifest_api_github_app_manifest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppManifestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubAppManifestStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Github App Manifest"
+      }
+    },
+    "/api/github/app/manifest/callback": {
+      "get": {
+        "description": "Where GitHub sends the browser after **Create GitHub App**: exchange the code, keep the App.",
+        "operationId": "github_app_manifest_callback_api_github_app_manifest_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Github App Manifest Callback"
       }
     },
     "/api/github/app/validate": {

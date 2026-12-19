@@ -69,12 +69,24 @@ Microsoft Graph permissions `Mail.ReadWrite`, `Mail.Send` and
 `Calendars.ReadWrite`. Paste its application (client) ID. If you signed in
 before writes existed, connect again so Microsoft grants the new permissions.
 
-**GitHub** signs in with a GitHub App. **Advanced: your own GitHub App** has
-**Create my GitHub App on GitHub**, which fills in GitHub's own registration
-form with only what Raiker needs: Contents write, Pull requests write, Issues
-read and Metadata read, with webhooks off. Click **Create GitHub App**, turn on
-**Enable Device Flow** on the App's page, then paste its Client ID and App ID
-into Raiker and install the App on the repositories Raiker may use.
+**GitHub** signs in with a GitHub App, the way GitHub documents it: the
+browser sign-in uses the web flow with `state` and PKCE, a terminal uses the
+device flow, and Git pushes over HTTPS with the App's user token. Once you are
+signed in, Raiker may reach `api.github.com` to open pull requests without
+adding it to `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`; a pasted token still needs it.
+
+To use your own App, **Advanced: your own GitHub App** has **Create my GitHub
+App on GitHub**. It uses GitHub's
+[App manifest flow](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest):
+Raiker posts a manifest asking only for Contents write, Pull requests write,
+Issues read and Metadata read, private and with webhooks off, to your account's
+(or an organisation's) new-App page. Click **Create GitHub App** and GitHub
+sends you back to Raiker, which exchanges the one-time code within the hour and
+keeps the App's secret and private key in the vault — nothing to copy or paste.
+Then install the App on the repositories Raiker may use and sign in. For the
+device flow, also turn on **Enable Device Flow** on the App's page; a manifest
+cannot set it. **Enter an existing App by hand** is still there for an App you
+registered before.
 
 Miss any one and the read fails closed with a named reason —
 `connector_gate_disabled`, `connector_withheld_ask`, `connector_not_configured`,

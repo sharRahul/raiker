@@ -318,6 +318,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/github/routines/issue-to-pr"),
         ("PUT", "/api/github/app"),
         ("POST", "/api/github/app/validate"),
+        ("POST", "/api/github/app/manifest"),
         ("DELETE", "/api/github/app"),
         ("GET", "/api/guide"),
         ("GET", "/api/guide/{slug}"),
