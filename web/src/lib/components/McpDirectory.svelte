@@ -7,6 +7,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api, ApiError } from "../api";
+  import ConnectorLogo from "./ConnectorLogo.svelte";
   import type { McpDirectoryEntry } from "../generated/apiContract";
 
   let { onadded }: { onadded?: () => void } = $props();
@@ -103,8 +104,8 @@
       {#each shown as e (e.id)}
         <li class="card">
           <div class="head">
-            <strong>{e.name}</strong>
-            <span class="cat">{e.category}</span>
+            <ConnectorLogo id={e.id} name={e.name} />
+            <span class="title"><strong>{e.name}</strong><span class="cat">{e.category}</span></span>
           </div>
           <p class="desc">{e.description}</p>
           {#if e.already_added && e.sign_in === "token"}
@@ -132,8 +133,9 @@
   .intro, .muted { color: var(--text-2); font-size: var(--text-sm); }
   .filters { display: flex; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
   .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-  .card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3); display: grid; gap: var(--space-2); align-content: start; }
-  .head { display: flex; justify-content: space-between; gap: var(--space-2); align-items: baseline; }
+  .card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3); display: grid; gap: var(--space-2); grid-template-rows: auto 1fr auto; }
+  .head { display: flex; gap: var(--space-2); align-items: center; }
+  .title { display: grid; gap: 1px; min-width: 0; }
   .cat { font-size: var(--text-xs); color: var(--text-2); }
   .desc { margin: 0; font-size: var(--text-sm); color: var(--text-2); }
   .added { font-size: var(--text-sm); color: var(--text-2); }

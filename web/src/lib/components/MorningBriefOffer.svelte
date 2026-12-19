@@ -106,14 +106,14 @@
             <span class="state">Not connected</span>
             <span class="links">
               {#each role.connectors as connector (connector.id)}
-                <a class="btn btn-soft btn-sm" href={connectHref(connector.id)}>Connect {connector.name}</a>
+                <a class="btn btn-soft btn-sm" href={connector.href ?? connectHref(connector.id)}>Connect {connector.name}</a>
               {/each}
             </span>
           {/if}
         </li>
       {/each}
     </ul>
-    <p class="more">For Google Calendar, Gmail or another source, connect an <a href={MCP_HREF}>MCP server</a> or <a href={PLUGINS_HREF}>plugin</a> that can list events or search messages. The built-in Google connectors read individual items by ID.</p>
+    <p class="more">For Google Calendar, Gmail or another source, add its official server from the <a href={MCP_HREF}>connector directory</a>, or a <a href={PLUGINS_HREF}>plugin</a> that can list events or search messages.</p>
 
     <h4>2. Choose when</h4>
     <div class="when">

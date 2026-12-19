@@ -193,10 +193,13 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    /* Four starters as an even 2 x 2, as Chat and Build show them: never
+       three and an orphan, and no label squeezed onto two lines. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
     max-width: 46rem;
   }
+
   .starter {
     display: flex;
     align-items: center;

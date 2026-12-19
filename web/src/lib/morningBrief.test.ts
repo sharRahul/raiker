@@ -61,3 +61,11 @@ describe("morning brief offer on Home", () => {
     expect(connectHref("gcal")).toBe("#/connections?add=gcal");
   });
 });
+
+describe("morning brief sources", () => {
+  it("sends Chat to Slack's own server in the connector directory, not a removed built-in", async () => {
+    const { BRIEF_ROLES } = await import("./morningBrief");
+    const chat = BRIEF_ROLES.find((r) => r.id === "chat");
+    expect(chat?.connectors[0]?.href).toBe("#/connections?tab=advanced&kind=mcp");
+  });
+});
