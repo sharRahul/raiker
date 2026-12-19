@@ -68,7 +68,10 @@ one is not evidence the answer relied on it.
 ## What Raiker remembers on its own
 
 Raiker remembers without asking, the way Claude and other hosted assistants do.
-When an answer finishes, what you said about yourself or your work is kept. The
+When an answer finishes, what you said about yourself or your work is kept,
+including anything you asked it to keep in so many words ("Remember that …",
+"From now on, …", "I prefer …", "Call me …"). Only the fact is kept, not your
+whole message. The
 model can also save an everyday fact during the answer, such as a preference or
 a project fact. Either way, the answer shows **Remembered: "…"** with **Undo**,
 and Undo forgets it at once. Lessons from Raiker's own work show as **Learned

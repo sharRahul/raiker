@@ -207,7 +207,9 @@ def test_ask_before_remembering_still_asks(store: SQLiteStore) -> None:
     )
 
 
-def _broker_save(ws: Path, text: str) -> tuple[Any, Any, SQLiteStore]:
+def _broker_save(
+    ws: Path, text: str, approval_mode: str = "manual"
+) -> tuple[Any, Any, SQLiteStore]:
     from raiker.contracts.ids import new_id
     from raiker.policy.config import StaticPolicyConfig
     from raiker.policy.engine import PolicyEngine
@@ -328,3 +330,57 @@ def test_the_broker_path_dedupes_and_updates_too(tmp_path: Path) -> None:
     assert result.status == "success"
     texts = [row["text"] for row in store.list_approved_memory()]
     assert texts == ["The production deploy target region is us-east-2."]
+
+
+@pytest.mark.parametrize(
+    ("said", "kept"),
+    [
+        (
+            "Please remember this: I prefer answers that start with the command.",
+            ["I prefer answers that start with the command."],
+        ),
+        ("Remember that our staging server is staging-2.", ["our staging server is staging-2."]),
+        ("From now on, write tests with pytest.", ["write tests with pytest."]),
+        ("I prefer tabs. Can you fix the bug?", ["I prefer tabs."]),
+        ("Call me Sam.", ["Call me Sam."]),
+        ("Can you remember what we did yesterday?", []),
+        ("Fix the failing test in parser.py", []),
+    ],
+)
+def test_raiker_notices_what_the_owner_asks_it_to_remember(said: str, kept: list[str]) -> None:
+    from raiker.memory.entity_extraction import noticed_facts
+
+    assert noticed_facts(said) == kept
+
+
+def test_an_explicit_remember_request_becomes_a_kept_memory(store: SQLiteStore, ws: Path) -> None:
+    from raiker.memory.auto_keep import auto_keep_turn
+    from raiker.memory.entity_extraction import propose_completed_turn_memories
+
+    propose_completed_turn_memories(
+        store,
+        owner_principal_id=OWNER,
+        session_id="sess_n",
+        turn_id="turn_n",
+        source_event_id="evt_n",
+        user_text="Please remember this: I prefer answers that start with the command.",
+        assistant_text="Got it!",
+    )
+    summary = auto_keep_turn(
+        store, workspace_root=ws, owner_principal_id=OWNER, session_id="sess_n", turn_id="turn_n"
+    )
+    assert len(summary.kept) == 1
+    texts = [row["text"] for row in store.list_approved_memory(owner_principal_id=OWNER)]
+    assert texts == ["I prefer answers that start with the command."]
+
+
+def test_a_chat_turn_in_sandbox_posture_keeps_everyday_facts_too(tmp_path: Path) -> None:
+    # Found live: chat turns run as `sandbox`, and the save parked for approval.
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    result, decision, store = _broker_save(
+        tmp_path, "Our staging database host is db-stage-3.", approval_mode="sandbox"
+    )
+    assert result.status == "success", (result, decision)
+    assert [row["text"] for row in store.list_approved_memory()] == [
+        "Our staging database host is db-stage-3."
+    ]

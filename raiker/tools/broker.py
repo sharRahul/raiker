@@ -2674,7 +2674,9 @@ class ToolBroker:
             # and every command check before anything runs.
             approval_mode = "standing_allow"
         elif (
-            decision.decision == "needs_approval" and approval_mode == "manual"
+            # Chat turns run as `sandbox`; an everyday memory save is kept and
+            # shown with Undo under either posture.
+            decision.decision == "needs_approval" and approval_mode in {"manual", "sandbox"}
             and self._memory_write_has_standing_allow(action, session_id=session_id, turn_id=turn_id)
         ):
             # The owner made the durable, capability-specific decision in

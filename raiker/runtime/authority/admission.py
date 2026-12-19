@@ -100,6 +100,10 @@ CAPABILITY_UNSET_RESOLUTION: dict[str, str] = {
     "web_fetch": UNSET_SHIPPED_DEFAULT,
     # Owner-requested image generation is available unless explicitly disabled.
     "image_generation": UNSET_SHIPPED_DEFAULT,
+    # Memory saving is on by default, accounts included, as in Claude and
+    # Hermes (matches `_ON_FOR_ACCOUNTS` in the router). Incognito, memory off
+    # and an explicit Deny still keep nothing; sensitive saves still ask.
+    "memory_write_execution": UNSET_SHIPPED_DEFAULT,
     # The code map matches `RuntimeAuthority.check_capability_gate`: an account
     # with nothing persisted has not said yes yet; only a caller with no account
     # falls back to the shipped table.

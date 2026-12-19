@@ -316,7 +316,16 @@ def keep_memory(
 
         live = store.list_approved_memory(limit=200, owner_principal_id=owner)
         if replaces and not any(str(row.get("memory_id")) == replaces for row in live):
-            return KeepOutcome({"status": "failed", "error": {"type": "memory_to_replace_not_found"}})
+            return KeepOutcome(
+                {
+                    "status": "failed",
+                    "error": {
+                        "type": "memory_to_replace_not_found",
+                        "message": "replaces must be the memory_id (mem_…) of a remembered fact, from the "
+                        "memory brief, memory_search or memory_list; save without replaces to add it as new.",
+                    },
+                }
+            )
         others = [row for row in live if str(row.get("memory_id")) != replaces]
         repeat = nearest_approved(text, others)
         if repeat is not None:

@@ -139,6 +139,41 @@ _REQUEST_START = re.compile(
 )
 
 
+#: "Remember that …", "Please note: …", "From now on, …": the owner asking for a
+#: memory in so many words. Claude saves these at once; so does Raiker.
+_EXPLICIT_REMEMBER = re.compile(
+    r"^\s*(?:(?:also|and|please|ok|okay)[,\s]+)*(?:(?:remember|note|keep\s+in\s+mind|don'?t\s+forget|never\s+forget)"
+    r"(?:\s+(?:that|this))?|from\s+now\s+on|going\s+forward)\s*[:,\-]?\s*(?P<fact>.+)$",
+    re.I | re.S,
+)
+#: A standing preference said in passing ("I prefer …", "call me Sam").
+_PREFERENCE = re.compile(
+    r"^\s*(?:i\s+(?:prefer|always|never|usually|like\s+to|want\s+you\s+to|'d\s+like\s+you\s+to)"
+    r"|call\s+me|my\s+(?:name|preferred\s+name|timezone|time\s+zone|pronouns)\s+(?:is|are))\b.+$",
+    re.I | re.S,
+)
+MAX_NOTICED_CHARS = 400
+
+
+def noticed_facts(text: str) -> list[str]:
+    """Facts the owner asked Raiker to remember, or preferences they stated.
+
+    Only the fact is kept, never the whole prompt: "Please remember this: I
+    prefer X" keeps "I prefer X".
+    """
+    facts: list[str] = []
+    for raw in re.split(r"(?<=[.!])\s+|\n+", text.strip()):
+        sentence = raw.strip()
+        if not sentence or "?" in sentence:
+            continue
+        explicit = _EXPLICIT_REMEMBER.match(sentence)
+        fact = explicit.group("fact").strip() if explicit else (sentence if _PREFERENCE.match(sentence) else "")
+        fact = fact.strip(" .")
+        if len(fact) >= 8 and fact.lower() not in {f.lower() for f in facts}:
+            facts.append(fact[:MAX_NOTICED_CHARS] + ".")
+    return facts[:3]
+
+
 def reads_as_request(text: str) -> bool:
     """True when a passage asks for something rather than states a fact.
 
@@ -204,9 +239,16 @@ def propose_completed_turn_memories(
     skipped = 0
     already = 0
     suppressed = 0
-    for role, raw_text in (("user", user_text), ("assistant", assistant_text)):
+    passages: list[tuple[str, str, str]] = [
+        ("user", fact, f"noticed:{index}") for index, fact in enumerate(noticed_facts(user_text))
+    ]
+    if not passages:
+        passages = [("user", user_text, "user")]
+    passages.append(("assistant", assistant_text, "assistant"))
+    for role, raw_text, slot in passages:
         text = raw_text.strip()[:8_000]
-        if (
+        noticed = slot.startswith("noticed:")
+        if not noticed and (
             not text
             or (role == "user" and reads_as_request(text))
             or not extract_relationship_candidates(text)
@@ -223,7 +265,7 @@ def propose_completed_turn_memories(
         if store.memory_candidate_text_pending(text, owner_principal_id=owner_principal_id):
             already += 1
             continue
-        material = f"{owner_principal_id}\0{turn_id}\0{role}\0{EXTRACTOR_VERSION}"
+        material = f"{owner_principal_id}\0{turn_id}\0{slot}\0{EXTRACTOR_VERSION}"
         candidate_id = "memcand_" + hashlib.sha256(material.encode()).hexdigest()[:24]
         sensitivity = classify_memory_sensitivity(text).value
         created = store.insert_memory_candidate(
