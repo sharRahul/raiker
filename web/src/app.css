@@ -1400,6 +1400,14 @@ time {
 .head-row.page-toolbar {
   align-items: center;
 }
+/* A borderless button that opens a page toolbar ("Refresh") lines its icon up
+   with the edge the tabs and cards below start on. Its padding is only a hover
+   area, and left in place it indented the row about 13 px from everything
+   under it (Models, Connections, Memory, 2026-12-19). */
+:is(.head-row, .page-intro, .services-head, .head-actions, .mcp-header)
+  > .btn-ghost.btn-sm:first-of-type {
+  margin-inline-start: calc(var(--control-x) * -0.72);
+}
 
 /* FIXED-1406 — one Settings card, defined once. Each section kept a private
    copy of this rule, and the two that lacked one (Voice, Command downloads)

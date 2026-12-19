@@ -352,7 +352,11 @@ describe("McpView", () => {
       ],
     });
     render(McpView);
-    await waitFor(() => expect(screen.getAllByText(/is turned off/i).length).toBe(2));
+    // One cause, one link: the two gates share a single banner.
+    await waitFor(() =>
+      expect(screen.getAllByText(/The MCP builder and the MCP connector are turned off/i).length).toBe(1),
+    );
+    expect(screen.getByRole("link", { name: "Turn them on in Permissions" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
       "href",
       "#/capabilities",
@@ -382,9 +386,9 @@ describe("McpView", () => {
     });
     render(McpView);
     await waitFor(() =>
-      expect(screen.getAllByText(/enabled, but only at/i).length).toBe(2),
+      expect(screen.getAllByText(/The MCP builder and the MCP connector are enabled, but only at/i).length).toBe(1),
     );
-    expect(screen.queryByText(/is turned off/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
     // One runtime: raising a capability to runtime level is a Permissions
     // action, so the link goes there rather than to a mode picker.
     expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(

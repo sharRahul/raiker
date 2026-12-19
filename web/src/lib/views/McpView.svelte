@@ -99,8 +99,24 @@
    * fact said twice in different words reads as two problems.
    */
   const connectorBlocked = $derived(
-    blocks.some((block) => block.reason.startsWith("The MCP connector")),
+    blocks.some((block) => block.reason.includes("The MCP connector") || block.reason.includes("the MCP connector")),
   );
+  /**
+   * The two gates usually close for the same reason, with the same link: two
+   * stacked banners saying one thing read as two problems. One sentence names
+   * both when that is so; different reasons still get a banner each.
+   */
+  const shownBlocks = $derived.by(() => {
+    const [a, b] = blocks;
+    if (blocks.length !== 2 || a.kind !== b.kind || a.href !== b.href || a.linkLabel !== b.linkLabel) return blocks;
+    const rest = a.reason.replace(/^The MCP builder /, "");
+    if (rest === a.reason || b.reason !== `The MCP connector ${rest}`) return blocks;
+    return [{
+      ...a,
+      reason: `The MCP builder and the MCP connector ${rest.replace(/^is /, "are ").replace(/^has /, "have ")}`,
+      linkLabel: a.linkLabel?.replace(/\bit\b/, "them") ?? null,
+    }];
+  });
   /** MCP-HOST — whether Raiker may call this server's accepted tools right now. */
   function reachable(server: McpServer): boolean {
     if (agentAccess === null || !agentAccess.gate_enabled || agentAccess.decision_mode === "deny") return false;
@@ -635,11 +651,11 @@
 <!-- FIXED-1399 — the sub-tab row above carries this hub's one guide link; a
      second icon here, on its own line, made two "ⓘ" for one page. Refresh is a
      labelled button, as on every other page toolbar. -->
-<div class="header">
+<div class="header mcp-header">
   <button type="button" class="btn btn-ghost btn-sm" aria-label="Refresh servers" onclick={refresh}><Icon name="refresh" size="sm" /> Refresh</button>
 </div>
 
-{#each blocks as block (block.reason)}
+{#each shownBlocks as block (block.reason)}
   <div class="notice notice-warn" role="status">
     <Icon name="warning" size="md" />
     <span>
