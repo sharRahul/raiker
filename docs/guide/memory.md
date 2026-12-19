@@ -93,10 +93,11 @@ When a new fact changes one Raiker already has ("the deploy region is now
 us-east-2"), the new wording replaces the old one. The old memory is retired,
 not deleted, and **Undo** on the new one brings the old one back.
 
-To approve everything yourself, turn on **Ask before remembering** in
-Memory › Controls. Choosing **Ask** or **Deny** for saving memories in
-Permissions also turns off saving without asking. Where Permissions shows saving
-memories as off, nothing is saved, asked or not.
+Saving memories is on by default. It is off only in Incognito, with Use memory
+off, or in a project whose memory is off. To approve everything yourself, turn
+on **Ask before remembering** in Memory › Controls. In Permissions, **Ask** for
+saving memories keeps everyday facts and asks about sensitive ones, as above;
+**Deny** (and the Read-only preset) saves nothing.
 
 ## Notes
 

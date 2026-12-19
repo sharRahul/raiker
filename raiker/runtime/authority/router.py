@@ -269,6 +269,12 @@ class GovernedActionResult:
     transient: dict[str, Any] = field(default_factory=dict)
 
 
+#: Capabilities an account starts with switched on, rather than off until the
+#: owner turns them on. Memory saving is on by default, as in Claude and Hermes;
+#: Incognito and memory off still keep nothing, and sensitive saves still ask.
+_ON_FOR_ACCOUNTS = frozenset({"image_generation", "memory_write_execution"})
+
+
 class RuntimeAuthority:
     def __init__(
         self,
@@ -596,7 +602,7 @@ class RuntimeAuthority:
             if state in (CapabilityState.DISABLED, CapabilityState.PLANNED):
                 return AuthorityReason.DISABLED_BY_CAPABILITY_GATE
             return None
-        if cap_name != "image_generation" and self._uses_principal_controls(principal_id):
+        if cap_name not in _ON_FOR_ACCOUNTS and self._uses_principal_controls(principal_id):
             return AuthorityReason.DISABLED_BY_CAPABILITY_GATE
         try:
             gates = default_capability_gates()
@@ -626,7 +632,7 @@ class RuntimeAuthority:
         persisted = self.get_persisted_capability_state(cap_name, principal_id)
         if persisted is not None:
             return {"capability": cap_name, "state": persisted["state"], "source": "persisted"}
-        if cap_name != "image_generation" and self._uses_principal_controls(principal_id):
+        if cap_name not in _ON_FOR_ACCOUNTS and self._uses_principal_controls(principal_id):
             return {
                 "capability": cap_name,
                 "state": CapabilityState.DISABLED,
@@ -647,16 +653,6 @@ class RuntimeAuthority:
         )
         mode = parse_decision_mode(persisted) if persisted else None
         return mode or DEFAULT_DECISION_MODE
-
-    def has_persisted_decision_mode(self, capability: str, principal_id: str | None = None) -> bool:
-        """Whether the owner chose a mode for this capability, rather than the default."""
-        control_scope = self._control_scope(principal_id)
-        persisted = (
-            self.store.get_principal_capability_decision_mode(control_scope, capability)
-            if control_scope is not None
-            else self.store.get_capability_decision_mode(capability)
-        )
-        return bool(persisted and parse_decision_mode(persisted) is not None)
 
     def get_capability_decision_mode(self, capability: str, principal_id: str | None = None) -> str:
         return self._resolve_decision_mode(capability, principal_id).value

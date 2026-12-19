@@ -198,7 +198,9 @@ def test_ask_before_remembering_still_asks(store: SQLiteStore) -> None:
             return True
 
     asks: Any = Asks()
-    assert model_write_keeps_without_asking(asks, OWNER, {"text": "Prefers short answers."}) is False
+    assert (
+        model_write_keeps_without_asking(asks, OWNER, {"text": "Prefers short answers."}) is False
+    )
     assert (
         model_write_keeps_without_asking(store, OWNER, {"text": "x", "memory_type": "check_fix"})
         is False
@@ -266,3 +268,63 @@ def test_a_save_after_reading_the_web_waits_for_the_owner(tmp_path: Path) -> Non
     result, decision, store = _broker_save(tmp_path, "The owner's favourite vendor is Acme.")
     assert decision.decision == "needs_approval"
     assert store.list_approved_memory() == []
+
+
+def test_an_account_starts_with_memory_saving_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from raiker.events.writer import EventLogWriter
+    from raiker.runtime.authority.router import RuntimeAuthority
+
+    store = SQLiteStore(tmp_path)
+    authority = RuntimeAuthority(store, EventLogWriter(store))
+    monkeypatch.setattr(store, "account_scope", lambda _p: "acct_scope")
+    assert authority.check_capability_gate("memory_write", "memory_write", "principal_x") is None
+    # Other writes still start off for an account.
+    assert authority.check_capability_gate("write_file", "write_file", "principal_x") is not None
+
+
+def _set_memory_mode(store: SQLiteStore, mode: str) -> None:
+    store.upsert_capability_decision_mode(
+        {
+            "capability": "memory_write_execution",
+            "decision_mode": mode,
+            "set_by": "principal_owner",
+            "set_at": "2026-12-19T00:00:00Z",
+            "reason": "test",
+            "event_id": "",
+            "created_at": "2026-12-19T00:00:00Z",
+            "updated_at": "2026-12-19T00:00:00Z",
+        }
+    )
+
+
+def test_ask_in_permissions_still_keeps_everyday_facts(tmp_path: Path) -> None:
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    _set_memory_mode(SQLiteStore(tmp_path), "ask")
+    result, _decision, _store = _broker_save(
+        tmp_path, "The owner likes answers that lead with the command."
+    )
+    assert result.status == "success"
+
+
+def test_incognito_saves_nothing(tmp_path: Path) -> None:
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    SQLiteStore(tmp_path).set_memory_incognito(True)
+    result, _decision, store = _broker_save(
+        tmp_path, "The owner likes answers that lead with the command."
+    )
+    assert store.list_approved_memory() == []
+    assert "memory_withheld:incognito" in str(result.output)
+
+
+def test_the_broker_path_dedupes_and_updates_too(tmp_path: Path) -> None:
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    _broker_save(tmp_path, "The production deploy target region is eu-west-1.")
+    _broker_save(tmp_path, "The production deploy target region is eu-west-1")
+    result, _decision, store = _broker_save(
+        tmp_path, "The production deploy target region is us-east-2."
+    )
+    assert result.status == "success"
+    texts = [row["text"] for row in store.list_approved_memory()]
+    assert texts == ["The production deploy target region is us-east-2."]

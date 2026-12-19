@@ -1955,8 +1955,7 @@ class ToolBroker:
             return False
         if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "allow":
             return True
-        if authority.has_persisted_decision_mode("memory_write_execution", principal_id):
-            # The owner chose Ask (or Deny) for memory in Permissions: honoured.
+        if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "deny":
             return False
         # Claude and Hermes remember on their own; so does Raiker, by default.
         # Everyday facts are kept and shown with Undo. Sensitive material, text
@@ -2940,7 +2939,7 @@ class ToolBroker:
         raw: dict[str, Any]
         profile_resolution = self._execution_profile(action.tool_name)
         memory_withheld = (
-            action.tool_name in _PERSONAL_MEMORY_TOOLS
+            (action.tool_name in _PERSONAL_MEMORY_TOOLS or action.tool_name == "memory_write")
             and self.store is not None
             and (
                 session_memory_withheld(self.store, session_id)

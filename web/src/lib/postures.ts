@@ -68,7 +68,7 @@ export const POSTURES: readonly { id: PostureId; label: string; summary: string 
     id: "sandbox",
     label: "Work in the sandbox",
     summary:
-      "File changes in the disposable copy and commands in the sandbox go ahead; pushing, sending, memory and anything that leaves this machine still ask.",
+      "File changes in the disposable copy and commands in the sandbox go ahead; pushing, sending and anything that leaves this machine still ask. Memory keeps everyday facts and asks about sensitive ones.",
   },
   {
     id: "read_only",
