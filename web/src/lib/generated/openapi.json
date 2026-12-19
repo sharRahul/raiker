@@ -21936,6 +21936,7 @@
         "type": "object"
       },
       "McpPromptGetRequest": {
+        "additionalProperties": false,
         "properties": {
           "arguments": {
             "additionalProperties": {
@@ -22117,6 +22118,7 @@
         "type": "object"
       },
       "McpResourceReadRequest": {
+        "additionalProperties": false,
         "properties": {
           "server": {
             "maxLength": 128,

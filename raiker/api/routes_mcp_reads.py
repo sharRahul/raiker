@@ -17,12 +17,12 @@ import asyncio
 from typing import Any, cast
 
 from fastapi import APIRouter, Request, status
-from pydantic import BaseModel, Field
+from pydantic import Field
 from typing_extensions import TypedDict
 
 from raiker.api.dependencies import authenticate, refusal, require_human
 from raiker.api.dependencies import workspace_root as _ws
-from raiker.api.schemas import serialize_dto
+from raiker.api.schemas import StrictRequest, serialize_dto
 from raiker.storage.sqlite import SQLiteStore
 from raiker.tools.mcp_owner_reads import McpOwnerReads
 
@@ -63,13 +63,13 @@ class McpReadText(TypedDict):
     text: str
 
 
-class McpPromptGetRequest(BaseModel):
+class McpPromptGetRequest(StrictRequest):
     server: str = Field(min_length=1, max_length=128)
     prompt: str = Field(min_length=1, max_length=128)
     arguments: dict[str, str] = Field(default_factory=dict)
 
 
-class McpResourceReadRequest(BaseModel):
+class McpResourceReadRequest(StrictRequest):
     server: str = Field(min_length=1, max_length=128)
     uri: str = Field(min_length=1, max_length=500)
 
