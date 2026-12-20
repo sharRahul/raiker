@@ -486,7 +486,7 @@ a fresh install.
 |---|---|---|---|---|---|
 | E2E-1 | Seven journeys from fresh install to completion | 🔴 | P0 | L | The release set: **T-01** first use, **T-03** durable outcome with restart, **T-04** memory correct/forget, **T-08** issue-to-PR, **T-13** stop/resume/budget, **T-14** accessibility, **T-15** security and resilience; plus **V-01** voice dictation once VD-1 lands |
 | E2E-2 | Real models, not only mocks | 🟡 | P0 | M | **Hosted path run 2026-11-02** (see [run record](#run-record--2026-11-02-real-hosted-model)): eight real-model specs, 53/53 tests green. Remaining: the same journeys on a local llama.cpp model, and on fresh installers rather than a source host **2026-11-29:** on local llama.cpp Qwen3.5 9B (CUDA) RU-J1 and RU-J3 pass after FIXED-1628–1630; RU-J4 Build does not finish and RU-J5 is not run yet ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-29-e2e-2-local-llamacpp-model-on-windows)). |
-| E2E-3 | Offline, lost connectivity, crashes, restarts, pressure | 🔴 | P0 | M | A fault harness: drop the network mid-turn; kill the host; fill the disk to 98%; cap RAM with a cgroup or Job Object. Assert honest states and no data loss |
+| E2E-3 | Offline, lost connectivity, crashes, restarts, pressure | 🟡 | P0 | M | `scripts/fault_harness.py` (CI job `build-faults`, report `fault-harness.json`) runs a real `raiker-web` with a scripted model. Local run 2026-12-20, Linux: **network** drop mid-stream → the turn reads `failed` with "could not reach the provider", the message is kept, the next turn completes; **kill** (SIGKILL mid-turn, restart) → earlier turns kept, the interrupted turn reads `failed`, `integrity_check` ok, a new turn completes; **disk** (96 MiB tmpfs at 98%) → host stays up, nothing claimed that is not saved, `integrity_check` ok, recovers after space is freed. Memory cap not run: a known issue. ✅ once the CI run on the release candidate passes; Windows kill is covered by AG-4 |
 | E2E-4 | Adversarial sandbox, filesystem, credential tests | 🟡 | P0 | M | SB-6 plus MM-3 |
 | E2E-5 | Playwright screenshots and execution evidence | 🟡 | P0 | S | Every journey stores screenshots, a HAR, the event log and receipts under the run record |
 
@@ -658,6 +658,7 @@ publication. Prior evidence retains its original commit and scope.
 ## Changelog
 
 - **2026-12-20** — SB-1 → ⏭ for the personal release: the account refuses on Windows (code and `windows-2025` sandbox proof); MXC and owner-registered MCP servers are declared exceptions.
+- **2026-12-20** — E2E-3 🔴 → 🟡: added `scripts/fault_harness.py` (network drop, host kill, full disk) and its CI step; all three pass locally; memory pressure stays a known issue.
 - **2026-12-20** — Added *Path to the personal release*: freeze one candidate after PR #261; offer Windows command execution only through WSL2 (SB-1 ⏭ for the personal release); E2E-1 narrowed to T-01, T-03, T-04 and T-08 on the owner's setup; E2E-3 as a three-fault harness; new UX-6 row for the simplified UI; known issues listed. Earlier evidence keeps its commit and does not cover the next candidate.
 
 - **2026-12-15** — Adopted recurring user release criteria and added candidate, packaged-install and upgrade-recovery evidence requirements. Dated beta receipts below retain their original meaning.

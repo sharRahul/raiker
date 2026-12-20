@@ -627,6 +627,11 @@ jobs:
       - name: Kill the host mid-goal-step and read the goal
         if: always()
         run: python scripts/goal_restart_fault.py --report goal-restart-fault.json
+      # E2E-3: the network drops mid-answer, the host is killed mid-turn, and
+      # the disk is filled to 98% (a small tmpfs, mounted with sudo).
+      - name: Network drop, host kill and a full disk
+        if: always()
+        run: python scripts/fault_harness.py --report fault-harness.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
@@ -635,6 +640,7 @@ jobs:
           path: |
             build-restart-fault.json
             goal-restart-fault.json
+            fault-harness.json
           if-no-files-found: warn
           retention-days: 14
 
