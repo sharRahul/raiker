@@ -26,8 +26,8 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::Storage::FileSystem::{READ_CONTROL, WRITE_DAC, WRITE_OWNER};
 use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_USERS, KEY_ALL_ACCESS, REG_OPTION_BACKUP_RESTORE, REG_OPTION_NON_VOLATILE,
-    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegOpenKeyExW,
+    HKEY, HKEY_USERS, KEY_ALL_ACCESS, REG_OPTION_NON_VOLATILE, RegCloseKey, RegCreateKeyExW,
+    RegDeleteTreeW, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
 };
 
 /// The parent of the service-held key, below the account's hive root.
@@ -91,35 +91,8 @@ fn enable_privileges(names: &[&str]) -> Result<(), String> {
     result
 }
 
-/// A key opened with backup/restore semantics: the enabled privileges, not
-/// the key's own access list, decide what the runner may do with it.
+/// An open registry key, closed on drop.
 struct Key(HKEY);
-
-impl Key {
-    fn open_backup(parent: HKEY, path: &str) -> Result<Key, String> {
-        let name = wide(path);
-        let mut key: HKEY = null_mut();
-        let code = unsafe {
-            RegCreateKeyExW(
-                parent,
-                name.as_ptr(),
-                0,
-                null(),
-                REG_OPTION_BACKUP_RESTORE,
-                KEY_ALL_ACCESS,
-                null(),
-                &mut key,
-                null_mut(),
-            )
-        };
-        if code != 0 {
-            return Err(format!(
-                "native_sandbox_account_hive_key_failed:{code}:{path}"
-            ));
-        }
-        Ok(Key(key))
-    }
-}
 
 impl Drop for Key {
     fn drop(&mut self) {
@@ -150,7 +123,16 @@ fn unlock_for_delete(parent: HKEY, name: &[u16]) -> Result<(), String> {
         ),
     ] {
         let mut key: HKEY = null_mut();
-        let opened = unsafe { RegOpenKeyExW(parent, name.as_ptr(), 0, access, &mut key) };
+        // The key itself, never what a link would send the privileged write to.
+        let opened = unsafe {
+            RegOpenKeyExW(
+                parent,
+                name.as_ptr(),
+                REG_OPTION_OPEN_LINK,
+                access,
+                &mut key,
+            )
+        };
         if opened != 0 {
             return Err(format!(
                 "native_sandbox_account_hive_unlock_failed:open{opened}"
@@ -205,10 +187,128 @@ impl Drop for Descriptor {
     }
 }
 
+/// `REG_OPTION_OPEN_LINK`: open a registry link as itself, not its target.
+const REG_OPTION_OPEN_LINK: u32 = 0x8;
+/// `REG_LINK`, the type of a link's `SymbolicLinkValue`.
+const REG_LINK: u32 = 6;
+
+/// Whether the key *key* (opened with `REG_OPTION_OPEN_LINK`) is a link.
+fn is_link(key: HKEY) -> bool {
+    let name = wide("SymbolicLinkValue");
+    let mut kind = 0u32;
+    let mut size = 0u32;
+    let read =
+        unsafe { RegQueryValueExW(key, name.as_ptr(), null(), &mut kind, null_mut(), &mut size) };
+    // ERROR_MORE_DATA (234) also reports the value's type.
+    (read == 0 || read == 234) && kind == REG_LINK
+}
+
+/// Open (or create) *path* below *hive* one key at a time, each opened as
+/// itself and refused if it is a link: the account owns its hive, and a link
+/// it planted on the path must not steer the privileged writes that follow.
+fn open_path_without_links(hive: HKEY, path: &str) -> Result<Key, String> {
+    const KEY_ALL: u32 = KEY_ALL_ACCESS;
+    let mut current: Option<Key> = None;
+    for part in path.split('\\') {
+        let parent = current.as_ref().map_or(hive, |key| key.0);
+        let name = wide(part);
+        let mut key: HKEY = null_mut();
+        let mut opened = unsafe {
+            RegOpenKeyExW(
+                parent,
+                name.as_ptr(),
+                REG_OPTION_OPEN_LINK,
+                KEY_ALL,
+                &mut key,
+            )
+        };
+        if opened == 2 {
+            // Missing: a key created now is an ordinary key, never a link.
+            opened = unsafe {
+                RegCreateKeyExW(
+                    parent,
+                    name.as_ptr(),
+                    0,
+                    null(),
+                    REG_OPTION_NON_VOLATILE,
+                    KEY_ALL,
+                    null(),
+                    &mut key,
+                    null_mut(),
+                )
+            };
+        }
+        if opened != 0 {
+            return Err(format!(
+                "native_sandbox_account_hive_key_failed:{opened}:{part}"
+            ));
+        }
+        let key = Key(key);
+        if is_link(key.0) {
+            return Err(format!("native_sandbox_account_hive_link_refused:{part}"));
+        }
+        current = Some(key);
+    }
+    current.ok_or_else(|| "native_sandbox_account_hive_key_failed:empty".into())
+}
+
+/// Refuse if *name* below *parent*, or anything below it, is a link: the tree
+/// delete that follows would otherwise reach through it.
+fn refuse_links_below(parent: HKEY, name: &[u16], label: &str) -> Result<(), String> {
+    const KEY_READ: u32 = 0x2_0019;
+    let mut key: HKEY = null_mut();
+    let opened = unsafe {
+        RegOpenKeyExW(
+            parent,
+            name.as_ptr(),
+            REG_OPTION_OPEN_LINK,
+            KEY_READ,
+            &mut key,
+        )
+    };
+    if opened != 0 {
+        return Err(format!(
+            "native_sandbox_account_hive_key_failed:{opened}:{label}"
+        ));
+    }
+    let key = Key(key);
+    if is_link(key.0) {
+        return Err(format!("native_sandbox_account_hive_link_refused:{label}"));
+    }
+    let mut index = 0u32;
+    loop {
+        let mut buffer = [0u16; 256];
+        let mut length = buffer.len() as u32;
+        let read = unsafe {
+            RegEnumKeyExW(
+                key.0,
+                index,
+                buffer.as_mut_ptr(),
+                &mut length,
+                null(),
+                null_mut(),
+                null_mut(),
+                null_mut(),
+            )
+        };
+        if read == 259 {
+            return Ok(());
+        }
+        if read != 0 {
+            return Err(format!(
+                "native_sandbox_account_hive_key_failed:{read}:{label}"
+            ));
+        }
+        let child = String::from_utf16_lossy(&buffer[..length as usize]);
+        refuse_links_below(key.0, &wide(&child), &format!("{label}\\{child}"))?;
+        index += 1;
+    }
+}
+
 /// Delete whatever `ProtectedRoots` holds below *hive* and create it again,
 /// empty, in the service's shape for *account*.
 fn reset_protected_roots(hive: HKEY, account: &str) -> Result<String, String> {
-    let store = Key::open_backup(hive, ROOT_STORE)?;
+    let store = open_path_without_links(hive, ROOT_STORE)?;
     let existing = wide(PROTECTED_ROOTS);
     let mut probe: HKEY = null_mut();
     let present = unsafe { RegOpenKeyExW(store.0, existing.as_ptr(), 0, READ_CONTROL, &mut probe) };
@@ -219,6 +319,7 @@ fn reset_protected_roots(hive: HKEY, account: &str) -> Result<String, String> {
     // through the restore privilege and delete it with everything below it.
     if present == 0 || present == 5 {
         unlock_for_delete(store.0, &existing)?;
+        refuse_links_below(store.0, &existing, PROTECTED_ROOTS)?;
         let deleted = unsafe { RegDeleteTreeW(store.0, existing.as_ptr()) };
         if deleted != 0 && deleted != 2 {
             return Err(format!(
@@ -439,6 +540,87 @@ mod tests {
         assert!(super::super::isolation::service_held(&format!(
             "{ROOT_STORE}\\{PROTECTED_ROOTS}"
         )));
+    }
+
+    #[test]
+    fn a_link_on_the_path_or_below_it_is_refused() {
+        use windows_sys::Win32::System::Registry::{
+            HKEY_CURRENT_USER, REG_OPTION_VOLATILE, RegDeleteKeyW, RegSetValueExW,
+        };
+        const REG_OPTION_CREATE_LINK: u32 = 0x2;
+        let base = format!("Software\\RaikerLinkTest{}", std::process::id());
+        let made = |path: &str, options: u32| {
+            let name = wide(path);
+            let mut key: HKEY = null_mut();
+            let code = unsafe {
+                RegCreateKeyExW(
+                    HKEY_CURRENT_USER,
+                    name.as_ptr(),
+                    0,
+                    null(),
+                    options,
+                    KEY_ALL_ACCESS,
+                    null(),
+                    &mut key,
+                    null_mut(),
+                )
+            };
+            assert_eq!(code, 0, "{path}");
+            Key(key)
+        };
+        let target = format!("{base}\\Target");
+        drop(made(&target, REG_OPTION_VOLATILE));
+        let link = made(
+            &format!("{base}\\Link"),
+            REG_OPTION_VOLATILE | REG_OPTION_CREATE_LINK,
+        );
+        // A link names its target by its full native path.
+        let sid = current_user_sid_text().unwrap();
+        let destination: Vec<u16> = format!("\\Registry\\User\\{sid}\\{target}")
+            .encode_utf16()
+            .collect();
+        let value = wide("SymbolicLinkValue");
+        let set = unsafe {
+            RegSetValueExW(
+                link.0,
+                value.as_ptr(),
+                0,
+                REG_LINK,
+                destination.as_ptr().cast(),
+                (destination.len() * 2) as u32,
+            )
+        };
+        assert_eq!(set, 0);
+        drop(link);
+        let refused = open_path_without_links(HKEY_CURRENT_USER, &format!("{base}\\Link\\Inner"));
+        assert_eq!(
+            refused.err().as_deref(),
+            Some("native_sandbox_account_hive_link_refused:Link")
+        );
+        let parent = open_path_without_links(HKEY_CURRENT_USER, &base).unwrap();
+        assert_eq!(
+            refuse_links_below(HKEY_CURRENT_USER, &wide(&base), "base")
+                .err()
+                .as_deref(),
+            Some("native_sandbox_account_hive_link_refused:base\\Link")
+        );
+        // The link is removed as itself, then the rest.
+        let mut handle: HKEY = null_mut();
+        let name = wide("Link");
+        unsafe {
+            RegOpenKeyExW(
+                parent.0,
+                name.as_ptr(),
+                REG_OPTION_OPEN_LINK,
+                KEY_ALL_ACCESS,
+                &mut handle,
+            );
+            windows_sys::Win32::System::Registry::RegDeleteValueW(handle, value.as_ptr());
+            RegCloseKey(handle);
+            RegDeleteKeyW(parent.0, name.as_ptr());
+        }
+        drop(parent);
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(&base).as_ptr()) };
     }
 
     #[test]

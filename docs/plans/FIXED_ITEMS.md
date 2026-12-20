@@ -108,6 +108,15 @@ caught that ownership left the account `WRITE_DAC`. After the fix the full
 runner suite passes, including the live account runs, and two new unit tests
 check the key's descriptor against the shape the scrub keeps.
 
+**Security review, same day.** The account owns its hive and may plant a
+registry link on the path, which would steer the privileged ownership
+change and delete elsewhere. The reset now opens the path one key at a time
+with `REG_OPTION_OPEN_LINK` and refuses any link
+(`native_sandbox_account_hive_link_refused`). It changes `ProtectedRoots`
+itself through link-opened handles and refuses a link anywhere below it
+before the tree delete. A unit test plants a real link and checks both
+refusals.
+
 ## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
 
 **Severity: High. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
