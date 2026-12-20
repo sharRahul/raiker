@@ -206,6 +206,14 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
             println!("{}", boundary::account::status());
             return Ok(0);
         }
+        #[cfg(windows)]
+        Some("--scrub-account-profile") => {
+            if arguments.len() != 1 {
+                return Err("runner_arguments_invalid".into());
+            }
+            println!("{}", boundary::account::isolation::scrub_own_profile()?);
+            return Ok(0);
+        }
         Some("--selftest") => {
             let value: serde_json::Value =
                 serde_json::from_str(arguments.get(1).ok_or("runner_arguments_invalid")?)

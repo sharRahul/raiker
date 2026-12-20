@@ -31,6 +31,15 @@ async function csrf(page: Page): Promise<Record<string, string>> {
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
+/**
+ * Finished, uneventful steps are folded under "N steps · …" (`ToolActivity`'s
+ * `details.tool-summary`); open them so the step list is on screen to read.
+ */
+async function openRoutineSteps(page: Page): Promise<void> {
+  const folded = page.locator("details.tool-summary:not([open]) > summary");
+  for (let count = await folded.count(); count > 0; count = await folded.count()) await folded.first().click();
+}
+
 async function keepOllamaModel(page: Page): Promise<void> {
   const models = await (await page.request.get(`${BASE}/api/models`)).json();
   if (models.profiles?.some((p: { model: string }) => p.model === OLLAMA_MODEL)) return;
@@ -167,6 +176,8 @@ test("RT-POSTURE-03 — Work in the sandbox runs the tests in the copy and asks 
   }
 
   // The write and the test run went ahead in the copy without a question.
+  await expect(page.locator("details.tool-summary, ul.tool-activity").first()).toBeAttached({ timeout: 60_000 });
+  await openRoutineSteps(page);
   await expect(done.getByRole("listitem").filter({ hasText: /add\.py/ }).first()).toBeVisible({ timeout: 60_000 });
   await expect(done.getByRole("listitem").filter({ hasText: /Run command python3\s*done/ }).first()).toBeVisible();
   await capture(page, join(SHOTS, "ru-07-sandbox-build-turn.png"));
@@ -237,6 +248,8 @@ test("RT-POSTURE-04 — git works in the project's own attached folder, with no 
     await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 600_000 });
     if (await done.getByRole("listitem").filter({ hasText: /repository status/i }).first().isVisible().catch(() => false)) break;
   }
+  await expect(page.locator("details.tool-summary, ul.tool-activity").first()).toBeAttached({ timeout: 60_000 });
+  await openRoutineSteps(page);
   await expect(done.getByRole("listitem").filter({ hasText: /Check repository status\s*done/ }).first()).toBeVisible();
   await expect(page.getByText(/not_a_git_repository/)).toHaveCount(0);
   // FIXED-1622 — the repository button names the project's folder, not "No repository".

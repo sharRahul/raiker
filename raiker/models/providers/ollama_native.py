@@ -84,8 +84,9 @@ def payload(
     num_ctx: int,
     vision: bool,
     tools: bool,
+    think: bool | None = None,
 ) -> dict[str, Any]:
-    """The ``/api/chat`` body for *request*."""
+    """The ``/api/chat`` body for *request*. *think* is sent only when set."""
     body: dict[str, Any] = {
         "model": model,
         "messages": [_message(message, vision=vision) for message in fold_turn_context(request.messages)],
@@ -100,7 +101,21 @@ def payload(
         body["tools"] = [tool.to_openai_tool() for tool in request.tools]
     if request.response_schema is not None:
         body["format"] = request.response_schema
+    if think is not None:
+        body["think"] = think
     return body
+
+
+def thought_without_answer(*, text: str, calls: bool, reasoning: str, think: bool | None) -> bool:
+    """A reply that only thought: no answer, no call, some reasoning.
+
+    Measured 2026-12-20 on Qwen 3.5 9B through Ollama with Raiker's tools
+    offered: after a tool result it reasons ("Let me report what I found.")
+    and stops, deterministically, with an empty answer. The same request with
+    ``think: false`` answers. Asked once more with thinking off; a request
+    that already set *think* is not asked again.
+    """
+    return think is None and not calls and not text.strip() and bool(reasoning.strip())
 
 
 def _arguments(raw: Any) -> dict[str, Any]:

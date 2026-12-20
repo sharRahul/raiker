@@ -168,8 +168,19 @@ fn production_probe_reports_unavailable_without_claiming_isolation() {
     let gaps = report["account_status"]["isolation_gaps"]
         .as_array()
         .unwrap();
-    assert!(gaps.iter().any(|gap| gap == "persistent_account_profile"));
-    assert!(gaps.iter().any(|gap| gap == "explicit_descendant_acl"));
+    // Profiles, descendant entries and drive allows are scrubbed now; the
+    // loopback approximation alone still keeps the boundary refused.
+    assert_eq!(gaps, &[serde_json::json!("loopback_port_approximation")]);
+    let closed = report["account_status"]["isolation_closed"]
+        .as_array()
+        .unwrap();
+    for gap in [
+        "persistent_account_profile",
+        "explicit_descendant_acl",
+        "explicit_allow_below_denied_drive",
+    ] {
+        assert!(closed.iter().any(|item| item == gap), "{gap}");
+    }
     assert!(
         !report["observations"]
             .as_object()

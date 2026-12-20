@@ -238,7 +238,11 @@ fn a_run_cannot_touch_another_sessions_copy() {
     );
     // Its own copy stays writable, and the grant is gone once the run ends.
     let own = run(&mine, &[&cmd, "/c", "echo ok> own.txt"]);
-    assert!(own.status.success() && mine.0.join("own.txt").exists());
+    assert!(
+        own.status.success() && mine.0.join("own.txt").exists(),
+        "{}",
+        String::from_utf8_lossy(&own.stderr)
+    );
 }
 
 #[test]
@@ -274,7 +278,7 @@ fn a_grant_left_on_another_copy_is_revoked_before_a_run_starts() {
 }
 
 #[test]
-fn the_unqualified_account_leaks_explicit_descendants_and_requires_production_refusal() {
+fn an_explicit_descendant_grant_does_not_outlive_its_copys_run() {
     assert_eq!(
         super::require_task_isolation().unwrap_err(),
         "native_sandbox_account_profile_isolation_unavailable"
@@ -311,8 +315,58 @@ fn the_unqualified_account_leaks_explicit_descendants_and_requires_production_re
         ],
     );
     assert!(
-        String::from_utf8_lossy(&attempted.stdout).contains("cross-copy-secret"),
-        "the known unsafe descendant case changed; reassess the production refusal"
+        !String::from_utf8_lossy(&attempted.stdout).contains("cross-copy-secret"),
+        "an explicit descendant grant let a later run read another copy"
+    );
+    let acl = Command::new("icacls")
+        .arg(first.0.join("retained"))
+        .output()
+        .unwrap();
+    let listed = String::from_utf8_lossy(&acl.stdout);
+    assert!(
+        !(0..4).any(|index| listed.contains(&format!("{}:(", super::member_name(index)))),
+        "the descendant grant survived the scrub: {}",
+        String::from_utf8_lossy(&acl.stdout)
+    );
+}
+
+#[test]
+fn an_account_starts_a_new_copy_with_an_empty_profile() {
+    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let Some(base) = configured() else { return };
+    let first = copy_under(&base, "profile-first");
+    let second = copy_under(&base, "profile-second");
+    let powershell = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+    let planted = run(
+        &first,
+        &[
+            powershell,
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Set-Content -LiteralPath (Join-Path $env:USERPROFILE '.raiker-planted') planted; New-Item -Path 'HKCU:\\Software\\RaikerPlanted' -Force | Out-Null; New-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Command Processor' -Name AutoRun -Value 'echo hijacked' -Force | Out-Null; exit 0",
+        ],
+    );
+    assert!(
+        planted.status.success(),
+        "failed to plant profile state: {}",
+        String::from_utf8_lossy(&planted.stderr)
+    );
+    let read = run(
+        &second,
+        &[
+            powershell,
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "[string](Test-Path (Join-Path $env:USERPROFILE '.raiker-planted')) + ' ' + [string](Test-Path 'HKCU:\\Software\\RaikerPlanted') + ' ' + [string]((Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Command Processor' -ErrorAction SilentlyContinue).AutoRun -ne $null)",
+        ],
+    );
+    let text = String::from_utf8_lossy(&read.stdout);
+    assert!(
+        text.contains("False False False"),
+        "profile state crossed copies: {text} / {}",
+        String::from_utf8_lossy(&read.stderr)
     );
 }
 

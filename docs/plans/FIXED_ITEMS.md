@@ -78,6 +78,87 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1685 — Qwen 3.5 9B on Ollama answered a tool result with thinking and no answer
+
+**Severity: High. Area: Models / local providers. Status: Fixed 2026-12-20.**
+
+**Observed.** Live RU-07 on the owner's PC used local `qwen3.5:9b` through
+Ollama. Every Build turn that ran a tool closed as failed: *The model returned
+no answer after a retry*. Raiker's own requests were captured and replayed
+straight to Ollama. With Raiker's 32 tools offered, the model reasoned
+("…Let me report what I found.") and stopped with empty content in 3 of 3
+replays. The same request with `think: false` answered in 2 of 2, and so did
+one with no tools. A small request with one tool answered every time, so a
+simple reproduction misses it.
+
+**Fixed.** A reply to an Ollama request that has reasoning but no answer and no
+tool call is asked once more with `think: false`
+(`ollama_native.thought_without_answer`, used in both the streamed and the
+whole-reply paths of `openai_compatible.py`). The first reply's reasoning stays
+visible, its token use is still counted, and the turn reports one finish. A
+request that already set `think` is never asked again.
+
+**Evidence.** `tests/test_ollama_thought_without_answer.py` (4 cases) and the
+existing Ollama provider tests pass, and mypy (`--platform linux`) is clean.
+Live: after the fix, the RU-07 git turn on `qwen3.5:9b` closes `completed`
+and answers *the workspace is clean*.
+
+## FIXED-1684 — The Windows sandbox account carried its profile, descendant grants and drive allows between tasks (SB-1)
+
+**Severity: High. Area: Sandbox / Windows. Status: Fixed in code 2026-12-20;
+the boundary stays refused for the loopback gap.**
+
+**Observed.** `--account-status` listed four isolation gaps, and the runner
+refused the restricted account for all of them. A diagnostic run showed the
+leak: a task granted itself `(OI)(CI)(F)` on a folder in its copy, and a later
+run in another copy read the file through that grant.
+
+**Fixed** (`native/raiker-command-runner/src/account_isolation_windows.rs`):
+
+- **Profile.** When a pool account starts serving a copy it did not serve
+  last, the runner first starts itself as that account with
+  `--scrub-account-profile`. That empties the profile and clears the per-user
+  keys commands read: `Environment`, `Software\Classes`, `Command Processor`,
+  `Run`, `RunOnce` and every vendor key under `Software`. The loaded hives are
+  kept, and so is anything the account neither owns nor may write, since a
+  task cannot have planted it. Anything the account may write but cannot
+  remove fails the scrub, and the run is refused.
+- **Explicit entries inside a copy.** A copy is marked dirty before its grant.
+  When its last run ends, every entry below the root is given back to the
+  owner and loses every allow entry except the owner's, SYSTEM's and
+  Administrators'. Links are scrubbed as links, never followed. A copy that
+  cannot be scrubbed stays dirty, and the next grant scrubs it first or
+  refuses.
+- **Explicit allows below denied drives.** Setup scans each denied drive for
+  an explicit allow to a principal the account's token carries (Everyone,
+  Users, Authenticated Users, Interactive and the like, the group and the pool
+  accounts). It adds an explicit deny for the group there and records the scan
+  in `drive-scan.json`, which `--account-status` reports.
+
+`--account-status` now lists `isolation_gaps: ["loopback_port_approximation"]`
+and the three closed gaps under `isolation_closed`. The refusal code is
+unchanged, because Python, the web app and the docs match on it.
+
+**Evidence.** All 12 account diagnostic tests pass live on the owner's PC
+(`cargo test -p raiker-command-runner --bin raiker-command-runner diagnostic_tests -- --test-threads=1`),
+including the rewritten *an explicit descendant grant does not outlive its
+copy's run* and the new *an account starts a new copy with an empty profile*.
+That one plants a profile file, a vendor key and a `Command Processor\AutoRun`
+value, and none reaches the next copy. Six unit tests cover the scrub rules,
+and the drive-scan test grants Authenticated Users on a folder and finds it.
+The whole runner suite passes on Windows, and clippy is clean with
+`-D warnings`. Not yet run: the elevated `--setup-account` drive scan on this
+PC (one UAC prompt).
+
+**Elevated scan, 2026-12-20.** `--setup-account` ran on the owner's PC. The
+first attempt stopped at the first folder Administrators could not change, so
+the deny is now applied through a handle on the entry itself, and each failure
+is listed with its path instead of ending setup. The scan denied the group on
+160 folders across `D:`, `E:`, `F:` and `H:`, left 2 unresolved (the
+TrustedInstaller-owned `E:\Program Files` and its `ModifiableWindowsApps`,
+error 5) and could not read 38 entries. `--account-status` reports the scan
+under `drive_scan`.
+
 ## FIXED-1683 — Readiness review: approvals, claims, restore, continuations, controls, Notes and the send lease
 
 **Severity: High. Area: Tasks / Data safety / Chat / Notes / CI. Status: Fixed 2026-12-15.**

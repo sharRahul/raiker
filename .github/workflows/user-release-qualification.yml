@@ -14,7 +14,7 @@ on:
       baseline_version:
         description: "Previous published X.Y.Z version for the installer upgrade rehearsal"
         required: true
-        default: "0.9.0"
+        default: "0.1.0"
         type: string
   workflow_call:
     inputs:
@@ -28,7 +28,7 @@ on:
         type: string
       baseline_version:
         required: false
-        default: "0.9.0"
+        default: "0.1.0"
         type: string
 
 permissions:

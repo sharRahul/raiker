@@ -109,6 +109,19 @@ fn require_task_isolation() -> Result<(), String> {
 #[path = "account_windows_diagnostic_tests.rs"]
 mod diagnostic_tests;
 
+#[path = "account_isolation_windows.rs"]
+pub mod isolation;
+
+/// What still keeps the boundary from qualifying. Profiles, explicit entries
+/// inside copies and explicit allows below denied drives are scrubbed
+/// (`isolation`); loopback is still approximated by port (`wfp_windows.rs`).
+pub const ISOLATION_GAPS: [&str; 1] = ["loopback_port_approximation"];
+pub const ISOLATION_CLOSED: [&str; 3] = [
+    "persistent_account_profile",
+    "explicit_descendant_acl",
+    "explicit_allow_below_denied_drive",
+];
+
 /// `C:\` — the drive Windows itself is on, where the task copies live.
 fn system_drive() -> Result<PathBuf, String> {
     let mut buffer = [0u16; 260];
@@ -155,7 +168,9 @@ pub fn status() -> Value {
         "logon_policy": logon_policy_status(),
         "execution_available": false,
         "execution_reason": ISOLATION_UNAVAILABLE,
-        "isolation_gaps": ["persistent_account_profile", "explicit_descendant_acl", "explicit_allow_below_denied_drive", "loopback_port_approximation"],
+        "isolation_gaps": ISOLATION_GAPS,
+        "isolation_closed": ISOLATION_CLOSED,
+        "drive_scan": drive_scan_record(),
     })
 }
 
@@ -217,7 +232,9 @@ pub fn setup() -> Result<Value, String> {
     firewall_block(&group_text)?;
     let dynamic = super::wfp::install(&group_text)?;
     let denied = deny_other_drives(group.as_ptr() as PSID)?;
+    let explicit = deny_explicit_allows(group.as_ptr() as PSID, &group_text)?;
     Ok(json!({
+        "explicit_allows_denied": explicit,
         "configured": true,
         "base": base()?.to_string_lossy(),
         "denied_drives": denied,
@@ -829,6 +846,7 @@ impl CopyGrant {
             {
                 let _guard = exclusive_lock(&state.join(".lock"), 10)?;
                 let live = live_holders(&state.join("holders"));
+                scrub_dirty_copies(&state, &live)?;
                 if let Some(index) = choose_account(&live, &key) {
                     let sid = account_sid(&member_name(index))?;
                     let account = sid.as_ptr() as PSID;
@@ -836,6 +854,21 @@ impl CopyGrant {
                         // This account's first run in this copy: any entry a
                         // crashed run of it left on another copy goes first.
                         revoke_other_copies(&base, root, account)?;
+                        // An account that last served another copy starts
+                        // this one with an empty profile.
+                        let served = served_path(&state, index);
+                        if fs::read_to_string(&served).ok().as_deref() != Some(key.as_str()) {
+                            scrub_profile(index)?;
+                            fs::write(&served, &key)
+                                .map_err(|_| "native_sandbox_account_state_failed")?;
+                        }
+                        // Marked before the grant: a crash from here on
+                        // leaves a copy the next grant scrubs first.
+                        fs::write(
+                            state.join("dirty").join(&key),
+                            root.to_string_lossy().as_bytes(),
+                        )
+                        .map_err(|_| "native_sandbox_account_state_failed")?;
                         set_entry(root, account, 0x0013_01bf, SET_ACCESS, false)?;
                     }
                     let mut nonce = [0u8; 8];
@@ -957,6 +990,16 @@ impl Drop for CopyGrant {
                 REVOKE_ACCESS,
                 false,
             );
+            // Explicit entries the run left below the root outlive the
+            // revocation. Scrub them now; on failure the dirty marker stays
+            // and the next grant refuses until the copy is scrubbed.
+            if guard.is_ok() {
+                let scrubbed = current_user_sid_text()
+                    .and_then(|owner| isolation::scrub_copy(&self.root, &owner));
+                if scrubbed.is_ok() {
+                    let _ = fs::remove_file(self.state.join("dirty").join(&key));
+                }
+            }
         }
         drop(guard);
     }
@@ -1026,6 +1069,194 @@ fn deny_other_drives(group: PSID) -> Result<Vec<String>, String> {
         denied.push(drive.to_string_lossy().into_owned());
     }
     Ok(denied)
+}
+
+/// Where setup records its last scan of the denied drives.
+fn drive_scan_path() -> Result<PathBuf, String> {
+    Ok(credential_path(0)?.with_file_name("drive-scan.json"))
+}
+
+fn drive_scan_record() -> Value {
+    drive_scan_path()
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(Value::Null)
+}
+
+/// An explicit allow below a denied drive root outranks the inherited deny.
+/// Deny the group explicitly wherever a principal the account's token carries
+/// is explicitly allowed, and record the scan.
+fn deny_explicit_allows(group: PSID, group_text: &str) -> Result<Value, String> {
+    let mut sandbox = vec![group_text.to_owned()];
+    for index in 0..POOL_SIZE {
+        let sid = account_sid(&member_name(index))?;
+        sandbox.push(sid_text(sid.as_ptr() as PSID)?);
+    }
+    let mut denied = Vec::new();
+    let mut unresolved = Vec::new();
+    let mut unreadable = 0usize;
+    for drive in other_fixed_drives()? {
+        eprintln!(
+            "Checking {} for folders that would let the sandbox account in (this can take a while)...",
+            drive.display()
+        );
+        let (found, skipped) = isolation::explicit_allows(&drive, &sandbox, group_text);
+        unreadable += skipped;
+        for path in found {
+            match isolation::deny_group(&path, group) {
+                Ok(()) => denied.push(path.to_string_lossy().into_owned()),
+                // Kept and reported: an entry even Administrators may not
+                // change (TrustedInstaller's, say) stays a named residual.
+                Err(code) => unresolved.push(json!({
+                    "path": path.to_string_lossy(),
+                    "error": code,
+                })),
+            }
+        }
+    }
+    let record = json!({
+        "scanned_at": std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_secs())
+            .unwrap_or(0),
+        "denied": denied.len(),
+        "unresolved": unresolved,
+        "unreadable": unreadable,
+    });
+    let path = drive_scan_path()?;
+    fs::write(&path, record.to_string()).map_err(|_| "native_sandbox_account_state_failed")?;
+    Ok(json!({ "paths": denied, "unresolved": unresolved, "unreadable": unreadable }))
+}
+
+/// Run the runner itself as pool account *index* with `--scrub-account-profile`,
+/// from a copy the account can execute, and wait for it.
+fn scrub_profile(index: usize) -> Result<(), String> {
+    let account = member_name(index);
+    let password = credential(index)?;
+    let sid = account_sid(&account)?;
+    let account_text = sid_text(sid.as_ptr() as PSID)?;
+    let broker = Broker(super::conpty::broker_path(
+        &base()?,
+        &current_user_sid_text()?,
+        &account_text,
+    )?);
+    let mut arguments = vec![broker.0.to_string_lossy().into_owned()];
+    // The Rust test binary reaches the runner's dispatch through its own
+    // diagnostic entry point; the shipped runner takes the flag directly.
+    #[cfg(test)]
+    arguments.extend(
+        [
+            "--exact",
+            "boundary::account::diagnostic_tests::diagnostic_child",
+            "--nocapture",
+            "--",
+        ]
+        .map(String::from),
+    );
+    arguments.push("--scrub-account-profile".into());
+    let mut command_line = wide(&command_line_for(&arguments));
+    let environment = account_environment(&account, &password)?;
+    let user = wide(&account);
+    let domain = wide(".");
+    let mut secret = wide(&password);
+    let mut directory_buffer = [0u16; 260];
+    let length = unsafe {
+        GetSystemWindowsDirectoryW(directory_buffer.as_mut_ptr(), directory_buffer.len() as u32)
+    } as usize;
+    let directory = wide(&format!(
+        "{}\\System32",
+        String::from_utf16_lossy(&directory_buffer[..length])
+    ));
+    // One pipe carries the scrub's output and its refusal reason back.
+    let descriptor = PipeDescriptor::build(&current_user_sid_text()?, &account_text)?;
+    let output = Pipe::create(&descriptor, PipeEnd::Read)?;
+    let mut startup: STARTUPINFOW = unsafe { std::mem::zeroed() };
+    startup.cb = size_of::<STARTUPINFOW>() as u32;
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdOutput = output.child;
+    startup.hStdError = output.child;
+    let mut information: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
+    let created = unsafe {
+        CreateProcessWithLogonW(
+            user.as_ptr(),
+            domain.as_ptr(),
+            secret.as_ptr(),
+            LOGON_WITH_PROFILE,
+            null(),
+            command_line.as_mut_ptr(),
+            0x0800_0000 | 0x0000_0400, // CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT
+            environment.as_ptr().cast(),
+            directory.as_ptr(),
+            &startup,
+            &mut information,
+        )
+    };
+    secret.iter_mut().for_each(|unit| *unit = 0);
+    output.close_child();
+    if created == 0 {
+        return Err("native_sandbox_account_profile_scrub_failed".into());
+    }
+    unsafe { CloseHandle(information.hThread) };
+    let parent = output.parent as usize;
+    output.parent_closed.set(true);
+    let reader = std::thread::spawn(move || {
+        let mut source = unsafe { File::from_raw_handle(parent as RawHandle) };
+        let mut text = String::new();
+        let _ = std::io::Read::read_to_string(&mut source, &mut text);
+        text
+    });
+    let wait = unsafe { WaitForSingleObject(information.hProcess, 120_000) };
+    let mut code: u32 = 1;
+    let got = unsafe { GetExitCodeProcess(information.hProcess, &mut code) };
+    if wait == WAIT_TIMEOUT {
+        unsafe { TerminateProcess(information.hProcess, 1) };
+    }
+    unsafe { CloseHandle(information.hProcess) };
+    drop(broker);
+    let text = reader.join().unwrap_or_default();
+    if wait == WAIT_OBJECT_0 && got != 0 && code == 0 {
+        Ok(())
+    } else {
+        // The child's last line is its refusal code, never command output.
+        let reason = text
+            .lines()
+            .rev()
+            .find(|line| line.starts_with("native_sandbox_"))
+            .unwrap_or("native_sandbox_account_profile_scrub_failed");
+        Err(reason.to_owned())
+    }
+}
+
+/// The copy pool account *index* last served, recorded in the owner's state.
+fn served_path(state: &Path, index: usize) -> PathBuf {
+    state.join(format!("served-{index}"))
+}
+
+/// A copy granted to an account and not yet scrubbed carries a marker naming
+/// it. Scrub every such copy no run holds now; refuse while one cannot be.
+fn scrub_dirty_copies(state: &Path, live: &[(String, usize)]) -> Result<(), String> {
+    let folder = state.join("dirty");
+    fs::create_dir_all(&folder).map_err(|_| "native_sandbox_account_state_failed")?;
+    let owner = current_user_sid_text()?;
+    let base = base()?;
+    for item in fs::read_dir(&folder)
+        .map_err(|_| "native_sandbox_account_state_failed")?
+        .flatten()
+    {
+        let key = item.file_name().to_string_lossy().into_owned();
+        if live.iter().any(|(holder, _)| *holder == key) {
+            continue;
+        }
+        let root = PathBuf::from(
+            fs::read_to_string(item.path()).map_err(|_| "native_sandbox_account_state_failed")?,
+        );
+        if root.parent() == Some(base.as_path()) && !vanished(&root) {
+            isolation::scrub_copy(&root, &owner)?;
+        }
+        fs::remove_file(item.path()).map_err(|_| "native_sandbox_account_state_failed")?;
+    }
+    Ok(())
 }
 
 /// Run one governed command as the sandbox account.

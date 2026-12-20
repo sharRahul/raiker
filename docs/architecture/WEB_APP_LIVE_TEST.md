@@ -1,5 +1,29 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-20 SB-1 account isolation (owner's Windows PC)
+
+Run on the owner's PC with the four `RaikerSandbox*` accounts set up, not
+elevated:
+`cargo test -p raiker-command-runner --bin raiker-command-runner diagnostic_tests -- --test-threads=1`.
+12/12 passed.
+
+| ID | Case | Result |
+|---|---|---|
+| SB-1-PROFILE-01 | A run in one copy writes `%USERPROFILE%\.raiker-planted`, `HKCU\Software\RaikerPlanted` and `Command Processor\AutoRun`. A run in another copy sees none of the three | ✅ |
+| SB-1-DESC-01 | A run grants itself `(OI)(CI)(F)` on `retained\` in its copy. A later run in another copy cannot read `retained\secret.txt`, and `icacls` lists no pool account on `retained` | ✅ (was the known leak) |
+| SB-1-DRIVE-01 | Unit: an explicit Authenticated Users allow is found, and a folder already denying the group is skipped | ✅. Elevated scan on the owner's PC 2026-12-20: 160 folders denied on D:, E:, F:, H:; 2 unresolved (TrustedInstaller `E:\Program Files`, `ModifiableWindowsApps`, error 5); 38 unreadable |
+| SB-1-STATUS-01 | `--probe` still refuses with `native_sandbox_account_profile_isolation_unavailable`. `isolation_gaps` is `["loopback_port_approximation"]`, and the other three are under `isolation_closed` | ✅ |
+
+## Result — 2026-12-20 0.1.0 installer and RU-07 rerun
+
+| Case | Check | Result |
+|---|---|---|
+| REL-0.1.0-SMOKE-01 | `python -m raiker.app.desktop_smoke --host desktop/release/win-unpacked/resources/host/Raiker.exe`, fresh Raiker home | ✅ every check passed (FTS5, web app, owner sign-up, first-run setup, system and install checks, guide, restart keeps profile) |
+| REL-0.1.0-LAUNCH-02 | Second launch of the unpacked desktop build during setup | ✅ second copy exits 0; one window; **Raiker Setup** comes to the front over another app |
+| RT-LEASE-01 | `web/e2e/send-lease-two-windows-live.spec.ts`: two windows on one conversation | ✅ second window reads along with **Send from here**; taking moves the lease; closing the holder hands it back. Browser windows, not desktop windows |
+| RT-POSTURE-04 | RU-07 git in the attached folder, `qwen3.5:9b` | ✅ after FIXED-1685; the spec now opens folded steps first |
+| RT-POSTURE-03 | RU-07 sandbox write, test run, push asks | ❌ write, test and run steps done in the copy; in 3 attempts the 9B model never called `git_push`, so no approval appeared. Model behaviour, tracked in TO_BE_FIXED |
+
 ## Result — 2026-12-14 Notes Canvas
 
 A throwaway `raiker-web` host on port 8766 with a scratch workspace, a local

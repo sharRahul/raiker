@@ -6,7 +6,7 @@
 //! on one of this machine's own addresses (a database, a dev server, Ollama,
 //! Raiker's own API).
 //!
-//! The model is Claude Code's sandbox on Linux: a command reaches the
+//! The model is a Linux network-namespace sandbox: a command reaches the
 //! download proxy and servers it started itself, and nothing else on the
 //! host's `localhost`. Windows cannot say whose listener a local connection
 //! reaches when the account opens it, and the accept layer does not know who
