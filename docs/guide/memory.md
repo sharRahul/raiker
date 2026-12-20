@@ -88,6 +88,10 @@ Some things still wait for you, under the answer and in Suggestions:
 - a fact Raiker proposed for review from the conversation (the model can get a
   detail wrong).
 
+**Approve** on one of these saves it, as written, on that one card. Approving
+a held memory does not need the approval relay that other tools use: you have
+read the exact text, so approving it is the save. **Deny** saves nothing.
+
 Secret- or credential-like text is never kept. Incognito, Use memory off, and a
 project whose memory is off keep nothing and offer nothing. Something Raiker
 already remembers is not kept twice.

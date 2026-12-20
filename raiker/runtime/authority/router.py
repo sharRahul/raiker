@@ -269,6 +269,20 @@ class GovernedActionResult:
     transient: dict[str, Any] = field(default_factory=dict)
 
 
+def relays_memory_write(store: Any, action_type: str, arguments: dict[str, Any]) -> bool:
+    """Whether this is the approval relay carrying out an approved ``memory_write``."""
+    if action_type != "approval_execution_relay":
+        return False
+    approval_id = str((arguments or {}).get("approval_id") or "")
+    if not approval_id:
+        return False
+    try:
+        approval = store.load_approval(approval_id)
+    except Exception:  # noqa: BLE001 - unknown is not a memory write
+        return False
+    return bool(approval) and str(approval.get("tool_name") or "") == "memory_write"
+
+
 #: Capabilities an account starts with switched on, rather than off until the
 #: owner turns them on. Memory saving is on by default, as in Claude and Hermes;
 #: Incognito and memory off still keep nothing, and sensitive saves still ask.
@@ -1613,6 +1627,11 @@ class RuntimeAuthority:
         cap_gate = self.check_capability_gate(
             action.action_type, action.tool_or_service_name, principal.principal_id
         )
+        if cap_gate and relays_memory_write(self.store, action.action_type, action.arguments):
+            # Approving a held memory stores it, as the owner expects, whether or
+            # not the general relay is on. The relay's own checks (payload hash,
+            # critical floor, posture, the memory gate) still run.
+            cap_gate = None
         if cap_gate:
             return GovernedActionResult(
                 action_id=action.action_id,

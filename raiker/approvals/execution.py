@@ -198,7 +198,9 @@ class ApprovalExecutionBridge:
         capability = executable_capability(tool_name)
         if capability is None:
             return None
-        if self._gate_blocked(RELAY_CAPABILITY, principal_id) is not None:
+        if self._gate_blocked(RELAY_CAPABILITY, principal_id) is not None and tool_name != "memory_write":
+            # A held memory is stored on approval even with the relay off
+            # (`relays_memory_write`); every other relayed action still needs it.
             return RELAY_CAPABILITY
         if self._gate_blocked(tool_name, principal_id) is not None:
             return capability
