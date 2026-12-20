@@ -126,6 +126,19 @@ create report a new key, at the link's target. Every created key's full
 native name (`NtQueryKey`, `KeyNameInformation`) must now equal its
 parent's name plus the expected part, or the reset stops.
 
+**CI, same day.** On CI's fresh accounts the reset's `ProtectedRoots` got a
+`Certificates` subkey from the certificate service, owned by the account and
+readable only, so its one write right was the owner's `WRITE_DAC`. The scrub
+refused it, and keeping it would let the account carry data in it between
+tasks. The scrub now takes such a key: when the account owns it and may
+neither write nor delete it, it grants its own SID full control through
+`WRITE_DAC` and deletes it. Service-held keys and keys the account does not
+own are left to the kept-key check. A first version, without the owner
+check, locked the account out of a `Software` key in this PC's pool
+profiles; the four profiles were deleted and rebuilt by elevated setup. The
+junction walk test now uses the long form of the temp path, since CI's
+sits under an 8.3 short name.
+
 ## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
 
 **Severity: High. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**

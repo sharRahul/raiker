@@ -44,6 +44,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 use windows_sys::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_CREATE_SUB_KEY, KEY_QUERY_VALUE, KEY_SET_VALUE, RegCloseKey,
     RegDeleteTreeW, RegDeleteValueW, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW,
+    RegSetKeySecurity,
 };
 
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
@@ -814,6 +815,82 @@ fn key_kept_by_windows(parent: HKEY, name: &[u16], path: &str) -> bool {
 pub const SERVICE_HELD_KEYS: [&str; 1] =
     ["Software\\Microsoft\\SystemCertificates\\Root\\ProtectedRoots"];
 
+/// The owner of *name* below *parent*, as a SID string.
+fn key_owner(parent: HKEY, name: &[u16]) -> Option<String> {
+    let mut key: HKEY = null_mut();
+    if unsafe { RegOpenKeyExW(parent, name.as_ptr(), 0, READ_CONTROL, &mut key) } != 0 {
+        return None;
+    }
+    let mut owner: PSID = null_mut();
+    let mut raw: PSECURITY_DESCRIPTOR = null_mut();
+    let read = unsafe {
+        GetSecurityInfo(
+            key as HANDLE,
+            SE_REGISTRY_KEY,
+            OWNER_SECURITY_INFORMATION,
+            &mut owner,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+            &mut raw,
+        )
+    };
+    unsafe { RegCloseKey(key) };
+    let text = (read == 0 && !owner.is_null())
+        .then(|| sid_text(owner).ok())
+        .flatten();
+    if !raw.is_null() {
+        unsafe { LocalFree(raw as HLOCAL) };
+    }
+    text
+}
+
+/// Give the account full control over *name* below *parent*, through the
+/// WRITE_DAC that owning it grants, when the account owns it and may neither
+/// write nor delete it otherwise. Whether that was done.
+fn take_for_delete(parent: HKEY, name: &[u16]) -> bool {
+    let Ok(account) = current_user_sid_text() else {
+        return false;
+    };
+    if key_owner(parent, name).as_deref() != Some(account.as_str()) {
+        return false;
+    }
+    for access in [KEY_SET_VALUE, KEY_CREATE_SUB_KEY, DELETE] {
+        let mut probe: HKEY = null_mut();
+        if unsafe { RegOpenKeyExW(parent, name.as_ptr(), 0, access, &mut probe) } == 0 {
+            // Writable already: what stops the delete is a kept key below.
+            unsafe { RegCloseKey(probe) };
+            return false;
+        }
+    }
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    };
+    let mut key: HKEY = null_mut();
+    if unsafe { RegOpenKeyExW(parent, name.as_ptr(), 0, WRITE_DAC, &mut key) } != 0 {
+        return false;
+    }
+    let sddl = wide(&format!("D:P(A;CI;KA;;;{account})"));
+    let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+    let parsed = unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            sddl.as_ptr(),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            null_mut(),
+        )
+    };
+    let written = parsed != 0
+        && unsafe { RegSetKeySecurity(key, DACL_SECURITY_INFORMATION, descriptor) } == 0;
+    unsafe {
+        if !descriptor.is_null() {
+            windows_sys::Win32::Foundation::LocalFree(descriptor as _);
+        }
+        RegCloseKey(key);
+    }
+    written
+}
+
 pub fn service_held(path: &str) -> bool {
     SERVICE_HELD_KEYS
         .iter()
@@ -967,6 +1044,17 @@ fn delete_key_tree(parent: HKEY, name: &str, path: &str) -> Result<(), String> {
     const KEY_READ: u32 = 0x2_0019;
     let sub = wide(name);
     if unsafe { RegDeleteTreeW(parent, sub.as_ptr()) } == 0 {
+        return Ok(());
+    }
+    // A key the account owns but may only read (say, one a service created
+    // under a key it locked) is still the account's to change: owning it
+    // grants WRITE_DAC. Use that to give the owner full control, and delete
+    // it, so it cannot carry anything from one task to the next. The keys a
+    // service holds on purpose are left to the kept-key check below.
+    if !service_held(path)
+        && take_for_delete(parent, &sub)
+        && unsafe { RegDeleteTreeW(parent, sub.as_ptr()) } == 0
+    {
         return Ok(());
     }
     let mut key: HKEY = null_mut();
@@ -1183,6 +1271,11 @@ mod tests {
         let root = std::env::temp_dir().join(format!("raiker-walk-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("inner")).unwrap();
+        // CI's temp folder sits under an 8.3 short name; use the long form
+        // the handle reports.
+        let long = fs::canonicalize(&root).unwrap();
+        let long = long.to_string_lossy();
+        let root = PathBuf::from(long.strip_prefix("\\\\?\\").unwrap_or(&long));
         fs::write(root.join("inner").join("a.txt"), "a").unwrap();
         fs::write(root.join("b.txt"), "b").unwrap();
         let handle = Entry::open_exact(&root, FILE_LIST_DIRECTORY).unwrap();
