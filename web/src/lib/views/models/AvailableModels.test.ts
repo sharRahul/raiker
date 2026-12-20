@@ -101,3 +101,13 @@ it("opens on a short recommended list, newest first, and shows all on request", 
   await fireEvent.click(screen.getByRole("button", { name: /Show all \d+ chat models/ }));
   expect(container.querySelectorAll(".name").length).toBeGreaterThan(5);
 });
+
+it("turns a model on from the short list in the switches-only picker", async () => {
+  const catalogue = ["gpt-4o", "gpt-4.1-mini", "gpt-5.4", "gpt-5.4-mini", "gpt-6.1-sol", "gpt-6.2-astra", "gpt-6.3-astra"];
+  const save = vi
+    .spyOn(api, "setAvailableModels")
+    .mockResolvedValue({ profile_id: "openai", models: ["gpt-5.4-mini"] } as never);
+  render(AvailableModels, { props: { profileId: "openai", catalogue, chosen: [] } });
+  await fireEvent.click(screen.getByRole("checkbox", { name: /GPT-5\.4 Mini/ }));
+  expect(save).toHaveBeenCalledWith("openai", ["gpt-5.4-mini"]);
+});

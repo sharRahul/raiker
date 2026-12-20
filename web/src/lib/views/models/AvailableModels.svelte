@@ -143,10 +143,23 @@
     <div class="list recommended">
       {#each recommended as model, index (model)}
         <div class="row-wrap rec">
+          {#if !onuse}
+            <!-- The switches-only picker (Models › Select models…): the short
+                 list turns a model on as the full list does. -->
+            <label class="row">
+              <input type="checkbox" value={model} checked={selected.includes(model)} onchange={() => void toggle(model)} />
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+              <span class="rec-text">
+                <span class="name">{modelName(model)}</span>
+                {#if index === 0}<span class="hint">Newest</span>{:else if modelHint(model)}<span class="hint">{modelHint(model)}</span>{/if}
+              </span>
+            </label>
+          {:else}
           <span class="rec-text">
             <span class="name">{modelName(model)}</span>
             {#if index === 0 && defaultModel !== model}<span class="hint">Newest</span>{:else if modelHint(model)}<span class="hint">{modelHint(model)}</span>{/if}
           </span>
+          {/if}
           {#if onuse}
             {#if defaultModel === model}
               <span class="is-default">Default</span>

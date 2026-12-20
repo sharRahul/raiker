@@ -717,6 +717,18 @@ describe("ModelsView state grammar", () => {
     expect(screen.queryByText("Choose a provider")).not.toBeInTheDocument();
   });
 
+  it("leaves the page usable after Add model closes (live: Change stayed dead)", async () => {
+    stubFetch({
+      "GET /api/models": models({ profiles: [localProfile(), hostedProfile()], chat_profiles: [localProfile(), hostedProfile()] }),
+    });
+    const { container } = render(ModelsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Add model/ }));
+    await fireEvent.click(within(screen.getByRole("dialog", { name: "Add model" })).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add model" })).toBeNull());
+    // AddDialog restores each element's own `inert` property on close.
+    await waitFor(() => expect((container.querySelector(".models-page") as HTMLElement & { inert?: boolean }).inert).toBeFalsy());
+  });
+
   it("asks for the source first, then shows only that source (QUI-L08)", async () => {
     stubFetch({
       "GET /api/models": models({

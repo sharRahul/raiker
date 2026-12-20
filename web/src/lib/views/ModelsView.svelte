@@ -1218,9 +1218,11 @@
 {:else if models === null}
   <PageState state="loading" title="Loading models…" />
 {:else}
-  <!-- While Add model is open the page behind it is out of reach, for a
-       screen reader as much as for a pointer. -->
-  <div class="models-page" inert={adding} aria-hidden={adding ? "true" : undefined}>
+  <!-- While Add model is open the page behind it is out of reach: AddDialog
+       makes everything around it inert and restores it on close. Marking this
+       page inert here as well made that restore put it back to inert, so the
+       page stayed dead after the dialog closed. -->
+  <div class="models-page" aria-hidden={adding ? "true" : undefined}>
   <!-- QUI-L08 — the execution profile in one card: the model in force, whether
        it is ready, where it runs and what that means for privacy and cost, and
        Change. It replaces the Model setup and Global model cards that stood

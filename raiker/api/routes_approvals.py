@@ -83,6 +83,35 @@ def _service(request: Request) -> DashboardService:
     return DashboardService(_ws(request))
 
 
+def _relay_replacement_outcome(
+    store: SQLiteStore,
+    approval_id: str,
+    *,
+    principal_id: str,
+    session_id: str,
+    outcome: dict[str, Any],
+) -> None:
+    """Tell the turn parked on a replaced approval that the owner's version ran.
+
+    The owner's edit denies the original and raises a replacement, so the turn
+    first hears "replaced". Once the replacement executes, that turn would
+    otherwise resume believing nothing happened and report the write as refused.
+    The outcome is only rewritten while the turn is still parked.
+    """
+    if not session_id:
+        return
+    for row in store.list_resumable_suspended_turns(principal_id, session_id):
+        try:
+            recorded = json.loads(str(row.get("outcome_json") or "{}"))
+        except ValueError:
+            continue
+        if isinstance(recorded, dict) and recorded.get("replacement_approval_id") == approval_id:
+            store.record_suspended_turn_outcome(
+                str(row["approval_id"]),
+                json.dumps({**outcome, "replacement_approval_id": approval_id}, sort_keys=True),
+            )
+
+
 def _record_resume_outcome(
     request: Request, store: SQLiteStore, approval_id: str, outcome: dict[str, Any]
 ) -> ResumeHandle:
@@ -536,7 +565,12 @@ async def replace_approval_with_edit(
         request,
         store,
         approval_id,
-        approval_outcome(approved=False, executed=False, replaced=True),
+        {
+            **approval_outcome(approved=False, executed=False, replaced=True),
+            # Lets the replacement's own decision tell this parked turn how the
+            # owner's version ended (see _relay_replacement_outcome).
+            "replacement_approval_id": replacement_id,
+        },
     )
     replaced = cast(
         ApprovalReplaced,
@@ -738,6 +772,25 @@ async def resolve_approval(
                 ),
             ),
         }
+        _relay_replacement_outcome(
+            store,
+            approval_id,
+            principal_id=session.principal_id,
+            session_id=str(approval_row.get("session_id", "")),
+            outcome={
+                **approval_outcome(
+                    approved=True,
+                    executed=True,
+                    capability=execution.capability,
+                    artifacts=artifacts,
+                ),
+                "note": (
+                    "The owner replaced this change with their own edited version "
+                    "and approved it, and their version was executed once. Do not "
+                    "propose the original again; tell the owner their version was applied."
+                ),
+            },
+        )
         return serialize_dto(executed)
 
     try:

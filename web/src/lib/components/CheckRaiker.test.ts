@@ -12,6 +12,7 @@ function stub(over: { ready?: boolean; filesOn?: boolean; failing?: boolean } = 
   } as never);
   if (over.failing) vi.spyOn(api, "setupSystem").mockRejectedValue(new Error("down"));
   else vi.spyOn(api, "setupSystem").mockResolvedValue({ checks: [{ id: "memory", label: "Memory", state: "pass", detail: "16 GB.", remedy: "", mandatory: true, data: {} }] } as never);
+  vi.spyOn(api, "models").mockResolvedValue({ profiles: [] } as never);
   vi.spyOn(api, "setup").mockResolvedValue({ selected_profile_id: "openai-hosted", selected_model: "gpt-x" } as never);
   vi.spyOn(api, "checkModelReadiness").mockResolvedValue({
     ready: over.ready ?? true, model: "gpt-x", summary: "Unreachable", remediation: "Check the key in Models.",
@@ -35,6 +36,14 @@ describe("CheckRaiker (B5)", () => {
     }
   });
 
+  it("finishes when two checks share an id (live: it stayed on Checking…)", async () => {
+    stub();
+    vi.spyOn(api, "setupSystem").mockResolvedValue({ checks: [{ id: "store", label: "Disk", state: "pass", detail: "Free.", remedy: "", mandatory: true, data: {} }] } as never);
+    render(CheckRaiker);
+    await fireEvent.click(screen.getByRole("button", { name: "Check Raiker" }));
+    expect(await screen.findByText("Everything works.")).toBeInTheDocument();
+    expect(screen.getByText("Disk")).toBeInTheDocument();
+  });
   it("gives each problem one fix, and a check that cannot run says so", async () => {
     stub({ ready: false, filesOn: false, failing: true });
     render(CheckRaiker);
@@ -44,5 +53,16 @@ describe("CheckRaiker (B5)", () => {
     expect(screen.getByRole("link", { name: "Fix in Models" })).toHaveAttribute("href", "#/models");
     expect(screen.getByRole("button", { name: /^Turn on / })).toBeInTheDocument();
     expect(screen.getByText("This check could not run.")).toBeInTheDocument();
+  });
+  it("checks the model in use, not setup's first choice", async () => {
+    stub();
+    vi.spyOn(api, "models").mockResolvedValue({
+      profiles: [{ profile_id: "openai-hosted", model: "gpt-mini", selected: true }],
+    } as never);
+    const check = vi.spyOn(api, "checkModelReadiness");
+    render(CheckRaiker);
+    await fireEvent.click(screen.getByRole("button", { name: "Check Raiker" }));
+    await screen.findByText("Everything works.");
+    expect(check).toHaveBeenCalledWith("openai-hosted", "gpt-mini");
   });
 });

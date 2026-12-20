@@ -16,6 +16,7 @@
   import ActivityView from "./ActivityView.svelte";
   import CheckpointsView from "./CheckpointsView.svelte";
   import DiagnosticsView from "./DiagnosticsView.svelte";
+  import CheckRaiker from "../components/CheckRaiker.svelte";
   import WorkInActionView from "./WorkInActionView.svelte";
   import EmptyState from "../components/EmptyState.svelte";
   import Icon from "../components/Icon.svelte";
@@ -400,6 +401,12 @@
     }
   }
 
+  /* B5 — Home's "Check Raiker" link opens this page and runs the checks. It
+     sits first on the Overview, not inside "Health, in detail", which starts closed. */
+  let checker = $state<CheckRaiker>();
+  onMount(() => {
+    if (/[?&]check=1\b/.test(window.location.hash)) queueMicrotask(() => void checker?.run());
+  });
   onMount(() => {
     void load();
     const refresh = () => void loadNotifications();
@@ -418,6 +425,7 @@
 
 {#if tab === "overview"}
   <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="overview">
+    <div class="card check-card"><CheckRaiker bind:this={checker} /></div>
     {#if loadError}
       <PageState
         state="error"
@@ -821,4 +829,5 @@
     padding: var(--space-3) var(--space-4);
   }
   .notifications li.unread { border-color: var(--accent-border); background: var(--accent-soft); }
+  .check-card { margin-bottom: var(--space-3); }
 </style>

@@ -31,7 +31,12 @@
   }
 
   async function model(): Promise<Row> {
-    const setup = await api.setup();
+    // The model in force — the one Models shows as "Model in use" and chat
+    // runs on. Setup's first choice is only the fallback: changing the default
+    // on Models does not rewrite it, and a check of that one tested the wrong model.
+    const models = await api.models().catch(() => null);
+    const inForce = (models?.chat_profiles ?? models?.profiles ?? []).find((profile) => profile.selected);
+    const setup = inForce ? { selected_profile_id: inForce.profile_id, selected_model: inForce.model } : await api.setup();
     if (!setup.selected_profile_id || !setup.selected_model) {
       return { id: "model", label: "Default model", state: "fail", detail: "No default model is chosen.", fix: { href: "#/models", label: "Choose a model" } };
     }
@@ -101,7 +106,7 @@
       {problems.length === 0 ? "Everything works." : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix.`}
     </p>
     <ul aria-label="Check results">
-      {#each rows as row (row.id)}
+      {#each rows as row, index (`${index}:${row.id}`)}
         <li data-state={row.state}>
           <span class="state">{row.state === "pass" ? "OK" : row.state === "info" ? "Note" : row.state === "warn" ? "Check" : "Fix"}</span>
           <strong>{row.label}</strong>
