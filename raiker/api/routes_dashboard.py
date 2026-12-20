@@ -3502,6 +3502,29 @@ async def set_model_capacity(
     return serialize_dto(answer)
 
 
+def _follow_in_setup(request: Request, principal_id: str, profile_id: str, model: str) -> None:
+    """Keep one record of the model in use.
+
+    Setup keeps its own copy of the chosen model. Changing the default on
+    Models used to leave that copy behind, and anything reading setup (Check
+    Raiker, the first-run hand-off) then tested a model chat no longer used.
+    Only an existing choice follows; this never starts or finishes setup.
+    """
+    import dataclasses
+    import logging
+
+    try:
+        store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
+        state = store.load_setup_state(principal_id)
+        if not state.selected_model or (state.selected_profile_id, state.selected_model) == (profile_id, model):
+            return
+        store.save_setup_state(
+            dataclasses.replace(state, selected_profile_id=profile_id, selected_model=model)
+        )
+    except Exception:  # noqa: BLE001 — the selection itself is saved either way
+        logging.getLogger(__name__).debug("setup model choice did not follow the selection", exc_info=True)
+
+
 @router.put("/api/model-selection")
 async def set_model_selection(
     body: SetModelSelectionRequest,
@@ -3519,6 +3542,7 @@ async def set_model_selection(
     )
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
+    _follow_in_setup(request, session.principal_id, result.data["profile_id"], result.data["model"])
     answer: ModelSelectionSet = {
         "ok": True,
         "profile_id": result.data["profile_id"],

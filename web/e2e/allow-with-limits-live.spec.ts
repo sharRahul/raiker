@@ -101,18 +101,18 @@ test("RT-LIM-02 — the rule reads the same in Memory › Controls and Settings 
   await page.screenshot({ path: `${SHOTS}/03-memory-controls.png` });
 });
 
-test("RT-LIM-03 — Within limits is offered in the composer, with what it means", async ({ page }) => {
+test("RT-LIM-03 — rules made with Allow with limits apply in every mode but Ask before changes", async ({ page }) => {
+  // Item 4 — Within limits is no longer a second choice: Accept edits, the
+  // sandbox and Unattended carry it; Ask before changes asks before every change.
   test.setTimeout(120_000);
   await start(page);
   await open(page, "#/new-chat");
-  await page.getByRole("button", { name: /without asking: Standard/ }).click();
-  await page.getByText(/^In this conversation:/).click();
-  await expect(page.getByRole("radio", { name: /Within limits/ })).toBeVisible();
-  await expect(page.getByText(/plus the rules you made with Allow with limits/)).toBeVisible();
-  await page.waitForTimeout(600); // the menu fades in
+  await page.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
+  await page.getByRole("radio", { name: /Accept edits/ }).click();
+  await expect(page.getByRole("button", { name: /without asking: Accept edits/ })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/04-within-limits-chip.png` });
-  await page.getByRole("radio", { name: /Within limits/ }).click();
-  await expect(page.getByRole("button", { name: /without asking: Within limits/ })).toBeVisible();
+  await page.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
+  await page.getByRole("radio", { name: /Ask before changes/ }).click();
 });
 
 test("RT-LIM-04 — the same narrow action, allowed three times, is suggested and never made", async ({ page }) => {

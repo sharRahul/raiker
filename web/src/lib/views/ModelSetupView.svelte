@@ -14,6 +14,7 @@
   import { onMount, tick } from "svelte";
   import { api } from "../api";
   import { providerName } from "../format";
+  import { recommendedModels } from "../recommendedModels";
   import { listCatalogue } from "../providerConnections";
   import type {
     ModelProfile,
@@ -165,6 +166,49 @@
     catch { error = "That setup choice could not be saved."; }
     finally { busy = false; }
   }
+
+  /*
+   * Item 1 — a key saved here chooses the model too. The provider's short list
+   * is tried in order and the first model that answers becomes the default, so
+   * a model the key cannot use is never offered. Only for a provider connected
+   * on this visit: one already connected is the owner's to choose from.
+   */
+  let connectedAtStart: Set<string> | null = null;
+  const autoTried = new Set<string>();
+  let autoChoosing = $state<string | null>(null);
+  async function autoChoose(profileId: string, provider: string) {
+    autoChoosing = providerName(provider);
+    try {
+      const outcome = await listCatalogue(profileId);
+      if (!outcome.ok || outcome.list.status !== "available") return;
+      for (const candidate of recommendedModels(outcome.list.models)) {
+        if (picked !== null) return;
+        try {
+          const check = await api.checkModelReadiness(profileId, candidate);
+          if (!check?.ready) continue;
+          await api.selectModel(profileId, candidate);
+          await chooseModel(profileId, candidate);
+          return;
+        } catch {
+          // Try the next one.
+        }
+      }
+    } finally {
+      autoChoosing = null;
+    }
+  }
+  $effect(() => {
+    const configured = profiles.filter((p) => p.connection_configured && !p.local_only);
+    if (connectedAtStart === null) {
+      if (profiles.length > 0) connectedAtStart = new Set(configured.map((p) => p.profile_id));
+      return;
+    }
+    if (picked !== null || autoChoosing !== null) return;
+    const fresh = configured.find((p) => !connectedAtStart?.has(p.profile_id) && !autoTried.has(p.profile_id));
+    if (!fresh) return;
+    autoTried.add(fresh.profile_id);
+    void autoChoose(fresh.profile_id, fresh.provider);
+  });
 
   async function loadProfiles() {
     try {
@@ -1008,6 +1052,9 @@
           openPickerFor={pickerRequest}
           focus={providerFocus}
         />
+      {/if}
+      {#if autoChoosing !== null && picked === null}
+        <p class="picked" role="status">Finding a {autoChoosing} model that answers…</p>
       {/if}
       {#if picked !== null}
         <p class="picked" role="status">

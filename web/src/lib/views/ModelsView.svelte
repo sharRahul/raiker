@@ -1333,15 +1333,16 @@
   <section class="my-models" aria-labelledby="my-models-title">
     <div class="lead-row">
       <h2 id="my-models-title">My models</h2>
-      <!-- UX-MODEL-04 — the same models as a comparison. -->
-      {#if ownedProfiles.length > 0}
+      <!-- UX-MODEL-04 — the same models as a comparison. Item 3: offered
+           only when there is something to compare. -->
+      {#if ownedProfiles.length > 1}
       <div class="segmented" role="group" aria-label="Show models as">
         <button type="button" class="segment" aria-pressed={modelsLayout === "list"} onclick={() => (modelsLayout = "list")}>List</button>
         <button type="button" class="segment" aria-pressed={modelsLayout === "compare"} onclick={() => (modelsLayout = "compare")}>Compare</button>
       </div>
       {/if}
     </div>
-    {#if modelsLayout === "compare" && ownedProfiles.length > 0}
+    {#if modelsLayout === "compare" && ownedProfiles.length > 1}
       <ModelComparison profiles={models.profiles} />
     {:else}
       <MyModels

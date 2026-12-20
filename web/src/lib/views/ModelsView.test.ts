@@ -1913,6 +1913,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
             model: "qwen3:8b",
             configured: true,
           }),
+          profile({ profile_id: "lm-studio-local", provider: "lmstudio", model: "qwen3-4b", configured: true }),
           // Never connected, so not a model this owner has set up.
           profile({ profile_id: "anthropic-hosted", provider: "anthropic", off_machine: true }),
         ],
@@ -1931,7 +1932,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
     ).toEqual(["Model", "Runs", "Context", "Tools", "Vision", "Estimated cost", "Availability"]);
     // The fixture declares no capabilities, so nothing reads Yes or No.
     expect(within(table).queryAllByText("Unknown").length).toBeGreaterThan(0);
-    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
     await fireEvent.click(screen.getByRole("button", { name: "List" }));
     expect(screen.queryByRole("table")).toBeNull();
   });

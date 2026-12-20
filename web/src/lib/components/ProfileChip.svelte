@@ -8,15 +8,13 @@
    * at Permissions › Advanced, where that mode is set. Careful still asks: the
    * runtime lets a turn's `ask` override an automatic mode.
    *
-   * RU-09 — on Standard the chip names the owner's posture (*Ask first*, *Work
-   * in the sandbox*, *Read-only*), the word first run just used, rather than a
-   * second answer to the same question. A mix of modes keeps *Standard*.
+   * Item 4 — the chip names the mode, the one safety control; the profile
+   * follows the mode (see profileForMode).
    */
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { api } from "../api";
   import { APPROVAL_MODES, type ApprovalMode } from "../approvalMode";
-  import { CONVERSATION_PROFILES, profileLabel, type ConversationProfile } from "../conversationProfile";
-  import { POSTURES, currentPosture, type PostureId } from "../postures";
+  import { profileLabel, type ConversationProfile } from "../conversationProfile";
   import Icon from "./Icon.svelte";
 
   let {
@@ -34,7 +32,6 @@
 
   let open = $state(false);
   let mode = $state<ApprovalMode | null>(null);
-  let posture = $state<PostureId | "custom">("custom");
   let root = $state<HTMLDivElement>();
   let trigger = $state<HTMLButtonElement>();
 
@@ -44,13 +41,6 @@
         mode = (await api.composerApprovalMode()).approval_mode;
       } catch {
         mode = null;
-      }
-    })();
-    void (async () => {
-      try {
-        posture = currentPosture(await api.capabilityGates());
-      } catch {
-        posture = "custom";
       }
     })();
   });
@@ -82,28 +72,26 @@
       saving = false;
     }
   }
-  /* Work in the sandbox is a posture only with the sandbox approval mode (as Permissions reads it). */
-  const postureLabel = $derived.by(() => {
-    // Accept edits is a mode, not a posture: say it, or the chip would claim
-    // "Ask first" while file edits go ahead.
-    if (mode === "accept_edits") return "Accept edits";
-    if (mode === "dont_ask") return "Unattended";
-    // Live finding: after choosing Ask before changes with the sandbox posture
-    // still set, the chip fell back to "Standard". Name the mode chosen instead.
-    if (posture === "sandbox" && mode !== "sandbox") return MODE_MENU.find((item) => item.mode === mode)?.label ?? null;
-    return POSTURES.find((item) => item.id === posture)?.label ?? null;
-  });
-  const chipText = $derived(profile === "standard" && postureLabel !== null ? postureLabel : profileLabel(profile));
-  const chipAria = $derived(
-    profile === "standard" && postureLabel !== null ? `Standard (${postureLabel})` : profileLabel(profile),
-  );
-
-  function choose(next: ConversationProfile) {
-    profile = next;
-    onchange?.(next);
-    open = false;
-    trigger?.focus();
+  /*
+   * Item 4 — the mode is the one safety control. Each mode carries the
+   * conversation profile that matches its name: Ask before changes asks before
+   * every change (Careful); the others follow your permissions plus the rules
+   * you made with Allow with limits (Within limits, which is Standard when you
+   * made none). Per-permission detail stays in Permissions.
+   */
+  function profileForMode(next: ApprovalMode): ConversationProfile {
+    return next === "manual" ? "careful" : "within_limits";
   }
+  $effect(() => {
+    if (mode === null) return;
+    const wanted = profileForMode(mode);
+    if (untrack(() => profile) !== wanted) {
+      profile = wanted;
+      onchange?.(wanted);
+    }
+  });
+  const chipText = $derived(MODE_MENU.find((item) => item.mode === mode)?.label ?? profileLabel(profile));
+
 
   $effect(() => {
     if (!open) return;
@@ -132,7 +120,7 @@
     class:careful={profile === "careful"}
     aria-expanded={open}
     aria-haspopup="dialog"
-    aria-label={`How much Raiker does without asking: ${chipAria}`}
+    aria-label={`How much Raiker does without asking: ${chipText}`}
     title="How much Raiker does without asking, in this conversation"
     {disabled}
     bind:this={trigger}
@@ -166,28 +154,7 @@
         {/each}
       </div>
       {#if modeError}<p class="mode-note" role="alert">{modeError}</p>{/if}
-      <details class="this-chat" open={profile !== "standard"}>
-        <summary>In this conversation: {profileLabel(profile)}</summary>
-        <div role="radiogroup" aria-label="Profile" class="choices">
-          {#each CONVERSATION_PROFILES as option (option.id)}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={profile === option.id}
-              class="choice"
-              class:chosen={profile === option.id}
-              onclick={() => choose(option.id)}
-            >
-              <span class="choice-head">
-                <strong>{option.label}</strong>
-                {#if profile === option.id}<Icon name="check" size="sm" />{/if}
-              </span>
-              <span class="consequence">{option.consequence}</span>
-            </button>
-          {/each}
-        </div>
-      </details>
-      <p class="foot">The mode applies to every conversation; a profile can only make this one ask more. Critical actions always ask.</p>
+      <p class="foot">Critical actions always ask. Per-permission detail is in <a href="#/permissions">Permissions</a>.</p>
     </div>
   {/if}
 </div>
@@ -277,12 +244,6 @@
     margin: 0;
     font-size: var(--text-xs);
     color: var(--text-3);
-  }
-  .this-chat summary {
-    cursor: pointer;
-    font-size: var(--text-xs);
-    color: var(--text-2);
-    margin-bottom: 0.3rem;
   }
   .mode-note {
     color: var(--warn-text, var(--warn));

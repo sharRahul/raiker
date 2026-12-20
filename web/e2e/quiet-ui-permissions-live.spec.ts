@@ -49,8 +49,9 @@ async function clearPending(page: Page): Promise<void> {
   }
 }
 
-/** Ask for one file to be written, in a new chat with the given profile. */
-async function askForAFile(page: Page, name: string, profile: "Careful" | "Standard"): Promise<void> {
+/** Ask for one file to be written, in a new chat in Ask before changes (item 4: the mode is the one control). */
+async function askForAFile(page: Page, name: string, _was: "Careful" | "Standard"): Promise<void> {
+  const profile = "Ask before changes";
   await open(page, "#/new-chat");
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
@@ -117,20 +118,18 @@ test("RT-QUI-27 — Anthropic connects through Add model and becomes the default
   await expect(dialog).toBeHidden();
 });
 
-test("RT-QUI-28 — the profile chip: Careful and Standard, said in consequences, no Skip and no Off", async ({ page }) => {
+test("RT-QUI-28 — the mode chip: four modes, said in consequences, and no second control", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
   await open(page, "#/new-chat");
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
-  await expect(chip).toHaveAttribute("aria-label", /Standard( \(Ask first\))?$/, { timeout: 30_000 });
+  await expect(chip).toHaveAttribute("aria-label", /Ask before changes$/, { timeout: 30_000 });
   await chip.click();
   const menu = page.getByRole("dialog", { name: "How much Raiker does without asking" });
-  // B1 — one menu: four modes, then the conversation's profile in a fold.
+  // Item 4 — one menu: the four modes, and no profile fold.
   await expect(menu.getByRole("radiogroup", { name: "Mode" }).getByRole("radio")).toHaveCount(4);
-  await menu.getByText(/^In this conversation:/).click();
-  await expect(menu.getByText(/Asks before every change, even ones your permissions allow/)).toBeVisible();
-  await expect(menu.getByText(/Follows your permissions as set/)).toBeVisible();
+  await expect(menu.getByRole("radiogroup", { name: "Profile" })).toHaveCount(0);
   await expect(menu).toHaveCSS("opacity", "1");
   await capture(page, `${SHOTS}/28-profile-chip-menu.png`);
   await page.keyboard.press("Escape");
@@ -286,14 +285,13 @@ test("RT-QUI-33 — Home's composer carries the profile into the chat it starts"
   await open(page, "#/workbench");
   const homeComposer = page.locator(".home-composer");
   await homeComposer.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
-  await page.getByText(/^In this conversation:/).click();
-  await page.getByRole("radio", { name: /Careful/ }).click();
-  await expect(homeComposer.getByRole("button", { name: /without asking: Careful/ })).toBeVisible();
+  await page.getByRole("radio", { name: /Ask before changes/ }).click();
+  await expect(homeComposer.getByRole("button", { name: /without asking: Ask before changes/ })).toBeVisible();
   await capture(page, `${SHOTS}/33-home-composer-careful.png`, homeComposer);
   await page.getByLabel("Ask Raiker").fill("Reply with exactly: CAREFUL HANDOFF");
   await homeComposer.getByRole("button", { name: "Send" }).click();
   await expect(page.locator(".message-group-raiker").last()).toContainText("CAREFUL HANDOFF", { timeout: 180_000 });
-  await expect(page.getByRole("button", { name: /without asking: Careful/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /without asking: Ask before changes/ })).toBeVisible();
 });
 
 test("RT-QUI-34 — a connection says what Raiker may do with it, in words", async ({ page }) => {
