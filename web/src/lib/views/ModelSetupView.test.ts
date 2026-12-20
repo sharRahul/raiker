@@ -79,8 +79,15 @@ const REGISTRY = [
 ];
 
 /** QUI-W03 — the providers open from "An account I have", as an owner opens them. */
-async function openProviders() {
+async function openProviders(tile?: string) {
   await fireEvent.click(await screen.findByRole("button", { name: /An account I have/ }));
+  // An account shows each provider not yet connected as a tile; picking one
+  // opens its key box.
+  if (tile) await fireEvent.click(await screen.findByRole("button", { name: `Connect ${tile}` }));
+}
+
+async function openLocal() {
+  await fireEvent.click(await screen.findByRole("button", { name: /On this computer/ }));
 }
 
 describe("first-run setup", () => {
@@ -367,11 +374,11 @@ describe("first-run setup", () => {
       },
     });
     render(ModelSetupView);
-    await openProviders();
+    await openLocal();
 
     // One row each, and the local runtimes are asked without being clicked.
     expect(await screen.findByText("Local GGUF")).toBeInTheDocument();
-    for (const label of ["Ollama", "LM Studio", "Anthropic", "OpenRouter"]) {
+    for (const label of ["Ollama", "LM Studio"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     // BUG-264 — the row no longer carries a `<select>` of the catalogue. It
@@ -383,9 +390,24 @@ describe("first-run setup", () => {
     expect(screen.queryByLabelText("Ollama model")).not.toBeInTheDocument();
     // A runtime that is not running says so rather than offering a guess.
     expect(await screen.findByText(/LM Studio is not running on this device/)).toBeInTheDocument();
-    // A key-based provider has an input until a key is stored, and no picker.
-    expect(screen.getByLabelText("Anthropic API key")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Anthropic model")).not.toBeInTheDocument();
+    // "On this computer" answers that question only: no account providers.
+    expect(screen.queryByLabelText("Anthropic API key")).not.toBeInTheDocument();
+  });
+
+  it("shows accounts as tiles, and one key box for the provider picked", async () => {
+    stubFetch({
+      "GET /api/setup": required,
+      "GET /api/models": { profiles: REGISTRY, chat_profiles: [] },
+      "GET /api/model-library": { roots: [], models: [] },
+    });
+    render(ModelSetupView);
+    await openProviders();
+    expect(await screen.findByRole("button", { name: "Connect Anthropic" })).toBeInTheDocument();
+    expect(screen.queryByText("Local GGUF")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Anthropic API key")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Connect Anthropic" }));
+    expect(await screen.findByLabelText("Anthropic API key")).toBeInTheDocument();
+    expect(screen.queryByLabelText("OpenRouter API key")).not.toBeInTheDocument();
   });
 
   it("stores a key, then lists that provider's own models and pins one", async () => {
@@ -412,7 +434,7 @@ describe("first-run setup", () => {
       "POST /api/model-readiness/check": { profile_id: "anthropic-hosted", model: "claude-opus-4-5", state: "ready", ready: true },
     });
     render(ModelSetupView);
-    await openProviders();
+    await openProviders("Anthropic");
 
     const row = await screen.findByRole("group", { name: "Anthropic" });
     await fireEvent.input(within(row).getByLabelText("Anthropic API key"), {
@@ -480,7 +502,7 @@ describe("first-run setup", () => {
       },
     });
     render(ModelSetupView);
-    await openProviders();
+    await openProviders("Anthropic");
 
     const row = await screen.findByRole("group", { name: "Anthropic" });
     // Not offered up front: a box asking for a "workspace ID" on first run is a
@@ -625,7 +647,7 @@ describe("first-run setup", () => {
       },
     });
     render(ModelSetupView);
-    await openProviders();
+    await openProviders("OpenRouter");
 
     const row = await screen.findByRole("group", { name: "OpenRouter" });
     await fireEvent.input(within(row).getByLabelText("OpenRouter API key"), {
@@ -638,6 +660,10 @@ describe("first-run setup", () => {
     await fireEvent.click(await within(row).findByRole("button", { name: "Choose a model" }));
     const dialog = await screen.findByRole("dialog", { name: "OpenRouter models" });
     const search = within(dialog).getByLabelText("Search models");
+    // The picker opens on a short recommended list; the whole catalogue is
+    // one click away, and search always covers all of it.
+    expect(dialog.querySelectorAll(".name")).toHaveLength(5);
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Show all 40 chat models" }));
     expect(dialog.querySelectorAll(".name")).toHaveLength(40);
 
     await fireEvent.input(search, { target: { value: "model-7-" } });

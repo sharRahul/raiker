@@ -7,6 +7,7 @@
    */
   import { api } from "../../api";
   import { chatCandidates, modelName } from "../../modelPresentation";
+  import { chatModelsNewestFirst, modelHint, recommendedModels } from "../../recommendedModels";
 
   let {
     profileId,
@@ -59,6 +60,7 @@
     if (queryFor === profileId) return;
     queryFor = profileId;
     query = "";
+    showAll = false;
   });
 
   // BUG-258 — a provider's catalogue includes endpoint families that cannot
@@ -67,9 +69,31 @@
   // *first* is what made the default an embedding model. A model already kept
   // available is always shown, whatever it is: the owner's own past choice
   // outranks this rule.
+  //
+  // Newest first, with dated snapshots and routing variants folded away
+  // (recommendedModels.ts); falls back to the older rule for a catalogue the
+  // new one leaves empty.
+  const ranked = $derived.by(() => {
+    const newest = chatModelsNewestFirst(catalogue);
+    return newest.length > 0 ? newest : chatCandidates(catalogue);
+  });
   const offered = $derived(
-    Array.from(new Set([...chatCandidates(catalogue), ...selected.filter((m) => catalogue.includes(m))])),
+    Array.from(new Set([...ranked, ...selected.filter((m) => catalogue.includes(m))])),
   );
+  /**
+   * The short list shown first, as Hermes Agent's picker does: a few chat
+   * models, newest first, with a fast one among them, plus the current
+   * default. Everything else is one click away under "Show all".
+   */
+  const recommended = $derived.by(() => {
+    const short = recommendedModels(catalogue);
+    // The owner's own kept models belong in their short list too.
+    for (const model of selected) if (catalogue.includes(model) && !short.includes(model)) short.push(model);
+    if (defaultModel && catalogue.includes(defaultModel) && !short.includes(defaultModel)) short.unshift(defaultModel);
+    return short;
+  });
+  let showAll = $state(false);
+  const shortList = $derived(query.trim() === "" && !showAll && recommended.length > 0 && offered.length > recommended.length);
   const matches = $derived(
     query.trim() === ""
       ? offered
@@ -104,7 +128,7 @@
 </script>
 
 <fieldset class="available" disabled={busy}>
-  <legend>Keep available</legend>
+  <legend>{shortList ? "Recommended" : "Keep available"}</legend>
   {#if catalogue.length > 1}
     <input
       class="search"
@@ -115,6 +139,29 @@
       bind:value={query}
     />
   {/if}
+  {#if shortList}
+    <div class="list recommended">
+      {#each recommended as model, index (model)}
+        <div class="row-wrap rec">
+          <span class="rec-text">
+            <span class="name">{modelName(model)}</span>
+            {#if index === 0 && defaultModel !== model}<span class="hint">Newest</span>{:else if modelHint(model)}<span class="hint">{modelHint(model)}</span>{/if}
+          </span>
+          {#if onuse}
+            {#if defaultModel === model}
+              <span class="is-default">Default</span>
+            {:else}
+              <button type="button" class="use" class:primary={index === 0 && !defaultModel}
+                aria-label={`Use ${modelName(model)}`} onclick={() => onuse?.(model)}>Use</button>
+            {/if}
+          {/if}
+        </div>
+      {/each}
+    </div>
+    <button type="button" class="show-all" onclick={() => (showAll = true)}>
+      Show all {offered.length} chat models
+    </button>
+  {:else}
   <div class="list">
     {#each matches as model (model)}
       <div class="row-wrap">
@@ -151,6 +198,7 @@
   <p class="count">
     {matches.length} of {offered.length}{#if hidden > 0}{` · ${hidden} not chat model${hidden === 1 ? "" : "s"}`}{/if}
   </p>
+  {/if}
   {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
 </fieldset>
 
@@ -202,6 +250,22 @@
     cursor: pointer;
   }
   .use:hover { border-color: var(--accent-border); color: var(--accent); }
+  .use.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+  .recommended { max-height: none; gap: 0.25rem; }
+  .rec { padding: 0.25rem 0.1rem; }
+  .rec-text { flex: 1; min-width: 0; display: grid; }
+  .rec-text .name { font-size: var(--text-sm); color: var(--text-1); }
+  .hint { color: var(--text-3); font-size: var(--text-2xs); }
+  .show-all {
+    justify-self: start;
+    border: 0;
+    padding: 0.1rem 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
   .is-default {
     flex: none;
     padding: 0.1rem 0.5rem;

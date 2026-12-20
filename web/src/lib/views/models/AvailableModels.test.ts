@@ -83,3 +83,21 @@ it("saves the switch the owner moved", async () => {
   await fireEvent.click(screen.getByRole("checkbox", { name: "GPT-4o" }));
   expect(save).toHaveBeenCalledWith("openrouter", ["openai/gpt-4o"]);
 });
+
+it("opens on a short recommended list, newest first, and shows all on request", async () => {
+  const catalogue = [
+    "gpt-4o", "gpt-4o-2024-08-06", "gpt-4.1-mini", "gpt-5.4", "gpt-5.4-mini", "gpt-6.1-sol", "gpt-6.2-astra",
+    "gpt-6.3-astra", "gpt-6.3-astra-healthcare", "gpt-realtime", "gpt-4o-mini-transcribe", "gpt-audio", "whisper-1",
+  ];
+  const { container } = render(AvailableModels, {
+    props: { profileId: "openai", catalogue, chosen: [], onuse: vi.fn() },
+  });
+  const names = [...container.querySelectorAll(".name")].map((node) => node.textContent);
+  expect(names).toHaveLength(5);
+  expect(names[0]).toBe("GPT-6.3 Astra");
+  expect(screen.getByText("Newest")).toBeInTheDocument();
+  expect(names.join(" ")).not.toMatch(/Realtime|Transcribe|Audio|Healthcare|2024/);
+  expect(screen.getByText("Fast and cheap")).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: /Show all \d+ chat models/ }));
+  expect(container.querySelectorAll(".name").length).toBeGreaterThan(5);
+});

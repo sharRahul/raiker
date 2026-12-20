@@ -333,10 +333,12 @@
   function thinkHere() {
     const local = profiles.find((profile) => profile.local_only && profile.provider_detected === true);
     pickerRequest = recommended?.profileId ?? local?.profile_id ?? null;
+    providerFocus = "local";
     showAllProviders = true;
   }
   function thinkWithAccount() {
     pickerRequest = null;
+    providerFocus = "account";
     showAllProviders = true;
   }
 
@@ -539,6 +541,8 @@
     }
   }
   let showAllProviders = $state(false);
+  /** Which answer opened the providers: an account shows accounts only. */
+  let providerFocus = $state<"all" | "local" | "account">("all");
   /** The provider whose picker the recommendation asked to open (BUG-344). */
   let pickerRequest = $state<string | null>(null);
   // QUI-W03 — the providers open from "On this computer", "An account I have"
@@ -911,6 +915,7 @@
             (catalogueRefusals = { ...catalogueRefusals, [profileId]: reasonCode })}
           onselectable={(counts) => (selectableCounts = counts)}
           openPickerFor={pickerRequest}
+          focus={providerFocus}
         />
       {/if}
       {#if picked !== null}
