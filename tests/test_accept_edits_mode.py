@@ -5,6 +5,7 @@ protected paths, the workspace boundary and the critical floor.
 """
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -42,8 +43,12 @@ def broker(tmp_path: Path) -> tuple[IdentityBoundTestBroker, Path]:
 
 
 def _run(
-    broker: IdentityBoundTestBroker, tool: str, arguments: dict, mode: str, risk: str = "medium"
-):
+    broker: IdentityBoundTestBroker,
+    tool: str,
+    arguments: dict[str, Any],
+    mode: str,
+    risk: str = "medium",
+) -> Any:
     result, _ = broker.execute(
         ToolAction(new_id("act_"), tool, arguments, risk, True),
         session_id="session",
@@ -53,28 +58,30 @@ def _run(
     return result
 
 
-def test_a_workspace_edit_runs_without_asking(broker) -> None:
+def test_a_workspace_edit_runs_without_asking(broker: tuple[IdentityBoundTestBroker, Path]) -> None:
     b, workspace = broker
     result = _run(b, "write_file", {"path": "notes.txt", "text": "changed"}, "accept_edits")
     assert result.status == "success"
     assert (workspace / "notes.txt").read_text(encoding="utf-8") == "changed"
 
 
-def test_manual_still_asks_for_the_same_edit(broker) -> None:
+def test_manual_still_asks_for_the_same_edit(broker: tuple[IdentityBoundTestBroker, Path]) -> None:
     b, workspace = broker
     result = _run(b, "write_file", {"path": "notes.txt", "text": "changed"}, "manual")
     assert result.status == "approval_required"
     assert (workspace / "notes.txt").read_text(encoding="utf-8") == "original"
 
 
-def test_a_command_still_asks(broker) -> None:
+def test_a_command_still_asks(broker: tuple[IdentityBoundTestBroker, Path]) -> None:
     b, _ = broker
     result = _run(b, "shell", {"command": "touch made.txt"}, "accept_edits")
     assert result.status == "approval_required"
 
 
 @pytest.mark.parametrize("path", [".git/config", ".raiker/x.txt", "../outside.txt"])
-def test_protected_and_outside_paths_are_never_written(broker, path: str) -> None:
+def test_protected_and_outside_paths_are_never_written(
+    broker: tuple[IdentityBoundTestBroker, Path], path: str
+) -> None:
     b, workspace = broker
     result = _run(b, "write_file", {"path": path, "text": "nope"}, "accept_edits")
     assert result.status != "success"
@@ -83,7 +90,7 @@ def test_protected_and_outside_paths_are_never_written(broker, path: str) -> Non
         assert not (workspace / ".raiker" / "x.txt").exists()
 
 
-def test_a_critical_edit_still_asks(broker) -> None:
+def test_a_critical_edit_still_asks(broker: tuple[IdentityBoundTestBroker, Path]) -> None:
     b, workspace = broker
     result = _run(
         b, "write_file", {"path": "notes.txt", "text": "changed"}, "accept_edits", risk="critical"

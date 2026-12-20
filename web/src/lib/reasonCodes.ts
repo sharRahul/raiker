@@ -10,6 +10,11 @@ interface ReasonCopy {
 }
 
 const REASON_CODES: Record<string, ReasonCopy> = {
+  // Replacing a proposed file with the owner's own text.
+  replacement_text_empty: {
+    plain: "Your version of the file is empty, so there is nothing to put in its place.",
+    remediation: "Add the text you want, or decline the change instead.",
+  },
   // Why a memory save waits for the owner, said on the approval card.
   memory_held_personal: {
     plain: "It holds personal details, such as a phone number or address, so Raiker checks before keeping it.",
