@@ -954,6 +954,21 @@ describe("the Model step with connected providers", () => {
     expect(screen.queryByRole("group", { name: "Anthropic" })).not.toBeInTheDocument();
   });
 
+  it("does not keep a model that fails its test request (live finding)", async () => {
+    const saved = stubSetup({
+      "POST /api/model-readiness/check": { state: "blocked", ready: false, summary: "Not available to this key.", remediation: "" },
+    });
+    render(ModelSetupView);
+    await openProviders();
+    const anthropic = await screen.findByRole("group", { name: "Anthropic" });
+    await fireEvent.click(await within(anthropic).findByRole("button", { name: "Choose a model" }));
+    const dialog = await screen.findByRole("dialog", { name: "Anthropic models" });
+    await fireEvent.click(within(dialog).getAllByRole("button", { name: /^Use / })[0]);
+    expect(await screen.findByText(/did not answer with this account\. Not available to this key\. Choose another model\./)).toBeInTheDocument();
+    await waitFor(() => expect(saved.at(-1)).toMatchObject({ selected_model: null }));
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
   it("enables Continue at once when a default is already selected", async () => {
     const saved = stubSetup({}, {
       ...required,

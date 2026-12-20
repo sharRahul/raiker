@@ -88,8 +88,10 @@
     // "Ask first" while file edits go ahead.
     if (mode === "accept_edits") return "Accept edits";
     if (mode === "dont_ask") return "Unattended";
-    const id = posture === "sandbox" && mode !== "sandbox" ? "custom" : posture;
-    return POSTURES.find((item) => item.id === id)?.label ?? null;
+    // Live finding: after choosing Ask before changes with the sandbox posture
+    // still set, the chip fell back to "Standard". Name the mode chosen instead.
+    if (posture === "sandbox" && mode !== "sandbox") return MODE_MENU.find((item) => item.mode === mode)?.label ?? null;
+    return POSTURES.find((item) => item.id === posture)?.label ?? null;
   });
   const chipText = $derived(profile === "standard" && postureLabel !== null ? postureLabel : profileLabel(profile));
   const chipAria = $derived(

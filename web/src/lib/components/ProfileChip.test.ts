@@ -19,6 +19,16 @@ describe("ProfileChip (RU-09)", () => {
     await waitFor(() => expect(chip.textContent).toContain("Ask first"));
   });
 
+  it("names Ask before changes when that mode is chosen over the sandbox posture (live finding)", async () => {
+    const { postureMode } = await import("../postures");
+    const caps = ["file_write_execution", "shell_execution", "git_push_execution"];
+    vi.spyOn(api, "composerApprovalMode").mockResolvedValue({ approval_mode: "manual" } as never);
+    vi.spyOn(api, "capabilityGates").mockResolvedValue(caps.map((c) => gate(c, postureMode("sandbox", c))));
+    render(ProfileChip, { props: { profile: "standard" } });
+    const chip = await screen.findByRole("button", { name: /without asking: Standard \(Ask before changes\)$/ });
+    expect(chip.textContent).toContain("Ask before changes");
+  });
+
   it("keeps Standard when the modes match no posture, and Careful as chosen", async () => {
     vi.spyOn(api, "composerApprovalMode").mockResolvedValue({ approval_mode: "manual" } as never);
     vi.spyOn(api, "capabilityGates").mockResolvedValue([gate("shell_execution", "allow"), gate("git_push_execution", "deny")]);

@@ -204,7 +204,18 @@
     // runtime has none: without this, the first turn after setup was refused
     // with "No readiness check exists for this exact model".
     try {
-      await api.checkModelReadiness(profileId, model);
+      const check = await api.checkModelReadiness(profileId, model);
+      if (check && check.ready === false) {
+        // Live finding: the top recommended model was one the key could not
+        // use, and the first message then opened a repair dialog. Say so here
+        // and leave the choice open, so the owner picks one that answers.
+        const why = check.remediation || check.summary || "";
+        picked = null;
+        pickedRef = null;
+        await save({ status: "in_progress", selected_profile_id: null, selected_model: null });
+        // After the save, which clears any earlier message.
+        error = `${modelName(model)} did not answer with this account.${why ? ` ${why}` : ""} Choose another model.`;
+      }
     } catch {
       // The outcome is on the model's own row; setup carries on either way.
     }
@@ -551,6 +562,7 @@
       // the setup record alone does not make Chat use it.
       await api.selectModel(quickModels.profileId, model);
       await chooseModel(quickModels.profileId, model);
+      if (pickedRef === null) return; // it did not answer; the error says so
       // The remaining steps (this machine, voice, the install check, how
       // Raiker asks) keep their safe defaults; each is in Settings, and Back
       // from the last step reaches them. Straight to the first task.

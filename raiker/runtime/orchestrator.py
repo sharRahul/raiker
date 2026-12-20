@@ -260,6 +260,13 @@ _SYSTEM_PROMPT = (
     "More tools exist than are listed here: `tool_search` returns any of them by name or by what "
     "they do, and they stay available for the rest of this turn. Asking for one grants nothing, "
     "so ask rather than assume a capability is missing. "
+    # Live finding (B4): with commands switched off the model said so in prose
+    # and never called the tool, so the owner was never offered the one-press
+    # Turn on that a refusal carries. Trying is safe: a switched-off permission
+    # refuses the call and runs nothing.
+    "When the user asks for an action, call the tool for it even if you think a permission "
+    "may be off: a switched-off permission refuses the call, runs nothing, and shows the user "
+    "how to turn it on. Do not decline in prose without trying. "
 )
 
 #: BUG-288 / QUI-A — the typed answer channel, sent on Chat and Design turns.
