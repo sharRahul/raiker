@@ -1406,7 +1406,7 @@ export const api = {
   // An edit is a *different action*, so this is not a field on the decision: it
   // denies the proposal in front of the owner and raises theirs in its place,
   // with its own preview, its own hash and its own approval. Nothing executes.
-  replaceApproval: (id: string, body: { patch: string; reason?: string }) =>
+  replaceApproval: (id: string, body: { patch?: string; text?: string; reason?: string }) =>
     contract.replaceApprovalWithEdit(id, body),
   // B2 — non-streaming continuation of a turn that was parked for this approval.
   resumeAfterApproval: (id: string) => contract.resumeAfterApproval(id),

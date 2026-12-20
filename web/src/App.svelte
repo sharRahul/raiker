@@ -34,7 +34,7 @@
   import { allowLeaveOnce, consumeAllowedLeave, mayLeave } from "./lib/leaveGuard";
   import { DESKTOP_COMMAND_EVENT, desktopBridge, inDesktopShell } from "./lib/desktopShell";
   import { startReadinessRevalidation } from "./lib/modelReadiness.svelte";
-  import ApprovalPrompt from "./lib/components/ApprovalPrompt.svelte";
+  import ApprovalAlerts from "./lib/components/ApprovalAlerts.svelte";
   // REM-SET-NOTIFY — unread notices belong wherever the owner is. The strip was
   // mounted on the MCP page alone, so the account-wide "In-app popups" setting
   // decided whether a banner appeared on one destination.
@@ -647,7 +647,7 @@
     </div>
   </div>
   <ModelSetupDialog />
-  <ApprovalPrompt />
+  <ApprovalAlerts />
   <NotificationCenter />
   <ModelOperationTray />
   <HelpPanel {current} />

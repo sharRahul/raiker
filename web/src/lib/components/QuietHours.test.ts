@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, setToken } from "../api";
 import { delivery } from "../deliveryPolicy.svelte";
 import type { NotificationDelivery, NotificationView } from "../generated/apiContract";
-import { resetInlineDecisions, shownInline } from "../inlineDecisions.svelte";
+import { resetInlineDecisions } from "../inlineDecisions.svelte";
 import { stubFetch } from "../test-helpers";
 import Notification from "../views/settings/Notification.svelte";
-import ApprovalPrompt from "./ApprovalPrompt.svelte";
+import ApprovalAlerts from "./ApprovalAlerts.svelte";
+import * as desktopNotice from "../desktopNotice";
 import NotificationCenter from "./NotificationCenter.svelte";
 
 /**
@@ -166,7 +167,7 @@ describe("the notice dock", () => {
   });
 });
 
-describe("the approval card", () => {
+describe("decision alerts", () => {
   const pending = {
     approval_id: "ap_1",
     action_id: "act_1",
@@ -191,38 +192,26 @@ describe("the approval card", () => {
     queue_total: 1,
   } as never;
 
-  it("does not float a decision during quiet hours", async () => {
+  it("raises no desktop alert during quiet hours, even with Raiker hidden", async () => {
     vi.spyOn(api, "approvals").mockResolvedValue([pending]);
     vi.spyOn(api, "notificationDelivery").mockResolvedValue(
       policy({ decisions_interrupt: false, quiet_hours: { ...policy().quiet_hours, active: true } }),
     );
-    render(ApprovalPrompt);
+    const notice = vi.spyOn(desktopNotice, "raiseDesktopNotice");
+    vi.spyOn(desktopNotice, "raikerIsHidden").mockReturnValue(true);
+    render(ApprovalAlerts);
     await waitFor(() => expect(delivery.current?.decisions_interrupt).toBe(false));
-    expect(screen.queryByText("Approval needed")).not.toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(notice).not.toHaveBeenCalled();
   });
 
-  it("leaves alone a decision the page shows inline, and floats it once that page is hidden (BUG-317)", async () => {
+  it("draws nothing: decisions are answered where they arose", async () => {
     vi.spyOn(api, "approvals").mockResolvedValue([pending]);
     vi.spyOn(api, "notificationDelivery").mockResolvedValue(policy());
-    // Build's *Waiting on you* row: on screen, then hidden by a route change
-    // while Build stays mounted.
-    const row = document.createElement("div");
-    document.body.append(row);
-    let onScreen = true;
-    row.getClientRects = () => (onScreen ? [{} as DOMRect] : []) as unknown as DOMRectList;
-    const mark = shownInline(row, "ap_1");
-    window.location.hash = "#/build";
-    render(ApprovalPrompt);
+    const { container } = render(ApprovalAlerts);
     await waitFor(() => expect(delivery.current).not.toBeNull());
-    await new Promise((resolve) => setTimeout(resolve, 120));
     expect(screen.queryByText("Approval needed")).not.toBeInTheDocument();
-
-    onScreen = false;
-    window.location.hash = "#/home";
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-    expect(await screen.findByText("Approval needed")).toBeInTheDocument();
-    mark.destroy();
-    row.remove();
+    expect(container.textContent?.trim()).toBe("");
   });
 });
 

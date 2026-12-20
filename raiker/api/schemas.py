@@ -1261,7 +1261,9 @@ class ReplaceApprovalRequest(StrictRequest):
 
     #: The reviewer's own unified diff. It replaces the proposed one entirely;
     #: nothing from the original patch is merged into it.
-    patch: str
+    patch: str = ""
+    #: For ``write_file``: the reviewer's own text for the same file, in full.
+    text: str | None = None
     #: Why the proposed change was not taken as offered. Recorded on the denial.
     reason: str = ""
 

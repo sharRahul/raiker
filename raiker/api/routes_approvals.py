@@ -400,6 +400,8 @@ async def answer_owner_question(
 
 #: The tools whose proposal is a patch, and so can be replaced by an edited one.
 _PATCH_TOOLS = frozenset({"apply_patch"})
+#: Tools whose proposal is edited as the whole new text of one file.
+_TEXT_TOOLS = frozenset({"write_file"})
 
 
 @router.post("/api/approvals/{approval_id}/replace")
@@ -435,46 +437,57 @@ async def replace_approval_with_edit(
         raise refusal(status.HTTP_400_BAD_REQUEST, "critical_approval_requires_lifecycle")
     tool_name = str(approval_row.get("tool_name", ""))
     original = approval_arguments(approval_row)
-    if tool_name not in _PATCH_TOOLS or not str(original.get("patch", "")).strip():
-        # Only a patch can be edited as text. Offering the control on anything
-        # else would be a control with nothing behind it.
-        raise refusal(status.HTTP_409_CONFLICT, "action_is_not_a_patch")
-
-    edited = body.patch
-    if not edited.strip():
-        raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_empty")
-    original_targets = patch_target_paths(str(original.get("patch", "")))
-    edited_targets = patch_target_paths(edited)
-    if not edited_targets:
-        raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_unreadable")
-    # A correction changes the same files. This is not the authority boundary —
-    # the new approval is — but a "replacement" that reaches a file the review
-    # never mentioned is a different change wearing a review's clothes, and the
-    # owner should propose that as one rather than through this door.
-    widened = sorted(set(edited_targets) - set(original_targets))
-    if widened:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "ok": False,
-                "reason_code": "replacement_widens_targets",
-                "unexpected_paths": widened,
-            },
-        )
-    if edited == str(original.get("patch", "")):
-        # Nothing was corrected, so there is nothing to replace. Denying and
-        # re-raising an identical proposal would only churn the audit trail.
-        raise refusal(status.HTTP_409_CONFLICT, "replacement_unchanged")
+    if tool_name in _TEXT_TOOLS:
+        # A whole-file write is edited as its text, for the same path: the
+        # owner adjusts the proposed content before approving it, as in an
+        # editor's diff view. The path cannot change here.
+        if body.text is None or not body.text.strip():
+            raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_text_empty")
+        if body.text == str(original.get("text", "")):
+            raise refusal(status.HTTP_409_CONFLICT, "replacement_unchanged")
+        edited_arguments = {**original, "text": body.text}
+        edited_targets = [str(original.get("path", ""))]
+    else:
+        if tool_name not in _PATCH_TOOLS or not str(original.get("patch", "")).strip():
+            # Only a patch or a whole-file write can be edited as text. Offering
+            # the control on anything else would be a control with nothing behind it.
+            raise refusal(status.HTTP_409_CONFLICT, "action_is_not_a_patch")
+        edited = body.patch
+        if not edited.strip():
+            raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_empty")
+        original_targets = patch_target_paths(str(original.get("patch", "")))
+        edited_targets = patch_target_paths(edited)
+        if not edited_targets:
+            raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_unreadable")
+        # A correction changes the same files. This is not the authority boundary —
+        # the new approval is — but a "replacement" that reaches a file the review
+        # never mentioned is a different change wearing a review's clothes, and the
+        # owner should propose that as one rather than through this door.
+        widened = sorted(set(edited_targets) - set(original_targets))
+        if widened:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "ok": False,
+                    "reason_code": "replacement_widens_targets",
+                    "unexpected_paths": widened,
+                },
+            )
+        if edited == str(original.get("patch", "")):
+            # Nothing was corrected, so there is nothing to replace. Denying and
+            # re-raising an identical proposal would only churn the audit trail.
+            raise refusal(status.HTTP_409_CONFLICT, "replacement_unchanged")
+        edited_arguments = {**original, "patch": edited}
 
     session_id = str(approval_row.get("session_id", ""))
     turn_id = str(approval_row.get("turn_id", "")) or None
     action = ToolAction(
         action_id=new_id("act_"),
         tool_name=tool_name,
-        # The reviewer's patch replaces the proposed one entirely. Nothing from
-        # the original is merged in: a half-merged diff would be a third change
+        # The reviewer's version replaces the proposed one entirely. Nothing from
+        # the original is merged in: a half-merged change would be a third change
         # neither party wrote.
-        arguments={**original, "patch": edited},
+        arguments=edited_arguments,
         risk_level=str(approval_row.get("risk_level", "medium")),
         requires_approval=True,
         proposed_by=session.principal_id,

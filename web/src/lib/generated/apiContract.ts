@@ -6436,7 +6436,8 @@ export type RenameSkillRequest = {
 
 /** BUG-271 — the reviewer corrected a line, so this is a *different action*. */
 export type ReplaceApprovalRequest = {
-  patch: string;
+  patch?: string;
+  text?: string | null;
   reason?: string;
 };
 

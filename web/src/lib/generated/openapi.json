@@ -33250,6 +33250,7 @@
         "description": "BUG-271 — the reviewer corrected a line, so this is a *different action*.\n\nDeliberately not a field on :class:`ResolveApprovalRequest`. That model refuses\nunknown fields precisely so an edited payload cannot arrive on a\ndecision, and relaxing it would let the relay execute bytes no human read.\nAn edit is submitted as a fresh proposal instead: it gets its own preview,\nits own immutable-intent hash and its own approval, and the approval it\nreplaces resolves as denied with the replacement named — so the audit trail\nsays what happened rather than showing an amendment.",
         "properties": {
           "patch": {
+            "default": "",
             "title": "Patch",
             "type": "string"
           },
@@ -33257,11 +33258,19 @@
             "default": "",
             "title": "Reason",
             "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
           }
         },
-        "required": [
-          "patch"
-        ],
         "title": "ReplaceApprovalRequest",
         "type": "object"
       },

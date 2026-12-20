@@ -311,7 +311,7 @@ typed channel that would let a turn *address* them.
 | Cited source row | `SourceChips`, `SourceExcerptPanel`, `SourceAnchorLinks` |
 | File / artifact card | `AttachmentCard` |
 | Plan / progress block | `LifecycleTrack`, `ToolActivity` |
-| Approval block | `ApprovalPrompt`, the Approvals detail panel |
+| Approval block | `SafetyCard` in the conversation, the Approvals detail panel |
 | Diff block | `DiffView` |
 | Terminal block | `CommandOutputPane` |
 | Generated asset preview | `ImageViewport` |
