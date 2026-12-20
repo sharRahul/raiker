@@ -774,11 +774,9 @@ follows, with the limits you choose: where it applies (this conversation, its
 project, or future work), who or where it may reach, at most how many times, for
 how long (up to a week), and whether attachments and sensitive content still
 ask. The rule's action and risk are read from this approval, never widened, and
-a critical action never offers it. **Change** opens the same
-decision on **Approvals**, where a change can be accepted in part or edited
-first. After you edit Raiker's draft, Approvals asks once whether there is
-anything to remember for next time, in your own words; **Save** adds it to
-Memory, **Dismiss** keeps nothing.
+a critical action never offers it. Every decision from a conversation is made
+on its card; **Approvals** keeps the record and, for anything still waiting,
+links back to the conversation with **Open the conversation**.
 
 The card also:
 
@@ -787,10 +785,11 @@ The card also:
   first*), with **Change this rule**, which opens Memory for memory saves and
   Permissions for everything else;
 - **answers to keys** while focus is in the card: **A** allows once, **D**
-  declines, and **E** edits a memory save first;
-- **edits a memory save in place.** **Edit first** opens the wording; **Save**
-  stores your version and a notice offers **Undo**. For a file change, **Change**
-  opens Approvals, where the change can be edited or accepted in part;
+  declines, and **E** edits first;
+- **edits first, in place.** **Edit first** opens the memory wording, the file's
+  new text or the patch. For a memory, **Save** stores your version and a notice
+  offers **Undo**; for a file, **Apply my version** declines Raiker's draft and
+  applies yours instead;
 - **allows a plain command for this conversation.** A command with plain words
   (no quoting, `&&`, `|`, `*` or `$`) offers **Allow `python3 -m unittest` in this
   conversation**: this run, and the same exact command for eight hours in the
@@ -805,7 +804,7 @@ project don't stop on a card at all.
 An approved email or message is **held for ten seconds** before it is sent: the
 card reads *Sending in N s* with **Undo**, and **Undo** (or **Stop** on the
 turn) means it is never sent. When the service has more than one account, the
-card names the one it will use. A critical action opens Approvals for your password or code, and never offers
+card names the one it will use. A critical action asks for your password or code on the card itself, and never offers
 *Always allow*. A shell command or an MCP tool call can offer **Always allow** for that command
 or tool ([Permissions](permissions-and-runtime-modes.md#always-allow-a-command-or-an-mcp-tool)). Answering anywhere clears the card, the count in the top bar
 and the Approvals queue together.

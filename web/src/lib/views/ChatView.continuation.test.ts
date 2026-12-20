@@ -119,7 +119,7 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     render(ChatView, { props: { sessionId: "sess_1" } });
 
     expect(await screen.findByText("Waiting for your decision")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Change" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Raiker Safety" })).toBeInTheDocument();
   });
   it("shows a parked turn as Waiting for your decision", async () => {
     stubFetch(baseRoutes());
@@ -130,7 +130,6 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     expect(card).toHaveTextContent("Write file: Writes one file in your workspace.");
     expect(screen.getByRole("button", { name: "Don't do this" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve once" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute("href", "#/approvals?item=apv_1");
     expect(card).not.toHaveTextContent(/always allow/i);
   });
 
@@ -234,6 +233,7 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     await waitFor(() => expect(streamResumeMock).toHaveBeenCalled());
     expect(screen.queryByText(/could not continue/)).not.toBeInTheDocument();
     expect(await screen.findByText("Waiting for your decision")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Raiker Safety" })).toBeInTheDocument();
   });
 
   it("still says so when the parked state genuinely cannot be read", async () => {

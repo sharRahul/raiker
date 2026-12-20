@@ -14,7 +14,7 @@
    * website, read by the server from this approval, and kept until revoked
    * in Security. **Allow for this task** waits for limits the runtime can
    * enforce (QUI-P03). A
-   * critical action keeps its password-or-code ceremony in Approvals.
+   * critical action keeps its password-or-code ceremony, here in the card.
    *
    * QUI-P06 — an approval nobody answered within the owner's time limit is
    * past deciding. The task did not proceed and does not proceed on its own;
@@ -27,7 +27,7 @@
    * and nothing is sent.
    */
   import { onMount } from "svelte";
-  import { api, ApiError } from "../api";
+  import { api, ApiError, auth, getToken, setToken } from "../api";
   import type { ApprovalDetailView, ApprovalInfo } from "../apiTypes";
   import { publishApprovalResolved } from "../approvalResume";
   import { safetyRows } from "../approvalSafety";
@@ -119,7 +119,83 @@
       changeable,
     }),
   );
-  const changeHref = $derived(`#/approvals?item=${encodeURIComponent(approval.approval_id)}`);
+  /**
+   * A file change can be edited here before it is applied, as Claude Code
+   * lets you adjust a proposed edit and then say Yes. The owner's version
+   * replaces Raiker's (the original is declined and recorded), and saving it
+   * is the approval of that version.
+   */
+  const fileEdit = $derived.by<{ kind: "patch" | "text"; value: string } | null>(() => {
+    if (!changeable || detail === null) return null;
+    const args = detail.arguments ?? {};
+    if (approval.tool_name === "apply_patch" && typeof args.patch === "string") return { kind: "patch", value: args.patch };
+    if (approval.tool_name === "write_file" && typeof args.text === "string") return { kind: "text", value: args.text };
+    return null;
+  });
+  const editable = $derived(isMemory || fileEdit !== null);
+
+  async function saveEditedFile() {
+    if (fileEdit === null || busy || disabled) return;
+    if (editText === fileEdit.value) { void decide(true); editing = false; return; }
+    busy = true;
+    failure = null;
+    try {
+      const replaced = await api.replaceApproval(approval.approval_id, {
+        ...(fileEdit.kind === "patch" ? { patch: editText } : { text: editText }),
+        reason: "Edited by the owner in the conversation.",
+      });
+      await api.resolveApproval(replaced.replacement_approval_id, {
+        approve: true,
+        reason: "the owner's own edited version, approved in the conversation",
+      });
+      editing = false;
+      publishApprovalResolved({ approvalId: approval.approval_id, sessionId, turnId: null, approved: true });
+      showToast("Your version was applied", "success");
+      onDecided?.(true, true);
+    } catch (error) {
+      failure = error instanceof ApiError && error.reasonCode === "replacement_unchanged"
+        ? "That is the same as Raiker's version. Allow once instead."
+        : "Your version was not applied. Check Approvals for a waiting copy before trying again.";
+    } finally {
+      busy = false;
+    }
+  }
+
+  // A critical action is decided here too, after your password or a code.
+  let criticalChoice = $state<"approve" | "deny" | null>(null);
+  let criticalReason = $state("");
+  let criticalPassword = $state("");
+  let criticalCode = $state("");
+  let criticalError = $state<string | null>(null);
+
+  async function decideCritical() {
+    if (criticalChoice === null || busy || criticalReason.trim() === "") return;
+    if (criticalPassword.trim() === "" && criticalCode.trim() === "") return;
+    busy = true;
+    criticalError = null;
+    const control = getToken();
+    let elevated = false;
+    try {
+      const { token } = await auth.elevate(criticalPassword.trim() || undefined, criticalCode.trim() || undefined);
+      setToken(token);
+      elevated = true;
+      const approve = criticalChoice === "approve";
+      const result = await api.resolveCriticalApproval(approval.approval_id, { approve, reason: criticalReason.trim() });
+      criticalChoice = null;
+      publishApprovalResolved({ approvalId: approval.approval_id, sessionId, turnId: null, approved: approve });
+      showToast(approve ? (result.executes_action ? "Done. The critical action ran." : "Approved.") : "Declined.", "success");
+      onDecided?.(approve, true);
+    } catch {
+      criticalError = elevated
+        ? "Your identity was confirmed, so the decision may have been recorded. Check Approvals before deciding again."
+        : "Your password or code was not accepted. Nothing was decided.";
+    } finally {
+      setToken(control);
+      criticalPassword = "";
+      criticalCode = "";
+      busy = false;
+    }
+  }
 
   async function readTimeLimit() {
     try {
@@ -294,7 +370,7 @@
   }
 
   function startEditing() {
-    editText = memoryText;
+    editText = isMemory ? memoryText : (fileEdit?.value ?? "");
     editing = true;
   }
 
@@ -317,8 +393,7 @@
       void decide(false);
     } else if (key === "e") {
       event.preventDefault();
-      if (isMemory) startEditing();
-      else if (changeable) window.location.hash = changeHref.slice(1);
+      if (editable) startEditing();
     }
   }
 
@@ -403,11 +478,31 @@
         </button>
       </div>
     {/if}
-  {:else if critical}
-    <p class="note">This one needs your password or a code, so it is decided in Approvals.</p>
-    <div class="actions">
-      <a class="btn btn-primary btn-sm" href={changeHref}>Review in Approvals</a>
-    </div>
+  {:else if critical && !settled}
+    {#if criticalChoice === null}
+      <p class="note">This is a critical action. Confirm it is you with your password or a code.</p>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled} onclick={() => (criticalChoice = "deny")}>Decline…</button>
+        <button type="button" class="btn btn-primary btn-sm" disabled={busy || disabled} onclick={() => (criticalChoice = "approve")}>Approve…</button>
+      </div>
+    {:else}
+      <form class="critical-form" onsubmit={(event) => { event.preventDefault(); void decideCritical(); }}>
+        <label class="note" for={`crit-reason-${approval.approval_id}`}>Why are you {criticalChoice === "approve" ? "approving" : "declining"} this?</label>
+        <input id={`crit-reason-${approval.approval_id}`} class="input" bind:value={criticalReason} autocomplete="off" />
+        <label class="note" for={`crit-pass-${approval.approval_id}`}>Password</label>
+        <input id={`crit-pass-${approval.approval_id}`} class="input" type="password" bind:value={criticalPassword} autocomplete="current-password" />
+        <label class="note" for={`crit-code-${approval.approval_id}`}>Or a code from your authenticator</label>
+        <input id={`crit-code-${approval.approval_id}`} class="input" inputmode="numeric" bind:value={criticalCode} autocomplete="one-time-code" />
+        {#if criticalError}<p class="note failure" role="alert">{criticalError}</p>{/if}
+        <div class="actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick={() => (criticalChoice = null)}>Cancel</button>
+          <button type="submit" class="btn btn-sm" class:btn-primary={criticalChoice === "approve"} class:btn-danger={criticalChoice === "deny"}
+            disabled={busy || criticalReason.trim() === "" || (criticalPassword.trim() === "" && criticalCode.trim() === "")}>
+            {criticalChoice === "approve" ? "Confirm and approve" : "Confirm and decline"}
+          </button>
+        </div>
+      </form>
+    {/if}
   {:else if holdLeft !== null}
     <div class="actions">
       <button type="button" class="btn btn-primary btn-sm" disabled={undoing} onclick={() => void undoSend()}>
@@ -423,25 +518,22 @@
     />
   {:else if !settled && !undone}
     {#if failure}<p class="note failure" role="alert">{failure}</p>{/if}
-    {#if isMemory && editing}
+    {#if editing}
       <div class="memory-edit">
-        <label class="note" for={`memory-edit-${approval.approval_id}`}>Edit what is saved</label>
-        <textarea id={`memory-edit-${approval.approval_id}`} rows="3" bind:value={editText}></textarea>
+        <label class="note" for={`memory-edit-${approval.approval_id}`}>{isMemory ? "Edit what is saved" : "Edit the change, then apply your version"}</label>
+        <textarea id={`memory-edit-${approval.approval_id}`} class:code={!isMemory} rows={isMemory ? 3 : 12} spellcheck={isMemory} bind:value={editText}></textarea>
         <div class="actions">
           <button type="button" class="btn btn-ghost btn-sm" onclick={() => (editing = false)}>Cancel</button>
           <button type="button" class="btn btn-primary btn-sm" disabled={busy || disabled || editText.trim() === ""}
-            onclick={() => void saveMemory(editText)}>Save edited</button>
+            onclick={() => void (isMemory ? saveMemory(editText) : saveEditedFile())}>{isMemory ? "Save edited" : "Apply my version"}</button>
         </div>
       </div>
     {:else}
     <div class="actions">
       <ApprovalDecisionButton decision="deny" shortcut="D" {busy} {disabled} onclick={() => void decide(false)} />
-      {#if isMemory}
+      {#if editable}
         <button type="button" class="btn btn-ghost btn-sm" aria-keyshortcuts="E" disabled={busy || disabled}
           onclick={startEditing}>Edit first<kbd aria-hidden="true">E</kbd></button>
-      {:else}
-        <a class="btn btn-ghost btn-sm" href={changeHref} aria-keyshortcuts={changeable ? "E" : undefined}
-          >Change{#if changeable}<kbd aria-hidden="true">E</kbd>{/if}</a>
       {/if}
       <!-- QUI-P05 — where policy allows: never on a critical action, which
            returns earlier with its own ceremony, nor on a question. -->
@@ -561,6 +653,16 @@
     background: var(--approval-quote-bg);
     color: var(--text-1);
     resize: vertical;
+  }
+  .memory-edit textarea.code {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    white-space: pre;
+  }
+  .critical-form {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 26rem;
   }
   kbd {
     margin-inline-start: var(--space-2);

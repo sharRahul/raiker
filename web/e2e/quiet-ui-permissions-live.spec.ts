@@ -161,7 +161,7 @@ test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow
   }
   await expect(card).toContainText("careful-live.txt");
   await expect(card.getByRole("button", { name: "Decline" })).toBeVisible();
-  await expect(card.getByRole("link", { name: "Change" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Change" })).toHaveCount(0);
   await expect(card.getByText(/always allow/i)).toHaveCount(0);
   // The same decision is counted in the top bar, and not repeated in a floating card.
   await expect(page.getByRole("link", { name: /Approvals \(1 waiting on you\)/ })).toBeVisible({ timeout: 30_000 });
@@ -183,14 +183,14 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card).toBeVisible({ timeout: 240_000 });
 
-  // Change opens this decision on Approvals.
-  await card.getByRole("link", { name: "Change" }).click();
+  // Approvals records the decision; deciding stays in the conversation.
+  await page.getByRole("link", { name: /Approvals \(1 waiting on you\)/ }).click();
   await settled(page);
   const queue = page.getByRole("listbox", { name: "Decisions waiting on you" });
   await expect(queue.getByRole("option")).toHaveCount(1, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /^Review / })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("button", { name: "Decline" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Allow once/ })).toBeVisible();
+  await expect(page.getByText(/waiting in its conversation/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Allow once/ })).toHaveCount(0);
   await capture(page, `${SHOTS}/30-approvals-queue-and-decision-1440.png`);
 
   await page.setViewportSize({ width: 1680, height: 1000 });
@@ -199,7 +199,9 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   await capture(page, `${SHOTS}/30-approvals-evidence-beside-1680.png`);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.getByRole("button", { name: "Decline" }).click();
+  await page.getByLabel("Selected item").getByRole("link", { name: "Open the conversation" }).click();
+  await page.getByRole("region", { name: "Raiker Safety" }).last().getByRole("button", { name: "Decline" }).click();
+  await page.getByRole("link", { name: /^Approvals/ }).first().click();
   await expect(queue.getByRole("option")).toHaveCount(0, { timeout: 30_000 });
   await page.getByRole("tab", { name: "History" }).click();
   const history = page.getByRole("listbox", { name: "Decisions you have made" });

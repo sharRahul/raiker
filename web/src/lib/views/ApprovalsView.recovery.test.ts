@@ -16,7 +16,7 @@ const PENDING = {
   tool_name: "write_file",
   capability: "file_write_execution",
   risk_level: "medium",
-  session_id: "sess_abcdef123456",
+  session_id: "connector_store",
   turn_id: "turn_1",
   created_at: "2026-07-07T00:00:00Z",
   age_seconds: 60,

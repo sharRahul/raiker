@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { api, ApiError, setToken } from "../api";
+import { api, ApiError, auth, setToken } from "../api";
 import { contract } from "../generated/apiContract";
 import type { ApprovalDetailView, ApprovalInfo } from "../apiTypes";
 import { RESOLVED_HERE } from "../approvalResume";
@@ -52,8 +52,8 @@ function stub(view: ApprovalDetailView, sideEffect = "reversible") {
   vi.spyOn(api, "capabilityGate").mockResolvedValue({ side_effect: sideEffect } as never);
 }
 
-it("says the six things in order, and offers Decline, Change and Approve once", async () => {
-  stub(detail());
+it("says the six things in order, and offers Decline, Edit first and Approve once", async () => {
+  stub({ ...detail(), arguments: { path: "notes.md", text: "one\ntwo\n" } } as ApprovalDetailView);
   render(SafetyCard, { props: { approval: INFO } });
 
   expect(await screen.findByText("Can be undone afterwards.")).toBeInTheDocument();
@@ -70,7 +70,9 @@ it("says the six things in order, and offers Decline, Change and Approve once", 
   expect(screen.getByTestId("safety-affects")).toHaveTextContent("notes.md");
   expect(screen.getByTestId("safety-data")).toHaveTextContent("2 lines of text.");
   expect(screen.getByRole("button", { name: "Don't do this" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute("href", "#/approvals?item=ap_1");
+  // A file change is edited in place; nothing sends the owner to Approvals.
+  expect(screen.getByRole("button", { name: /Edit first/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Approvals/ })).toBeNull();
   expect(screen.getByRole("button", { name: "Approve once" })).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent(/always allow/i);
   expect(document.querySelector("[data-raiker-safety]")).not.toBeNull();
@@ -129,13 +131,37 @@ it("turns a decision the server refused as expired into the Not done state", asy
   expect(await screen.findByText(/Nobody answered within 30 minutes/)).toBeInTheDocument();
 });
 
-it("sends a critical decision to Approvals, where the password is asked", async () => {
+it("decides a critical action in place, after the password", async () => {
   stub(detail({ critical: true }), "critical");
-  render(SafetyCard, { props: { approval: INFO } });
+  const elevate = vi.spyOn(auth, "elevate").mockResolvedValue({ token: "elevated" } as never);
+  const resolve = vi.spyOn(api, "resolveCriticalApproval").mockResolvedValue({ status: "approved", executes_action: true } as never);
+  const onDecided = vi.fn();
+  render(SafetyCard, { props: { approval: INFO, sessionId: "sess_1", onDecided } });
 
-  expect(await screen.findByText(/needs your password or a code/)).toBeInTheDocument();
+  expect(await screen.findByText(/Confirm it is you/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Approve once" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Review in Approvals" })).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Approve…" }));
+  await fireEvent.input(screen.getByLabelText(/Why are you approving/), { target: { value: "needed for the release" } });
+  await fireEvent.input(screen.getByLabelText("Password"), { target: { value: "pw" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Confirm and approve" }));
+  await waitFor(() => expect(onDecided).toHaveBeenCalledWith(true, true));
+  expect(elevate).toHaveBeenCalledWith("pw", undefined);
+  expect(resolve).toHaveBeenCalledWith("ap_1", { approve: true, reason: "needed for the release" });
+});
+
+it("applies the owner's edited version of a file in place", async () => {
+  stub({ ...detail(), arguments: { path: "notes.md", text: "one\ntwo\n" } } as ApprovalDetailView);
+  const replace = vi.spyOn(api, "replaceApproval").mockResolvedValue({ replacement_approval_id: "ap_2" } as never);
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({ approval_id: "ap_2", status: "approved" } as never);
+  const onDecided = vi.fn();
+  render(SafetyCard, { props: { approval: INFO, sessionId: "sess_1", onDecided } });
+  await fireEvent.click(await screen.findByRole("button", { name: /Edit first/ }));
+  const box = screen.getByLabelText(/Edit the change/);
+  await fireEvent.input(box, { target: { value: "one\nTWO\n" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Apply my version" }));
+  await waitFor(() => expect(onDecided).toHaveBeenCalledWith(true, true));
+  expect(replace).toHaveBeenCalledWith("ap_1", expect.objectContaining({ text: "one\nTWO\n" }));
+  expect(resolve).toHaveBeenCalledWith("ap_2", expect.objectContaining({ approve: true }));
 });
 
 it("holds an allowed connector write with a countdown and Undo, and says when it was taken back (QUI-F19)", async () => {

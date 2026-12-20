@@ -202,6 +202,11 @@
     if (approval.session_id && approval.session_id !== "connector_store") return "From a conversation";
     return "From Connections";
   }
+  /** Whether a decision has a conversation to be answered in, inline. */
+  function decidedInConversation(approval: ApprovalView): boolean {
+    const id = approval.session_id ?? "";
+    return id !== "" && !id.startsWith("connector_") && !id.startsWith("approval_") && !id.startsWith("schedule_");
+  }
   function conversationHref(id: string): string {
     return `#/new-chat?session=${encodeURIComponent(id)}`;
   }
@@ -984,7 +989,15 @@
     {/if}
 
 
-    {#if isQuestion && selected.approval.status === "pending" && !selected.approval.is_expired}
+    {#if selected.approval.status === "pending" && !selected.approval.is_expired && decidedInConversation(selected.approval)}
+      <!-- Decisions are made where they came up, inline in the conversation;
+           this page is their record. Work with no conversation behind it
+           (a schedule, a background task, a connection) is still decided here. -->
+      <p class="notice">This is waiting in its conversation. Decide it there, beside the work it belongs to.</p>
+      <div class="decision-actions">
+        <a class="btn btn-primary" href={conversationHref(selected.approval.session_id)}>Open the conversation</a>
+      </div>
+    {:else if isQuestion && selected.approval.status === "pending" && !selected.approval.is_expired}
       <div class="question-block">
         <p class="notice">
           This is a <strong>question</strong>, not an approval. Answering it grants nothing and

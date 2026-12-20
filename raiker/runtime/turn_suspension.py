@@ -274,8 +274,9 @@ def approval_outcome(
                 # their version is waiting on their own approval. Proposing an
                 # alternative would compete with a change they have written.
                 "The owner replaced this change with their own edited version, "
-                "which runs only on their own approval. Do not propose this "
-                "action again and do not propose an alternative to it."
+                "which runs only on their own approval (they may already have "
+                "given it). Do not propose this action again and do not propose "
+                "an alternative to it."
                 if replaced
                 else "The owner rejected this action, so it did not run. Do not propose "
                 "the same action again; explain the situation or take a different "
