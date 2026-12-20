@@ -20,13 +20,20 @@ and checks that Raiker is honest about it and loses nothing:
 
 ``disk``
     The workspace sits on a small filesystem that is filled to 98% after a
-    first turn (Linux, needs root to mount a ``tmpfs``; skipped otherwise,
+    first turn, then to 100% (Linux, needs root to mount a ``tmpfs``; skipped otherwise,
     and the report says so). The host must stay up, nothing may be reported
-    as saved that was not, the store must pass ``integrity_check``, and once
+    as saved that was not (with no space left the turn must not read as
+    completed), the store must pass ``integrity_check``, and once
     space is freed a new turn must work.
 
-Memory pressure (a cgroup or Job Object cap) is not exercised here; the
-report records it as ``not_run`` so no result claims it.
+``memory``
+    After a first turn the host is capped at its resident size plus 160 MiB
+    (a cgroup v2 or v1 memory limit where one can be made, else
+    ``RLIMIT_AS``) and a model call then holds 2 GiB. Either the host
+    survives and the turn does not read as completed, or the host is killed
+    for running out of memory and comes back. Earlier turns must be kept,
+    the store must pass ``integrity_check``, and a new turn must work.
+    Windows Job Objects are not driven here.
 
     python scripts/fault_harness.py --report fault-harness.json
     python scripts/fault_harness.py --scenario network kill
@@ -57,7 +64,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNER_PASSPHRASE = secrets.token_urlsafe(24)
-SCENARIOS = ("network", "kill", "disk")
+SCENARIOS = ("network", "kill", "disk", "memory")
 #: What a turn may not claim after a fault interrupted it.
 COMPLETED = {"completed", "completed_verified", "done", "succeeded"}
 
@@ -89,12 +96,24 @@ def serve(workspace: Path, port: int) -> int:
     from raiker.models.router import ModelRouter
 
     down = workspace / "network-down"
+    held: list[bytearray] = []
+
+    def hog(step: dict[str, Any]) -> None:
+        """Memory pressure: hold *hog_mb* MiB, touched, as a runaway tool or model call would."""
+        try:
+            for _ in range(int(step.get("hog_mb", 0)) // 16):
+                block = bytearray(16 << 20)
+                block[::4096] = b"x" * len(block[::4096])
+                held.append(block)
+        finally:
+            held.clear()
 
     async def achat(self: Any, *args: Any, **kwargs: Any) -> ModelResponse:
         if down.exists():
             raise ProviderConnectionError("connection reset by peer (fault harness)")
         step = _next_step(workspace)
         await asyncio.sleep(float(step.get("sleep_seconds", 0)))
+        hog(step)
         return ModelResponse(text=str(step.get("text", "")))
 
     async def astream(self: Any, *args: Any, **kwargs: Any) -> AsyncIterator[Any]:
@@ -104,9 +123,9 @@ def serve(workspace: Path, port: int) -> int:
             raise ProviderConnectionError("connection reset by peer (fault harness)")
         step = _next_step(workspace)
         await asyncio.sleep(float(step.get("sleep_seconds", 0)))
+        hog(step)
         if step.get("text"):
             yield ModelStreamEvent(event_type="text_delta", text_delta=str(step["text"]))
-            raise ProviderConnectionError("connection reset by peer (fault harness)")
         yield ModelStreamEvent(event_type="finish", finish_reason="stop")
 
     def ready(service: Any, owner: str, profile: str | None, model: str | None) -> Any:
@@ -453,18 +472,39 @@ def scenario_disk(workspace: Path, report: dict[str, Any]) -> bool:
                 host.transcript(session_id)
             )
         report["integrity_while_full"] = _integrity(workspace)
+        # Then no space at all: a write must fail, and the turn must say so.
+        topped = workspace / "filler-rest.bin"
+        with topped.open("wb") as handle, contextlib.suppress(OSError):
+            while True:
+                handle.write(b"\0" * 65536)
+                handle.flush()
+        try:
+            empty = host.prompt("And one more, with no space left.", session_id)
+            report["no_space_status"] = empty.get("status")
+            no_space_claimed = str(empty.get("status") or "") in COMPLETED
+        except HttpFailure as exc:
+            report["no_space_http"] = exc.code
+            no_space_claimed = False
+        report["host_alive_no_space"] = host.alive()
+        report["integrity_no_space"] = _integrity(workspace)
+        topped.unlink()
         filler.unlink()
         again = host.prompt("Is there space now?", session_id)
         report["recovered_status"] = again.get("status")
         view = host.transcript(session_id)
-        recovered = "Space is back" in _turn_texts(view)
+        last = (view.get("turns") or [{}])[-1]
+        recovered = _turn_status(last) in COMPLETED and "Is there space now?" in json.dumps(last)
         report["recovered"] = recovered
         report["earlier_turn_kept"] = "Plenty of space" in _turn_texts(view)
         report["integrity"] = _integrity(workspace)
-        truthful = not claimed_saved or bool(report.get("claimed_turn_present"))
+        truthful = (not claimed_saved or bool(report.get("claimed_turn_present"))) and (
+            not no_space_claimed or "with no space left" in _turn_texts(view)
+        )
         report["honest"] = truthful
         return (
             report["host_alive"]
+            and report["host_alive_no_space"]
+            and report["integrity_no_space"] == "ok"
             and truthful
             and recovered
             and report["earlier_turn_kept"]
@@ -482,7 +522,139 @@ def scenario_disk(workspace: Path, report: dict[str, Any]) -> bool:
             _root("umount", str(workspace))
 
 
-RUNNERS = {"network": scenario_network, "kill": scenario_kill, "disk": scenario_disk}
+def _rss_mib(pid: int) -> int:
+    for line in Path(f"/proc/{pid}/status").read_text(encoding="utf-8").splitlines():
+        if line.startswith("VmRSS:"):
+            return int(line.split()[1]) // 1024
+    return 0
+
+
+def _write(path: Path, value: str) -> None:
+    if os.geteuid() == 0:
+        path.write_text(value, encoding="utf-8")
+    else:
+        _root("sh", "-c", f"echo {value} > {path}")
+
+
+def _cap_memory(pid: int, limit_mib: int) -> tuple[str, Path | None]:
+    """Cap *pid*: a cgroup v2 or v1 memory limit where one can be made, else ``RLIMIT_AS``."""
+    limit = str(limit_mib << 20)
+    v2 = Path("/sys/fs/cgroup/cgroup.controllers")
+    v1 = Path("/sys/fs/cgroup/memory")
+    with contextlib.suppress(Exception):
+        if v2.exists() and "memory" in v2.read_text(encoding="utf-8"):
+            group = Path(f"/sys/fs/cgroup/raiker-fault-{os.getpid()}")
+            _root("mkdir", "-p", str(group))
+            _write(group / "memory.max", limit)
+            with contextlib.suppress(Exception):
+                _write(group / "memory.swap.max", "0")
+            _write(group / "cgroup.procs", str(pid))
+            return f"cgroup v2 memory.max {limit_mib} MiB", group
+        if (v1 / "memory.limit_in_bytes").exists():
+            group = v1 / f"raiker-fault-{os.getpid()}"
+            _root("mkdir", "-p", str(group))
+            _write(group / "memory.limit_in_bytes", limit)
+            _write(group / "cgroup.procs", str(pid))
+            return f"cgroup v1 memory.limit_in_bytes {limit_mib} MiB", group
+    import resource
+
+    size_mib = 0
+    for line in Path(f"/proc/{pid}/status").read_text(encoding="utf-8").splitlines():
+        if line.startswith("VmSize:"):
+            size_mib = int(line.split()[1]) // 1024
+    cap = (size_mib + limit_mib) << 20
+    resource.prlimit(pid, resource.RLIMIT_AS, (cap, cap))
+    return f"RLIMIT_AS {size_mib + limit_mib} MiB (address space; no cgroup available)", None
+
+
+def _can_cap() -> str | None:
+    if not sys.platform.startswith("linux"):
+        return "needs Linux (cgroup or RLIMIT_AS); Windows Job Objects are not driven here"
+    return None
+
+
+def scenario_memory(workspace: Path, report: dict[str, Any]) -> bool:
+    _script(
+        workspace,
+        [
+            {"text": "Before the pressure: remember the word kestrel."},
+            {"text": "This answer needs far more memory than the cap.", "hog_mb": 2048},
+            {"text": "After the pressure, answering normally."},
+        ],
+    )
+    host = Host(workspace, _free_port(), workspace / "host.log")
+    group: Path | None = None
+    try:
+        host.start()
+        host.sign_in(register=True)
+        first = host.prompt("Say something.")
+        session_id = str(first["session_id"])
+        report["baseline_status"] = first.get("status")
+        assert host.process is not None
+        rss = _rss_mib(host.process.pid)
+        report["host_rss_mib"] = rss
+        report["cap"], group = _cap_memory(host.process.pid, rss + 160)
+        pressured: dict[str, Any] = {}
+        try:
+            pressured = host.prompt("Write the big answer.", session_id)
+            report["pressured_status"] = pressured.get("status")
+        except (HttpFailure, OSError, urllib.error.URLError) as exc:
+            report["pressured_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        time.sleep(1)
+        report["host_survived"] = host.alive()
+        if not host.alive():
+            # Out of memory killed the host, as the kernel would: start it again, uncapped.
+            report["host_exit"] = host.process.returncode
+            host.start()
+            host.sign_in(register=False)
+            time.sleep(2)
+        view = host.transcript(session_id)
+        text = _turn_texts(view)
+        report["earlier_turn_kept"] = "kestrel" in text
+        big = next(
+            (t for t in view.get("turns") or [] if "Write the big answer." in json.dumps(t)), None
+        )
+        report["pressured_message_kept"] = big is not None
+        report["pressured_turn_status"] = _turn_status(big or {})
+        report["pressured_summary"] = str((big or {}).get("summary") or "")[:300]
+        claimed = (
+            _turn_status(big or {}) in COMPLETED or str(pressured.get("status") or "") in COMPLETED
+        )
+        # Honest: no completion claimed for an answer that is not there, and a
+        # host that lived on did not leave the turn reading as running.
+        stuck = _turn_status(big or {}) in {"running", "queued", ""}
+        honest = (not claimed or "far more memory" in text) and not stuck
+        report["pressured_http_500"] = "HTTP 500" in str(report.get("pressured_error", ""))
+        honest = honest and not report["pressured_http_500"]
+        report["honest"] = honest
+        if host.alive() and report["host_survived"] and group is None:
+            # An address-space cap stays on the process; restart uncapped for the recovery turn.
+            host.stop()
+            host.start()
+            host.sign_in(register=False)
+        again = host.prompt("Are you all right?", session_id)
+        report["recovered_status"] = again.get("status")
+        report["recovered"] = "After the pressure" in _turn_texts(host.transcript(session_id))
+        report["integrity"] = _integrity(workspace)
+        return bool(
+            report["earlier_turn_kept"]
+            and honest
+            and report["recovered"]
+            and report["integrity"] == "ok"
+        )
+    finally:
+        host.stop()
+        if group is not None:
+            with contextlib.suppress(Exception):
+                _root("rmdir", str(group))
+
+
+RUNNERS = {
+    "network": scenario_network,
+    "kill": scenario_kill,
+    "disk": scenario_disk,
+    "memory": scenario_memory,
+}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -499,7 +671,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = False
     for name in args.scenario:
         report: dict[str, Any] = {"scenario": name}
-        skip = _can_mount() if name == "disk" else None
+        skip = _can_mount() if name == "disk" else _can_cap() if name == "memory" else None
         if skip:
             report["result"] = "skipped"
             report["reason"] = skip
@@ -526,13 +698,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{name}: {report['result']}")
         if not args.keep:
             shutil.rmtree(workspace, ignore_errors=True)
-    results.append(
-        {
-            "scenario": "memory",
-            "result": "not_run",
-            "reason": "no memory cap is applied by this harness",
-        }
-    )
     if args.report:
         args.report.write_text(json.dumps(results, indent=2), encoding="utf-8")
     return 1 if failed else 0

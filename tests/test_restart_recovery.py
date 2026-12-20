@@ -57,3 +57,22 @@ def test_a_claimed_action_is_settled_unknown_and_not_replayed(tmp_path: Path) ->
     # It cannot be claimed and run again on its own.
     assert store.claim_approval_for_execution("appr_1") is False
     assert len(_events(store, "restart_outcome_unknown")) == 1
+
+
+def test_a_turn_cut_off_in_a_live_host_is_settled_once(tmp_path: Path) -> None:
+    """E2E-3 — out of memory in a host that lives on leaves no turn reading as running."""
+    from raiker.runtime.restart_recovery import settle_unfinished_turn
+
+    store = _store(tmp_path)
+    store.insert_turn("sess_a", "turn_oom", "big answer")
+    store.insert_turn("sess_a", "turn_done", "done")
+    store.complete_turn("turn_done", "completed", "fine")
+
+    assert settle_unfinished_turn(store, "turn_oom", "out of memory") is True
+    row = store.load_turn("turn_oom")
+    assert row is not None and row["status"] == "failed" and "out of memory" in str(row["summary"])
+    # A finished turn is never rewritten, and a second call changes nothing.
+    assert settle_unfinished_turn(store, "turn_done", "out of memory") is False
+    assert settle_unfinished_turn(store, "turn_oom", "again") is False
+    done = store.load_turn("turn_done")
+    assert done is not None and done["status"] == "completed"
