@@ -98,6 +98,10 @@ if TYPE_CHECKING:
     from raiker.runtime.authority.models import Principal
 
 
+#: The file-change tools Accept edits lets through without a prompt.
+_ACCEPT_EDITS_TOOLS = frozenset({"write_file", "edit_file", "apply_patch"})
+
+
 @dataclass(frozen=True)
 class ToolExecutionContext:
     """Trusted turn identity supplied by the broker, never by a model tool call."""
@@ -2241,6 +2245,7 @@ class ToolBroker:
         if approval_mode not in {
             "sandbox",
             "standing_allow",
+            "accept_edits",
             "limit_rule",
         } or not self._is_ordinary_approval_decision(action, decision):
             return None
@@ -2413,7 +2418,7 @@ class ToolBroker:
             "sandbox_preparation_executed"
             if approval_mode == "sandbox"
             else "capability_allow_executed"
-            if approval_mode == "standing_allow"
+            if approval_mode in {"standing_allow", "accept_edits"}
             else "limit_rule_executed"
             if rule is not None
             else "limit_rule_executed"
@@ -2644,6 +2649,15 @@ class ToolBroker:
         # write capabilities for *this turn*, Edit forces each one to a decision,
         # and neither touches what the owner set in Permissions.
         turn_mode = self._turn_capability_mode(action, turn_capability_modes)
+        # Accept edits — as in Claude Code: a file change inside the workspace
+        # runs without asking, while everything else asks as in Manual. The
+        # edit still crosses the runtime authority below (protected paths such
+        # as .git and .raiker, the workspace boundary, the critical floor and
+        # a checkpoint), so only the prompt is skipped, never a check.
+        accepts_edit = False
+        if approval_mode == "accept_edits":
+            accepts_edit = action.tool_name in _ACCEPT_EDITS_TOOLS and action.risk_level != "critical"
+            approval_mode = "manual"
         # A turn-scoped deny means "this turn writes nothing" (Plan). A shell
         # command that only reads — the same list that runs without asking —
         # writes nothing, so Plan lets it through to normal policy, as Claude
@@ -2676,6 +2690,8 @@ class ToolBroker:
             # executor's own checks still apply, and the rule's use is counted.
             self._limit_rule_applied[action.action_id] = rule
             approval_mode = "limit_rule"
+        elif decision.decision == "needs_approval" and accepts_edit:
+            approval_mode = "accept_edits"
         elif (
             decision.decision == "needs_approval" and approval_mode == "manual"
             and self._is_read_only_shell(action)

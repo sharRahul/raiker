@@ -10,7 +10,7 @@ from typing_extensions import TypedDict
 
 from raiker.auth.vault_key_file import VaultState
 
-ApprovalMode = Literal["manual", "sandbox", "dont_ask"]
+ApprovalMode = Literal["manual", "sandbox", "accept_edits", "dont_ask"]
 
 
 class SettingsStatus(TypedDict):

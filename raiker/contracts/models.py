@@ -45,7 +45,7 @@ ANSWER_STYLES = {"auto", "text", "visual"}
 #: scheduled routine at 06:00 cannot answer a prompt and parking is not the same
 #: as declining. It adds no enforcement — `deny` is a decision the runtime
 #: already honours — and it can never widen a gate.
-APPROVAL_MODES = {"manual", "sandbox", "dont_ask"}
+APPROVAL_MODES = {"manual", "sandbox", "accept_edits", "dont_ask"}
 
 #: ADD-22 — the tool that asks the owner a question rather than for permission.
 #: Named once here because several modules have to recognise it and none of them

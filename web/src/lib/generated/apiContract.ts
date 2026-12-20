@@ -1515,7 +1515,7 @@ export type CompensationWindow = {
 };
 
 export type ComposerApprovalMode = {
-  approval_mode: "manual" | "sandbox" | "dont_ask";
+  approval_mode: "manual" | "sandbox" | "accept_edits" | "dont_ask";
 };
 
 export type ComposerApprovalModeRequest = {

@@ -59,6 +59,9 @@
   const modeLabel = $derived(APPROVAL_MODES.find((item) => item.mode === relaxedMode)?.label ?? "");
   /* Work in the sandbox is a posture only with the sandbox approval mode (as Permissions reads it). */
   const postureLabel = $derived.by(() => {
+    // Accept edits is a mode, not a posture: say it, or the chip would claim
+    // "Ask first" while file edits go ahead.
+    if (mode === "accept_edits") return "Accept edits";
     const id = posture === "sandbox" && mode !== "sandbox" ? "custom" : posture;
     return POSTURES.find((item) => item.id === id)?.label ?? null;
   });

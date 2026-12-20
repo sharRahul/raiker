@@ -7622,6 +7622,7 @@
             "enum": [
               "manual",
               "sandbox",
+              "accept_edits",
               "dont_ask"
             ],
             "title": "Approval Mode",
