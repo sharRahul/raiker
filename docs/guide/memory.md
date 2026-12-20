@@ -88,6 +88,8 @@ Some things still wait for you, under the answer and in Suggestions:
 - a fact Raiker proposed for review from the conversation (the model can get a
   detail wrong).
 
+Remembered preferences about how to answer ("always end with …", "call me …") are followed in every new conversation unless your current message says otherwise. A memory is never treated as permission to act.
+
 **Approve** on one of these saves it, as written, on that one card. Approving
 a held memory does not need the approval relay that other tools use: you have
 read the exact text, so approving it is the save. **Deny** saves nothing.
