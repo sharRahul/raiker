@@ -3,6 +3,7 @@
   import { RUNTIME_HEALTH_CHANGED } from "../observeAttention";
   import { onMount } from "svelte";
   import Badge from "../components/Badge.svelte";
+  import CheckRaiker from "../components/CheckRaiker.svelte";
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
   import { api } from "../api";
@@ -259,6 +260,11 @@
   }
 
   onMount(load);
+  /* B5 — Home's "Check Raiker" link opens this page and runs the checks. */
+  let checker = $state<CheckRaiker>();
+  onMount(() => {
+    if (/[?&]check=1\b/.test(window.location.hash)) queueMicrotask(() => void checker?.run());
+  });
   onMount(loadRecovery);
   onMount(loadMachine);
   onMount(loadFacts);
@@ -270,6 +276,8 @@
     Refresh
   </button>
 </div>
+
+<div class="card check-card"><CheckRaiker bind:this={checker} /></div>
 
 {#if loadError}
   <PageState state="error" title="Couldn't read Raiker's health" detail={loadError} />
@@ -595,6 +603,7 @@
 {/if}
 
 <style>
+  .check-card { margin-bottom: var(--space-3); }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));

@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**618 operations: 595 verified, 0 eligible, 0 deferred, 23 special.**
+**619 operations: 596 verified, 0 eligible, 0 deferred, 23 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -572,6 +572,7 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/setup` |  | SetupState | verified | SQLiteStore.load_setup_state |
 | PUT | `/api/setup` | SetupUpdateRequest | SetupState | verified | SQLiteStore.save_setup_state |
 | POST | `/api/setup/backup/create` | SetupBackupRequest | SetupBackupCreated | verified | declared SetupBackupCreated |
+| GET | `/api/setup/importable-models` |  | ImportableModels | verified | declared by cast |
 | GET | `/api/setup/system` |  | SetupSystemReadiness | verified | declared by cast |
 | POST | `/api/setup/verify` |  | SetupVerification | verified | declared by cast |
 | GET | `/api/skill-drafts` |  | SkillDraftList | verified | declared by cast |

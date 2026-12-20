@@ -575,6 +575,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/sessions/{session_id}/compact"),
         ("POST", "/api/setup/backup/create"),
         ("GET", "/api/setup/system"),
+        ("GET", "/api/setup/importable-models"),
         ("GET", "/api/health/facts"),
         ("POST", "/api/setup/verify"),
         ("POST", "/api/skills"),

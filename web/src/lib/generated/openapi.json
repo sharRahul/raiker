@@ -18519,6 +18519,60 @@
         "title": "ImportRefused",
         "type": "object"
       },
+      "ImportableModel": {
+        "description": "A6 — a model another agent on this computer is set to use. No key value.",
+        "properties": {
+          "key_found": {
+            "title": "Key Found",
+            "type": "boolean"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "codex",
+              "claude_code"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "source_label",
+          "provider",
+          "model",
+          "key_found"
+        ],
+        "title": "ImportableModel",
+        "type": "object"
+      },
+      "ImportableModels": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportableModel"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ImportableModels",
+        "type": "object"
+      },
       "ImportedFile": {
         "properties": {
           "content_hash": {
@@ -64019,6 +64073,25 @@
           }
         },
         "summary": "Create Setup Backup"
+      }
+    },
+    "/api/setup/importable-models": {
+      "get": {
+        "description": "A6 — models Codex or Claude Code on this computer are set to use.\n\nReads their settings files only; never a key's value, and changes nothing.",
+        "operationId": "get_importable_models_api_setup_importable_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportableModels"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Importable Models"
       }
     },
     "/api/setup/system": {

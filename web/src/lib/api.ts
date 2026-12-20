@@ -275,6 +275,8 @@ export const api = {
   // DIST-05/06 — what this device can do, and whether this installation works.
   // Both are local reads from inside the host; neither contacts a provider.
   setupSystem: () => contract.getSetupSystem(),
+  // A6 — models Codex or Claude Code here are set to use; never a key's value.
+  importableModels: () => contract.getImportableModels(),
   // RU-08 / BUG-364 — first run's facts, computed once on the host.
   healthFacts: () => contract.getHealthFacts(),
   verifySetup: () => contract.verifySetup(),

@@ -64,11 +64,11 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   test.skip(!heading.startsWith("Hi, I'm Raiker"), `Setup resumed on "${heading}", so this is not a first run.`);
   // FIRST-02 — no Account stage after the account was created; no Welcome or
   // Permissions stage either. QUI-W06 — the progress line names real steps.
-  // RU-09 — four steps: Account (the name), Model, This machine, Posture.
+  // B3 — two steps: Account (the name), then Model.
   for (const gone of ["Backup", "Welcome", "Permissions", "Privacy"]) {
     await expect(page.locator(".stage-rail")).not.toContainText(gone);
   }
-  await expect(page.locator(".stage-rail").getByRole("listitem")).toHaveCount(4);
+  await expect(page.locator(".stage-rail").getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Skip setup" })).toBeVisible();
   await capture(page, `${SHOTS}/16-setup-hello.png`);
   await page.getByLabel("Your name").fill("Rahul");
@@ -85,21 +85,7 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   await capture(page, `${SHOTS}/17-setup-where-to-think.png`);
   await page.getByRole("button", { name: /^Decide later/ }).click();
 
-  // This machine: the device (source checkouts), voice, then the check.
-  await expect(title).not.toHaveText("Where should I think?", { timeout: 30_000 });
-  if ((await title.textContent())?.startsWith("What this computer can run")) {
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-  }
-  await expect(title).toHaveText(/listen and answer aloud/, { timeout: 30_000 });
-  await page.getByRole("radio", { name: "Not now", exact: true }).check();
-  await capture(page, `${SHOTS}/16-setup-voice-deferred.png`);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(title).toHaveText(/Checking your installation|Here is how I'll work for you\./, { timeout: 30_000 });
-  if ((await title.textContent())?.includes("Checking your installation")) {
-    const proceed = page.getByRole("button", { name: /^(Continue|Continue anyway)$/ });
-    await expect(proceed).toBeEnabled({ timeout: 120_000 });
-    await proceed.click();
-  }
+  // B3 — no device, voice or installation screen: Check Raiker covers them.
 
   // QUI-W04 — how Raiker will ask, and where data goes. No connection requests.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });

@@ -3612,6 +3612,19 @@ export type ImportRefused = {
   reason_code: string;
 };
 
+/** A6 — a model another agent on this computer is set to use. No key value. */
+export type ImportableModel = {
+  source: "codex" | "claude_code";
+  source_label: string;
+  provider: string;
+  model: string;
+  key_found: boolean;
+};
+
+export type ImportableModels = {
+  items: ImportableModel[];
+};
+
 export type ImportedFile = {
   file_id: string;
   scope_kind: "memory" | "project";
@@ -9281,6 +9294,8 @@ export const contract = {
     call<SetupState>("PUT", "/api/setup", { body }),
   createSetupBackup: (body: SetupBackupRequest) =>
     call<SetupBackupCreated>("POST", "/api/setup/backup/create", { body }),
+  getImportableModels: () =>
+    request<ImportableModels>("/api/setup/importable-models"),
   getSetupSystem: () =>
     request<SetupSystemReadiness>("/api/setup/system"),
   verifySetup: () =>

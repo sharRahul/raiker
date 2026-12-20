@@ -61,10 +61,17 @@ export const SETUP_STAGE_LABELS: Record<SetupStage, string> = {
 /** RU-09 — the four steps first run's progress line shows, and the stages each holds. */
 export const SETUP_STEPS: readonly { label: string; stages: readonly SetupStage[] }[] = [
   { label: "Account", stages: ["welcome"] },
-  { label: "Model", stages: ["model"] },
-  { label: "This machine", stages: ["system", "voice", "verify"] },
-  { label: "Posture", stages: ["privacy", "permissions", "finish"] },
+  { label: "Model", stages: ["model", "system", "voice", "verify", "privacy", "permissions", "finish"] },
 ];
+
+/**
+ * B3 — first run is two steps (account, then model) and ends on a working
+ * chat, as Hermes' quickstart does. *This device*, *Voice* and *Check* are
+ * readings, not decisions: they leave first run for **Check Raiker** (Home
+ * links to it), and Voice stays in Settings. They remain valid stored stages
+ * so a row saved on one still opens.
+ */
+export const LATER_STAGES: readonly SetupStage[] = ["system", "voice", "verify"];
 
 /** The steps this installation shows, each holding only the stages it shows. */
 export function stepsFor(stages: readonly SetupStage[]): { label: string; stages: SetupStage[] }[] {
@@ -98,7 +105,8 @@ export const RETIRED_STAGES: readonly SetupStage[] = ["permissions"];
 
 /** The stages this installation shows, from its distribution (`installation.json`). */
 export function stagesFor(distribution: string | null | undefined): readonly SetupStage[] {
-  const skipped = distribution === "desktop" ? [...RETIRED_STAGES, ...INSTALLER_STAGES] : RETIRED_STAGES;
+  void distribution;
+  const skipped = [...RETIRED_STAGES, ...INSTALLER_STAGES, ...LATER_STAGES];
   return SETUP_STAGES.filter((stage) => !skipped.includes(stage));
 }
 

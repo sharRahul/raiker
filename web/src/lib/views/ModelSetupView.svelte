@@ -23,7 +23,7 @@
     SetupSystemReadiness,
     SetupVerification,
   } from "../apiTypes";
-  import type { VoiceStatus } from "../generated/apiContract";
+  import type { ImportableModel, VoiceStatus } from "../generated/apiContract";
   import { CHAT_PRESET, enableableTargets, presetPendingFor } from "../capabilityModel";
   import { modelName } from "../modelPresentation";
   import { inferenceLocation, inferenceSentence, type InferenceLocation } from "../inferenceLocation";
@@ -367,6 +367,22 @@
     providerFocus = "local";
     showAllProviders = true;
   }
+  /*
+   * A6 — a model Codex or Claude Code here is already set to use, offered on
+   * the first screen. Only the provider and model are read; the key, if they
+   * want Raiker to use it, is pasted into Raiker's own encrypted store.
+   */
+  let importable = $state<ImportableModel[]>([]);
+  let openProvider = $state<string | null>(null);
+  let importAsked = false;
+  async function loadImportable(): Promise<void> {
+    try { importable = (await api.importableModels()).items; } catch { importable = []; }
+  }
+  function useImported(found: ImportableModel) {
+    thinkWithAccount();
+    openProvider = found.provider;
+  }
+
   function thinkWithAccount() {
     pickerRequest = null;
     providerFocus = "account";
@@ -384,6 +400,7 @@
    * through the same hand-off Home uses, kept in Threads as "Getting started".
    */
   let firstTask = $state("");
+  const HELLO_PROMPT = "Say hello in one sentence.";
   let firstTaskInput = $state<HTMLTextAreaElement>();
   async function sendFirstTask(event?: Event) {
     event?.preventDefault();
@@ -694,6 +711,7 @@
 
   $effect(() => {
     if ((stage === "system" || stage === "model") && system === null && systemError === "") void loadSystem();
+    if (stage === "model" && !importAsked) { importAsked = true; void loadImportable(); }
     if (stage === "verify" && verification === null && !verifying && verifyError === "") void runVerification();
     if (stage === "voice" && voice === null && voiceError === "") void loadVoice();
   });
@@ -856,6 +874,18 @@
       {#if picked === null && !allProvidersOpen}
         <!-- QUI-W03 — three answers. A key, when one is needed, goes in the
              provider card's own secure field, never into this conversation. -->
+        {#if importable.length > 0}
+          <div class="card imported" role="group" aria-label="Found on this computer">
+            <p class="eyebrow">Found on this computer</p>
+            {#each importable as found (found.source)}
+              <p class="imported-row">
+                <span>{found.source_label} uses {found.model ? `${modelName(found.model)} from ` : ""}{providerName(found.provider)}.</span>
+                <button type="button" class="quiet" onclick={() => useImported(found)}>Use {providerName(found.provider)}</button>
+              </p>
+            {/each}
+            <p class="note">Raiker reads only which model is set. Your key is pasted into Raiker's own encrypted store, never copied from another app.</p>
+          </div>
+        {/if}
         <div class="think-choices">
           <button class="think" onclick={thinkHere}>
             <Icon name="system" size="md" />
@@ -937,9 +967,27 @@
           For sums, tables and code, choose a larger model. Small, fast models answer quickly but can
           misread a table or a total; you can change the default any time in Models.
         </p>
+        {#if providerFocus === "local" && !profiles.some((p) => p.local_only && p.provider_running === true)}
+          <!-- A5 — no local server is running: one recommended model for this
+               machine, through the existing download and llama.cpp engine. -->
+          <div class="card imported" role="group" aria-label="Get a recommended model">
+            <p class="eyebrow">No local model server is running</p>
+            <p class="imported-row">
+              <span>
+                {#if system?.recommended_local_model}
+                  A model of about {system.recommended_local_model.parameters} parameters fits this computer ({system.recommended_local_model.download}).
+                {:else}
+                  Raiker can download a model and run it with its own engine.
+                {/if}
+              </span>
+              <a class="btn btn-primary btn-sm" href="#/models?tab=add&source=huggingface">Get a recommended model</a>
+            </p>
+          </div>
+        {/if}
         <ProviderMatrix
           {profiles}
           {chatProfiles}
+          {openProvider}
           onchanged={() => void loadProfiles()}
           onselected={(profileId, model) => void chooseModel(profileId, model)}
           oncatalogue={(profileId, reasonCode) =>
@@ -1059,6 +1107,15 @@
       {/if}
       {#if !modelChosen}
         <p class="note"><a href="#/models?tab=add">Choose a model</a> when you are ready; anything you send now is kept until one is.</p>
+      {/if}
+      {#if modelChosen}
+        <!-- A3 — setup ends on a working chat: one click sends a test message,
+             and the reply (or what to fix) is the first thing in Chat. -->
+        <div class="actions hello">
+          <button type="button" class="primary" data-testid="setup-say-hello" disabled={busy}
+            onclick={() => { firstTask = HELLO_PROMPT; void sendFirstTask(); }}>Say hello</button>
+          <span class="note">Sends “{HELLO_PROMPT}” to check your model answers.</span>
+        </div>
       {/if}
       <form class="card first-task" onsubmit={(event) => void sendFirstTask(event)}>
         <label class="sr-only" for="first-task">What should we do first?</label>
@@ -1180,6 +1237,8 @@
   .setup-facts .fact-detail { flex-basis: 100%; font-size: var(--text-xs); color: var(--text-2); }
   .fact-link { white-space: nowrap; }
   .posture-choices { display: grid; gap: var(--space-2); }
+  .imported { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .imported-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
   .posture-choice { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--text-sm); }
   .recommended { display: grid; gap: .25rem; padding: var(--space-4); border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: var(--accent-soft); }
   .optional { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }

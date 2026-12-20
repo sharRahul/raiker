@@ -55,7 +55,10 @@
     onselectable,
     openPickerFor = null,
     focus = "all",
+    openProvider = null,
   }: {
+    /** A6 — open this provider's key box at once (a model found in another agent). */
+    openProvider?: string | null;
     /** Every profile the registry publishes, from `GET /api/models`. */
     profiles: ModelProfile[];
     /**
@@ -103,6 +106,11 @@
   const POPULAR_PROVIDERS = ["openai", "anthropic", "gemini", "openrouter"];
   /** The tile whose key box is open, in the `account` view. */
   let openKey = $state<string | null>(null);
+  $effect(() => {
+    if (openProvider === null) return;
+    const row = rows.find((candidate) => candidate.kind === "key" && candidate.provider === openProvider);
+    if (row) openKey = row.profileId;
+  });
   let moreProviders = $state(false);
 
   /** The models kept offered for one profile, from the caller's snapshot. */

@@ -136,7 +136,12 @@ Each item names the reference it comes from.
 | B1 one mode menu | Done: the composer chip lists the four modes; Careful/Standard/Within limits fold under them |
 | B2 file editing in setup | Done: ticked by default; turns on the switches only, so every change still asks |
 | B4 turn on from the refusal | Done: the refused row offers **Turn on …** behind a confirmation; step-up permissions link to Permissions |
-| A3, A4, A5, A6, B3, B5 | Open |
+| A3 working chat | Done: the start screen's **Say hello** sends a test message; the reply, or what to fix, opens in Chat |
+| A4 calmer Models page | Done in part: the page already leads with one card for the model in use; the readiness tracker now names only the step that is blocked, with one button, and folds the rest |
+| A5 one recommended local model | Done in part: with no local server running, **Get a recommended model** shows the size that fits this machine and opens the Hugging Face download. It does not yet pick a specific model file |
+| A6 import from other agents | Done in part: Codex and Claude Code settings are read for provider and model, offered on the first screen. Keys are never copied; the owner pastes one into Raiker's store |
+| B3 two-step setup | Done: *Account · Model*; device, voice and the installation check left first run |
+| B5 Check Raiker | Done: one button on Diagnostics (Home links to it once) checks the installation, this computer, the default model, file editing and the sandbox, each with one fix; `raiker doctor` was already there |
 
 ## Performance findings
 
