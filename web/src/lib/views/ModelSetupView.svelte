@@ -14,7 +14,7 @@
   import { onMount, tick } from "svelte";
   import { api } from "../api";
   import { providerName } from "../format";
-  import { recommendedModels } from "../recommendedModels";
+  import { autoChooseOrder } from "../recommendedModels";
   import { listCatalogue } from "../providerConnections";
   import type {
     ModelProfile,
@@ -182,7 +182,7 @@
     try {
       const outcome = await listCatalogue(profileId);
       if (!outcome.ok || outcome.list.status !== "available") return;
-      for (const candidate of recommendedModels(outcome.list.models)) {
+      for (const candidate of autoChooseOrder(outcome.list.models)) {
         if (picked !== null) return;
         try {
           const check = await api.checkModelReadiness(profileId, candidate);

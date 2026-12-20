@@ -104,3 +104,34 @@ export function recommendedModels(catalogue: string[], count = RECOMMENDED_COUNT
   if (fast && !top.includes(fast) && top.length > 0) top[top.length - 1] = fast;
   return top;
 }
+
+/**
+ * Setup's automatic choice: the order it tests models in. A mid-size model
+ * first (not the cheapest, not the dearest), newest version first; when the
+ * newest are refused it falls back version by version (6.x, then 5.5, 5.4…)
+ * before trying fast, most capable or fastest editions.
+ */
+export function autoChooseOrder(catalogue: string[], limit = 12): string[] {
+  const ranked = chatModelsNewestFirst(catalogue).filter((model) => !SPECIALISED.test(model));
+  const tier = (model: string): number => {
+    const hint = modelHint(model);
+    if (hint === "") return 0;
+    if (hint === "Fast and cheap") return 1;
+    if (hint.startsWith("Most capable")) return 2;
+    return 3;
+  };
+  // One model per version and tier: when one 6.2 edition is refused the
+  // others usually are too, so the next try is the next version down.
+  const seen = new Set<string>();
+  return ranked
+    .map((model, index) => ({ model, index }))
+    .sort((a, b) => tier(a.model) - tier(b.model) || a.index - b.index)
+    .filter((item) => {
+      const key = `${tier(item.model)}:${versionOf(item.model).join(".")}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, limit)
+    .map((item) => item.model);
+}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { chatModelsNewestFirst, isChatModel, modelHint, recommendedModels } from "./recommendedModels";
+import { chatModelsNewestFirst, isChatModel, modelHint, recommendedModels, autoChooseOrder } from "./recommendedModels";
 
 it("leaves out what cannot hold a conversation", () => {
   for (const model of ["gpt-4o-mini-transcribe", "gpt-realtime-2.1", "gpt-audio", "gpt-live-1", "tts-1", "whisper-1",
@@ -28,4 +28,11 @@ it("says what a model is for from its name", () => {
   expect(modelHint("gemini-flash")).toBe("Fast and cheap");
   expect(modelHint("gpt-5.5-pro")).toMatch(/Most capable/);
   expect(modelHint("gpt-6.2-astra")).toBe("");
+});
+
+describe("autoChooseOrder (setup's automatic choice)", () => {
+  it("tries mid-size models newest first, falling back by version before small or large editions", () => {
+    const order = autoChooseOrder(["gpt-5.4-nano", "gpt-6.2-sol", "gpt-5.5", "gpt-5.4-mini", "gpt-5.5-pro", "gpt-5.4", "gpt-4o-mini-tts", "gpt-5.5-2026-01-01"]);
+    expect(order).toEqual(["gpt-6.2-sol", "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.5-pro", "gpt-5.4-nano"]);
+  });
 });
