@@ -200,8 +200,10 @@ impl Entry {
                 let attributes = field(56);
                 let length = field(60) as usize;
                 let name: Vec<u16> = bytes[offset + 68..offset + 68 + length]
-                    .chunks_exact(2)
-                    .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|pair| u16::from_le_bytes(*pair))
                     .collect();
                 let name = String::from_utf16_lossy(&name);
                 if name != "." && name != ".." {
@@ -715,8 +717,10 @@ fn mount_point_target(entry: &Entry) -> Option<String> {
     let start = 16 + offset;
     let units: Vec<u16> = buffer
         .get(start..start + length)?
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect();
     let target = String::from_utf16_lossy(&units);
     Some(target.strip_prefix("\\??\\").unwrap_or(&target).to_owned())
