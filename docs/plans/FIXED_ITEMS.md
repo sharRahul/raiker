@@ -4562,6 +4562,8 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1680](#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets) | High | Data safety / Updates / Scheduler / Memory / UI | Fixed 2026-12-15 |
 | [FIXED-1681](#fixed-1681--first-ci-run-of-the-release-gates-failed-on-a-race-and-a-licence-header) | Medium | CI | Fixed 2026-12-15 |
 | [FIXED-1683](#fixed-1683--readiness-review-approvals-claims-restore-continuations-controls-notes-and-the-send-lease) | High | Tasks / Data safety / Chat / Notes / CI | Fixed 2026-12-15 |
+| [FIXED-1684](#fixed-1684--the-windows-sandbox-account-carried-its-profile-descendant-grants-and-drive-allows-between-tasks-sb-1) | High | Sandbox / Windows | Fixed 2026-12-20 |
+| [FIXED-1685](#fixed-1685--qwen-35-9b-on-ollama-answered-a-tool-result-with-thinking-and-no-answer) | High | Models / local providers | Fixed 2026-12-20 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
