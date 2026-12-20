@@ -555,14 +555,10 @@ class ModelService:
         gate + decision-mode control plane (gate-manager only), not here.
         """
         from raiker.runtime.connectors import (
-            GCAL_HOST,
-            GCAL_TOKEN_ENV,
             GITHUB_HOST,
             GITHUB_TOKEN_ENV,
-            GMAIL_HOST,
-            GMAIL_TOKEN_ENV,
-            SLACK_HOST,
-            SLACK_TOKEN_ENV,
+            OUTLOOK_HOST,
+            OUTLOOK_TOKEN_ENV,
         )
         from raiker.runtime.executors.sandbox import connector_egress_allowlist
 
@@ -587,75 +583,30 @@ class ModelService:
                 kind="read_only",
             )
         )
-        gmail_gate = self.control.get_capability_gate(
-            "connector_gmail_runtime", acting_principal_id
+        outlook_gate = self.control.get_capability_gate(
+            "connector_outlook_runtime", acting_principal_id
         )
+        outlook_signed_in = signed_in(self.store, acting_principal_id, "outlook")
         connectors.append(
             ConnectorView(
-                connector_id="gmail",
-                display_name="Gmail (read-only)",
-                capability="connector_gmail_runtime",
-                gate_state=gmail_gate.state if gmail_gate is not None else "unknown",
+                connector_id="outlook",
+                display_name="Outlook",
+                capability="connector_outlook_runtime",
+                gate_state=outlook_gate.state if outlook_gate is not None else "unknown",
                 capability_enabled=(
-                    bool(gmail_gate.runtime_enabled) if gmail_gate is not None else False
+                    bool(outlook_gate.runtime_enabled) if outlook_gate is not None else False
                 ),
-                decision_mode=gmail_gate.decision_mode if gmail_gate is not None else "ask",
-                credential_env=GMAIL_TOKEN_ENV,
+                decision_mode=outlook_gate.decision_mode if outlook_gate is not None else "ask",
+                credential_env=OUTLOOK_TOKEN_ENV,
                 credential_configured=(
-                    signed_in(self.store, acting_principal_id, "gmail")
-                    or bool(os.environ.get(GMAIL_TOKEN_ENV, "").strip())
+                    outlook_signed_in or bool(os.environ.get(OUTLOOK_TOKEN_ENV, "").strip())
                 ),
-                egress_host=GMAIL_HOST,
-                egress_allowed=(
-                    signed_in(self.store, acting_principal_id, "gmail") or GMAIL_HOST in allowlist
+                egress_host=OUTLOOK_HOST,
+                egress_allowed=outlook_signed_in or OUTLOOK_HOST in allowlist,
+                actions=(
+                    "read_mail", "read_calendar", "draft_or_send_mail", "change_calendar_events",
                 ),
-                actions=("read_message", "read_thread"),
-                kind="read_only",
-            )
-        )
-        gcal_gate = self.control.get_capability_gate("connector_gcal_runtime", acting_principal_id)
-        connectors.append(
-            ConnectorView(
-                connector_id="gcal",
-                display_name="Google Calendar (read-only)",
-                capability="connector_gcal_runtime",
-                gate_state=gcal_gate.state if gcal_gate is not None else "unknown",
-                capability_enabled=(
-                    bool(gcal_gate.runtime_enabled) if gcal_gate is not None else False
-                ),
-                decision_mode=gcal_gate.decision_mode if gcal_gate is not None else "ask",
-                credential_env=GCAL_TOKEN_ENV,
-                credential_configured=(
-                    signed_in(self.store, acting_principal_id, "gcal")
-                    or bool(os.environ.get(GCAL_TOKEN_ENV, "").strip())
-                ),
-                egress_host=GCAL_HOST,
-                egress_allowed=(
-                    signed_in(self.store, acting_principal_id, "gcal") or GCAL_HOST in allowlist
-                ),
-                actions=("read_event", "read_calendar"),
-                kind="read_only",
-            )
-        )
-        slack_gate = self.control.get_capability_gate(
-            "connector_slack_runtime", acting_principal_id
-        )
-        connectors.append(
-            ConnectorView(
-                connector_id="slack",
-                display_name="Slack (read-only)",
-                capability="connector_slack_runtime",
-                gate_state=slack_gate.state if slack_gate is not None else "unknown",
-                capability_enabled=(
-                    bool(slack_gate.runtime_enabled) if slack_gate is not None else False
-                ),
-                decision_mode=slack_gate.decision_mode if slack_gate is not None else "ask",
-                credential_env=SLACK_TOKEN_ENV,
-                credential_configured=bool(os.environ.get(SLACK_TOKEN_ENV, "").strip()),
-                egress_host=SLACK_HOST,
-                egress_allowed=SLACK_HOST in allowlist,
-                actions=("read_channel_info", "read_channel_history"),
-                kind="read_only",
+                kind="read_write",
             )
         )
         return ConnectionsView(

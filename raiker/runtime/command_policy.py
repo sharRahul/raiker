@@ -26,11 +26,13 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 ALLOWED_SHELL_COMMANDS: frozenset[str] = frozenset({
     "ls", "cat", "head", "tail", "echo", "pwd", "which",
@@ -84,6 +86,13 @@ class ShellNode:
     text: str = ""
     words: list[str] = field(default_factory=list)
     children: list[ShellNode] = field(default_factory=list)
+    #: The words of each command between operators, with the operator that
+    #: came before it (``None`` for the first). Filled on the root only.
+    segments: list[tuple[str | None, list[str]]] = field(default_factory=list)
+    #: Each redirect: (operator, segment index, words before it in that
+    #: segment, offset in the source). Used only to recognise one plain
+    #: `> file` / `>> file` at the very end of a command.
+    redirects: list[tuple[str, int, int, int]] = field(default_factory=list)
 
     def walk(self) -> list[ShellNode]:
         nodes = [self]
@@ -108,6 +117,11 @@ _OPERATORS: tuple[tuple[str, NodeKind], ...] = (
 )
 
 
+_SEGMENT_OPERATORS = frozenset({
+    NodeKind.SEQUENCE, NodeKind.AND_IF, NodeKind.OR_IF, NodeKind.PIPELINE,
+})
+
+
 def parse_shell(source: str) -> ShellNode:
     """Parse shell source into a tree of what it would actually do.
 
@@ -119,6 +133,8 @@ def parse_shell(source: str) -> ShellNode:
     """
     root = ShellNode(NodeKind.COMMAND, text=source)
     current: list[str] = []
+    segment: list[str] = []
+    segment_op: list[str | None] = [None]
     word: list[str] = []
     index = 0
     quote: str | None = None
@@ -127,7 +143,13 @@ def parse_shell(source: str) -> ShellNode:
     def flush_word() -> None:
         if word:
             current.append("".join(word))
+            segment.append("".join(word))
             word.clear()
+
+    def close_segment(operator: str) -> None:
+        root.segments.append((segment_op[0], list(segment)))
+        segment.clear()
+        segment_op[0] = operator
 
     while index < length:
         char = source[index]
@@ -188,6 +210,10 @@ def parse_shell(source: str) -> ShellNode:
             if source.startswith(token, index):
                 flush_word()
                 root.children.append(ShellNode(kind, text=token))
+                if kind == NodeKind.REDIRECT:
+                    root.redirects.append((token, len(root.segments), len(segment), index))
+                if kind in _SEGMENT_OPERATORS:
+                    close_segment(token)
                 index += len(token)
                 matched = True
                 break
@@ -208,6 +234,7 @@ def parse_shell(source: str) -> ShellNode:
         index += 1
 
     flush_word()
+    root.segments.append((segment_op[0], list(segment)))
     root.words = current
     return root
 
@@ -231,8 +258,25 @@ _FORBIDDEN: dict[NodeKind, str] = {
 }
 
 
+#: Claude Code always stops for a person on a command this long: nobody reviews
+#: ten thousand characters, so a command that size is refused rather than run.
+MAX_COMMAND_CHARS = 10_000
+
+
 def assert_single_command(source: str) -> list[str]:
-    """Return the words of *source*, or refuse it for being more than one command."""
+    """Return the words of *source*, or refuse it for being more than one command.
+
+    A command that cannot be read one way only — an unterminated quote, a
+    trailing escape — is refused as well: what the owner approves must be what
+    runs, and an ambiguous line can mean something else to the program reading
+    it. Claude Code treats a command it cannot parse the same way.
+    """
+    if len(source) > MAX_COMMAND_CHARS:
+        raise CommandRejected("command_too_long", f"{len(source)} characters")
+    try:
+        shlex.split(source, posix=True)
+    except ValueError as exc:
+        raise CommandRejected("command_unparseable", str(exc)[:80]) from exc
     tree = parse_shell(source)
     for node in tree.children:
         reason = _FORBIDDEN.get(node.kind)
@@ -241,6 +285,299 @@ def assert_single_command(source: str) -> list[str]:
     if not tree.words:
         raise CommandRejected("empty_command")
     return tree.words
+
+
+# ── Compound commands: `a | b`, `a && b`, `a || b`, `a ; b` ──────────────────
+
+#: Constructs still refused inside a compound command. Pipes and the three
+#: list operators are allowed because each part is checked as its own
+#: command; these are not, because what they run or touch cannot be read off
+#: the command line (the same split Claude Code makes).
+_COMPOUND_FORBIDDEN: dict[NodeKind, str] = {
+    kind: reason for kind, reason in _FORBIDDEN.items()
+    if kind not in _SEGMENT_OPERATORS
+}
+
+#: How many parts one compound command may have. Nobody reviews more.
+MAX_COMPOUND_PARTS = 8
+
+#: Programs that may follow a `|`. They read the previous part's output and
+#: run inside Raiker (see :func:`apply_pipe_filter`) — never as a process —
+#: so a pipe can only narrow what a checked command already printed.
+PIPE_FILTERS: frozenset[str] = frozenset({"head", "tail", "grep", "wc", "sort", "uniq"})
+
+
+@dataclass(frozen=True)
+class CommandPart:
+    """One part of a compound command and the operator before it."""
+
+    operator: str | None
+    argv: tuple[str, ...]
+
+
+def split_compound(source: str) -> list[CommandPart]:
+    """Split *source* into parts joined by `|`, `&&`, `||` or `;`.
+
+    Every part must be a plain command: redirects, substitution, expansion,
+    globbing, `~`, subshells and background jobs are still refused, as is a
+    command too long to review or one that cannot be read one way only. A
+    `|` may only be followed by one of :data:`PIPE_FILTERS`, and `cd` may only
+    open the command, with one argument. Each part is then validated on its
+    own by the backend that runs it, exactly as a single command is.
+    """
+    if len(source) > MAX_COMMAND_CHARS:
+        raise CommandRejected("command_too_long", f"{len(source)} characters")
+    try:
+        shlex.split(source, posix=True)
+    except ValueError as exc:
+        raise CommandRejected("command_unparseable", str(exc)[:80]) from exc
+    tree = parse_shell(source)
+    for node in tree.children:
+        reason = _COMPOUND_FORBIDDEN.get(node.kind)
+        if reason:
+            raise CommandRejected(reason, node.text.strip()[:80])
+    parts = [CommandPart(op.strip() if op else None, tuple(words)) for op, words in tree.segments]
+    # A trailing `;` or newline closes nothing: drop the empty last part.
+    if len(parts) > 1 and not parts[-1].argv and parts[-1].operator == ";":
+        parts.pop()
+    if not parts or any(not part.argv for part in parts):
+        raise CommandRejected("empty_command")
+    if len(parts) > MAX_COMPOUND_PARTS:
+        raise CommandRejected("command_too_many_parts", str(len(parts)))
+    for index, part in enumerate(parts):
+        if part.argv[0] == "cd" and (index != 0 or len(part.argv) != 2):
+            raise CommandRejected("command_cd_denied", " ".join(part.argv)[:80])
+        if part.operator == "|" and part.argv[0] not in PIPE_FILTERS:
+            raise CommandRejected("command_pipe_target_denied", part.argv[0][:80])
+        if part.operator == "|" and parts[index - 1].argv[0] == "cd":
+            raise CommandRejected("command_pipe_denied", "cd")
+    return parts
+
+
+@dataclass(frozen=True)
+class OutputRedirect:
+    """A trailing `> path` or `>> path`: the command's output saved in the workspace."""
+
+    command: str
+    path: str
+    append: bool
+
+
+_PLAIN_PATH = re.compile(r"^[A-Za-z0-9_./@%+,=-]+$")
+
+
+def split_output_redirect(source: str) -> OutputRedirect | None:
+    """Recognise one `> path` / `>> path` that ends *source*, or return None.
+
+    Only the plainest form: one redirect, the last thing on the line, writing
+    standard output (no `2>`, `&>`, `<`, here-documents or file descriptors),
+    to a plain relative path. Raiker writes the file itself, inside the
+    workspace and never under `.git` or `.raiker` (the executor checks that);
+    the command before it is checked like any other. Anything else is left to
+    the ordinary refusal.
+    """
+    if len(source) > MAX_COMMAND_CHARS:
+        return None
+    tree = parse_shell(source)
+    if len(tree.redirects) != 1:
+        return None
+    operator, segment_index, words_before, offset = tree.redirects[0]
+    if operator not in {">", ">>"} or segment_index != len(tree.segments) - 1:
+        return None
+    words = tree.segments[-1][1]
+    if len(words) != words_before + 1 or words_before == 0:
+        return None
+    # `2>`, `1>` and `&>` touch other streams; a quoted or escaped target is
+    # not plain enough to read back.
+    if offset and (source[offset - 1].isdigit() or source[offset - 1] == "&"):
+        return None
+    target = words[-1]
+    tail = source[offset + len(operator):].strip()
+    if tail != target or not _PLAIN_PATH.fullmatch(target) or target.startswith("/"):
+        return None
+    command = source[:offset].rstrip()
+    if not command or command.endswith(("|", "&", ";")):
+        return None
+    return OutputRedirect(command=command, path=target, append=operator == ">>")
+
+
+def _filter_count(argv: Sequence[str], default: int) -> int:
+    count = default
+    items = list(argv[1:])
+    for index, item in enumerate(items):
+        value: str | None = None
+        if item in {"-n", "--lines"} and index + 1 < len(items):
+            value = items[index + 1]
+        elif item.startswith("-n") and len(item) > 2:
+            value = item[2:]
+        elif item.startswith("--lines="):
+            value = item.split("=", 1)[1]
+        elif re.fullmatch(r"-\d+", item):
+            value = item[1:]
+        if value is not None:
+            if not value.lstrip("+").isdigit():
+                raise CommandRejected("command_flag_denied", f"{argv[0]} {item}"[:80])
+            count = int(value.lstrip("+"))
+    return count
+
+
+def apply_pipe_filter(argv: Sequence[str], text: str) -> str:
+    """Run one of :data:`PIPE_FILTERS` over *text*, inside this process.
+
+    Only the common flags are understood; anything else is refused by name
+    rather than guessed at, so the output is never a silent approximation.
+    """
+    name = argv[0]
+    lines = text.splitlines()
+    flags = [item for item in argv[1:] if item.startswith("-")]
+    if name in {"head", "tail"}:
+        items = list(argv[1:])
+        index = 0
+        while index < len(items):
+            item = items[index]
+            if item in {"-n", "--lines"} and index + 1 < len(items):
+                index += 2
+                continue
+            if not re.fullmatch(r"-n\+?\d+|--lines=\+?\d+|-\d+", item):
+                raise CommandRejected("command_pipe_flag_denied", f"{name} {item}"[:80])
+            index += 1
+        count = _filter_count(argv, 10)
+        chosen = lines[:count] if name == "head" else (lines[-count:] if count else [])
+        return "\n".join(chosen) + ("\n" if chosen else "")
+    if name == "grep":
+        letters: set[str] = set()
+        operands: list[str] = []
+        for item in argv[1:]:
+            if item == "--":
+                continue
+            if item.startswith("-") and len(item) > 1 and not operands:
+                letters.update(item[1:])
+            else:
+                operands.append(item)
+        if not letters <= set("ivncEFwx") or len(operands) != 1:
+            raise CommandRejected("command_pipe_flag_denied", f"grep {' '.join(argv[1:])}"[:80])
+        pattern = operands[0]
+        regex = re.escape(pattern) if "F" in letters else pattern
+        if "w" in letters:
+            regex = rf"\b(?:{regex})\b"
+        if "x" in letters:
+            regex = rf"^(?:{regex})$"
+        try:
+            compiled = re.compile(regex, re.IGNORECASE if "i" in letters else 0)
+        except re.error as exc:
+            raise CommandRejected("command_pipe_flag_denied", f"grep pattern: {exc}"[:80]) from None
+        hits = [
+            (number, line) for number, line in enumerate(lines, 1)
+            if bool(compiled.search(line)) != ("v" in letters)
+        ]
+        if "c" in letters:
+            return f"{len(hits)}\n"
+        shown = [f"{number}:{line}" if "n" in letters else line for number, line in hits]
+        return "\n".join(shown) + ("\n" if shown else "")
+    if name == "wc":
+        if any(flag not in {"-l", "-w", "-c", "-m"} for flag in flags) or len(flags) != len(argv) - 1:
+            raise CommandRejected("command_pipe_flag_denied", f"wc {' '.join(argv[1:])}"[:80])
+        counts = {"-l": text.count("\n"), "-w": len(text.split()), "-c": len(text.encode()), "-m": len(text)}
+        chosen = flags or ["-l", "-w", "-c"]
+        return " ".join(str(counts[flag]) for flag in chosen) + "\n"
+    if name == "sort":
+        if any(flag not in {"-r", "-n", "-u", "-f"} for flag in flags) or len(flags) != len(argv) - 1:
+            raise CommandRejected("command_pipe_flag_denied", f"sort {' '.join(argv[1:])}"[:80])
+
+        def key(line: str) -> tuple[float, str]:
+            if "-n" in flags:
+                match = re.match(r"\s*(-?\d+(?:\.\d+)?)", line)
+                return (float(match.group(1)) if match else 0.0, line)
+            return (0.0, line.lower() if "-f" in flags else line)
+
+        ordered = sorted(lines, key=key, reverse="-r" in flags)
+        if "-u" in flags:
+            ordered = list(dict.fromkeys(ordered))
+        return "\n".join(ordered) + ("\n" if ordered else "")
+    if name == "uniq":
+        if any(flag not in {"-c"} for flag in flags) or len(flags) != len(argv) - 1:
+            raise CommandRejected("command_pipe_flag_denied", f"uniq {' '.join(argv[1:])}"[:80])
+        runs: list[list[Any]] = []
+        for line in lines:
+            if runs and runs[-1][0] == line:
+                runs[-1][1] += 1
+            else:
+                runs.append([line, 1])
+        shown = [f"{count:7d} {line}" if "-c" in flags else line for line, count in runs]
+        return "\n".join(shown) + ("\n" if shown else "")
+    raise CommandRejected("command_pipe_target_denied", name[:80])
+
+
+# ── Read-only commands, which run without asking ─────────────────────────────
+
+#: Programs that only read, whatever their (already validated) arguments. Not
+#: `sed` or `awk` — both can write files from inside their own script — and
+#: not `find`, whose dangerous flags are refused but which can still list a
+#: whole tree; it asks like any other command.
+READ_ONLY_BINARIES: frozenset[str] = frozenset({
+    "ls", "cat", "head", "tail", "pwd", "wc", "which", "stat", "file", "diff",
+    "grep", "rg", "sort", "uniq", "cut", "tr", "echo", "date", "basename",
+    "dirname", "realpath", "md5sum", "sha256sum", "true", "false", "cd",
+    "tree", "du", "jq",
+})
+
+#: `git` subcommands that only read the repository.
+READ_ONLY_GIT: frozenset[str] = frozenset({
+    "status", "diff", "log", "show", "rev-parse", "ls-files", "blame",
+    "shortlog", "describe", "grep",
+})
+
+#: Git subcommands that only read when given no other words than these:
+#: `git branch` lists, but `git branch new-name` creates; `git remote -v`
+#: lists, `git remote add` changes.
+READ_ONLY_GIT_EXACT: dict[str, frozenset[str]] = {
+    "branch": frozenset({"-a", "-r", "-v", "-vv", "--list", "--show-current", "--all"}),
+    "remote": frozenset({"-v", "--verbose"}),
+}
+
+#: `find` actions that run a program, delete or write a file.
+_FIND_ACTIONS = frozenset({"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls"})
+
+#: Flags that make an otherwise read-only program write. `sort -o` writes a
+#: file; `git diff --output` does too; `--ext-diff`/`--textconv` run programs.
+_WRITING_FLAGS = ("-o", "--output", "--ext-diff", "--textconv")
+
+
+def is_read_only_command(source: str) -> bool:
+    """True when every part of *source* only reads, as Claude Code's list does.
+
+    A read-only command still passes every other check — the workspace
+    boundary, protected paths, per-binary flags — when it runs; this only
+    decides whether the owner is asked first. Anything unparseable, refused
+    or unlisted is not read-only, so the answer fails towards asking.
+    """
+    try:
+        parts = split_compound(source)
+    except CommandRejected:
+        # A trailing `> file` writes, so it is never read-only.
+        return False
+    for part in parts:
+        binary, args = part.argv[0], part.argv[1:]
+        if "/" in binary or "\\" in binary:
+            return False
+        if any(arg == flag or arg.startswith(flag + "=") for arg in args for flag in _WRITING_FLAGS):
+            return False
+        if binary == "git":
+            if args and args[0] in READ_ONLY_GIT_EXACT:
+                if not set(args[1:]) <= READ_ONLY_GIT_EXACT[args[0]]:
+                    return False
+                continue
+            subcommand = next((arg for arg in args if not arg.startswith("-")), None)
+            if subcommand not in READ_ONLY_GIT or args[0].startswith("-"):
+                return False
+            continue
+        if binary == "find":
+            if any(arg in _FIND_ACTIONS or arg.startswith("-fprint") for arg in args):
+                return False
+            continue
+        if binary not in READ_ONLY_BINARIES:
+            return False
+    return True
 
 
 # ── Binaries, and what each may be asked to do ───────────────────────────────
@@ -301,6 +638,7 @@ DEFAULT_ALLOWED_BINARIES: frozenset[str] = frozenset({
     "git", "python", "python3", "pip", "node", "npm", "npx",
     "diff", "grep", "rg", "find", "sort", "wc", "uniq", "cut", "tr", "sed", "awk",
     "date", "true", "false", "basename", "dirname", "realpath", "md5sum", "sha256sum",
+    "tree", "du", "jq",
 })
 
 #: Names that look like a path and must therefore stay in the workspace.

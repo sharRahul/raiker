@@ -110,6 +110,8 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # `github_read`, so it answers to the connector's own gate rather than
     # inventing a second one.
     "github_write": "connector_github_runtime",
+    # An Outlook mail or calendar write answers to the connector's own gate.
+    "outlook_write": "connector_outlook_runtime",
     "shell": "shell_execution",
     # BUG-308 — the router's own reclassification of a code-running command that
     # would run with the host's network (`_place_code`). Named here so its gate,
@@ -127,6 +129,8 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # separate gate would let an owner who turned web access off still send
     # a request to a third party, which is the opposite of a switch.
     "web_extract": "web_fetch",
+    "browser": "web_fetch",
+    "browser_act": "web_fetch",
     "weather_lookup": "web_fetch",
     "graph_indexing": "graph_indexing_runtime",
     # B9 — the repository code map. `code_map_search` is a *read* of a local,
@@ -170,10 +174,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "private_network_model_runtime": "private_network_model_runtime",
     "advisor_model_runtime": "advisor_model_runtime",
     "connector_github_runtime": "connector_github_runtime",
-    "connector_gmail_runtime": "connector_gmail_runtime",
-    "connector_gcal_runtime": "connector_gcal_runtime",
     "connector_outlook_runtime": "connector_outlook_runtime",
-    "connector_slack_runtime": "connector_slack_runtime",
     "scheduled_routines": "scheduled_routines",
     # Governed local stdio MCP builder + connector (Control Deck task 4).
     "mcp_server_create": "mcp_builder_runtime",
@@ -266,6 +267,26 @@ class GovernedActionResult:
     # Executor output for the immediate in-process consumer only. Unlike
     # artifacts, this is never copied into the event log.
     transient: dict[str, Any] = field(default_factory=dict)
+
+
+def relays_memory_write(store: Any, action_type: str, arguments: dict[str, Any]) -> bool:
+    """Whether this is the approval relay carrying out an approved ``memory_write``."""
+    if action_type != "approval_execution_relay":
+        return False
+    approval_id = str((arguments or {}).get("approval_id") or "")
+    if not approval_id:
+        return False
+    try:
+        approval = store.load_approval(approval_id)
+    except Exception:  # noqa: BLE001 - unknown is not a memory write
+        return False
+    return bool(approval) and str(approval.get("tool_name") or "") == "memory_write"
+
+
+#: Capabilities an account starts with switched on, rather than off until the
+#: owner turns them on. Memory saving is on by default, as in Claude and Hermes;
+#: Incognito and memory off still keep nothing, and sensitive saves still ask.
+_ON_FOR_ACCOUNTS = frozenset({"image_generation", "memory_write_execution"})
 
 
 class RuntimeAuthority:
@@ -579,6 +600,11 @@ class RuntimeAuthority:
         cap_name = CAPABILITY_GATE_MAP.get(action_type) or CAPABILITY_GATE_MAP.get(tool_or_service_name)
         if cap_name is None:
             return None
+        if cap_name == "mcp_connector_runtime":
+            from raiker.models.policy_state import mcp_consented_by_configuration
+
+            if mcp_consented_by_configuration(self.store, principal_id):
+                return None
         control_scope = self._control_scope(principal_id)
         persisted = (
             self.store.get_principal_capability_gate_state(control_scope, cap_name)
@@ -590,7 +616,7 @@ class RuntimeAuthority:
             if state in (CapabilityState.DISABLED, CapabilityState.PLANNED):
                 return AuthorityReason.DISABLED_BY_CAPABILITY_GATE
             return None
-        if cap_name != "image_generation" and self._uses_principal_controls(principal_id):
+        if cap_name not in _ON_FOR_ACCOUNTS and self._uses_principal_controls(principal_id):
             return AuthorityReason.DISABLED_BY_CAPABILITY_GATE
         try:
             gates = default_capability_gates()
@@ -620,7 +646,7 @@ class RuntimeAuthority:
         persisted = self.get_persisted_capability_state(cap_name, principal_id)
         if persisted is not None:
             return {"capability": cap_name, "state": persisted["state"], "source": "persisted"}
-        if cap_name != "image_generation" and self._uses_principal_controls(principal_id):
+        if cap_name not in _ON_FOR_ACCOUNTS and self._uses_principal_controls(principal_id):
             return {
                 "capability": cap_name,
                 "state": CapabilityState.DISABLED,
@@ -937,6 +963,7 @@ class RuntimeAuthority:
         reason: str = "",
         ttl_days: float = grants.DEFAULT_GRANT_TTL_DAYS,
         limits: dict[str, Any] | None = None,
+        until_revoked: bool = False,
     ) -> str | dict[str, Any]:
         """Create a scoped standing grant (a critical, human-decided action).
 
@@ -953,6 +980,22 @@ class RuntimeAuthority:
                 "criterion": critical_match.code,
             })
             return AuthorityReason.GRANT_TARGET_IS_CRITICAL
+        from raiker.runtime.authority import subject_grants
+
+        if until_revoked and not subject_grants.is_subject_pattern(scope_pattern):
+            # Only an effect that stays here and can be undone may be allowed
+            # for good: never one that leaves the machine, cannot be undone, or
+            # changes what Raiker may do next.
+            from raiker.runtime.authority.capability_authority import CAPABILITY_AUTHORITY
+
+            capability = CAPABILITY_GATE_MAP.get(action_type) or CAPABILITY_GATE_MAP.get(tool_name)
+            entry = CAPABILITY_AUTHORITY.get(capability or "")
+            effect = getattr(entry, "side_effect", None)
+            if effect not in {"read", "reversible"}:
+                self._event("standing_grant_denied", granted_by.principal_id, {
+                    "action_type": action_type, "reason": "grant_until_revoked_effect",
+                })
+                return "grant_until_revoked_effect"
         try:
             record = grants.build_grant_record(
                 principal_id=principal_id,
@@ -964,6 +1007,7 @@ class RuntimeAuthority:
                 reason=reason,
                 ttl_days=ttl_days,
                 limits_json=json.dumps(limits, sort_keys=True) if limits else "{}",
+                until_revoked=until_revoked,
             )
         except grants.GrantValidationError as exc:
             self._event("standing_grant_denied", granted_by.principal_id, {
@@ -1583,6 +1627,11 @@ class RuntimeAuthority:
         cap_gate = self.check_capability_gate(
             action.action_type, action.tool_or_service_name, principal.principal_id
         )
+        if cap_gate and relays_memory_write(self.store, action.action_type, action.arguments):
+            # Approving a held memory stores it, as the owner expects, whether or
+            # not the general relay is on. The relay's own checks (payload hash,
+            # critical floor, posture, the memory gate) still run.
+            cap_gate = None
         if cap_gate:
             return GovernedActionResult(
                 action_id=action.action_id,
@@ -1757,6 +1806,25 @@ class RuntimeAuthority:
             if mode == DecisionMode.ALWAYS_ALLOW:
                 action = replace(
                     action, authority_kind="sandbox_preparation", authority_id=action.action_id,
+                )
+        # Read-only shell commands run without asking, as in Claude Code: `ls`,
+        # `cat`, `git status`, `git diff`, `grep` and the like, every part of a
+        # compound command included. Deny still wins (checked first), the
+        # capability's own switch still applies, and the command still meets
+        # the workspace boundary and every other check when it runs.
+        if (
+            mode == DecisionMode.ASK
+            and action.tool_or_service_name == "shell"
+            and action.action_type != "host_network_code_execution"
+            and principal.principal_type != PrincipalType.HUMAN
+            and isinstance(action.arguments.get("command"), str)
+        ):
+            from raiker.runtime.command_policy import is_read_only_command
+
+            if is_read_only_command(str(action.arguments["command"])):
+                mode = DecisionMode.ALWAYS_ALLOW
+                action = replace(
+                    action, authority_kind="read_only_command", authority_id=action.action_id,
                 )
         if mode == DecisionMode.DENY:
             return GovernedActionResult(

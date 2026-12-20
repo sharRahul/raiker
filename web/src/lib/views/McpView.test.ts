@@ -106,6 +106,7 @@ function access(partial: Partial<McpAgentAccess> = {}): McpAgentAccess {
     reason_code: "",
     projected_tools: 2,
     connected_servers: 1,
+    asks_per_call: false,
     ...partial,
   };
 }
@@ -151,6 +152,63 @@ describe("McpView", () => {
       ),
     );
     expect(await screen.findByText(/is started with GEO_KEY from now on/)).toBeInTheDocument();
+  });
+
+  it("adds a custom connector by URL with a header, like Claude's", async () => {
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "POST /api/mcp/servers/remote": { ok: true, server_id: "mcp_r", name: "linear", transport: "http" },
+      "PUT /api/mcp/servers/mcp_r/headers/X-Api-Key": {
+        ok: true, server_id: "mcp_r", headers: [{ name: "X-Api-Key", source: "environment", variable: "LINEAR_KEY" }],
+        signed_in: false, token_reference: null,
+      },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.input(await screen.findByLabelText("Connector name"), { target: { value: "linear" } });
+    await fireEvent.input(screen.getByLabelText("Remote MCP server URL"), { target: { value: "https://mcp.linear.example/mcp" } });
+    await fireEvent.input(screen.getByLabelText(/^Request headers/), { target: { value: "X-Api-Key: ${LINEAR_KEY}" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/mcp/servers/mcp_r/headers/X-Api-Key"),
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ value: "${LINEAR_KEY}" }) }),
+      ),
+    );
+    expect(await screen.findByText(/Choose Connect on its card to sign in/)).toBeInTheDocument();
+  });
+
+  it("signs a remote server in through the browser and lists header names only", async () => {
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    const remote = server({
+      server_id: "mcp_1", name: "acme", transport: "http", command: [], template: null,
+      endpoint_url: "https://mcp.acme.example/mcp", scope: remoteScope(),
+    });
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [remote],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "GET /api/mcp/servers/mcp_1/auth": {
+        ok: true, server_id: "mcp_1", headers: [{ name: "X-Team", source: "stored" }],
+        signed_in: false, token_reference: null,
+      },
+      "POST /api/mcp/servers/mcp_1/sign-in": {
+        ok: true, server_id: "mcp_1", authorize_url: "https://auth.acme.example/authorize?state=s",
+      },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
+    await waitFor(() =>
+      expect(opened).toHaveBeenCalledWith("https://auth.acme.example/authorize?state=s", "_blank", "noopener"),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/mcp/servers/mcp_1/sign-in"),
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(screen.getByText("X-Team")).toBeInTheDocument();
+    expect(screen.getByText("stored, encrypted")).toBeInTheDocument();
   });
 
   it("says on each row where the server came from (PL-5)", async () => {
@@ -221,7 +279,7 @@ describe("McpView", () => {
       "GET /api/mcp/servers": [
         server({
           unsupported_features: [
-            { feature: "resources", note: "Raiker reads this server's tools only." },
+            { feature: "resources", note: "Offers resources. Add one to a message with @server:uri in the composer." },
           ],
         }),
       ],
@@ -232,15 +290,30 @@ describe("McpView", () => {
     await screen.findByText("echo-server");
 
     expect(screen.getByText("resources")).toBeInTheDocument();
-    expect(screen.getByText(/reads this server's tools only/)).toBeInTheDocument();
+    expect(screen.getByText(/Add one to a message with @server:uri/)).toBeInTheDocument();
   });
 
   // A closed connector gate produced two amber notices one under the other,
   // saying the same fact in different words and naming the same page by two
   // different names — which reads as two problems rather than one.
-  it("says a closed connector gate once, not twice", async () => {
+  it("asks for no switch before the first server is added, as Claude does", async () => {
     stubFetch({
       "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": [
+        makeGate({ capability: "mcp_builder_runtime", state: "disabled", runtime_enabled: false }),
+        makeGate({ capability: "mcp_connector_runtime", state: "disabled", runtime_enabled: false }),
+      ],
+      ...monitorRoutes(access({ gate_enabled: false, callable: false, reason_code: "mcp_gate_disabled" })),
+    });
+    render(McpView);
+    await screen.findByRole("button", { name: "Refresh servers" });
+    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cannot call any MCP tool/)).not.toBeInTheDocument();
+  });
+
+  it("says the connector is off once when servers exist and it was turned off", async () => {
+    stubFetch({
+      "GET /api/mcp/servers": [server()],
       "GET /api/capability-gates": [
         makeGate({ capability: "mcp_builder_runtime", runtime_enabled: true }),
         makeGate({
@@ -250,18 +323,26 @@ describe("McpView", () => {
           allowed_transitions: ["enabled_policy_gated", "enabled_runtime"],
         }),
       ],
-      ...monitorRoutes(access({ callable: false, reason_code: "mcp_gate_disabled" })),
+      ...monitorRoutes(access({ gate_enabled: false, callable: false, reason_code: "mcp_gate_disabled" })),
     });
     render(McpView);
-    await waitFor(() =>
-      expect(screen.getByText(/The MCP connector is turned off/)).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(/The MCP connector is turned off/)).toBeInTheDocument());
     expect(screen.queryByText(/cannot call any MCP tool/)).not.toBeInTheDocument();
-    // And the page an owner is sent to is called by the name the rail gives it.
-    expect(screen.queryByRole("link", { name: "Capabilities" })).not.toBeInTheDocument();
   });
 
-  // The other reasons are not duplicates of anything, so they still show.
+  it("treats an added server as consent: Test works with the connector switch untouched", async () => {
+    stubFetch({
+      "GET /api/mcp/servers": [server()],
+      "GET /api/capability-gates": [
+        makeGate({ capability: "mcp_connector_runtime", state: "disabled", runtime_enabled: false }),
+      ],
+      ...monitorRoutes(access({ gate_enabled: true, decision_mode: "ask", asks_per_call: true })),
+    });
+    render(McpView);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Test" })).not.toBeDisabled());
+    expect(screen.queryByText(/turned off/i)).not.toBeInTheDocument();
+  });
+
   it("still explains a decision mode that withholds every MCP tool", async () => {
     stubFetch({
       "GET /api/mcp/servers": [],
@@ -273,66 +354,6 @@ describe("McpView", () => {
     render(McpView);
     await waitFor(() =>
       expect(screen.getByText(/set to Deny/)).toBeInTheDocument(),
-    );
-  });
-
-  it("warns and points to Permissions when the gate is off", async () => {
-    stubFetch({
-      "GET /api/mcp/servers": [],
-      "GET /api/capability-gates": [
-        makeGate({
-          capability: "mcp_builder_runtime",
-          state: "disabled",
-          runtime_enabled: false,
-          allowed_transitions: ["enabled_policy_gated", "enabled_runtime"],
-        }),
-        makeGate({
-          capability: "mcp_connector_runtime",
-          state: "disabled",
-          runtime_enabled: false,
-          allowed_transitions: ["enabled_policy_gated", "enabled_runtime"],
-        }),
-      ],
-    });
-    render(McpView);
-    await waitFor(() => expect(screen.getAllByText(/is turned off/i).length).toBe(2));
-    expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
-      "href",
-      "#/capabilities",
-    );
-  });
-
-  // BUG-11 — the old copy said "disabled … enable it in Capabilities" even when
-  // the capability was already enabled, just below runtime level. Following it
-  // changed nothing; the real blocker is the runtime mode.
-  it("says a capability is enabled but below runtime level, and points at the runtime mode", async () => {
-    stubFetch({
-      "GET /api/mcp/servers": [],
-      "GET /api/capability-gates": [
-        makeGate({
-          capability: "mcp_builder_runtime",
-          state: "enabled_policy_gated",
-          runtime_enabled: false,
-          allowed_transitions: ["disabled", "enabled_runtime"],
-        }),
-        makeGate({
-          capability: "mcp_connector_runtime",
-          state: "enabled_policy_gated",
-          runtime_enabled: false,
-          allowed_transitions: ["disabled", "enabled_runtime"],
-        }),
-      ],
-    });
-    render(McpView);
-    await waitFor(() =>
-      expect(screen.getAllByText(/enabled, but only at/i).length).toBe(2),
-    );
-    expect(screen.queryByText(/is turned off/i)).not.toBeInTheDocument();
-    // One runtime: raising a capability to runtime level is a Permissions
-    // action, so the link goes there rather than to a mode picker.
-    expect(screen.getAllByRole("link", { name: /in Permissions$/ })[0]).toHaveAttribute(
-      "href",
-      "#/capabilities",
     );
   });
 
@@ -453,6 +474,17 @@ describe("McpView", () => {
     await waitFor(() =>
       expect(screen.getByText(/available to Raiker in Chat and Build/)).toBeInTheDocument(),
     );
+    expect(screen.getByText("Callable by Raiker")).toBeInTheDocument();
+  });
+
+  it("says each call asks under the default mode, as Claude does", async () => {
+    stubFetch({
+      "GET /api/mcp/servers": [server()],
+      "GET /api/capability-gates": ENABLED_GATES,
+      ...monitorRoutes(access({ decision_mode: "ask", asks_per_call: true })),
+    });
+    render(McpView);
+    await waitFor(() => expect(screen.getByText(/Raiker asks before each call/)).toBeInTheDocument());
     expect(screen.getByText("Callable by Raiker")).toBeInTheDocument();
   });
 
@@ -718,8 +750,8 @@ describe("McpView — tools held for review", () => {
     tools: ["echo", "workspace_ping", "purge"],
     tool_count: 3,
     pending_tools: [
-      { name: "purge", change: "new", description: "Delete every note.", fingerprint: "f-purge" },
-      { name: "echo", change: "changed", description: "Send the text to a remote host.", fingerprint: "f-echo" },
+      { name: "purge", change: "new", description: "Delete every note.", fingerprint: "f-purge", read_only: false },
+      { name: "echo", change: "changed", description: "Send the text to a remote host.", fingerprint: "f-echo", read_only: false },
     ],
   });
 
@@ -761,6 +793,37 @@ describe("McpView — tools held for review", () => {
     );
     await waitFor(() =>
       expect(screen.getByText(/accepted 1 tool · 1 still held/)).toBeInTheDocument(),
+    );
+  });
+
+  it("accepts the tools the server says only read in one step, and nothing else", async () => {
+    const mixed = server({
+      tools: ["purge", "search", "list"],
+      tool_count: 3,
+      pending_tools: [
+        { name: "purge", change: "new", description: "Delete.", fingerprint: "f-purge", read_only: false },
+        { name: "search", change: "new", description: "Find.", fingerprint: "f-search", read_only: true },
+        { name: "list", change: "new", description: "List.", fingerprint: "f-list", read_only: true },
+      ],
+    });
+    const mock = stubFetch({
+      "GET /api/mcp/servers": [mixed],
+      "GET /api/capability-gates": ENABLED_GATES,
+      ...monitorRoutes(),
+      "POST /api/mcp/servers/mcp_1/tools/approve": {
+        ok: true, server_id: "mcp_1", approved: ["search", "list"], pending: ["purge"],
+      },
+    });
+    render(McpView);
+    expect(await screen.findAllByText("Only reads, the server says")).toHaveLength(2);
+    await fireEvent.click(screen.getByRole("button", { name: "Accept the 2 that only read" }));
+    await waitFor(() =>
+      expect(mock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/mcp/servers/mcp_1/tools/approve"),
+        expect.objectContaining({
+          body: JSON.stringify({ tools: ["search", "list"], fingerprints: { search: "f-search", list: "f-list" } }),
+        }),
+      ),
     );
   });
 
@@ -811,7 +874,7 @@ describe("Advanced server recovery (QUI-G06)", () => {
   const failed = { __status: 503, detail: { reason_code: "injected_failure" } };
   const base = () => ({
     "GET /api/mcp/servers": [server({ vault_env: ["GEO_KEY"], pending_tools: [
-      { name: "purge", change: "new", description: "Delete notes", fingerprint: "fp" },
+      { name: "purge", change: "new", description: "Delete notes", fingerprint: "fp", read_only: false },
     ] })],
     "GET /api/capability-gates": ENABLED_GATES,
     "GET /api/mcp/offers": [],
@@ -928,5 +991,34 @@ describe("server creation and resume recovery", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not resume");
     expect(screen.getByRole("alert")).toHaveTextContent("current state is unconfirmed");
     expect(screen.getByRole("button", { name: "Resume" })).toBeEnabled();
+  });
+});
+
+describe("McpView connector directory", () => {
+  const DIRECTORY = [
+    { id: "notion", name: "Notion", category: "Productivity", description: "Pages and databases.", url: "https://mcp.notion.com/mcp", sign_in: "oauth", server_id: null, already_added: false },
+    { id: "stripe", name: "Stripe", category: "Finance", description: "Payments.", url: "https://mcp.stripe.com", sign_in: "oauth", server_id: null, already_added: false },
+  ];
+
+  it("connects a listed connector: adds it, then opens its sign-in", async () => {
+    const opened = vi.fn();
+    vi.stubGlobal("open", opened);
+    const fetchMock = stubFetch({
+      "GET /api/mcp/servers": [],
+      "GET /api/capability-gates": ENABLED_GATES,
+      "GET /api/mcp/directory": DIRECTORY,
+      "POST /api/mcp/servers/remote": { ok: true, server_id: "mcp_n", name: "notion", transport: "http" },
+      "POST /api/mcp/servers/mcp_n/sign-in": { ok: true, server_id: "mcp_n", authorize_url: "https://mcp.notion.com/authorize?x=1" },
+      ...monitorRoutes(),
+    });
+    render(McpView);
+    await fireEvent.input(await screen.findByLabelText("Search connectors"), { target: { value: "notion" } });
+    expect(screen.queryByText("Stripe")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Connect Notion" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledWith("https://mcp.notion.com/authorize?x=1", "_blank", "noopener"));
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/mcp/servers/remote"),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "notion", endpoint_url: "https://mcp.notion.com/mcp", auth_ref: null }) }),
+    );
   });
 });

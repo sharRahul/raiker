@@ -10,6 +10,7 @@ from raiker.api.proxy_guard import is_local_request
 from raiker.api.schemas import SetupBackupRequest, SetupUpdateRequest, serialize_dto
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.models import (
+    ImportableModels,
     ReadinessFactsView,
     SetupBackupCreated,
     SetupSystemReadiness,
@@ -81,19 +82,13 @@ def create_setup_backup(
         ) from exc
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
     current = store.load_setup_state(session.principal_id)
-    saved = store.save_setup_state(
-        SetupState(
-            **(
-                current.to_dict()
-                | {
-                    "backup_mode": "local",
-                    "backup_target": str(Path(body.target).expanduser().resolve()),
-                    "backup_verified_at": result.created_at,
-                    "updated_at": None,
-                }
-            )
-        )
-    )
+    fields: dict[str, Any] = current.to_dict() | {
+        "backup_mode": "local",
+        "backup_target": str(Path(body.target).expanduser().resolve()),
+        "backup_verified_at": result.created_at,
+        "updated_at": None,
+    }
+    saved = store.save_setup_state(SetupState(**fields))
     answer: SetupBackupCreated = {"ok": True, "path": str(result.path), "setup": saved}
     return serialize_dto(answer)
 
@@ -152,4 +147,19 @@ def verify_setup(
             executor_registry=getattr(state, "executor_registry", None),
         ),
     )
+    return serialize_dto(answer)
+
+
+@router.get("/api/setup/importable-models")
+def get_importable_models(
+    request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
+) -> dict[str, Any]:
+    """A6 — models Codex or Claude Code on this computer are set to use.
+
+    Reads their settings files only; never a key's value, and changes nothing.
+    """
+    from raiker.app.agent_import import importable_models
+
+    del request, auth_data
+    answer = cast(ImportableModels, {"items": importable_models()})
     return serialize_dto(answer)

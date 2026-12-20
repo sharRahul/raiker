@@ -4,11 +4,12 @@ import { APPROVAL_MODES } from "./approvalMode";
 import { stubFetch } from "./test-helpers";
 
 describe("shared approval postures", () => {
-  it("offers confined preparation, asking, and unattended refusal without a bypass", () => {
-    expect(APPROVAL_MODES.map((item) => item.mode)).toEqual(["sandbox", "manual", "dont_ask"]);
+  it("offers confined preparation, asking, accepting edits, and unattended refusal without a bypass", () => {
+    expect(APPROVAL_MODES.map((item) => item.mode)).toEqual(["sandbox", "manual", "accept_edits", "dont_ask"]);
     expect(APPROVAL_MODES[0].detail).toMatch(/verified task copy/);
     expect(APPROVAL_MODES[0].detail).toMatch(/Ask before changing the real project/);
-    expect(APPROVAL_MODES[2].detail).toMatch(/refused, not queued/);
+    expect(APPROVAL_MODES[3].detail).toMatch(/refused, not queued/);
+    expect(APPROVAL_MODES[2].detail).toMatch(/Commands and everything else still ask/);
   });
 
   it("persists the same sandbox posture through the shared settings endpoint", async () => {

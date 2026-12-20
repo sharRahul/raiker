@@ -10,7 +10,7 @@ const PENDING = {
   tool_name: "write_file",
   capability: "file_write_execution",
   risk_level: "medium",
-  session_id: "sess_abcdef123456",
+  session_id: "connector_store",
   turn_id: "turn_1",
   created_at: "2026-07-07T00:00:00Z",
   age_seconds: 60,
@@ -554,6 +554,23 @@ describe("ApprovalsView", () => {
 
     expect(await screen.findByRole("heading", { name: "Review Edit file" })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith("/api/approvals/appr_2"))).toBe(true);
+  });
+
+  it("sends a conversation's waiting decision back to its chat", async () => {
+    const inChat = { ...PENDING, session_id: "sess_abcdef123456" };
+    stubFetch({
+      "GET /api/approvals": [inChat],
+      "GET /api/approvals/appr_1": { ...DETAIL, approval: inChat },
+    });
+    render(ApprovalsView);
+
+    await openFirst();
+    expect(await screen.findByText(/waiting in its conversation/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Open the conversation" })[0]).toHaveAttribute(
+      "href",
+      "#/new-chat?session=sess_abcdef123456",
+    );
+    expect(screen.queryByRole("button", { name: /^approve once$/i })).toBeNull();
   });
 
   it("shows a friendly empty state when nothing is pending", async () => {

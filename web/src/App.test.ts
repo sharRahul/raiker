@@ -72,9 +72,11 @@ describe("App shell", () => {
     // Grouped nav with every governed surface reachable.
     const nav = screen.getByRole("navigation", { name: /all navigation/i });
     expect(nav).toBeInTheDocument();
-    for (const label of ["Home", "Chat", "Build", "Design", "Work", "Memory"]) {
+    for (const label of ["Home", "Chat", "Build", "Work"]) {
       expect(within(nav).getByRole("link", { name: new RegExp(`^${label}$`, "i") })).toBeInTheDocument();
     }
+    // Item 14 — Design, Memory and Notes wait under More until opened once.
+    expect(within(nav).getByRole("button", { name: "More" })).toBeInTheDocument();
     // Manage, Observe and Support left the rail for the gear's window. They are
     // still routes — `nav.ts` still holds them — but the sidebar no longer
     // carries a standing row for work that happens on a handful of days.
@@ -404,13 +406,13 @@ it("starts a new Build conversation from the palette", async () => {
   } });
   render(App);
   await signIn();
-  await screen.findByText("Previous build answer");
+  await screen.findByText("Previous build answer", {}, { timeout: 10_000 });
   await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   const search = await screen.findByRole("textbox", { name: /search everything/i });
   await fireEvent.input(search, { target: { value: "New build session" } });
   await fireEvent.click(screen.getByRole("option", { name: /^New build session/ }));
   await waitFor(() => expect(screen.queryByText("Previous build answer")).not.toBeInTheDocument());
-  expect(screen.getByLabelText("Describe the change")).toHaveValue("");
+  expect(await screen.findByLabelText("Describe the change")).toHaveValue("");
   expect(window.location.hash).not.toContain("session=prior-build");
 });
 

@@ -221,6 +221,14 @@ class ToolSpec:
         if not isinstance(self.parameters, dict):
             raise ModelContractError("tool_parameters_must_be_object")
 
+    def to_claude_tool(self) -> dict[str, Any]:
+        """The same tool in Claude's shape: name, description, input_schema."""
+        return {
+            "name": self.name,
+            "description": self.description,
+            "input_schema": self.parameters or {"type": "object", "properties": {}},
+        }
+
     def to_openai_tool(self) -> dict[str, Any]:
         return {
             "type": "function",

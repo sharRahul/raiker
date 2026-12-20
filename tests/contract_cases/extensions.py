@@ -20,7 +20,7 @@ SKILL_MD = "---\nname: tidy-imports\ndescription: Sort and group imports.\n---\n
 SKILL_URL = "https://raw.githubusercontent.com/o/r/main/skills/tidy/SKILL.md"
 MANIFEST = {
     "openapi": "3.0.0",
-    "servers": [{"url": "https://api.github.com"}],
+    "servers": [{"url": "https://graph.microsoft.com"}],
     "paths": {
         "/user": {"get": {"operationId": "get_user", "summary": "Who am I"}},
         "/user/repos": {"post": {"operationId": "create_repo", "summary": "Create a repository"}},
@@ -84,13 +84,13 @@ def _vault_key(monkeypatch: Any) -> None:
 
 
 def _installed(client: TestClient, h: dict[str, str]) -> None:
-    assert client.post("/api/connector-store/github/install", headers=h).status_code == 200
+    assert client.post("/api/connector-store/outlook/install", headers=h).status_code == 200
 
 
 def _credited(client: TestClient, h: dict[str, str]) -> None:
     _installed(client, h)
     credited = client.put(
-        "/api/connector-store/github/credentials", json={"values": {"token": "gho_contract"}}, headers=h
+        "/api/connector-store/outlook/credentials", json={"values": {"token": "gho_contract"}}, headers=h
     )
     assert credited.status_code == 200, credited.text
 
@@ -98,66 +98,66 @@ def _credited(client: TestClient, h: dict[str, str]) -> None:
 def _store_view(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _credited(client, h)
     assert client.post(
-        "/api/connector-store/github/manifest", json={"manifest": MANIFEST}, headers=h
+        "/api/connector-store/outlook/manifest", json={"manifest": MANIFEST}, headers=h
     ).status_code == 200
     return "/api/connector-store"
 
 
 def _uninstall(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github"
+    return "/api/connector-store/outlook"
 
 
 def _credentials(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/credentials", {"values": {"token": "gho_contract"}}
+    return "/api/connector-store/outlook/credentials", {"values": {"token": "gho_contract"}}
 
 
 def _enable(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _credited(client, h)
-    return "/api/connector-store/github/enabled?enabled=true"
+    return "/api/connector-store/outlook/enabled?enabled=true"
 
 
 def _account(client: TestClient, h: dict[str, str]) -> str:
     """QUI-F07 — a second, named account on the installed connector."""
     _installed(client, h)
-    added = client.post("/api/connector-store/github/accounts", json={"label": "Personal"}, headers=h)
+    added = client.post("/api/connector-store/outlook/accounts", json={"label": "Personal"}, headers=h)
     assert added.status_code == 201, added.text
     return str(added.json()["account_id"])
 
 
 def _accounts(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _account(client, h)
-    return "/api/connector-store/github/accounts"
+    return "/api/connector-store/outlook/accounts"
 
 
 def _preset(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     """QUI-P04 — a new connection starts Read only; the owner chooses Ask before changes."""
     _installed(client, h)
-    return "/api/connector-store/github/preset", {"preset": "ask"}
+    return "/api/connector-store/outlook/preset", {"preset": "ask"}
 
 
 def _activity(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/activity"
+    return "/api/connector-store/outlook/activity"
 
 
 def _add_account(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/accounts", {"label": "Personal"}
+    return "/api/connector-store/outlook/accounts", {"label": "Personal"}
 
 
 def _rename_account(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     _installed(client, h)
-    return "/api/connector-store/github/accounts/default", {"label": "Work"}
+    return "/api/connector-store/outlook/accounts/default", {"label": "Work"}
 
 
 def _remove_account(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    return f"/api/connector-store/github/accounts/{_account(client, h)}"
+    return f"/api/connector-store/outlook/accounts/{_account(client, h)}"
 
 
 def _account_credentials(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    return f"/api/connector-store/github/accounts/{_account(client, h)}/credentials", {"values": {"token": "gho_two"}}
+    return f"/api/connector-store/outlook/accounts/{_account(client, h)}/credentials", {"values": {"token": "gho_two"}}
 
 
 def _held_send(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
@@ -177,7 +177,7 @@ def _held_send(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     )
     store._execute(
         "INSERT INTO connector_write_intents (intent_id, approval_id, principal_id, connector_id, operation_id, "
-        "arguments_json, status, created_at) VALUES ('cwi_held', 'appr_held', ?, 'github', 'postRepo', '{}', "
+        "arguments_json, status, created_at) VALUES ('cwi_held', 'appr_held', ?, 'outlook', 'postRepo', '{}', "
         "'pending_approval', '2026-10-26T00:00:00Z')",
         (principal,),
     )
@@ -740,9 +740,9 @@ def _google_client(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _sign_in_started(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    saved = client.put("/api/connector-oauth/clients/google", json=_GOOGLE_CLIENT, headers=h)
+    saved = client.put("/api/connector-oauth/clients/microsoft", json={"client_id": "00000000-aaaa-bbbb-cccc-000000000000"}, headers=h)
     assert saved.status_code == 200, saved.text
-    return "/api/connector-oauth/gmail/start"
+    return "/api/connector-oauth/outlook/start"
 
 
 def _loopback_host(monkeypatch: Any) -> None:
@@ -750,6 +750,60 @@ def _loopback_host(monkeypatch: Any) -> None:
     monkeypatch.setattr(
         "raiker.runtime.connector_oauth.loopback_redirect",
         lambda _base, _host="127.0.0.1": "http://127.0.0.1:8765/api/connector-oauth/callback",
+    )
+
+
+def _remote_server(client: TestClient, h: dict[str, str]) -> str:
+    created = client.post(
+        "/api/mcp/servers/remote",
+        json={"name": "remote", "endpoint_url": "https://mcp.example.com/rpc"},
+        headers=h,
+    )
+    assert created.status_code == 200, created.text
+    return str(created.json()["server_id"])
+
+
+def _remote_header(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    """A remote server sent one header, to read or remove."""
+    server_id = _remote_server(client, h)
+    given = client.put(
+        f"/api/mcp/servers/{server_id}/headers/X-Api-Key", json={"value": "${DOCS_KEY}"}, headers=h
+    )
+    assert given.status_code == 200, given.text
+    return f"/api/mcp/servers/{server_id}/headers/X-Api-Key"
+
+
+def _remote_auth(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    path = _remote_header(ws, client, h)
+    assert isinstance(path, str)
+    return path.rsplit("/headers/", 1)[0] + "/auth"
+
+
+def _on_remote(suffix: str, body: Any = None) -> Seed:
+    def seed(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+        path = f"/api/mcp/servers/{_remote_server(client, h)}{suffix}"
+        return path if body is None else (path, body)
+
+    return seed
+
+
+def _mcp_oauth_stand_in(monkeypatch: Any) -> None:
+    """A remote server whose sign-in is found without reaching the network."""
+    _vault_key(monkeypatch)
+    from raiker.runtime import mcp_remote_auth
+
+    monkeypatch.setattr(mcp_remote_auth, "redirect_uri", lambda _base: "http://127.0.0.1:8765/api/mcp-oauth/callback")
+    monkeypatch.setattr(mcp_remote_auth, "_checked", lambda url: url)
+    monkeypatch.setattr(
+        mcp_remote_auth,
+        "discover",
+        lambda _http, _url: {
+            "metadata": {
+                "authorization_endpoint": "https://auth.example.com/authorize",
+                "token_endpoint": "https://auth.example.com/token",
+            },
+            "scopes": ["read"],
+        },
     )
 
 
@@ -790,6 +844,32 @@ def _skill_draft_decide(ws: Path, client: TestClient, h: dict[str, str]) -> Call
     return f"/api/skill-drafts/{_skill_draft_id(ws, client, h)}/decision", {"decision": "approved", "name": "weekly-report"}
 
 
+_READS = "raiker.tools.mcp_owner_reads.McpOwnerReads"
+
+
+def _mcp_reads(monkeypatch: Any) -> None:
+    """A connected server's prompts and resources, without a server process."""
+    monkeypatch.setattr(
+        f"{_READS}.list_prompts",
+        lambda _self: [
+            {
+                "server": "docs", "name": "review", "command": "mcp__docs__review",
+                "description": "Review a page",
+                "arguments": [{"name": "page", "description": "", "required": True}],
+            }
+        ],
+    )
+    monkeypatch.setattr(f"{_READS}.get_prompt", lambda _self, *_a: "Review the page.")
+    monkeypatch.setattr(
+        f"{_READS}.list_resources",
+        lambda _self: [
+            {"server": "docs", "uri": "file:///a.md", "name": "a.md", "description": "",
+             "mime_type": "text/markdown"}
+        ],
+    )
+    monkeypatch.setattr(f"{_READS}.read_resource", lambda _self, *_a: "# A")
+
+
 CASES: Cases = {
     ("GET", "/api/skills"): _skills,
     ("POST", "/api/skills"): plain("/api/skills", _upload_body()),
@@ -811,6 +891,15 @@ CASES: Cases = {
     ("GET", "/api/connector-oauth/clients"): plain("/api/connector-oauth/clients"),
     ("PUT", "/api/connector-oauth/clients/{provider}"): patched(_google_client, _vault_key),
     ("POST", "/api/connector-oauth/{connector_id}/start"): patched(_sign_in_started, _vault_and_loopback),
+    ("GET", "/api/mcp/servers/{server_id}/auth"): patched(_remote_auth, _vault_key),
+    ("PUT", "/api/mcp/servers/{server_id}/headers/{name}"): patched(
+        _on_remote("/headers/X-Api-Key", {"value": "${DOCS_KEY}"}), _vault_key
+    ),
+    ("DELETE", "/api/mcp/servers/{server_id}/headers/{name}"): patched(_remote_header, _vault_key),
+    ("POST", "/api/mcp/servers/{server_id}/sign-in"): patched(
+        _on_remote("/sign-in", {"client_id": "raiker-test"}), _mcp_oauth_stand_in
+    ),
+    ("DELETE", "/api/mcp/servers/{server_id}/sign-in"): patched(_on_remote("/sign-in"), _vault_key),
     ("POST", "/api/approvals/{approval_id}/undo-send"): _held_send,
     ("GET", "/api/connector-store/{connector_id}/accounts"): _accounts,
     ("PUT", "/api/connector-store/{connector_id}/preset"): _preset,
@@ -819,12 +908,12 @@ CASES: Cases = {
     ("PUT", "/api/connector-store/{connector_id}/accounts/{account_id}"): _rename_account,
     ("DELETE", "/api/connector-store/{connector_id}/accounts/{account_id}"): _remove_account,
     ("PUT", "/api/connector-store/{connector_id}/accounts/{account_id}/credentials"): patched(_account_credentials, _vault_key),
-    ("POST", "/api/connector-store/{connector_id}/install"): plain("/api/connector-store/github/install"),
+    ("POST", "/api/connector-store/{connector_id}/install"): plain("/api/connector-store/outlook/install"),
     ("DELETE", "/api/connector-store/{connector_id}"): _uninstall,
     ("PUT", "/api/connector-store/{connector_id}/credentials"): patched(_credentials, _vault_key),
     ("PUT", "/api/connector-store/{connector_id}/enabled"): patched(_enable, _vault_key),
     ("POST", "/api/connector-store/{connector_id}/manifest"): plain(
-        "/api/connector-store/github/manifest", {"manifest": MANIFEST}
+        "/api/connector-store/outlook/manifest", {"manifest": MANIFEST}
     ),
     ("GET", "/api/git-credential"): patched(_git_token, _vault_key),
     ("PUT", "/api/git-credential"): patched(plain("/api/git-credential", {"token": "ghp_contract"}), _vault_key),
@@ -868,6 +957,7 @@ CASES: Cases = {
         "/tools/approve", {"tools": ["echo"]}
     ),
     ("GET", "/api/mcp/offers"): _mcp_offer,
+    ("GET", "/api/mcp/directory"): plain("/api/mcp/directory"),
     ("GET", "/api/mcp/agent-access"): plain("/api/mcp/agent-access"),
     ("GET", "/api/command-runs"): _runs,
     ("GET", "/api/command-runs/{run_id}"): _run(""),
@@ -945,4 +1035,12 @@ CASES: Cases = {
     ("POST", "/api/channels/{connector_id}/inbound"): patched(_inbound, _inbound_secret),
     ("POST", "/api/channels/{connector_id}/telegram"): patched(_telegram, _inbound_secret),
     ("POST", "/api/channels/{connector_id}/approval-response"): patched(_approval_response, _inbound_secret),
+    ("GET", "/api/mcp/prompts"): patched(plain("/api/mcp/prompts"), _mcp_reads),
+    ("POST", "/api/mcp/prompts/get"): patched(
+        plain("/api/mcp/prompts/get", {"server": "docs", "prompt": "review"}), _mcp_reads
+    ),
+    ("GET", "/api/mcp/resources"): patched(plain("/api/mcp/resources"), _mcp_reads),
+    ("POST", "/api/mcp/resources/read"): patched(
+        plain("/api/mcp/resources/read", {"server": "docs", "uri": "file:///a.md"}), _mcp_reads
+    ),
 }

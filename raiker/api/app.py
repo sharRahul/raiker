@@ -54,6 +54,7 @@ from raiker.api.routes_library import router as library_router
 from raiker.api.routes_limit_rules import router as limit_rules_router
 from raiker.api.routes_live import router as live_router
 from raiker.api.routes_local_runtime import router as local_runtime_router
+from raiker.api.routes_mcp_reads import router as mcp_reads_router
 from raiker.api.routes_memory import router as memory_router
 from raiker.api.routes_models import router as models_router
 from raiker.api.routes_move import router as move_router
@@ -754,6 +755,7 @@ def create_app(
     app.include_router(personas_router)
     app.include_router(presets_router)
     app.include_router(limit_rules_router)
+    app.include_router(mcp_reads_router)
     app.include_router(knowledge_files_router)
     app.include_router(project_roots_router)
     app.include_router(code_files_router)

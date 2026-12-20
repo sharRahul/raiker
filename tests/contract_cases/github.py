@@ -41,6 +41,18 @@ def _github(monkeypatch: Any) -> None:
     monkeypatch.setattr(routes_github, "_http", lambda: GitHubHttp(fake))
 
 
+def _loopback(monkeypatch: Any) -> None:
+    """The test client's host is not loopback; the manifest flow needs this computer or https."""
+    from raiker.github import app_manifest
+
+    monkeypatch.setattr(app_manifest, "_origin", lambda _base: "http://127.0.0.1:8765")
+
+
+def _github_on_loopback(monkeypatch: Any) -> None:
+    _github(monkeypatch)
+    _loopback(monkeypatch)
+
+
 def _pat(client: TestClient, h: dict[str, str]) -> str:
     assert client.put("/api/git-credential", json={"token": _TOKEN}, headers=h).status_code == 200
     rows = client.get("/api/github", headers=h).json()["credentials"]
@@ -153,4 +165,5 @@ CASES: Cases = {
     ),
     ("POST", "/api/github/app/validate"): patched(_validate, _github),
     ("DELETE", "/api/github/app"): patched(_app_seeded, _github),
+    ("POST", "/api/github/app/manifest"): patched(plain("/api/github/app/manifest", {}), _github_on_loopback),
 }

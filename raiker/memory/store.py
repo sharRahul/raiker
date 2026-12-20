@@ -316,6 +316,8 @@ def forget_memory(
     if store is not None:
         store.mark_approved_memory_forgotten(memory_id, deleted_at=now, updated_at=now, owner_principal_id=owner_principal_id)
         store.deactivate_memory_projections(memory_id)
+        # Undoing an automatic update brings back the fact it replaced.
+        store.restore_auto_superseded_memory(memory_id, owner_principal_id=owner_principal_id)
     return True
 
 

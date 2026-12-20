@@ -80,6 +80,13 @@ export type AgentResponse = {
   schema_version: string;
 };
 
+/** What **Always allow** made from an approval would cover. Grants nothing. */
+export type AlwaysAllowOffer = {
+  approval_id: string;
+  kind: string | null;
+  subject: string | null;
+};
+
 /** The owner's answer to a mid-turn question (ADD-22). */
 export type AnswerOwnerQuestionRequest = {
   answers?: Record<string, unknown>;
@@ -94,6 +101,11 @@ export type AppConfigRequest = {
   client_secret?: SecretReference | null;
   webhook_secret?: SecretReference | null;
   webhooks_enabled?: boolean;
+};
+
+export type AppManifestRequest = {
+  organization?: string | null;
+  name?: string | null;
 };
 
 export type ApplyUpdateRequest = {
@@ -1490,6 +1502,7 @@ export type CommitProvenance = {
 
 export type CompactConversationRequest = {
   through_turn_id: string;
+  focus?: string | null;
 };
 
 /** The undo a completed write offers, and until when. */
@@ -1502,7 +1515,7 @@ export type CompensationWindow = {
 };
 
 export type ComposerApprovalMode = {
-  approval_mode: "manual" | "sandbox" | "dont_ask";
+  approval_mode: "manual" | "sandbox" | "accept_edits" | "dont_ask";
 };
 
 export type ComposerApprovalModeRequest = {
@@ -1793,6 +1806,7 @@ export type ConversationBranch = {
   summary: string;
   memory_candidate_count: number;
   seed_manifest_path: string;
+  copied_turns?: number;
 };
 
 /** Where a branched conversation came from; the source is null for a root one. */
@@ -1819,6 +1833,7 @@ export type ConversationBranchPlan = {
 /** A title for the branch, and nothing else (GAP-CHAT C14). */
 export type ConversationBranchRequest = {
   title?: string;
+  with_conversation?: boolean;
 };
 
 /** A compaction, or why there was nothing to compact (``compacted: false``). */
@@ -1956,6 +1971,7 @@ export type CreateStandingGrantRequest = {
   reason?: string;
   ttl_days?: number | null;
   as_principal?: string | null;
+  until_revoked?: boolean;
   limits?: Record<string, unknown> | null;
 };
 
@@ -2796,6 +2812,7 @@ export type ExecutionSummary = {
   receipt?: ExecutionReceipt;
   summary?: string;
   checkpoint_capture?: CheckpointCaptureHealth;
+  memory_id?: string;
 };
 
 /** Which rendering of a conversation transcript to produce (BUG-22). */
@@ -2923,6 +2940,13 @@ export type GitGrantRequest = {
 export type GitHubAppCheck = {
   check: string;
   result: string;
+};
+
+/** Where to POST the manifest (GitHub's App Manifest flow), and the manifest itself. */
+export type GitHubAppManifestStart = {
+  action_url: string;
+  manifest: string;
+  expires_in: number;
 };
 
 export type GitHubAppValidation = {
@@ -3588,6 +3612,19 @@ export type ImportRefused = {
   reason_code: string;
 };
 
+/** A6 — a model another agent on this computer is set to use. No key value. */
+export type ImportableModel = {
+  source: "codex" | "claude_code";
+  source_label: string;
+  provider: string;
+  model: string;
+  key_found: boolean;
+};
+
+export type ImportableModels = {
+  items: ImportableModel[];
+};
+
 export type ImportedFile = {
   file_id: string;
   scope_kind: "memory" | "project";
@@ -4207,6 +4244,7 @@ export type McpAgentAccess = {
   reason_code: string;
   projected_tools: number;
   connected_servers: number;
+  asks_per_call: boolean;
 };
 
 export type McpCallModeRequest = {
@@ -4226,6 +4264,23 @@ export type McpContainment = {
   monitor_state: "active" | "paused" | "killed";
 };
 
+/** An official remote MCP server Raiker lists, as Claude's connector directory does. */
+export type McpDirectoryEntry = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  url: string;
+  sign_in: "oauth" | "token";
+  header?: string;
+  header_value?: string;
+  client?: "google" | "microsoft";
+  scopes?: string[];
+  authorize_params?: Record<string, string>;
+  server_id: string | null;
+  already_added: boolean;
+};
+
 /** An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221). */
 export type McpOffer = {
   plugin_id: string;
@@ -4237,6 +4292,67 @@ export type McpOffer = {
   template?: string;
   already_added: boolean;
   scope: McpScope;
+};
+
+export type McpPromptArgument = {
+  name: string;
+  description: string;
+  required: boolean;
+};
+
+export type McpPromptGetRequest = {
+  server: string;
+  prompt: string;
+  arguments?: Record<string, string>;
+};
+
+export type McpPromptList = {
+  prompts: McpPromptView[];
+};
+
+export type McpPromptView = {
+  server: string;
+  name: string;
+  command: string;
+  description: string;
+  arguments: McpPromptArgument[];
+};
+
+export type McpReadText = {
+  text: string;
+};
+
+/** How Raiker authenticates to one remote server. Never a header value or token. */
+export type McpRemoteAuth = {
+  ok: boolean;
+  server_id: string;
+  headers: McpRemoteHeader[];
+  signed_in: boolean;
+  token_reference: string | null;
+};
+
+/** One request header a remote server is sent: its name and where its value comes from. */
+export type McpRemoteHeader = {
+  name: string;
+  source: "environment" | "stored";
+  variable?: string;
+};
+
+export type McpResourceList = {
+  resources: McpResourceView[];
+};
+
+export type McpResourceReadRequest = {
+  server: string;
+  uri: string;
+};
+
+export type McpResourceView = {
+  server: string;
+  uri: string;
+  name: string;
+  description: string;
+  mime_type: string;
 };
 
 /** A resume and the connection test it re-ran (DEC-15 step 12). */
@@ -4354,6 +4470,17 @@ export type McpSessionView = {
   outcome: string;
   started_at: string;
   ended_at: string | null;
+};
+
+export type McpSignInRequest = {
+  client_id?: string | null;
+  client_secret?: string | null;
+};
+
+export type McpSignInStarted = {
+  ok: boolean;
+  server_id: string;
+  authorize_url: string;
 };
 
 /** What one MCP tool said it takes — the argument names, never a schema dump. */
@@ -5333,6 +5460,19 @@ export type OperationReview = {
   confirmed: boolean;
 };
 
+/** The output styles an owner can choose: built-in, then their own files. */
+export type OutputStyleList = {
+  styles: OutputStyleView[];
+  selected: string;
+};
+
+export type OutputStyleView = {
+  id: string;
+  name: string;
+  description: string;
+  source: string;
+};
+
 export type OwnerQuestionAnswered = {
   approval_id: string;
   status: "answered";
@@ -5466,6 +5606,7 @@ export type PendingTool = {
   change: "new" | "changed";
   description: string;
   fingerprint: string;
+  read_only: boolean;
 };
 
 export type PersonaFamily = {
@@ -6308,7 +6449,8 @@ export type RenameSkillRequest = {
 
 /** BUG-271 — the reviewer corrected a line, so this is a *different action*. */
 export type ReplaceApprovalRequest = {
-  patch: string;
+  patch?: string;
+  text?: string | null;
   reason?: string;
 };
 
@@ -8086,6 +8228,10 @@ export const contract = {
     request<ResumableTurns>(withQuery("/api/approvals/resumable", query)),
   getApproval: (approvalId: string) =>
     request<ApprovalDetailView>(`/api/approvals/${encodeURIComponent(approvalId)}`),
+  alwaysAllowOffer: (approvalId: string) =>
+    request<AlwaysAllowOffer>(`/api/approvals/${encodeURIComponent(approvalId)}/always-allow`),
+  createAlwaysAllow: (approvalId: string) =>
+    call<LimitRuleCreated>("POST", `/api/approvals/${encodeURIComponent(approvalId)}/always-allow`),
   answerOwnerQuestion: (approvalId: string, body: AnswerOwnerQuestionRequest) =>
     call<OwnerQuestionAnswered>("POST", `/api/approvals/${encodeURIComponent(approvalId)}/answer`, { body }),
   limitRuleDraft: (approvalId: string) =>
@@ -8472,6 +8618,8 @@ export const contract = {
     call<GitHubConnection>("DELETE", "/api/github/app"),
   configureGithubApp: (body: AppConfigRequest) =>
     call<GitHubAppView>("PUT", "/api/github/app", { body }),
+  startGithubAppManifest: (body: AppManifestRequest) =>
+    call<GitHubAppManifestStart>("POST", "/api/github/app/manifest", { body }),
   validateGithubApp: () =>
     call<GitHubAppValidation>("POST", "/api/github/app/validate"),
   addGithubCredential: (body: AddCredentialRequest) =>
@@ -8638,8 +8786,18 @@ export const contract = {
     call<ManagedFileChanged>("POST", `/api/managed-files/${encodeURIComponent(fileId)}/retry`),
   getMcpAgentAccess: () =>
     request<McpAgentAccess>("/api/mcp/agent-access"),
+  listMcpDirectory: () =>
+    request<McpDirectoryEntry[]>("/api/mcp/directory"),
   listMcpOffers: () =>
     request<McpOffer[]>("/api/mcp/offers"),
+  listMcpPrompts: () =>
+    request<McpPromptList>("/api/mcp/prompts"),
+  getMcpPrompt: (body: McpPromptGetRequest) =>
+    call<McpReadText>("POST", "/api/mcp/prompts/get", { body }),
+  listMcpResources: () =>
+    request<McpResourceList>("/api/mcp/resources"),
+  readMcpResource: (body: McpResourceReadRequest) =>
+    call<McpReadText>("POST", "/api/mcp/resources/read", { body }),
   listMcpServers: () =>
     request<McpServerView[]>("/api/mcp/servers"),
   createMcpServer: (body: CreateMcpServerRequest) =>
@@ -8652,12 +8810,18 @@ export const contract = {
     call<McpServerDeleted>("DELETE", withQuery(`/api/mcp/servers/${encodeURIComponent(serverId)}`, query)),
   renameMcpServer: (serverId: string, body: RenameMcpServerRequest) =>
     call<McpServerRenamed>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}`, { body }),
+  mcpRemoteAuth: (serverId: string) =>
+    request<McpRemoteAuth>(`/api/mcp/servers/${encodeURIComponent(serverId)}/auth`),
   setMcpServerCallMode: (serverId: string, body: McpCallModeRequest) =>
     call<McpCallModeSet>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}/call-mode`, { body }),
   connectMcpServer: (serverId: string) =>
     call<McpServerConnected>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/connect`),
   listMcpFindings: (serverId: string) =>
     request<SecurityFindingView[]>(`/api/mcp/servers/${encodeURIComponent(serverId)}/findings`),
+  removeMcpRemoteHeader: (serverId: string, name: string) =>
+    call<McpRemoteAuth>("DELETE", `/api/mcp/servers/${encodeURIComponent(serverId)}/headers/${encodeURIComponent(name)}`),
+  setMcpRemoteHeader: (serverId: string, name: string, body: McpServerSecretRequest) =>
+    call<McpRemoteAuth>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}/headers/${encodeURIComponent(name)}`, { body }),
   killMcpServer: (serverId: string, body?: ContainMcpServerRequest | null) =>
     call<McpContainment>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/kill`, { body }),
   pauseMcpServer: (serverId: string, body?: ContainMcpServerRequest | null) =>
@@ -8672,6 +8836,10 @@ export const contract = {
     call<McpServerSecrets>("PUT", `/api/mcp/servers/${encodeURIComponent(serverId)}/secrets/${encodeURIComponent(name)}`, { body }),
   listMcpSessions: (serverId: string) =>
     request<McpSessionView[]>(`/api/mcp/servers/${encodeURIComponent(serverId)}/sessions`),
+  signOutMcpServer: (serverId: string) =>
+    call<McpRemoteAuth>("DELETE", `/api/mcp/servers/${encodeURIComponent(serverId)}/sign-in`),
+  startMcpSignIn: (serverId: string, body: McpSignInRequest) =>
+    call<McpSignInStarted>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/sign-in`, { body }),
   approveMcpTools: (serverId: string, body: ApproveMcpToolsRequest) =>
     call<McpToolsApproved>("POST", `/api/mcp/servers/${encodeURIComponent(serverId)}/tools/approve`, { body }),
   listMemories: (query: { scope?: string; include_inactive?: boolean } = {}) =>
@@ -9118,12 +9286,16 @@ export const contract = {
     request<ComposerApprovalMode>("/api/settings/composer-approval-mode"),
   putComposerApprovalMode: (body: ComposerApprovalModeRequest) =>
     call<ComposerApprovalMode>("PUT", "/api/settings/composer-approval-mode", { body }),
+  listOutputStyles: () =>
+    request<OutputStyleList>("/api/settings/output-styles"),
   getSetup: () =>
     request<SetupState>("/api/setup"),
   updateSetup: (body: SetupUpdateRequest) =>
     call<SetupState>("PUT", "/api/setup", { body }),
   createSetupBackup: (body: SetupBackupRequest) =>
     call<SetupBackupCreated>("POST", "/api/setup/backup/create", { body }),
+  getImportableModels: () =>
+    request<ImportableModels>("/api/setup/importable-models"),
   getSetupSystem: () =>
     request<SetupSystemReadiness>("/api/setup/system"),
   verifySetup: () =>

@@ -116,7 +116,10 @@ test("RT-QUI-46 — a turn ends with its receipt; the top bar showed it running 
   const answer = await finished(page);
   await expect(line).toHaveCount(0, { timeout: 60_000 });
   const receipt = answer.getByTestId("turn-receipt");
-  await expect(receipt).toContainText(/Haiku 4\.5 · ≈ \$0\.\d+ · \d+ files? read · nothing else left this computer/, { timeout: 30_000 });
+  // The summary names only what the turn did; the model is in the status bar
+  // and the cost on /usage.
+  await expect(receipt).toContainText(/\d+ files? read/, { timeout: 30_000 });
+  await expect(page.getByLabel("Conversation status")).toContainText(/Haiku 4\.5/);
   await receipt.locator("summary").click();
   await expect(receipt.getByText("Left this computer", { exact: true })).toBeVisible();
   await expect(receipt).toContainText("The conversation, to Anthropic");

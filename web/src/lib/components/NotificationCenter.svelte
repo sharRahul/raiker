@@ -12,7 +12,7 @@
    * accurately; it is a control in the wrong place.
    *
    * It reads its own notifications rather than taking them as a prop, for the
-   * same reason `ApprovalPrompt` does: the shell is where it belongs, the shell
+   * same reason the desktop alerts do: the shell is where it belongs, the shell
    * has no reason to know about notifications, and a component that is the only
    * thing using a read should own it.
    *
@@ -47,7 +47,7 @@
   let notifications = $state<RaikerNotification[]>([]);
   const unread = $derived(notifications.filter((notification) => !notification.read));
 
-  // The address, as state, for the same reason `ApprovalPrompt` keeps it:
+  // The address, as state, so a route change re-reads it:
   // `window.location.hash` is not reactive, and a notice must leave the moment
   // the owner arrives at the page that answers it, however they got there.
   let hash = $state(typeof window !== "undefined" ? window.location.hash : "");
@@ -425,7 +425,7 @@
    * fold. At 390×844 Build's composer ended 385px past the bottom edge.
    *
    * A notice is not page content; the record is, and it is one link away. So
-   * this docks like `ApprovalPrompt` does — fixed, bounded, and taking no part
+   * this docks — fixed, bounded, and taking no part
    * in any page's height — at the opposite corner, so the two never collide.
    */
   .notifications {

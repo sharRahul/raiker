@@ -41,7 +41,7 @@ posture** sent with the prompt, not a setting you have to remember to put back.
 
 | Mode | What it does | When to use it |
 |---|---|---|
-| **Plan** | Refuses file writes, patches and commands outright. The runtime refuses them under `denied_by_turn_posture` — it is not prompt wording asking the model to behave | Reading an unfamiliar codebase, or getting a proposal before anything moves |
+| **Plan** | Refuses file writes, patches and commands that change anything outright. The runtime refuses them under `denied_by_turn_posture` — it is not prompt wording asking the model to behave. Read-only commands (`git status`, `ls`, `grep` and the rest of the read-only list) still run, as in Claude Code's Plan mode | Reading an unfamiliar codebase, or getting a proposal before anything moves |
 | **Suggest changes** | Turns every file write, patch and command into a decision you accept or reject, and the unattended approval modes cannot swallow it | Changing code you want to see change |
 | **Run within limits** | Adds no restriction of its own. The turn runs under exactly the permissions you already granted | Work you have already decided the shape of |
 
@@ -714,8 +714,18 @@ RAIKER.md**; the composer's context line says *RAIKER.md needs review*.
 approval, so putting the same text back later asks again.
 
 The global file is in Settings › Personalisation › **Global RAIKER.md**, which
-shows its path in your data folder and can create a short starter file. Only
-those two files are read, and a `RAIKER.md` in a subfolder is not. A project
+shows its path in your data folder and can create a short starter file.
+
+The project's file can pull in others with a line that is only `@path`, such as
+`@docs/style.md` (a file inside the project, up to three imports deep). A
+`RAIKER.md`, `AGENTS.md` or `CLAUDE.md` in a subfolder, up to two levels down, is
+added under a heading naming its folder, as Claude Code reads per-folder files;
+hidden folders and `node_modules`, `vendor`, `dist`, `build`, `target` and
+virtualenvs are skipped. All of it is **one source with one review**: changing
+any imported or subfolder file asks you to review again, and an import that is a
+link or points outside the project stops the whole source. Together they are held
+to 12,000 characters. (Reviews made before this change are asked for once more,
+because what the model is shown changed.) A project
 with no `RAIKER.md` uses its `AGENTS.md`, else its `legacy project instruction file`, else its `.cursorrules`, else the
 `.mdc` and `.md` files in Cursor's `.cursor/rules` folder (joined in name order, and together held
 to one file's limits), the same way:

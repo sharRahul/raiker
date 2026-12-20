@@ -154,8 +154,8 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
   await chip.click();
-  await page.getByRole("radio", { name: /Careful/ }).click();
-  await expect(chip).toHaveAttribute("aria-label", /Careful$/);
+  await page.getByRole("radio", { name: /Ask before changes/ }).click();
+  await expect(chip).toHaveAttribute("aria-label", /Ask before changes$/);
   await page.getByLabel("Prompt", { exact: true }).fill("Reply with the single word CAREFUL.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await finished(page);
@@ -170,7 +170,7 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await second.goto(`${BASE}/#/new-chat?session=${session}`);
   await settled(second);
   const otherChip = second.getByRole("button", { name: /^How much Raiker does without asking:/ });
-  await expect(otherChip).toHaveAttribute("aria-label", /Careful$/, { timeout: 60_000 });
+  await expect(otherChip).toHaveAttribute("aria-label", /Ask before changes$/, { timeout: 60_000 });
   await capture(second, `${SHOTS}/60-careful-on-a-second-browser.png`, second.locator(".footer-facts"));
   await other.close();
 });
@@ -187,7 +187,9 @@ test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is nam
   await page.getByText("What is working").click();
   await expect(page.locator(".healthy-rows dt", { hasText: "Permissions" })).toBeVisible();
   await capture(page, `${SHOTS}/61-diagnostics-overview.png`);
-  await page.getByRole("tab", { name: "Recovery" }).click();
+  // Item 7 — Recovery sits behind History.
+  await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "History" }).click();
+  await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "Recovery" }).click();
   await expect(page.getByText(/Nothing to recover|Preview restore/).first()).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/61-recovery.png`);
 });

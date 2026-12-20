@@ -172,6 +172,7 @@
   let grants = $state<StandingGrant[]>([]);
   let grantActionType = $state("");
   let grantRiskCeiling = $state("medium");
+  let grantUntilRevoked = $state(false);
   let grantScope = $state("*");
 
   async function loadGrants() {
@@ -189,8 +190,10 @@
         action_type: grantActionType.trim(),
         risk_ceiling: grantRiskCeiling,
         scope_pattern: grantScope.trim() || "*",
+        until_revoked: grantUntilRevoked && grantRiskCeiling === "low",
       });
       grantActionType = "";
+      grantUntilRevoked = false;
       grantScope = "*";
       notice = { kind: "ok", text: "Standing grant created." };
       await loadGrants();
@@ -405,7 +408,7 @@
       const result = await api.clearVaultKey();
       vaultState = result.state;
       elevatePassword = "";
-      notice = { kind: "ok", text: "Vault key cleared. Connectors now fail closed." };
+      notice = { kind: "ok", text: "Encryption key cleared. Connected services are blocked until you set a new one." };
     } catch (e) {
       notice = { kind: "error", text: message(e, "The vault key was not cleared and is still stored. Reload this page and choose Clear again.") };
     } finally {
@@ -513,7 +516,7 @@
   </div>
   <div class="setting-row">
     <h3>Vault key</h3>
-    <span class="setting-value">{!settingsLoaded ? "Reading…" : vaultState === "configured_valid" ? "Set" : "Missing — connections fail closed"}</span>
+    <span class="setting-value">{!settingsLoaded ? "Reading…" : vaultState === "configured_valid" ? "Set" : "Not set — you can't link accounts yet"}</span>
     <button type="button" class="btn btn-sm" onclick={() => openPanel("vault")}>{vaultState === "configured_valid" ? "Change" : "Set up"}</button>
   </div>
   <!-- BUG-354 — the workspace key sits with the encryption it opens. -->
@@ -702,7 +705,7 @@
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
-    <p class="sub">Encrypts the credentials of the services you connect. Without it, linking an account fails closed.</p>
+    <p class="sub">Encrypts the credentials of the services you connect. Without it, you can't link an account.</p>
     <label>
       Vault key
       <input
@@ -849,6 +852,17 @@
         Create grant
       </button>
     </div>
+    <label class="grant-forever">
+      <input type="checkbox" bind:checked={grantUntilRevoked} disabled={grantRiskCeiling !== "low"} />
+      <span>
+        Until I revoke it
+        <span class="sub">
+          {grantRiskCeiling === "low"
+            ? "Low risk only, for actions that stay on this computer and can be undone. Otherwise a grant lasts up to a week."
+            : "Only a Low grant can last until revoked; this one lasts up to a week."}
+        </span>
+      </span>
+    </label>
     {#if grants.length === 0}
       <p class="sub">No standing grants.</p>
     {:else}
@@ -862,7 +876,7 @@
               {#if g.revoked}
                 <span class="pill pill-danger">Revoked</span>
               {:else}
-                <span class="sub">expires {g.expires_at.slice(0, 10)} · used {g.use_count}×</span>
+                <span class="sub">{g.expires_at.startsWith("9999") ? "until you revoke it" : `expires ${g.expires_at.slice(0, 10)}`} · used {g.use_count}×</span>
               {/if}
             </span>
             {#if !g.revoked}
@@ -1108,5 +1122,14 @@
     display: grid;
     gap: 0.1rem;
     min-width: 0;
+  }
+  .grant-forever {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-block: 0.5rem 0.75rem;
+  }
+  .grant-forever .sub {
+    display: block;
   }
 </style>

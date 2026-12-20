@@ -1,7 +1,7 @@
 /**
- * QUI-P02 — the profile chip on Chat's composer: Careful asks before every
- * change for this conversation, sent as a per-turn override that can only
- * tighten; Standard sends nothing.
+ * QUI-P02 — the conversation profile follows the composer mode: under
+ * "Ask before changes" every change asks (a per-turn override that only
+ * tightens); looser modes send no ask overrides.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -51,57 +51,11 @@ async function send(text: string) {
   await fireEvent.click(screen.getByRole("button", { name: "Send" }));
 }
 
-describe("ChatView — profile chip (QUI-P02)", () => {
-  // Found live (RT-QUI-29): the first streamed chunk gave the new chat its id,
-  // and the chip went back to Standard.
-  it("keeps Careful when a new chat learns its id from the first chunk", async () => {
-    const fetch = stubFetch({ ...routes(), "PUT /api/sessions/sess_new/profile": { ok: true, session_id: "sess_new", profile: "careful" } });
-    streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: unknown) => void) => {
-      onEvent({ kind: "token", text: "Hi", event_type: "", payload: {}, session_id: "sess_new" });
-    });
-    render(ChatView, {});
-    await fireEvent.click(await screen.findByRole("button", { name: /without asking: Standard/ }));
-    await fireEvent.click(screen.getByRole("radio", { name: /Careful/ }));
-    await waitFor(async () => {
-      streamPromptMock.mockClear();
-      await send("Hello");
-      expect(streamPromptMock).toHaveBeenCalled();
-    });
-    // Kept on the conversation (decided 2026-10-25), not in this browser.
-    await waitFor(() =>
-      expect(
-        fetch.mock.calls.some(
-          ([input, init]) =>
-            String(input).includes("/api/sessions/sess_new/profile") &&
-            (init as RequestInit | undefined)?.method === "PUT" &&
-            JSON.parse(String((init as RequestInit).body)).profile === "careful",
-        ),
-      ).toBe(true),
-    );
-    expect(screen.getByRole("button", { name: /without asking: Careful/ })).toBeInTheDocument();
-  });
-
-  it("sends no override in Standard, the default", async () => {
+describe("ChatView — the mode decides the conversation's profile", () => {
+  it("asks before every change under Ask before changes, leaving reads alone", async () => {
     stubFetch(routes());
     render(ChatView, {});
-    expect(await screen.findByRole("button", { name: /without asking: Standard/ })).toBeInTheDocument();
-    await send("Hello");
-    await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
-    expect(streamPromptMock.mock.calls[0][0]).not.toHaveProperty("capability_modes");
-  });
-
-  it("asks before every change in Careful, leaving reads alone", async () => {
-    stubFetch(routes());
-    render(ChatView, {});
-    await fireEvent.click(await screen.findByRole("button", { name: /without asking: Standard/ }));
-    expect(screen.getByText(/Asks before every change, even ones your permissions allow/)).toBeInTheDocument();
-    // QUI-P03 (2026-11-08): Within limits is offered now that its rules exist.
-    expect(screen.getByRole("radio", { name: /Within limits/ })).toBeInTheDocument();
-    expect(screen.getByText(/plus the rules you made with Allow with limits/)).toBeInTheDocument();
-    expect(screen.queryByText(/Skip/)).not.toBeInTheDocument();
-    await fireEvent.click(screen.getByRole("radio", { name: /Careful/ }));
-    expect(screen.getByRole("button", { name: /without asking: Careful/ })).toBeInTheDocument();
-
+    expect(await screen.findByRole("button", { name: /without asking: Ask before changes/ })).toBeInTheDocument();
     await waitFor(async () => {
       streamPromptMock.mockClear();
       await send("Tidy my notes");
@@ -111,5 +65,18 @@ describe("ChatView — profile chip (QUI-P02)", () => {
         connector_write_runtime: "ask",
       });
     });
+  });
+
+  it("sends no ask override under a looser mode", async () => {
+    stubFetch({ ...routes(), "GET /api/settings/composer-approval-mode": { approval_mode: "accept_edits" } });
+    render(ChatView, {});
+    await screen.findByRole("button", { name: /without asking:/ });
+    await waitFor(async () => {
+      streamPromptMock.mockClear();
+      await send("Hello");
+      expect(streamPromptMock).toHaveBeenCalled();
+    });
+    const modes = streamPromptMock.mock.calls[0][0].capability_modes ?? {};
+    expect(Object.values(modes)).not.toContain("ask");
   });
 });

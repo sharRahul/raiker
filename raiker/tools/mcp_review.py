@@ -59,6 +59,8 @@ class PendingTool(TypedDict):
     #: The declaration this card shows. Accepting sends it back, so what is
     #: accepted is what was read — not whatever the server says by then.
     fingerprint: str
+    #: The server says this tool only reads (its own hint; see mcp_schema).
+    read_only: bool
 
 
 class McpToolChanged(Exception):
@@ -156,6 +158,7 @@ def pending_tools(row: Mapping[str, Any]) -> list[PendingTool]:
                 change="changed" if name in approved else "new",
                 description=str((declared.get(name) or {}).get("description") or ""),
                 fingerprint=mark,
+                read_only=(declared.get(name) or {}).get("read_only") is True,
             )
         )
     return sorted(held, key=lambda tool: (tool["change"] != "new", tool["name"]))

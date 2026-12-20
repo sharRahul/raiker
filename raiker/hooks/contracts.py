@@ -26,6 +26,10 @@ HOOK_EVENTS = {
     "Notification",
     "PostToolBatch",
     "InstructionsLoaded",
+    "WorktreeCreate",
+    "WorktreeRemove",
+    "Elicitation",
+    "ElicitationResult",
 }
 
 #: The events this build actually emits. `HOOK_EVENTS` is what a config file may
@@ -63,6 +67,10 @@ DISPATCHED_HOOK_EVENTS = {
     "Notification",
     "PostToolBatch",
     "InstructionsLoaded",
+    "WorktreeCreate",
+    "WorktreeRemove",
+    "Elicitation",
+    "ElicitationResult",
 }
 
 #: One line per event, in the owner's language, for the surfaces that list them.
@@ -87,6 +95,10 @@ HOOK_EVENT_SUMMARIES = {
     "Notification": "A notification reached the owner. The delivery has already happened.",
     "PostToolBatch": "Every call in one proposed tool batch reached an outcome.",
     "InstructionsLoaded": "The standing context a turn was given, as counts and source types.",
+    "WorktreeCreate": "A task worktree was created on its own branch.",
+    "WorktreeRemove": "A task worktree was removed; its branch is kept.",
+    "Elicitation": "An MCP server asked the owner a question (never the answers).",
+    "ElicitationResult": "The owner answered, declined or let an MCP question lapse; only the action.",
 }
 
 #: The one event whose decision the runtime honours. Every other event is

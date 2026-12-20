@@ -1,4 +1,4 @@
-# Threat Model — Outlook Read-Only Connector (Microsoft Graph)
+# Threat Model — Outlook Connector (Microsoft Graph)
 
 > Status marker: runtime_enablement_candidate — real executor, default-ask
 > decision mode, browser sign-in or owner env-only credential, Graph host only,
@@ -7,8 +7,9 @@
 Per-capability threat model required by
 [`docs/architecture/RUNTIME_EXECUTORS_SPEC.md`](../architecture/RUNTIME_EXECUTORS_SPEC.md) before
 `connector_outlook_runtime` may join `REAL_EXECUTOR_CAPABILITIES`. It follows
-the Calendar slice ([`connectors-gcal.md`](connectors-gcal.md)): the same
-governed pattern, with a different host, credential and set of resources.
+the GitHub slice: the same governed pattern, with a different host, credential
+and set of resources. It works with personal Microsoft accounts (Outlook.com,
+Hotmail, Live) as well as work or school ones.
 
 ## What this capability is
 
@@ -22,7 +23,9 @@ A model may read the owner's Outlook mail and calendar through a brokered tool,
 Each item is a fixed field selection: subject, people, times, location and
 Graph's own short `bodyPreview`, never the full body or attachments. The
 content is returned to the model as **untrusted data, never instructions**.
-Reads only: send, reply, move, delete, accept and decline are deliberately
+Writes go through a separate tool, `outlook_write`, and every one is approved
+by the owner before it runs: save a draft, send, reply, forward, and create,
+change, delete or answer a calendar event. Moving and deleting mail are
 **not implemented**.
 
 Two surfaces, one governance:
@@ -31,8 +34,10 @@ Two surfaces, one governance:
    brokered as `outlook_read`).
 2. **Governed-action executor**
    (`raiker/runtime/executors/connectors.py::OutlookConnectorExecutor`,
-   operation `read`), reached only through `route_action`. Its artifacts are
-   metadata only.
+   operations `read` and the `outlook_write` operations), reached only through
+   `route_action`; a write runs only from an approval, under a routed-authority
+   token for this capability. Its artifacts and results are metadata only:
+   a write returns ids, never the message or event it sent.
 
 ## The credential: a browser sign-in
 
@@ -42,10 +47,14 @@ sign-in page in the system browser (RFC 8252, `raiker/runtime/connector_oauth.py
 * **PKCE S256** and a random single-use `state` (32 bytes) bind the answer to
   the owner's own attempt. The attempt expires after ten minutes and is spent on
   first use, so a replayed or forged callback is refused.
+* The sign-in uses Microsoft's `/common/` endpoint, so a personal account can
+  sign in. The app registration must allow personal Microsoft accounts.
 * The redirect goes only to `127.0.0.1`/`localhost`, which Microsoft accepts for
   a *Mobile and desktop* public client. No client secret exists.
-* The scopes are read-only: `User.Read Mail.Read Calendars.Read`, plus
-  `offline_access` for a refresh token.
+* The delegated scopes are `User.Read Mail.ReadWrite Mail.Send
+  Calendars.ReadWrite`, plus `offline_access` for a refresh token. An account
+  signed in before writes existed holds the read scopes only; its writes fail
+  at Microsoft until the owner connects again.
 * The tokens are kept encrypted in the connector vault and never appear in an
   event, a log, an API response or a URL. An expired access token is renewed
   with the refresh token. A renewal Microsoft refuses fails closed as
@@ -66,6 +75,7 @@ sign-in page in the system browser (RFC 8252, `raiker/runtime/connector_oauth.py
 | Bounded read | A fixed `$select`, at most ten items, content truncated to 20,000 characters, one GET. |
 | Untrusted output | Wrapped as an untrusted-data block before the model reads it. |
 | No data leakage in audit | Broker events and stored tool actions drop the fetched `content`; executor artifacts are metadata only. |
+| Writes are approved | `outlook_write` always parks for approval; the executor refuses a write without a routed-authority token for `connector_outlook_runtime`. Recipients, subject and body are shown to the owner before it runs. |
 | AI principals | Enabling the gate or raising the decision mode is a human `runtime_gate_manager` action only. |
 
 ## Activation requirements
@@ -83,5 +93,6 @@ also needs a signed-in account and the decision mode raised to `allow`.
 - A message's subject or preview may be written by anyone who emails the
   owner. It is labelled untrusted and cannot run anything by itself; any action
   it prompts still goes through the broker, policy and approvals.
-- Out of scope: sending, replying, moving, deleting, responding to invitations,
-  attachments, full message bodies, searching, and shared mailboxes.
+- An approved send reaches whoever the owner approved. A message sent cannot be
+  recalled.
+- Out of scope: moving or deleting mail, attachments, full message bodies, searching, and shared mailboxes.

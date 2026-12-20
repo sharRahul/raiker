@@ -129,10 +129,11 @@ test("the Model step saves the selected default before opening device checks", a
     new URL(response.url()).pathname === "/api/setup" && response.request().method() === "PUT" && response.ok(),
   );
   await next.click();
-  await expect(title).toHaveText("What this computer can run", { timeout: 30_000 });
-  await page.screenshot({ path: join(SHOTS, "setup-model-3-device-checks.png") });
+  // B3 — the model step leads straight to how Raiker asks.
+  await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
+  await page.screenshot({ path: join(SHOTS, "setup-model-3-how-i-ask.png") });
   expect(await (await saved).json()).toMatchObject({
-    stage: "system", selected_profile_id: "anthropic-hosted", model_deferred: false,
+    stage: "privacy", selected_profile_id: "anthropic-hosted", model_deferred: false,
   });
   await app.close();
 });

@@ -535,6 +535,7 @@ class TestGithubPullRequest:
                 "head": "feature/x",
                 "base": "main",
                 "body": "why",
+                "draft": True,
             }
             body = json.dumps({"number": 7, "html_url": "https://github.com/octo/repo/pull/7"})
             return {"status": 201, "body_bytes": len(body), "body_text": body, "truncated": False}
@@ -555,6 +556,7 @@ class TestGithubPullRequest:
             )
         assert outcome["status"] == "success"
         assert outcome["number"] == 7
+        assert outcome["draft"] is True  # opened as a draft, as Claude does
         assert outcome["untrusted"] is True
         assert "untrusted data" in outcome["content"]
         # BR-12 — the pull request was read back from GitHub and the receipt

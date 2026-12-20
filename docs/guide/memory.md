@@ -67,23 +67,46 @@ one is not evidence the answer relied on it.
 
 ## What Raiker remembers on its own
 
-Raiker remembers without asking, the way hosted assistant updates its memory: when an
-answer finishes, what you said about yourself or your work is kept, and the
-answer shows **Remembered: "…"** with **Undo**. Undo forgets it at once. So do
-lessons from Raiker's own work, shown as **Learned for this project**. You
-review by exception, not by approving each fact.
+Raiker remembers without asking, the way Claude and other hosted assistants do.
+When an answer finishes, what you said about yourself or your work is kept,
+including anything you asked it to keep in so many words ("Remember that …",
+"From now on, …", "I prefer …", "Call me …"). Only the fact is kept, not your
+whole message. The
+model can also save an everyday fact during the answer, such as a preference or
+a project fact. Either way, the answer shows **Remembered: "…"** with **Undo**,
+and Undo forgets it at once. Lessons from Raiker's own work show as **Learned
+for this project**. You review by exception, not by approving each fact.
 
 Some things still wait for you, under the answer and in Suggestions:
 
-- a sentence **Raiker wrote** (a model can invent a detail);
 - **personal identifiers** such as an email address, phone number or address;
-- a lesson that would **change a project's declared check** — Keep fixes the
-  check as well.
+- text that **reads like an instruction** to the assistant, or hides invisible
+  characters (memory is shown to the model on every turn, so such text never
+  goes in unseen);
+- a lesson that would **change a project's declared check**. Keep fixes the
+  check as well;
+- a fact Raiker proposed for review from the conversation (the model can get a
+  detail wrong).
+
+Remembered preferences about how to answer ("always end with …", "call me …") are followed in every new conversation unless your current message says otherwise. A memory is never treated as permission to act.
+
+**Approve** (or press A while the card has focus) on one of these saves it, as written, on that one card. **Edit first** (E) lets you change the wording, then saves your version. **Don't do this** (D) saves nothing. The card's *Why it needs you* line says why it was held, with a link to change that rule, and after saving a pop-up offers **Undo**. Approving
+a held memory does not need the approval relay that other tools use: you have
+read the exact text, so approving it is the save. **Deny** saves nothing.
 
 Secret- or credential-like text is never kept. Incognito, Use memory off, and a
 project whose memory is off keep nothing and offer nothing. Something Raiker
-already remembers is not kept twice. To approve everything yourself, turn on
-**Ask before remembering** in Memory › Controls.
+already remembers is not kept twice.
+
+When a new fact changes one Raiker already has ("the deploy region is now
+us-east-2"), the new wording replaces the old one. The old memory is retired,
+not deleted, and **Undo** on the new one brings the old one back.
+
+Saving memories is on by default. It is off only in Incognito, with Use memory
+off, or in a project whose memory is off. To approve everything yourself, turn
+on **Ask before remembering** in Memory › Controls. In Permissions, **Ask** for
+saving memories keeps everyday facts and asks about sensitive ones, as above;
+**Deny** (and the Read-only preset) saves nothing.
 
 ## Notes
 
@@ -214,14 +237,33 @@ slightly different words. **Memory › Controls › Merge near-copies** keeps th
 newest wording and retires the others. Nothing is deleted: the older wording
 stays in the memory's history.
 
+Raiker also stops most repeats before they are kept. When the model saves a fact
+that Raiker already remembers, nothing new is stored, and the model is told
+which memory it repeats. To change a fact, the model saves the new wording with
+`replaces` set to the old memory's id. The old memory is retired, not deleted,
+and the approval card shows which memory would be replaced.
+
 ### Memory in a long conversation
 
 Raiker reads its memory brief once, at the start of a conversation, and reuses
 it on every later turn. The start of the prompt then stays the same, so the
-model can reuse its cached input, which keeps long chats cheaper and faster. A
-memory kept during the conversation is already in the conversation, and the
-next one starts with it. Forgetting, editing or archiving a memory takes effect
-on the very next turn, as does turning Use memory off or Incognito on.
+model can reuse its cached input, which keeps long chats cheaper and faster.
+
+A memory kept during the conversation is used for the rest of it. Raiker lists it
+under "Remembered earlier in this conversation" in the part of the prompt that
+changes every turn, so the cached start stays the same. The next conversation
+starts with it in its brief. Forgetting, editing or archiving a memory takes
+effect on the very next turn, as does turning Use memory off or Incognito on.
+
+Every 10th turn, Raiker asks the model to look back over the conversation for
+anything you would not want to repeat, and to save it or update a memory it
+already has. If it walked you through the same steps more than once, it offers
+to write them up as a skill. It doesn't write one unless you ask. The usual
+rules still apply: sensitive material waits for you, and nothing is saved in
+Incognito or with memory off.
+
+Besides the brief, every turn in **Search when relevant** (the default) also
+gets the approved memories that match what you just asked. See Recall mode.
 
 ### Recall by time
 

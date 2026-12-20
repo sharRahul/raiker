@@ -79,7 +79,7 @@ async def connector_sign_in_callback(
     except connector_oauth.SignInError as exc:
         body = _REASONS.get(exc.reason, "The sign-in did not complete.")
         return HTMLResponse(_PAGE.format(title="Sign-in did not complete", body=escape(body)), status_code=400)
-    name = {"gmail": "Gmail", "gcal": "Google Calendar", "outlook": "Outlook"}.get(connector_id, connector_id)
+    name = {"outlook": "Outlook"}.get(connector_id, connector_id)
     return HTMLResponse(_PAGE.format(title=f"Signed in to {escape(name)}", body="You can close this tab and go back to Raiker."))
 
 
@@ -112,3 +112,34 @@ async def save_connector_oauth_client(
         raise HTTPException(status_code=503, detail={"reason_code": str(exc)}) from exc
     saved: OAuthClientSaved = {"ok": True, "provider": provider}
     return serialize_dto(saved)
+
+
+_MCP_REASONS = {
+    "mcp_sign_in_unknown_or_expired": "This sign-in has expired or was already used. Start it again from Raiker.",
+    "mcp_sign_in_declined": "Access was not granted, so nothing was connected.",
+    "mcp_sign_in_code_missing": "The server did not return a sign-in code. Start it again from Raiker.",
+    "mcp_sign_in_token_refused": "The server refused to finish the sign-in. Try again.",
+    "mcp_sign_in_token_unreachable": "The server could not be reached to finish the sign-in. Try again.",
+    "mcp_sign_in_token_invalid": "The server answered in a way Raiker could not use. Try again.",
+}
+
+
+@router.get("/api/mcp-oauth/callback")
+async def mcp_sign_in_callback(
+    request: Request, state: str = "", code: str | None = None, error: str | None = None
+) -> HTMLResponse:
+    """Where a remote MCP server's sign-in sends the browser back (see ``mcp_remote_auth``)."""
+    from raiker.runtime import mcp_remote_auth
+
+    try:
+        mcp_remote_auth.complete(SQLiteStore(_ws(request)), state, code, error)
+    except mcp_remote_auth.RemoteAuthError as exc:
+        body = _MCP_REASONS.get(exc.reason, "The sign-in did not complete.")
+        return HTMLResponse(_PAGE.format(title="Sign-in did not complete", body=escape(body)), status_code=400)
+    page = _PAGE.replace("#/settings?tab=connections", "#/connections?tab=advanced&kind=mcp")
+    return HTMLResponse(
+        page.format(
+            title="Signed in to the MCP server",
+            body="You can close this tab. In Raiker, connect the server to see its tools.",
+        )
+    )

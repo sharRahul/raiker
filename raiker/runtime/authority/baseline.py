@@ -97,7 +97,10 @@ BASELINE_CAPABILITIES: frozenset[str] = frozenset(
 #: document, because the useful form of this list is the one a reviewer reads
 #: when somebody proposes adding a sixth row.
 #:
-#: Shell and process execution, delegation and teams, durable memory writes,
+#: (Memory saving is on for every account through its unset resolution in
+#: `admission.py`, not this table: Incognito keeps nothing, sensitive saves ask.)
+#:
+#: Shell and process execution, delegation and teams, forgetting memories,
 #: scheduling, plugin and MCP execution, remote and cloud execution, external
 #: channels, git pushes and telemetry export stay explicit opt-ins. Each either
 #: leaves the machine, cannot be undone, or changes what Raiker may do next —

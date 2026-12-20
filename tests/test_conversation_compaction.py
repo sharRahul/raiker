@@ -469,3 +469,36 @@ def test_a_rejected_summary_is_still_billed(store: SQLiteStore) -> None:
     )
     assert not outcome.completed
     assert billed == [("ollama", "m")]
+
+
+def test_the_owner_can_say_what_the_summary_should_focus_on(store: SQLiteStore) -> None:
+    """As Claude Code's `/compact [instructions]`: `/compress keep the API decisions`."""
+    from raiker.runtime.conversation_compaction import ConversationCompactor
+
+    for index in range(4):
+        _turn(store, index, chars=100)
+    plan = ContextBudgetPlanner().plan(
+        store=store,
+        owner_principal_id="p1",
+        session_id="s1",
+        capacity_tokens=200,
+        fixed_messages=[ModelMessage("system", "x" * 200)],
+        current_prompt="z" * 100,
+        latest_compaction=None,
+    )
+    router = _RecordingCompactionRouter()
+    asyncio.run(
+        ConversationCompactor(store, router).run(
+            owner_principal_id="p1",
+            session_id="s1",
+            turn_id=None,
+            provider="test-provider",
+            model="test-model",
+            capacity_tokens=200,
+            plan=plan,
+            active=None,
+            focus="the API decisions",
+        )
+    )
+    system = router.calls[0][0][0].content
+    assert "The owner asked the summary to focus on: the API decisions" in system

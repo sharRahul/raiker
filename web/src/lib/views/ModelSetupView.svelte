@@ -14,6 +14,7 @@
   import { onMount, tick } from "svelte";
   import { api } from "../api";
   import { providerName } from "../format";
+  import { autoChooseOrder } from "../recommendedModels";
   import { listCatalogue } from "../providerConnections";
   import type {
     ModelProfile,
@@ -23,7 +24,8 @@
     SetupSystemReadiness,
     SetupVerification,
   } from "../apiTypes";
-  import type { VoiceStatus } from "../generated/apiContract";
+  import type { ImportableModel, VoiceStatus } from "../generated/apiContract";
+  import { CHAT_PRESET, enableableTargets, presetPendingFor } from "../capabilityModel";
   import { modelName } from "../modelPresentation";
   import { inferenceLocation, inferenceSentence, type InferenceLocation } from "../inferenceLocation";
   import { setModels } from "../models.svelte";
@@ -42,7 +44,8 @@
     ASK_LINE,
     FIRST_TASK_NO_MODEL,
     FIRST_TASK_READY,
-    FIRST_TASK_TITLE,
+    HELLO_CHAT_TITLE,
+    firstTaskTitle,
     HELLO_LINE,
     MODEL_QUESTION,
     PROFILE_LINE,
@@ -165,6 +168,54 @@
     finally { busy = false; }
   }
 
+  /*
+   * Item 1 — a key saved here chooses the model too. The provider's short list
+   * is tried in order and the first model that answers becomes the default, so
+   * a model the key cannot use is never offered. Only for a provider connected
+   * on this visit: one already connected is the owner's to choose from.
+   */
+  let connectedAtStart: Set<string> | null = null;
+  const autoTried = new Set<string>();
+  let autoChoosing = $state<string | null>(null);
+  // The model being tested right now, and how far through the list.
+  let autoTrying = $state<{ model: string; index: number; total: number } | null>(null);
+  async function autoChoose(profileId: string, provider: string) {
+    autoChoosing = providerName(provider);
+    try {
+      const outcome = await listCatalogue(profileId);
+      if (!outcome.ok || outcome.list.status !== "available") return;
+      const candidates = autoChooseOrder(outcome.list.models);
+      for (const [index, candidate] of candidates.entries()) {
+        if (picked !== null) return;
+        autoTrying = { model: candidate, index: index + 1, total: candidates.length };
+        try {
+          const check = await api.checkModelReadiness(profileId, candidate);
+          if (!check?.ready) continue;
+          await api.selectModel(profileId, candidate);
+          await chooseModel(profileId, candidate);
+          return;
+        } catch {
+          // Try the next one.
+        }
+      }
+    } finally {
+      autoChoosing = null;
+      autoTrying = null;
+    }
+  }
+  $effect(() => {
+    const configured = profiles.filter((p) => p.connection_configured && !p.local_only);
+    if (connectedAtStart === null) {
+      if (profiles.length > 0) connectedAtStart = new Set(configured.map((p) => p.profile_id));
+      return;
+    }
+    if (picked !== null || autoChoosing !== null) return;
+    const fresh = configured.find((p) => !connectedAtStart?.has(p.profile_id) && !autoTried.has(p.profile_id));
+    if (!fresh) return;
+    autoTried.add(fresh.profile_id);
+    void autoChoose(fresh.profile_id, fresh.provider);
+  });
+
   async function loadProfiles() {
     try {
       const view = await api.models();
@@ -203,7 +254,18 @@
     // runtime has none: without this, the first turn after setup was refused
     // with "No readiness check exists for this exact model".
     try {
-      await api.checkModelReadiness(profileId, model);
+      const check = await api.checkModelReadiness(profileId, model);
+      if (check && check.ready === false) {
+        // Live finding: the top recommended model was one the key could not
+        // use, and the first message then opened a repair dialog. Say so here
+        // and leave the choice open, so the owner picks one that answers.
+        const why = check.remediation || check.summary || "";
+        picked = null;
+        pickedRef = null;
+        await save({ status: "in_progress", selected_profile_id: null, selected_model: null });
+        // After the save, which clears any earlier message.
+        error = `${modelName(model)} did not answer with this account.${why ? ` ${why}` : ""} Choose another model.`;
+      }
     } catch {
       // The outcome is on the model's own row; setup carries on either way.
     }
@@ -265,10 +327,75 @@
     }
   }
 
+  /*
+   * The everyday-chat set, offered here so a new owner need not find
+   * Permissions first. Off unless ticked, and only what stays on this
+   * computer: reading the web is confirmed in Permissions.
+   */
+  let chatSetup = $state(false);
+  async function applyChatSetup(): Promise<void> {
+    if (!chatSetup) return;
+    try {
+      // Reading the web is turned on in Permissions, where turning it on is
+      // confirmed: it is the one part of the set that reaches outside.
+      const pending = presetPendingFor(
+        CHAT_PRESET.filter((row) => row.capability !== "web_fetch"),
+        await api.capabilityGates(),
+      );
+      let failed = 0;
+      for (const gate of pending) {
+        const target = enableableTargets(gate)[0];
+        if (!target) { failed += 1; continue; }
+        try {
+          await api.setCapabilityState(gate.capability, { target_state: target, reason: "Chat setup chosen in first run" });
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0) {
+        postureNote = `${postureNote ? `${postureNote} ` : ""}${failed} of the chat setup ${failed === 1 ? "was" : "were"} not turned on; finish in Permissions.`;
+      }
+    } catch {
+      postureNote = "The chat setup could not be applied; use Set up for Chat in Permissions.";
+    }
+  }
+
+  /*
+   * B2 — file editing is offered here, on by default and undoable in
+   * Permissions, so a new owner's first "edit this file" is not refused. Only
+   * the switch turns on: every change still asks before it runs (the decision
+   * mode stays "ask"). Commands, network, git and sending keep their defaults.
+   */
+  const FILE_EDITING = ["file_write_execution", "patch_apply_execution", "approval_execution_relay", "checkpoint_restore_execution"];
+  let fileEditing = $state(true);
+  async function applyFileEditing(): Promise<void> {
+    if (!fileEditing) return;
+    try {
+      const pending = presetPendingFor(FILE_EDITING.map((capability) => ({ capability })), await api.capabilityGates());
+      let failed = 0;
+      for (const gate of pending) {
+        const target = enableableTargets(gate)[0];
+        if (!target) { failed += 1; continue; }
+        try {
+          await api.setCapabilityState(gate.capability, { target_state: target, reason: "File editing chosen in first run" });
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0) {
+        postureNote = `${postureNote ? `${postureNote} ` : ""}File editing was not fully turned on; finish in Permissions.`;
+      }
+    } catch {
+      postureNote = `${postureNote ? `${postureNote} ` : ""}File editing could not be turned on; use Permissions.`;
+    }
+  }
+
   async function acknowledgePrivacy() {
     busy = true;
     try {
       await applyChosenPosture();
+      await applyChatSetup();
+      await applyFileEditing();
     } finally {
       busy = false;
     }
@@ -298,10 +425,28 @@
   function thinkHere() {
     const local = profiles.find((profile) => profile.local_only && profile.provider_detected === true);
     pickerRequest = recommended?.profileId ?? local?.profile_id ?? null;
+    providerFocus = "local";
     showAllProviders = true;
   }
+  /*
+   * A6 — a model Codex or Claude Code here is already set to use, offered on
+   * the first screen. Only the provider and model are read; the key, if they
+   * want Raiker to use it, is pasted into Raiker's own encrypted store.
+   */
+  let importable = $state<ImportableModel[]>([]);
+  let openProvider = $state<string | null>(null);
+  let importAsked = false;
+  async function loadImportable(): Promise<void> {
+    try { importable = (await api.importableModels())?.items ?? []; } catch { importable = []; }
+  }
+  function useImported(found: ImportableModel) {
+    thinkWithAccount();
+    openProvider = found.provider;
+  }
+
   function thinkWithAccount() {
     pickerRequest = null;
+    providerFocus = "account";
     showAllProviders = true;
   }
 
@@ -316,12 +461,13 @@
    * through the same hand-off Home uses, kept in Threads as "Getting started".
    */
   let firstTask = $state("");
+  const HELLO_PROMPT = "Say hello in one sentence.";
   let firstTaskInput = $state<HTMLTextAreaElement>();
   async function sendFirstTask(event?: Event) {
     event?.preventDefault();
     if (firstTask.trim() === "") return;
     await save({ status: "complete", stage: "finish" });
-    handOffToChat(firstTask, [], FIRST_TASK_TITLE);
+    handOffToChat(firstTask, [], firstTask === HELLO_PROMPT ? HELLO_CHAT_TITLE : firstTaskTitle(firstTask));
     window.location.hash = "#/new-chat";
   }
   function useStarter(prompt: string) {
@@ -466,6 +612,7 @@
       // the setup record alone does not make Chat use it.
       await api.selectModel(quickModels.profileId, model);
       await chooseModel(quickModels.profileId, model);
+      if (pickedRef === null) return; // it did not answer; the error says so
       // The remaining steps (this machine, voice, the install check, how
       // Raiker asks) keep their safe defaults; each is in Settings, and Back
       // from the last step reaches them. Straight to the first task.
@@ -504,6 +651,8 @@
     }
   }
   let showAllProviders = $state(false);
+  /** Which answer opened the providers: an account shows accounts only. */
+  let providerFocus = $state<"all" | "local" | "account">("all");
   /** The provider whose picker the recommendation asked to open (BUG-344). */
   let pickerRequest = $state<string | null>(null);
   // QUI-W03 — the providers open from "On this computer", "An account I have"
@@ -624,6 +773,7 @@
 
   $effect(() => {
     if ((stage === "system" || stage === "model") && system === null && systemError === "") void loadSystem();
+    if (stage === "model" && !importAsked) { importAsked = true; void loadImportable(); }
     if (stage === "verify" && verification === null && !verifying && verifyError === "") void runVerification();
     if (stage === "voice" && voice === null && voiceError === "") void loadVoice();
   });
@@ -786,6 +936,18 @@
       {#if picked === null && !allProvidersOpen}
         <!-- QUI-W03 — three answers. A key, when one is needed, goes in the
              provider card's own secure field, never into this conversation. -->
+        {#if importable.length > 0}
+          <div class="card imported" role="group" aria-label="Found on this computer">
+            <p class="eyebrow">Found on this computer</p>
+            {#each importable as found (found.source)}
+              <p class="imported-row">
+                <span>{found.source_label} uses {found.model ? `${modelName(found.model)} from ` : ""}{providerName(found.provider)}.</span>
+                <button type="button" class="quiet" onclick={() => useImported(found)}>Use {providerName(found.provider)}</button>
+              </p>
+            {/each}
+            <p class="note">Raiker reads only which model is set. Your key is pasted into Raiker's own encrypted store, never copied from another app.</p>
+          </div>
+        {/if}
         <div class="think-choices">
           <button class="think" onclick={thinkHere}>
             <Icon name="system" size="md" />
@@ -824,8 +986,18 @@
         <!-- FIRST-05 — the easiest true path first, the matrix on request. -->
         <div class="recommended">
           <p class="eyebrow">Recommended</p>
-          <strong>{recommended.label}</strong>
-          <span>{recommended.detail}</span>
+          {#if autoChoosing !== null && picked === null}
+            <strong>Finding a model from {autoChoosing} that answers…</strong>
+            <span role="status" aria-live="polite">{autoTrying
+              ? `Testing ${modelName(autoTrying.model)} (${autoTrying.index} of ${autoTrying.total}). Some models take a moment to say no.`
+              : `Reading ${autoChoosing}'s models.`}</span>
+          {:else if picked !== null}
+            <strong>{picked} is your default model</strong>
+            <span>It answered a test request. You can change it any time in Models.</span>
+          {:else}
+            <strong>{recommended.label}</strong>
+            <span>{recommended.detail}</span>
+          {/if}
           {#if recommended.action === "workspace" && picked === null}
             <!-- BUG-332 — the one thing that stands between this key and its
                  models, with the field it names focused. -->
@@ -867,15 +1039,34 @@
           For sums, tables and code, choose a larger model. Small, fast models answer quickly but can
           misread a table or a total; you can change the default any time in Models.
         </p>
+        {#if providerFocus === "local" && !profiles.some((p) => p.local_only && p.provider_running === true)}
+          <!-- A5 — no local server is running: one recommended model for this
+               machine, through the existing download and llama.cpp engine. -->
+          <div class="card imported" role="group" aria-label="Get a recommended model">
+            <p class="eyebrow">No local model server is running</p>
+            <p class="imported-row">
+              <span>
+                {#if system?.recommended_local_model}
+                  A model of about {system.recommended_local_model.parameters} parameters fits this computer ({system.recommended_local_model.download}).
+                {:else}
+                  Raiker can download a model and run it with its own engine.
+                {/if}
+              </span>
+              <a class="btn btn-primary btn-sm" href="#/models?tab=add&source=huggingface">Get a recommended model</a>
+            </p>
+          </div>
+        {/if}
         <ProviderMatrix
           {profiles}
           {chatProfiles}
+          {openProvider}
           onchanged={() => void loadProfiles()}
           onselected={(profileId, model) => void chooseModel(profileId, model)}
           oncatalogue={(profileId, reasonCode) =>
             (catalogueRefusals = { ...catalogueRefusals, [profileId]: reasonCode })}
           onselectable={(counts) => (selectableCounts = counts)}
           openPickerFor={pickerRequest}
+          focus={providerFocus}
         />
       {/if}
       {#if picked !== null}
@@ -921,6 +1112,17 @@
             </label>
           {/each}
         </div>
+        <label class="posture-choice chat-setup">
+          <input type="checkbox" bind:checked={fileEditing} disabled={busy} />
+          <span><strong>Let Raiker edit files in this project</strong> — it asks before every change,
+            and you can undo from a checkpoint. Commands, the network and git keep their own settings.</span>
+        </label>
+        <label class="posture-choice chat-setup">
+          <input type="checkbox" bind:checked={chatSetup} disabled={busy} />
+          <span><strong>Set up for Chat</strong> — turn on what everyday chat needs on this computer:
+            memory, notes, tasks, reminders and saving files it makes. Reading the web and running
+            commands stay off; turn them on in Permissions, where each asks you to confirm.</span>
+        </label>
         <p class="card-foot">Change it any time in <a href="#/capabilities">Permissions</a>.</p>
         {#if postureNote}<p class="note" role="status">{postureNote}</p>{/if}
       </div>
@@ -978,6 +1180,15 @@
       {#if !modelChosen}
         <p class="note"><a href="#/models?tab=add">Choose a model</a> when you are ready; anything you send now is kept until one is.</p>
       {/if}
+      {#if modelChosen}
+        <!-- A3 — setup ends on a working chat: one click sends a test message,
+             and the reply (or what to fix) is the first thing in Chat. -->
+        <div class="actions hello">
+          <button type="button" class="primary" data-testid="setup-say-hello" disabled={busy}
+            onclick={() => { firstTask = HELLO_PROMPT; void sendFirstTask(); }}>Say hello</button>
+          <span class="note">Sends “{HELLO_PROMPT}” to check your model answers.</span>
+        </div>
+      {/if}
       <form class="card first-task" onsubmit={(event) => void sendFirstTask(event)}>
         <label class="sr-only" for="first-task">What should we do first?</label>
         <textarea
@@ -991,7 +1202,7 @@
           }}
         ></textarea>
         <div class="actions">
-          <span class="note">Kept in Chats as “{FIRST_TASK_TITLE}”.</span>
+          <span class="note">The chat is named after your task.</span>
           <button type="submit" class="primary" disabled={busy || firstTask.trim() === ""}>Send</button>
         </div>
       </form>
@@ -1098,6 +1309,8 @@
   .setup-facts .fact-detail { flex-basis: 100%; font-size: var(--text-xs); color: var(--text-2); }
   .fact-link { white-space: nowrap; }
   .posture-choices { display: grid; gap: var(--space-2); }
+  .imported { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .imported-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
   .posture-choice { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--text-sm); }
   .recommended { display: grid; gap: .25rem; padding: var(--space-4); border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: var(--accent-soft); }
   .optional { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }

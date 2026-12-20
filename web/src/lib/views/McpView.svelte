@@ -6,6 +6,8 @@
   import { formatTimestamp } from "../format";
   import { onMount } from "svelte";
   import Icon from "../components/Icon.svelte";
+  import McpRemoteAuthPanel from "../components/McpRemoteAuthPanel.svelte";
+  import McpDirectory from "../components/McpDirectory.svelte";
   import { api, ApiError } from "../api";
   import { connectionFailure } from "../connectionRecovery";
   import { runtimeBlock } from "../capabilityModel";
@@ -77,16 +79,23 @@
   const builderEnabled = $derived(
     gates.find((g) => g.capability === "mcp_builder_runtime")?.runtime_enabled ?? false,
   );
+  // As in Claude, adding a server is the consent to use it: the host reports
+  // the connector on once a server is added (unless it was turned off).
   const connectorEnabled = $derived(
-    gates.find((g) => g.capability === "mcp_connector_runtime")?.runtime_enabled ?? false,
+    (gates.find((g) => g.capability === "mcp_connector_runtime")?.runtime_enabled ?? false) ||
+      agentAccess?.gate_enabled === true,
   );
   // BUG-11 — say which of the three shut states this is. "Enable it in
   // Capabilities" was wrong whenever the capability was already enabled but
   // below runtime level: following it changed nothing.
   const blocks = $derived(
     [
-      runtimeBlock(gates.find((g) => g.capability === "mcp_builder_runtime"), "The MCP builder"),
-      runtimeBlock(gates.find((g) => g.capability === "mcp_connector_runtime"), "The MCP connector"),
+      // The builder only makes the developer example; its form says so itself.
+      // The connector needs no switch once a server is added.
+      // Shown only when servers exist and it is still off: the owner turned it off.
+      ...((servers?.length ?? 0) > 0 && !connectorEnabled
+        ? [runtimeBlock(gates.find((g) => g.capability === "mcp_connector_runtime"), "The MCP connector")]
+        : []),
     ].filter((block) => block.kind !== "none"),
   );
 
@@ -97,8 +106,24 @@
    * fact said twice in different words reads as two problems.
    */
   const connectorBlocked = $derived(
-    blocks.some((block) => block.reason.startsWith("The MCP connector")),
+    blocks.some((block) => block.reason.includes("The MCP connector") || block.reason.includes("the MCP connector")),
   );
+  /**
+   * The two gates usually close for the same reason, with the same link: two
+   * stacked banners saying one thing read as two problems. One sentence names
+   * both when that is so; different reasons still get a banner each.
+   */
+  const shownBlocks = $derived.by(() => {
+    const [a, b] = blocks;
+    if (blocks.length !== 2 || a.kind !== b.kind || a.href !== b.href || a.linkLabel !== b.linkLabel) return blocks;
+    const rest = a.reason.replace(/^The MCP builder /, "");
+    if (rest === a.reason || b.reason !== `The MCP connector ${rest}`) return blocks;
+    return [{
+      ...a,
+      reason: `The MCP builder and the MCP connector ${rest.replace(/^is /, "are ").replace(/^has /, "have ")}`,
+      linkLabel: a.linkLabel?.replace(/\bit\b/, "them") ?? null,
+    }];
+  });
   /** MCP-HOST — whether Raiker may call this server's accepted tools right now. */
   function reachable(server: McpServer): boolean {
     if (agentAccess === null || !agentAccess.gate_enabled || agentAccess.decision_mode === "deny") return false;
@@ -251,6 +276,75 @@
       await load();
     } catch (e) {
       error = connectionFailure(`Could not add “${localName.trim()}”`, "Nothing was started; your entries are kept here.", "Check the command, then add it again.", e);
+    } finally {
+      busy = null;
+    }
+  }
+
+  // "Add custom connector", as Claude offers it: a name and the server's URL,
+  // with an OAuth client and request headers under Advanced settings.
+  let remoteName = $state("");
+  let remoteUrl = $state("");
+  let remoteClientId = $state("");
+  let remoteClientSecret = $state("");
+  let remoteHeaders = $state("");
+  let remoteClient = $state<Record<string, { id: string; secret: string }>>({});
+
+  function headersFromLines(text: string): [string, string][] {
+    return text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const at = line.indexOf(":");
+        if (at <= 0) throw new Error(line);
+        return [line.slice(0, at).trim(), line.slice(at + 1).trim()] as [string, string];
+      });
+  }
+
+  async function addRemote(event: Event) {
+    event.preventDefault();
+    const name = remoteName.trim();
+    const url = remoteUrl.trim();
+    if (!name || !url) return;
+    let headers: [string, string][];
+    try {
+      headers = headersFromLines(remoteHeaders);
+    } catch (bad) {
+      error = `A header is “Name: value”, one per line — “${(bad as Error).message}” is not. Nothing was added.`;
+      return;
+    }
+    busy = "remote";
+    error = null;
+    notice = null;
+    try {
+      const created = await api.createRemoteMcpServer(name, url, null);
+      const failedHeaders: string[] = [];
+      for (const [header, value] of headers) {
+        try {
+          await api.setMcpRemoteHeader(created.server_id, header, value);
+        } catch {
+          failedHeaders.push(header);
+        }
+      }
+      if (remoteClientId.trim()) {
+        remoteClient = {
+          ...remoteClient,
+          [created.server_id]: { id: remoteClientId.trim(), secret: remoteClientSecret },
+        };
+      }
+      notice =
+        `Added “${created.name}”. Choose Connect on its card to sign in, or Test if it needs no sign-in.` +
+        (failedHeaders.length ? ` Not saved: ${failedHeaders.join(", ")} — add them again on its card.` : "");
+      remoteName = "";
+      remoteUrl = "";
+      remoteHeaders = "";
+      remoteClientId = "";
+      remoteClientSecret = "";
+      await load();
+    } catch (e) {
+      const code = e instanceof ApiError ? e.reasonCode : null;
+      error = endpointRefusal(code) ?? connectionFailure(`Could not add “${name}”`, "The server profile is unconfirmed; your entry is kept here.", "Choose Refresh servers and check for it before adding it again.", e);
     } finally {
       busy = null;
     }
@@ -564,11 +658,11 @@
 <!-- FIXED-1399 — the sub-tab row above carries this hub's one guide link; a
      second icon here, on its own line, made two "ⓘ" for one page. Refresh is a
      labelled button, as on every other page toolbar. -->
-<div class="header">
+<div class="header mcp-header">
   <button type="button" class="btn btn-ghost btn-sm" aria-label="Refresh servers" onclick={refresh}><Icon name="refresh" size="sm" /> Refresh</button>
 </div>
 
-{#each blocks as block (block.reason)}
+{#each shownBlocks as block (block.reason)}
   <div class="notice notice-warn" role="status">
     <Icon name="warning" size="md" />
     <span>
@@ -596,7 +690,10 @@
     <span>
       {agentAccess.projected_tools}
       {agentAccess.projected_tools === 1 ? "tool is" : "tools are"} available to Raiker in Chat and Build
-      as <code>mcp__server__tool</code>. Every call is still policy-reviewed, monitored, and audited.
+      as <code>mcp__server__tool</code>.
+      {#if agentAccess.asks_per_call}Raiker asks before each call; <strong>Always allow</strong> on a call
+        stops asking for that one tool.{/if}
+      Every call is still policy-reviewed, monitored, and audited.
     </span>
   </div>
 {/if}
@@ -818,6 +915,16 @@
               >Give to this server</button>
             </form>
           </details>
+        {:else}
+          <!-- Claude's custom connectors: Connect signs in in the browser;
+               headers are for a server that takes a key instead. -->
+          <McpRemoteAuthPanel
+            serverId={s.server_id}
+            serverName={s.name}
+            clientId={remoteClient[s.server_id]?.id ?? ""}
+            clientSecret={remoteClient[s.server_id]?.secret ?? ""}
+            onchange={load}
+          />
         {/if}
         <div class="tools">
           <span class="tools-label">Tools ({s.tool_count})</span>
@@ -865,7 +972,8 @@
                 <li>
                   <div class="held-copy">
                     <span class="held-name"><code>{held.name}</code>
-                      <span class="held-change">{held.change === "new" ? "New" : "Changed"}</span></span>
+                      <span class="held-change">{held.change === "new" ? "New" : "Changed"}</span>
+                      {#if held.read_only}<span class="held-reads" title="The server's own description of this tool">Only reads, the server says</span>{/if}</span>
                     <span class="held-says">
                       {held.description
                         ? `The server says: “${held.description}”`
@@ -882,6 +990,16 @@
                 </li>
               {/each}
             </ul>
+            {#if s.pending_tools.some((held) => held.read_only) && s.pending_tools.some((held) => !held.read_only)}
+              <!-- One decision for the tools the server says only read; every
+                   tool that can change something is still accepted on its own. -->
+              <button
+                class="btn btn-sm"
+                type="button"
+                onclick={() => acceptTools(s, s.pending_tools.filter((held) => held.read_only).map((held) => held.name))}
+                disabled={busy === s.server_id}
+              >Accept the {s.pending_tools.filter((held) => held.read_only).length} that only read</button>
+            {/if}
             {#if s.pending_tools.length > 1}
               <button
                 class="btn btn-sm"
@@ -948,6 +1066,45 @@
   is the same one, and because hiding it entirely would leave the empty state
   pointing at nothing.
 -->
+<McpDirectory onadded={load} />
+
+<section class="local" aria-labelledby="mcp-remote-h" data-testid="mcp-remote">
+  <h2 id="mcp-remote-h" class="local-h">Add custom connector</h2>
+  <p class="local-scope">
+    A remote MCP server, reached by its URL. If it asks you to sign in, choose <strong>Connect</strong> on its card
+    and finish in your browser; the token is kept encrypted on this computer. Raiker asks you to accept each tool
+    before it may use it. Only use connectors from developers you trust.
+  </p>
+  <form class="create" onsubmit={addRemote}>
+    <div class="field">
+      <label class="field-label" for="mcp-remote-name">Connector name</label>
+      <input id="mcp-remote-name" class="input" bind:value={remoteName} placeholder="e.g. linear" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label class="field-label" for="mcp-remote-url">Remote MCP server URL</label>
+      <input id="mcp-remote-url" class="input" type="url" bind:value={remoteUrl} placeholder="https://mcp.example.com/mcp" autocomplete="off" spellcheck="false" />
+    </div>
+    <details class="paste wide">
+      <summary>Advanced settings</summary>
+      <div class="field">
+        <label class="field-label" for="mcp-remote-client">OAuth Client ID (optional)</label>
+        <input id="mcp-remote-client" class="input" bind:value={remoteClientId} autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="mcp-remote-secret">OAuth Client Secret (optional)</label>
+        <input id="mcp-remote-secret" class="input" type="password" bind:value={remoteClientSecret} autocomplete="new-password" />
+      </div>
+      <div class="field wide">
+        <label class="field-label" for="mcp-remote-headers">Request headers (Name: value per line; {"${VARIABLE}"} reads it where Raiker runs)</label>
+        <textarea id="mcp-remote-headers" class="input mono" rows="2" bind:value={remoteHeaders} placeholder={"X-Api-Key: ${ACME_API_KEY}"} spellcheck="false"></textarea>
+      </div>
+    </details>
+    <button class="btn btn-primary" type="submit" disabled={busy === "remote" || !remoteName.trim() || !remoteUrl.trim()}>
+      {busy === "remote" ? "Adding…" : "Add"}
+    </button>
+  </form>
+</section>
+
 <section class="local" aria-labelledby="mcp-local-h" data-testid="mcp-local">
   <h2 id="mcp-local-h" class="local-h">Add a server on this computer</h2>
   <p class="local-scope">
@@ -1073,6 +1230,7 @@
   .held li { display: flex; gap: var(--space-3); align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
   .held-copy { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 16rem; }
   .held-name { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .held-reads { font-size: var(--text-xs); color: var(--text-3); }
   .held-change { font-size: var(--text-xs); font-weight: 600; color: var(--warn); }
   .held-says { font-size: var(--text-xs); color: var(--text-3); overflow-wrap: anywhere; }
   .unsupported { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }

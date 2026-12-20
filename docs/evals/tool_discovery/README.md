@@ -39,7 +39,7 @@ Per-run trails are in `results-2026-12-14.json`.
   it in 4/14 runs, compared with 6/14 for `full`. This is a small sample, but it
   is the one cell that gets worse.
 - **Models often call deferred tools directly without searching first.** With
-  the `core` index, the model often called `git_log` or `gmail_read` without a
+  the `core` index, the model often called `git_log` or `outlook_read` without a
   `tool_search` call first. Raiker's validator accepts this, so the index works
   as discovery even when no search happens.
 - **No arm used structured clarification reliably.** No 9B run used

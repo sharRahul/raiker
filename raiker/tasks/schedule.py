@@ -33,6 +33,7 @@ existing routine moves when this ships.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -75,9 +76,106 @@ MISSED_RUN_GRACE = timedelta(minutes=15)
 _MAX_STEPS = 800
 
 
+#: Custom cadences, as Claude Code's scheduled tasks and ``/loop`` offer:
+#: ``every:<n>m``, ``every:<n>h``, ``every:<n>d`` and ``cron:<five fields>``,
+#: the cron fields read in the task's own zone. The shortest is ten minutes,
+#: so a custom cadence is never tighter than ``continuous`` by much and each
+#: cycle is still one governed turn.
+MIN_CUSTOM_INTERVAL = timedelta(minutes=10)
+MAX_CUSTOM_INTERVAL = timedelta(days=60)
+_EVERY = re.compile(r"^every:([1-9][0-9]{0,4})([mhd])$")
+_UNITS = {"m": "minutes", "h": "hours", "d": "days"}
+_CRON_BOUNDS = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))
+
+
+def custom_interval(recurrence: str) -> timedelta | None:
+    """The gap an ``every:`` cadence names, or None when it is not one (or out of bounds)."""
+    match = _EVERY.match(recurrence)
+    if match is None:
+        return None
+    gap = timedelta(**{_UNITS[match.group(2)]: int(match.group(1))})
+    if not MIN_CUSTOM_INTERVAL <= gap <= MAX_CUSTOM_INTERVAL:
+        return None
+    return gap
+
+
+def _cron_field(text: str, low: int, high: int) -> frozenset[int]:
+    values: set[int] = set()
+    for part in text.split(","):
+        base, _, step_text = part.partition("/")
+        step = int(step_text) if step_text else 1
+        if step < 1:
+            raise ValueError("cron_step")
+        if base == "*":
+            start, end = low, high
+        elif "-" in base:
+            a, b = base.split("-", 1)
+            start, end = int(a), int(b)
+        else:
+            start = int(base)
+            end = high if step_text else start
+        if not low <= start <= end <= high:
+            raise ValueError("cron_range")
+        values.update(range(start, end + 1, step))
+    return frozenset(values)
+
+
+def parse_cron(recurrence: str) -> tuple[frozenset[int], ...] | None:
+    """The five value sets of a ``cron:`` cadence, or None when it is not a valid one."""
+    if not recurrence.startswith("cron:"):
+        return None
+    fields = recurrence[5:].split()
+    if len(fields) != 5:
+        return None
+    try:
+        sets = tuple(_cron_field(f, lo, hi) for f, (lo, hi) in zip(fields, _CRON_BOUNDS, strict=True))
+    except ValueError:
+        return None
+    dow = sets[4]
+    if 7 in dow:
+        sets = (*sets[:4], frozenset({*dow - {7}, 0}))
+    # More than six runs an hour is tighter than ten minutes; refuse it as `every:` does.
+    if len(sets[0]) > 6:
+        return None
+    return sets
+
+
+def _cron_next(recurrence: str, tz_name: str | None, after: datetime) -> datetime:
+    sets = parse_cron(recurrence)
+    if sets is None:
+        raise ValueError(f"not_a_repeating_cadence:{recurrence}")
+    minutes, hours, days, months, dows = sets
+    star_dom = recurrence[5:].split()[2] == "*"
+    star_dow = recurrence[5:].split()[4] == "*"
+    tz = zone(tz_name)
+    local = after.astimezone(tz).replace(second=0, microsecond=0, tzinfo=None) + timedelta(minutes=1)
+    day = local.date()
+    for _ in range(366 * 5):
+        dom_ok = day.day in days
+        dow_ok = (day.isoweekday() % 7) in dows
+        # Standard cron: when both are restricted, either may match.
+        hit = (dom_ok and dow_ok) if (star_dom or star_dow) else (dom_ok or dow_ok)
+        if day.month in months and hit:
+            for hour in sorted(hours):
+                for minute in sorted(minutes):
+                    wall = datetime.combine(day, datetime.min.time()).replace(hour=hour, minute=minute)
+                    if wall < local:
+                        continue
+                    candidate = datetime.combine(day, wall.time(), tzinfo=tz).astimezone(UTC)
+                    if candidate > after:
+                        return candidate
+        day += timedelta(days=1)
+    raise ValueError("schedule_has_no_next_slot")
+
+
+def valid_custom(recurrence: str) -> bool:
+    return custom_interval(recurrence) is not None or parse_cron(recurrence) is not None
+
+
 def is_repeating(recurrence: str | None) -> bool:
     """Whether a task with this cadence re-arms after a cycle."""
-    return (recurrence or "") in TASK_REPEATING
+    value = recurrence or ""
+    return value in TASK_REPEATING or valid_custom(value)
 
 
 def zone(name: str | None) -> ZoneInfo:
@@ -124,7 +222,13 @@ def next_occurrence(
     """
     anchor = parse_instant(anchor_iso)
     after = after.astimezone(UTC)
-    interval = None if recurrence in CALENDAR_STEP_DAYS else RECURRING_INTERVALS.get(recurrence)
+    if recurrence.startswith("cron:"):
+        return _cron_next(recurrence, tz_name, max(after, anchor - timedelta(seconds=1)))
+    interval = (
+        None
+        if recurrence in CALENDAR_STEP_DAYS
+        else RECURRING_INTERVALS.get(recurrence) or custom_interval(recurrence)
+    )
     if interval is not None:
         if anchor > after:
             return anchor
@@ -159,7 +263,7 @@ def first_slot(anchor_iso: str, recurrence: str, tz_name: str | None) -> datetim
     """The first slot at or after the anchor — a weekday schedule anchored on a
     Saturday first runs on the Monday, at the time the owner picked."""
     anchor = parse_instant(anchor_iso)
-    if recurrence not in CALENDAR_STEP_DAYS:
+    if recurrence not in CALENDAR_STEP_DAYS and not recurrence.startswith("cron:"):
         return anchor
     return next_occurrence(anchor_iso, recurrence, tz_name, anchor - timedelta(seconds=1))
 

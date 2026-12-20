@@ -175,11 +175,27 @@ arrives after a later one from the same tab is refused rather than applied out
 of order, and the same one sent twice is applied once.
 | **Background work** | `Background work` | Hands the turn to the background queue instead of waiting on it |
 
+### When something is turned off
+
+A call refused only because its permission is off says so on its row, with
+**Turn on …** (for example **Turn on writing files**). It asks you to confirm,
+then turns on that switch alone: what asked before still asks. Ask again to
+retry. A permission that needs a typed confirmation or a risk acknowledgement
+links to its row in Permissions instead.
+
 ### How careful Raiker is in this conversation
 
-Under the prompt, the **profile chip** says how much Raiker does without asking
-in this conversation: **Careful**, **Standard** or **Within limits**. Its menu
-says what each means.
+Under the prompt, the **mode chip** says how much Raiker does without asking.
+Its menu is the one place to choose it:
+
+- **Mode**, for every conversation: **Ask before changes**, **Accept edits**
+  (file changes in the project go ahead; commands and everything else ask),
+  **Work in the sandbox**, or **Unattended** (anything that would ask is
+  declined instead, for scheduled and background runs).
+- **In this conversation**, folded under the modes: **Careful**, **Standard**
+  or **Within limits**, below. A profile can only make Raiker ask more.
+
+Critical actions always ask, whatever the mode.
 
 - **Standard** (where every new chat starts) follows your Permissions as set:
   what they allow goes ahead, what they ask about waits for you.
@@ -228,6 +244,8 @@ Permissions define standing access and rules. An approval decides a specific
 proposed action. The shared approval policies are:
 
 - **Manually approve:** eligible actions that need a decision wait for you.
+- **Accept edits:** file changes inside the project go ahead without asking
+  and can be undone from the checkpoint; commands and everything else ask.
 - **Work in sandbox:** verified preparation proceeds in the owner-bound task
   copy; consequential effects require their ordinary authority.
 - **Decline what needs asking:** eligible sandbox preparation may continue;
@@ -236,6 +254,21 @@ proposed action. The shared approval policies are:
 Explicit Ask/Deny restrictions and critical human confirmation still apply.
 Legacy Automatically approve maps to sandbox preparation; Skip maps to manual.
 Neither is offered as a bypass. See [Permissions](permissions-and-runtime-modes.md#composer-approval-policy).
+
+### Output style
+
+**Settings › General › Output style** sets how Raiker answers in every
+conversation, as Claude Code's output styles do. **Default** is Raiker's usual
+way. **Concise** leads with the result and skips preamble. **Explanatory**
+explains its choices with short insights. **Learning** teaches as it goes and
+leaves small parts for you to write, marked `TODO(human)`. **Proactive** takes
+the obvious next step and says what it did.
+
+Your own styles are Markdown files in `.raiker/output-styles/` in the workspace,
+for example `.raiker/output-styles/reviewer.md`. Optional `name` and
+`description` frontmatter label it, and the body is the style. A file over 16 KB,
+an empty one, or one named like a built-in style is not offered. A style shapes
+how Raiker answers, never what it may do: it grants no tool, folder or approval.
 
 ### Personas — `@` a specialist
 
@@ -285,7 +318,8 @@ model for something — the same summary a turn's **Summarise** makes:
 | `/tasks` | Open **Tasks** to see schedules and runs already under way |
 | `/export` | Export this conversation |
 | `/compress` | (Chat and Build) Summarise the conversation so far for the model, through the latest finished turn. The transcript keeps every word; later turns read the summary instead of the full history |
-| `/insights` | Show what this conversation used: turns and model calls, the model, tokens in and out, the cost (*Not priced* when the price is unknown), tool calls and the tools used most |
+| `/usage` | Show what this conversation used: turns and model calls, the model, tokens in and out, the cost (*Not priced* when the price is unknown), tool calls and the tools used most |
+| `/insights` | Open Usage and spending: the last seven days of tokens, turns and cost |
 | `/stop` | Stop the running turn at its next safe boundary |
 | `/shortcuts` | Show the keyboard map |
 
@@ -317,14 +351,22 @@ through, *Outcome unknown* when a step never reported how it ended, or *Not
 done*. A plain answer has no such line, and a stopped or parked turn says so in
 its own words.
 
-**Every settled turn ends with its receipt**, one line you can open: the
-model, roughly what it cost, what it read, what it changed or sent (with the
-time you approved each change) and what left this computer — for example
-*Haiku 4.5 · ≈ $0.0128 · 1 file read · nothing else left this computer*.
-Raiker builds it from the turn's own audit records, never from what the model
-says it did, and a step that failed or was refused is not on it. A local model
-reads *no charge*; a paid model Raiker has no price for reads *cost not known*,
-never free.
+**A plain answer has no footer**, as in Claude and Hermes Agent. A turn that
+read, changed or sent something ends with **one line saying what it did**, for
+example *1 file read* or *notes.txt (approved 10:41)*. Open it for the full
+receipt: the model, roughly what it cost, what it read, what it changed or sent
+(with the time you approved each change) and what left this computer. Raiker
+builds it from the turn's own audit records, never from what the model says it
+did, and a step that failed or was refused is not on it. The model is named on
+that line only when a fallback model answered. You can switch the line off in
+**Settings › Personalisation**.
+
+**The status bar** under the message box shows the conversation's model, how
+full its context is, and how much of the input the provider served from its
+cache. When a model does not report its context window, the bar shows the
+token count rather than a guessed percentage. You can switch it off in
+**Settings › Personalisation**. Cost and token counts are one command away:
+`/usage` for this conversation, `/insights` for the last seven days.
 
 A completed reply also has **Read aloud**. It is manual: Raiker never starts
 speaking because a response arrived. **Stop speaking** interrupts playback, and
@@ -438,10 +480,16 @@ the model asked for it:
 | The name | The tool in plain words: *Read file*, *Run command*, *Search the web* |
 | The rest | What it acted on: the path, the host, the program, the search you asked for |
 
-A call still running shows a small pulse. A call waiting on your decision says
+Once a turn ends, its lines fold under one summary, such as *2 steps · edited 2
+files*; open it to see each call. A call still running shows a small pulse. A call waiting on your decision says
 *waiting for your decision*, beside the card where you make it. A call that
 failed or was refused says why on its own line, with a link to the page that
 would let it through where one exists.
+
+When **every** action a turn tried was refused, the reply says so in one plain
+sentence instead of a reason code — for example *I couldn't do that: running
+commands is turned off in Permissions. Turn it on there, then ask again.* The
+code itself stays in the audit record and the turn's evidence.
 
 **The line is deliberately a summary.** A page it fetched is named by its host
 and never its full address, and a command by the program it ran and never its
@@ -751,17 +799,39 @@ follows, with the limits you choose: where it applies (this conversation, its
 project, or future work), who or where it may reach, at most how many times, for
 how long (up to a week), and whether attachments and sensitive content still
 ask. The rule's action and risk are read from this approval, never widened, and
-a critical action never offers it. **Change** opens the same
-decision on **Approvals**, where a change can be accepted in part or edited
-first. After you edit Raiker's draft, Approvals asks once whether there is
-anything to remember for next time, in your own words; **Save** adds it to
-Memory, **Dismiss** keeps nothing.
+a critical action never offers it. Every decision from a conversation is made
+on its card; **Approvals** keeps the record and, for anything still waiting,
+links back to the conversation with **Open the conversation**.
+
+The card also:
+
+- **says why this one asks** in one line under its title. For a held memory it
+  names the reason (*Personal details such as phone numbers are asked about
+  first*), with **Change this rule**, which opens Memory for memory saves and
+  Permissions for everything else;
+- **answers to keys** while focus is in the card: **A** allows once, **D**
+  declines, and **E** edits first;
+- **edits first, in place.** **Edit first** opens the memory wording, the file's
+  new text or the patch. For a memory, **Save** stores your version and a notice
+  offers **Undo**; for a file, **Apply my version** declines Raiker's draft and
+  applies yours instead;
+- **allows a plain command for this conversation.** A command with plain words
+  (no quoting, `&&`, `|`, `*` or `$`) offers **Allow `python3 -m unittest` in this
+  conversation**: this run, and the same exact command for eight hours in the
+  sandbox, nothing else.
+
+There is one card per decision. Nothing floats over the page; the top bar's
+count and the bell lead back to it, and a desktop notice tells you when Raiker's
+window is hidden. In **Accept edits** mode
+([above](#how-careful-raiker-is-in-this-conversation)) file changes inside the
+project don't stop on a card at all.
 
 An approved email or message is **held for ten seconds** before it is sent: the
 card reads *Sending in N s* with **Undo**, and **Undo** (or **Stop** on the
 turn) means it is never sent. When the service has more than one account, the
-card names the one it will use. A critical action opens Approvals for your password or code. There is no
-*Always allow*. Answering anywhere clears the card, the count in the top bar
+card names the one it will use. A critical action asks for your password or code on the card itself, and never offers
+*Always allow*. A shell command or an MCP tool call can offer **Always allow** for that command
+or tool ([Permissions](permissions-and-runtime-modes.md#always-allow-a-command-or-an-mcp-tool)). Answering anywhere clears the card, the count in the top bar
 and the Approvals queue together.
 
 An approval nobody answers expires after the time limit in **Settings →
@@ -808,8 +878,7 @@ chosen for you. An option may also show a short preview — a code snippet or a
 draft line — once you pick it.
 Your answer goes back exactly as you gave it and the task continues in the same
 conversation. A question never grants anything, so it never offers **Allow
-once**; it is answered in Chat, in Build, from the floating *Question for you*
-card, from Home's *Answer a question* row, or on Approvals.
+once**; it is answered in Chat, in Build, from Home's *Answer a question* row, or on Approvals.
 
 ### Deciding in another tab
 
@@ -965,6 +1034,14 @@ before you ask, and only a live human can resolve it.
 The rewind itself is captured, so it can be rewound the same way. The same
 preflight opens from Diagnostics → Checkpoints; it is one control, reachable
 from the record and from the conversation.
+
+**Rewinding the conversation too.** A rewind changes files, not the
+conversation. To go back in the conversation as well, as Claude Code's rewind
+can, choose **Branch** on the same message: the new conversation carries every
+completed exchange up to that turn, so the model continues from there with the
+real history rather than a summary, and the original keeps every turn. Do both
+to restore code and conversation; the code half still waits for your approval.
+Over the API, `POST /api/checkpoints/{id}/branch` takes `with_conversation: true`.
 
 ## Known limits
 

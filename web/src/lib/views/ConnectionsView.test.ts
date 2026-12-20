@@ -273,7 +273,7 @@ describe("Connections › Services (QUI-L07)", () => {
       "GET /api/connector-store": { connectors: [], count: 0, vault_configured: false },
     });
     render(ConnectionsView);
-    expect(await screen.findByText(/linking an account needs the vault key/i)).toBeInTheDocument();
+    expect(await screen.findByText(/linking an account needs an encryption key first/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Set up" })).toHaveAttribute("href", "#/settings?tab=security");
   });
 

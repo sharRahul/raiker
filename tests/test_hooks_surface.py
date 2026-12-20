@@ -215,6 +215,7 @@ def _dispatched_events_in_source() -> set[str]:
             continue
         text = path.read_text(encoding="utf-8")
         found.update(re.findall(r'event_name=\s*"([A-Za-z]+)"', text))
+        found.update(re.findall(r'observe\(\s*[\w.]+,\s*"([A-Za-z]+)"', text))
         for block in re.findall(r"_(?:notify|dispatch_\w+)_hook\(\s*(.*?)\n", text, re.S):
             found.update(
                 name for name in re.findall(r'"([A-Za-z]+)"', block) if name in HOOK_EVENTS

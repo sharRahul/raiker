@@ -73,18 +73,24 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
   // The key is valid and the provider will not run this model for Raiker:
   // OpenRouter offers some models only to apps on its own list. Sending the
   // owner to rotate a working key was the defect.
+  // The provider answered and refused the key: not a network problem, so it
+  // must not read as "unreachable".
+  provider_auth_failed: {
+    message: "The provider answered but did not accept this key.",
+    fix: "Check the key is active and has permission to list models (and, for an identity-linked key, that the workspace ID matches), then connect again.",
+  },
   provider_model_refused: {
     message: "The provider accepted your key but will not run this model for Raiker.",
     fix: "Some models are offered only to apps on the provider's own list. Choose another model — your key is fine.",
   },
   connector_vault_key_unset: {
-    message: "There is no vault key, so Raiker cannot encrypt the credential you just entered.",
+    message: "There is no encryption key yet, so Raiker cannot encrypt the credential you just entered.",
     fix: "Open Settings → Security & Login, select Generate key, confirm your password and save. Then connect the provider again.",
     href: "#/settings",
     linkLabel: "Open Settings",
   },
   connector_vault_key_invalid: {
-    message: "The stored vault key is not a valid Fernet key, so credentials cannot be encrypted.",
+    message: "The stored vault key is not valid, so credentials cannot be encrypted.",
     fix: "Open Settings → Security & Login and replace it using Generate key.",
     href: "#/settings",
     linkLabel: "Open Settings",

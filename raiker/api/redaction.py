@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import urllib.parse
 from contextvars import ContextVar
 from typing import Any
 
@@ -118,6 +119,32 @@ _MODEL_KEYS = frozenset({"model", "models", "repo_id", "repo_ids"})
 _MODEL_KEY_SUFFIXES = ("_model", "_models")
 
 
+# Sign-in URLs: an OAuth authorisation request, or the page GitHub's App
+# Manifest flow posts to. The owner's browser must open them exactly as built:
+# their ``state`` is a one-time nonce and their ``code_challenge`` a hash of a
+# verifier that never leaves the server (RFC 6749 §10.12, RFC 7636 §4.2). Both
+# are meant to travel in the address bar, so neither is a credential, but both
+# are long random strings that the entropy fallback replaced, and a sign-in
+# whose state reads `[REDACTED_SECRET]` can never complete. Only those two
+# parameters are kept; the rest of the URL is redacted as any locator is.
+_SIGN_IN_URL_KEYS = frozenset({"authorize_url", "action_url"})
+_SIGN_IN_PUBLIC_PARAMS = frozenset({"state", "code_challenge"})
+
+
+def _redact_sign_in_url(value: str) -> str:
+    parts = urllib.parse.urlsplit(value)
+    if parts.scheme != "https" or not parts.netloc:
+        redacted, _changed = redact_text(value, locator_value=True)
+        return redacted
+    params = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    kept = [
+        (name, item if name in _SIGN_IN_PUBLIC_PARAMS else redact_text(item, locator_value=True)[0])
+        for name, item in params
+    ]
+    base, _changed = redact_text(urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, "", "")), locator_value=True)
+    return f"{base}?{urllib.parse.urlencode(kept)}" if kept else base
+
+
 def is_locator_field(key: str) -> bool:
     """True when a field's name says its value is a URL or filesystem path."""
     lower = key.lower()
@@ -167,6 +194,8 @@ def _redact_value(
                 if is_token_count_field(k, v) or isinstance(v, bool)
                 else REDACTED_VALUE
                 if _is_secret_key(k)
+                else _redact_sign_in_url(v)
+                if k.lower() in _SIGN_IN_URL_KEYS and isinstance(v, str)
                 else _redact_value(
                     v,
                     locator=is_locator_field(k),

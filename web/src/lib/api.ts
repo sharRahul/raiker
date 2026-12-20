@@ -275,6 +275,8 @@ export const api = {
   // DIST-05/06 — what this device can do, and whether this installation works.
   // Both are local reads from inside the host; neither contacts a provider.
   setupSystem: () => contract.getSetupSystem(),
+  // A6 — models Codex or Claude Code here are set to use; never a key's value.
+  importableModels: () => contract.getImportableModels(),
   // RU-08 / BUG-364 — first run's facts, computed once on the host.
   healthFacts: () => contract.getHealthFacts(),
   verifySetup: () => contract.verifySetup(),
@@ -428,9 +430,18 @@ export const api = {
   // a connection: adding one posts to the ordinary create routes above, so the
   // capability gate and the audit event apply exactly as they would by hand.
   mcpOffers: () => contract.listMcpOffers(),
+  // Official remote MCP servers, as Claude's connector directory lists them.
+  mcpDirectory: () => contract.listMcpDirectory(),
   // Whether a connected server's tools can actually be called in a turn. The
   // handshake and the agent's reach are separate facts, so the page states both.
   mcpAgentAccess: () => contract.getMcpAgentAccess(),
+  outputStyles: () => contract.listOutputStyles(),
+  mcpPrompts: () => contract.listMcpPrompts().then((body) => body.prompts),
+  mcpPrompt: (server: string, prompt: string, args: Record<string, string>) =>
+    contract.getMcpPrompt({ server, prompt, arguments: args }).then((body) => body.text),
+  mcpResources: () => contract.listMcpResources().then((body) => body.resources),
+  mcpResource: (server: string, uri: string) =>
+    contract.readMcpResource({ server, uri }).then((body) => body.text),
   createMcpServer: (name: string, template: string) => contract.createMcpServer({ name, template }),
   connectMcpServer: (serverId: string) => contract.connectMcpServer(serverId),
   // §13.2 item 6 — `expectedName` is the name the page showed; a profile
@@ -447,6 +458,18 @@ export const api = {
     endpoint_url: string,
     auth_ref: string | null,
   ) => contract.createRemoteMcpServer({ name, endpoint_url, auth_ref }),
+  // A remote server's request headers and browser sign-in. Values go in;
+  // only names and where each value comes from come back.
+  mcpRemoteAuth: (serverId: string) => contract.mcpRemoteAuth(serverId),
+  setMcpRemoteHeader: (serverId: string, name: string, value: string) =>
+    contract.setMcpRemoteHeader(serverId, name, { value }),
+  removeMcpRemoteHeader: (serverId: string, name: string) => contract.removeMcpRemoteHeader(serverId, name),
+  startMcpSignIn: (serverId: string, clientId?: string, clientSecret?: string) =>
+    contract.startMcpSignIn(serverId, {
+      ...(clientId ? { client_id: clientId } : {}),
+      ...(clientSecret ? { client_secret: clientSecret } : {}),
+    }),
+  signOutMcpServer: (serverId: string) => contract.signOutMcpServer(serverId),
   mcpSessions: (serverId: string) => contract.listMcpSessions(serverId),
   mcpFindings: (serverId: string) => contract.listMcpFindings(serverId),
   pauseMcpServer: (serverId: string) => contract.pauseMcpServer(serverId),
@@ -841,14 +864,17 @@ export const api = {
   // file and needs no approval. `branchOrigin` answers "is this a branch, and of
   // what", and reports a root conversation as such rather than as an error.
   conversationBranchPlan: (checkpointId: string) => contract.getConversationBranchPlan(checkpointId),
-  branchConversation: (checkpointId: string, title = "") =>
-    contract.branchConversation(checkpointId, { title }),
+  branchConversation: (checkpointId: string, title = "", withConversation = false) =>
+    contract.branchConversation(checkpointId, { title, with_conversation: withConversation }),
   answerOwnerQuestion: (
     approvalId: string,
     body: { answers?: Record<string, string | string[]>; response?: string },
   ) => contract.answerOwnerQuestion(approvalId, body),
-  compactConversation: (sessionId: string, throughTurnId: string) =>
-    contract.compactConversation(sessionId, { through_turn_id: throughTurnId }),
+  compactConversation: (sessionId: string, throughTurnId: string, focus?: string) =>
+    contract.compactConversation(sessionId, {
+      through_turn_id: throughTurnId,
+      ...(focus ? { focus } : {}),
+    }),
   conversationBranchOrigin: (sessionId: string) => contract.getConversationBranchOrigin(sessionId),
   // ── Installed skills (Extensions → Skills) ───────────────────────────
   // A skill is instruction text the owner installs; it grants no capability and
@@ -964,6 +990,7 @@ export const api = {
   revokeGithubDelegation: (delegationId: string) => contract.revokeGithubDelegation(delegationId),
   planIssueToPrRoutine: (body: Parameters<typeof contract.planIssueToPrRoutine>[0]) => contract.planIssueToPrRoutine(body),
   configureGithubApp: (body: Parameters<typeof contract.configureGithubApp>[0]) => contract.configureGithubApp(body),
+  startGithubAppManifest: (body: Parameters<typeof contract.startGithubAppManifest>[0]) => contract.startGithubAppManifest(body),
   validateGithubApp: () => contract.validateGithubApp(),
   removeGithubApp: () => contract.removeGithubApp(),
   // ── Reliable memory controls (backlog item 3) ────────────────────────
@@ -1381,7 +1408,7 @@ export const api = {
   // An edit is a *different action*, so this is not a field on the decision: it
   // denies the proposal in front of the owner and raises theirs in its place,
   // with its own preview, its own hash and its own approval. Nothing executes.
-  replaceApproval: (id: string, body: { patch: string; reason?: string }) =>
+  replaceApproval: (id: string, body: { patch?: string; text?: string; reason?: string }) =>
     contract.replaceApprovalWithEdit(id, body),
   // B2 — non-streaming continuation of a turn that was parked for this approval.
   resumeAfterApproval: (id: string) => contract.resumeAfterApproval(id),

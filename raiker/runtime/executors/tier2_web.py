@@ -36,6 +36,8 @@ class WebFetchExecutor:
         self._store = store
 
     def execute(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
+        if action.tool_or_service_name == "browser_act":
+            return self._browser_act(action, principal)
         url = str(action.arguments.get("url", "")).strip()
         if not url:
             return ExecutionResult(
@@ -74,6 +76,40 @@ class WebFetchExecutor:
                 "final_url": result.get("final_url", url),
                 "content_length": length,
                 "truncated": bool(result.get("content_truncated")),
+                "untrusted": True,
+            },
+        )
+
+    def _browser_act(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
+        """One approved click, type, select or press on the session's open page."""
+        from raiker.tools.browser import act, web_url_check
+
+        check, refusal = web_url_check(self._workspace_root, self._store, principal.principal_id)
+        if refusal is not None:
+            error = refusal.get("error") or {}
+            return ExecutionResult(
+                ok=False, capability=self.capability, action_id=action.action_id,
+                reason_code=str(error.get("type") or "web_denied"),
+                summary=str(error.get("message") or "Browser action denied."),
+            )
+        session = action.origin_session_id or action.session_id
+        result = act(session, dict(action.arguments), check)
+        if result.get("status") != "success":
+            error = result.get("error") or {}
+            return ExecutionResult(
+                ok=False, capability=self.capability, action_id=action.action_id,
+                reason_code=str(error.get("type") or "browser_failed"),
+                summary=str(error.get("message") or "The browser action failed."),
+            )
+        return ExecutionResult(
+            ok=True,
+            capability=self.capability,
+            action_id=action.action_id,
+            summary=f"Browser {result.get('action')} done; now on {result.get('url')}.",
+            artifacts={
+                "url": result.get("url"),
+                "title": result.get("title"),
+                "text": result.get("text"),
                 "untrusted": True,
             },
         )

@@ -128,6 +128,8 @@ def test_the_resolution_is_a_table_rather_than_a_call_site_decision() -> None:
         # so an owner meets one posture for "read my repository" rather than two.
         "language_intelligence",
         "subagents",
+        # Memory saving is on by default (accounts included); Incognito keeps nothing.
+        "memory_write_execution",
     }
 
 

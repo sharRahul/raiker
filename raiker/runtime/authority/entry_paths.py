@@ -132,6 +132,11 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("git_fetch_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("connector_github_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
          ENTRY_LOCAL_ADMISSION),
+    # The Outlook write (`outlook_write`) reaches its connector the way
+    # `github_write` does: by an approved model tool. Its read still checks the
+    # gate itself.
+    _own("connector_outlook_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY,
+         ENTRY_LOCAL_ADMISSION),
     _own("memory_write_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("memory_forget_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("task_management_runtime", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
@@ -142,7 +147,8 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("code_map_indexing", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),
     _own("language_intelligence", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),
     _own("graph_indexing_runtime", ENTRY_MODEL_TOOL),
-    _own("web_fetch", ENTRY_MODEL_TOOL, ENTRY_LOCAL_ADMISSION),
+    # The approval relay carries an approved browser_act.
+    _own("web_fetch", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY, ENTRY_LOCAL_ADMISSION),
     # B7 — delegation answers to its own switch. The subagent's steps are still
     # re-brokered one at a time against the read-only delegable set, so the gate
     # decides *whether the owner allows delegation at all*, not what a subagent
@@ -166,10 +172,6 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("plugin_install", ENTRY_CONTROL_PLANE),
     # ── Reached by a caller that reads the gate itself (§4) ────────────────
     _own("advisor_model_runtime", ENTRY_LOCAL_ADMISSION),
-    _own("connector_gmail_runtime", ENTRY_LOCAL_ADMISSION),
-    _own("connector_gcal_runtime", ENTRY_LOCAL_ADMISSION),
-    _own("connector_outlook_runtime", ENTRY_LOCAL_ADMISSION),
-    _own("connector_slack_runtime", ENTRY_LOCAL_ADMISSION),
     _own("vector_embedding_runtime", ENTRY_LOCAL_ADMISSION),
     _own("hosted_model_runtime", ENTRY_LOCAL_ADMISSION),
     _own("private_network_model_runtime", ENTRY_LOCAL_ADMISSION),

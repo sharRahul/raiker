@@ -46,6 +46,7 @@
     refusedForWorkspace,
     removeConnection,
     saveConnection as storeConnection,
+    saveWorkspace,
     type ConnectionRefusal,
   } from "../providerConnections";
   import { modelDecisions } from "../surfaceModel.svelte";
@@ -1192,7 +1193,7 @@
     />
   {/if}
 {:else}
-<div class="head-row">
+<div class="head-row page-toolbar models-toolbar">
   <GuideLink route="models" />
   <div class="head-actions">
     <button
@@ -1217,9 +1218,11 @@
 {:else if models === null}
   <PageState state="loading" title="Loading models…" />
 {:else}
-  <!-- While Add model is open the page behind it is out of reach, for a
-       screen reader as much as for a pointer. -->
-  <div class="models-page" inert={adding} aria-hidden={adding ? "true" : undefined}>
+  <!-- While Add model is open the page behind it is out of reach: AddDialog
+       makes everything around it inert and restores it on close. Marking this
+       page inert here as well made that restore put it back to inert, so the
+       page stayed dead after the dialog closed. -->
+  <div class="models-page" aria-hidden={adding ? "true" : undefined}>
   <!-- QUI-L08 — the execution profile in one card: the model in force, whether
        it is ready, where it runs and what that means for privacy and cost, and
        Change. It replaces the Model setup and Global model cards that stood
@@ -1269,7 +1272,7 @@
               {surfaceOnlyDefaults.length === 1
                 ? `Only ${surfaceOnlyDefaults[0]} has a model of its own.`
                 : `Only ${surfaceOnlyDefaults.join(" and ")} have models of their own.`}
-              Everything else waits for a default; choose one with Change.
+              Everything else waits for a default; choose one with Choose default.
             {:else}
               Chat and Build need a model before they can answer. Add one that runs on this computer
               or connect an account you have.
@@ -1317,7 +1320,9 @@
         </label>
         <button type="button" class="btn btn-ghost btn-sm" onclick={() => (changing = false)}>Cancel</button>
       {:else if globalChoices.length > 0}
-        <button type="button" class="btn btn-sm" onclick={() => (changing = true)}>Change</button>
+        <button type="button" class="btn btn-sm" onclick={() => (changing = true)}
+          >{inForce === null ? "Choose default" : "Change"}</button
+        >
       {/if}
     </div>
   </section>
@@ -1328,15 +1333,16 @@
   <section class="my-models" aria-labelledby="my-models-title">
     <div class="lead-row">
       <h2 id="my-models-title">My models</h2>
-      <!-- UX-MODEL-04 — the same models as a comparison. -->
-      {#if ownedProfiles.length > 0}
+      <!-- UX-MODEL-04 — the same models as a comparison. Item 3: offered
+           only when there is something to compare. -->
+      {#if ownedProfiles.length > 1}
       <div class="segmented" role="group" aria-label="Show models as">
         <button type="button" class="segment" aria-pressed={modelsLayout === "list"} onclick={() => (modelsLayout = "list")}>List</button>
         <button type="button" class="segment" aria-pressed={modelsLayout === "compare"} onclick={() => (modelsLayout = "compare")}>Compare</button>
       </div>
       {/if}
     </div>
-    {#if modelsLayout === "compare" && ownedProfiles.length > 0}
+    {#if modelsLayout === "compare" && ownedProfiles.length > 1}
       <ModelComparison profiles={models.profiles} />
     {:else}
       <MyModels
@@ -2043,6 +2049,19 @@
     onclose={closePicker}
     onuse={(model) => pickerFor && void select(pickerFor, model)}
     onsaved={() => void load()}
+    onworkspace={async (workspaceId) => {
+      const profileId = pickerProfile.profile_id;
+      const outcome = await saveWorkspace(profileId, workspaceId);
+      if (!outcome.ok) {
+        return outcome.guidance
+          ? `${outcome.guidance.message} ${outcome.guidance.fix}`
+          : "The provider would not accept that workspace ID.";
+      }
+      pickerFor = null;
+      await load();
+      await openPicker(profileId);
+      return null;
+    }}
   />
 {/if}
 
@@ -2942,4 +2961,7 @@
   .env-credential input { margin-top: .2rem; }
   .env-credential small { display: block; color: var(--text-3); font-size: var(--text-2xs); }
   .pool-line { margin: .4rem 0 0; color: var(--text-3); font-size: var(--text-xs); }
+  /* The toolbar sat flush on the profile card; the gap every other page's
+     toolbar keeps above its content. */
+  .models-toolbar { margin-bottom: var(--space-3); }
 </style>

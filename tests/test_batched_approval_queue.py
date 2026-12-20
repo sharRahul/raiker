@@ -533,7 +533,7 @@ class TestAFirstPassDenialSkipsOnlyItsOwnCall:
         # outcome. This is the one case that keeps the long-standing `denied`
         # status, and Chat and Build still show it.
         assert response.status == "denied"
-        assert response.message.startswith("Action denied by policy: ")
+        assert response.message.startswith("I couldn't do that: ")
         assert "tool_started" not in _event_types(orchestrator, envelope.session_id)
 
     def test_a_single_refused_call_is_unchanged(self, tmp_path: Path) -> None:
@@ -547,7 +547,7 @@ class TestAFirstPassDenialSkipsOnlyItsOwnCall:
         response = _handle(orchestrator, _envelope("Read outside"))
 
         assert response.status == "denied"
-        assert response.message.startswith("Action denied by policy: ")
+        assert response.message.startswith("I couldn't do that: ")
 
 
 class TestQueueMetadataReachesTheOwner:

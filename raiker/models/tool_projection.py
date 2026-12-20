@@ -269,7 +269,7 @@ def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
     terms = [word for word in _WORD.findall(prompt.lower()) if word not in _STOPWORDS]
     if not terms:
         return ()
-    scored: list[tuple[int, str]] = []
+    scored: list[tuple[int, str, frozenset[str]]] = []
     for name in deferred_tool_names():
         named = set(_WORD.findall(name.lower())) - _GENERIC_NAME_WORDS
         described = set(_WORD.findall(f"{name} {TOOL_DESCRIPTIONS.get(name, '')}".lower()))
@@ -279,9 +279,15 @@ def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
             continue
         score = 2 * name_hits + sum(1 for term in unique if term in described)
         if score >= PRESELECT_MIN_SCORE:
-            scored.append((score, name))
-    scored.sort(key=lambda item: (-item[0], item[1]))
-    return tuple(name for _score, name in scored[:PRESELECT_LIMIT])
+            scored.append((score, name, frozenset(term for term in unique if term in named)))
+    # Siblings matched by the same name word ("outlook" in outlook_read and
+    # outlook_write) keep only the better match: "read my outlook" means the read.
+    best: dict[frozenset[str], int] = {}
+    for score, _name, hits in scored:
+        best[hits] = max(best.get(hits, 0), score)
+    kept = [(score, name) for score, name, hits in scored if score == best[hits]]
+    kept.sort(key=lambda item: (-item[0], item[1]))
+    return tuple(name for _score, name in kept[:PRESELECT_LIMIT])
 
 
 def project_specs(

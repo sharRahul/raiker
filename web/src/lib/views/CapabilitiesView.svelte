@@ -21,6 +21,8 @@
     capabilityDescription,
     capabilityLabel,
     BUILD_PRESET,
+    CHAT_PRESET,
+    presetPendingFor,
     buildPresetPending,
     buildPresetSatisfied,
     enableableTargets,
@@ -346,7 +348,9 @@
   let pending = $state<Pending | null>(null);
   let postureBusy = $state(false);
   let busy = $state(false);
-  const mutationBusy = $derived(bulkBusy || presetBusy || postureBusy || modeBusyCap !== null || busy);
+  let chatOpen = $state(false);
+  let chatBusy = $state(false);
+  const mutationBusy = $derived(bulkBusy || presetBusy || chatBusy || postureBusy || modeBusyCap !== null || busy);
   let dialogError = $state<string | null>(null);
 
   /*
@@ -370,6 +374,41 @@
   const presetDone = $derived(
     governedGates.length > 0 && buildPresetSatisfied(governedGates),
   );
+
+  /** The everyday-chat preset: the same governed route, no Tier 2 row. */
+  const chatPending = $derived(presetPendingFor(CHAT_PRESET, governedGates));
+
+  async function applyChatPreset() {
+    if (mutationBusy || chatPending.length === 0) return;
+    chatBusy = true;
+    notice = null;
+    const applied: string[] = [];
+    const failed: string[] = [];
+    try {
+      for (const gate of chatPending) {
+        const target = enableableTargets(gate)[0];
+        if (!target) {
+          failed.push(gate.capability);
+          continue;
+        }
+        try {
+          await api.setCapabilityState(gate.capability, {
+            target_state: target,
+            reason: "Chat setup preset via web UI",
+          });
+          applied.push(gate.capability);
+        } catch {
+          failed.push(gate.capability);
+        }
+      }
+      const outcome = bulkOutcome(applied, failed);
+      if (outcome !== null) notice = outcome;
+      chatOpen = failed.length > 0;
+      await load();
+    } finally {
+      chatBusy = false;
+    }
+  }
 
   /** The owner ticked what running commands means (the Tier 2 row of the preset). */
   let presetUnderstood = $state(false);
@@ -890,6 +929,50 @@
             </ul>
             </section>
           </details>
+        {/if}
+
+        {#if chatPending.length > 0}
+          <section class="panel preset" aria-label="Set up for Chat">
+            <div class="preset-head">
+              <div>
+                <h2>Set up for Chat</h2>
+                <p class="preset-lede">
+                  Let chats search the web, remember things, and write notes, tasks and files. Nothing runs code, and your approval rules still apply.
+                </p>
+              </div>
+              <div class="preset-actions">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  aria-expanded={chatOpen}
+                  onclick={() => (chatOpen = !chatOpen)}
+                >
+                  {chatOpen ? "Hide" : "What this turns on"}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  disabled={mutationBusy}
+                  onclick={() => void applyChatPreset()}
+                >
+                  {chatBusy ? "Turning on…" : `Turn on ${chatPending.length}`}
+                </button>
+              </div>
+            </div>
+            {#if chatOpen}
+              <ul class="preset-list">
+                {#each CHAT_PRESET as row (row.capability)}
+                  <li>
+                    <span class="cap-label">{capabilityLabel(row.capability)}</span>
+                    <span class="preset-what">{row.what}</span>
+                    <span class="cap-summary">
+                      {chatPending.some((g) => g.capability === row.capability) ? "Off" : "Already on"}
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </section>
         {/if}
 
         {#if !presetDone && presetPending.length > 0}

@@ -159,10 +159,34 @@ the failures above.
 
 Raiker connects local stdio servers through the governed `mcp_server_create` and
 `mcp_connect` capabilities, and remote servers through an owner-added HTTP
-endpoint. A server you build is not reachable until the owner adds it under
-**Extensions → MCP servers** and its capability gate is on — building it grants
-nothing by itself, which is the intended separation, not an obstacle to work
-around.
+endpoint. A server you build is not reachable until the owner adds it and its
+capability gate is on — building it grants nothing by itself, which is the
+intended separation, not an obstacle to work around. You cannot add it
+yourself; finish by handing the owner the exact way to, in the same shapes
+Claude Code uses:
+
+- the command for their terminal, `raiker mcp add <name> -- <command> [args...]`
+  for a local server, or `raiker mcp add --transport http <name> <url>` for a
+  remote one. Any request header goes in with `--header "Name: value"`; write a
+  secret as `${VARIABLE}` (e.g. `--header "X-Api-Key: ${ACME_KEY}"`), never the
+  value itself, so it is read where Raiker runs;
+- `--scope local` (the default, this workspace), `--scope project` (also written
+  to the workspace's `.mcp.json`, shared with the repository, so its headers
+  must be `${VARIABLE}` references) or `--scope user` (also written to the
+  owner's own `mcp.json`, for `raiker mcp import --from user` elsewhere);
+- or an entry for the project's `.mcp.json`, in Claude's `mcpServers` format,
+  which they add with `raiker mcp import`.
+
+A remote server that uses OAuth needs no token at all: build it to the MCP
+authorization spec (a `401` with `WWW-Authenticate: Bearer resource_metadata=...`,
+protected-resource metadata, an authorization server with PKCE S256 and,
+ideally, dynamic client registration). The owner then signs in in the browser
+with **Connect** on its card, or `raiker mcp login <name>` in a terminal; a
+server without registration takes an OAuth client ID under Advanced settings
+or `--client-id`. In the app the same server is added under **Add custom
+connector**: a name, the URL, and optionally a client ID/secret and headers.
+
+Then they connect it and accept its tools under **Extensions → MCP servers**.
 
 An MCP server is a **trust boundary**, and the current revision does not change
 that: tool descriptions, tool results and elicitation prompts all arrive from
@@ -177,9 +201,10 @@ model can satisfy on their behalf.
 
 | Control | Elsewhere | In Raiker |
 |---|---|---|
-| Adding a server | Other agent hosts: a JSON or TOML server list, a CLI `add` command, or a connectors screen | Extensions → MCP servers, behind `mcp_server_create` |
+| Adding a server | Other agent hosts: a JSON or TOML server list, a CLI `add` command, or a connectors screen | `raiker mcp add` / `add-json` / `import` (Claude's `mcpServers` format, `.mcp.json`) or Extensions → MCP servers; the owner adds, never the model |
 | Transports | stdio, streamable HTTP (HTTP+SSE deprecated) | The same, with remote endpoints owner-added |
 | Tool permission | Session-level allowlists | Per-capability gate plus approval on effect |
-| Credentials | Env vars in the client config | Encrypted vault; never on argv, never in a tool argument |
+| Credentials | Env vars in the client config, OAuth sign-in | Browser sign-in (OAuth 2.1, PKCE, refresh) or headers; `${VAR}` references or the encrypted vault; never on argv, never in a tool argument |
+| Scope | local / project (`.mcp.json`) / user | The same three; project entries are references only |
 | Change in a server's tools | Reloaded silently in most clients | Re-consent; the surface change is a governed event |
 | Observability | Client logs | Per-connection monitor: hosts, tool calls, bytes, errors, outcome |

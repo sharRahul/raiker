@@ -9,10 +9,21 @@
   import SubscriptionLimitStrip from "../components/SubscriptionLimitStrip.svelte";
   import { api, ApiError } from "../api";
   import type { AuditExportView, EventEntry, ProviderWeeklyUsage } from "../apiTypes";
+  import { isRoutineEvent } from "../auditDigest";
   import { humanize, providerName, relativeTime, shortId } from "../format";
 
   let { sessionId = null }: { sessionId?: string | null } = $props();
   let events = $state<EventEntry[] | null>(null);
+  /*
+   * Every request resolves who is acting and records that it did, so a new
+   * account's log is a wall of "Principal resolved". Those rows are hidden
+   * unless asked for — a failed resolution is a different event and stays.
+   */
+  let showRoutine = $state(false);
+  const routineCount = $derived((events ?? []).filter((ev) => isRoutineEvent(ev.event_type)).length);
+  const shownEvents = $derived(
+    showRoutine ? (events ?? []) : (events ?? []).filter((ev) => !isRoutineEvent(ev.event_type)),
+  );
   let loadError = $state<string | null>(null);
   let eventRead = 0;
   let eventScope = "";
@@ -258,11 +269,29 @@
 {/if}
 {#if events === null && !loadError}
   <PageState state="loading" title="Loading events…" />
-{:else if events?.length === 0 && !loadError}
+{:else if shownEvents.length === 0 && !loadError}
   <div class="card">
-    <EmptyState icon="activity" title="No events match" body="Nothing in the governed record matches these filters." />
+    <EmptyState
+      icon="activity"
+      title={routineCount > 0 ? "Nothing to review yet" : "No events match"}
+      body={routineCount > 0
+        ? "Only routine sign-in checks so far. Changes, approvals and work will be listed here."
+        : "Nothing in the governed record matches these filters."}
+    />
+    {#if routineCount > 0}
+      <button type="button" class="btn btn-ghost btn-sm" onclick={() => (showRoutine = true)}>
+        Show {routineCount} routine checks
+      </button>
+    {/if}
   </div>
-{:else if events?.length}
+{:else if shownEvents.length}
+  {#if routineCount > 0}
+    <p class="routine-toggle">
+      <button type="button" class="btn btn-ghost btn-sm" onclick={() => (showRoutine = !showRoutine)}>
+        {showRoutine ? `Hide ${routineCount} routine checks` : `Show ${routineCount} routine checks`}
+      </button>
+    </p>
+  {/if}
   <!-- UX-5 — a table wider than the screen scrolls sideways; the region takes
        focus so a keyboard can scroll it too (axe scrollable-region-focusable). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -280,9 +309,9 @@
         </tr>
       </thead>
       <tbody>
-        {#each events as ev (ev.event_id)}
+        {#each shownEvents as ev (ev.event_id)}
           <tr>
-            <td class="type-cell" title={ev.event_type}>{humanize(ev.event_type)}</td>
+            <td class="type-cell" title={ev.event_type}>{ev.event_type === "principal_resolved" ? "Checked who is acting" : humanize(ev.event_type)}</td>
             <td class="actor">
               <span class="mono">{ev.actor}</span>
             </td>

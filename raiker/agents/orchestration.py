@@ -120,6 +120,50 @@ class SubagentSpec:
         )
 
 
+class StepSource:
+    """Where a subagent's next step comes from.
+
+    The default is the caller's fixed list, which stops at the first refusal
+    as it always has. A model-driven source (``raiker.agents.model_loop``)
+    decides each step from what came back, is told about a refusal or a parked
+    write instead of being stopped by it, and ends with its own answer.
+    """
+
+    #: A refused or parked step is reported to the source rather than ending the run.
+    tolerant = False
+    mode = "bounded_delegated_readonly"
+
+    def next_step(self) -> SubagentStep | None:  # pragma: no cover - interface
+        raise NotImplementedError
+
+    def feed(self, step: SubagentStep, outcome: dict[str, Any]) -> None:
+        """What *step* produced: ``{"status": ..., "output" | "error": ...}``."""
+
+    def used_tokens(self) -> int:
+        """Tokens the source itself spent (model calls), on top of step estimates."""
+        return 0
+
+    def final_text(self) -> str:
+        return ""
+
+    def failure(self) -> tuple[str, str] | None:
+        """``(reason_code, summary)`` when the source itself failed, else None."""
+        return None
+
+
+class FixedSteps(StepSource):
+    def __init__(self, steps: tuple[SubagentStep, ...]) -> None:
+        self._steps = list(steps)
+        self._index = 0
+
+    def next_step(self) -> SubagentStep | None:
+        if self._index >= len(self._steps):
+            return None
+        step = self._steps[self._index]
+        self._index += 1
+        return step
+
+
 @dataclass(frozen=True)
 class OrchestrationOutcome:
     """Metadata-only result of a subagent or team run.
@@ -212,8 +256,13 @@ class SubagentRunner:
         session_id: str = "",
         turn_id: str | None = None,
         result_sink: Callable[[str, dict[str, Any]], None] | None = None,
+        step_source: StepSource | None = None,
     ) -> OrchestrationOutcome:
         """Run *spec*'s steps; ``result_sink`` receives each successful result.
+
+        ``step_source`` replaces the fixed list with one that decides each step
+        (a model loop). Every step it names still passes the same allowlist,
+        budgets, broker, policy and approvals as a fixed one.
 
         The sink exists for B7. :class:`OrchestrationOutcome` is metadata-only on
         purpose — it is placed verbatim in an ``action_executed`` event payload —
@@ -256,13 +305,17 @@ class SubagentRunner:
         budget = spec.budget().effective()
         eff_steps = budget.max_steps
         effective_allowed = spec.allowed_tools & DELEGABLE_TOOLS
+        source = step_source if step_source is not None else FixedSteps(spec.steps)
+        # A model-driven subagent may *propose* a write only when its definition
+        # lists the tool; the proposal still parks for the owner's approval.
+        proposable = spec.allowed_tools & MUTATION_PROPOSAL_TOOLS
 
         contract = SubagentContract(
             subagent_id=subagent_id,
             parent_task_id=spec.parent_task_id,
             name=spec.name,
-            mode="bounded_delegated_readonly",
-            allowed_tools_json=json.dumps(sorted(effective_allowed)),
+            mode=source.mode,
+            allowed_tools_json=json.dumps(sorted(effective_allowed | (proposable if source.tolerant else frozenset()))),
             max_depth=eff_depth,
             max_runtime_seconds=budget.max_runtime_seconds,
             max_cost=0.0,
@@ -347,28 +400,31 @@ class SubagentRunner:
         start = time.monotonic()
         executed = 0
         tokens = 0
-        for calls_made, step in enumerate(spec.steps):
+        calls_made = 0
+        parked = 0
+        while True:
+            step = source.next_step()
+            if step is None:
+                break
             if time.monotonic() - start > budget.max_runtime_seconds:
                 return finish("failed", False, "subagent_time_budget_exceeded",
                               f"Subagent exceeded its {budget.max_runtime_seconds}s budget.", executed)
             # C1: the tool-call budget is checked *before* dispatching the next
-            # step (``calls_made`` is the number already dispatched), so a subagent
-            # fails closed rather than making a call it has no budget for. (One step
-            # is one tool call in this bounded runner, but the budget is a distinct,
-            # independently-tunable dimension.)
+            # step, so a subagent fails closed rather than making a call it has
+            # no budget for.
             if calls_made >= budget.max_tool_calls:
                 return finish("failed", False, "subagent_tool_call_budget_exceeded",
                               f"Subagent reached its tool-call budget of {budget.max_tool_calls}.", executed)
+            calls_made += 1
+            if source.tolerant and step.tool_name not in effective_allowed and step.tool_name not in proposable:
+                source.feed(step, {"status": "denied", "error": {"type": "tool_not_allowed_for_this_subagent"}})
+                continue
             action = ToolAction(
                 action_id=new_id("act_"),
                 tool_name=step.tool_name,
                 arguments=step.arguments,
-                # Every delegable tool is `low` today, so writing `low` here was
-                # right — and right by coincidence, which is the part that would
-                # not have survived somebody marking a tool delegable. Reading
-                # the band the tool declares makes the coincidence a guarantee,
-                # and a subagent can no longer launder a tool into a milder band
-                # than it carries.
+                # The band the tool declares, so a subagent cannot launder a
+                # tool into a milder band than it carries.
                 risk_level=risk_for_tool(step.tool_name),
                 requires_approval=step.tool_name in MUTATION_PROPOSAL_TOOLS,
                 proposed_by=subagent_id,
@@ -381,28 +437,51 @@ class SubagentRunner:
             )
             tools_used.append(step.tool_name)
             if step.tool_name in MUTATION_PROPOSAL_TOOLS and result.status == "approval_required":
-                return finish(
-                    "cancelled", False, "subagent_mutation_proposed",
-                    "A subagent mutation was parked for the parent to approve.", executed,
-                )
-            if decision.decision != "allow":
-                return finish("failed", False,
-                              f"subagent_step_blocked:{step.tool_name}:{decision.decision}",
-                              "A subagent step was not allowed by policy; the subagent stopped.",
-                              executed)
-            if result.status != "success":
-                return finish("failed", False,
-                              f"subagent_step_failed:{step.tool_name}",
-                              "A subagent step failed safely; the subagent stopped.", executed)
+                if not source.tolerant:
+                    return finish(
+                        "cancelled", False, "subagent_mutation_proposed",
+                        "A subagent mutation was parked for the parent to approve.", executed,
+                    )
+                parked += 1
+                source.feed(step, {
+                    "status": "approval_required",
+                    "note": "Parked for the owner to approve. It has not been applied; carry on without it.",
+                })
+                continue
+            if decision.decision != "allow" or result.status != "success":
+                if not source.tolerant:
+                    if decision.decision != "allow":
+                        return finish("failed", False,
+                                      f"subagent_step_blocked:{step.tool_name}:{decision.decision}",
+                                      "A subagent step was not allowed by policy; the subagent stopped.",
+                                      executed)
+                    return finish("failed", False,
+                                  f"subagent_step_failed:{step.tool_name}",
+                                  "A subagent step failed safely; the subagent stopped.", executed)
+                source.feed(step, {
+                    "status": "denied" if decision.decision != "allow" else str(result.status),
+                    "error": (result.error or {"type": decision.decision}),
+                })
+                continue
             if result_sink is not None and result.output is not None:
                 result_sink(step.tool_name, result.output)
+            source.feed(step, {"status": "success", "output": result.output})
             # C1: accrue the (estimated) token cost and fail closed if the step
             # pushed the subagent over its token budget.
             tokens += estimate_step_tokens(step.tool_name, step.arguments)
-            if tokens > budget.max_tokens:
+            if tokens + source.used_tokens() > budget.max_tokens:
                 return finish("failed", False, "subagent_token_budget_exceeded",
                               f"Subagent reached its token budget of {budget.max_tokens}.", executed + 1)
             executed += 1
+            if executed >= eff_steps:
+                break
+        failed = source.failure()
+        if failed is not None:
+            return finish("failed", False, failed[0], failed[1], executed)
+        if source.tolerant:
+            note = f" {parked} change(s) parked for approval." if parked else ""
+            return finish("completed", True, None,
+                          f"Subagent '{spec.name}' finished after {executed} step(s).{note}", executed)
         return finish("completed", True, None,
                       f"Subagent '{spec.name}' completed {executed} read-only step(s).", executed)
 

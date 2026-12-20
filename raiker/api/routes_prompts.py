@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -16,7 +17,11 @@ from raiker.api.dependencies import authenticate as _auth
 from raiker.api.dependencies import refusal, require_human
 from raiker.api.dependencies import workspace_root as _ws
 from raiker.api.redaction import redact_response_body
-from raiker.api.routes_settings import load_answer_style, load_composer_approval_mode
+from raiker.api.routes_settings import (
+    load_answer_style,
+    load_composer_approval_mode,
+    load_output_style,
+)
 from raiker.api.schemas import (
     ElicitationAnswerRequest,
     InterruptRequest,
@@ -75,11 +80,13 @@ from raiker.runtime.attachments import (
 from raiker.runtime.authority.models import Principal
 from raiker.runtime.identity.presentation import owner_user_metadata
 from raiker.runtime.interrupts import InterruptController
+from raiker.runtime.restart_recovery import UNFINISHED_TURN_SUMMARY, settle_unfinished_turn
 from raiker.storage.sqlite import SQLiteStore
 from raiker.storage.stores.conversations import TURN_PAUSE_REASON
 from raiker.tasks.manager import TaskManager
 from raiker.tools.filesystem import FilesystemSafetyError, resolve_writable_workspace_path
 
+_log = logging.getLogger(__name__)
 router = APIRouter()
 
 # GCR-16 — a turn is recorded against the build that ran it. Both of these
@@ -227,6 +234,8 @@ def _build_envelope(
         # Carried on the turn, not looked up later: the boundary a turn
         # ran under has to be part of what the turn recorded.
         "project_id": (body.project_id or "").strip() or None,
+        # As Claude Code's output styles: how answers are shaped, never what a turn may do.
+        "output_style": load_output_style(workspace, principal_id) if workspace is not None else "default",
     }
     if command_trigger is not None:
         metadata["skill_command"] = command_trigger
@@ -636,6 +645,21 @@ async def _prepare_turn(
     )
 
 
+def _unfinished_turn(prepared: _PreparedTurn, exc: Exception) -> AgentResponse:
+    """Settle a turn whose handler raised, and say so, in a host that stays up."""
+    reason = "out of memory" if isinstance(exc, MemoryError) else type(exc).__name__
+    # The class only: an exception's text can carry a request body or a credential.
+    _log.error("turn %s did not finish: %s", prepared.envelope.turn_id, type(exc).__name__)
+    settle_unfinished_turn(SQLiteStore(prepared.workspace), prepared.envelope.turn_id, reason)
+    return AgentResponse(
+        request_id=prepared.envelope.request_id,
+        session_id=prepared.envelope.session_id,
+        turn_id=prepared.envelope.turn_id,
+        status="failed",
+        message=UNFINISHED_TURN_SUMMARY.format(reason=reason),
+    )
+
+
 @router.post("/api/prompts")
 async def submit_prompt(
     body: PromptRequest,
@@ -649,7 +673,10 @@ async def submit_prompt(
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=prepared.detail)
         refused: AgentResponse = prepared.response
         return serialize_dto(refused)
-    response: AgentResponse = await prepared.gateway.submit_prompt_async(prepared.envelope)
+    try:
+        response: AgentResponse = await prepared.gateway.submit_prompt_async(prepared.envelope)
+    except Exception as exc:  # E2E-3 — an honest failed turn, never a turn left running
+        return serialize_dto(_unfinished_turn(prepared, exc))
     _record_generated_file_attachments(prepared.workspace, prepared.envelope, prepared.principal_id)
     return serialize_dto(response)
 
@@ -719,13 +746,20 @@ async def stream_prompt(
         return StreamingResponse(refusal_gen(), media_type="text/event-stream")
 
     async def gen() -> AsyncIterator[str]:
-        async for event in prepared.gateway.astream_prompt(prepared.envelope):
-            if event.kind == FINAL:
-                _record_generated_file_attachments(
-                    prepared.workspace, prepared.envelope, prepared.principal_id
+        try:
+            async for event in prepared.gateway.astream_prompt(prepared.envelope):
+                if event.kind == FINAL:
+                    _record_generated_file_attachments(
+                        prepared.workspace, prepared.envelope, prepared.principal_id
+                    )
+                yield _sse(
+                    event,
+                    session_id=prepared.envelope.session_id,
+                    turn_id=prepared.envelope.turn_id,
                 )
+        except Exception as exc:  # E2E-3 — end the stream with an honest failed turn
             yield _sse(
-                event,
+                StreamEvent(kind=FINAL, response=_unfinished_turn(prepared, exc)),
                 session_id=prepared.envelope.session_id,
                 turn_id=prepared.envelope.turn_id,
             )

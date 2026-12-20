@@ -31,6 +31,29 @@ UNKNOWN_ACTION_REASON = (
 )
 
 
+UNFINISHED_TURN_SUMMARY = (
+    "Raiker hit an internal error while this turn was running ({reason}), so it did "
+    "not finish. Nothing was retried. Use Retry to ask again."
+)
+
+
+def settle_unfinished_turn(store: SQLiteStore, turn_id: str, reason: str) -> bool:
+    """Settle one turn an error cut off while the host stayed up (E2E-3).
+
+    The restart pass settles turns a dead host left ``running``; this does the
+    same for a turn whose handler raised (out of memory, say) in a host that
+    lives on, so the turn does not read as running until the next restart.
+    Only a turn still ``running`` is touched.
+    """
+    with store.connect() as connection:
+        cursor = connection.execute(
+            "UPDATE turns SET status = 'failed', completed_at = ?, summary = ? "
+            "WHERE turn_id = ? AND status = 'running'",
+            (utc_now(), UNFINISHED_TURN_SUMMARY.format(reason=reason), turn_id),
+        )
+        return bool(cursor.rowcount == 1)
+
+
 class RecoveryReport(TypedDict):
     turns: list[str]
     approvals: list[str]

@@ -11,9 +11,10 @@
    */
   import { api } from "../api";
   import type { TurnReceipt } from "../generated/apiContract";
-  import { receiptLine, receiptRows } from "../turnReceipt";
+  import { receiptLine, receiptRows, turnSummaryParts } from "../turnReceipt";
 
-  let { sessionId, turnId }: { sessionId: string; turnId: string } = $props();
+  /** `summary`: only what the turn did, and nothing at all for a plain answer. */
+  let { sessionId, turnId, summary = false }: { sessionId: string; turnId: string; summary?: boolean } = $props();
 
   let receipt = $state<TurnReceipt | null>(null);
   $effect(() => {
@@ -32,9 +33,9 @@
   });
 </script>
 
-{#if receipt !== null}
+{#if receipt !== null && (!summary || turnSummaryParts(receipt).length > 0)}
   <details class="receipt" data-testid="turn-receipt">
-    <summary><span class="sr-only">Receipt: </span>{receiptLine(receipt)}</summary>
+    <summary><span class="sr-only">Receipt: </span>{summary ? turnSummaryParts(receipt).join(" · ") : receiptLine(receipt)}</summary>
     <dl>
       {#each receiptRows(receipt) as row (row.label)}
         <dt>{row.label}</dt>

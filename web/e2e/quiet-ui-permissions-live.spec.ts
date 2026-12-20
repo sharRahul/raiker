@@ -49,8 +49,9 @@ async function clearPending(page: Page): Promise<void> {
   }
 }
 
-/** Ask for one file to be written, in a new chat with the given profile. */
-async function askForAFile(page: Page, name: string, profile: "Careful" | "Standard"): Promise<void> {
+/** Ask for one file to be written, in a new chat in Ask before changes (item 4: the mode is the one control). */
+async function askForAFile(page: Page, name: string): Promise<void> {
+  const profile = "Ask before changes";
   await open(page, "#/new-chat");
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
@@ -117,19 +118,18 @@ test("RT-QUI-27 — Anthropic connects through Add model and becomes the default
   await expect(dialog).toBeHidden();
 });
 
-test("RT-QUI-28 — the profile chip: Careful and Standard, said in consequences, no Skip and no Off", async ({ page }) => {
+test("RT-QUI-28 — the mode chip: four modes, said in consequences, and no second control", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
   await open(page, "#/new-chat");
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
-  await expect(chip).toHaveAttribute("aria-label", /Standard( \(Ask first\))?$/, { timeout: 30_000 });
+  await expect(chip).toHaveAttribute("aria-label", /Ask before changes$/, { timeout: 30_000 });
   await chip.click();
   const menu = page.getByRole("dialog", { name: "How much Raiker does without asking" });
-  await expect(menu.getByRole("radio")).toHaveCount(2);
-  await expect(menu.getByText(/Asks before every change, even ones your permissions allow/)).toBeVisible();
-  await expect(menu.getByText(/Follows your permissions as set/)).toBeVisible();
-  await expect(menu.getByText(/Skip|Off|Always allow|Within limits/)).toHaveCount(0);
+  // Item 4 — one menu: the four modes, and no profile fold.
+  await expect(menu.getByRole("radiogroup", { name: "Mode" }).getByRole("radio")).toHaveCount(4);
+  await expect(menu.getByRole("radiogroup", { name: "Profile" })).toHaveCount(0);
   await expect(menu).toHaveCSS("opacity", "1");
   await capture(page, `${SHOTS}/28-profile-chip-menu.png`);
   await page.keyboard.press("Escape");
@@ -151,7 +151,7 @@ test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
   await clearPending(page);
-  await askForAFile(page, "careful-live.txt", "Careful");
+  await askForAFile(page, "careful-live.txt");
 
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card).toBeVisible({ timeout: 240_000 });
@@ -161,10 +161,10 @@ test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow
   }
   await expect(card).toContainText("careful-live.txt");
   await expect(card.getByRole("button", { name: "Decline" })).toBeVisible();
-  await expect(card.getByRole("link", { name: "Change" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Change" })).toHaveCount(0);
   await expect(card.getByText(/always allow/i)).toHaveCount(0);
   // The same decision is counted in the top bar, and not repeated in a floating card.
-  await expect(page.getByRole("link", { name: /Approvals \(1 waiting on you\)/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /Notifications \(1 waiting on you/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("region", { name: "Approval needed" })).toHaveCount(0);
   await capture(page, `${SHOTS}/29-safety-card-in-chat.png`, card);
 
@@ -179,18 +179,19 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
-  await askForAFile(page, "standard-live.txt", "Standard");
+  await askForAFile(page, "standard-live.txt");
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card).toBeVisible({ timeout: 240_000 });
 
-  // Change opens this decision on Approvals.
-  await card.getByRole("link", { name: "Change" }).click();
+  // Approvals records the decision; deciding stays in the conversation.
+  await page.getByRole("button", { name: /Notifications \(1 waiting on you/ }).click();
+  await page.getByRole("link", { name: /1 decision waiting on you/ }).click();
   await settled(page);
   const queue = page.getByRole("listbox", { name: "Decisions waiting on you" });
   await expect(queue.getByRole("option")).toHaveCount(1, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /^Review / })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("button", { name: "Decline" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Allow once/ })).toBeVisible();
+  await expect(page.getByText(/waiting in its conversation/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Allow once/ })).toHaveCount(0);
   await capture(page, `${SHOTS}/30-approvals-queue-and-decision-1440.png`);
 
   await page.setViewportSize({ width: 1680, height: 1000 });
@@ -199,7 +200,9 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   await capture(page, `${SHOTS}/30-approvals-evidence-beside-1680.png`);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.getByRole("button", { name: "Decline" }).click();
+  await page.getByLabel("Selected item").getByRole("link", { name: "Open the conversation" }).click();
+  await page.getByRole("region", { name: "Raiker Safety" }).last().getByRole("button", { name: "Decline" }).click();
+  await page.getByRole("link", { name: /^Approvals/ }).first().click();
   await expect(queue.getByRole("option")).toHaveCount(0, { timeout: 30_000 });
   await page.getByRole("tab", { name: "History" }).click();
   const history = page.getByRole("listbox", { name: "Decisions you have made" });
@@ -217,7 +220,7 @@ test("RT-QUI-31 — an approval nobody answered is Not done: no decision, with A
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
-  await askForAFile(page, "expired-live.txt", "Standard");
+  await askForAFile(page, "expired-live.txt");
   await expect(page.getByRole("region", { name: "Raiker Safety" }).last()).toBeVisible({ timeout: 240_000 });
 
   // Thirty unanswered minutes, without waiting them out.
@@ -283,13 +286,13 @@ test("RT-QUI-33 — Home's composer carries the profile into the chat it starts"
   await open(page, "#/workbench");
   const homeComposer = page.locator(".home-composer");
   await homeComposer.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
-  await page.getByRole("radio", { name: /Careful/ }).click();
-  await expect(homeComposer.getByRole("button", { name: /without asking: Careful/ })).toBeVisible();
+  await page.getByRole("radio", { name: /Ask before changes/ }).click();
+  await expect(homeComposer.getByRole("button", { name: /without asking: Ask before changes/ })).toBeVisible();
   await capture(page, `${SHOTS}/33-home-composer-careful.png`, homeComposer);
   await page.getByLabel("Ask Raiker").fill("Reply with exactly: CAREFUL HANDOFF");
   await homeComposer.getByRole("button", { name: "Send" }).click();
   await expect(page.locator(".message-group-raiker").last()).toContainText("CAREFUL HANDOFF", { timeout: 180_000 });
-  await expect(page.getByRole("button", { name: /without asking: Careful/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /without asking: Ask before changes/ })).toBeVisible();
 });
 
 test("RT-QUI-34 — a connection says what Raiker may do with it, in words", async ({ page }) => {

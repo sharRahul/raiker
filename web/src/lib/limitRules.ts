@@ -97,6 +97,19 @@ export type GrantLike = {
   limits_words?: string[] | null;
 };
 
+/** `mcp__docs__search` as an owner reads it: `docs · search`. */
+export function mcpToolLabel(name: string): string {
+  const rest = name.startsWith("mcp__") ? name.slice(5) : name;
+  const split = rest.indexOf("__");
+  return split > 0 ? `${rest.slice(0, split)} · ${rest.slice(split + 2)}` : rest;
+}
+
+/** What an Always allow offer covers, for its button and its confirmation. */
+export function alwaysAllowSubject(offer: { kind: string | null; subject: string | null }): string {
+  const subject = offer.subject ?? "";
+  return offer.kind === "mcp_tool" ? mcpToolLabel(subject) : `${subject} …`;
+}
+
 /**
  * One line for a standing grant or an Allow-with-limits rule, the same on every
  * surface that lists them. A rule says its limits; an older grant its pattern.
@@ -104,6 +117,10 @@ export type GrantLike = {
 export function grantSummary(grant: GrantLike): string {
   const words = grant.limits_words ?? [];
   if (words.length > 0) return words.join(" · ");
-  const scope = grant.scope_pattern && grant.scope_pattern !== "*" ? `On ${grant.scope_pattern} · ` : "";
+  const pattern = grant.scope_pattern ?? "";
+  // "Always allow" rules name one command's first words or one MCP tool.
+  if (pattern.startsWith("cmd:")) return `Runs “${pattern.slice(4)} …” without asking`;
+  if (pattern.startsWith("mcp:")) return `Uses ${mcpToolLabel(pattern.slice(4))} without asking`;
+  const scope = pattern && pattern !== "*" ? `On ${pattern} · ` : "";
   return `${scope}up to ${grant.risk_ceiling} risk · used ${grant.use_count} ${grant.use_count === 1 ? "time" : "times"}`;
 }

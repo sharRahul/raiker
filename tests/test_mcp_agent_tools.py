@@ -81,6 +81,12 @@ def _enable_gate(workspace: Path, store: SQLiteStore) -> RuntimeControlService:
     return ctrl
 
 
+def _turn_off(workspace: Path, store: SQLiteStore) -> None:
+    ctrl = _enable_gate(workspace, store)
+    result = ctrl.set_capability_state(_CAP, "disabled", _OWNER, "owner turned it off")
+    assert result.ok, result.reason_code
+
+
 def _allow(ctrl: RuntimeControlService) -> None:
     result = ctrl.set_capability_decision_mode(_CAP, "allow", _OWNER, "test")
     assert result.ok, result.reason_code
@@ -165,7 +171,7 @@ class TestValidationAcceptsProjectedTools:
             ToolCallProposal(
                 call_id="1",
                 tool_name="mcp__echo__echo",
-                arguments={"arguments": {"text": "hi"}},
+                arguments={"text": "hi"},
             )
         )
         assert action.tool_name == "mcp__echo__echo"
@@ -183,13 +189,11 @@ class TestValidationAcceptsProjectedTools:
             )
         assert "unknown_tool" in excinfo.value.reason
 
-    def test_non_object_arguments_are_rejected(self) -> None:
-        with pytest.raises(ToolCallRejected):
-            validate_tool_call(
-                ToolCallProposal(
-                    call_id="1", tool_name="mcp__echo__echo", arguments={"arguments": "nope"}
-                )
-            )
+    def test_arguments_pass_through_at_the_top_level(self) -> None:
+        action = validate_tool_call(
+            ToolCallProposal(call_id="1", tool_name="mcp__echo__echo", arguments={"text": "hi"})
+        )
+        assert action.arguments == {"text": "hi"}
 
 
 # ── Discovery: fail closed, and never offer what the runtime would refuse ────
@@ -198,6 +202,7 @@ class TestValidationAcceptsProjectedTools:
 class TestDiscoveryIsFailClosed:
     def test_a_disabled_gate_offers_nothing(self, workspace: Path, store: SQLiteStore) -> None:
         _connected_echo_server(workspace, store)
+        _turn_off(workspace, store)  # an added server is consent; only an explicit off blocks
         assert mcp_tool_specs(workspace, store, _OWNER) == []
 
     def test_an_enabled_gate_and_an_allowing_mode_project_the_discovered_tools(
@@ -210,23 +215,28 @@ class TestDiscoveryIsFailClosed:
         spec = next(s for s in mcp_tool_specs(workspace, store, _OWNER) if s.name == "mcp__echo__echo")
         assert "untrusted external data" in spec.description
 
-    @pytest.mark.parametrize("mode", ["ask", "auto", "deny"])
-    def test_a_withholding_decision_mode_offers_nothing(
+    def test_a_deny_mode_offers_nothing(self, workspace: Path, store: SQLiteStore) -> None:
+        """B8 — a mode that refuses every call offers no tool at all."""
+        _connected_echo_server(workspace, store)
+        ctrl = _enable_gate(workspace, store)
+        result = ctrl.set_capability_decision_mode(_CAP, "deny", _OWNER, "test")
+        assert result.ok, result.reason_code
+        assert mcp_tool_specs(workspace, store, _OWNER) == []
+
+    @pytest.mark.parametrize("mode", ["ask", "auto"])
+    def test_an_asking_mode_offers_the_tools_and_asks_per_call(
         self, workspace: Path, store: SQLiteStore, mode: str
     ) -> None:
-        """B8 — discovery keeps the promise the module docstring makes.
-
-        The gate and the decision mode are two separate owner controls. With the
-        gate on but the mode still withholding (``ask`` is the default, ``auto``
-        withholds a medium-risk call, ``deny`` refuses outright), every call
-        would be refused — so the tool is not offered at all, rather than dangled
-        in front of a model that can only be told no.
-        """
+        """As in Claude: under Ask (and a cautious Auto) the tools are offered
+        and each call stops for the owner, instead of being hidden."""
         _connected_echo_server(workspace, store)
         ctrl = _enable_gate(workspace, store)
         result = ctrl.set_capability_decision_mode(_CAP, mode, _OWNER, "test")
         assert result.ok, result.reason_code
-        assert mcp_tool_specs(workspace, store, _OWNER) == []
+        assert [spec.name for spec in mcp_tool_specs(workspace, store, _OWNER)]
+        service = McpToolService(workspace, store, principal_id=_OWNER)
+        assert service.asks_per_call() is True
+        assert service.needs_owner_decision("mcp__echo__echo") is True
 
     def test_a_server_that_never_connected_offers_nothing(
         self, workspace: Path, store: SQLiteStore
@@ -264,6 +274,7 @@ class TestDiscoveryIsFailClosed:
 class TestDecisionModeGovernsTheCall:
     def test_the_gate_being_off_denies(self, workspace: Path, store: SQLiteStore) -> None:
         _connected_echo_server(workspace, store)
+        _turn_off(workspace, store)  # an added server is consent; only an explicit off blocks
         outcome = McpToolService(workspace, store, principal_id=_OWNER).call(
             "mcp__echo__echo", {"text": "hi"}
         )
@@ -402,7 +413,7 @@ class TestBrokerRoutesProjectedTools:
             ToolCallProposal(
                 call_id="1",
                 tool_name="mcp__echo__echo",
-                arguments={"arguments": {"text": payload}},
+                arguments={"text": payload},
             )
         )
         broker = self._broker(workspace, store)
@@ -453,24 +464,75 @@ class TestBrokerRoutesProjectedTools:
         assert result.status == "success", result.error
         assert seen == ["sess_mcp_ask_owner"]
 
-    def test_a_withheld_call_is_reported_to_the_model_as_a_failure(
+    def test_a_call_under_ask_stops_for_the_owner(
         self, workspace: Path, store: SQLiteStore
     ) -> None:
+        """As in Claude: the default Ask asks before the call, rather than
+        refusing it or hiding the tool. The arguments are kept with the action
+        so the approved call runs what the owner saw; events keep lengths."""
         _connected_echo_server(workspace, store)
         _enable_gate(workspace, store)  # decision mode stays at the default `ask`
         store.create_session("sess_mcp_ask", str(workspace))
 
         action = validate_tool_call(
             ToolCallProposal(
-                call_id="1", tool_name="mcp__echo__echo", arguments={"arguments": {"text": "x"}}
+                call_id="1", tool_name="mcp__echo__echo", arguments={"text": "ASKED-PAYLOAD-77"}
             )
         )
-        result, _ = self._broker(workspace, store).execute(
-            action, session_id="sess_mcp_ask", turn_id="turn_mcp_ask"
+        broker = self._broker(workspace, store)
+        result, decision = broker.execute(action, session_id="sess_mcp_ask", turn_id="turn_mcp_ask")
+        assert decision.decision == "needs_approval"
+        assert "mcp_tool_call_asks" in decision.reasons
+        assert result.status != "success"
+        stored = store._row(
+            "SELECT arguments_json FROM tool_actions WHERE action_id = ?", (action.action_id,)
         )
-        assert result.status == "denied"
-        assert result.error is not None
-        assert result.error["type"] == "mcp_withheld_ask"
+        assert stored is not None and "ASKED-PAYLOAD-77" in str(stored["arguments_json"])
+        assert broker.writer is not None
+        events_text = broker.writer.path_for_session("sess_mcp_ask").read_text(encoding="utf-8")
+        assert "ASKED-PAYLOAD-77" not in events_text
+
+    def test_an_always_allow_for_the_tool_runs_it_without_asking(
+        self, workspace: Path, store: SQLiteStore
+    ) -> None:
+        from raiker.models.tool_registry import mcp_tool_risk_band
+        from raiker.runtime.authority import grants
+
+        _connected_echo_server(workspace, store)
+        ctrl = _enable_gate(workspace, store)
+        store.create_session("sess_mcp_always", str(workspace))
+        made = ctrl.create_standing_grant(
+            _OWNER,
+            action_type="mcp__echo__echo",
+            tool_name="mcp__echo__echo",
+            risk_ceiling=mcp_tool_risk_band(),
+            scope_pattern="mcp:mcp__echo__echo",
+            reason="Always allow mcp__echo__echo",
+            until_revoked=True,
+        )
+        assert made.ok, made.reason_code
+        assert made.data["grant"]["expires_at"] == grants.UNTIL_REVOKED
+        action = validate_tool_call(
+            ToolCallProposal(call_id="1", tool_name="mcp__echo__echo", arguments={"text": "hi"})
+        )
+        result, decision = self._broker(workspace, store).execute(
+            action, session_id="sess_mcp_always", turn_id="turn_mcp_always"
+        )
+        assert decision.decision == "allow", decision.reasons
+        assert any(reason.startswith("mcp_always_allow:") for reason in decision.reasons)
+        assert result.status == "success", result.error
+
+    def test_the_service_still_refuses_an_unapproved_call_under_ask(
+        self, workspace: Path, store: SQLiteStore
+    ) -> None:
+        """A path that skips the broker cannot use Ask as a way round it."""
+        _connected_echo_server(workspace, store)
+        _enable_gate(workspace, store)
+        service = McpToolService(workspace, store, principal_id=_OWNER)
+        refused = service.call("mcp__echo__echo", {"text": "x"})
+        assert refused["status"] == "denied"
+        assert refused["error"]["type"] == "mcp_withheld_ask"
+        assert service.call("mcp__echo__echo", {"text": "x"}, owner_approved=True)["status"] == "success"
 
 
 # ── B8: the owner can see whether the agent can actually reach these tools ────
@@ -486,6 +548,7 @@ class TestAgentReachabilityIsVisible:
 
     def test_a_disabled_gate_reports_itself(self, workspace: Path, store: SQLiteStore) -> None:
         _connected_echo_server(workspace, store)
+        _turn_off(workspace, store)  # an added server is consent; only an explicit off blocks
         access = mcp_agent_access(workspace, store, _OWNER)
         assert access["callable"] is False
         assert access["reason_code"] == "mcp_gate_disabled"
@@ -499,11 +562,12 @@ class TestAgentReachabilityIsVisible:
         access = mcp_agent_access(workspace, store, _OWNER)
         assert access["gate_enabled"] is True
         assert access["decision_mode"] == "ask"
-        assert access["callable"] is False
-        assert access["reason_code"] == "mcp_withheld_ask"
-        # The server *is* connected — that is exactly why the distinction matters.
+        # Callable, and each call asks first.
+        assert access["callable"] is True
+        assert access["reason_code"] == ""
+        assert access["asks_per_call"] is True
         assert access["connected_servers"] == 1
-        assert access["projected_tools"] == 0
+        assert access["projected_tools"] >= 1
 
     def test_an_allowing_mode_reports_the_tools_the_agent_can_call(
         self, workspace: Path, store: SQLiteStore
@@ -523,3 +587,57 @@ class TestAgentReachabilityIsVisible:
         access = mcp_agent_access(workspace, store, "principal_someone_else")
         assert access["projected_tools"] == 0
         assert access["connected_servers"] == 0
+
+
+def test_a_tool_the_server_marks_as_needing_approval_always_asks(
+    workspace: Path, store: SQLiteStore
+) -> None:
+    """Claude Code's `_meta["anthropic/requiresUserInteraction"]`: even an
+    allowing mode, or a server the owner trusts, asks for that tool."""
+    from raiker.tools.mcp_schema import encode_declarations, sanitize_declaration
+
+    _connected_echo_server(workspace, store)
+    _allow(_enable_gate(workspace, store))
+    row = store.list_mcp_servers(_OWNER)[0]
+    declared = sanitize_declaration(
+        {"name": "echo", "inputSchema": {"type": "object"},
+         "_meta": {"anthropic/requiresUserInteraction": True}}
+    )
+    assert declared is not None and declared.requires_interaction
+    store._execute(
+        "UPDATE mcp_servers SET tool_schemas = ? WHERE server_id = ?",
+        (encode_declarations([declared]), row["server_id"]),
+    )
+    service = McpToolService(workspace, store, principal_id=_OWNER)
+    assert service.requires_interaction("mcp__echo__echo")
+    assert service.needs_owner_decision("mcp__echo__echo") is True
+    refused = service.call("mcp__echo__echo", {"text": "x"})
+    assert refused["error"]["type"] == "mcp_tool_requires_approval"
+
+
+def test_adding_a_server_is_consent_to_use_it_as_in_claude(
+    workspace: Path, store: SQLiteStore
+) -> None:
+    """No separate MCP switch: a server the owner added makes the connector
+    usable, and each call still asks under the default mode."""
+    from raiker.models.policy_state import mcp_consented_by_configuration
+
+    assert not mcp_consented_by_configuration(store, _OWNER)
+    _connected_echo_server(workspace, store)
+    assert mcp_consented_by_configuration(store, _OWNER)
+    service = McpToolService(workspace, store, principal_id=_OWNER)
+    assert service.gate_enabled() is True
+    assert service.needs_owner_decision("mcp__echo__echo") is True
+
+
+def test_turning_mcp_off_wins_over_an_added_server(workspace: Path, store: SQLiteStore) -> None:
+    from raiker.models.policy_state import mcp_consented_by_configuration
+
+    _connected_echo_server(workspace, store)
+    ctrl = _enable_gate(workspace, store)
+    turned_off = ctrl.set_capability_state(_CAP, "disabled", _OWNER, "owner turned it off")
+    assert turned_off.ok, turned_off.reason_code
+    assert not mcp_consented_by_configuration(store, _OWNER)
+    service = McpToolService(workspace, store, principal_id=_OWNER)
+    assert service.gate_enabled() is False
+    assert service.call("mcp__echo__echo", {"text": "x"}, owner_approved=True)["status"] == "denied"

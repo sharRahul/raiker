@@ -28,6 +28,12 @@
   // BD-4 — the conflicting files the owner chose to overwrite, per copy. Off
   // until chosen: Apply never replaces an edit the owner made without asking.
   let overwrite = $state<Record<string, string[]>>({});
+  // Item 5 — one line per copy until the owner opens Review. A conflict
+  // opens it, since Apply waits for a choice there.
+  let reviewing = $state<Record<string, boolean>>({});
+  function expanded(item: TaskWorkspaceView): boolean {
+    return reviewing[item.workspace_id] === true || (item.conflicts ?? []).length > 0;
+  }
 
   function chosen(item: TaskWorkspaceView): string[] {
     return (overwrite[item.workspace_id] ?? []).filter((path) => (item.conflicts ?? []).includes(path));
@@ -237,10 +243,26 @@
 {/if}
 {#each mine as item (item.workspace_id)}
   <section class="task-workspace" aria-label="Sandbox changes">
-    <header>
-      <strong>Sandbox changes · {item.source}</strong>
-      <span>Working in an isolated copy — nothing changes in your project until you Apply.</span>
-    </header>
+    <div class="bar">
+      <span class="bar-text">Changed {count(item)} file{count(item) === 1 ? "" : "s"} in the task copy</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <button
+        class="btn btn-ghost btn-sm"
+        type="button"
+        aria-expanded={expanded(item)}
+        title="Nothing changes in your project until you apply"
+        onclick={() => (reviewing = { ...reviewing, [item.workspace_id]: !expanded(item) })}
+      >Review</button>
+      <span class="sep" aria-hidden="true">·</span>
+      <button
+        class="btn btn-primary btn-sm"
+        type="button"
+        disabled={busy || count(item) === 0 || undecided(item).length > 0}
+        title={undecided(item).length > 0 ? "Choose Overwrite for each file you also changed, or Discard the copy" : undefined}
+        onclick={() => void apply(item)}
+      >Apply to project</button>
+    </div>
+    {#if expanded(item)}
     {#if (item.conflicts ?? []).length > 0}
       <!-- BD-4 — a file the owner changed since the copy was taken is never
            replaced silently. Opening it shows both versions: lines marked −
@@ -293,24 +315,19 @@
       <p class="diff-note protected-note">Never copied back: {item.rejected.filter(r => r.reason === "protected_path").map(r => r.path).join(", ")} (Raiker and Git bookkeeping).</p>
     {/if}
     <div class="actions">
-      <button
-        class="btn btn-primary btn-sm"
-        type="button"
-        disabled={busy || count(item) === 0 || undecided(item).length > 0}
-        title={undecided(item).length > 0 ? "Choose Overwrite for each file you also changed, or Discard the copy" : undefined}
-        onclick={() => void apply(item)}
-      >Apply to project</button>
       <button class="btn btn-ghost btn-sm danger" type="button" disabled={busy} onclick={() => void discard(item)}>Discard</button>
     </div>
+    {/if}
   </section>
 {/each}
 
 <style>
   .notice { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .notice .undo { margin-left: auto; }
-  .task-workspace { display:grid; gap:var(--space-2); margin:var(--space-2) 0; padding:var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); }
-  header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:var(--space-2); }
-  header span { color:var(--text-3); font-size:var(--text-xs); }
+  .task-workspace { display:grid; gap:var(--space-2); margin:var(--space-2) 0; padding:var(--space-2) var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+  .bar-text { color:var(--text-2); font-size:var(--text-sm); }
+  .sep { color:var(--text-3); }
   ul { display:grid; gap:.15rem; margin:0; padding:0; list-style:none; max-height:24rem; overflow:auto; font-family:var(--font-mono); font-size:var(--text-xs); }
   .file { all:unset; cursor:pointer; display:block; width:100%; }
   .file:hover, .file:focus-visible { color:var(--text-1); text-decoration:underline; }

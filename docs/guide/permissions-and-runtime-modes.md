@@ -98,6 +98,10 @@ What that does *not* change:
 - Deferred dangerous domains remain unavailable, and critical actions still stop
   for approval.
 
+The same holds for **MCP servers**: adding one is consent to use MCP, as in
+Claude, so `mcp_connector_runtime` needs no separate switch. Turning it off
+still stops every server.
+
 ---
 
 ## The runtime
@@ -190,7 +194,36 @@ It is bounded by design: a critical action is never covered by one, the grant
 names the tool and the scope pattern it matches, and every use is recorded
 against the grant so the record shows what it actually authorised. **Settings →
 Security** lists the grants you hold, their use count, and when each expires.
-No grant lasts longer than a week.
+A grant lasts at most a week, with two exceptions that last until you revoke
+them: a low-risk rule you choose to keep **until revoked**, and an **Always
+allow**.
+
+### Always allow a command or an MCP tool
+
+When Raiker asks before a shell command, the card can offer **Always allow
+`npm test …`**: a grant for that command's first one or two words, so
+`npm test` and `npm test -- --watch` run without asking from then on. It is
+offered only for a single plain command — not a list or a pipe, not one that
+starts with `cd`, and never for `rm`, `mv`, `cp`, `chmod`, `chown`, `dd`,
+`git`, or an interpreter such as `python`, `node` or `npx`, whose words do not
+say what they will do. It is made from the stored approval, is listed under
+**Settings → Security** as *Runs “npm test …” without asking*, and stops at
+once when you revoke it. An MCP tool call offers **Always allow *server · tool***, which covers that one
+tool on that server — a new or reworded tool is still held for you to accept,
+and a paused server still refuses. There is no per-site version: Raiker never asks before
+reading a page — **Settings → Web access** and its deny list decide where it
+may read — so a site rule would have no prompt to remove. A command
+part your Permissions deny is still refused.
+
+### Commands that never ask
+
+Commands that only read — `ls`, `cat`, `head`, `grep`, `find` (without
+`-exec` or `-delete`), `tree`, `du`, `jq`, `git status`, `git log`,
+`git diff`, and `git branch` / `git remote` when they only list — run without a
+prompt whenever *Shell commands* is on, and the audit log records them as
+read-only. Raiker also understands `;`, `&&`, `||` and `|` itself, checking
+every part, and writes a trailing `> file` or `>> file` inside the workspace
+after the command ends; a command with an output file still asks first.
 
 ### Allow with limits
 
@@ -354,6 +387,14 @@ through the same path the row's own **Turn on** uses, and none of their decision
 modes change. The shared policy and saved rules still govern each action,
 including verified sandbox preparation and approval before consequential effects. The
 section disappears once all five are on.
+
+### Set up for Chat
+
+The first-run **Posture** step has a **Set up for Chat** box, off unless you
+tick it. Ticked, it turns on what a conversation uses — memory, notes, tasks,
+reminders and saving files — through the same path as each row's **Turn on**.
+Reading the web and running commands stay off; turning on web reads is a
+critical change that asks you to confirm in Permissions.
 
 ### Not decided here
 
@@ -627,6 +668,7 @@ decides whether the user is paused for an ordinary eligible action.
 |---|---|
 | **Work in sandbox** (default) | Prepares edits, patches and foreground tests in the authenticated task's disposable copy after checking measured enforcement. Asks before consequential effects. |
 | **Manually approve** | Pauses for each ordinary action that needs a decision. |
+| **Accept edits** | As in Claude Code: file changes inside the project (`write_file`, `edit_file`, `apply_patch`) go ahead without asking; commands, git, memory and anything leaving the machine still ask. Only the prompt is skipped: `.git` and `.raiker` stay protected, nothing is written outside the workspace, critical changes still ask, the Permissions switch for file writing still applies, and a checkpoint is taken so the change can be undone. |
 | **Decline, don't ask** | Performs authorized preparation; refuses anything still needing a decision instead of leaving an unattended prompt. |
 
 The same policy applies to Chat, Build, Design and other tool-using workflows.
@@ -652,13 +694,13 @@ Approving does one of two things, and the approval detail tells you which
 gates, not assumed:
 
 The decision itself is **Approve once** or **Don't do this** on every surface: the
-Raiker Safety card in Chat, the floating card and Approvals. On Approvals a
+Raiker Safety card in Chat and Approvals. There is no separate floating card: a decision is answered where it came up, and the bell and the top bar's count lead to it. When Raiker's window is hidden, a desktop notice says a decision is waiting (quiet hours hold it). On Approvals a
 record-only decision reads **Approve once (record only)**. An unanswered approval
 expires after the time limit in **Settings → Security** (30 minutes by default)
 and never runs on its own.
 
 A command whose words are plain (no quoting, `&&`, `|`, `*` or `$`) also offers,
-on the floating card, **Allow `python3 -m unittest` in this conversation**. It
+on the Safety card, **Allow `python3 -m unittest` in this conversation**. It
 approves this run and lets that exact command run again in the sandbox for this
 conversation for eight hours without asking; nothing else is widened, and
 `DELETE /api/sessions/{id}/command-grant` (or the grant's expiry) ends it.

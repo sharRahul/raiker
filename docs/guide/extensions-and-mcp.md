@@ -4,7 +4,7 @@
 
 | Tab | What it holds |
 |---|---|
-| **Services** | The services you have connected — Gmail, Slack, GitHub sign-in — and **Add connection**, which holds the whole catalogue |
+| **Services** | The services you have connected — Outlook, GitHub sign-in — and **Add connection** |
 | **Channels** | Linked messaging channels — see [Messaging](messaging.md) |
 | **Advanced** | **MCP servers**, **Skills**, **Hooks** and **Plugins**, chosen with the switch at the top of the list |
 
@@ -34,54 +34,59 @@ The Services list shows installed connections; select one to review its
 readiness and account sign-in. Adding a service keeps its dialog open for
 sign-in and **Done**.
 
-Reference connectors with real, governed read paths: **GitHub**, **Gmail**,
-**Google Calendar**, **Outlook**, **Slack**. Each needs, at minimum:
+Built-in connectors: **Outlook** (mail and calendar, personal or work
+accounts) and **GitHub** (sign-in for git push and pull requests). Gmail,
+Google Calendar, Slack and the rest connect as MCP servers from **Browse
+connectors** (below). A built-in connector needs, at minimum:
 
 1. its capability gate on (`connector_github_runtime`, etc.);
 2. a decision mode above the default `ask`;
-3. an account: signed in from **Connect** (Gmail, Google Calendar, Outlook), or
+3. an account: signed in from **Connect** (Outlook), or
    an owner credential in the server environment (`RAIKER_GITHUB_TOKEN`, …);
 4. its host reachable: a signed-in account, or a token you stored for it on
    Connections, reaches its own service's host and no other; anything else
    needs the host on `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`.
 
-**GitHub** comes with read-only activities built in: who the account is, its
-repositories, a repository, issues, pull requests and issue search. Store a
-fine-grained token under **Connections → GitHub**, turn the connection on and
-Raiker can read them; nothing it does with these activities changes GitHub.
-Importing a manifest of your own replaces the built-in activities.
-Other catalogue services list no activities until you import their manifest.
-
 ### Signing in with your browser
 
-**Gmail**, **Google Calendar** and **Outlook** connect with **Sign in with
-Google** or **Sign in with Microsoft**. The provider's own sign-in page opens in
+**Outlook** connects with **Sign in with Microsoft**, and works with a
+personal Microsoft account (Outlook.com, Hotmail, Live) as well as a work or
+school one. The provider's own sign-in page opens in
 your browser; Raiker never sees your password. After you approve, the provider
 sends the browser back to Raiker on this computer, and the connection turns
-*connected*. Raiker asks only for read access, and keeps the tokens encrypted
+*connected*. Raiker asks to read and write mail and calendar — every send,
+reply, forward and calendar change still waits for your approval — and keeps the tokens encrypted
 in its vault, renewing them when they expire. Sign-in works when Raiker is
 opened on this computer (`127.0.0.1`). On a host without a browser, use
 **Paste a token instead**.
 
-The first time, the sign-in needs an app registered to your own account, once
-per provider. The panel shows the steps:
+The first time, the sign-in needs an app registered to your own account. The
+panel shows the steps: in the Microsoft Entra admin center, register an app
+for **personal Microsoft accounts** (or personal and work accounts), add the
+**Mobile and desktop** platform with the redirect URI
+`http://localhost/api/connector-oauth/callback`, and add the delegated
+Microsoft Graph permissions `Mail.ReadWrite`, `Mail.Send` and
+`Calendars.ReadWrite`. Paste its application (client) ID. If you signed in
+before writes existed, connect again so Microsoft grants the new permissions.
 
-* **Google:** in Google Cloud Console, enable the Gmail API and the Google
-  Calendar API, set the consent screen to *External* with yourself as a test
-  user, and create an OAuth client of type **Desktop app**. Paste its client ID
-  and secret.
-* **Microsoft:** in the Microsoft Entra admin center, register an app for
-  personal and work accounts, add the **Mobile and desktop** platform with the
-  redirect URI `http://localhost/api/connector-oauth/callback`, and add the
-  Microsoft Graph permissions `Mail.Read` and `Calendars.Read`. Paste its
-  application (client) ID.
+**GitHub** signs in with a GitHub App, the way GitHub documents it: the
+browser sign-in uses the web flow with `state` and PKCE, a terminal uses the
+device flow, and Git pushes over HTTPS with the App's user token. Once you are
+signed in, Raiker may reach `api.github.com` to open pull requests without
+adding it to `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`; a pasted token still needs it.
 
-**GitHub** signs in with a GitHub App. **Advanced: your own GitHub App** has
-**Create my GitHub App on GitHub**, which fills in GitHub's own registration
-form with only what Raiker needs: Contents write, Pull requests write, Issues
-read and Metadata read, with webhooks off. Click **Create GitHub App**, turn on
-**Enable Device Flow** on the App's page, then paste its Client ID and App ID
-into Raiker and install the App on the repositories Raiker may use.
+To use your own App, **Advanced: your own GitHub App** has **Create my GitHub
+App on GitHub**. It uses GitHub's
+[App manifest flow](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest):
+Raiker posts a manifest asking only for Contents write, Pull requests write,
+Issues read and Metadata read, private and with webhooks off, to your account's
+(or an organisation's) new-App page. Click **Create GitHub App** and GitHub
+sends you back to Raiker, which exchanges the one-time code within the hour and
+keeps the App's secret and private key in the vault — nothing to copy or paste.
+Then install the App on the repositories Raiker may use and sign in. For the
+device flow, also turn on **Enable Device Flow** on the App's page; a manifest
+cannot set it. **Enter an existing App by hand** is still there for an App you
+registered before.
 
 Miss any one and the read fails closed with a named reason —
 `connector_gate_disabled`, `connector_withheld_ask`, `connector_not_configured`,
@@ -94,7 +99,7 @@ service, or **Can't be undone** (a delete), and *Asks first* where the runtime
 stops for your decision. The method and path stay underneath in small print.
 
 **Accounts.** A connection can hold more than one account of the same service,
-named by you (*Work Gmail*, *Personal Gmail*). The one you connected first is
+named by you (*Work*, *Personal*). The one you connected first is
 the default; each one added has its own credential, saved from its row. Raiker
 is told the names, never the credentials, and a request for an account you did
 not create is refused rather than sent from the default. Every approval for a
@@ -120,9 +125,11 @@ whose connection test failed stays paused or stopped and names the next check.
 
 Raiker can build, connect to, and monitor Model Context Protocol servers.
 
-**Prerequisites:** both `mcp_builder_runtime` and `mcp_connector_runtime` must
-be at a **runtime** state — turn each on in **Permissions**. Until then the form
-is disabled and the page says which of the two is missing.
+**No switch to turn on first.** As in Claude, adding a server is your consent to
+use it: once you add one, **Test** and its tools work without visiting
+Permissions, and each call still asks under the default *Ask me*. If you turn
+`mcp_connector_runtime` **off** in Permissions, that wins — every server stops,
+and the page says so. Only the **Developer example** needs `mcp_builder_runtime`.
 
 The page leads with the two real ways a server gets here: **Offered by your
 plugins**, where an installed plugin describes a server it works with, and the
@@ -182,10 +189,27 @@ takes — `echo · text · optional: uppercase` — read from the server's own
 declaration. A tool that takes nothing says so; one whose server declared nothing
 says *No arguments declared*, which is a different fact and is worded as one.
 
-The card also names anything that server offers and Raiker does not use —
-resources (including any `ui://` interface), prompt templates, a log stream, or
-an event-stream transport Raiker reads whole rather than streaming. A server
-offering only tools shows nothing there.
+The card also says what else the server offers: its prompt templates and
+resources, which you use from the composer (below), and anything Raiker does not
+use, such as a `ui://` interface, a log stream, or an event-stream transport
+Raiker reads whole rather than streaming. A server offering only tools shows
+nothing there.
+
+### Prompts and resources in the composer
+
+As in Claude Code, a connected server's **prompt templates** are slash commands
+in Chat and Build, named `/mcp__server__prompt`. Type the prompt's arguments
+after it, in the order the server lists them, separated by spaces; the last
+argument takes the rest of the line. The server's text is put in the box for you
+to read and send.
+
+Its **resources** are offered under `@` as `@server:uri`. Choosing one puts its
+text in the box, marked as data from the server and not instructions. Only
+resources with text can be added; a `ui://` app interface is not offered.
+
+Neither asks for approval, because each is you putting text in your own
+message. Both stop while MCP is turned off in Permissions, and for a server that
+is not connected or that the monitor paused.
 
 It names the other direction of the wire too: anything the server **asked Raiker
 to do**. A connected server may send Raiker a request of its own — a keep-alive
@@ -298,10 +322,32 @@ path as everything else. **Two owner controls stand between "connected" and
 "callable", and the page states both** rather than leaving you to infer the
 second from the first:
 
-- the `mcp_connector_runtime` **capability gate**; and
-- that capability's **decision mode**. The default `ask` withholds a tool call
-  for a decision a running turn cannot wait for, so tools are projected only at
-  **Allow** (or at **Auto** with a low-risk floor).
+- the `mcp_connector_runtime` **capability gate**, on as soon as you add a server
+  unless you turned it off; and
+- that capability's **decision mode**. Under the default `ask` the tools are
+  offered and **each call asks first**, as Claude does: the turn stops on an
+  approval card showing the tool and what it will send, **Allow once** runs
+  that call and the turn carries on with what the tool returned, and **Always
+  allow *server · tool*** stops asking for that one tool until you revoke it in
+  **Settings → Security**. **Use its accepted tools without asking** on a server
+  card does the same for every tool on that server; `allow` does it for all of
+  them; `deny` offers none. What a tool returns reaches the turn and nowhere
+  else — events and the audit log keep the tool's name and how it ended.
+  A tool its server marks `_meta["anthropic/requiresUserInteraction"]: true`
+  asks every time, whatever is allowed, as in Claude Code. A tool's
+  `readOnlyHint` never changes whether a call asks — Claude Code reads it the
+  same way. One call's output reaches the model up to 50,000 characters, where
+  Claude Code stops too. Beyond that, the full output is saved under
+  `.raiker/mcp-output/` and the model is told the path, so it can read the rest
+  with `read_file` in parts (lines over 2,000 characters are wrapped, so an output
+  sent as one line can still be read by line range). The newest 20 saved outputs
+  are kept. Set
+  `MAX_MCP_OUTPUT_TOKENS` to show more or less at once (about four characters a
+  token), as in Claude Code.
+- **Timeouts.** Raiker waits 20 seconds for a server by default. As in Claude
+  Code, `MCP_TIMEOUT` sets the wait for connecting and listing tools, and
+  `MCP_TOOL_TIMEOUT` the wait for a tool call, both in milliseconds, up to ten
+  minutes. Set them in the environment Raiker starts in.
 
 When Raiker cannot call them, a banner names the exact reason and links to the
 control that changes it. When it can, the same place says how many tools are
@@ -312,7 +358,9 @@ the runtime.
 ### When a server's tools change
 
 A server says what tools it has every time Raiker connects to it, and it can say
-something different next time. Raiker does not take its word for the change.
+something different next time. A server can also say during a call that its tool
+list changed (`notifications/tools/list_changed`); Raiker then reads the list
+again, as Claude Code does. Raiker does not take its word for the change.
 What you accepted is remembered per tool — its name, its description and the
 arguments it takes — and the model is offered a tool only while it still reads
 the way you accepted it.
@@ -329,6 +377,10 @@ the way you accepted it.
   nothing is accepted and the card shows what it says now; if it changes after
   you accept, it is held again. Each acceptance is recorded in the
   audit log by tool name.
+- A held tool the server marks as only reading (`readOnlyHint`, and not also
+  `destructiveHint`) is tagged **Only reads, the server says**, and **Accept the
+  N that only read** takes those together. The tag is the server's claim:
+  it groups the card and changes no decision, so each call still asks as before.
 - **Rename** and **Delete** act only on the server as this page shows it: if
   another tab renamed it meanwhile, nothing changes and the page says so.
 - **Test** says how many it held, and the notification centre tells you once
@@ -392,6 +444,83 @@ server you trust lets Raiker call the tools you accepted on it, without changing
 the mode for the others — subscription client keeps an approval mode per server and external assistant
 Code an allow rule per server for the same reason. A new or changed tool still
 waits for your review, and *Deny* still refuses every MCP call.
+
+### Add servers from the terminal, as in Claude Code
+
+`raiker mcp` takes the same commands and the same `mcpServers` format as Claude
+Code's `claude mcp`, so a server set up for Claude moves over as written:
+
+```
+raiker mcp add files -- npx -y @modelcontextprotocol/server-filesystem ~/Documents
+raiker mcp add -e API_REGION=eu weather -- uvx weather-mcp
+raiker mcp add --transport http --header "Authorization: Bearer ${DOCS_TOKEN}" docs https://mcp.example.com/mcp
+raiker mcp add --transport http -H "X-Api-Key: ${WIKI_KEY}" --scope project wiki https://wiki.example.com/mcp
+raiker mcp add --transport http linear https://mcp.linear.app/mcp
+raiker mcp login linear                 # sign in in the browser, as Claude's /mcp does
+raiker mcp logout linear
+raiker mcp add-json clock '{"command": "uvx", "args": ["mcp-server-time"]}'
+raiker mcp import                       # every server in this project's .mcp.json
+raiker mcp import --from claude-desktop # every server in Claude Desktop's config
+raiker mcp import --from user           # every server you added with --scope user
+raiker mcp list | get <name> | remove <name>
+```
+
+Where Raiker is stricter than Claude:
+
+- A server is added unconnected. Its tools reach the model only after you
+  connect it and accept each tool here in Extensions → MCP servers. That is
+  Raiker's form of the prompt Claude shows before a project's servers run.
+- A remote server takes any request header except the ones Raiker sets itself
+  (Host, Content-Type, Mcp-Session-Id and the like). A `${VARIABLE}` value is
+  read where Raiker runs; any other value is kept in the encrypted vault, never
+  in the server list, and is replaced in what the server writes back.
+- A server that signs in with OAuth needs no token: `raiker mcp login <name>`
+  (or **Connect** on its card) opens its sign-in page, and the token is kept
+  encrypted and refreshed. Sign-in from the app needs Raiker opened on this
+  computer (127.0.0.1); from another device, use `raiker mcp login`.
+- A local server's `env` values are kept as that server's secrets, never on its
+  command line. `${VAR}` and `${VAR:-default}` in them expand as in `.mcp.json`.
+- `--scope` works as in Claude Code: `local` is this workspace only, `project`
+  also writes the entry to the workspace's `.mcp.json` (headers must be
+  `${VARIABLE}` there, since the file is shared), and `user` also writes it to
+  your own `mcp.json` in Raiker's data folder. `raiker mcp get` shows a
+  server's scope and `remove` takes it out of those files too.
+- Only you add servers. A model can build one with the `mcp-builder` skill, and
+  then hands you the `raiker mcp add` command or the `.mcp.json` entry for it.
+
+### Browse connectors
+
+**Extensions → Advanced → MCP → Browse connectors** lists official remote MCP
+servers, the way Claude's connector directory does: Notion, Linear, Asana,
+Atlassian, Figma, Canva, Slack, Stripe, PayPal, Zapier and more, each the
+vendor's own published endpoint (the list is `raiker/config/mcp-directory.json`).
+**Connect** adds the server and opens its sign-in page; you then choose **Test**
+on its card and accept the tools Raiker may use. From a terminal:
+
+```
+raiker mcp directory          # the list
+raiker mcp install notion     # add it and sign in in the browser
+```
+
+**Gmail and Google Calendar** are also listed as Google's own MCP servers
+(`gmailmcp.googleapis.com`, `calendarmcp.googleapis.com`). Google does not let
+apps register themselves: the first time, open **Advanced settings** on the
+card and enter a Google OAuth client of type **Desktop app** (in Google Cloud
+Console, enable the Gmail and Calendar MCP APIs, set the consent screen to
+*External* with yourself as a test user). Raiker remembers it for both. They
+ask for least scopes (read, plus drafting and sending mail; read, plus
+events), never full mailbox access. Outlook has no listed MCP server for
+personal accounts, so it stays a built-in connector under Connections. GitHub's server takes a token: it is added reading
+`Bearer ${GITHUB_TOKEN}` where Raiker runs.
+
+### Add a custom connector in the app
+
+**Extensions → Advanced → MCP → Add custom connector** is Claude's dialog of
+the same name: a name and the remote server's URL, with an OAuth client ID and
+secret and any request headers under **Advanced settings**. Each remote
+server's card then has **Connect** (sign in in the browser) or **Sign out**,
+and lists its headers by name and where each value comes from — never the
+value.
 
 ### On Windows, with WSL2 chosen
 
@@ -733,6 +862,11 @@ easiest to misread:
   per batch of tool calls the model proposed, after every call in it reached an
   outcome, and says how many ran, how many were refused, whether they ran
   concurrently, and whether the batch parked on an approval.
+- **`WorktreeCreate`** and **`WorktreeRemove`** observe a Build task worktree
+  being created or removed, with the repository id and branch.
+- **`Elicitation`** and **`ElicitationResult`** observe an MCP server asking you
+  a question: the server, whether it is a form or a link, and whether you
+  answered, declined or let it lapse. Your answers are never passed to a hook.
 - **`Notification`** observes a notification that has already been delivered. It
   carries the kind and the ids, never the title or body.
 
@@ -879,3 +1013,50 @@ Channels moved to their own page and their own guide: see
 [Messaging](messaging.md). A connector, an MCP server, a skill, a hook and a
 plugin are all things the agent *uses*; a channel is a place a person writes to
 it from, which is a different kind of thing and answers to a different contract.
+
+## Your own subagents
+
+When **Subagents** is on in Capabilities, the model can hand work to a subagent
+that runs in **a context of its own**, as Claude Code's subagents do. It decides
+its own steps with a model, reads what it needs, and hands back only its final
+answer, so a wide search does not fill your conversation. By default it uses the
+same model as the turn that started it.
+
+You can define named subagents with a Markdown file in `.raiker/agents/`:
+
+```markdown
+---
+name: code-scout
+description: Finds where something is defined and used.
+tools: search_files, read_file, git_log
+model: inherit
+max_turns: 8
+memory: project
+---
+You are a code scout. Look for definitions first, then call sites.
+Report paths and line numbers, nothing else.
+```
+
+- **The body is its instructions**: its system prompt, as in Claude Code.
+- **`description`** is what the main assistant reads to decide when to use it.
+  Every defined subagent is listed for it at the start of each turn.
+- **`tools`** can only narrow. A subagent may use the read-only tools (reads of
+  the workspace and memory) and, if you list them, `write_file`, `edit_file` and
+  `apply_patch`. **A change it proposes is parked in Approvals** and is not
+  applied while it runs; it is told so and carries on. A file that names a
+  command, a connector or any other tool is ignored whole. Without a `tools`
+  line it gets the read-only set.
+- **`model`**: `inherit` (the default) or `<provider>/<model>`, using your saved
+  connection for it.
+- **`max_turns`**: how many model calls it may make, at most 15 (default 8).
+- **`memory`**: `project` (`.raiker/agent-memory/<name>/`), `local`
+  (`.raiker/agent-memory-local/<name>/`) or `user` (per account). The subagent
+  gets its own `MEMORY.md`: the first 200 lines (at most 25 KB) are read into its
+  instructions each run, and it can rewrite that file, and nothing else, with
+  its `update_agent_memory` tool. A linked memory folder is never written.
+
+A subagent cannot run commands, reach the network, use a connector or start
+another subagent. Each of its steps passes the same policy, capability gates and
+budgets as one the main turn ran. Its answer comes back to the main assistant
+marked as data, not instructions. The main assistant can still give a subagent
+an exact list of read-only steps instead, and then no model runs inside it.

@@ -24,7 +24,6 @@
   import type { ProjectsList } from "./lib/apiTypes";
   import LoginView from "./lib/views/LoginView.svelte";
   import ChatView from "./lib/views/ChatView.svelte";
-  import BuildView from "./lib/views/BuildView.svelte";
   import WorkbenchView from "./lib/views/WorkbenchView.svelte";
   // BUG-74 — every other destination is code-split. Workbench, Chat and Build
   // stay eager: they are what a session opens with, and Chat and Build also stay
@@ -34,7 +33,7 @@
   import { allowLeaveOnce, consumeAllowedLeave, mayLeave } from "./lib/leaveGuard";
   import { DESKTOP_COMMAND_EVENT, desktopBridge, inDesktopShell } from "./lib/desktopShell";
   import { startReadinessRevalidation } from "./lib/modelReadiness.svelte";
-  import ApprovalPrompt from "./lib/components/ApprovalPrompt.svelte";
+  import ApprovalAlerts from "./lib/components/ApprovalAlerts.svelte";
   // REM-SET-NOTIFY — unread notices belong wherever the owner is. The strip was
   // mounted on the MCP page alone, so the account-wide "In-app popups" setting
   // decided whether a banner appeared on one destination.
@@ -544,6 +543,7 @@
           {/if}
           {#if buildVisited}
             <div hidden={current !== "build"}>
+              {#await import("./lib/views/BuildView.svelte") then { default: BuildView }}
               <BuildView
                 sessionId={current === "build" && newConversationRequest === null ? continuedSessionId : null}
                 newConversationRequest={current === "build" ? newConversationRequest : null}
@@ -552,6 +552,7 @@
                 onProjectsChanged={refreshProjects}
                 visible={current === "build"}
               />
+              {/await}
             </div>
           {/if}
           {#if (current === "work" && currentTab === "tasks") || current === "approvals"}
@@ -647,7 +648,7 @@
     </div>
   </div>
   <ModelSetupDialog />
-  <ApprovalPrompt />
+  <ApprovalAlerts />
   <NotificationCenter />
   <ModelOperationTray />
   <HelpPanel {current} />

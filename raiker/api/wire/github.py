@@ -47,6 +47,14 @@ class GitHubAppView(TypedDict):
     webhooks_enabled: bool
 
 
+class GitHubAppManifestStart(TypedDict):
+    """Where to POST the manifest (GitHub's App Manifest flow), and the manifest itself."""
+
+    action_url: str
+    manifest: str
+    expires_in: int
+
+
 class GitHubInstallationView(TypedDict):
     installation_id: str
     app_ref: str

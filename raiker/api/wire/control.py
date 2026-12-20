@@ -329,6 +329,19 @@ class LimitRuleDraft(TypedDict):
     limits: LimitRuleLimits
 
 
+class AlwaysAllowOffer(TypedDict):
+    """What **Always allow** made from an approval would cover. Grants nothing.
+
+    ``kind`` is ``command`` (``subject`` is the words, e.g. ``npm test``),
+    ``mcp_tool`` (``subject`` is ``mcp__<server>__<tool>``), or null when
+    nothing narrow enough can be offered for this action.
+    """
+
+    approval_id: str
+    kind: str | None
+    subject: str | None
+
+
 class LimitRuleCreated(TypedDict):
     ok: bool
     grant: StandingGrantView

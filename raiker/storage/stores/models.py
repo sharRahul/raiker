@@ -132,7 +132,12 @@ class ModelStore:
             "SELECT * FROM local_models WHERE owner_principal_id = ? ORDER BY name, model_id",
             (owner_principal_id,),
         )
-        return [LocalModel(**(dict(row) | {"complete": bool(row["complete"])})) for row in rows]
+        models: list[LocalModel] = []
+        for row in rows:
+            values: dict[str, Any] = dict(row)
+            values["complete"] = bool(row["complete"])
+            models.append(LocalModel(**values))
+        return models
 
     def list_model_operations(self: SQLiteStore, owner_principal_id: str) -> list[ModelOperation]:
         rows = self._rows(
@@ -270,9 +275,8 @@ class ModelStore:
 
     def save_setup_state(self: SQLiteStore, state: SetupState) -> SetupState:
         now = utc_now()
-        saved = SetupState(
-            **(state.to_dict() | {"created_at": state.created_at or now, "updated_at": now})
-        )
+        fields: dict[str, Any] = state.to_dict() | {"created_at": state.created_at or now, "updated_at": now}
+        saved = SetupState(**fields)
         self._execute(
             """INSERT OR REPLACE INTO setup_state
             (owner_principal_id, status, stage, selected_profile_id, selected_model,

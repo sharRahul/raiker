@@ -46,8 +46,7 @@ __all__ = [
 UNTRUSTED_CONTENT_TOOLS = frozenset(
     {
         "web_fetch", "web_search", "web_extract", "weather_lookup",
-        "github_read", "gmail_read", "gcal_read", "outlook_read",
-        "slack_read", "connector_read", "spawn_subagent",
+        "github_read", "outlook_read", "connector_read", "spawn_subagent",
     }
 )
 
@@ -56,13 +55,12 @@ UNTRUSTED_CONTENT_TOOLS = frozenset(
 # egress path and a blast radius.
 _CONNECTOR_SUBJECTS: dict[str, str] = {
     "github_read": "github",
-    "gmail_read": "gmail",
-    "gcal_read": "google_calendar",
     "outlook_read": "outlook",
-    "slack_read": "slack",
     "web_fetch": "web",
     "web_search": "web",
     "web_extract": "web",
+    "browser": "web",
+    "browser_act": "web",
     "weather_lookup": "web",
 }
 
@@ -70,6 +68,7 @@ _CONNECTOR_SUBJECTS: dict[str, str] = {
 # share rather than by the individual call.
 _EXECUTION_SUBJECTS: dict[str, str] = {
     "run_command": "shell",
+    "run_tests": "shell",
     "apply_patch": "patch",
     "write_file": "file_write",
     "edit_file": "file_write",

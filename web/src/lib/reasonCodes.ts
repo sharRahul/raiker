@@ -10,6 +10,32 @@ interface ReasonCopy {
 }
 
 const REASON_CODES: Record<string, ReasonCopy> = {
+  // Replacing a proposed file with the owner's own text.
+  replacement_text_empty: {
+    plain: "Your version of the file is empty, so there is nothing to put in its place.",
+    remediation: "Add the text you want, or decline the change instead.",
+  },
+  // Why a memory save waits for the owner, said on the approval card.
+  memory_held_personal: {
+    plain: "It holds personal details, such as a phone number or address, so Raiker checks before keeping it.",
+    remediation: "Save it, edit it first, or don't save it.",
+  },
+  memory_held_reads_like_instruction: {
+    plain: "It reads like an instruction to the assistant, and memory is shown on every turn.",
+    remediation: "Read it before saving.",
+  },
+  memory_held_changes_check: {
+    plain: "It would change how this project's checks run.",
+    remediation: "Save it only if the check should change.",
+  },
+  memory_held_outside_material: {
+    plain: "This turn read a web page or a connector, which may be what asked for the save.",
+    remediation: "Read it before saving.",
+  },
+  memory_held_ask_before_remembering: {
+    plain: "You turned on Ask before remembering.",
+    remediation: "Turn it off in Memory › Controls to save everyday facts without asking.",
+  },
   live_turn_cursor_invalid: {
     plain: "The live answer moved past the point this page was following.",
     remediation: "Reload the conversation to pick up the answer from the start.",
@@ -67,6 +93,30 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     remediation: "Sign in as the owner, who holds that role.",
   },
   // Standing grants (router.py).
+  always_allow_not_offered: {
+    plain: "This one can't be allowed for good.",
+    remediation: "Only one plain command's first words, or one MCP tool, can be. Allow this one once.",
+  },
+  mcp_prompt_unavailable: {
+    plain: "That MCP prompt could not be read.",
+    remediation: "Check that its server is connected on the MCP page, and that every required argument was given.",
+  },
+  mcp_resource_unavailable: {
+    plain: "That MCP resource could not be read.",
+    remediation: "Check that its server is connected on the MCP page. Only resources with text can be added to a message.",
+  },
+  mcp_owner_read_invalid: {
+    plain: "The MCP server was asked for a prompt or resource without saying which.",
+    remediation: "Choose the prompt or resource again from the composer's menu.",
+  },
+  mcp_owner_read_failed: {
+    plain: "The MCP server did not answer with the prompt or resource.",
+    remediation: "Test the server on the MCP page, then try again.",
+  },
+  mcp_tool_call_asks: {
+    plain: "Raiker asks before each MCP tool call.",
+    remediation: "Allow it once, or Always allow that tool. Permissions can let every MCP call run without asking.",
+  },
   grant_target_is_critical: {
     plain: "A critical action can't be allowed ahead of time.",
     remediation: "It is approved one action at a time, every time.",

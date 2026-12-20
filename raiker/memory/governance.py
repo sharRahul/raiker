@@ -156,22 +156,21 @@ class GovernedMemoryService:
                     "sensitivity": sensitivity.value,
                 },
             }
+        owner = owner_principal_id or action.proposed_by
         try:
             governance = self._build_governance(action, session_id=session_id, turn_id=turn_id)
         except ValueError as exc:
             return {"status": "failed", "error": {"type": str(exc)}}
-        entry = write_memory(
-            text,
-            workspace_root=self.workspace_root,
-            scope=str(action.arguments.get("scope", "project")),
-            source_event_id=governance.source_event_id,
-            memory_type=str(action.arguments.get("memory_type", "project")),
-            tags=tuple(action.arguments.get("tags", [])),
-            source=str(action.arguments.get("source", "agent")),
-            store=self.store,
-            governance=governance,
-            owner_principal_id=owner_principal_id or action.proposed_by,
+        outcome = keep_memory(
+            self.store, workspace_root=self.workspace_root, text=text, arguments=action.arguments,
+            governance=governance, owner_principal_id=owner, session_id=session_id, turn_id=turn_id,
         )
+        if outcome.entry is None:
+            return outcome.result
+        entry = outcome.entry
+        replaced = outcome.replaced
+        replaces = outcome.replaced_id
+        auto_update = outcome.auto_update
         self._append_event(
             session_id=session_id,
             turn_id=turn_id,
@@ -198,6 +197,8 @@ class GovernedMemoryService:
             "confidence": entry.confidence,
             "trust_score": entry.trust_score,
             "provenance": entry.provenance,
+            **({"replaced_memory_id": replaces} if replaced else {}),
+            **({"updated_automatically": True} if replaced and auto_update else {}),
         }
 
     def forget_from_action(
@@ -269,3 +270,121 @@ class GovernedMemoryService:
 
 def memory_governance_summary(workspace_root: str | Path = ".") -> dict[str, object]:
     return MemoryReviewQueue(workspace_root).export_summary()
+
+
+@dataclass
+class KeepOutcome:
+    """What `keep_memory` did: a stored entry, or a result that stored nothing."""
+
+    result: dict[str, Any]
+    entry: Any = None
+    replaced: bool = False
+    replaced_id: str = ""
+    auto_update: bool = False
+
+
+def keep_memory(
+    store: SQLiteStore | None,
+    *,
+    workspace_root: str | Path,
+    text: str,
+    arguments: dict[str, Any],
+    governance: MemoryGovernance,
+    owner_principal_id: str | None,
+    session_id: str,
+    turn_id: str | None,
+) -> KeepOutcome:
+    """One model memory save, the same on every path that writes one.
+
+    Incognito keeps nothing; a repeat is not stored twice (Hermes); `replaces`
+    patches a fact, and a save that restates a fact with a new value updates
+    it (Claude); the save is recorded for the answer's "Remembered" + Undo.
+    """
+    owner = owner_principal_id
+    if store is not None:
+        from raiker.goals.store import session_memory_withheld
+
+        withheld = session_memory_withheld(store, session_id) if session_id else ""
+        withheld = withheld or ("incognito" if store.is_memory_incognito(owner) else "")
+        if withheld:
+            return KeepOutcome({"status": "withheld", "reason": str(withheld), "stored": False})
+    replaces = str(arguments.get("replaces") or "").strip()
+    auto_update = False
+    live: list[dict[str, Any]] = []
+    if store is not None:
+        from raiker.memory.near_duplicate import nearest_approved, nearest_updated
+
+        live = store.list_approved_memory(limit=200, owner_principal_id=owner)
+        if replaces and not any(str(row.get("memory_id")) == replaces for row in live):
+            return KeepOutcome(
+                {
+                    "status": "failed",
+                    "error": {
+                        "type": "memory_to_replace_not_found",
+                        "message": "replaces must be the memory_id (mem_…) of a remembered fact, from the "
+                        "memory brief, memory_search or memory_list; save without replaces to add it as new.",
+                    },
+                }
+            )
+        others = [row for row in live if str(row.get("memory_id")) != replaces]
+        repeat = nearest_approved(text, others)
+        if repeat is not None:
+            return KeepOutcome(
+                {
+                    "status": "success",
+                    "already_remembered": True,
+                    "memory_id": repeat["memory_id"],
+                    "existing_text": repeat["text"],
+                    "note": "Already remembered; nothing new was stored. To change it, save again with replaces set to this memory_id.",
+                }
+            )
+        if not replaces:
+            updated = nearest_updated(text, others)
+            if updated is not None:
+                replaces, auto_update = updated["memory_id"], True
+    entry = write_memory(
+        text,
+        workspace_root=workspace_root,
+        scope=str(arguments.get("scope", "project")),
+        source_event_id=governance.source_event_id,
+        memory_type=str(arguments.get("memory_type", "project")),
+        tags=tuple(arguments.get("tags", [])),
+        source=str(arguments.get("source", "agent")),
+        store=store,
+        governance=governance,
+        owner_principal_id=owner,
+    )
+    replaced = False
+    if store is not None:
+        from raiker.contracts.ids import utc_now
+
+        actor = owner or entry.owner_principal_id or "agent_runtime"
+        if replaces:
+            prior = next((row for row in live if str(row.get("memory_id")) == replaces), {})
+            # Patch, not pile up: the old record is superseded (its history
+            # stays readable), the new one answers from now on.
+            replaced = store.supersede_approved_memory(
+                replaces, entry.memory_id, at=utc_now(), owner_principal_id=owner
+            )
+            if replaced:
+                store.record_memory_lifecycle_event(
+                    replaces, "correct", actor,
+                    {
+                        "reason": "updated_by_newer_fact",
+                        "replacement_id": entry.memory_id,
+                        "auto_update": auto_update,
+                        "prior_approval_state": str(prior.get("approval_state") or "approved"),
+                    },
+                )
+        # Shown under the answer as "Remembered: …" with Undo.
+        store.record_memory_lifecycle_event(
+            entry.memory_id, "approve", actor,
+            {
+                "auto": True,
+                "model_write": True,
+                "source_session_id": session_id,
+                "source_turn_id": turn_id,
+                **({"replaced_memory_id": replaces} if replaced else {}),
+            },
+        )
+    return KeepOutcome({}, entry=entry, replaced=replaced, replaced_id=replaces, auto_update=auto_update)

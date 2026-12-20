@@ -7,7 +7,6 @@ from raiker.memory.store import (
     MemoryForgetGovernance,
     MemoryGovernance,
     forget_memory,
-    write_memory,
 )
 from raiker.runtime.executors.base import ExecutionResult
 from raiker.storage.sqlite import SQLiteStore
@@ -67,20 +66,38 @@ class MemoryWriteExecutor:
                 reason_code=f"invalid_metadata:{exc}",
                 summary="Memory write denied: invalid governance metadata.",
             )
-        entry = write_memory(
-            text,
-            workspace_root=self._workspace_root,
-            scope=str(action.arguments.get("scope", "project")),
-            source_event_id=governance.source_event_id,
-            memory_type=str(action.arguments.get("memory_type", "project")),
-            tags=tuple(action.arguments.get("tags", [])),
-            source=str(action.arguments.get("source", "agent")),
-            store=self._store,
+        from raiker.memory.governance import keep_memory
+
+        outcome = keep_memory(
+            self._store, workspace_root=self._workspace_root, text=text, arguments=action.arguments,
             governance=governance,
             # A non-account principal (the terminal client) leaves this None so
             # write_memory falls back to the instance's original owner.
             owner_principal_id=owner_principal_id,
+            session_id=str(action.origin_session_id or action.session_id or ""),
+            turn_id=action.turn_id,
         )
+        if outcome.entry is None:
+            result = outcome.result
+            if result.get("status") == "withheld":
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=f"memory_withheld:{result.get('reason')}",
+                    summary="Nothing was remembered: memory is off for this conversation (Incognito).",
+                )
+            if result.get("already_remembered"):
+                return ExecutionResult(
+                    ok=True, capability=self.capability, action_id=action.action_id,
+                    summary=f"Already remembered as {result['memory_id']}; nothing new was stored. "
+                    "To change it, save again with replaces set to that memory_id.",
+                    artifacts={"memory_id": result["memory_id"], "already_remembered": True},
+                )
+            return ExecutionResult(
+                ok=False, capability=self.capability, action_id=action.action_id,
+                reason_code=str((result.get("error") or {}).get("type") or "memory_write_failed"),
+                summary="Memory write refused.",
+            )
+        entry = outcome.entry
         return ExecutionResult(
             ok=True, capability=self.capability, action_id=action.action_id,
             summary=f"Wrote memory {entry.memory_id} ({entry.sensitivity}).",
@@ -89,6 +106,8 @@ class MemoryWriteExecutor:
                 "scope": entry.scope,
                 "sensitivity": entry.sensitivity,
                 "retention": entry.retention,
+                **({"replaced_memory_id": outcome.replaced_id} if outcome.replaced else {}),
+                **({"updated_automatically": True} if outcome.replaced and outcome.auto_update else {}),
             },
         )
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import GateTurnOn from "./GateTurnOn.svelte";
   /**
    * What a turn actually did, one call per line (BUG-206 slice D).
    *
@@ -24,7 +25,7 @@
    * it was refused, rather than a separate card at the bottom of the turn.
    */
   import Icon from "./Icon.svelte";
-  import { familyIcon, type ToolCallRow } from "../chatPresentation";
+  import { familyIcon, stepsSummary, type ToolCallRow } from "../chatPresentation";
   import { navItem } from "../nav";
 
   let {
@@ -122,7 +123,9 @@
               ? ` — ${row.reasons.join(", ")}`
               : ""}
           </span>
-          {#if row.remediationRoute}
+          {#if row.state === "refused" && row.gateCapability}
+            <GateTurnOn capability={row.gateCapability} />
+          {:else if row.remediationRoute}
             <a class="tool-remedy" href={`#/${row.remediationRoute}`}
               >Open {navItem(row.remediationRoute).label}</a
             >
@@ -159,7 +162,10 @@
 {#each groups as group (group.rows[0].actionId)}
   {#if group.routine}
     <details class="tool-summary">
-      <summary>{group.rows.length} {group.rows.length === 1 ? "tool call" : "tool calls"} completed</summary>
+      <summary>
+        <span class="chevron" aria-hidden="true"><Icon name="chevron-right" size="sm" /></span>
+        {stepsSummary(group.rows.map((row) => row.family))}
+      </summary>
       {@render list(group.rows)}
     </details>
   {:else}
@@ -168,9 +174,25 @@
 {/each}
 
 <style>
-  .tool-summary { margin-block: var(--space-1); color: var(--text-3); font-size: var(--text-xs); }
-  .tool-summary summary { cursor: pointer; padding-block: var(--space-1); }
-  .tool-summary[open] .tool-activity { margin-inline-start: var(--space-3); }
+  /* Folded steps: one quiet line that opens into a thin timeline. */
+  .tool-summary { margin-block: var(--space-1); color: var(--stream-status-text); font-size: var(--text-sm); }
+  .tool-summary summary {
+    cursor: pointer;
+    padding-block: var(--space-1);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    list-style: none;
+  }
+  .tool-summary summary::-webkit-details-marker { display: none; }
+  .chevron { display: inline-grid; transition: transform var(--motion-calm) var(--ease-calm); }
+  .tool-summary[open] .chevron { transform: rotate(90deg); }
+  .tool-summary[open] .tool-activity {
+    margin-inline-start: var(--space-2);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 1px solid var(--border);
+  }
+  @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
   .tool-activity {
     list-style: none;
     margin: 0 0 0.4rem;

@@ -1,5 +1,57 @@
 # Fixed items
 
+## MCP calls ask, as in Claude — 2026-12-19
+
+- Under the default *Ask me*, connected MCP tools are offered and each call
+  stops on an approval card (`mcp_tool_call_asks`), instead of being hidden
+  from every turn. **Allow once** runs that call and the parked turn resumes
+  with its output (`routes_approvals._run_approved_mcp_call`); events keep
+  metadata only. `McpToolService.call` still refuses an unapproved call.
+- **Always allow *server · tool*** (`mcp:<mcp__server__tool>`) runs that tool
+  without asking until revoked; held tools, paused servers and Deny still win.
+- An MCP call's arguments are kept with the encrypted action record, as a
+  command's are, so the approved call runs what the card showed.
+- A tool marked `_meta["anthropic/requiresUserInteraction"]` asks on every
+  call, past any allow (`mcp_tool_requires_approval` from the service). An MCP
+  result reaches the model up to 50,000 characters (was 20,000), Claude Code's
+  own threshold.
+- Adding an MCP server is the consent to use MCP, as in Claude
+  (`policy_state.mcp_consented_by_configuration`, read by admission and the
+  router): no Permissions switch first. Turning `mcp_connector_runtime` off
+  still stops every server; adding stays human-only and each call still asks.
+- More Claude Code MCP behaviour (`tests/test_mcp_claude_parity.py`):
+  `notifications/tools/list_changed` during a call reads the tool list again,
+  a new tool held for review; `MCP_TIMEOUT` and `MCP_TOOL_TIMEOUT` set the
+  waits; an output over the shown limit is saved under `.raiker/mcp-output/`
+  for `read_file`, and `MAX_MCP_OUTPUT_TOKENS` sets the limit; prompts are
+  `/mcp__server__prompt` commands and resources `@server:uri` mentions in the
+  composer (`routes_mcp_reads.py`). A project `.mcp.json` is never loaded by
+  itself, so it needs no separate approval step.
+
+## Fewer prompts — 2026-12-19
+
+- **Always allow** on a shell approval makes an until-revoked
+  grant for the command's first words (`cmd:npm test`): `GET`/`POST /api/approvals/{id}/always-allow`,
+  `subject_grants.py`. Never offered for lists, `cd`, interpreters, `git` or
+  file-changing commands (`always_allow_not_offered`).
+  No per-site form: web reads never ask, so it would have nothing to remove.
+- Read-only commands run without asking under every posture, bound as
+  `read_only_command` authority; `tree`, `du` and `jq` join the allowlist, with
+  more read-only `find` and `git` forms.
+- A trailing `> file` / `>> file` is written by Raiker inside the workspace
+  after the command, refusing symlinks, directories and missing parents.
+- MCP held tools the server marks read-only can be accepted together; the mark
+  only groups the card.
+- First run offers **Set up for Chat** (off by default; web reads and commands
+  stay off). Low-risk rules can be kept until revoked.
+- Earlier in this round: routine audit rows hidden behind **Show N routine
+  checks**; a turn whose every action was refused ends in a plain sentence
+  (`plain_denial.py`); a provider answering 401/403 is reported as refusing the
+  key, not unreachable.
+- Found in live testing and fixed: read-only commands still asked under *Ask
+  me*; granted commands failed with `command_authority_missing`; the in-chat
+  card lacked Always allow.
+
 ## CI follow-up — 2026-12-15
 
 - The Bubblewrap proof provides the Unix proxy socket used by the production

@@ -174,7 +174,8 @@ test("RT-1119-02 a persona's ceiling withholds web tools from the turn", async (
   // this round: `tool_search` offered what the ceiling withholds).
   await expect(page.locator(".message-group-raiker").last().getByRole("button", { name: "Copy response" }))
     .toBeVisible({ timeout: 180_000 });
-  await expect(page.locator(".message-group-raiker").last().getByRole("group").filter({ hasText: /Receipt:.*Haiku/ }).first()).toBeVisible();
+  // The model is named once, in the session status bar, not under each answer.
+  await expect(page.getByLabel("Conversation status")).toContainText(/Haiku/);
   const looked = await page.locator(".message-group-raiker").last().getByText(/^Look up a tool/).count();
   expect(looked, "the model searched for a withheld tool at most twice").toBeLessThanOrEqual(2);
   const events = await csrfFetch(page, "GET", "/api/events?event_type=persona_applied&limit=5");

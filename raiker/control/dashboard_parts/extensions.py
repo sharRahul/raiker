@@ -34,6 +34,7 @@ from raiker.control.views.extensions import (
     HookSourceView,
     HooksView,
     InstalledPlugin,
+    McpDirectoryEntry,
     McpOffer,
     McpScope,
     McpServerView,
@@ -187,6 +188,26 @@ class ExtensionService:
                 },
             )
             for plugin_id, offer in contributed_mcp_servers(self.workspace_root)
+        ]
+
+    def list_mcp_directory(self: DashboardService, principal_id: str) -> list[McpDirectoryEntry]:
+        """The connector directory, each entry marked if the owner already added it.
+
+        Inert like an offer: adding an entry posts to the ordinary remote-server
+        create route, so the gate, the endpoint policy and tool review all apply.
+        """
+        from raiker.runtime.mcp_directory import directory
+
+        added = {
+            str(row.get("name")): str(row.get("server_id"))
+            for row in self.store.list_mcp_servers(principal_id)
+        }
+        return [
+            cast(
+                McpDirectoryEntry,
+                {**item, "server_id": added.get(item["id"]), "already_added": item["id"] in added},
+            )
+            for item in directory()
         ]
 
     def create_mcp_server(

@@ -1,3 +1,4 @@
+import { HELLO_CHAT_TITLE } from "./setupConversation";
 /**
  * QUI-C06 — the conversations the sidebar lists under Chat.
  *
@@ -17,7 +18,7 @@ export const RECENT_CHAT_LIMIT = 5;
 
 export function recentChats(threads: readonly WorkThread[]): RecentChat[] {
   return threads
-    .filter((thread) => thread.kind === "chat" && !thread.archived && thread.title.trim() !== "")
+    .filter((thread) => thread.kind === "chat" && !thread.archived && thread.title.trim() !== "" && thread.title !== HELLO_CHAT_TITLE)
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
     .slice(0, RECENT_CHAT_LIMIT)
     .map((thread) => ({

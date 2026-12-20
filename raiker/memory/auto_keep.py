@@ -9,8 +9,10 @@ instead of a click per fact:
 
 * **Kept without asking:** the owner's own words, owner corrections, and
   lessons backed by the task's own records.
-* **Still asked:** anything the model wrote (it may be invented, FIXED-1548),
-  personal identifiers (email, phone, address), and a lesson that would change
+* **Kept by the model, shown with Undo:** an everyday fact the model saves with
+  ``memory_write`` while the owner has made no Ask or Deny choice for memory.
+* **Still asked:** model proposals filed for review (they may be invented,
+  FIXED-1548), personal identifiers (email, phone, address), and a lesson that would change
   a project's declared check, and text that reads like an instruction to the
   agent or hides invisible characters — the "almost" in almost zero approvals.
 * **Never kept:** secret- or credential-like text, and anything in Incognito or
@@ -65,6 +67,33 @@ def auto_keep_decision(candidate: dict[str, Any], *, asks_first: bool) -> str:
         # Keep changes the project's declared checks: a settings change, asked.
         return "ask"
     return "keep" if str(candidate.get("source_role") or "") in AUTO_KEEP_ROLES else "ask"
+
+
+#: Model-written memory that always waits for the owner, whatever the default.
+_MODEL_ASK_TYPES = frozenset({"check_fix"})
+
+
+def model_write_keeps_without_asking(
+    store: SQLiteStore | None, owner_principal_id: str | None, arguments: dict[str, Any]
+) -> bool:
+    """Whether a model's ``memory_write`` is kept now and shown with Undo.
+
+    Everyday preferences and project facts are; personal identifiers, text that
+    reads like an instruction or hides characters, a change to a project's
+    declared checks, and every save for an owner who turned on *Ask before
+    remembering* are asked. Secret-like text is refused before this is read.
+    """
+    if store is None or not owner_principal_id:
+        return False
+    try:
+        if store.asks_before_remembering(owner_principal_id):
+            return False
+    except Exception:  # noqa: BLE001 - unknown setting means ask
+        return False
+    if str(arguments.get("memory_type") or "") in _MODEL_ASK_TYPES:
+        return False
+    candidate = {"text": str(arguments.get("text") or ""), "source_role": "user"}
+    return auto_keep_decision(candidate, asks_first=False) == "keep"
 
 
 def auto_keep_turn(
@@ -190,3 +219,35 @@ def remembered_in_session(
             }
         )
     return remembered
+
+
+def memory_hold_reason(
+    store: SQLiteStore | None,
+    owner_principal_id: str | None,
+    arguments: dict[str, Any],
+    *,
+    read_outside_material: bool = False,
+) -> str | None:
+    """Why a model's ``memory_write`` waits for the owner, as a reason code.
+
+    The approval card says it in words, so the owner reads the real cause
+    ("phone numbers are personal") rather than a generic permissions line.
+    None when nothing here holds it.
+    """
+    text = str(arguments.get("text") or "")
+    try:
+        if store is not None and owner_principal_id and store.asks_before_remembering(owner_principal_id):
+            return "memory_held_ask_before_remembering"
+    except Exception:  # noqa: BLE001 - unknown setting reads as no stated reason
+        pass
+    if classify_memory_sensitivity(text) in _ASK_SENSITIVITIES:
+        return "memory_held_personal"
+    from raiker.security.injection_scan import scan_untrusted_text
+
+    if scan_untrusted_text(text):
+        return "memory_held_reads_like_instruction"
+    if str(arguments.get("memory_type") or "") in _MODEL_ASK_TYPES:
+        return "memory_held_changes_check"
+    if read_outside_material:
+        return "memory_held_outside_material"
+    return None

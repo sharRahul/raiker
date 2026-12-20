@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import hashlib
 import json
 from collections.abc import Callable, Mapping
@@ -53,11 +54,8 @@ from raiker.tools.codemap_tools import code_map_references, code_map_search
 from raiker.tools.connection_tools import suggest_connection
 from raiker.tools.connector_tools import (
     connector_read,
-    gcal_read,
     github_read,
-    gmail_read,
     outlook_read,
-    slack_read,
 )
 from raiker.tools.conversation_tools import conversation_search
 from raiker.tools.filesystem import (
@@ -90,6 +88,7 @@ from raiker.tools.memory_tools import (
     memory_search,
 )
 from raiker.tools.presentation import tool_row
+from raiker.tools.refactor import rename_symbol
 from raiker.tools.search import glob, grep
 from raiker.tools.skill_tools import skill_load, skill_search
 from raiker.tools.vector_tools import vector_get
@@ -97,6 +96,10 @@ from raiker.tools.web_tools import weather_lookup, web_extract, web_fetch, web_s
 
 if TYPE_CHECKING:
     from raiker.runtime.authority.models import Principal
+
+
+#: The file-change tools Accept edits lets through without a prompt.
+_ACCEPT_EDITS_TOOLS = frozenset({"write_file", "edit_file", "apply_patch"})
 
 
 @dataclass(frozen=True)
@@ -213,6 +216,8 @@ class ToolBroker:
         self._alignment_withheld: dict[str, AlignmentVerdict] = {}
         # QUI-P03 — the Allow-with-limits rule a parked action ran under.
         self._limit_rule_applied: dict[str, dict[str, Any]] = {}
+        #: MCP calls the owner pre-approved with an Always allow for that tool.
+        self._mcp_owner_approved: set[str] = set()
         self.command_service = CommandService.for_workspace(self.workspace_root)
         self.memory_service = GovernedMemoryService(
             self.workspace_root,
@@ -281,6 +286,14 @@ class ToolBroker:
                 self.workspace_root,
                 str(args.get("before_path", ".")),
                 str(args.get("after_path", ".")),
+                authority=self.path_authority,
+            ),
+            "rename_symbol": lambda args: rename_symbol(
+                self.workspace_root,
+                str(args.get("old_name", "")),
+                str(args.get("new_name", "")),
+                str(args.get("path") or "."),
+                include=str(args.get("include") or "*"),
                 authority=self.path_authority,
             ),
             "git_status": lambda args: self._with_copy_changes(
@@ -379,33 +392,11 @@ class ToolBroker:
                 store=self.store,
                 principal_id=self.principal_id,
             ),
-            "gmail_read": lambda args: gmail_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("message_id", "")),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
-            "gcal_read": lambda args: gcal_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("calendar_id", "")),
-                str(args.get("event_id", "")),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
             "outlook_read": lambda args: outlook_read(
                 self.workspace_root,
                 str(args.get("resource", "")),
                 str(args.get("item_id", "")),
                 args.get("count"),
-                store=self.store,
-                principal_id=self.principal_id,
-            ),
-            "slack_read": lambda args: slack_read(
-                self.workspace_root,
-                str(args.get("resource", "")),
-                str(args.get("channel", "")),
                 store=self.store,
                 principal_id=self.principal_id,
             ),
@@ -513,6 +504,8 @@ class ToolBroker:
             "assign_session_project": self._assign_session_project,
             "create_document": self._create_document,
             "run_command": self._run_command,
+            "run_tests": self._run_tests,
+            "browser": self._browser,
             "background_run": self._background_run,
             "update_plan": self._update_plan,
             "record_lesson": self._record_lesson,
@@ -829,13 +822,63 @@ class ToolBroker:
                     "background": True,
                     "next": "Use background_run with this run_id to poll, log, wait or kill.",
                 }
+            # Claude-style `timeout`: the model may ask for a shorter deadline,
+            # never a longer one -- the grant's deadline is the owner's ceiling.
+            timeout_seconds = float(grant["timeout_seconds"])
+            requested = args.get("timeout")
+            if isinstance(requested, (int, float)) and not isinstance(requested, bool) and requested > 0:
+                timeout_seconds = min(timeout_seconds, float(requested))
             result = self.command_service.run_foreground(
-                **invocation, timeout_seconds=float(grant["timeout_seconds"])
+                **invocation, timeout_seconds=timeout_seconds
             )
         except (SandboxError, CommandServiceError) as exc:
             reason = exc.reason_code if isinstance(exc, CommandServiceError) else str(exc)
             return {"status": "failed", "error": {"type": reason}}
         return {"status": "success", **result}
+
+    def _browser(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
+        """One read action in this conversation's browser tab, under the web_fetch rules."""
+        from raiker.tools.browser import browse, web_url_check
+
+        check, refusal = web_url_check(self.workspace_root, self.store, context.owner_principal_id)
+        if refusal is not None:
+            return refusal
+        return browse(context.session_id, dict(args), check)
+
+    def _run_tests(
+        self, args: dict[str, Any], context: ToolExecutionContext
+    ) -> dict[str, Any]:
+        """Run the project's tests through ``run_command`` and read the results.
+
+        The same grant, allowlist, sandbox and working-folder rules apply; this
+        only picks the project's test command when none is given and turns the
+        output into counts and failing tests.
+        """
+        from raiker.tools.tests_runner import TAIL_CHARS, default_test_command, parse_test_output
+
+        command = str(args.get("command") or "").strip()
+        if not command:
+            folder, refusal = self._command_cwd(args.get("cwd"))
+            if refusal is not None:
+                return {"status": "denied", "error": {"type": refusal}}
+            command = default_test_command(Path(self.workspace_root) / folder) or ""
+            if not command:
+                return {"status": "failed", "error": {"type": "no_test_command_found", "next": "Pass command."}}
+        run_args: dict[str, Any] = {"command": command, **{k: args[k] for k in ("cwd", "timeout") if k in args}}
+        result = self._run_command(run_args, context)
+        if result.get("status") != "success":
+            return {**result, "command": command}
+        output = "\n".join(str(result.get(key) or "") for key in ("stdout", "stderr"))
+        exit_code = result.get("exit_code", result.get("returncode"))
+        parsed = parse_test_output(output)
+        return {
+            "status": "success",
+            "command": command,
+            "exit_code": exit_code,
+            "all_passed": exit_code == 0 and parsed["failed"] == 0,
+            **parsed,
+            "output_tail": output[-TAIL_CHARS:],
+        }
 
     def _command_cwd(self, requested: Any) -> tuple[str, str | None]:
         """BR-D01 — the folder a granted command runs in, confined to the workspace.
@@ -995,17 +1038,25 @@ class ToolBroker:
         approval flow by the time this runs; the MCP service adds the capability
         gate, the decision mode, containment, and the advertised-tool check.
         """
-        nested = action.arguments.get("arguments")
+        # The model now passes a server's arguments at the top level, as the
+        # server declared them. A call proposed before that change (one parked
+        # for approval, say) wrapped them as {"arguments": {...}}; it is unwrapped
+        # so an approval granted then still runs what the owner saw.
+        arguments = dict(action.arguments)
+        nested = arguments.get("arguments")
+        if set(arguments) == {"arguments"} and isinstance(nested, dict):
+            arguments = dict(nested)
         return mcp_call(
             self.workspace_root,
             action.tool_name,
-            nested if isinstance(nested, dict) else {},
+            arguments,
             store=self.store,
             principal_id=self.principal_id,
             # 2026-12-14 — the conversation the call belongs to. Without it a
             # remote server could never put a question to the owner: Raiker
             # offers questions only where a card has a conversation to show in.
             session_id=session_id,
+            owner_approved=action.action_id in self._mcp_owner_approved,
         )
 
     def _create_task(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
@@ -1572,6 +1623,11 @@ class ToolBroker:
                 "scope": str(action.arguments.get("scope", "project")),
                 "memory_type": str(action.arguments.get("memory_type", "project")),
                 "sensitivity": sensitivity.value,
+                **(
+                    {"replaces": str(action.arguments["replaces"])}
+                    if action.arguments.get("replaces")
+                    else {}
+                ),
             }
         if action.tool_name == "memory_forget":
             memory_id = str(action.arguments.get("memory_id", "")).strip()
@@ -1676,6 +1732,18 @@ class ToolBroker:
                     return (
                         "Approving sends this branch to the named remote with your own "
                         "credential, once."
+                    )
+                if action.tool_name == "browser_act":
+                    what = str(action.arguments.get("action", "act"))
+                    return (
+                        f"Approving lets the browser {what} on the page it has open, once. "
+                        "That can submit a form or send something on that site."
+                    )
+                if action.tool_name == "outlook_write":
+                    operation = str(action.arguments.get("operation", "write"))
+                    return (
+                        f"Approving runs this Outlook {operation.replace('_', ' ')} "
+                        "with your connected account, once."
                     )
                 if action.tool_name == "github_write":
                     repo = str(self._redact_value(str(action.arguments.get("repo", ""))))
@@ -1849,7 +1917,36 @@ class ToolBroker:
         # caller that reaches the broker directly cannot loosen a turn either.
         return mode if mode in {"ask", "deny"} else None
 
-    def _memory_write_has_standing_allow(self, action: ToolAction) -> bool:
+    def _turn_read_outside_material(self, session_id: str, turn_id: str | None) -> bool:
+        """Whether this turn already read a web page, a connector or an MCP tool."""
+        if self.store is None or not turn_id:
+            return True
+        from raiker.memory.capture import source_type_for
+
+        try:
+            rows = self.store._rows(
+                "SELECT tool_name FROM tool_actions WHERE session_id = ? AND turn_id = ? AND status = 'success'",
+                (session_id, turn_id),
+            )
+        except Exception:  # noqa: BLE001 - unknown reads as outside material
+            return True
+        outside = {"external_web", "connector", "mcp_tool"}
+        return any(source_type_for(str(row["tool_name"])) in outside for row in rows)
+
+    def _memory_hold_reason(
+        self, action: ToolAction, *, session_id: str | None, turn_id: str | None
+    ) -> str | None:
+        """The reason code for a held memory save, for the approval card."""
+        from raiker.memory.auto_keep import memory_hold_reason
+
+        outside = session_id is not None and self._turn_read_outside_material(session_id, turn_id)
+        return memory_hold_reason(
+            self.store, self.owner_scope or self.principal_id, action.arguments, read_outside_material=outside
+        )
+
+    def _memory_write_has_standing_allow(
+        self, action: ToolAction, *, session_id: str | None = None, turn_id: str | None = None
+    ) -> bool:
         """Whether the owner already authorised this ordinary memory write.
 
         ``memory_write`` enters the broker as an approval-bound action. Without
@@ -1870,18 +1967,26 @@ class ToolBroker:
         # A real account resolves to its owner scope. Direct/test callers have
         # no account scope and therefore use the workspace-wide gate table.
         principal_id = self.owner_scope
-        return (
-            authority.check_capability_gate(
-                action.tool_name,
-                action.tool_name,
-                principal_id,
-            )
-            is None
-            and authority.get_capability_decision_mode(
-                "memory_write_execution",
-                principal_id,
-            )
-            == "allow"
+        if authority.check_capability_gate(action.tool_name, action.tool_name, principal_id) is not None:
+            return False
+        if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "allow":
+            return True
+        if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "deny":
+            return False
+        # Claude and Hermes remember on their own; so does Raiker, by default.
+        # Everyday facts are kept and shown with Undo. Sensitive material, text
+        # that reads like an instruction and owners who turned on Ask before
+        # remembering still get the question.
+        if session_id is None or self._turn_read_outside_material(session_id, turn_id):
+            # A page, connector reply or MCP result read this turn may be what
+            # asks for the save; the owner reads it before it is kept.
+            return False
+        from raiker.memory.auto_keep import model_write_keeps_without_asking
+
+        # A single-user workspace has no account scope; its settings are keyed
+        # by the acting owner.
+        return model_write_keeps_without_asking(
+            self.store, principal_id or self.principal_id, action.arguments
         )
 
     def _turn_posture_deny_decision(
@@ -1942,6 +2047,53 @@ class ToolBroker:
             timestamp=utc_now(),
         )
 
+    def _mcp_decision(
+        self, action: ToolAction, base: PolicyDecision, session_id: str
+    ) -> PolicyDecision:
+        """Ask before an MCP tool call, as Claude does, unless the owner said not to.
+
+        Under the default *Ask me* each call stops on an ordinary approval card
+        and the turn resumes with what the tool returned. An **Always allow**
+        the owner made for exactly this tool runs it without asking, counted
+        against that rule. A server the owner let run without asking, a deny
+        mode, a gate that is off and a held tool are all decided inside the
+        MCP service, as before.
+        """
+        if self.store is None:
+            return base
+        from raiker.tools.mcp_tools import McpToolService
+
+        try:
+            service = McpToolService(self.workspace_root, self.store, principal_id=self.principal_id)
+            asks = service.needs_owner_decision(action.tool_name)
+            # The server asked for every call to be approved: no rule skips it.
+            always_asks = service.requires_interaction(action.tool_name)
+        except Exception:  # noqa: BLE001 — the call's own checks refuse it
+            return base
+        if not asks:
+            return base
+        rule = None if always_asks else self._covering_limit_rule(action, session_id)
+        if rule is not None and self.store.claim_standing_grant_use(rule):
+            self._mcp_owner_approved.add(action.action_id)
+            return PolicyDecision(
+                decision_id=new_id("pol_"),
+                action_id=action.action_id,
+                decision="allow",
+                reasons=[f"mcp_always_allow:{rule.get('grant_id', '')}", *base.reasons],
+                requires_user_approval=False,
+                risk_level=action.risk_level,
+                timestamp=utc_now(),
+            )
+        return PolicyDecision(
+            decision_id=new_id("pol_"),
+            action_id=action.action_id,
+            decision="needs_approval",
+            reasons=["mcp_tool_call_asks", *base.reasons],
+            requires_user_approval=True,
+            risk_level=action.risk_level,
+            timestamp=utc_now(),
+        )
+
     def _hook_ask_decision(self, action: ToolAction, base: PolicyDecision) -> PolicyDecision:
         return PolicyDecision(
             decision_id=new_id("pol_"),
@@ -1970,6 +2122,27 @@ class ToolBroker:
 
         return ordinary_approval(action, decision)
 
+    def _command_authority(self, action: ToolAction, approval_mode: str) -> tuple[str, str]:
+        if action.tool_name != "shell":
+            return "", ""
+        rule = self._limit_rule_applied.get(action.action_id) if approval_mode == "limit_rule" else None
+        if rule is not None:
+            return "standing_grant", str(rule["grant_id"])
+        if approval_mode == "standing_allow" and self._is_read_only_shell(action):
+            return "read_only_command", action.action_id
+        return "", ""
+
+    @staticmethod
+    def _is_read_only_shell(action: ToolAction) -> bool:
+        if action.tool_name != "shell" or action.risk_level == "critical":
+            return False
+        command = action.arguments.get("command")
+        if not isinstance(command, str):
+            return False
+        from raiker.runtime.command_policy import is_read_only_command
+
+        return is_read_only_command(command)
+
     def _covering_limit_rule(self, action: ToolAction, session_id: str) -> dict[str, Any] | None:
         """QUI-P03 — the owner's Allow-with-limits rule that covers this action, if any.
 
@@ -1987,8 +2160,23 @@ class ToolBroker:
         )
         project = str(session["project_id"]) if session is not None and session["project_id"] else None
         profile = str(session["conversation_profile"] or "standard") if session is not None else "standard"
+        from raiker.runtime.authority import subject_grants
+
         for row in self.store.list_standing_grants(granted_by=self.principal_id, include_inactive=False):
             limits = grant_limits.load(row)
+            pattern = str(row.get("scope_pattern") or "")
+            if limits is None and subject_grants.is_subject_pattern(pattern):
+                # An "always allow" that names one command or one site: the
+                # same shape and risk checks, then exactly what it names.
+                if grants.grant_covers(
+                    row,
+                    action_type=action.tool_name,
+                    tool_name=action.tool_name,
+                    scope=pattern,
+                    risk_level=action.risk_level,
+                ) and subject_grants.subject_covers(pattern, action.tool_name, action.arguments):
+                    return row
+                continue
             if limits is None:
                 continue
             # The rule's shape: same tool, not revoked or expired, and the action
@@ -2057,6 +2245,7 @@ class ToolBroker:
         if approval_mode not in {
             "sandbox",
             "standing_allow",
+            "accept_edits",
             "limit_rule",
         } or not self._is_ordinary_approval_decision(action, decision):
             return None
@@ -2101,6 +2290,7 @@ class ToolBroker:
             ),
             path_authority=self.path_authority,
         )
+        command_authority = self._command_authority(action, approval_mode)
         governed = GovernedAction(
             action_id=action.action_id,
             principal_id=principal.principal_id,
@@ -2114,6 +2304,11 @@ class ToolBroker:
             # ordinary and a task scope or explicit owner authority may cover it.
             decision_mode_override=None if approval_mode == "sandbox" else "always_allow",
             approval_posture="sandbox" if approval_mode == "sandbox" else "",
+            # What authorised a command, for the command lifecycle's receipt:
+            # the owner's rule, or the read-only list. Without one the shell
+            # executor refuses to run it.
+            authority_kind=command_authority[0],
+            authority_id=command_authority[1],
         )
         # GH-50 — a push or GitHub write is not the composer mode's to wave
         # through: without a delegation that covers it, it goes to the owner's
@@ -2194,7 +2389,7 @@ class ToolBroker:
             decision="allow",
             reasons=[
                 *decision.reasons,
-                "capability_mode:allow"
+                ("read_only_command" if self._is_read_only_shell(action) else "capability_mode:allow")
                 if approval_mode == "standing_allow"
                 else f"limit_rule:{rule['grant_id']}"
                 if rule is not None
@@ -2223,7 +2418,7 @@ class ToolBroker:
             "sandbox_preparation_executed"
             if approval_mode == "sandbox"
             else "capability_allow_executed"
-            if approval_mode == "standing_allow"
+            if approval_mode in {"standing_allow", "accept_edits"}
             else "limit_rule_executed"
             if rule is not None
             else "limit_rule_executed"
@@ -2365,9 +2560,12 @@ class ToolBroker:
         sanitized_action = ToolAction(
             action_id=action.action_id,
             tool_name=action.tool_name,
+            # An MCP call keeps its arguments here, as a command does: the
+            # owner approves what it sends, and the approved call runs exactly
+            # that. Events still carry only their lengths.
             arguments=(
                 self._event_safe_arguments(action)
-                if _drops_argument_values(action.tool_name)
+                if _drops_argument_values(action.tool_name) and not is_mcp_tool(action.tool_name)
                 else dict(action.arguments)
             ),
             risk_level=action.risk_level,
@@ -2420,6 +2618,8 @@ class ToolBroker:
                 and decision.decision == "allow"
             ):
                 decision = self._hook_ask_decision(action, decision)
+        if decision.decision == "allow" and is_mcp_tool(action.tool_name):
+            decision = self._mcp_decision(action, decision, session_id)
         # QUI-F21 — the project this conversation is filed in may narrow what
         # it can reach. Applied after policy and only ever toward a refusal.
         if decision.decision != "deny":
@@ -2449,6 +2649,21 @@ class ToolBroker:
         # write capabilities for *this turn*, Edit forces each one to a decision,
         # and neither touches what the owner set in Permissions.
         turn_mode = self._turn_capability_mode(action, turn_capability_modes)
+        # Accept edits — as in Claude Code: a file change inside the workspace
+        # runs without asking, while everything else asks as in Manual. The
+        # edit still crosses the runtime authority below (protected paths such
+        # as .git and .raiker, the workspace boundary, the critical floor and
+        # a checkpoint), so only the prompt is skipped, never a check.
+        accepts_edit = False
+        if approval_mode == "accept_edits":
+            accepts_edit = action.tool_name in _ACCEPT_EDITS_TOOLS and action.risk_level != "critical"
+            approval_mode = "manual"
+        # A turn-scoped deny means "this turn writes nothing" (Plan). A shell
+        # command that only reads — the same list that runs without asking —
+        # writes nothing, so Plan lets it through to normal policy, as Claude
+        # Code's Plan mode lets read-only commands run.
+        if turn_mode == "deny" and self._is_read_only_shell(action):
+            turn_mode = None
         if turn_mode == "deny" and decision.decision != "deny":
             decision = self._turn_posture_deny_decision(action, decision)
         elif turn_mode == "ask":
@@ -2475,15 +2690,34 @@ class ToolBroker:
             # executor's own checks still apply, and the rule's use is counted.
             self._limit_rule_applied[action.action_id] = rule
             approval_mode = "limit_rule"
+        elif decision.decision == "needs_approval" and accepts_edit:
+            approval_mode = "accept_edits"
         elif (
             decision.decision == "needs_approval" and approval_mode == "manual"
-            and self._memory_write_has_standing_allow(action)
+            and self._is_read_only_shell(action)
+        ):
+            # A command that only reads (`ls`, `git status`, `find` without
+            # -exec …) runs without asking, as in Claude Code. The authority
+            # still applies the owner's deny setting, the capability's switch
+            # and every command check before anything runs.
+            approval_mode = "standing_allow"
+        elif (
+            # Chat turns run as `sandbox`; an everyday memory save is kept and
+            # shown with Undo under either posture.
+            decision.decision == "needs_approval" and approval_mode in {"manual", "sandbox"}
+            and self._memory_write_has_standing_allow(action, session_id=session_id, turn_id=turn_id)
         ):
             # The owner made the durable, capability-specific decision in
             # Permissions. Carry it into the broker before the approval queue;
             # RuntimeAuthority still rechecks the same gate and mode before the
             # executor writes anything.
             approval_mode = "standing_allow"
+        elif decision.decision == "needs_approval" and action.tool_name == "memory_write":
+            # The card says why this save waits ("phone numbers are personal"),
+            # not a generic permissions line.
+            held = self._memory_hold_reason(action, session_id=session_id, turn_id=turn_id)
+            if held and held not in decision.reasons:
+                decision = dataclasses.replace(decision, reasons=[held, *decision.reasons])
         # BUG-219 — resolved before the decision is recorded, because this *is*
         # the decision. Recording `needs_approval` and then refusing would leave
         # the audit log describing a queue entry that never existed.
@@ -2608,7 +2842,7 @@ class ToolBroker:
                         # checkpoint rewinds.
                         "repository": action.tool_name in {"git_branch", "git_commit", "git_push", "git_clone", "github_write"},
                         "memory": action.tool_name in {"memory_write", "memory_forget"},
-                        "network": action.tool_name in {"shell", "remote_execute", "cloud_execute", "connector_write", "github_write", "git_push", "git_fetch", "git_clone"},
+                        "network": action.tool_name in {"shell", "remote_execute", "cloud_execute", "connector_write", "github_write", "browser_act", "git_push", "git_fetch", "git_clone"},
                         "shell": action.tool_name in {"shell", "remote_execute", "cloud_execute"},
                         "provider": False,
                         "export": False,
@@ -2741,7 +2975,7 @@ class ToolBroker:
         raw: dict[str, Any]
         profile_resolution = self._execution_profile(action.tool_name)
         memory_withheld = (
-            action.tool_name in _PERSONAL_MEMORY_TOOLS
+            (action.tool_name in _PERSONAL_MEMORY_TOOLS or action.tool_name == "memory_write")
             and self.store is not None
             and (
                 session_memory_withheld(self.store, session_id)

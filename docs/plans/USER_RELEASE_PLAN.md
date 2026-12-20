@@ -21,7 +21,7 @@ release-gate status; green CI and screenshots alone do not close them.
 > keeps the release gates and their evidence.
 
 
-**Status** Active recurring plan, opened 2026-11-02 and updated 2026-12-15.
+**Status** Active recurring plan, opened 2026-11-02 and updated 2026-12-20.
 **Owner** Release owner.
 
 Every Raiker release delivered to users is a **user release** and follows this
@@ -85,6 +85,55 @@ plugins and unverified integrations need explicit qualification before shipping.
 | 11 | CI/CD & release quality | Gate | All workflows green on the release commit |
 | 12 | Documentation & release operations | Ship | Feedback route, known issues, withdrawal process |
 
+## Path to the personal release (2026-12-20)
+
+Raiker is **not ready** for the personal release yet. Three P0 rows are 🔴
+(SB-1, E2E-1, E2E-3), about twenty P0 rows are 🟡 waiting for evidence on the
+release commit, and the UI changed substantially in PR #261, so evidence
+recorded on earlier commits does not cover the next candidate. The changes
+below make the remaining work finite for the scope in Appendix A.
+
+1. **Freeze a candidate.** Merge PR #261, then stop feature work and pick one
+   commit (`release/X.Y.Z`). Only fixes for gate failures land on it. Every
+   gate below is recorded against that one SHA.
+2. **Cut scope instead of waiting on SB-1.** On Windows, command execution is
+   offered only through WSL2. Without WSL2 set up, Raiker refuses commands and
+   says how to set it up; the native sandbox account is not offered. SB-1's
+   account-hardening work moves to ⏭ for the personal release and stays P0
+   for any release that offers native Windows execution. Declared exceptions
+   (owner, 2026-12-20): Microsoft's ProcessContainer when Raiker's probe has
+   measured every required protection on that PC, and MCP servers the owner
+   registered by command, which run as the owner. Image generation and
+   hands-free voice stay **Preview**; the Design editor stays hidden until
+   BUG-287 has a real-provider round trip.
+3. **E2E-1 for the owner's setup.** Per Appendix A: the owner's chosen model
+   and enabled connections, on the owner's PC, journeys **T-01** first use,
+   **T-03** durable outcome with restart, **T-04** memory correct/forget and
+   **T-08** issue-to-PR (on a disposable repository). One clean pass of each on
+   the candidate, with screenshots and receipts. The full model/platform matrix
+   remains general-release evidence.
+4. **E2E-3 as a small harness** (`scripts/fault_harness.py`). Four faults with
+   honest outcomes asserted: network dropped mid-turn, host killed mid-turn
+   (restart recovers or reports), disk filled to 98% then 100% (the turn fails,
+   nothing corrupted), and memory capped by a cgroup (or `RLIMIT_AS`) while a
+   model call outgrows it. Windows Job Object caps are a known issue.
+5. **UX-6, the simplified UI** (row in §7), qualified once on the candidate by
+   running the updated live specs.
+6. **Re-run on the candidate:** CI-1 all workflows green; SB-7 checks made
+   required on `main`; IN-1/IN-4 install, upgrade from the last delivered build
+   and rollback; IN-5 first launch on a clean environment; MM-4 corruption
+   recovery; MM-5 egress capture; MD-1 one live tool-using turn per provider
+   the owner uses.
+7. **Known issues for the release notes:**
+   - Setup tests models one by one; when a provider refuses its newest models,
+     choosing a default can take a minute or more (progress is shown).
+   - "Always allow" is offered after three *Approve once* for the same command
+     or tool, counted per browser; the rule it creates is not limited to one
+     project and is revoked in Security.
+   - The *Turn on* hint before sending is a guess from the message's words; it
+     can miss a needed permission or appear when none is needed.
+   - Screen-reader passes (NVDA, VoiceOver) are not done (UX-5).
+
 ---
 
 ## 1. Native sandbox & security
@@ -115,7 +164,7 @@ incomplete*). What exists:
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| SB-1 | Windows isolation: ACLs, network, credentials, account cleanup | 🔴 | P0 | L | Per-task profile reset; deny network/remote logon rights; scan explicit ACEs under denied roots; scan explicit grants inside `.git`; measure the WFP filter in Windows CI for the offered boundary; account cleanup on uninstall **2026-11-29:** logon rights denied and verified on the owner's Windows PC (SB-1-LOGON-01). Open in code: per-task profile reset, explicit descendant ACEs and explicit allows below denied drives, and the loopback-port approximation; the runner refuses the boundary until all are closed. |
+| SB-1 | Windows isolation: ACLs, network, credentials, account cleanup | ⏭ | P0 | L | Per-task profile reset; deny network/remote logon rights; scan explicit ACEs under denied roots; scan explicit grants inside `.git`; measure the WFP filter in Windows CI for the offered boundary; account cleanup on uninstall **2026-11-29:** logon rights denied and verified on the owner's Windows PC (SB-1-LOGON-01). Open in code: per-task profile reset, explicit descendant ACEs and explicit allows below denied drives, and the loopback-port approximation; the runner refuses the boundary until all are closed. **2026-12-20:** for the personal release this moves to ⏭ once the candidate is shown to offer Windows execution only through WSL2 and to refuse it, with a setup step, when WSL2 is not set up ([path](#path-to-the-personal-release-2026-12-20)). Until that is verified it stays 🔴. **Checked 2026-12-20:** the production runner refuses the restricted account unconditionally (`require_task_isolation` in `account_windows.rs`; no policy or environment bypass), and the `Sandbox proof (appcontainer, windows-2025)` job on `d7549580` shows `execution_available: false`, `native_sandbox_account_profile_isolation_unavailable`, with the four gaps listed. With no choice stored, Raiker uses WSL2 when it is set up and the account otherwise, so without WSL2 every command is refused; the refusal says to use WSL2 in Runtime settings. Two paths run outside WSL2 and need an owner decision before ⏭: Microsoft's ProcessContainer (`mxc`), offered only after Raiker's probe measures every required protection on that PC; and MCP servers the owner registered by command, which run as the owner (MCP-HOST). Not yet seen live: the refusal and its setup step on a Windows PC without WSL2. **Owner decision 2026-12-20:** both are declared exceptions for the personal release — MXC because it runs only once measured stronger than the account, owner-registered MCP servers because they are programs the owner installs, not commands Raiker runs. SB-1 is ⏭ for the personal release and stays P0 for any release that offers native Windows execution; the live refusal on a PC without WSL2 is checked during IN-5. |
 | SB-2 | macOS Seatbelt enforcement, containment, limits | ⏭ | P0 | M | **Moved to beta.2 (owner, 2026-11-08).** macOS qualification was deferred at that time. Run qualification for any offered macOS target in GitHub Actions. Native-runner checks passed on `macos-15` and `macos-15-intel` for `9c532624`. Preserve this evidence on the release commit and add fresh-installer, toolchain and adversarial tests. |
 | SB-3 | Linux Bubblewrap and WSL2 enforcement | ✅ | — | — | **2026-11-08:** WSL2 re-measured on the candidate with every observation enforced, `windows_interop` included; the systemd user-manager requirement for whole-run limits is in the Build guide ([record](../architecture/NATIVE_SANDBOX_MIGRATION.md#wsl2-re-measured-on-the-beta-candidate-2026-11-08)) |
 | SB-4 | Commands, plugins, hooks and local MCP use the sandbox or fail closed | ✅ | — | — | **Inventory test landed** (`tests/test_process_spawn_inventory.py`): every process-spawning module in `raiker/` is listed with a reviewed category (sandbox, Raiker-owned program, host lifecycle, read-only facts, owner-approved host operation); a new spawn site or any shell use fails CI. **2026-11-08:** `tests/test_hook_events_need_the_boundary.py` checks all 20 dispatched events: the command hook never starts on the host, the refusal is recorded as `native_sandbox_required`, and an enforcing hook on a deciding event asks the owner |
@@ -341,6 +390,7 @@ work runs (top bar), and so is the count of running items.
 | UX-3 | Permission controls, runtime status, approvals | ✅ | — | — | QUI-P01–P09 (approvals round) |
 | UX-4 | Understandable errors and recovery actions | ✅ | — | — | Whole-route audit `tests/test_route_reason_copy.py`: every literal route refusal has copy, and `failure()` says why ([FIXED-1309](FIXED_ITEMS.md#fixed-1309--eighty-route-refusals-reached-the-owner-as-a-bare-machine-code-ux-4)) |
 | UX-5 | Responsive layouts, accessibility, desktop usability | 🟡 | P0 | M | **2026-11-07:** RT-BETA-09 finds no serious or critical axe violation on any destination at 1440, 1280 and 390 ([FIXED-1317](FIXED_ITEMS.md#fixed-1317--settings-sections-were-off-the-card-system-and-the-activity-table-could-not-be-scrolled-by-keyboard-found-this-round-ux-5)). **2026-11-08:** keyboard-only T-14 passes live (`keyboard-only-live.spec.ts`, 5/5: start, stop, find with Ctrl+K, back up, reach Approvals; every stop named with visible focus), finding FIXED-1333. Still required: NVDA and VoiceOver passes by a person |
+| UX-6 | Simplified UI from PR #261: setup picks a model that answers, one mode menu, task copy bar, Always allow after three approvals, one Diagnostics page with History, Check Raiker fixes in place and runs quietly, Turn on before sending, named first chat, approvals in the bell, sidebar More | 🟡 | P0 | S | Unit tests and a live run in this container (setup auto-choose with a real OpenAI key, sidebar, bell, Diagnostics, Turn on hint). Still required: the updated live specs (`quiet-ui-*-live`, `beta-release-round-live`, `first-launch-live`, `allow-with-limits-live`) green on the candidate |
 
 **2026-11-06 shared UI refinement.** The owner's settings cog, simpler Models
 and shared Apple/macOS design pass are implemented. The running-host review
@@ -437,7 +487,7 @@ a fresh install.
 |---|---|---|---|---|---|
 | E2E-1 | Seven journeys from fresh install to completion | 🔴 | P0 | L | The release set: **T-01** first use, **T-03** durable outcome with restart, **T-04** memory correct/forget, **T-08** issue-to-PR, **T-13** stop/resume/budget, **T-14** accessibility, **T-15** security and resilience; plus **V-01** voice dictation once VD-1 lands |
 | E2E-2 | Real models, not only mocks | 🟡 | P0 | M | **Hosted path run 2026-11-02** (see [run record](#run-record--2026-11-02-real-hosted-model)): eight real-model specs, 53/53 tests green. Remaining: the same journeys on a local llama.cpp model, and on fresh installers rather than a source host **2026-11-29:** on local llama.cpp Qwen3.5 9B (CUDA) RU-J1 and RU-J3 pass after FIXED-1628–1630; RU-J4 Build does not finish and RU-J5 is not run yet ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-29-e2e-2-local-llamacpp-model-on-windows)). |
-| E2E-3 | Offline, lost connectivity, crashes, restarts, pressure | 🔴 | P0 | M | A fault harness: drop the network mid-turn; kill the host; fill the disk to 98%; cap RAM with a cgroup or Job Object. Assert honest states and no data loss |
+| E2E-3 | Offline, lost connectivity, crashes, restarts, pressure | 🟡 | P0 | M | `scripts/fault_harness.py` (CI job `build-faults`, report `fault-harness.json`) runs a real `raiker-web` with a scripted model. Local run 2026-12-20, Linux, all four pass: **network** drop mid-stream → the turn reads `failed` with "could not reach the provider", the message is kept, the next turn completes; **kill** (SIGKILL mid-turn, restart) → earlier turns kept, the interrupted turn reads `failed`, `integrity_check` ok, a new turn completes; **disk** (96 MiB tmpfs at 98%, then 100%) → host stays up, the no-space turn reads `failed`, `integrity_check` ok, recovers once space is freed; **memory** (cgroup cap at resident size + 160 MiB, a 2 GiB model call) → the kernel kills the host, it restarts, the turn reads `failed`, nothing lost; with only `RLIMIT_AS` the host lives on and the turn reads `failed` "(out of memory)" — this closed a gap where such a turn returned HTTP 500 and stayed `running` until the next restart. ✅ once the CI run on the release candidate passes; Windows kill is covered by AG-4, Windows Job Object memory caps are not driven |
 | E2E-4 | Adversarial sandbox, filesystem, credential tests | 🟡 | P0 | M | SB-6 plus MM-3 |
 | E2E-5 | Playwright screenshots and execution evidence | 🟡 | P0 | S | Every journey stores screenshots, a HAR, the event log and receipts under the run record |
 
@@ -607,6 +657,10 @@ publication. Prior evidence retains its original commit and scope.
   check.
 
 ## Changelog
+
+- **2026-12-20** — SB-1 → ⏭ for the personal release: the account refuses on Windows (code and `windows-2025` sandbox proof); MXC and owner-registered MCP servers are declared exceptions.
+- **2026-12-20** — E2E-3 🔴 → 🟡: added `scripts/fault_harness.py` (network drop, host kill, full disk at 98% and 100%, memory pressure) and its CI step; all four pass locally. Fixed: a turn whose handler raised (out of memory) in a live host now ends `failed` with its reason instead of HTTP 500 and a turn left `running`.
+- **2026-12-20** — Added *Path to the personal release*: freeze one candidate after PR #261; offer Windows command execution only through WSL2 (SB-1 ⏭ for the personal release); E2E-1 narrowed to T-01, T-03, T-04 and T-08 on the owner's setup; E2E-3 as a three-fault harness; new UX-6 row for the simplified UI; known issues listed. Earlier evidence keeps its commit and does not cover the next candidate.
 
 - **2026-12-15** — Adopted recurring user release criteria and added candidate, packaged-install and upgrade-recovery evidence requirements. Dated beta receipts below retain their original meaning.
 

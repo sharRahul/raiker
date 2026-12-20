@@ -64,7 +64,9 @@ export interface SlashCommand {
     | "shortcuts"
     | "compress"
     | "insights"
-    | "skill";
+    | "usage-week"
+    | "skill"
+    | "mcp-prompt";
 }
 
 /**
@@ -88,8 +90,16 @@ const SHARED: readonly SlashCommand[] = [
   // so far for the model (the transcript keeps every word); `/insights` shows
   // what this conversation used and cost. Neither sends anything to the model
   // on the owner's behalf beyond what the turn menu's Summarise already does.
-  { name: "compress", summary: "Summarise this conversation so far for the model", action: "compress" },
-  { name: "insights", summary: "Show what this conversation used and cost", action: "insights" },
+  {
+    name: "compress",
+    summary: "Summarise this conversation so far for the model",
+    action: "compress",
+    args: "[what to focus on]",
+  },
+  // As Hermes Agent: /usage for this conversation, /insights over time. Cost
+  // and token counts live here rather than under every answer.
+  { name: "usage", summary: "Show what this conversation used and cost", action: "insights" },
+  { name: "insights", summary: "Show usage and spending over the last 7 days", action: "usage-week" },
 ];
 
 const CHAT_ONLY: readonly SlashCommand[] = [
@@ -122,6 +132,7 @@ const GROUP_OF: Record<SlashCommand["action"], string> = {
   compress: "Conversation",
   export: "Conversation",
   insights: "Conversation",
+  "usage-week": "Conversation",
   context: "Conversation",
   stop: "Turn",
   plan: "Turn",
@@ -137,8 +148,9 @@ const GROUP_OF: Record<SlashCommand["action"], string> = {
   tasks: "Work",
   shortcuts: "Help",
   skill: "Your skills",
+  "mcp-prompt": "MCP prompts",
 };
-const GROUP_ORDER = ["Conversation", "Turn", "Model and files", "Work", "Your skills", "Help"];
+const GROUP_ORDER = ["Conversation", "Turn", "Model and files", "Work", "Your skills", "MCP prompts", "Help"];
 
 export function commandGroup(command: SlashCommand): string {
   return GROUP_OF[command.action] ?? "Your skills";

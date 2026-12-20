@@ -251,27 +251,29 @@
           <button type="button" class="btn btn-sm btn-ghost" onclick={() => ondetails(profile)}>
             Details and connection
           </button>
-          <button
-            type="button"
-            class="btn btn-sm btn-ghost"
-            onclick={() => openModelSetup(profile, readinessForProfile(profile))}
-          >Configure provider</button>
         </div>
+        <!-- Item 3 — the list stays a list: the provider's setup, the
+             per-surface defaults and usage are one fold away, together. -->
         <details class="model-options">
-          <summary>Default models</summary>
-        <div class="defaults" role="group" aria-label={`Use ${rowName(profile)} by default in`}>
-          {#each WORK_SURFACES as surface (surface)}
+          <summary>Advanced</summary>
+          <div class="detail-actions">
             <button
               type="button"
               class="btn btn-sm btn-ghost"
-              disabled={busy}
-              onclick={() => void setSurfaceDefault(profile, surface)}
-            >Set as {SURFACE_LABEL[surface]} default</button>
-          {/each}
-        </div>
-        </details>
-        <details class="model-options">
-          <summary>Usage and spending</summary>
+              onclick={() => openModelSetup(profile, readinessForProfile(profile))}
+            >Configure provider</button>
+          </div>
+          <div class="defaults" role="group" aria-label={`Use ${rowName(profile)} by default in`}>
+            {#each WORK_SURFACES as surface (surface)}
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                disabled={busy}
+                onclick={() => void setSurfaceDefault(profile, surface)}
+              >Set as {SURFACE_LABEL[surface]} default</button>
+            {/each}
+          </div>
+          <h4 class="usage-title">Usage and spending</h4>
           <ProviderUsagePanel provider={profile.provider} />
         </details>
       </article>
@@ -280,6 +282,7 @@
 {/if}
 
 <style>
+  .usage-title { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-sm); }
   .model-options summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); }
   .model-options[open] summary { margin-bottom: var(--space-3); }
   .model-detail {

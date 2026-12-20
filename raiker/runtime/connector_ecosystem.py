@@ -419,7 +419,7 @@ def _refresh_lease(principal_id: str, connector_id: str) -> asyncio.Lock:
 #: E2E-2 — activities Raiker ships for a catalogue connection, so connecting
 #: the account is enough to use it. Reads only; an owner who imports a manifest
 #: of their own replaces the built-in one.
-_BUILT_IN_MANIFESTS = {"github": "connector-manifest-github.json"}
+_BUILT_IN_MANIFESTS: dict[str, str] = {}
 
 
 def built_in_manifest(connector_id: str) -> dict[str, Any] | None:

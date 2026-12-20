@@ -152,7 +152,7 @@ def test_the_real_response_is_exactly_the_attached_view(
         headers = {"Authorization": f"Bearer {token}"}
     call = seed(workspace, client, headers)
     url, payload, sent = (call, None, headers) if isinstance(call, str) else (*call, headers)[:3]
-    response = client.request(operation[0], url, headers=sent, json=payload)
+    response = client.request(operation[0], str(url), headers=sent, json=payload)
     contract = described[operation]
     assert str(response.status_code) == contract.code, response.text
     body = response.json()

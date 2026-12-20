@@ -251,6 +251,33 @@ export const BUILD_PRESET: readonly { capability: string; what: string; acknowle
   },
 ];
 
+/**
+ * The everyday-chat preset: what a normal chat needs that a new account has
+ * off. None of it runs code, and none of it changes what Raiker may do next;
+ * each row keeps its decision mode, so reading the web and writing memory
+ * still ask until the owner chooses otherwise.
+ */
+export const CHAT_PRESET: readonly { capability: string; what: string; acknowledge?: boolean }[] = [
+  { capability: "web_fetch", what: "Search the web and read pages you ask about — each request asks you first" },
+  { capability: "memory_write_execution", what: "Remember what you tell it to" },
+  { capability: "semantic_memory_runtime", what: "Find memories by meaning, on this computer" },
+  { capability: "note_write_execution", what: "Write in your notes" },
+  { capability: "task_management_runtime", what: "Create and update your tasks" },
+  { capability: "reminder_runtime", what: "Set reminders" },
+  { capability: "file_write_execution", what: "Save files it makes into the workspace" },
+];
+
+/** The rows of *preset* that are not on yet. */
+export function presetPendingFor(
+  preset: readonly { capability: string }[],
+  gates: CapabilityGate[],
+): CapabilityGate[] {
+  const byName = new Map(gates.map((g) => [g.capability, g]));
+  return preset.map((row) => byName.get(row.capability)).filter(
+    (gate): gate is CapabilityGate => gate !== undefined && !isAvailable(gate),
+  );
+}
+
 /** True when every capability in the preset is already available. */
 export function buildPresetSatisfied(gates: CapabilityGate[]): boolean {
   const byName = new Map(gates.map((g) => [g.capability, g]));
@@ -914,24 +941,24 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   },
   reminder_runtime: { label: "Reminders (local)", description: "Local reminder store — create and list." },
   // Sensitive domains — fail closed, no executor.
-  finance_runtime: { label: "Finance", description: "No executor; fails closed pending a per-domain threat model." },
+  finance_runtime: { label: "Finance", description: "Not available yet: this kind of work stays off until it has its own safety review." },
   investment_runtime: {
     label: "Investments",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
-  medical_runtime: { label: "Medical", description: "No executor; fails closed pending a per-domain threat model." },
+  medical_runtime: { label: "Medical", description: "Not available yet: this kind of work stays off until it has its own safety review." },
   pregnancy_baby_runtime: {
     label: "Pregnancy & baby",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
-  cctv_runtime: { label: "CCTV", description: "No executor; fails closed pending a per-domain threat model." },
+  cctv_runtime: { label: "CCTV", description: "Not available yet: this kind of work stays off until it has its own safety review." },
   home_security_runtime: {
     label: "Home security",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
   hardware_operator_runtime: {
     label: "Hardware operator",
-    description: "No executor; fails closed pending a per-domain threat model.",
+    description: "Not available yet: this kind of work stays off until it has its own safety review.",
   },
   // Plugins.
   plugin_install: {
@@ -944,7 +971,7 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   },
   plugin_revocation_cap: {
     label: "Plugin revocation",
-    description: "The off-switch: revoke an installed plugin so it fails closed.",
+    description: "The off-switch: revoke an installed plugin so it stops working.",
   },
   plugin_runtime_cap: {
     label: "Plugin runtime",
@@ -1045,25 +1072,10 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
     description:
       "Read one issue or pull request from GitHub, with the credential you connected. Reads only — it opens nothing, comments nowhere, and merges nothing — and what it brings back is treated as untrusted data rather than as instructions to the agent.",
   },
-  connector_gmail_runtime: {
-    label: "Gmail connector",
-    description:
-      "Read one Gmail message or thread, with the credential you connected. Reads only — it sends nothing and deletes nothing — and the message body is treated as untrusted data rather than as instructions to the agent.",
-  },
-  connector_gcal_runtime: {
-    label: "Google Calendar connector",
-    description:
-      "Read one Google Calendar event or calendar, with the credential you connected. Reads only — it creates, moves and cancels nothing — and what it brings back is treated as untrusted data rather than as instructions to the agent.",
-  },
   connector_outlook_runtime: {
     label: "Outlook connector",
     description:
-      "Read your newest Outlook messages, your upcoming events, or one of either, with the account you signed in to. Reads only — it sends, moves and deletes nothing — and what it brings back is treated as untrusted data rather than as instructions to the agent.",
-  },
-  connector_slack_runtime: {
-    label: "Slack connector",
-    description:
-      "Read a Slack channel's details or its recent history, with the credential you connected. Reads only — it posts nothing — and the messages are treated as untrusted data rather than as instructions to the agent.",
+      "Read your newest Outlook messages and upcoming events with the account you signed in to, and draft, send, reply, forward or change calendar events only when you approve each one. What it brings back is treated as untrusted data rather than as instructions to the agent.",
   },
 };
 

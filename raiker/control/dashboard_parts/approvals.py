@@ -133,12 +133,21 @@ class ApprovalService:
             [str(row.get("approval_id", "")) for row in rows]
         )
         titles = self._session_titles({str(row.get("session_id") or "") for row in rows})
+        from raiker.approvals.execution import ApprovalExecutionBridge
+
+        bridge = ApprovalExecutionBridge(self.store)
         return [
             self._placed_approval_view(
                 row,
                 replace(
                     self._approval_view(row, queue=positions),
                     source_title=titles.get(str(row.get("session_id") or ""), ""),
+                    # Whether approving this one carries it out, so the floating
+                    # card never says "record only" for a save that will happen.
+                    executes_action=str(row.get("status", "")) == "pending"
+                    and bridge.executes_on_resolution(
+                        str(row.get("tool_name", "")), principal_id, critical=bool(row.get("critical"))
+                    ),
                 ),
                 principal_id,
             )

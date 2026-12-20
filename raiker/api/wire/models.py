@@ -389,6 +389,20 @@ class ReadinessFactsView(TypedDict):
     facts: list[ReadinessFact]
 
 
+class ImportableModel(TypedDict):
+    """A6 — a model another agent on this computer is set to use. No key value."""
+
+    source: Literal["codex", "claude_code"]
+    source_label: str
+    provider: str
+    model: str
+    key_found: bool
+
+
+class ImportableModels(TypedDict):
+    items: list[ImportableModel]
+
+
 class SetupVerification(TypedDict):
     checks: list[SetupCheck]
     failed: list[str]

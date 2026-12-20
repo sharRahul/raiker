@@ -177,7 +177,7 @@
 
     {#if sequence.length === 0}
       <p class="fallback-empty">
-        No fallback configured. The turn fails closed if the selected
+        No fallback configured. The turn stops if the selected
         provider is unavailable.
       </p>
     {:else}

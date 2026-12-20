@@ -27,6 +27,7 @@ from raiker.api.dependencies import workspace_root as _ws
 from raiker.api.routes_control import _get_service
 from raiker.api.schemas import LimitRuleRequest, serialize_dto
 from raiker.api.wire.control import (
+    AlwaysAllowOffer,
     LimitRuleCreated,
     LimitRuleDraft,
     LimitRuleSuggestion,
@@ -35,7 +36,7 @@ from raiker.api.wire.control import (
 )
 from raiker.approvals.execution import approval_arguments
 from raiker.contracts.models import OWNER_QUESTION_TOOL
-from raiker.runtime.authority import grant_limits
+from raiker.runtime.authority import grant_limits, subject_grants
 from raiker.runtime.authority.critical import classify_critical
 from raiker.storage.sqlite import SQLiteStore
 
@@ -117,6 +118,54 @@ async def create_limit_rule(approval_id: str, body: LimitRuleRequest, request: R
     )
     if not result.ok:
         raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, result.reason_code or "grant_limits_invalid")
+    created: LimitRuleCreated = {"ok": True, "grant": standing_grant(result.data["grant"])}
+    return serialize_dto(created)
+
+
+def _always_allow_pattern(row: dict[str, Any]) -> str | None:
+    return subject_grants.pattern_for(str(row.get("tool_name") or ""), approval_arguments(row))
+
+
+@router.get("/api/approvals/{approval_id}/always-allow")
+async def always_allow_offer(approval_id: str, request: Request) -> dict[str, Any]:
+    """What **Always allow** would cover for this approval: one command, or one MCP tool."""
+    _store, row, _owner = _approval(request, approval_id)
+    pattern = _always_allow_pattern(row)
+    kind: str | None = None
+    subject: str | None = None
+    if pattern is not None:
+        kind = "mcp_tool" if pattern.startswith(subject_grants.MCP_PREFIX) else "command"
+        subject = pattern.split(":", 1)[1]
+    answer: AlwaysAllowOffer = {"approval_id": approval_id, "kind": kind, "subject": subject}
+    return serialize_dto(answer)
+
+
+@router.post("/api/approvals/{approval_id}/always-allow")
+async def create_always_allow(approval_id: str, request: Request) -> dict[str, Any]:
+    """**Always allow** this command (by its first words) or this MCP tool, until revoked.
+
+    The shape is read from the approval's own stored action, never from the
+    request, so a client cannot widen it. The rule is listed under Security
+    and revoked there; a deny setting still wins over it, and nothing critical
+    is ever covered.
+    """
+    _store, row, owner = _approval(request, approval_id, human=True)
+    pattern = _always_allow_pattern(row)
+    if pattern is None:
+        raise refusal(status.HTTP_409_CONFLICT, "always_allow_not_offered")
+    tool = str(row.get("tool_name") or "")
+    subject = pattern.split(":", 1)[1]
+    result = _get_service(request).create_standing_grant(
+        owner,
+        action_type=tool,
+        tool_name=tool,
+        risk_ceiling=str(row.get("risk_level")),
+        scope_pattern=pattern,
+        reason=f"Always allow {subject}",
+        until_revoked=True,
+    )
+    if not result.ok:
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, result.reason_code or "always_allow_refused")
     created: LimitRuleCreated = {"ok": True, "grant": standing_grant(result.data["grant"])}
     return serialize_dto(created)
 

@@ -763,10 +763,12 @@ def post_json_url(
     import json as _json
     import urllib.error
     import urllib.request
-    body_bytes = _json.dumps(payload).encode("utf-8")
+    # A DELETE carries no body (Google Calendar's event delete, for one).
+    body_bytes = None if method == "DELETE" else _json.dumps(payload).encode("utf-8")
     merged = dict(headers or {})
-    merged.setdefault("Content-Type", "application/json")
-    if method not in ("POST", "PATCH", "PUT"):
+    if body_bytes is not None:
+        merged.setdefault("Content-Type", "application/json")
+    if method not in ("POST", "PATCH", "PUT", "DELETE"):
         raise SandboxError(f"method_not_allowed:{method}")
     request = urllib.request.Request(  # noqa: S310 - scheme checked above
         url, data=body_bytes, method=method, headers=merged,

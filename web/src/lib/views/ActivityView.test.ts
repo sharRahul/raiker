@@ -51,6 +51,20 @@ describe("ActivityView", () => {
     expect(screen.getByText("high")).toBeInTheDocument();
   });
 
+  it("hides routine sign-in checks until asked for", async () => {
+    const routine = (id: string) => ({
+      event_id: id, event_type: "principal_resolved", actor: "system", risk_level: null,
+      summary: null, session_id: null, turn_id: null, timestamp: "2026-07-18T00:00:00Z",
+    });
+    stubFetch({ "GET /api/events": [routine("ev_a"), routine("ev_b")] });
+    render(ActivityView);
+
+    expect(await screen.findByText("Nothing to review yet")).toBeInTheDocument();
+    expect(screen.queryByText("Checked who is acting")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Show 2 routine checks" }));
+    expect(await screen.findAllByText("Checked who is acting")).toHaveLength(2);
+  });
+
   it("shows the signed turn identity for attributed events", async () => {
     stubFetch({
       "GET /api/events": [

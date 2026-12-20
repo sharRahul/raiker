@@ -35,6 +35,11 @@ const TURN_MECHANICS = new Set([
   "principal_resolved",
 ]);
 
+/** Bookkeeping the runtime writes on every request: hidden from the audit list by default. */
+export function isRoutineEvent(eventType: string): boolean {
+  return TURN_MECHANICS.has(eventType);
+}
+
 /** Whether this event is one turn's own trace rather than a change. */
 export function isTurnTrace(eventType: string): boolean {
   return phaseForEvent(eventType) !== null || TURN_MECHANICS.has(eventType);

@@ -1,6 +1,6 @@
 import type { IconName } from "./icons";
 
-export type ApprovalMode = "manual" | "sandbox" | "dont_ask";
+export type ApprovalMode = "manual" | "sandbox" | "accept_edits" | "dont_ask";
 
 /**
  * One shared preparation default, with explicit asking and unattended refusal.
@@ -29,6 +29,14 @@ export const APPROVAL_MODES: ReadonlyArray<{
     mode: "manual",
     label: "Manually approve",
     detail: "Anything that needs a decision waits for you.",
+    icon: "hand",
+  },
+  {
+    // As in Claude Code: file changes inside the project run without asking
+    // and can be undone from the checkpoint; commands and everything else ask.
+    mode: "accept_edits",
+    label: "Accept edits",
+    detail: "Edit files in the project without asking. Commands and everything else still ask.",
     icon: "hand",
   },
   {

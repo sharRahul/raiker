@@ -51,3 +51,17 @@ describe("ToastHost", () => {
     expect(screen.queryByText("Copied")).toBeNull();
   });
 });
+
+describe("a toast with an action", () => {
+  it("runs the action once and closes", async () => {
+    const { showToast, toastState } = await import("../toast.svelte");
+    const ToastHost = (await import("./ToastHost.svelte")).default;
+    const { render, screen, fireEvent } = await import("@testing-library/svelte");
+    const run = vi.fn();
+    render(ToastHost);
+    showToast("Saved to memory", "success", { label: "Undo", run });
+    await fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(run).toHaveBeenCalledOnce();
+    expect(toastState.current).toBeNull();
+  });
+});

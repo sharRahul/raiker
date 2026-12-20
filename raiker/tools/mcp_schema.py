@@ -98,6 +98,14 @@ class McpToolDeclaration:
     description: str = ""
     input_schema: dict[str, Any] | None = None
     schema_reason: str = ""
+    #: The server's own claim that the tool only reads (MCP's ``readOnlyHint``,
+    #: not also ``destructiveHint``). A hint, never trusted for safety: it only
+    #: groups held tools so the owner can review the reading ones together.
+    read_only: bool = False
+    #: The server asked that every call to this tool be approved
+    #: (``_meta["anthropic/requiresUserInteraction"]``, as Claude Code reads
+    #: it): no Always allow or server-wide allow skips the prompt.
+    requires_interaction: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"name": self.name}
@@ -109,6 +117,10 @@ class McpToolDeclaration:
             payload["input_schema"] = self.input_schema
         if self.schema_reason:
             payload["schema_reason"] = self.schema_reason
+        if self.read_only:
+            payload["read_only"] = True
+        if self.requires_interaction:
+            payload["requires_interaction"] = True
         return payload
 
 
@@ -216,12 +228,24 @@ def sanitize_declaration(raw: Any) -> McpToolDeclaration | None:
         else:
             cleaned.setdefault("type", "object")
             schema = cleaned
+    annotations = raw.get("annotations")
+    read_only = raw.get("read_only") is True or (
+        isinstance(annotations, dict)
+        and annotations.get("readOnlyHint") is True
+        and annotations.get("destructiveHint") is not True
+    )
+    meta = raw.get("_meta")
+    requires_interaction = raw.get("requires_interaction") is True or (
+        isinstance(meta, dict) and meta.get("anthropic/requiresUserInteraction") is True
+    )
     return McpToolDeclaration(
         name=name,
         title=clean_text(raw.get("title"), limit=120),
         description=clean_text(raw.get("description")),
         input_schema=schema,
         schema_reason=reason,
+        read_only=read_only,
+        requires_interaction=requires_interaction,
     )
 
 
@@ -265,6 +289,8 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
                 "title": entry.get("title"),
                 "description": entry.get("description"),
                 "inputSchema": entry.get("input_schema"),
+                "read_only": entry.get("read_only"),
+                "requires_interaction": entry.get("requires_interaction"),
             }
         )
         if declaration is None:
@@ -279,6 +305,8 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
                 description=declaration.description,
                 input_schema=declaration.input_schema,
                 schema_reason="" if declaration.input_schema is not None else reason,
+                read_only=declaration.read_only,
+                requires_interaction=declaration.requires_interaction,
             )
         )
     return out
@@ -308,10 +336,10 @@ ASKED_PREFIX = "asked:"
 
 _FEATURE_NOTES: dict[str, str] = {
     "resources": (
-        "Offers resources — including any ui:// app interface. Raiker reads this "
-        "server's tools only."
+        "Offers resources. Add one to a message with @server:uri in the composer; "
+        "a ui:// app interface is not offered there."
     ),
-    "prompts": "Offers prompt templates. Raiker does not load them.",
+    "prompts": "Offers prompt templates, as /mcp__server__prompt commands in the composer.",
     "logging": "Offers a log stream. Raiker does not subscribe to it.",
     "completions": "Offers argument completions. Raiker does not request them.",
     "experimental": "Declares experimental capabilities. Raiker uses none of them.",
@@ -434,13 +462,15 @@ def unsupported_feature_notes(features: Any) -> list[dict[str, str]]:
 # something the model cannot see anyway, so the block is named by its media type
 # and its size.
 
-#: The most one rendered block may contribute. A server's own text is already
-#: bounded by the transport's byte ceiling; this bounds one block's share of it
-#: so a single enormous block cannot crowd out the ones after it.
-MAX_BLOCK_CHARS = 20_000
+#: The most one rendered block may contribute, so a single enormous block cannot
+#: crowd out the ones after it. The model is shown less than a result at once;
+#: the rest is saved to a file it can read, as in Claude Code
+#: (`mcp_tools.save_long_output`), so these are set near the transport's own
+#: 200,000-byte ceiling rather than at what the model sees.
+MAX_BLOCK_CHARS = 150_000
 
 #: The most one tool result may contribute in total.
-MAX_RESULT_CHARS = 60_000
+MAX_RESULT_CHARS = 200_000
 
 #: Appended when either ceiling above cut something, so a truncated answer says
 #: it was truncated rather than reading as a complete one.

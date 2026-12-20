@@ -538,6 +538,7 @@ class RuntimeControlService:
         limits: dict[str, Any] | None = None,
         session_id: str | None = None,
         project_id: str | None = None,
+        until_revoked: bool = False,
     ) -> ControlResult:
         from raiker.runtime.authority import grant_limits, grants
 
@@ -562,6 +563,7 @@ class RuntimeControlService:
             reason=reason,
             ttl_days=ttl_days if ttl_days is not None else grants.DEFAULT_GRANT_TTL_DAYS,
             limits=cleaned,
+            until_revoked=until_revoked and cleaned is None,
         )
         if isinstance(outcome, str):
             return ControlResult(ok=False, reason_code=outcome)
@@ -959,6 +961,10 @@ class RuntimeControlService:
 
         with suppress(Exception):
             remove_all(self._store, principal.principal_id, server_id)
+        from raiker.runtime.mcp_remote_auth import forget_server
+
+        with suppress(Exception):
+            forget_server(self._store, principal.principal_id, server_id)
         return ControlResult(ok=True, data={"server_id": server_id})
 
     def _local_mcp_server(
@@ -978,6 +984,117 @@ class RuntimeControlService:
             # process here to hand an environment to.
             return None, None, "mcp_secret_local_only"
         return principal.principal_id, server, None
+
+    # ── remote servers: headers and browser sign-in ──────────────────────
+
+    def _remote_mcp_server(
+        self, acting_principal_id: str | None, server_id: str
+    ) -> tuple[str | None, dict[str, Any] | None, str | None]:
+        """The owner and one of their *remote* servers, or the refusal."""
+        principal, err = resolve_local_principal(self._workspace_root, acting_principal_id)
+        if principal is None:
+            return None, None, err or "principal_not_resolved"
+        if principal.principal_type != PrincipalType.HUMAN:
+            return None, None, "not_authorized_human"
+        server = self._store.get_mcp_server(server_id, principal.principal_id)
+        if server is None:
+            return None, None, f"unknown_mcp_server:{server_id}"
+        if str(server.get("transport") or "stdio") != "http":
+            return None, None, "mcp_remote_only"
+        return principal.principal_id, server, None
+
+    def mcp_remote_auth(self, acting_principal_id: str | None, server_id: str) -> ControlResult:
+        """A remote server's header names, where each comes from, and whether it is signed in."""
+        from raiker.runtime.mcp_remote_auth import header_view, signed_in
+
+        owner, server, reason = self._remote_mcp_server(acting_principal_id, server_id)
+        if owner is None or server is None:
+            return ControlResult(ok=False, reason_code=reason)
+        return ControlResult(
+            ok=True,
+            data={
+                "server_id": server_id,
+                "headers": header_view(self._store, owner, server_id),
+                "signed_in": signed_in(self._store, owner, server_id),
+                "token_reference": server.get("auth_ref") or None,
+            },
+        )
+
+    def set_mcp_remote_header(
+        self, acting_principal_id: str | None, server_id: str, name: str, value: str
+    ) -> ControlResult:
+        """Give a remote server one request header; a ``${VAR}`` value is read at connect time."""
+        from raiker.runtime.mcp_remote_auth import set_header
+
+        owner, _server, reason = self._remote_mcp_server(acting_principal_id, server_id)
+        if owner is None:
+            return ControlResult(ok=False, reason_code=reason)
+        try:
+            refused = set_header(self._store, owner, server_id, name, value)
+        except ValueError as exc:  # the vault could not be written
+            return ControlResult(ok=False, reason_code=str(exc))
+        if refused:
+            return ControlResult(ok=False, reason_code=refused)
+        self._writer.append(
+            make_event(
+                session_id="mcp", turn_id=None, event_type="mcp_remote_header_set",
+                actor="control_service", payload={"server_id": server_id, "name": name},
+            )
+        )
+        return self.mcp_remote_auth(acting_principal_id, server_id)
+
+    def remove_mcp_remote_header(
+        self, acting_principal_id: str | None, server_id: str, name: str
+    ) -> ControlResult:
+        from raiker.runtime.mcp_remote_auth import remove_header
+
+        owner, _server, reason = self._remote_mcp_server(acting_principal_id, server_id)
+        if owner is None:
+            return ControlResult(ok=False, reason_code=reason)
+        if not remove_header(self._store, owner, server_id, name):
+            return ControlResult(ok=False, reason_code="unknown_mcp_header")
+        self._writer.append(
+            make_event(
+                session_id="mcp", turn_id=None, event_type="mcp_remote_header_removed",
+                actor="control_service", payload={"server_id": server_id, "name": name},
+            )
+        )
+        return self.mcp_remote_auth(acting_principal_id, server_id)
+
+    def start_mcp_sign_in(
+        self,
+        acting_principal_id: str | None,
+        server_id: str,
+        base_url: str,
+        client_id: str | None = None,
+        client_secret: str | None = None,
+    ) -> ControlResult:
+        """Begin the browser sign-in to a remote server; returns the URL to open."""
+        from raiker.runtime.mcp_remote_auth import RemoteAuthError, start
+
+        owner, server, reason = self._remote_mcp_server(acting_principal_id, server_id)
+        if owner is None or server is None:
+            return ControlResult(ok=False, reason_code=reason)
+        try:
+            url = start(self._store, owner, server, base_url, client_id=client_id, client_secret=client_secret)
+        except RemoteAuthError as exc:
+            return ControlResult(ok=False, reason_code=exc.reason)
+        return ControlResult(ok=True, data={"server_id": server_id, "authorize_url": url})
+
+    def sign_out_mcp_server(self, acting_principal_id: str | None, server_id: str) -> ControlResult:
+        from raiker.runtime.mcp_remote_auth import sign_out
+
+        owner, _server, reason = self._remote_mcp_server(acting_principal_id, server_id)
+        if owner is None:
+            return ControlResult(ok=False, reason_code=reason)
+        sign_out(self._store, owner, server_id)
+        self._writer.append(
+            make_event(
+                session_id="mcp", turn_id=None, event_type="mcp_remote_signed_out",
+                actor="control_service", payload={"server_id": server_id},
+            )
+        )
+        return self.mcp_remote_auth(acting_principal_id, server_id)
 
     def mcp_server_secrets(self, acting_principal_id: str | None, server_id: str) -> ControlResult:
         """DEC-15 step 2 — the names one local server is given. Never values."""

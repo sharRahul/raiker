@@ -167,10 +167,10 @@ def test_i3_every_real_executor_capability_is_named_in_the_enumeration() -> None
     )
 
 
-def test_i3b_the_tool_reachable_set_is_exactly_nineteen() -> None:
+def test_i3b_the_tool_reachable_set_is_exactly_twenty() -> None:
     """The one reachability fact that *is* exactly computable.
 
-    Nineteen capabilities are reached by a model tool through
+    Twenty capabilities are reached by a model tool through
     `CAPABILITY_GATE_MAP`. Everything else is reached by an approval, by the
     control plane, by a tool that checks its own gate (§4), or by nothing at all
     (§3.5). A change here moves a capability between those categories and the
@@ -183,9 +183,9 @@ def test_i3b_the_tool_reachable_set_is_exactly_nineteen() -> None:
     by_tool = {
         CAPABILITY_GATE_MAP.get(d.name, d.name) for d in TOOL_DEFINITIONS
     } & REAL_EXECUTOR_CAPABILITIES
-    assert len(by_tool) == 19, (
+    assert len(by_tool) == 20, (
         "The number of capabilities a model tool can name changed "
-        f"({len(by_tool)}, was 19). Update §3.6 of {ENTRY_PATHS_DOC}: "
+        f"({len(by_tool)}, was 20). Update §3.6 of {ENTRY_PATHS_DOC}: "
         f"{sorted(by_tool)}"
     )
 

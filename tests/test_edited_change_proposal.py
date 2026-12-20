@@ -280,8 +280,9 @@ class TestWhatItRefuses:
         store.create_session("sess_a", "ws")
         store.insert_tool_action(
             tool_action(
-                "write_file",
-                {"path": "poem.txt", "content": "roses"},
+                # A whole-file write can be edited as its text now; a command cannot.
+                "shell",
+                {"command": "ls"},
                 action_id="act_1",
                 risk_level="medium",
                 requires_approval=True,

@@ -79,6 +79,10 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     # ADD-27 GH-23 — a fetch or clone approved is a fetch or clone run.
     "git_fetch_execution",
     "connector_github_runtime",
+    # An approved Outlook mail or calendar write is carried out like github_write.
+    "connector_outlook_runtime",
+    # An approved browser_act clicks or types on the page the session has open.
+    "web_fetch",
     # BUG-71 — durable memory. A memory row is local, owner-scoped and
     # individually reversible (`memory_forget` removes exactly the record the
     # owner is looking at), which is the same argument that put a task row and a
@@ -194,7 +198,9 @@ class ApprovalExecutionBridge:
         capability = executable_capability(tool_name)
         if capability is None:
             return None
-        if self._gate_blocked(RELAY_CAPABILITY, principal_id) is not None:
+        if self._gate_blocked(RELAY_CAPABILITY, principal_id) is not None and tool_name != "memory_write":
+            # A held memory is stored on approval even with the relay off
+            # (`relays_memory_write`); every other relayed action still needs it.
             return RELAY_CAPABILITY
         if self._gate_blocked(tool_name, principal_id) is not None:
             return capability

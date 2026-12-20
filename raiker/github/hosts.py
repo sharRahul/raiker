@@ -8,7 +8,10 @@ Three kinds of traffic, kept apart so allowing one never allows another:
   owner's credential and, for a push, the owner's approval.
 * **API** — ``api.github.com``, for the connector's reads and writes. The agent
   starts it too, so it answers to the same allowlist, matched as the
-  connector always has (a host glob).
+  connector always has (a host glob). A GitHub sign-in (the App's user token
+  or an installation) is itself consent to reach this one host, so a signed-in
+  owner can open pull requests without listing it; a pasted or environment
+  token still needs the allowlist.
 * **Control plane** — signing in, checking which account a credential belongs
   to, listing repositories, refreshing and revoking tokens. The owner starts
   it, by pressing a button on the GitHub connection page, and it goes only to

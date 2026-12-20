@@ -79,6 +79,11 @@
   import SafetyCard from "../components/SafetyCard.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
+  import SessionStatusBar from "../components/SessionStatusBar.svelte";
+  import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
+  import { neededPermission } from "../neededPermission";
+  import { capabilityLabel } from "../capabilityModel";
+  import GateTurnOn from "../components/GateTurnOn.svelte";
   import CorrectionMemory from "../components/CorrectionMemory.svelte";
   import TurnMemoryProposals from "../components/TurnMemoryProposals.svelte";
   import { correctionToRemember } from "../corrections";
@@ -289,6 +294,11 @@
   // reports nothing leaves the owner guessing whether it worked.
   let exportNotice = $state<string | null>(null);
   let streaming = $state(false);
+  // Item 5 — the task copy is reread each time a turn ends.
+  let copyRefresh = $state(0);
+  $effect(() => {
+    if (!streaming) copyRefresh = untrack(() => copyRefresh) + 1;
+  });
   // B17/C13, 03 execution states — Stop, follow-ups and the elapsed clock of
   // the running turn. `begin()` on every new turn, so it always starts un-stopped.
   const runningTurn = new RunningTurn();
@@ -526,6 +536,9 @@
       profileGates = null;
     }
   }
+  // Item 11 — read once so the composer can offer Turn on before sending.
+  onMount(() => { if (profileGates === null) void loadProfileGates(); });
+  const needed = $derived(streaming ? null : neededPermission(draft.text, profileGates));
   $effect(() => {
     // Re-read each time Careful is chosen, so it covers what Permissions lists now.
     if (conversationProfile === "careful") void loadProfileGates();
@@ -534,7 +547,7 @@
   // Careful turn covers a capability turned on in another tab without a reload.
   onMount(() =>
     onPermissionsChanged((kind) => {
-      if (conversationProfile === "careful" && (kind === "gates" || kind === "modes")) void loadProfileGates();
+      if (kind === "gates" || (conversationProfile === "careful" && kind === "modes")) void loadProfileGates();
     }),
   );
   async function profileModes(): Promise<Record<string, string> | null> {
@@ -924,6 +937,15 @@
     if (count < 1_000_000) return `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`;
     return `${(count / 1_000_000).toFixed(1)}M`;
   }
+
+  // The status bar's context and cache figures follow each finished turn.
+  let lastStatusRead = "";
+  $effect(() => {
+    const key = `${sessionId ?? ""}:${turns.length}:${streaming}`;
+    if (sessionId === null || streaming || key === lastStatusRead) return;
+    lastStatusRead = key;
+    if (uiPrefs.statusBar) untrack(() => void refreshContextUsage());
+  });
 
   const contextPercent = $derived.by(() => {
     // The provider's own count once a turn has produced one, the local estimate
@@ -1878,13 +1900,13 @@
   const slashItems = $derived.by<MenuItem[]>(() => {
     const fragment = menuKind === "slash" ? slashFragment(draft.text, caret()) : null;
     if (fragment === null) return [];
-    return commandMenuItems("chat", fragment, lookups.slashCommands);
+    return commandMenuItems("chat", fragment, lookups.commands);
   });
   // ADR-0005 — `@` lists the owner's personas first, then files.
   let mentionFragment = $state("");
   const personaRows = $derived(menuKind === "mention" ? lookups.personaItems(mentionFragment) : []);
   const menuItems = $derived(
-    menuKind === "slash" ? slashItems : [...personaRows, ...lookups.mentionItems],
+    menuKind === "slash" ? slashItems : [...personaRows, ...lookups.mcpResourceItems(mentionFragment), ...lookups.mentionItems],
   );
   /** The persona the next turn is sent as; chosen once per turn. */
   let chosenPersona = $state<PersonaView | null>(null);
@@ -1896,6 +1918,7 @@
 
   onMount(lookups.loadSlashCommands);
   onMount(lookups.loadPersonas);
+  onMount(lookups.loadMcp);
 
   function trackPromptSelection() {
     promptSelectionStart = promptEl?.selectionStart ?? draft.text.length;
@@ -1967,6 +1990,22 @@
     }
     const mention = mentionAt(draft.text, caret());
     if (mention === null) return;
+    if (item.kind === "mcp-resource") {
+      // The resource's text goes in the box, marked as the server's data, so
+      // what is sent is what the owner can see.
+      const before = draft.text.slice(0, mention.start);
+      const after = draft.text.slice(mention.start + 1 + mention.fragment.length);
+      menuKind = "none";
+      void lookups.mcpResourceBlock(item.id).then((block) => {
+        if (block === null) {
+          projectNotice = `The resource ${item.id} could not be read.`;
+          return;
+        }
+        draft.text = `${before}${block}${after}`;
+        queueMicrotask(() => autoGrow(promptEl ?? null));
+      });
+      return;
+    }
     if (item.kind === "persona") {
       // A persona is a chip, not prompt text: the `@word` leaves the draft.
       chosenPersona = lookups.personas.find((persona) => persona.persona_id === item.id) ?? null;
@@ -1993,6 +2032,20 @@
 
   /** Run one command. Each of these is a control the owner already has. */
   function runSlashCommand(name: string) {
+    if (lookups.isMcpPrompt(name)) {
+      // As in Claude Code: `/mcp__server__prompt` with its arguments after it.
+      // The prompt's text goes in the box to read before sending.
+      const typed = draft.text;
+      void lookups.mcpPromptText(name, typed).then((text) => {
+        if (text === null) {
+          projectNotice = `The prompt /${name} could not be read. Check its arguments.`;
+          return;
+        }
+        draft.text = text;
+        queueMicrotask(() => autoGrow(promptEl ?? null));
+      });
+      return;
+    }
     if (lookups.slashCommands.some((command) => command.name === name)) {
       const args = draft.text.trim();
       draft.text = `/${name}${args ? ` ${args}` : ""}`;
@@ -2027,10 +2080,18 @@
       case "compress": {
         const through = latestSettledTurnId(turns);
         if (through === null) projectNotice = "There is nothing to summarise yet.";
-        else void continuity.compactThroughTurn(through);
+        // As Claude Code's `/compact [instructions]`: anything typed after the
+        // command says what the summary should keep in view.
+        else {
+          const focus = draft.text.trim();
+          if (focus) draft.text = "";
+          void continuity.compactThroughTurn(through, focus || undefined);
+        }
         break;
       }
-      case "insights": insightsOpen = true; void refreshContextUsage(); break;
+      // As Hermes Agent: /usage for this conversation, /insights over time.
+      case "usage": insightsOpen = true; void refreshContextUsage(); break;
+      case "insights": window.location.hash = "#/settings?tab=advanced&kind=usage"; break;
     }
   }
 
@@ -2920,6 +2981,7 @@
                 type="button"
                 role="menuitem"
                 disabled={sessionId === null}
+                title={sessionId === null ? "Send a first message to have something to export" : undefined}
                 onclick={openExport}
                 onkeydown={openExportFromKeyboard}
               >Export conversation…</button>
@@ -3517,7 +3579,7 @@
                on another route. Collapsed, so the answer and the decisions it
                asked for keep the primary reading order; it reads nothing until
                it is opened. -->
-          {#if !turn.streaming && turn.response?.turn_id}
+          {#if !turn.streaming && turn.response?.turn_id && uiPrefs.turnSummary && (toolRows.length > 0 || turnSourceList.length > 0 || turn.response?.approval)}
             <!-- One quiet line under the answer, the way ChatGPT and Claude keep
                  theirs: the receipt (model and cost; QUI-F16) and the turn's
                  evidence (REM-CHAT-01) side by side. Shown for the newest answer
@@ -3525,7 +3587,7 @@
                  as answers rather than as answers interleaved with metadata. -->
             <div class="turn-meta" class:turn-meta-latest={shownIndex === shownTurns.length - 1}>
               {#if sessionId !== null && turn.response.status !== "needs_approval"}
-                <TurnReceipt {sessionId} turnId={turn.response.turn_id} />
+                <TurnReceipt {sessionId} turnId={turn.response.turn_id} summary />
               {/if}
               <TurnEvidence
                 sessionId={sessionId}
@@ -3595,6 +3657,7 @@
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => lease.take()}>Send from here</button>
     </p>
   {/if}
+  {#if sessionId && !streaming}<TaskWorkspaceReview {sessionId} refresh={copyRefresh} />{/if}
   <Composer
     cardClass="chat-composer"
     ariaLabel="Message composer"
@@ -3851,9 +3914,23 @@
             <span>{composerDataLabel(dataLocation, attachStore.items.length)}</span>
           </p>
         {/if}
+        {#if needed}
+          <p class="needed-permission" role="status">
+            This looks like it needs {capabilityLabel(needed)}, which is off.
+            {#key needed}<GateTurnOn capability={needed} />{/key}
+          </p>
+        {/if}
       </div>
     {/snippet}
   </Composer>
+  {#if uiPrefs.statusBar && turns.length > 0}
+    <SessionStatusBar
+      model={model || decision?.selected?.model || ""}
+      {contextPercent}
+      usage={contextUsage}
+      usedTokens={contextUsage?.used_tokens ?? estimatedContextTokens}
+    />
+  {/if}
   {#if projectNotice}<p class="project-notice" role="status">{projectNotice}</p>{/if}
   {#if backgroundNotice}
     <p class="project-notice" role="status">
@@ -4546,5 +4623,6 @@
     color: var(--text-2);
     font-size: var(--text-sm);
   }
+  .needed-permission { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-2); font-size: var(--text-sm); }
 </style>
 

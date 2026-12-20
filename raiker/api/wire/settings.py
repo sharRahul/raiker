@@ -10,7 +10,7 @@ from typing_extensions import TypedDict
 
 from raiker.auth.vault_key_file import VaultState
 
-ApprovalMode = Literal["manual", "sandbox", "dont_ask"]
+ApprovalMode = Literal["manual", "sandbox", "accept_edits", "dont_ask"]
 
 
 class SettingsStatus(TypedDict):
@@ -87,3 +87,17 @@ class InstanceCreated(TypedDict):
 
     name: str
     url: str
+
+
+class OutputStyleView(TypedDict):
+    id: str
+    name: str
+    description: str
+    source: str
+
+
+class OutputStyleList(TypedDict):
+    """The output styles an owner can choose: built-in, then their own files."""
+
+    styles: list[OutputStyleView]
+    selected: str

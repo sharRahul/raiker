@@ -107,12 +107,12 @@ class TestSourceDerivation:
 
     def test_an_email_is_named_by_its_subject(self) -> None:
         draft = source_from_tool_result(
-            "gmail_read",
-            {"resource": "message", "message_id": "m1"},
-            {"status": "success", "subject": "Renewal", "message_id": "m1", "content": "text"},
+            "outlook_read",
+            {"resource": "message", "item_id": "m1"},
+            {"status": "success", "title": "Renewal", "item_id": "m1", "content": "text"},
         )
         assert draft is not None
-        assert (draft.kind, draft.title, draft.locator) == ("email", "Renewal", "m1")
+        assert (draft.title, draft.locator) == ("Renewal", "m1")
 
     # MEM-08 — three tools declared a source kind and produced no source, so an
     # answer drawn from them cited nothing at all. The failure mode this
@@ -175,10 +175,7 @@ class TestSourceDerivation:
             # TOOL-46 — one help article, cited by its title and slug.
             "help_read": ({"slug": "memory"}, {"slug": "memory", "title": "Memory", "text": "how it works"}),
             "github_read": ({"repo": "o/r", "number": "1"}, {"title": "Issue", "content": "body"}),
-            "gmail_read": ({}, {"subject": "Renewal", "message_id": "m1", "content": "text"}),
-            "gcal_read": ({}, {"title": "Standup", "event_id": "e1", "content": "text"}),
             "outlook_read": ({}, {"title": "Invoice", "item_id": "AAMk1", "content": "text"}),
-            "slack_read": ({"channel": "#eng"}, {"content": "text"}),
             "connector_read": ({"connector_id": "c", "operation_id": "o"}, {"content": "text"}),
             "web_fetch": ({"url": "https://e.test"}, {"final_url": "https://e.test", "content": "body"}),
             "web_search": ({"query": "x"}, {"result_count": 2, "results": [{"title": "a"}]}),

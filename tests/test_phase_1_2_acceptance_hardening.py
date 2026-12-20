@@ -22,9 +22,7 @@ REQUIRED_GATED_CAPABILITIES = (
     "cloud_execution_cap",
     "web_fetch",
     "connector_github_runtime",
-    "connector_gmail_runtime",
-    "connector_gcal_runtime",
-    "connector_slack_runtime",
+    "connector_outlook_runtime",
     "advisor_model_runtime",
     "mcp_connector_runtime",
 )

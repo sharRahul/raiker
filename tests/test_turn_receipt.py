@@ -75,10 +75,10 @@ def test_a_local_runtimes_cloud_model_is_not_said_to_be_local() -> None:
 
 
 def test_a_connector_read_names_its_service() -> None:
-    events = [*_model(), _proposed("g1", "gmail_read", query="from:anna"), _done("g1")]
+    events = [*_model(), _proposed("g1", "outlook_read", resource="message"), _done("g1")]
     receipt = build_turn_receipt("turn_4", events, local_providers=LOCAL)
     assert receipt["reads"] == {"message": 1}
-    assert receipt["left_computer"] == ["Gmail"]
+    assert receipt["left_computer"] == ["Outlook"]
 
 
 def test_a_task_receipt_sums_its_own_conversation(tmp_path: Any, monkeypatch: Any) -> None:

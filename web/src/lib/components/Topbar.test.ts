@@ -66,8 +66,8 @@ describe("Topbar tooltips", () => {
 
     const bell = await screen.findByRole("button", { name: /^Notifications/ });
     await waitFor(() => expect(bell).toHaveAttribute("title", "Notifications (1 unread)"));
-    const approvals = screen.getByRole("link", { name: /^Approvals/ });
-    expect(approvals).toHaveAttribute("title", approvals.getAttribute("aria-label"));
+    // Item 13 — Approvals is in the bell now, not a control of its own.
+    expect(screen.queryByRole("link", { name: /^Approvals/ })).toBeNull();
     const more = screen.getByRole("button", { name: "More pages and settings" });
     expect(more).toHaveAttribute("title", "More pages and settings");
     // The search tooltip shows the shortcut as printed on the key; its
@@ -164,12 +164,14 @@ describe("Topbar approvals count", () => {
       }),
     );
     render(Topbar, { title: "Chat", hint: "" });
-    expect(await screen.findByRole("link", { name: "Approvals (1 waiting on you)" })).toBeInTheDocument();
+    const bell = await screen.findByRole("button", { name: "Notifications (1 waiting on you)" });
+    await fireEvent.click(bell);
+    expect(screen.getByRole("link", { name: /1 decision waiting on you/ })).toHaveAttribute("href", "#/approvals");
 
     pending = [];
     const { publishApprovalResolved } = await import("../approvalResume");
     publishApprovalResolved({ approvalId: "a1", sessionId: null, turnId: null, approved: true });
-    await waitFor(() => expect(screen.getByRole("link", { name: "Approvals" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument());
   });
 });
 

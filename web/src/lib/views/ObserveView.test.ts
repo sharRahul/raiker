@@ -208,7 +208,8 @@ describe("ObserveView", () => {
     // sharing are folded below it.
     await waitFor(() => expect(screen.getByText("What needs attention")).toBeInTheDocument());
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings[0]).toBe("What needs attention");
+    // B5 — the one-button Check Raiker leads; the attention list follows it.
+    expect(headings.slice(0, 2)).toEqual(["Check Raiker", "What needs attention"]);
 
     expect(screen.getByText("What is working")).toBeInTheDocument();
     expect(screen.getByText("What changed")).toBeInTheDocument();

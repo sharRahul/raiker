@@ -177,7 +177,7 @@ test("RT-TOOL-15 — Build leaves Plan only when the owner approves the plan (TO
   await page.getByRole("button", { name: /Stop/ }).first().click().catch(() => {});
 });
 
-test("RT-TOOL-16 — Build has /insights and /compress (TOOL-131)", async ({ page }) => {
+test("RT-TOOL-16 — Build has /usage and /compress (TOOL-131)", async ({ page }) => {
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
   test.setTimeout(600_000);
   await start(page);
@@ -185,7 +185,7 @@ test("RT-TOOL-16 — Build has /insights and /compress (TOOL-131)", async ({ pag
   await page.getByLabel("Describe the change").fill("List the files in this project with list_directory and say how many there are. Change nothing.");
   await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
   await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
-  await page.getByLabel("Describe the change").fill("/insights");
+  await page.getByLabel("Describe the change").fill("/usage");
   await page.keyboard.press("Enter");
   const sheet = page.getByTestId("insights-sheet");
   await expect(sheet).toBeVisible({ timeout: 30_000 });

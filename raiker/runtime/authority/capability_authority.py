@@ -393,40 +393,14 @@ _AUTHORITY: tuple[CapabilityAuthority, ...] = (
         "connector egress allowlist.",
     ),
     _row(
-        "connector_gmail_runtime",
-        SIDE_EFFECT_EXTERNAL,
-        "The owner's mail would be read with their own token, and mail is the "
-        "store most likely to contain the credentials for everything else.",
-        "An owner-enabled gate, default-Ask decision mode, an environment-only "
-        "credential (`RAIKER_GMAIL_TOKEN`), and `gmail.googleapis.com` on the "
-        "connector egress allowlist. Reads only.",
-    ),
-    _row(
-        "connector_gcal_runtime",
-        SIDE_EFFECT_EXTERNAL,
-        "The owner's calendar would be read with their own token, which "
-        "discloses where they are and who they meet as well as what they wrote.",
-        "An owner-enabled gate, default-Ask decision mode, an environment-only "
-        "credential (`RAIKER_GCAL_TOKEN`), and `www.googleapis.com` on the "
-        "connector egress allowlist. Reads only.",
-    ),
-    _row(
         "connector_outlook_runtime",
         SIDE_EFFECT_EXTERNAL,
-        "The owner's mailbox and calendar would be read with their own account, "
-        "which discloses who writes to them, where they are and who they meet.",
-        "An owner-enabled gate, default-Ask decision mode, an account the owner "
-        "signed in to in their own browser (or `RAIKER_OUTLOOK_TOKEN`), and "
-        "`graph.microsoft.com` only. Reads only.",
-    ),
-    _row(
-        "connector_slack_runtime",
-        SIDE_EFFECT_EXTERNAL,
-        "A workspace's channel history would be read with the owner's token, "
-        "which discloses other people's messages and not only theirs.",
-        "An owner-enabled gate, default-Ask decision mode, an environment-only "
-        "credential (`RAIKER_SLACK_TOKEN`), and `slack.com` on the connector "
-        "egress allowlist. Reads only.",
+        "The owner's mailbox and calendar would be read, and mail sent or events "
+        "changed, with their own account, which discloses who writes to them, "
+        "where they are and who they meet, and speaks in their name.",
+        "An owner-enabled gate, default-Ask decision mode for reads, the owner's "
+        "approval for every write, an account the owner signed in to in their own "
+        "browser (or `RAIKER_OUTLOOK_TOKEN`), and `graph.microsoft.com` only.",
     ),
     _row(
         "external_channel_runtime",

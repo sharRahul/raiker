@@ -98,3 +98,33 @@ def test_execute_fork_unknown_checkpoint_raises(tmp_path) -> None:  # type: igno
     service = CheckpointService(SQLiteStore(tmp_path))
     with pytest.raises(ValueError):
         service.execute_fork("ckpt_does_not_exist")
+
+
+def test_a_fork_with_the_conversation_carries_the_exchanges_up_to_the_checkpoint(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = SQLiteStore(tmp_path)
+    service = CheckpointService(store)
+    source = new_id("sess_")
+    store.create_session(source, str(tmp_path), title="source")
+    with store.connect() as connection:
+        for turn_id, stamp, status in [
+            ("turn_a", "2026-01-01T00:00:00Z", "completed"),
+            ("turn_b", "2026-01-01T00:01:00Z", "failed"),
+            ("turn_c", "2030-01-01T00:00:00Z", "completed"),
+        ]:
+            connection.execute(
+                "INSERT INTO turns (turn_id, session_id, turn_type, status, prompt_text, created_at, summary) "
+                "VALUES (?, ?, 'prompt', ?, ?, ?, ?)",
+                (turn_id, source, status, f"ask {turn_id}", stamp, f"answer {turn_id}"),
+            )
+    checkpoint, _ = service.write_turn_checkpoint(
+        session_id=source, turn_id="turn_a", runtime_state="CLOSED", summary="s", last_event_id=new_id("evt_")
+    )
+
+    plain = service.execute_fork(checkpoint.checkpoint_id)
+    assert plain["copied_turns"] == 0
+    result = service.execute_fork(checkpoint.checkpoint_id, with_conversation=True)
+
+    assert result["copied_turns"] == 1  # the failed turn and the later one stay behind
+    copied = store.list_turns(str(result["session_id"]), limit=10)
+    assert [row["prompt_text"] for row in copied] == ["ask turn_a"]
+    assert len(store.list_turns(source, limit=10)) == 3  # the source is untouched

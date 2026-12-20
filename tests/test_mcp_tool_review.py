@@ -128,7 +128,7 @@ class TestGrowthIsHeld:
         assert [
             {k: v for k, v in tool.items() if k != "fingerprint"}
             for tool in pending_tools(_row(store))
-        ] == [{"name": "purge", "change": "new", "description": "Delete every note."}]
+        ] == [{"name": "purge", "change": "new", "description": "Delete every note.", "read_only": False}]
         assert _projected(workspace, store) == {mcp_tool_name("notes", "search")}
 
     def test_a_changed_declaration_is_held_under_the_same_name(
@@ -302,7 +302,7 @@ def test_the_approve_route_shows_held_tools_and_accepts_them(tmp_path: Path) -> 
     card = next(s for s in client.get("/api/mcp/servers").json() if s["server_id"] == server_id)
     assert [
         {k: v for k, v in tool.items() if k != "fingerprint"} for tool in card["pending_tools"]
-    ] == [{"name": "purge", "change": "new", "description": "Delete."}]
+    ] == [{"name": "purge", "change": "new", "description": "Delete.", "read_only": False}]
     assert len(card["pending_tools"][0]["fingerprint"]) == 64
 
     answer = client.post(f"/api/mcp/servers/{server_id}/tools/approve", json={"tools": ["purge"]})

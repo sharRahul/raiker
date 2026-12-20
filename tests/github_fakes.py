@@ -43,6 +43,8 @@ class FakeGitHub:
     removed_installations: set[int] = field(default_factory=set)
     user_repositories: list[dict[str, Any]] = field(default_factory=list)
     revoked: list[str] = field(default_factory=list)
+    #: Manifest codes GitHub would accept, each spent on its first exchange.
+    manifest_codes: dict[str, dict[str, Any]] = field(default_factory=dict)
     requests: list[dict[str, Any]] = field(default_factory=list)
     _counter: int = 0
 
@@ -114,6 +116,12 @@ class FakeGitHub:
         if host != "api.github.com":
             return answer(404, {})
         bearer = auth.removeprefix("Bearer ")
+        if path.startswith("/app-manifests/") and path.endswith("/conversions") and method == "POST":
+            code = path.split("/")[2]
+            app = self.manifest_codes.pop(code, None)
+            if app is None:
+                return answer(404, {"message": "Not Found"})
+            return answer(201, app)
         if path == "/user":
             if bearer not in self.users:
                 return answer(401, {"message": "Bad credentials"})

@@ -56,6 +56,7 @@ from raiker.runtime.turn_suspension import (
     owner_answer_outcome,
 )
 from raiker.storage.sqlite import SQLiteStore
+from raiker.tools.mcp_tools import is_mcp_tool, mcp_call
 from raiker.tools.patch_selection import unknown_hunk_ids
 
 router = APIRouter()
@@ -80,6 +81,35 @@ _EXECUTION_ERRORS = {
 
 def _service(request: Request) -> DashboardService:
     return DashboardService(_ws(request))
+
+
+def _relay_replacement_outcome(
+    store: SQLiteStore,
+    approval_id: str,
+    *,
+    principal_id: str,
+    session_id: str,
+    outcome: dict[str, Any],
+) -> None:
+    """Tell the turn parked on a replaced approval that the owner's version ran.
+
+    The owner's edit denies the original and raises a replacement, so the turn
+    first hears "replaced". Once the replacement executes, that turn would
+    otherwise resume believing nothing happened and report the write as refused.
+    The outcome is only rewritten while the turn is still parked.
+    """
+    if not session_id:
+        return
+    for row in store.list_resumable_suspended_turns(principal_id, session_id):
+        try:
+            recorded = json.loads(str(row.get("outcome_json") or "{}"))
+        except ValueError:
+            continue
+        if isinstance(recorded, dict) and recorded.get("replacement_approval_id") == approval_id:
+            store.record_suspended_turn_outcome(
+                str(row["approval_id"]),
+                json.dumps({**outcome, "replacement_approval_id": approval_id}, sort_keys=True),
+            )
 
 
 def _record_resume_outcome(
@@ -399,6 +429,8 @@ async def answer_owner_question(
 
 #: The tools whose proposal is a patch, and so can be replaced by an edited one.
 _PATCH_TOOLS = frozenset({"apply_patch"})
+#: Tools whose proposal is edited as the whole new text of one file.
+_TEXT_TOOLS = frozenset({"write_file"})
 
 
 @router.post("/api/approvals/{approval_id}/replace")
@@ -434,46 +466,57 @@ async def replace_approval_with_edit(
         raise refusal(status.HTTP_400_BAD_REQUEST, "critical_approval_requires_lifecycle")
     tool_name = str(approval_row.get("tool_name", ""))
     original = approval_arguments(approval_row)
-    if tool_name not in _PATCH_TOOLS or not str(original.get("patch", "")).strip():
-        # Only a patch can be edited as text. Offering the control on anything
-        # else would be a control with nothing behind it.
-        raise refusal(status.HTTP_409_CONFLICT, "action_is_not_a_patch")
-
-    edited = body.patch
-    if not edited.strip():
-        raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_empty")
-    original_targets = patch_target_paths(str(original.get("patch", "")))
-    edited_targets = patch_target_paths(edited)
-    if not edited_targets:
-        raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_unreadable")
-    # A correction changes the same files. This is not the authority boundary —
-    # the new approval is — but a "replacement" that reaches a file the review
-    # never mentioned is a different change wearing a review's clothes, and the
-    # owner should propose that as one rather than through this door.
-    widened = sorted(set(edited_targets) - set(original_targets))
-    if widened:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "ok": False,
-                "reason_code": "replacement_widens_targets",
-                "unexpected_paths": widened,
-            },
-        )
-    if edited == str(original.get("patch", "")):
-        # Nothing was corrected, so there is nothing to replace. Denying and
-        # re-raising an identical proposal would only churn the audit trail.
-        raise refusal(status.HTTP_409_CONFLICT, "replacement_unchanged")
+    if tool_name in _TEXT_TOOLS:
+        # A whole-file write is edited as its text, for the same path: the
+        # owner adjusts the proposed content before approving it, as in an
+        # editor's diff view. The path cannot change here.
+        if body.text is None or not body.text.strip():
+            raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_text_empty")
+        if body.text == str(original.get("text", "")):
+            raise refusal(status.HTTP_409_CONFLICT, "replacement_unchanged")
+        edited_arguments = {**original, "text": body.text}
+        edited_targets = [str(original.get("path", ""))]
+    else:
+        if tool_name not in _PATCH_TOOLS or not str(original.get("patch", "")).strip():
+            # Only a patch or a whole-file write can be edited as text. Offering
+            # the control on anything else would be a control with nothing behind it.
+            raise refusal(status.HTTP_409_CONFLICT, "action_is_not_a_patch")
+        edited = body.patch
+        if not edited.strip():
+            raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_empty")
+        original_targets = patch_target_paths(str(original.get("patch", "")))
+        edited_targets = patch_target_paths(edited)
+        if not edited_targets:
+            raise refusal(status.HTTP_400_BAD_REQUEST, "replacement_patch_unreadable")
+        # A correction changes the same files. This is not the authority boundary —
+        # the new approval is — but a "replacement" that reaches a file the review
+        # never mentioned is a different change wearing a review's clothes, and the
+        # owner should propose that as one rather than through this door.
+        widened = sorted(set(edited_targets) - set(original_targets))
+        if widened:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "ok": False,
+                    "reason_code": "replacement_widens_targets",
+                    "unexpected_paths": widened,
+                },
+            )
+        if edited == str(original.get("patch", "")):
+            # Nothing was corrected, so there is nothing to replace. Denying and
+            # re-raising an identical proposal would only churn the audit trail.
+            raise refusal(status.HTTP_409_CONFLICT, "replacement_unchanged")
+        edited_arguments = {**original, "patch": edited}
 
     session_id = str(approval_row.get("session_id", ""))
     turn_id = str(approval_row.get("turn_id", "")) or None
     action = ToolAction(
         action_id=new_id("act_"),
         tool_name=tool_name,
-        # The reviewer's patch replaces the proposed one entirely. Nothing from
-        # the original is merged in: a half-merged diff would be a third change
+        # The reviewer's version replaces the proposed one entirely. Nothing from
+        # the original is merged in: a half-merged change would be a third change
         # neither party wrote.
-        arguments={**original, "patch": edited},
+        arguments=edited_arguments,
         risk_level=str(approval_row.get("risk_level", "medium")),
         requires_approval=True,
         proposed_by=session.principal_id,
@@ -522,7 +565,12 @@ async def replace_approval_with_edit(
         request,
         store,
         approval_id,
-        approval_outcome(approved=False, executed=False, replaced=True),
+        {
+            **approval_outcome(approved=False, executed=False, replaced=True),
+            # Lets the replacement's own decision tell this parked turn how the
+            # owner's version ended (see _relay_replacement_outcome).
+            "replacement_approval_id": replacement_id,
+        },
     )
     replaced = cast(
         ApprovalReplaced,
@@ -707,6 +755,7 @@ async def resolve_approval(
                         # the branch that now exists, the commit that was made.
                         "summary",
                         "checkpoint_capture",
+                        "memory_id",
                     )
                     if key in execution.artifacts
                 },  # type: ignore[typeddict-item]
@@ -723,6 +772,25 @@ async def resolve_approval(
                 ),
             ),
         }
+        _relay_replacement_outcome(
+            store,
+            approval_id,
+            principal_id=session.principal_id,
+            session_id=str(approval_row.get("session_id", "")),
+            outcome={
+                **approval_outcome(
+                    approved=True,
+                    executed=True,
+                    capability=execution.capability,
+                    artifacts=artifacts,
+                ),
+                "note": (
+                    "The owner replaced this change with their own edited version "
+                    "and approved it, and their version was executed once. Do not "
+                    "propose the original again; tell the owner their version was applied."
+                ),
+            },
+        )
         return serialize_dto(executed)
 
     try:
@@ -856,6 +924,18 @@ async def resolve_approval(
                 ),
             }
             return serialize_dto(wrote)
+    approved_tool = str(approval_row.get("tool_name", ""))
+    if body.approve and is_mcp_tool(approved_tool) and not approval_row.get("critical"):
+        # As in Claude: approving an MCP tool call runs that call, once, and the
+        # parked turn reads what the tool returned. The output goes to the turn
+        # and nowhere else; events and the audit log keep metadata only.
+        return serialize_dto(
+            await _run_approved_mcp_call(
+                request, store, approval_row, approval_id, resolution,
+                body_reason=body.reason, owner_user_id=owner_user_id,
+                principal_id=session.principal_id,
+            )
+        )
     proposed_by, approved_by, machine_identity = _approval_attribution(
         request, approval_id, user_id=owner_user_id, principal_id=session.principal_id
     )
@@ -895,6 +975,76 @@ async def resolve_approval(
     if blocking_gate:
         decided["not_executed_reason"] = f"{METADATA_ONLY_PREFIX}{blocking_gate}"
     return serialize_dto(decided)
+
+
+async def _run_approved_mcp_call(
+    request: Request,
+    store: SQLiteStore,
+    approval_row: dict[str, Any],
+    approval_id: str,
+    resolution: Any,
+    *,
+    body_reason: str,
+    owner_user_id: str | None,
+    principal_id: str,
+) -> ApprovalResolved:
+    tool_name = str(approval_row.get("tool_name", ""))
+    raw = await asyncio.to_thread(
+        lambda: mcp_call(
+            _ws(request),
+            tool_name,
+            approval_arguments(approval_row),
+            store=store,
+            principal_id=principal_id,
+            session_id=str(approval_row.get("session_id") or "") or None,
+            owner_approved=True,
+        )
+    )
+    ran = raw.get("status") == "success"
+    reason_code = None if ran else str((raw.get("error") or {}).get("type") or "mcp_call_failed")
+    EventLogWriter(store).append(
+        make_event(
+            session_id=str(approval_row.get("session_id") or "approval_inbox"),
+            turn_id=approval_row.get("turn_id"),
+            event_type="approval_executed" if ran else "approval_execution_denied",
+            actor="approval_inbox",
+            # Metadata only: which tool, how it ended, never what it returned.
+            payload={
+                "approval_id": approval_id,
+                "tool_name": tool_name,
+                "capability": "mcp_connector_runtime",
+                **({"reason_code": reason_code} if reason_code else {}),
+            },
+        )
+    )
+    proposed_by, approved_by, machine_identity = _approval_attribution(
+        request, approval_id, user_id=owner_user_id, principal_id=principal_id
+    )
+    outcome = approval_outcome(
+        approved=True,
+        executed=ran,
+        capability="mcp_connector_runtime",
+        artifacts=(
+            {"content": raw.get("content", ""), "truncated": bool(raw.get("truncated"))}
+            if ran
+            else {}
+        ),
+        reason_code=reason_code,
+    )
+    answer: ApprovalResolved = {
+        "approval_id": resolution.approval_id,
+        "action_id": resolution.action_id,
+        "status": "executed" if ran else "execution_failed",
+        "executes_action": True,
+        "reason": body_reason,
+        "proposed_by": proposed_by,
+        "approved_by": approved_by,
+        "machine_identity": machine_identity,
+        "resume": _record_resume_outcome(request, store, approval_id, outcome),
+    }
+    if reason_code:
+        answer["not_executed_reason"] = reason_code
+    return answer
 
 
 # B2 — resolving an approval unblocks the turn that proposed the action; these

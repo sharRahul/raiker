@@ -377,15 +377,7 @@ class AsyncAnthropicMessagesProvider:
         if request.tools:
             if not self.capabilities.supports_tool_calls:
                 raise ProviderUnsupportedCapabilityError("tool_calls_unsupported")
-            payload["tools"] = [
-                {
-                    "name": tool.name,
-                    "description": tool.description,
-                    "input_schema": tool.parameters
-                    or {"type": "object", "properties": {}},
-                }
-                for tool in request.tools
-            ]
+            payload["tools"] = [tool.to_claude_tool() for tool in request.tools]
         thinking = self._thinking(request)
         if thinking is not None:
             payload["thinking"] = thinking

@@ -579,3 +579,34 @@ class TestWorkspaceIdOnAConnection:
             )
             is None
         )
+
+
+def test_setup_choice_follows_the_model_chosen_on_models(
+    workspace: Path, client: TestClient, owner_token: str
+) -> None:
+    """One record of the model in use (live finding: Check Raiker tested setup's stale pick)."""
+    import dataclasses
+
+    store = SQLiteStore(workspace)
+    first = store.load_setup_state("principal_owner")
+    store.save_setup_state(
+        dataclasses.replace(first, selected_profile_id="openai-hosted", selected_model="gpt-old")
+    )
+    resp = client.put(
+        "/api/model-selection",
+        json={"profile_id": "ollama-local-openai-compatible", "model": "qwen2.5"},
+        headers=_auth(owner_token),
+    )
+    assert resp.status_code == 200, resp.text
+    after = store.load_setup_state("principal_owner")
+    assert (after.selected_profile_id, after.selected_model) == ("ollama-local-openai-compatible", "qwen2.5")
+
+
+def test_a_selection_does_not_start_setup(workspace: Path, client: TestClient, owner_token: str) -> None:
+    resp = client.put(
+        "/api/model-selection",
+        json={"profile_id": "ollama-local-openai-compatible", "model": "qwen2.5"},
+        headers=_auth(owner_token),
+    )
+    assert resp.status_code == 200, resp.text
+    assert SQLiteStore(workspace).load_setup_state("principal_owner").selected_model is None

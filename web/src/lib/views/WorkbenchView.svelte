@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CheckRaiker from "../components/CheckRaiker.svelte";
   /**
    * Workbench — the default screen: a board over the work, opened by a
    * composer that hands its message to Chat (QUI-H01). Home still never sends a
@@ -597,6 +598,8 @@
           linkLabel="Open the live board"
         />
         {/if}
+        <!-- Item 9 — the check runs quietly; Home shows a dot only on failure. -->
+        <CheckRaiker quiet />
         {#if backupNote !== null}
           <!-- QUI-H05 — a backup is recommended only when there is none or the
                newest is a week old. -->
@@ -812,7 +815,7 @@
   .gap-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .gap-error { color: var(--danger); font-size: var(--text-sm); }
   .goal-group { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--text-2); }
-  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); max-width: 61.25rem; }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); max-width: 46rem; }
   .intro { display: grid; gap: var(--space-2); }
   /* BUG-37 — the greeting is display type: Raiker speaking to the owner, not a
      control label. Size, face and tracking come from the shared `.display` rule

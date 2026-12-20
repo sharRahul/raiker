@@ -128,12 +128,14 @@ def test_a_new_account_starts_with_the_baseline_available(tmp_path: Path) -> Non
 
 def test_the_baseline_does_not_enable_anything_else(tmp_path: Path) -> None:
     """A fresh account is still fail-closed everywhere the baseline does not
-    name. `web_fetch` is the exception and is not this table's doing: its
-    *unset resolution* ships on, which is RAIKER-2021 and predates this."""
+    name. `web_fetch` and `memory_write_execution` are the exceptions and are
+    not this table's doing: their *unset resolution* ships on (RAIKER-2021, and
+    memory saving on by default, as in Claude and Hermes; Incognito keeps
+    nothing and sensitive saves still ask)."""
     store = SQLiteStore(tmp_path)
     principal_id = _create_account(store)
     for capability in ("shell_execution", "git_push_execution", "subagents",
-                       "memory_write_execution", "telemetry_export"):
+                       "memory_forget_execution", "telemetry_export"):
         admission = capability_admission(store, principal_id, capability)
         assert not admission.gate_enabled, (
             f"{capability} is enabled on a fresh account and is not in the baseline"

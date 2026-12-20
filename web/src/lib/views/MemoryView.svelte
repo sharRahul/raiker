@@ -1104,7 +1104,15 @@
   .posture-proposes :global(svg) { color:var(--ok,var(--text-3)); }
   .posture-denied :global(svg),.posture-unknown :global(svg) { color:var(--warn,var(--text-3)); }
   .posture-action { flex:none; white-space:nowrap; font-weight:600; }
-  .switch { min-width:76px; min-height:44px; display:flex; align-items:center; gap:.45rem; border:1px solid var(--border-strong); border-radius:var(--r-pill); padding:.25rem .55rem .25rem .3rem; background:var(--sunken); color:var(--text-2); cursor:pointer; } .switch span { width:1.65rem; height:1.65rem; border-radius:50%; background:var(--text-3); } .switch.on { background:var(--accent-soft); color:var(--accent); border-color:var(--accent-border); } .switch.on span { background:var(--accent); }
+  /* A switch that reads as one: a track the knob slides along, then its label. */
+  .switch { min-height:44px; display:inline-flex; align-items:center; gap:.55rem; border:1px solid var(--border); border-radius:var(--r-pill); padding:.25rem .8rem .25rem .55rem; background:var(--surface); color:var(--text-2); cursor:pointer; font:inherit; }
+  .switch span { position:relative; width:2.1rem; height:1.2rem; flex:0 0 auto; border-radius:var(--r-pill); background:var(--border-strong); transition:background .15s; }
+  .switch span::after { content:""; position:absolute; top:.15rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%; background:var(--brand-white); box-shadow:var(--shadow-1); transition:transform .15s; }
+  .switch.on { color:var(--text-1); }
+  .switch.on span { background:var(--accent); }
+  .switch.on span::after { transform:translateX(.9rem); }
+  .switch b { font-weight:600; }
+  @media (prefers-reduced-motion: reduce) { .switch span, .switch span::after { transition:none; } }
   /* UX-MEM-06 — the pipeline reads left to right on a wide window and top to
      bottom on a narrow one; a count is a link to where those records live. */
   .pipeline ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1px; margin:var(--space-4) 0; padding:0; list-style:none; overflow:hidden; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--border); }

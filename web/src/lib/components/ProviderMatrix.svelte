@@ -54,7 +54,11 @@
     oncatalogue,
     onselectable,
     openPickerFor = null,
+    focus = "all",
+    openProvider = null,
   }: {
+    /** A6 — open this provider's key box at once (a model found in another agent). */
+    openProvider?: string | null;
     /** Every profile the registry publishes, from `GET /api/models`. */
     profiles: ModelProfile[];
     /**
@@ -88,7 +92,26 @@
      * revealing a second button with the same name.
      */
     openPickerFor?: string | null;
+    /**
+     * Which answer to "Where should I think?" opened this list. `account` shows
+     * only accounts (a subscription and API keys), with each provider not yet
+     * connected as a tile; `local` shows only this machine. `all` is the Models
+     * page's view. Following Hermes Agent: answer the question that was asked,
+     * not every question at once.
+     */
+    focus?: "all" | "local" | "account";
   } = $props();
+
+  /** The providers most owners have a key for, offered first as tiles. */
+  const POPULAR_PROVIDERS = ["openai", "anthropic", "gemini", "openrouter"];
+  /** The tile whose key box is open, in the `account` view. */
+  let openKey = $state<string | null>(null);
+  $effect(() => {
+    if (openProvider === null) return;
+    const row = rows.find((candidate) => candidate.kind === "key" && candidate.provider === openProvider);
+    if (row) openKey = row.profileId;
+  });
+  let moreProviders = $state(false);
 
   /** The models kept offered for one profile, from the caller's snapshot. */
   const availableFor = (profileId: string) =>
@@ -153,13 +176,6 @@
       group === "local" ? row.kind === "gguf" || row.kind === "detect" || row.kind === "endpoint" : row.kind === group,
     );
   }
-  const shownRows = $derived.by<Row[]>(() => {
-    const q = providerQuery.trim().toLowerCase();
-    if (q === "") return rows;
-    return rows.filter((row) =>
-      [row.label, row.provider, row.source, CONNECTS[row.kind]].some((text) => text.toLowerCase().includes(q)),
-    );
-  });
 
   // One row per provider. llama.cpp publishes four identical slot profiles (four
   // models can serve at once); the row is the provider, so it takes the first and
@@ -208,6 +224,17 @@
     // the question the screen is asking.
     const order: Row["kind"][] = ["gguf", "detect", "endpoint", "subscription", "key"];
     return built.sort((left, right) => order.indexOf(left.kind) - order.indexOf(right.kind));
+  });
+  const isLocalKind = (kind: Row["kind"]) => kind === "gguf" || kind === "detect" || kind === "endpoint";
+  const focusedRows = $derived(
+    focus === "all" ? rows : rows.filter((row) => (focus === "local") === isLocalKind(row.kind)),
+  );
+  const shownRows = $derived.by<Row[]>(() => {
+    const q = providerQuery.trim().toLowerCase();
+    if (q === "") return focusedRows;
+    return focusedRows.filter((row) =>
+      [row.label, row.provider, row.source, CONNECTS[row.kind]].some((text) => text.toLowerCase().includes(q)),
+    );
   });
 
   /** Per-row transient state, keyed by profile id. */
@@ -764,7 +791,7 @@
 </script>
 
 <div class="provider-matrix">
-  {#if rows.length > 6}
+  {#if focusedRows.length > 6}
     <div class="provider-filter">
       <label class="sr-only" for="provider-filter-input">Find a provider</label>
       <input id="provider-filter-input" type="search" placeholder="Find a provider — Ollama, OpenAI, Anthropic…"
@@ -978,7 +1005,26 @@
   </div>
   {/if}
 
-  {#each shownRows.filter((row) => row.kind === "key") as row (row.profileId)}
+  {#if focus === "account" && providerQuery.trim() === ""}
+    {@const waiting = shownRows.filter((row) => row.kind === "key" && !isConnected(row) && openKey !== row.profileId)}
+    {@const popular = waiting.filter((row) => POPULAR_PROVIDERS.includes(row.provider)).sort((a, b) => POPULAR_PROVIDERS.indexOf(a.provider) - POPULAR_PROVIDERS.indexOf(b.provider))}
+    {@const others = waiting.filter((row) => !POPULAR_PROVIDERS.includes(row.provider))}
+    <div class="tiles" aria-label="Providers">
+      {#each [...popular, ...(moreProviders ? others : [])] as row (row.profileId)}
+        <button type="button" class="tile" aria-label={`Connect ${rowTitle(row)}`} onclick={() => (openKey = row.profileId)}>
+          <ProviderLogo provider={row.provider} />
+          <span>{rowTitle(row)}</span>
+        </button>
+      {/each}
+      {#if !moreProviders && others.length > 0}
+        <button type="button" class="tile more" onclick={() => (moreProviders = true)}>
+          <span>{others.length} more providers</span>
+        </button>
+      {/if}
+    </div>
+  {/if}
+
+  {#each shownRows.filter((row) => row.kind === "key" && (focus !== "account" || providerQuery.trim() !== "" || isConnected(row) || openKey === row.profileId)) as row (row.profileId)}
     <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
@@ -1152,6 +1198,30 @@
     gap: var(--space-2);
     min-width: 0;
   }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .tile {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--text-1);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile:hover { border-color: var(--accent-border); }
+  .tile.more { justify-content: center; color: var(--accent); font-weight: 500; }
   .group-head {
     margin-top: var(--space-2);
   }

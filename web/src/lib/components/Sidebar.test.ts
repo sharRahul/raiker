@@ -7,6 +7,7 @@ import { NAV_ITEMS, SIDEBAR_GROUPS } from "../nav";
 import { stubFetch } from "../test-helpers";
 
 afterEach(() => {
+  localStorage.removeItem("raiker.navigation.used");
   vi.unstubAllGlobals();
   localStorage.clear();
   window.location.hash = "";
@@ -14,6 +15,7 @@ afterEach(() => {
 
 describe("Sidebar navigation", () => {
   it("keeps every route labelled in the adaptive drawer", () => {
+    localStorage.setItem("raiker.navigation.used", JSON.stringify(["design", "memory", "notes"]));
     render(Sidebar, { current: "new-chat" });
     const nav = screen.getByRole("navigation", { name: "All navigation" });
     expect(nav).toBeInTheDocument();
@@ -43,12 +45,21 @@ describe("Sidebar navigation", () => {
     render(Sidebar, { current: "memory" });
     const nav = screen.getByRole("navigation", { name: "All navigation" });
     expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label")).filter(Boolean)).toEqual([
-      "Home", "Chat", "Build", "Design", "Work", "Memory", "Notes",
+      "Home", "Chat", "Build", "Work", "Memory",
     ]);
     expect(within(nav).getByRole("link", { name: "Memory" })).toHaveAttribute("aria-current", "page");
     // No disclosure groups, and no subtitle under the name.
     expect(within(nav).queryByRole("button", { name: "Knowledge" })).toBeNull();
     expect(within(nav).queryByText("Governed agent")).toBeNull();
+  });
+
+  it("folds Design and Notes under More until each is opened once (item 14)", async () => {
+    localStorage.removeItem("raiker.navigation.used");
+    render(Sidebar, { current: "home" });
+    const nav = screen.getByRole("navigation", { name: "All navigation" });
+    expect(within(nav).queryByRole("link", { name: "Notes" })).toBeNull();
+    await fireEvent.click(within(nav).getByRole("button", { name: "More" }));
+    expect(within(nav).getByRole("link", { name: "Notes" })).toHaveAttribute("href", "#/notes");
   });
 
   // Collapsed used to mean gone. It is a rail now, so every destination the

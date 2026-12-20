@@ -338,6 +338,24 @@ def ask(
     return question.answer
 
 
+def observed_ask(store: Any, session_id: str, server: str, params: dict[str, Any]) -> dict[str, Any]:
+    """``ask``, with the ``Elicitation`` and ``ElicitationResult`` hook events
+    around it. Hooks see the server, the mode and the action, never the
+    question's answers."""
+    from raiker.hooks.observe import observe
+
+    mode = "url" if str(params.get("mode") or "form") == "url" else "form"
+    observe(store, "Elicitation", {"server": server, "mode": mode}, session_id=session_id)
+    result = ask(session_id, server, params)
+    observe(
+        store,
+        "ElicitationResult",
+        {"server": server, "mode": mode, "action": str(result.get("action"))},
+        session_id=session_id,
+    )
+    return result
+
+
 def pending(session_id: str) -> list[dict[str, Any]]:
     with _lock:
         return [q.view() for q in _pending.values() if q.session_id == session_id]

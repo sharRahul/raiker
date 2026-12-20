@@ -60,6 +60,8 @@ export interface ToolCallRow {
   /** Named reasons, present only for a refusal or a failure. */
   reasons: string[];
   remediationRoute?: string;
+  /** B4 — the switch that refused this call, when that was the only reason. */
+  gateCapability?: string;
   /** TOOL-72 — a suggested connection: the card under the row, from the catalogue. */
   connection?: ConnectionSuggestion;
   /** A web read's alerts (owner's decision 2026-10-25: alert, never refuse). */
@@ -78,8 +80,27 @@ const WEB_REFUSALS: Record<string, string> = {
   web_url_invalid: "not a web address",
 };
 
+/**
+ * Governance refusals in words. Internal bookkeeping codes (that the runtime's
+ * own protection was kept) carry no news for the owner and are dropped.
+ */
+const POLICY_REFUSALS: Record<string, string> = {
+  disabled_by_capability_gate: "turned off in Permissions",
+  denied_by_decision_mode: "set to Never in Permissions",
+  path_outside_workspace: "outside the workspace",
+  protected_path: "a protected folder",
+};
+const SILENT_REASONS = new Set(["runtime_protection_preserved"]);
+
 export function reasonWords(code: string): string {
-  return WEB_REFUSALS[code.split(":")[0]] ?? code;
+  const family = code.split(":")[0];
+  return WEB_REFUSALS[family] ?? POLICY_REFUSALS[family] ?? code;
+}
+
+/** The reasons worth showing, in words, without internal bookkeeping codes. */
+export function shownReasons(codes: readonly string[]): string[] {
+  const kept = codes.filter((code) => !SILENT_REASONS.has(code.split(":")[0]));
+  return [...new Set((kept.length > 0 ? kept : codes).map(reasonWords))];
 }
 
 function alertsFrom(raw: unknown): { kind: string; message: string }[] {
@@ -174,6 +195,7 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       : [];
     const reason = str(payload.reason);
     const remediationRoute = str(payload.remediation_route);
+    const gateCapability = str(payload.capability);
     const connection = connectionFrom(payload.connection);
     const alerts = alertsFrom(payload.alerts);
     const row: ToolCallRow = {
@@ -183,8 +205,9 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       label: str(payload.label) || toolName,
       action: str(payload.action),
       state: STATES[str(payload.status)] ?? "running",
-      reasons: (reasons.length > 0 ? reasons : reason ? [reason] : []).map(reasonWords),
+      reasons: shownReasons(reasons.length > 0 ? reasons : reason ? [reason] : []),
       ...(remediationRoute ? { remediationRoute } : {}),
+      ...(gateCapability ? { gateCapability } : {}),
       ...(connection ? { connection } : {}),
       ...(alerts.length > 0 ? { alerts } : {}),
     };
@@ -210,6 +233,7 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       ...(row.remediationRoute || before.remediationRoute
         ? { remediationRoute: row.remediationRoute ?? before.remediationRoute }
         : {}),
+      ...(row.gateCapability || before.gateCapability ? { gateCapability: row.gateCapability ?? before.gateCapability } : {}),
       ...(row.connection || before.connection ? { connection: row.connection ?? before.connection } : {}),
       ...(row.alerts || before.alerts ? { alerts: row.alerts ?? before.alerts } : {}),
     };
@@ -350,4 +374,36 @@ export function refusalFromFinal(event: {
     (typeof payload.message === "string" && payload.message) || event.response?.message || "Raiker did not send this turn.";
   // The label already says it; "Not sent · Not sent: …" read twice (RT-1116-01).
   return { label: "Not sent", message: message.replace(/^Not sent:\s*/i, ""), href: route, action: known.action };
+}
+
+/** One family, counted, in a few words: "read 2 files", "ran 1 command". */
+const FAMILY_WORDS: Record<ToolFamily, [string, string]> = {
+  "file-read": ["read", "file"],
+  "file-write": ["edited", "file"],
+  shell: ["ran", "command"],
+  web: ["searched", "page"],
+  repository: ["used", "repository step"],
+  connector: ["used", "connector"],
+  memory: ["used", "memory"],
+  subagent: ["ran", "helper"],
+  plan: ["updated", "plan"],
+  tool: ["used", "tool"],
+};
+
+/**
+ * The folded steps line: "3 steps · read 2 files, ran 1 command". Families
+ * keep the order they first appear in, and at most three are named.
+ */
+export function stepsSummary(families: readonly string[]): string {
+  const counts = new Map<ToolFamily, number>();
+  for (const family of families) {
+    const known = (family in FAMILY_WORDS ? family : "tool") as ToolFamily;
+    counts.set(known, (counts.get(known) ?? 0) + 1);
+  }
+  const parts = [...counts].slice(0, 3).map(([family, n]) => {
+    const [verb, noun] = FAMILY_WORDS[family];
+    return noun === "memory" ? `${verb} memory` : `${verb} ${n} ${noun}${n === 1 ? "" : "s"}`;
+  });
+  const total = families.length;
+  return `${total} ${total === 1 ? "step" : "steps"} · ${parts.join(", ")}`;
 }

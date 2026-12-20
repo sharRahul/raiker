@@ -788,6 +788,13 @@ class NativeSandboxBackend:
             raise CommandBackendError(reason or "native_sandbox_artifact_missing")
 
         environment = sandbox_environment(workspace_root=request.workspace_root)
+        # The host's proxy is outside the boundary and unreachable from it; a
+        # run allowed downloads is given its own proxy variables further on.
+        # Carrying the host's in would point the command at the host's network.
+        from raiker.execution.commands.egress_runtime import PROXY_VARIABLES
+
+        for name in (*PROXY_VARIABLES, "NO_PROXY", "no_proxy"):
+            environment.pop(name, None)
         in_wsl = self.proof.boundary == WSL_BOUNDARY
         if in_wsl:
             # A Linux program, found on the distribution's PATH or relative to

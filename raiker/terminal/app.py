@@ -84,6 +84,12 @@ def _print_header(workspace_root: str | Path, profile: TerminalProfile) -> None:
     status = _status_context(workspace_root)
     renderer = StatusBarRenderer(_status_config(profile))
     print(_plain(WELCOME, profile))
+    from raiker.terminal.custom_status import render_custom_status
+
+    custom = render_custom_status(status, workspace_root)
+    if custom is not None:
+        print(_plain(custom, profile))
+        return
     rendered_text = renderer.render_status_line(status, compact=profile.narrow, width=profile.width)
     rendered_str = rendered_text.plain if hasattr(rendered_text, "plain") else str(rendered_text)
     print(_plain(rendered_str, profile))

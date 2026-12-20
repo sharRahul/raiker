@@ -2,7 +2,7 @@
 
 ## Approval-mode compatibility — 2026-11-27
 
-The current prompt approval modes are `manual`, `sandbox`, `dont_ask`.
+The current prompt approval modes are `manual`, `sandbox`, `accept_edits`, `dont_ask`.
 Legacy prompt `auto` maps to sandbox preparation and `skip` to manual;
 per-capability `auto` and Build's turn-mode IDs remain separate contracts.
 Preparation depends on runtime-derived owner/session scope and fresh measured

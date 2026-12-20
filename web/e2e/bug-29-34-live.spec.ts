@@ -139,7 +139,7 @@ test("BUG-29 through BUG-34 live product review", async ({ page, request }) => {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: /Unlock Raiker/i }).click();
   await expect(page.getByText("Waiting for your decision", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("link", { name: "Change" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Decline" }).last()).toBeVisible();
   await expect(page.getByText("Loading conversation…")).toBeHidden({ timeout: 20_000 });
   await capture(page, join(SHOTS, "179-BUG-34-reloaded-approval-live.png"));
 });

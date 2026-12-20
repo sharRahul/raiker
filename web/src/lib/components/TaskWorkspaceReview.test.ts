@@ -29,8 +29,11 @@ it("lists the session's sandbox changes and applies exactly what was shown", asy
   vi.stubGlobal("confirm", () => true);
   render(TaskWorkspaceReview, { sessionId: "sess_build" });
 
-  expect(await screen.findByText("Sandbox changes · app")).toBeInTheDocument();
+  // Item 5 — one line until Review is opened.
+  expect(await screen.findByText("Changed 3 files in the task copy")).toBeInTheDocument();
   expect(screen.getAllByRole("region", { name: "Sandbox changes" })).toHaveLength(1);
+  expect(screen.queryByText(/escape · link/)).not.toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Review" }));
   expect(screen.getByText(/escape · link/)).toBeInTheDocument();
   await fireEvent.click(screen.getByRole("button", { name: "Apply to project" }));
 
@@ -50,8 +53,8 @@ it("holds Apply until each conflicting file is chosen for overwrite (BD-4)", asy
   vi.stubGlobal("confirm", confirm);
   render(TaskWorkspaceReview, { sessionId: "sess_build" });
 
-  expect(await screen.findByText(/Working in an isolated copy — nothing changes in your project until you Apply/)).toBeInTheDocument();
-  expect(screen.getByText(/1 file was also changed in your project/)).toBeInTheDocument();
+  // A conflict opens the review by itself: Apply waits for a choice there.
+  expect(await screen.findByText(/1 file was also changed in your project/)).toBeInTheDocument();
   const apply = screen.getByRole("button", { name: "Apply to project" });
   expect(apply).toBeDisabled();
   await fireEvent.click(screen.getByRole("checkbox", { name: /Overwrite with the copy's version/ }));
@@ -115,7 +118,7 @@ it("rereads the copy when a turn ends", async () => {
   list.mockResolvedValue({ workspaces: [copy] });
   await view.rerender({ sessionId: "sess_build", refresh: 1 });
 
-  expect(await screen.findByText("Sandbox changes · app")).toBeInTheDocument();
+  expect(await screen.findByText("Changed 3 files in the task copy")).toBeInTheDocument();
   expect(list).toHaveBeenCalledTimes(2);
 });
 
@@ -127,6 +130,7 @@ it("opens one changed file's diff from the review, and closes it again", async (
     binary: false, truncated: false,
   });
   render(TaskWorkspaceReview, { sessionId: "sess_build" });
+  await fireEvent.click(await screen.findByRole("button", { name: "Review" }));
 
   const file = await screen.findByRole("button", { name: /Changed main\.py/ });
   await fireEvent.click(file);
@@ -145,6 +149,7 @@ it("says a binary file has no line-by-line view", async () => {
     workspace_id: copy.workspace_id, review_revision: copy.review_revision, path: "new.py", status: "created", diff: "", binary: true, truncated: false,
   });
   render(TaskWorkspaceReview, { sessionId: "sess_build" });
+  await fireEvent.click(await screen.findByRole("button", { name: "Review" }));
   await fireEvent.click(await screen.findByRole("button", { name: /Added new\.py/ }));
   expect(await screen.findByText(/Not a text file/)).toBeInTheDocument();
 });
@@ -183,6 +188,7 @@ it("keeps Raiker's protected bookkeeping out of the Not applied list", async () 
     workspaces: [{ ...copy, rejected: [{ path: ".raiker", reason: "protected_path" }, { path: "escape", reason: "link" }] }],
   });
   render(TaskWorkspaceReview, { sessionId: "sess_build" });
+  await fireEvent.click(await screen.findByRole("button", { name: "Review" }));
 
   expect(await screen.findByText(/escape · link/)).toBeInTheDocument();
   expect(screen.queryByText(/\.raiker · protected path/)).not.toBeInTheDocument();
@@ -196,5 +202,5 @@ it("raises no review for a copy whose only difference is protected bookkeeping",
   render(TaskWorkspaceReview, { sessionId: "sess_build" });
 
   await waitFor(() => expect(api.taskWorkspaces).toHaveBeenCalled());
-  expect(screen.queryByText("Sandbox changes · app")).not.toBeInTheDocument();
+  expect(screen.queryByText(/in the task copy/)).not.toBeInTheDocument();
 });

@@ -45,7 +45,7 @@ ANSWER_STYLES = {"auto", "text", "visual"}
 #: scheduled routine at 06:00 cannot answer a prompt and parking is not the same
 #: as declining. It adds no enforcement — `deny` is a decision the runtime
 #: already honours — and it can never widen a gate.
-APPROVAL_MODES = {"manual", "sandbox", "dont_ask"}
+APPROVAL_MODES = {"manual", "sandbox", "accept_edits", "dont_ask"}
 
 #: ADD-22 — the tool that asks the owner a question rather than for permission.
 #: Named once here because several modules have to recognise it and none of them
@@ -358,9 +358,12 @@ EVENT_TYPES = {
     # RAIKER.md — a Build turn carried reviewed instruction files (scopes,
     # states and digest prefixes only; never the text or a path).
     "instruction_files_loaded",
+    "session_memory_recalled",
+    "memory_review_prompted",
     # ADR-0005 — a turn was sent as an owner-written `@persona` (name, id,
     # instructions hash prefix and tool ceiling; never the instructions).
     "persona_applied",
+    "output_style_applied",
     # The Knowledge Map's access to one folder on this machine was granted or
     # withdrawn. The payload carries the path deliberately: what an owner opened
     # to the graph, and when, is the whole substance of the record — and
@@ -589,6 +592,9 @@ EVENT_TYPES = {
     "channel_reply_held",
     "mcp_server_secret_set",
     "mcp_server_secret_removed",
+    "mcp_remote_header_set",
+    "mcp_remote_header_removed",
+    "mcp_remote_signed_out",
     # ADD-27 GH-14 — the Git credential's decisions, metadata only.
     "git_credential_stored",
     "git_credential_forgotten",

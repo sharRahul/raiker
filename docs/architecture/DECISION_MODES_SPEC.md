@@ -7,8 +7,8 @@
 > [Implementation status](IMPLEMENTATION_STATUS.md).
 >
 > Decision modes are **standing per-capability policy**, not a one-action
-> approval. The shared prompt approval modes are `manual`, `sandbox` and
-> `dont_ask` (`APPROVAL_MODES` in `raiker/contracts/models.py`). Legacy prompt
+> approval. The shared prompt approval modes are `manual`, `sandbox`,
+> `accept_edits` and `dont_ask` (`APPROVAL_MODES` in `raiker/contracts/models.py`). Legacy prompt
 > `auto` normalizes to `sandbox`; `skip` normalizes to `manual`. Build's internal
 > `auto` turn-mode ID means Run within limits and supplies no extra authority.
 >

@@ -140,16 +140,17 @@ Parity is not the goal, so the fifteen are not one backlog item. Categorically:
 | `PostToolBatch` | **Added 2026-08-28 — PARITY** | Fires once per proposed batch after every call in it reached an outcome, with the tool names, the executed/refused counts, whether it ran concurrently and whether it parked on an approval |
 | `InstructionsLoaded` | **Added 2026-08-28 — PARITY** | Fires with the context bundle's own metadata-only payload — counts, source types, truncation and redaction flags — so a handler learns what standing context a turn got without being able to read it |
 | `FileChanged` | **Consider — NO, little advantage** | Raiker's mutations are approved and already emit events; a filesystem watcher would be a second, weaker source of the same fact |
-| `Elicitation`, `ElicitationResult` | **Blocked, not refused** | There is no mid-turn question surface to hook. If [backlog item 22](REFERENCE_PLATFORM_COMPATIBILITY.md#medium-priority-medium-effort) is built, these follow it |
+| `Elicitation`, `ElicitationResult` | **Added 2026-12-19 — PARITY** | Fire around an MCP server's question to the owner. They carry the server, the mode (form or URL) and the owner's action; never the question's fields or the answers |
+| `WorktreeCreate`, `WorktreeRemove` | **Added 2026-12-19 — PARITY** | Fire after a Build task worktree is created or removed, with the repository id and branch. Observation only: the worktree is already made or gone |
 | `Setup`, `UserPromptExpansion`, `MessageDisplay` | **NO — little advantage** | Each names a step in the reference's own harness rather than a boundary Raiker has |
 | `TeammateIdle` | **N/A** | Raiker is single-owner; there is no teammate |
 | `CwdChanged`, `DirectoryAdded` | **N/A** | A Raiker session has one workspace, resolved once and confined |
-| `WorktreeCreate`, `WorktreeRemove` | **N/A** | Raiker has no worktree surface, deliberately — see [§2.8](REFERENCE_PLATFORM_COMPATIBILITY.md#28-coding-agent--raiker-build) |
 
-So of the original fifteen: **four are added and none remains worth adding**, two
-are blocked behind a surface that does not exist, four are not applicable to a
-single-owner local product, and five are of little value. "Twenty of thirty-one"
-is now both the honest count and the ceiling this document set — the remaining
+So of the original fifteen: **eight are added and none remains worth adding**
+(the two elicitation events and the two worktree events followed once Raiker
+gained MCP questions and Build task worktrees), two are not applicable to a
+single-owner local product, and five are of little value. "Twenty-four of
+thirty-one" is now both the honest count and the ceiling this document set — the remaining
 eleven are refused, blocked or N/A on their own stated grounds rather than
 waiting to be built. `Elicitation` and `ElicitationResult` are the only two that
 could move, and only if the mid-turn question surface they need is built.

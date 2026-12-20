@@ -10,14 +10,22 @@ from typing_extensions import TypedDict
 from raiker.contracts.views import View
 from raiker.control.views.approvals import ApprovalView
 from raiker.tasks.history import TaskAttemptView
-from raiker.tasks.schedule import TASK_REPEATING
+from raiker.tasks.schedule import TASK_REPEATING, valid_custom
+
 
 # Cadences a task/schedule may carry. `background` runs one governed cycle now;
 # the recurring cadences re-arm after every cycle so a standing agent keeps
 # working until the owner stops it. An unknown cadence is refused rather than
 # silently stored as a one-shot, which would make a "keep going" schedule stop
 # after its first run.
-TASK_RECURRENCES = frozenset({"background", *TASK_REPEATING})
+class _Recurrences(frozenset[str]):
+    """The named cadences, plus any valid ``every:`` or ``cron:`` one."""
+
+    def __contains__(self, item: object) -> bool:
+        return super().__contains__(item) or (isinstance(item, str) and valid_custom(item))
+
+
+TASK_RECURRENCES = _Recurrences({"background", *TASK_REPEATING})
 
 
 # Task states in which the stored summary *is* the outcome — what the run ended

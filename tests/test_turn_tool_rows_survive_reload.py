@@ -162,11 +162,11 @@ def test_a_suggested_connection_keeps_its_card_after_a_reload(
 ) -> None:
     """TOOL-72 — found live: the reopened row lost its Add connection card."""
     session_id, turn_id = _turn(store)
-    _record(store, session_id, turn_id, "suggest_connection", {"service": "Gmail", "reason": "To read the invoice."}, "success")
+    _record(store, session_id, turn_id, "suggest_connection", {"service": "Outlook", "reason": "To read the invoice."}, "success")
     detail = service.get_session(session_id, user_id=None)
     assert detail is not None
     row = detail.turns[0].tool_rows[0]
     assert row["connection"] == {
-        "connector_id": "gmail", "service": "Gmail", "connected": False,
-        "reason": "To read the invoice.", "href": "#/connections?add=gmail",
+        "connector_id": "outlook", "service": "Outlook", "connected": False,
+        "reason": "To read the invoice.", "href": "#/connections?add=outlook",
     }

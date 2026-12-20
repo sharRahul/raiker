@@ -16,7 +16,7 @@ for (const provider of ["OpenAI", "OpenRouter"]) {
     await page.goto(`${BASE}/#/new-chat`);
     await chooseModelForTurn(page, provider === "OpenAI" ? /GPT-5 Nano/i : /GPT-4o Mini/i);
     await sendTurn(page, "Reply with exactly: RAIKER_PROVIDER_OK");
-    await expect(page.getByTestId("turn-receipt").last()).toBeVisible({ timeout: 180_000 });
+    await expect(page.locator(".message-group-raiker").last().getByRole("button", { name: "Copy response" })).toBeVisible({ timeout: 180_000 });
     await expect(page.getByText("RAIKER_PROVIDER_OK", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Stop all work (nothing is running)", exact: true })).toBeVisible({ timeout: 30_000 });
     await capture(page, `../../output/playwright/windows-provider-${provider.toLowerCase()}.png`);
@@ -39,7 +39,7 @@ for (const [provider, model, label] of [
     await page.goto(`${BASE}/#/new-chat`);
     await chooseModelForTurn(page, label);
     await sendTurn(page, "Reply with exactly: RAIKER_LOCAL_OK");
-    await expect(page.getByTestId("turn-receipt").last()).toBeVisible({ timeout: 180_000 });
+    await expect(page.locator(".message-group-raiker").last().getByRole("button", { name: "Copy response" })).toBeVisible({ timeout: 180_000 });
     await expect(page.getByText("RAIKER_LOCAL_OK", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Stop all work (nothing is running)", exact: true })).toBeVisible({ timeout: 30_000 });
     await capture(page, `../../output/playwright/windows-provider-${provider.toLowerCase().replaceAll(" ", "-")}.png`);

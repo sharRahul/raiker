@@ -637,7 +637,7 @@ test("Chat and Build composers stay polished and usable", async ({ page }) => {
   const chatComposer = page.getByRole("group", { name: "Message composer" });
   await expect(chatComposer.getByRole("button", { name: "Dictate" })).toBeVisible();
   await expect(chatComposer.locator(".bar-left").getByRole("button", { name: /Model for this turn/ })).toBeVisible();
-  await expect(chatComposer.locator(".bar-left").getByRole("button", { name: /Standard/ })).toBeVisible();
+  await expect(chatComposer.locator(".bar-left").getByRole("button", { name: /without asking:/ })).toBeVisible();
   await expect(chatComposer.locator(".bar-right").getByRole("button", { name: "Dictate" })).toBeVisible();
   await expect(chat).toHaveAttribute("placeholder", "What would you like Raiker to do?");
   // The Chat composer is deliberately minimal: no surface switch, no duplicate
@@ -1405,7 +1405,7 @@ test("approval mode menu remains visible in Permissions", async ({ page }) => {
     const trigger = page.getByRole("button", { name: /Approval mode:/ });
     await trigger.click();
     const menu = page.getByRole("menu", { name: "Approval mode" });
-    await expect(menu.getByRole("menuitemradio")).toHaveCount(3);
+    await expect(menu.getByRole("menuitemradio")).toHaveCount(4);
     await expect.poll(async () => { const rect = await menu.boundingBox(); return !!rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width + 1 && rect.y + rect.height <= 681; }).toBe(true);
     const box = await menu.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -1561,6 +1561,7 @@ test("Build applies exactly the sandbox changes the owner reviewed", async ({ pa
   await page.goto("http://127.0.0.1:8765/#/build?session=sess_review");
   const review = page.getByRole("region", { name: "Sandbox changes" });
   await expect(review).toBeVisible();
+  await review.getByRole("button", { name: "Review" }).click();
   await review.getByRole("button", { name: /app\.py/ }).click();
   await expect(review.getByLabel("Changes to app.py")).toContainText("+print('v2')");
   await review.getByRole("button", { name: "Apply to project" }).click();
@@ -1578,6 +1579,7 @@ test("Build discards a sandbox copy without touching the project", async ({ page
   await routeSandbox(page, state);
   await page.goto("http://127.0.0.1:8765/#/build?session=sess_review");
   const review = page.getByRole("region", { name: "Sandbox changes" });
+  await review.getByRole("button", { name: "Review" }).click();
   await review.getByRole("button", { name: "Discard" }).click();
   await page.getByRole("button", { name: "Discard", exact: true }).last().click();
   await expect.poll(() => state.posted.length).toBe(1);
@@ -1930,7 +1932,7 @@ test("Home offers a morning brief: sources first, then one repeating routine", a
   await expect(offer.getByTestId("brief-role-email")).toContainText("Not connected");
   await expect(offer.getByTestId("brief-role-calendar").getByRole("link", { name: "Connect Outlook" })).toHaveAttribute("href", "#/connections?add=outlook");
   await expect(offer.getByTestId("brief-role-chat").getByRole("link", { name: "Connect Slack" })).toBeVisible();
-  await expect(offer.getByRole("link", { name: "MCP server" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=mcp");
+  await expect(offer.getByRole("link", { name: "connector directory" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=mcp");
   await expect(offer.getByRole("link", { name: "plugin" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=plugins");
   await capture(page, join(shots, "home-morning-brief-offer.png"));
   await offer.locator('input[type="time"]').fill("08:15");

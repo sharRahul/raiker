@@ -244,3 +244,60 @@ def test_grants_listed_for_owner(authority: RuntimeAuthority, store: SQLiteStore
     )
     listed = authority.list_standing_grants(granted_by="principal_owner")
     assert len(listed) == 1 and listed[0]["action_type"] == "write_file"
+
+
+def test_never_wins_over_a_standing_grant(
+    authority: RuntimeAuthority, store: SQLiteStore, ws: Path
+) -> None:
+    """Claude's rule order is deny, then ask, then allow: a deny is never
+    outranked by an allow, however specific. Here *Never* on the capability is
+    the deny and the standing grant is the allow."""
+    outcome = authority.create_standing_grant(
+        granted_by=_human(store),
+        principal_id="ai_worker",
+        action_type="write_file",
+        risk_ceiling=RiskLevelValue.MEDIUM,
+    )
+    assert isinstance(outcome, dict)
+    assert authority.set_capability_decision_mode("file_write_execution", "deny", _human(store), "test") is None
+
+    result = authority.route_action(_write_action("ai_worker"), _ai())
+    assert result.decision == "deny"
+    assert not (ws / "notes.txt").exists()
+    row = store.load_standing_grant(outcome["grant_id"])
+    assert row is not None and row["use_count"] == 0
+
+
+# ── until revoked (Claude Code's allow rules last until removed) ─────────────
+
+
+def test_a_low_local_grant_can_last_until_revoked(
+    authority: RuntimeAuthority, store: SQLiteStore, ws: Path
+) -> None:
+    outcome = authority.create_standing_grant(
+        granted_by=_human(store), principal_id="ai_worker", action_type="write_file",
+        risk_ceiling=RiskLevelValue.LOW, until_revoked=True,
+    )
+    assert isinstance(outcome, dict), outcome
+    assert outcome["expires_at"].startswith("9999")
+    result = authority.route_action(_write_action("ai_worker"), _ai())
+    assert result.decision == "allow", result
+    assert authority.revoke_standing_grant(outcome["grant_id"], _human(store)) is None
+    again = authority.route_action(_write_action("ai_worker", "second.txt"), _ai())
+    assert again.decision == "needs_approval"
+
+
+def test_until_revoked_needs_a_low_ceiling(authority: RuntimeAuthority, store: SQLiteStore) -> None:
+    outcome = authority.create_standing_grant(
+        granted_by=_human(store), principal_id="ai_worker", action_type="write_file",
+        risk_ceiling=RiskLevelValue.MEDIUM, until_revoked=True,
+    )
+    assert outcome == "grant_until_revoked_needs_low_ceiling"
+
+
+def test_until_revoked_refuses_what_leaves_the_machine(authority: RuntimeAuthority, store: SQLiteStore) -> None:
+    outcome = authority.create_standing_grant(
+        granted_by=_human(store), principal_id="ai_worker", action_type="web_fetch",
+        risk_ceiling=RiskLevelValue.LOW, until_revoked=True,
+    )
+    assert outcome == "grant_until_revoked_effect"

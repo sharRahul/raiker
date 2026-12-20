@@ -82,7 +82,9 @@
 
   function openConfigure() {
     if (!status) return;
-    form = formFrom(status.desired.mode === "local" ? { ...status.desired, mode: "proxy" } : status.desired);
+    // Open on what is set now, so the selected option reads as the current
+    // setting; the owner picks another to change it.
+    form = formFrom(status.desired);
     if (status.platform === "windows") form.proxyKind = "port";
     step = "choose";
     checks = [];

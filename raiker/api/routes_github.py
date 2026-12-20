@@ -27,6 +27,7 @@ from raiker.api.refusals import refusal
 from raiker.api.schemas import StrictRequest, serialize_dto
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.github import (
+    GitHubAppManifestStart,
     GitHubAppValidation,
     GitHubAppView,
     GitHubConnection,
@@ -547,6 +548,66 @@ async def configure_github_app(
         "private_key_configured": app.has_private_key, "webhooks_enabled": app.webhooks_enabled,
     }
     return serialize_dto(view)
+
+
+class AppManifestRequest(StrictRequest):
+    organization: str | None = Field(default=None, max_length=39)
+    name: str | None = Field(default=None, max_length=34)
+
+
+@router.post("/api/github/app/manifest")
+async def start_github_app_manifest(
+    body: AppManifestRequest, request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
+) -> dict[str, Any]:
+    """Begin GitHub's App Manifest flow: the browser posts this manifest to GitHub."""
+    from raiker.github.app_manifest import ManifestError, start
+
+    session, principal = auth_data
+    require_human(principal)
+    try:
+        started = start(
+            _store(request), session.principal_id, session.session_id, str(request.base_url),
+            organization=body.organization or None, name=body.name or None,
+        )
+    except ManifestError as exc:
+        raise _fail(exc.reason, status.HTTP_409_CONFLICT) from None
+    view: GitHubAppManifestStart = {
+        "action_url": str(started["action_url"]),
+        "manifest": str(started["manifest"]),
+        "expires_in": int(started["expires_in"]),
+    }
+    return serialize_dto(view)
+
+
+@router.get("/api/github/app/manifest/callback")
+async def github_app_manifest_callback(
+    request: Request,
+    state: str = "",
+    code: str | None = None,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> HTMLResponse:
+    """Where GitHub sends the browser after **Create GitHub App**: exchange the code, keep the App."""
+    from html import escape
+
+    from raiker.github.app_manifest import ManifestError, complete
+
+    session, _principal = auth_data
+    try:
+        made = complete(
+            _store(request), session.principal_id, session.session_id,
+            state=state, code=code, http=_http(),
+        )
+    except ManifestError as exc:
+        page = _CALLBACK_PAGE.format(title="The GitHub App was not saved", body=escape(exc.message))
+        return HTMLResponse(page, status_code=status.HTTP_400_BAD_REQUEST)
+    install = made.get("install_url")
+    body = (
+        f'Raiker saved your App. Next, <a href="{escape(str(install))}">install it on the repositories '
+        "Raiker may use</a>, then sign in from Raiker."
+        if install
+        else "Raiker saved your App. Install it on the repositories Raiker may use, then sign in from Raiker."
+    )
+    return HTMLResponse(_CALLBACK_PAGE.format(title="Your GitHub App is ready", body=body))
 
 
 @router.post("/api/github/app/validate")

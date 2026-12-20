@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { dismissToast, toastState } from "../toast.svelte";
+  import { TOAST_MS, dismissToast, runToastAction, toastState } from "../toast.svelte";
 
   // Both live regions stay mounted so a screen reader hears the first toast
   // too; only the text inside them changes.
@@ -10,9 +10,15 @@
   <div role="status" aria-live="polite" aria-atomic="true">
     {#if toast && toast.kind === "success"}
       {#key toast.id}
-        <div class="toast success">
-          <span>{toast.message}</span>
-          <button type="button" class="close" aria-label="Dismiss" onclick={dismissToast}>×</button>
+        <div class="toast success" style="--toast-ms: {TOAST_MS}ms">
+          <div class="row">
+            <span class="message">{toast.message}</span>
+            {#if toast.action}
+              <button type="button" class="action" onclick={() => void runToastAction()}>{toast.action.label}</button>
+            {/if}
+            <button type="button" class="close" aria-label="Dismiss" onclick={dismissToast}>×</button>
+          </div>
+          <span class="timer" aria-hidden="true"><i></i></span>
         </div>
       {/key}
     {/if}
@@ -20,9 +26,16 @@
   <div role="alert" aria-atomic="true">
     {#if toast && toast.kind === "error"}
       {#key toast.id}
-        <div class="toast error">
-          <span>{toast.message}</span>
-          <button type="button" class="close" aria-label="Dismiss" onclick={dismissToast}>×</button>
+        <div class="toast error" style="--toast-ms: {TOAST_MS}ms">
+          <div class="row">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="message">{toast.message}</span>
+            {#if toast.action}
+              <button type="button" class="action" onclick={() => void runToastAction()}>{toast.action.label}</button>
+            {/if}
+            <button type="button" class="close" aria-label="Dismiss" onclick={dismissToast}>×</button>
+          </div>
+          <span class="timer" aria-hidden="true"><i></i></span>
         </div>
       {/key}
     {/if}
@@ -30,6 +43,8 @@
 </div>
 
 <style>
+  /* Calm and minimal: one quiet surface, no coloured frame. An error carries a
+     small dot; a thin bar shows how long the message stays. */
   .toast-host {
     position: fixed;
     z-index: var(--z-toast);
@@ -40,32 +55,73 @@
   }
   .toast {
     pointer-events: auto;
-    display: flex;
-    align-items: flex-start;
+    display: grid;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--ok-border);
-    border-radius: var(--r-md);
-    background: var(--surface-raised);
-    color: var(--text-1);
-    box-shadow: var(--shadow-1);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    border: 1px solid var(--popup-edge);
+    border-radius: var(--popup-radius);
+    background: var(--popup-bg);
+    color: var(--popup-text);
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
-  .toast.error { border-color: var(--danger-border); }
-  .toast span { flex: 1; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .message { flex: 1; }
+  .dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--popup-danger);
+  }
   .close {
     border: 0;
     background: none;
-    color: var(--text-2);
+    color: inherit;
+    opacity: 0.75;
     cursor: pointer;
     font: inherit;
     line-height: 1;
-    padding: 0 var(--space-1);
+    padding: var(--space-1);
+  }
+  .close:hover { opacity: 1; }
+  .action {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: var(--space-1);
+  }
+  .timer {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--popup-timer-track);
+    overflow: hidden;
+  }
+  .timer i {
+    display: block;
+    height: 100%;
+    background: var(--popup-timer-fill);
+    transform-origin: left;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .toast { animation: toast-in 160ms ease-out; }
+    .toast { animation: toast-in var(--motion-calm) var(--ease-calm); }
+    .timer i { animation: toast-timer var(--toast-ms) linear forwards; }
   }
   @keyframes toast-in {
-    from { opacity: 0; transform: translateY(.4rem); }
+    from { opacity: 0; }
+  }
+  @keyframes toast-timer {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
   }
 </style>

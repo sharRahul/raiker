@@ -125,7 +125,7 @@ describe("tool activity", () => {
       }),
     ]);
     expect(rows[0].state).toBe("failed");
-    expect(rows[0].reasons).toEqual(["path_outside_workspace"]);
+    expect(rows[0].reasons).toEqual(["outside the workspace"]);
   });
 
   it("ignores anything that is not a tool event, and any row that names no tool", () => {

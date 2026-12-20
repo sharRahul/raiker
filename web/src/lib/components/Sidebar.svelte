@@ -52,6 +52,32 @@
     expanded = expanded.includes(group.id) ? expanded.filter((id) => id !== group.id) : [...expanded, group.id];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(expanded));
   }
+  // Item 14 — Design, Memory and Notes sit under "More" until opened once;
+  // Approvals is reached from the bell (item 13), so it has no row.
+  const FOLDED = new Set(["design", "memory", "notes"]);
+  const HIDDEN = new Set(["approvals"]);
+  const USED_KEY = "raiker.navigation.used";
+  function readUsed(): string[] {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(USED_KEY) ?? "[]");
+      return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+    } catch { return []; }
+  }
+  let used = $state<string[]>(readUsed());
+  let moreOpen = $state(false);
+  $effect(() => {
+    if (FOLDED.has(current) && !used.includes(current)) {
+      used = [...used, current];
+      try { localStorage.setItem(USED_KEY, JSON.stringify(used)); } catch { /* private mode */ }
+    }
+  });
+  function shown(group: NavGroup) {
+    return group.items.filter((item) => !HIDDEN.has(item.id) || current === item.id)
+      .filter((item) => rail || !FOLDED.has(item.id) || used.includes(item.id) || current === item.id);
+  }
+  function folded(group: NavGroup) {
+    return rail ? [] : group.items.filter((item) => FOLDED.has(item.id) && !used.includes(item.id) && current !== item.id);
+  }
   // Recent conversations have their own selected-session state; Work has the full list.
   let chats = $state<RecentChat[]>([]);
   let activeSessionId = $state<string | null>(null);
@@ -118,7 +144,7 @@
         {:else}<p class="group-label sr-only">{group.label}</p>{/if}
         {#if isOpen(group)}
           <ul id={`navigation-group-${group.id}`}>
-            {#each group.items as item (item.id)}
+            {#each shown(group) as item (item.id)}
                 <li><a href={`#/${item.id}`} class="nav-link" class:active={current === item.id}
                   aria-current={current === item.id ? "page" : undefined} aria-label={item.label} title={item.hint}
                   onclick={() => { if (compact) closeNavigation(false); }}>
@@ -126,6 +152,21 @@
                 </a>
                 </li>
             {/each}
+            {#if folded(group).length > 0}
+              <li>
+                <button type="button" class="nav-link more-toggle" aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)}>
+                  <Icon name="chevron-right" size="lg" /><span>More</span>
+                </button>
+              </li>
+              {#if moreOpen}
+                {#each folded(group) as item (item.id)}
+                  <li><a href={`#/${item.id}`} class="nav-link" aria-label={item.label} title={item.hint}
+                    onclick={() => { if (compact) closeNavigation(false); }}>
+                    <Icon name={item.icon} size="lg" /><span>{item.label}</span>
+                  </a></li>
+                {/each}
+              {/if}
+            {/if}
           </ul>
         {/if}
       </section>
@@ -176,6 +217,8 @@
   .brand-name { font-weight:650; font-size:var(--text-lg); letter-spacing:-.01em; color:var(--text-1); }
   .navigation-sections { display:grid; gap:var(--space-2); }
   .group { position:relative; }
+  .more-toggle { width:100%; border:0; background:transparent; text-align:left; cursor:pointer; }
+  .more-toggle[aria-expanded="true"] :global(svg) { transform:rotate(90deg); }
   /* A navigation group label in caps at 2xs with .09em tracking is
      four typographic devices doing one job. Sentence case at xs, and the colour
      and weight are what separate it from the rows beneath. */

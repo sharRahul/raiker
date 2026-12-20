@@ -76,7 +76,7 @@ test("KB-01 — start: reach the composer by keyboard, send, and get an answer",
   await tabTo(page, /^Prompt$|What would you like Raiker to do/);
   await page.keyboard.type("Reply with one short sentence about keyboards.");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("turn-receipt").last()).toBeVisible({ timeout: 180_000 });
+  await expect(page.locator(".message-group-raiker").last().getByRole("button", { name: "Copy response" })).toBeVisible({ timeout: 180_000 });
   await capture(page, join(SHOTS, "kb-01-answered.png"));
 });
 

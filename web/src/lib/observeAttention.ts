@@ -135,7 +135,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         id: "readiness",
         tone: "blocking",
         title: "Readiness checks are unmet",
-        detail: "Some governed work will fail closed until they pass.",
+        detail: "Some work will be blocked until they pass.",
         href: "#/observe?tab=overview",
         linkLabel: "See which checks failed",
       });
@@ -315,7 +315,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         title: known?.title.replace(/\.$/, "") ?? sentence,
         detail: known
           ? "Tasks, goals and conversations that have no model of their own cannot run until it is set."
-          : "Work that needs this setting fails closed until it is set.",
+          : "Work that needs this setting is blocked until it is set.",
         href: known?.action.href ?? "#/settings",
         linkLabel: known?.action.label ?? "Open settings",
         technical: sentence,

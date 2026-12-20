@@ -1588,12 +1588,12 @@
   const slashItems = $derived.by<MenuItem[]>(() => {
     const fragment = menuKind === "slash" ? slashFragment(draft.text, caret()) : null;
     if (fragment === null) return [];
-    return commandMenuItems("build", fragment, lookups.slashCommands);
+    return commandMenuItems("build", fragment, lookups.commands);
   });
   // ADR-0005 — `@` lists the owner's personas first, then files, as in Chat.
   let mentionFragment = $state("");
   const personaRows = $derived(menuKind === "mention" ? lookups.personaItems(mentionFragment) : []);
-  const menuItems = $derived(menuKind === "slash" ? slashItems : [...personaRows, ...lookups.mentionItems]);
+  const menuItems = $derived(menuKind === "slash" ? slashItems : [...personaRows, ...lookups.mcpResourceItems(mentionFragment), ...lookups.mentionItems]);
   /** The persona the next Build turn is sent as; chosen once per turn. */
   let chosenPersona = $state<PersonaView | null>(null);
 
@@ -1604,6 +1604,7 @@
 
   onMount(lookups.loadSlashCommands);
   onMount(lookups.loadPersonas);
+  onMount(lookups.loadMcp);
 
   function trackPromptSelection() {
     promptSelectionStart = promptEl?.selectionStart ?? draft.text.length;
@@ -1674,6 +1675,22 @@
     }
     const mention = mentionAt(draft.text, caret());
     if (mention === null) return;
+    if (item.kind === "mcp-resource") {
+      // The resource's text goes in the box, marked as the server's data, so
+      // what is sent is what the owner can see.
+      const before = draft.text.slice(0, mention.start);
+      const after = draft.text.slice(mention.start + 1 + mention.fragment.length);
+      menuKind = "none";
+      void lookups.mcpResourceBlock(item.id).then((block) => {
+        if (block === null) {
+          projectNotice = `The resource ${item.id} could not be read.`;
+          return;
+        }
+        draft.text = `${before}${block}${after}`;
+        queueMicrotask(() => autoGrow(promptEl ?? null));
+      });
+      return;
+    }
     if (item.kind === "persona") {
       // A persona is a chip, not prompt text: the `@word` leaves the draft.
       chosenPersona = lookups.personas.find((persona) => persona.persona_id === item.id) ?? null;
@@ -1735,6 +1752,20 @@
 
   /** Run one command. Each is a control this surface already has. */
   function runSlashCommand(name: string) {
+    if (lookups.isMcpPrompt(name)) {
+      // As in Claude Code: `/mcp__server__prompt` with its arguments after it.
+      // The prompt's text goes in the box to read before sending.
+      const typed = draft.text;
+      void lookups.mcpPromptText(name, typed).then((text) => {
+        if (text === null) {
+          projectNotice = `The prompt /${name} could not be read. Check its arguments.`;
+          return;
+        }
+        draft.text = text;
+        queueMicrotask(() => autoGrow(promptEl ?? null));
+      });
+      return;
+    }
     if (lookups.slashCommands.some((command) => command.name === name)) {
       const args = draft.text.trim();
       draft.text = `/${name}${args ? ` ${args}` : ""}`;
@@ -1758,7 +1789,9 @@
       // TOOL-131 — the same two Chat has: summarise through the latest settled
       // turn, and what this conversation used.
       case "compress": void compressConversation(); break;
-      case "insights": insightsOpen = true; void refreshContextUsage(); break;
+      // As Hermes Agent: /usage for this conversation, /insights over time.
+      case "usage": insightsOpen = true; void refreshContextUsage(); break;
+      case "insights": window.location.hash = "#/settings?tab=advanced&kind=usage"; break;
     }
   }
 
@@ -2779,6 +2812,7 @@
                 type="button"
                 role="menuitem"
                 disabled={sessionId === null}
+                title={sessionId === null ? "Send a first message to have something to export" : undefined}
                 onclick={() => { conversationMenuOpen = false; exportOpen = true; }}
               >Export conversation…</button>
               <button type="button" role="menuitem" onclick={printConversation}>
@@ -3169,8 +3203,8 @@
                 class="turn-meta"
                 class:turn-meta-latest={turn.streaming || turn.id === turns[turns.length - 1]?.id}
               >
-              {#if !turn.streaming && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
-                <TurnReceipt {sessionId} turnId={turn.response.turn_id} />
+              {#if uiPrefs.turnSummary && !turn.streaming && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
+                <TurnReceipt {sessionId} turnId={turn.response.turn_id} summary />
               {/if}
               <TurnEvidence
                 sessionId={sessionId}
@@ -4148,9 +4182,10 @@
   }
   .build-starters {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    /* The same even 2 × 2 as Chat's starters, never three and an orphan. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
-    max-width: 40rem;
+    width: min(100%, 34rem);
     margin: var(--space-3) auto 0;
     padding: 0;
     list-style: none;

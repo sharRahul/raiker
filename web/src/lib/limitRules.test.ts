@@ -3,7 +3,7 @@
  * permission broadcast every surface listens to (QUI-P02 acceptance).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formFromLimits, formProblem, grantSummary, limitRuleReason, limitsFromForm, splitTargets } from "./limitRules";
+import { alwaysAllowSubject, formFromLimits, formProblem, grantSummary, limitRuleReason, limitsFromForm, splitTargets } from "./limitRules";
 import { PERMISSIONS_CHANGED, announcePermissionsChanged, onPermissionsChanged } from "./permissionSync";
 
 const DRAFT = {
@@ -66,5 +66,15 @@ describe("a permission changed in one place is announced to every surface", () =
     announcePermissionsChanged("profile");
     window.removeEventListener(PERMISSIONS_CHANGED, listener);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("grantSummary — Always allow rules", () => {
+  const base = { tool_name: "shell", risk_ceiling: "high", use_count: 0, limits_words: [] as string[] };
+  it("names the command or the MCP tool", () => {
+    expect(grantSummary({ ...base, scope_pattern: "cmd:npm test" })).toBe("Runs “npm test …” without asking");
+    expect(grantSummary({ ...base, scope_pattern: "mcp:mcp__docs__search" })).toBe("Uses docs · search without asking");
+    expect(alwaysAllowSubject({ kind: "mcp_tool", subject: "mcp__docs__search" })).toBe("docs · search");
+    expect(alwaysAllowSubject({ kind: "command", subject: "npm test" })).toBe("npm test …");
   });
 });

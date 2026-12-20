@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TurnReceipt } from "./generated/apiContract";
-import { receiptLine, receiptRows, taskReceiptLine } from "./turnReceipt";
+import { receiptLine, receiptRows, taskReceiptLine, turnSummaryParts } from "./turnReceipt";
 
 const base: TurnReceipt = {
   turn_id: "t1",
@@ -101,5 +101,22 @@ describe("tokens per second at the end of a turn", () => {
   it("shows one decimal below ten and nothing when unmeasured", () => {
     expect(receiptLine({ ...base, tokens_per_second: 7.44 })).toContain("7.4 tok/s");
     expect(receiptLine(base)).not.toContain("tok/s");
+  });
+});
+
+describe("the one-line turn summary (no footer on a plain answer)", () => {
+  it("is empty for an answer that read, changed and sent nothing", () => {
+    expect(turnSummaryParts({ ...base, reads: {} })).toEqual([]);
+  });
+  it("names what the turn did, without the model, speed or cost", () => {
+    const line = turnSummaryParts({ ...base, tokens_per_second: 40 }).join(" · ");
+    expect(line).toBe("2 files read");
+  });
+  it("names the model only when a fallback answered", () => {
+    const parts = turnSummaryParts({
+      ...base, reads: {}, model: "llama3:latest",
+      fallback: { after_provider: "anthropic", reason: "provider_rate_limited" },
+    });
+    expect(parts[0]).toMatch(/answered \(fallback: Anthropic was rate-limited\)$/);
   });
 });

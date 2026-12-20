@@ -58,3 +58,38 @@ token. AI principals can never flip the gate.
 - Out of scope for this slice: autonomous model-driven subagents, mutating
   delegated tools, cross-machine/remote spawning, and external-channel fan-out.
   Those remain gated and fail closed.
+
+## Markdown definitions (2026-12-19)
+
+`.raiker/agents/*.md` files name subagents and may list `tools`. A definition can
+only narrow `SPAWNABLE_TOOLS`: one naming anything outside it is dropped whole,
+links and files over 16 KB are skipped, and the body is data in the contract, not
+authority. A repository that ships a definition therefore cannot widen what
+delegation may do.
+
+## Model-driven subagents (2026-12-19)
+
+Without `steps`, a subagent runs `raiker.agents.model_loop`: a model chooses each
+step in its own context, and only its final answer returns, framed as untrusted.
+
+- **Same chokepoint.** Every chosen step goes back through `SubagentRunner`:
+  allowlist check, tool-call/step/time/token budgets, then the broker, policy
+  engine and capability gates under the subagent's own child identity. A tool
+  outside the definition's list is refused and reported to the model.
+- **Writes ask.** Only `write_file`, `edit_file` and `apply_patch`, and only when
+  the definition lists them. They carry `requires_approval` and park in the
+  owner's queue; the subagent never resolves them. Commands, connectors, MCP,
+  network and `spawn_subagent` remain undelegable.
+- **Bounded.** At most 15 model calls, 25 tool calls, 300 seconds and the token
+  cap; the first exhausted budget ends the run with its reason code.
+- **Injection.** Tool results go to the subagent's model as tool messages; the
+  system prompt says they are data. Its answer reaches the parent framed as
+  untrusted and attested to the spawn (BUG-78).
+- **Memory.** `update_agent_memory` is handled inside the loop, not by the
+  broker, and can write exactly one path: `MEMORY.md` under the definition's
+  memory folder, 25 KB, no NUL, no link anywhere on the path, written by atomic
+  replace. Read back as the subagent's own notes, marked as data.
+- **Model and keys.** The turn's model by default (carried by a context variable
+  copied into the broker's thread), or the definition's; the call uses the
+  owner's saved connection and runtime policy, as the advisor's does.
+

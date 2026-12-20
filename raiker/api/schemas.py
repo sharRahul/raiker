@@ -187,6 +187,8 @@ class CreateStandingGrantRequest:
     reason: str = ""
     ttl_days: float | None = None
     as_principal: str | None = None
+    #: Last until the owner revokes it. Low ceiling, local and undoable only.
+    until_revoked: bool = False
     #: QUI-P03 — Allow with limits. When present, ``scope`` is ``project`` or
     #: ``future`` (a rule for one conversation is made from its approval), and
     #: ``expires_hours`` replaces ``ttl_days``.
@@ -311,6 +313,8 @@ class AnswerOwnerQuestionRequest(StrictRequest):
 
 class CompactConversationRequest(StrictRequest):
     through_turn_id: str
+    #: What the summary should keep in view, as Claude Code's `/compact [instructions]`.
+    focus: str | None = Field(default=None, max_length=1000)
 
 
 class LoginRequest(StrictRequest):
@@ -582,9 +586,14 @@ class ConversationBranchRequest(StrictRequest):
     session, so the only thing a caller may supply is what to call the new
     conversation. An empty title lets the service derive one from the
     checkpoint's own summary rather than accepting a caller-chosen default.
+
+    ``with_conversation`` also copies the exchanges up to the checkpoint into
+    the branch, as Claude Code's rewind restores the conversation. The source
+    keeps every turn; nothing is rewritten.
     """
 
     title: str = ""
+    with_conversation: bool = False
 
 
 class ModelPriceRequest(StrictModelRequest):
@@ -948,6 +957,13 @@ class CreateMcpServerRequest(StrictRequest):
     template: str
 
 
+class McpSignInRequest(StrictRequest):
+    # Optional, as in Claude's advanced settings: a client the owner registered
+    # with the server's provider, for a server that does not register clients.
+    client_id: str | None = None
+    client_secret: str | None = None
+
+
 class McpServerSecretRequest(StrictRequest):
     # DEC-15 step 2 — the value of one secret a local MCP server is given. It is
     # written to the encrypted vault and never returned by any read.
@@ -1245,7 +1261,9 @@ class ReplaceApprovalRequest(StrictRequest):
 
     #: The reviewer's own unified diff. It replaces the proposed one entirely;
     #: nothing from the original patch is merged into it.
-    patch: str
+    patch: str = ""
+    #: For ``write_file``: the reviewer's own text for the same file, in full.
+    text: str | None = None
     #: Why the proposed change was not taken as offered. Recorded on the denial.
     reason: str = ""
 

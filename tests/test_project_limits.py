@@ -71,7 +71,7 @@ def test_each_kind_narrows_only_inside_the_project(tmp_path: Path) -> None:
     assert _refusal(store, tmp_path, "sess_in", "web_fetch", {"url": "not a url"}) == "project_limit_web_domain"
     assert _refusal(store, tmp_path, "sess_in", "github_write", {"repo": "acme/site"}) is None
     assert _refusal(store, tmp_path, "sess_in", "github_write", {"repo": "acme/other"}) == "project_limit_repository"
-    assert _refusal(store, tmp_path, "sess_in", "gmail_read", {}) == "project_limit_connection"
+    assert _refusal(store, tmp_path, "sess_in", "outlook_write", {}) == "project_limit_connection"
     assert _refusal(store, tmp_path, "sess_in", "connector_write", {"connector_id": "slack"}) == "project_limit_connection"
     assert _refusal(store, tmp_path, "sess_in", "list_directory", {"path": "."}) is None
     # Outside the project nothing is limited.

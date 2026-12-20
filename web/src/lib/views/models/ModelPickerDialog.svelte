@@ -12,6 +12,7 @@
   import type { ModelProfile, ProviderModelList } from "../../apiTypes";
   import { profileLabel } from "../../format";
   import { providerErrorGuidance } from "../../providerErrors";
+  import { refusedForWorkspace } from "../../providerConnections";
   import AvailableModels from "./AvailableModels.svelte";
 
   let {
@@ -25,6 +26,7 @@
     onclose,
     onuse,
     onsaved,
+    onworkspace,
   }: {
     profile: ModelProfile;
     list: ProviderModelList | null;
@@ -38,7 +40,25 @@
     onclose: () => void;
     onuse: (model: string) => void;
     onsaved: () => void;
+    /** Save a workspace ID on this connection, then list again (identity-linked keys). */
+    onworkspace?: (workspaceId: string) => Promise<string | null>;
   } = $props();
+
+  let workspaceValue = $state("");
+  let workspaceBusy = $state(false);
+  let workspaceError = $state<string | null>(null);
+  const wantsWorkspace = $derived(list !== null && refusedForWorkspace(list.reason_code));
+
+  async function addWorkspace() {
+    if (!onworkspace || workspaceValue.trim() === "") return;
+    workspaceBusy = true;
+    workspaceError = null;
+    try {
+      workspaceError = await onworkspace(workspaceValue.trim());
+    } finally {
+      workspaceBusy = false;
+    }
+  }
 
   function pickerNote(list: ProviderModelList): string {
     switch (list.status) {
@@ -109,6 +129,24 @@
           ? pickerNote(list)
           : "Model list unavailable — enter a custom model name."}
       </p>
+      {#if wantsWorkspace && onworkspace}
+        <form class="picker-workspace" onsubmit={(event) => { event.preventDefault(); void addWorkspace(); }}>
+          <input
+            class="picker-input"
+            type="text"
+            placeholder="wrkspc_…"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-label="Workspace ID"
+            bind:value={workspaceValue}
+          />
+          <button type="submit" class="btn btn-primary btn-sm" disabled={workspaceBusy || workspaceValue.trim() === ""}>
+            {workspaceBusy ? "Saving…" : "Add workspace ID"}
+          </button>
+        </form>
+        {#if workspaceError}<p class="error picker-error" role="alert">{workspaceError}</p>{/if}
+      {/if}
       <input
         class="picker-input"
         type="text"
@@ -209,6 +247,16 @@
   }
   .picker-error {
     font-size: var(--text-sm);
+    margin: 0;
+  }
+  .picker-workspace {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin-block-end: var(--space-3);
+  }
+  .picker-workspace .picker-input {
+    flex: 1;
     margin: 0;
   }
 </style>

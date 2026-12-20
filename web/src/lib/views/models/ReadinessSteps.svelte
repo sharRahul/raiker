@@ -43,19 +43,32 @@
     waiting: "waiting",
     unchecked: "not checked yet",
   } as const;
+  /* A4 — lead with the one step that stops the work; the rest fold away. */
+  const blocked = $derived(steps.find((step) => step.state === "blocked") ?? null);
 </script>
 
 {#if steps.length > 0}
   <div class="readiness" data-testid="model-readiness-steps">
+    {#if blocked !== null}
+      <p class="blocked-line"><Icon name="warning" size="sm" /> <span>{blocked.label}</span><span class="step-pending"> · not yet</span></p>
+    {/if}
+    <details class="all-steps" open={blocked === null}>
+    <summary>All steps</summary>
     <ol aria-label={label}>
       {#each steps as step (step.id)}
         <li data-state={step.state} data-step={step.id}>
           <Icon name={ICON[step.state]} size="sm" />
           <span class="step-label">{step.label}</span>
+          {#if step.state === "blocked"}
+            <!-- The label states the step's goal ("Provider connected"); next to
+                 a warning it read as a fact that had come true. -->
+            <span class="step-pending" aria-hidden="true">· not yet</span>
+          {/if}
           <span class="sr-only">— {WORD[step.state]}</span>
         </li>
       {/each}
     </ol>
+    </details>
     {#if action !== null}
       <button
         type="button"
@@ -68,6 +81,8 @@
 {/if}
 
 <style>
+  .blocked-line { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; font-size: var(--text-sm); color: var(--text-1); }
+  .all-steps summary { cursor: pointer; font-size: var(--text-xs); color: var(--text-3); }
   .readiness {
     display: flex;
     flex-wrap: wrap;
@@ -103,4 +118,5 @@
     margin-right: 0.35rem;
     color: var(--text-3);
   }
+  .step-pending { font-weight: 400; opacity: 0.85; }
 </style>

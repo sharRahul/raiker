@@ -150,7 +150,7 @@ def test_broker_denied_action_does_not_execute(tmp_path) -> None:  # type: ignor
 def test_broker_shell_returns_approval_required(tmp_path) -> None:  # type: ignore[no-untyped-def]
     broker = _broker(tmp_path)
     result, decision = broker.execute(
-        ToolAction(new_id("act_"), "shell", {"command": "echo hi"}, "high", True),
+        ToolAction(new_id("act_"), "shell", {"command": "npm test"}, "high", True),
         session_id=new_id("sess_"),
         turn_id=new_id("turn_"),
     )
@@ -243,7 +243,11 @@ def test_chat_task_tools_accept_no_model_supplied_session_id() -> None:  # type:
 
 
 def test_broker_memory_write_requires_approval_and_does_not_mutate(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # With *Ask before remembering* on, every save waits for the owner.
+    # (By default an everyday save is kept and shown with Undo:
+    # tests/test_memory_dense_and_live.py.)
     broker = _broker(tmp_path)
+    broker.store.set_ask_before_remembering(True, "principal_owner")
     result, decision = broker.execute(
         ToolAction(
             new_id("act_"),
@@ -336,7 +340,7 @@ def test_edit_proposals_say_how_many_places_and_which_cell(tmp_path) -> None:  #
 def test_shell_proposal_states_that_approving_executes_once(tmp_path) -> None:  # type: ignore[no-untyped-def]
     broker = _broker(tmp_path)
     result, _decision = broker.execute(
-        ToolAction(new_id("act_"), "shell", {"command": "ls"}, "high", True),
+        ToolAction(new_id("act_"), "shell", {"command": "npm test"}, "high", True),
         session_id=new_id("sess_"),
         turn_id=new_id("turn_"),
     )

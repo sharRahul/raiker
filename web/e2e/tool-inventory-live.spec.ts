@@ -190,7 +190,7 @@ test("RT-TOOL-06 — a how-do-I question is answered from Raiker's own help (TOO
   );
   await expect(answer.locator(".tool-row").filter({ hasText: "Read Raiker help" }).first()).toBeVisible();
   // The receipt does not count help articles as the owner's files.
-  await expect(answer.getByTestId("turn-receipt")).not.toContainText(/files? read/);
+  await expect(answer.getByTestId("turn-receipt").filter({ hasText: /files? read/ })).toHaveCount(0);
   const chips = answer.locator(".source-chip, [data-source-kind='help']");
   if ((await chips.count()) > 0) await expect(chips.first()).toBeVisible();
   await capture(page, `${SHOTS}/06-help-read.png`, answer);
@@ -211,12 +211,12 @@ test("RT-TOOL-07 — a plan step says which steps it waits on (TOOL-04)", async 
   await capture(page, `${SHOTS}/07-plan-waits-on.png`, plan);
 });
 
-test("RT-TOOL-08 — /insights shows what the conversation used and cost (TOOL-131)", async ({ page }) => {
+test("RT-TOOL-08 — /usage shows what the conversation used and cost (TOOL-131)", async ({ page }) => {
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
   test.setTimeout(400_000);
   await start(page);
   await ask(page, "List the files at the top of this workspace with the list_directory tool, then count them in one sentence.");
-  await page.getByLabel("Prompt", { exact: true }).fill("/insights");
+  await page.getByLabel("Prompt", { exact: true }).fill("/usage");
   await page.keyboard.press("Enter");
   const sheet = page.getByTestId("insights-sheet");
   await expect(sheet).toBeVisible({ timeout: 30_000 });

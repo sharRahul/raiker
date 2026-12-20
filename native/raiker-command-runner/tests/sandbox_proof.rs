@@ -330,9 +330,26 @@ fn concurrent_sessions_cannot_touch_each_other() {
         let kept = b"belongs to the other session\n";
         std::fs::write(a.join("keep.txt"), kept).unwrap();
         std::fs::write(b.join("keep.txt"), kept).unwrap();
-        let runs = vec![
+        // Two phases, each with both sessions running at once: one process per
+        // session at a time, so a session's copy is never shared between two of
+        // its own runs and every check below is about the other session.
+        let mut boundaries = Vec::new();
+        let mut failures = Vec::new();
+        let mut finish = |runs: [(PathBuf, Child); 2]| {
+            for (attest, child) in runs {
+                match child.wait_with_output() {
+                    Ok(output) if !output.status.success() => failures.push(describe(&output)),
+                    Ok(_) => {}
+                    Err(error) => failures.push(format!("wait failed: {error}")),
+                }
+                boundaries.push(selected(&attest));
+            }
+        };
+        finish([
             run(fixture, &a, "", &["write", &arg(&a.join("mine.txt")), "a"]).spawn(),
             run(fixture, &b, "", &["write", &arg(&b.join("mine.txt")), "b"]).spawn(),
+        ]);
+        finish([
             run(
                 fixture,
                 &a,
@@ -357,23 +374,23 @@ fn concurrent_sessions_cannot_touch_each_other() {
                 ],
             )
             .spawn(),
-        ];
-        let mut boundaries = Vec::new();
-        for (attest, mut child) in runs {
-            let _ = child.wait();
-            boundaries.push(selected(&attest));
-        }
+        ]);
+        let ran = if failures.is_empty() {
+            String::new()
+        } else {
+            format!(" (runs: {})", failures.join("; "))
+        };
         for (workspace, own) in [(&a, "a"), (&b, "b")] {
             if std::fs::read_to_string(workspace.join("mine.txt"))
                 .ok()
                 .as_deref()
                 != Some(own)
             {
-                return Err(format!("session {own} could not write its own copy"));
+                return Err(format!("session {own} could not write its own copy{ran}"));
             }
             if !workspace.join("tried.txt").exists() {
                 return Err(format!(
-                    "session {own} never attempted the other session's copy"
+                    "session {own} never attempted the other session's copy{ran}"
                 ));
             }
             if std::fs::read(workspace.join("keep.txt")).unwrap() != kept {

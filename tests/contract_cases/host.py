@@ -237,17 +237,17 @@ def _connector_write(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     """An enabled connector whose operation writes, so the action waits for approval."""
     from tests.contract_cases.extensions import MANIFEST
 
-    assert client.post("/api/connector-store/github/install", headers=h).status_code == 200
+    assert client.post("/api/connector-store/outlook/install", headers=h).status_code == 200
     # QUI-P04 — a new connection starts Read only; this owner allows changes.
-    assert client.put("/api/connector-store/github/preset", json={"preset": "custom"}, headers=h).status_code == 200
+    assert client.put("/api/connector-store/outlook/preset", json={"preset": "custom"}, headers=h).status_code == 200
     assert client.put(
-        "/api/connector-store/github/credentials", json={"values": {"token": "gho_c"}}, headers=h
+        "/api/connector-store/outlook/credentials", json={"values": {"token": "gho_c"}}, headers=h
     ).status_code == 200
     assert client.post(
-        "/api/connector-store/github/manifest", json={"manifest": MANIFEST}, headers=h
+        "/api/connector-store/outlook/manifest", json={"manifest": MANIFEST}, headers=h
     ).status_code == 200
-    assert client.put("/api/connector-store/github/enabled?enabled=true", headers=h).status_code == 200
-    return "/api/connector-store/github/actions", {
+    assert client.put("/api/connector-store/outlook/enabled?enabled=true", headers=h).status_code == 200
+    return "/api/connector-store/outlook/actions", {
         "operation_id": "create_repo", "arguments": {"name": "contract"},
     }
 
@@ -273,6 +273,7 @@ CASES: Cases = {
     ("POST", "/api/host/update/apply"): patched(plain("/api/host/update/apply", {"confirm": True}), _no_stop),
     ("GET", "/api/settings"): plain("/api/settings"),
     ("PUT", "/api/settings"): plain("/api/settings", {"settings": {"general.theme": "dark"}}),
+    ("GET", "/api/settings/output-styles"): plain("/api/settings/output-styles"),
     ("GET", "/api/settings/composer-approval-mode"): plain("/api/settings/composer-approval-mode"),
     ("PUT", "/api/settings/composer-approval-mode"): plain(
         "/api/settings/composer-approval-mode", {"approval_mode": "manual"}

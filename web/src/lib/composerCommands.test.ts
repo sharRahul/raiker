@@ -149,3 +149,12 @@ describe("slash menu groups and argument hints (2026-12-13)", () => {
     expect(rows).toEqual([{ id: "zzdeploy", label: "/zzdeploy", detail: "Deploy", group: "Your skills" }]);
   });
 });
+
+describe("/usage and /insights, as Hermes Agent", () => {
+  it("offers /usage for this conversation and /insights over time", async () => {
+    const { slashCommands } = await import("./composerCommands");
+    const byName = new Map(slashCommands("chat").map((c) => [c.name, c]));
+    expect(byName.get("usage")?.action).toBe("insights");
+    expect(byName.get("insights")?.action).toBe("usage-week");
+  });
+});
