@@ -637,7 +637,7 @@ test("Chat and Build composers stay polished and usable", async ({ page }) => {
   const chatComposer = page.getByRole("group", { name: "Message composer" });
   await expect(chatComposer.getByRole("button", { name: "Dictate" })).toBeVisible();
   await expect(chatComposer.locator(".bar-left").getByRole("button", { name: /Model for this turn/ })).toBeVisible();
-  await expect(chatComposer.locator(".bar-left").getByRole("button", { name: /Standard/ })).toBeVisible();
+  await expect(chatComposer.locator(".bar-left").getByRole("button", { name: /without asking:/ })).toBeVisible();
   await expect(chatComposer.locator(".bar-right").getByRole("button", { name: "Dictate" })).toBeVisible();
   await expect(chat).toHaveAttribute("placeholder", "What would you like Raiker to do?");
   // The Chat composer is deliberately minimal: no surface switch, no duplicate
@@ -1561,6 +1561,7 @@ test("Build applies exactly the sandbox changes the owner reviewed", async ({ pa
   await page.goto("http://127.0.0.1:8765/#/build?session=sess_review");
   const review = page.getByRole("region", { name: "Sandbox changes" });
   await expect(review).toBeVisible();
+  await review.getByRole("button", { name: "Review" }).click();
   await review.getByRole("button", { name: /app\.py/ }).click();
   await expect(review.getByLabel("Changes to app.py")).toContainText("+print('v2')");
   await review.getByRole("button", { name: "Apply to project" }).click();
@@ -1578,6 +1579,7 @@ test("Build discards a sandbox copy without touching the project", async ({ page
   await routeSandbox(page, state);
   await page.goto("http://127.0.0.1:8765/#/build?session=sess_review");
   const review = page.getByRole("region", { name: "Sandbox changes" });
+  await review.getByRole("button", { name: "Review" }).click();
   await review.getByRole("button", { name: "Discard" }).click();
   await page.getByRole("button", { name: "Discard", exact: true }).last().click();
   await expect.poll(() => state.posted.length).toBe(1);
