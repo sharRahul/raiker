@@ -352,7 +352,8 @@ pub fn explicit_allows(drive: &Path, sandbox: &[String], group: &str) -> (Vec<Pa
 /// handle opened on the entry itself (a link is denied as a link). Folders get
 /// an inheritable deny; files a plain one. Returns the Windows error code.
 pub fn deny_group(path: &Path, group: PSID) -> Result<(), u32> {
-    let metadata = fs::symlink_metadata(path).map_err(|error| error.raw_os_error().unwrap_or(0) as u32)?;
+    let metadata =
+        fs::symlink_metadata(path).map_err(|error| error.raw_os_error().unwrap_or(0) as u32)?;
     let entry = Entry::open(path, READ_CONTROL | WRITE_DAC)
         .map_err(|_| unsafe { windows_sys::Win32::Foundation::GetLastError() })?;
     let descriptor = Descriptor::read(&entry).map_err(|_| 0xffff_fff1u32)?;
@@ -376,7 +377,11 @@ pub fn deny_group(path: &Path, group: PSID) -> Result<(), u32> {
     if merged != 0 {
         return Err(merged);
     }
-    let protection = if descriptor.protected() { PROTECTED_DACL } else { 0 };
+    let protection = if descriptor.protected() {
+        PROTECTED_DACL
+    } else {
+        0
+    };
     let written = unsafe {
         SetSecurityInfo(
             entry.0,

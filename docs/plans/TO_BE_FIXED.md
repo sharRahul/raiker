@@ -2497,3 +2497,14 @@ Run record: [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--202
   TrustedInstaller folders the SB-1 drive scan could not deny
   (`E:\Program Files`, `E:\Program Files\ModifiableWindowsApps`), and
   RT-LEASE-01 on two real desktop windows.
+
+- **SB-1 profile scrub hardening (security review, 2026-12-20).** Account
+  isolation stays refused in production (`require_task_isolation`), so these
+  gate turning it on, not this release: (1) the scrub keeps an entry or HKCU key
+  it cannot read; it should keep only entries whose owner is confirmed SYSTEM or
+  TrustedInstaller and fail otherwise; (2) the registry scrub is a denylist;
+  move to an allowlist or recreate the hive, at least adding App Paths,
+  `Windows NT\CurrentVersion\Windows`, AppCompatFlags, Policies, PowerShell and
+  Console; (3) `scrub_copy` lists folders by path; enumerate through a handle
+  opened with `FILE_FLAG_OPEN_REPARSE_POINT` and re-check the reparse attribute
+  on it, after the account's processes have ended.
