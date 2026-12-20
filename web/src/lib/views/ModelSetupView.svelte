@@ -177,13 +177,17 @@
   let connectedAtStart: Set<string> | null = null;
   const autoTried = new Set<string>();
   let autoChoosing = $state<string | null>(null);
+  // The model being tested right now, and how far through the list.
+  let autoTrying = $state<{ model: string; index: number; total: number } | null>(null);
   async function autoChoose(profileId: string, provider: string) {
     autoChoosing = providerName(provider);
     try {
       const outcome = await listCatalogue(profileId);
       if (!outcome.ok || outcome.list.status !== "available") return;
-      for (const candidate of autoChooseOrder(outcome.list.models)) {
+      const candidates = autoChooseOrder(outcome.list.models);
+      for (const [index, candidate] of candidates.entries()) {
         if (picked !== null) return;
+        autoTrying = { model: candidate, index: index + 1, total: candidates.length };
         try {
           const check = await api.checkModelReadiness(profileId, candidate);
           if (!check?.ready) continue;
@@ -196,6 +200,7 @@
       }
     } finally {
       autoChoosing = null;
+      autoTrying = null;
     }
   }
   $effect(() => {
@@ -981,8 +986,18 @@
         <!-- FIRST-05 — the easiest true path first, the matrix on request. -->
         <div class="recommended">
           <p class="eyebrow">Recommended</p>
-          <strong>{recommended.label}</strong>
-          <span>{recommended.detail}</span>
+          {#if autoChoosing !== null && picked === null}
+            <strong>Finding a model from {autoChoosing} that answers…</strong>
+            <span role="status" aria-live="polite">{autoTrying
+              ? `Testing ${modelName(autoTrying.model)} (${autoTrying.index} of ${autoTrying.total}). Some models take a moment to say no.`
+              : `Reading ${autoChoosing}'s models.`}</span>
+          {:else if picked !== null}
+            <strong>{picked} is your default model</strong>
+            <span>It answered a test request. You can change it any time in Models.</span>
+          {:else}
+            <strong>{recommended.label}</strong>
+            <span>{recommended.detail}</span>
+          {/if}
           {#if recommended.action === "workspace" && picked === null}
             <!-- BUG-332 — the one thing that stands between this key and its
                  models, with the field it names focused. -->
@@ -1053,9 +1068,6 @@
           openPickerFor={pickerRequest}
           focus={providerFocus}
         />
-      {/if}
-      {#if autoChoosing !== null && picked === null}
-        <p class="picked" role="status">Finding a {autoChoosing} model that answers…</p>
       {/if}
       {#if picked !== null}
         <p class="picked" role="status">
