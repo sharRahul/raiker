@@ -2502,7 +2502,9 @@ Run record: [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--202
   security-review findings are fixed (FIXED-1686). One residual remains:
   `HKCU\Software\Microsoft\SystemCertificates\Root\ProtectedRoots` is owned
   by the account but locked against it by Cryptographic Services, so the scrub
-  cannot remove it and keeps it at that exact path once every write probe
-  fails. Its one value could carry data between tasks only if a task created
+  cannot remove it. It is kept at that exact path, only in the shape the
+  service gives it (owned by the account, protected, granting Cryptographic
+  Services and no one else outside the account and app packages), and only
+  once every write probe fails. Its one value could carry data between tasks only if a task created
   the key before the service did. Closing it needs an elevated helper that
   resets the account's hive.

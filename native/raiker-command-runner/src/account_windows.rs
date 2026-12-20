@@ -1564,7 +1564,11 @@ fn merge_environment(
         .filter_map(|entry| {
             // `=C:=C:\` entries begin with `=`, so the name ends at a later one.
             let split = entry.char_indices().skip(1).find(|(_, c)| *c == '=')?.0;
-            Some((entry[..split].to_owned(), entry[split + 1..].to_owned()))
+            let name = &entry[..split];
+            // Only the account's identity and drive-directory entries come
+            // from its profile: anything else a task could have planted there.
+            (name.starts_with('=') || is_account_variable(name))
+                .then(|| (name.to_owned(), entry[split + 1..].to_owned()))
         })
         .collect();
     for (name, value) in runner {
@@ -1815,6 +1819,17 @@ mod tests {
         assert!(!merged.iter().any(|entry| entry == r"PATH=C:\Windows"));
         assert!(merged.contains(&r"USERPROFILE=C:\Users\RaikerSandbox".to_owned()));
         assert!(merged.contains(&"WEATHER_TOKEN=t".to_owned()));
+    }
+
+    #[test]
+    fn a_variable_only_the_profile_carries_is_dropped() {
+        let profile = vec![
+            "PLANTED=from-a-task".to_owned(),
+            "APPDATA=C:\\Users\\RaikerSandbox\\AppData\\Roaming".to_owned(),
+        ];
+        let merged = super::merge_environment(profile, std::iter::empty());
+        assert!(!merged.iter().any(|entry| entry.starts_with("PLANTED=")));
+        assert!(merged.iter().any(|entry| entry.starts_with("APPDATA=")));
     }
 }
 

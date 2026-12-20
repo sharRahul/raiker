@@ -109,6 +109,18 @@
    `native_sandbox_account_copy_moved`. The scrub runs only after the copy's
    last run, and that run's job, have ended.
 
+**Second review, same day.** Three more gaps were closed:
+- A file with more than one hard link is never re-owned: another name may be
+  a file outside the copy. The scrub fails with
+  `native_sandbox_account_copy_hard_link`.
+- `ProtectedRoots` is kept only when its owner is read and is the account
+  itself, its access list is protected, it grants Cryptographic Services, and
+  it allows no one but the account, that service, `OWNER RIGHTS` and app
+  packages.
+- `Volatile Environment` is no longer kept; Windows writes it again at sign-in.
+  A run's environment now takes only the account's identity variables from
+  its profile, so a variable a task planted there never reaches a later run.
+
 **Evidence.** New unit tests cover owner trust, the registry allowlist, the
 service-held key path, the junction target rule, path matching and a junction
 swapped into a listed folder. The full runner suite passes, including the live

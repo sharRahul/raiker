@@ -35,10 +35,11 @@ use windows_sys::Win32::Security::{
     ACL_REVISION, AddAce, InitializeAcl, IsValidSid, OWNER_SECURITY_INFORMATION,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateFileW, DELETE, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-    FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FileFullDirectoryInfo, FileFullDirectoryRestartInfo, GetFileInformationByHandleEx,
-    GetFinalPathNameByHandleW, OPEN_EXISTING, READ_CONTROL, WRITE_DAC, WRITE_OWNER,
+    BY_HANDLE_FILE_INFORMATION, CreateFileW, DELETE, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, FileFullDirectoryInfo, FileFullDirectoryRestartInfo,
+    GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW,
+    OPEN_EXISTING, READ_CONTROL, WRITE_DAC, WRITE_OWNER,
 };
 use windows_sys::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_CREATE_SUB_KEY, KEY_QUERY_VALUE, KEY_SET_VALUE, RegCloseKey,
@@ -137,6 +138,15 @@ impl Entry {
             return Err("native_sandbox_account_copy_moved".into());
         }
         Ok(entry)
+    }
+
+    /// How many names (hard links) the entry this handle holds has.
+    fn links(&self) -> Result<u32, String> {
+        let mut information: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+        if unsafe { GetFileInformationByHandle(self.0, &mut information) } == 0 {
+            return Err("native_sandbox_account_copy_unscrubbable".into());
+        }
+        Ok(information.nNumberOfLinks)
     }
 
     fn final_path(&self) -> Result<String, String> {
@@ -337,6 +347,11 @@ fn build_acl(kept: &[Vec<u8>]) -> Result<Vec<u8>, String> {
 /// else but SYSTEM and Administrators. Returns whether anything changed.
 fn scrub_entry(path: &Path, owner: &str, owner_sid: PSID) -> Result<bool, String> {
     let entry = Entry::open_exact(path, READ_CONTROL | WRITE_DAC | WRITE_OWNER)?;
+    // A file's descriptor is shared by all its names. A second hard link may
+    // be a file outside the copy the account could reach: never re-own it.
+    if entry.links()? > 1 {
+        return Err("native_sandbox_account_copy_hard_link".into());
+    }
     let descriptor = Descriptor::read(&entry)?;
     let owned = !descriptor.owner.is_null()
         && sid_text(descriptor.owner)
@@ -751,19 +766,6 @@ fn kept_by_windows(path: &Path) -> bool {
             .unwrap_or(false)
 }
 
-/// The only top-level per-user keys a scrub keeps. `Volatile Environment` is
-/// rebuilt by Windows at every sign-in. Every other key below
-/// `HKEY_CURRENT_USER` (Software, Environment, Console, Control Panel, ...)
-/// is deleted, except keys Windows owns and the account cannot write.
-pub const KEPT_ROOT_KEYS: [&str; 1] = ["Volatile Environment"];
-
-/// Whether a top-level per-user key survives a scrub by name alone.
-pub fn keeps_root_key(name: &str) -> bool {
-    KEPT_ROOT_KEYS
-        .iter()
-        .any(|kept| kept.eq_ignore_ascii_case(name))
-}
-
 fn subkeys(key: HKEY) -> Result<Vec<String>, u32> {
     let mut names = Vec::new();
     let mut index = 0u32;
@@ -835,32 +837,84 @@ fn key_not_kept(parent: HKEY, name: &[u16], path: &str) -> Option<String> {
         return Some(format!("unreadable{opened}"));
     }
     let mut owner: PSID = null_mut();
+    let mut dacl: *mut ACL = null_mut();
     let mut raw: PSECURITY_DESCRIPTOR = null_mut();
     let read = unsafe {
         GetSecurityInfo(
             key as HANDLE,
             SE_REGISTRY_KEY,
-            OWNER_SECURITY_INFORMATION,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
             &mut owner,
             null_mut(),
-            null_mut(),
+            &mut dacl,
             null_mut(),
             &mut raw,
         )
     };
     unsafe { RegCloseKey(key) };
-    let owner_text = if read == 0 && !owner.is_null() {
-        sid_text(owner).unwrap_or_default()
-    } else {
-        String::new()
-    };
-    if !raw.is_null() {
-        unsafe { LocalFree(raw as HLOCAL) };
+    if read != 0 || owner.is_null() || raw.is_null() {
+        if !raw.is_null() {
+            unsafe { LocalFree(raw as HLOCAL) };
+        }
+        return Some(format!("owner-unreadable{read}"));
     }
-    if trusted_owner(&owner_text) || service_held(path) {
+    let owner_text = sid_text(owner).unwrap_or_default();
+    let mut control: u16 = 0;
+    let mut revision: u32 = 0;
+    unsafe { GetSecurityDescriptorControl(raw, &mut control, &mut revision) };
+    let allows: Vec<String> = entries(dacl)
+        .into_iter()
+        .filter(|(kind, ..)| !is_deny(*kind))
+        .map(|(_, _, sid, _)| sid)
+        .collect();
+    unsafe { LocalFree(raw as HLOCAL) };
+    if trusted_owner(&owner_text) {
+        return None;
+    }
+    let account = current_user_sid_text().unwrap_or_default();
+    let shape = ServiceHeldShape {
+        owner: &owner_text,
+        account: &account,
+        protected: control & 0x1000 != 0,
+        allows: &allows,
+    };
+    if service_held(path) && shape.is_service_held() {
         None
     } else {
-        Some(format!("owner{read}:{owner_text}"))
+        Some(format!("owner:{owner_text}"))
+    }
+}
+
+/// What a service-held key must look like: owned by the account (the service
+/// created it while impersonating the account), its access list protected,
+/// granting the service, and allowing no one but the account, the service,
+/// `OWNER RIGHTS` and app packages. The write probes must already have failed.
+pub struct ServiceHeldShape<'a> {
+    pub owner: &'a str,
+    pub account: &'a str,
+    pub protected: bool,
+    pub allows: &'a [String],
+}
+
+/// The Cryptographic Services service SID, the only writer of `ProtectedRoots`.
+pub const CRYPTSVC_SID: &str = "S-1-5-80-242729624-280608522-2219052887-3187409060-2225943459";
+
+impl ServiceHeldShape<'_> {
+    pub fn is_service_held(&self) -> bool {
+        let allowed = |sid: &str| {
+            sid.eq_ignore_ascii_case(self.account)
+                || sid.eq_ignore_ascii_case(CRYPTSVC_SID)
+                || sid.eq_ignore_ascii_case("S-1-3-4")
+                || sid.to_ascii_uppercase().starts_with("S-1-15-")
+        };
+        !self.account.is_empty()
+            && self.owner.eq_ignore_ascii_case(self.account)
+            && self.protected
+            && self
+                .allows
+                .iter()
+                .any(|sid| sid.eq_ignore_ascii_case(CRYPTSVC_SID))
+            && self.allows.iter().all(|sid| allowed(sid))
     }
 }
 
@@ -961,17 +1015,15 @@ fn delete_key_tree(parent: HKEY, name: &str, path: &str) -> Result<(), String> {
     cleared
 }
 
-/// Empty `HKEY_CURRENT_USER`: every top-level key but `KEPT_ROOT_KEYS`, and
-/// every value of the root itself. Returns how many top-level keys went.
+/// Empty `HKEY_CURRENT_USER`: every top-level key (including `Volatile
+/// Environment`, which Windows writes again at the next sign-in) and every
+/// value of the root itself. Only keys Windows keeps for the account survive. Returns how many top-level keys went.
 fn scrub_registry() -> Result<usize, String> {
     let names = subkeys(HKEY_CURRENT_USER).map_err(|code| {
         format!("native_sandbox_account_profile_scrub_failed:key:{code}:HKEY_CURRENT_USER")
     })?;
     let mut cleared = 0;
     for name in names {
-        if keeps_root_key(&name) {
-            continue;
-        }
         delete_key_tree(HKEY_CURRENT_USER, &name, &name)?;
         cleared += 1;
     }
@@ -1037,30 +1089,43 @@ mod tests {
     }
 
     #[test]
-    fn the_registry_scrub_keeps_only_the_session_key_windows_rebuilds() {
-        // Every root that holds a key able to run code or change a command's
-        // environment goes, whatever its name: the scrub is an allowlist.
-        for root in [
-            "Software",
-            "Environment",
-            "Console",
-            "Control Panel",
-            "AppEvents",
-            "Network",
-            "Printers",
-            "System",
-            "Anything A Task Made",
-        ] {
-            assert!(!keeps_root_key(root), "{root}");
-        }
-        assert!(keeps_root_key("Volatile Environment"));
-        assert!(keeps_root_key("volatile environment"));
-        // The one service-held key is kept only at its own path.
+    fn the_service_held_key_is_kept_only_at_its_path_and_in_its_service_shape() {
         assert!(service_held(
             "Software\\Microsoft\\SystemCertificates\\Root\\ProtectedRoots"
         ));
         assert!(!service_held("Software\\Planted\\ProtectedRoots"));
         assert!(!service_held("ProtectedRoots"));
+        let account = "S-1-5-21-1-2-3-1010";
+        let allows = |sids: &[&str]| sids.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let real = allows(&[account, CRYPTSVC_SID, "S-1-15-3-9"]);
+        let shape = |owner, protected, allows: &[String]| {
+            ServiceHeldShape {
+                owner,
+                account,
+                protected,
+                allows,
+            }
+            .is_service_held()
+        };
+        assert!(shape(account, true, &real));
+        // Not the account's, not protected, no service, or someone else allowed.
+        assert!(!shape("S-1-5-21-9-9-9-500", true, &real));
+        assert!(!shape(account, false, &real));
+        assert!(!shape(account, true, &allows(&[account, "S-1-15-3-9"])));
+        assert!(!shape(
+            account,
+            true,
+            &allows(&[account, CRYPTSVC_SID, "S-1-1-0"])
+        ));
+        assert!(
+            !ServiceHeldShape {
+                owner: account,
+                account: "",
+                protected: true,
+                allows: &real
+            }
+            .is_service_held()
+        );
     }
 
     #[test]
