@@ -64,7 +64,9 @@ fn configured() -> Option<PathBuf> {
 
 #[test]
 fn account_status_reports_each_dedicated_logon_policy_without_mutating_it() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(_) = configured() else { return };
     let output = runner_command().arg("--account-status").output().unwrap();
     let status: serde_json::Value = json_output(&output.stdout).unwrap();
@@ -144,7 +146,9 @@ fn run(copy: &Copy, argv: &[&str]) -> std::process::Output {
 
 #[test]
 fn ordinary_toolchains_start_as_the_account_inside_the_copy() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let copy = copy_under(&base, "toolchains");
     let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
@@ -170,7 +174,9 @@ fn ordinary_toolchains_start_as_the_account_inside_the_copy() {
 
 #[test]
 fn the_account_cannot_write_the_owners_profile_or_a_copy_outside_its_base() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let copy = copy_under(&base, "escape");
     let profile =
@@ -212,7 +218,9 @@ fn the_account_cannot_write_the_owners_profile_or_a_copy_outside_its_base() {
 
 #[test]
 fn a_run_cannot_touch_another_sessions_copy() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let mine = copy_under(&base, "mine");
     let theirs = copy_under(&base, "theirs");
@@ -247,7 +255,9 @@ fn a_run_cannot_touch_another_sessions_copy() {
 
 #[test]
 fn a_grant_left_on_another_copy_is_revoked_before_a_run_starts() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let mine = copy_under(&base, "fresh");
     let stale = copy_under(&base, "stale");
@@ -283,7 +293,9 @@ fn an_explicit_descendant_grant_does_not_outlive_its_copys_run() {
         super::require_task_isolation().unwrap_err(),
         "native_sandbox_account_profile_isolation_unavailable"
     );
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let first = copy_under(&base, "descendant-first");
     let second = copy_under(&base, "descendant-second");
@@ -332,7 +344,9 @@ fn an_explicit_descendant_grant_does_not_outlive_its_copys_run() {
 
 #[test]
 fn an_account_starts_a_new_copy_with_an_empty_profile() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let first = copy_under(&base, "profile-first");
     let second = copy_under(&base, "profile-second");
@@ -397,7 +411,9 @@ fn spawn(copy: &Copy, label: &str, deadline: u64, argv: &[&str]) -> std::process
 
 #[test]
 fn runs_in_two_copies_overlap_on_different_accounts_and_stay_apart() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let ping = r"C:\Windows\System32\PING.EXE";
     let cmd = r"C:\Windows\System32\cmd.exe";
@@ -445,7 +461,12 @@ fn runs_in_two_copies_overlap_on_different_accounts_and_stay_apart() {
         "the other copy waited for the long run instead of overlapping it"
     );
     assert!(same_out.contains("raikersandbox"), "{same_out}");
-    assert!(other_out.contains("raikersandbox"), "{other_out}");
+    assert!(
+        other_out.contains("raikersandbox"),
+        "status {:?}\nstdout: {other_out}\nstderr: {}",
+        other.status,
+        String::from_utf8_lossy(&other.stderr)
+    );
     assert_ne!(
         same_out
             .lines()
@@ -483,7 +504,9 @@ fn run_limited(copy: &Copy, limits: serde_json::Value, argv: &[&str]) -> std::pr
 
 #[test]
 fn the_job_memory_limit_stops_an_allocation_past_it_and_not_one_inside_it() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let copy = copy_under(&base, "memory");
     let powershell = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
@@ -518,7 +541,9 @@ fn the_job_memory_limit_stops_an_allocation_past_it_and_not_one_inside_it() {
 
 #[test]
 fn the_job_process_limit_stops_a_child_past_it_and_not_one_inside_it() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = configured() else { return };
     let copy = copy_under(&base, "processes");
     let cmd = r"C:\Windows\System32\cmd.exe";
@@ -577,7 +602,9 @@ fn free_port_in(ports: std::ops::RangeInclusive<u16>) -> std::net::TcpListener {
 
 #[test]
 fn the_account_reaches_the_proxy_and_port_zero_servers_but_no_fixed_port_service() {
-    let _account_test = ACCOUNT_TEST.lock().unwrap();
+    let _account_test = ACCOUNT_TEST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(base) = freshly_set_up() else { return };
     let copy = copy_under(&base, "loopback");
     // Owner listeners: the proxy range, a fixed port where services such as
