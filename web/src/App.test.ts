@@ -404,13 +404,13 @@ it("starts a new Build conversation from the palette", async () => {
   } });
   render(App);
   await signIn();
-  await screen.findByText("Previous build answer");
+  await screen.findByText("Previous build answer", {}, { timeout: 10_000 });
   await fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   const search = await screen.findByRole("textbox", { name: /search everything/i });
   await fireEvent.input(search, { target: { value: "New build session" } });
   await fireEvent.click(screen.getByRole("option", { name: /^New build session/ }));
   await waitFor(() => expect(screen.queryByText("Previous build answer")).not.toBeInTheDocument());
-  expect(screen.getByLabelText("Describe the change")).toHaveValue("");
+  expect(await screen.findByLabelText("Describe the change")).toHaveValue("");
   expect(window.location.hash).not.toContain("session=prior-build");
 });
 

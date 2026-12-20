@@ -124,3 +124,27 @@ Each item names the reference it comes from.
 3. A4: a calmer Models page.
 4. B1, B6, B7: the one-mode composer.
 5. A5, A6, B3, B4, B5.
+
+## Status (2026-12-20)
+
+| Item | State |
+|---|---|
+| A1 provider tiles, A2 recommended short list | Done |
+| B6 `/model` | Already in the composer (`/model`) |
+| B7 decide inline | Done, and further than proposed: file **Edit first** (**Apply my version**) and critical step-up (password or code) happen on the card. Approvals keeps the record; a waiting decision from a conversation shows **Open the conversation** rather than decide buttons. |
+| Accept edits mode | Done (fourth approval mode) |
+| A3, A4, A5, A6, B1, B2, B3, B4, B5 | Open |
+
+## Performance findings
+
+Measured from `npm run build`:
+
+- The entry bundle was 1,014 kB (317 kB gzip), because `App.svelte` imported
+  `BuildView` (4,200 lines) eagerly even though it renders only after a visit
+  to Build. Build now loads on first visit: the entry is 858 kB (269 kB gzip),
+  15% less on every first load.
+- `ChatView` and `WorkbenchView` stay in the entry: they are the landing pages.
+- The speech engine (onnxruntime) already loads only when voice is used.
+- The stylesheet is one 262 kB (43 kB gzip) file; splitting it per view is the
+  next candidate.
+- Turn latency is not measured here: it is dominated by the model provider.
