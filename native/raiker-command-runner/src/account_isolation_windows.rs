@@ -28,23 +28,45 @@
 use super::*;
 use std::os::windows::fs::MetadataExt;
 use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
-use windows_sys::Win32::Security::Authorization::{GetSecurityInfo, SetSecurityInfo};
+use windows_sys::Win32::Security::Authorization::{
+    GetSecurityInfo, SE_REGISTRY_KEY, SetSecurityInfo,
+};
 use windows_sys::Win32::Security::{
     ACL_REVISION, AddAce, InitializeAcl, IsValidSid, OWNER_SECURITY_INFORMATION,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_DELETE,
-    FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, READ_CONTROL, WRITE_DAC, WRITE_OWNER,
+    CreateFileW, DELETE, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+    FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    FileFullDirectoryInfo, FileFullDirectoryRestartInfo, GetFileInformationByHandleEx,
+    GetFinalPathNameByHandleW, OPEN_EXISTING, READ_CONTROL, WRITE_DAC, WRITE_OWNER,
 };
 use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_ALL_ACCESS, RegCloseKey, RegDeleteTreeW, RegEnumKeyExW,
-    RegOpenKeyExW,
+    HKEY, HKEY_CURRENT_USER, KEY_CREATE_SUB_KEY, KEY_QUERY_VALUE, KEY_SET_VALUE, RegCloseKey,
+    RegDeleteTreeW, RegDeleteValueW, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW,
 };
 
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 const ACE_HEADER_SIZE: usize = 4;
 const ERROR_FILE_NOT_FOUND: u32 = 2;
 const ERROR_NO_MORE_ITEMS: u32 = 259;
+const ERROR_ACCESS_DENIED: u32 = 5;
+const ERROR_NO_MORE_FILES: u32 = 18;
+
+/// SYSTEM, Administrators and TrustedInstaller: the only owners whose entries a
+/// profile scrub may leave in place, and only when the account cannot write
+/// them. An entry whose owner cannot be read is never left.
+pub const TRUSTED_OWNERS: [&str; 3] = [
+    "S-1-5-18",
+    "S-1-5-32-544",
+    "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+];
+
+/// Whether *sid* is an owner Windows, not the account, put there.
+pub fn trusted_owner(sid: &str) -> bool {
+    TRUSTED_OWNERS
+        .iter()
+        .any(|owner| owner.eq_ignore_ascii_case(sid))
+}
 
 /// SYSTEM and Administrators: the principals besides the owner that keep an
 /// allow entry inside a scrubbed copy.
@@ -103,6 +125,97 @@ impl Entry {
         }
         Ok(Entry(handle))
     }
+}
+
+impl Entry {
+    /// Open *path* and confirm the handle is that entry: no link anywhere on
+    /// the way redirected it. A folder swapped for a junction after it was
+    /// listed resolves elsewhere and is refused.
+    fn open_exact(path: &Path, access: u32) -> Result<Entry, String> {
+        let entry = Entry::open(path, access)?;
+        if !same_path(path, &entry.final_path()?) {
+            return Err("native_sandbox_account_copy_moved".into());
+        }
+        Ok(entry)
+    }
+
+    fn final_path(&self) -> Result<String, String> {
+        let mut buffer = vec![0u16; 1024];
+        loop {
+            let length = unsafe {
+                GetFinalPathNameByHandleW(self.0, buffer.as_mut_ptr(), buffer.len() as u32, 0)
+            } as usize;
+            if length == 0 {
+                return Err("native_sandbox_account_copy_unscrubbable".into());
+            }
+            if length < buffer.len() {
+                return Ok(String::from_utf16_lossy(&buffer[..length]));
+            }
+            buffer.resize(length + 1, 0);
+        }
+    }
+
+    /// `(name, attributes)` of every entry in the folder this handle holds,
+    /// read through the handle itself.
+    fn list(&self) -> Result<Vec<(String, u32)>, String> {
+        let mut out = Vec::new();
+        let mut buffer = vec![0u64; 8192];
+        let mut class = FileFullDirectoryRestartInfo;
+        loop {
+            let read = unsafe {
+                GetFileInformationByHandleEx(
+                    self.0,
+                    class,
+                    buffer.as_mut_ptr() as *mut c_void,
+                    (buffer.len() * 8) as u32,
+                )
+            };
+            if read == 0 {
+                let code = unsafe { windows_sys::Win32::Foundation::GetLastError() };
+                if code == ERROR_NO_MORE_FILES {
+                    return Ok(out);
+                }
+                return Err("native_sandbox_account_copy_unscrubbable".into());
+            }
+            class = FileFullDirectoryInfo;
+            let bytes = unsafe {
+                std::slice::from_raw_parts(buffer.as_ptr() as *const u8, buffer.len() * 8)
+            };
+            let mut offset = 0usize;
+            loop {
+                let field = |at: usize| {
+                    u32::from_le_bytes(bytes[offset + at..offset + at + 4].try_into().unwrap())
+                };
+                let next = field(0) as usize;
+                let attributes = field(56);
+                let length = field(60) as usize;
+                let name: Vec<u16> = bytes[offset + 68..offset + 68 + length]
+                    .chunks_exact(2)
+                    .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                    .collect();
+                let name = String::from_utf16_lossy(&name);
+                if name != "." && name != ".." {
+                    out.push((name, attributes));
+                }
+                if next == 0 {
+                    break;
+                }
+                offset += next;
+            }
+        }
+    }
+}
+
+/// Whether *final* (as `GetFinalPathNameByHandleW` reports it) names *path*.
+pub fn same_path(path: &Path, final_path: &str) -> bool {
+    fn plain(text: &str) -> String {
+        let text = text
+            .strip_prefix("\\\\?\\UNC\\")
+            .map(|rest| format!("\\\\{rest}"))
+            .unwrap_or_else(|| text.strip_prefix("\\\\?\\").unwrap_or(text).to_owned());
+        text.trim_end_matches('\\').to_ascii_lowercase()
+    }
+    plain(&path.to_string_lossy()) == plain(final_path)
 }
 
 impl Drop for Entry {
@@ -223,7 +336,7 @@ fn build_acl(kept: &[Vec<u8>]) -> Result<Vec<u8>, String> {
 /// Give one entry back to *owner* and drop every allow it carries for anyone
 /// else but SYSTEM and Administrators. Returns whether anything changed.
 fn scrub_entry(path: &Path, owner: &str, owner_sid: PSID) -> Result<bool, String> {
-    let entry = Entry::open(path, READ_CONTROL | WRITE_DAC | WRITE_OWNER)?;
+    let entry = Entry::open_exact(path, READ_CONTROL | WRITE_DAC | WRITE_OWNER)?;
     let descriptor = Descriptor::read(&entry)?;
     let owned = !descriptor.owner.is_null()
         && sid_text(descriptor.owner)
@@ -269,17 +382,18 @@ pub fn scrub_copy(root: &Path, owner: &str) -> Result<usize, String> {
     let mut changed = 0;
     let mut pending = vec![root.to_path_buf()];
     while let Some(folder) = pending.pop() {
-        let listing =
-            fs::read_dir(&folder).map_err(|_| "native_sandbox_account_copy_unscrubbable")?;
-        for item in listing {
-            let item = item.map_err(|_| "native_sandbox_account_copy_unscrubbable")?;
-            let path = item.path();
-            let metadata = fs::symlink_metadata(&path)
-                .map_err(|_| "native_sandbox_account_copy_unscrubbable")?;
+        // Listed through a handle that is the folder itself: never a link,
+        // never a folder a junction swapped in after its parent was read.
+        let handle = Entry::open_exact(&folder, FILE_LIST_DIRECTORY)?;
+        for (name, attributes) in handle.list()? {
+            let path = folder.join(&name);
             if scrub_entry(&path, owner, owner_sid.as_ptr() as PSID)? {
                 changed += 1;
             }
-            if metadata.is_dir() && metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+            const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
+            if attributes & FILE_ATTRIBUTE_DIRECTORY != 0
+                && attributes & FILE_ATTRIBUTE_REPARSE_POINT == 0
+            {
                 pending.push(path);
             }
         }
@@ -433,7 +547,7 @@ pub fn scrub_own_profile() -> Result<Value, String> {
         ));
     }
     let mut kept = Vec::new();
-    empty_folder(&profile, &mut kept)?;
+    empty_folder(&profile, &profile, &mut kept)?;
     let keys = scrub_registry()?;
     for folder in [
         profile.join("AppData").join("Roaming"),
@@ -455,7 +569,7 @@ pub fn is_hive(name: &str) -> bool {
     lower.starts_with("ntuser.") || lower.starts_with("usrclass.dat")
 }
 
-fn empty_folder(folder: &Path, kept: &mut Vec<PathBuf>) -> Result<(), String> {
+fn empty_folder(profile: &Path, folder: &Path, kept: &mut Vec<PathBuf>) -> Result<(), String> {
     let listing = fs::read_dir(folder).map_err(|error| scrub_failure(folder, &error))?;
     for item in listing.flatten() {
         let path = item.path();
@@ -474,20 +588,22 @@ fn empty_folder(folder: &Path, kept: &mut Vec<PathBuf>) -> Result<(), String> {
             // Windows' legacy profile junctions ("Application Data" and the
             // like) belong to SYSTEM and refuse deletion; a link holds no
             // data of its own, so one that cannot go is kept and counted.
-            if removed.is_err() {
-                kept.push(path);
+            match removed {
+                Ok(()) => {}
+                Err(_) if legacy_profile_link(&path, profile) => kept.push(path),
+                Err(error) => return Err(scrub_failure(&path, &error)),
             }
             continue;
         }
         if metadata.is_dir() {
-            empty_folder(&path, kept)?;
+            empty_folder(profile, &path, kept)?;
             if let Err(error) = fs::remove_dir(&path)
                 && !holds_only_kept(&path, kept)
             {
                 return Err(scrub_failure(&path, &error));
             }
         } else if let Err(error) = remove_file_clearing_read_only(&path) {
-            if is_hive(&name) || outside_account_control(&path) {
+            if is_hive(&name) || kept_by_windows(&path) {
                 kept.push(path);
             } else {
                 return Err(scrub_failure(&path, &error));
@@ -535,74 +651,117 @@ fn holds_only_kept(folder: &Path, kept: &[PathBuf]) -> bool {
     })
 }
 
-/// A file Windows keeps in the profile that the account neither owns nor may
-/// write (per-user caches owned by SYSTEM). A task cannot have planted or
-/// changed one, so leaving it carries nothing between tasks. Anything the
-/// account owns or can write and still cannot delete fails the scrub.
-fn outside_account_control(path: &Path) -> bool {
-    const FILE_WRITE_DATA: u32 = 0x0002;
-    const FILE_APPEND_DATA: u32 = 0x0004;
-    if Entry::open(path, FILE_WRITE_DATA).is_ok() || Entry::open(path, FILE_APPEND_DATA).is_ok() {
+/// One of Windows' legacy profile junctions (`Application Data`, `Local
+/// Settings`, ...): owned by SYSTEM, Administrators or TrustedInstaller, and a
+/// mount point whose target is inside the account's own profile, which the
+/// scrub empties anyway. Windows lets the account change these, so one that a
+/// task pointed anywhere else is not kept: it fails the scrub.
+fn legacy_profile_link(path: &Path, profile: &Path) -> bool {
+    const FILE_READ_ATTRIBUTES: u32 = 0x80;
+    let Ok(entry) = Entry::open(path, READ_CONTROL | FILE_READ_ATTRIBUTES) else {
         return false;
-    }
-    let Ok(entry) = Entry::open(path, READ_CONTROL) else {
-        // Not even its descriptor is readable: SYSTEM's, not the account's.
-        return true;
     };
     let Ok(descriptor) = Descriptor::read(&entry) else {
-        return true;
+        return false;
     };
-    let owner = sid_text(descriptor.owner).unwrap_or_default();
-    match current_user_sid_text() {
-        Ok(own) => !owner.eq_ignore_ascii_case(&own),
-        Err(_) => false,
-    }
+    let trusted = !descriptor.owner.is_null()
+        && sid_text(descriptor.owner)
+            .map(|owner| trusted_owner(&owner))
+            .unwrap_or(false);
+    trusted && mount_point_target(&entry).is_some_and(|target| inside(Path::new(&target), profile))
 }
 
-/// Per-user keys cleared before an account serves a new copy. `Software` loses
-/// every vendor key; `Microsoft`'s own tree keeps only what Windows recreates
-/// anyway, minus the keys that run code or change a command's environment.
-pub const CLEARED_KEYS: [&str; 5] = [
-    "Environment",
-    "Software\\Classes",
-    "Software\\Microsoft\\Command Processor",
-    "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
-    "Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
-];
-const KEPT_SOFTWARE: [&str; 3] = ["Microsoft", "Classes", "Policies"];
-
-fn open_key(path: &str) -> Result<Option<HKEY>, String> {
-    let name = wide(path);
-    let mut key: HKEY = null_mut();
-    let opened = unsafe {
-        RegOpenKeyExW(
-            HKEY_CURRENT_USER,
-            name.as_ptr(),
+/// The substitute name of a mount point (junction), without its `\??\`.
+fn mount_point_target(entry: &Entry) -> Option<String> {
+    const FSCTL_GET_REPARSE_POINT: u32 = 0x0009_00A8;
+    const IO_REPARSE_TAG_MOUNT_POINT: u32 = 0xA000_0003;
+    let mut buffer = vec![0u8; 16 * 1024];
+    let mut returned = 0u32;
+    let read = unsafe {
+        windows_sys::Win32::System::IO::DeviceIoControl(
+            entry.0,
+            FSCTL_GET_REPARSE_POINT,
+            null(),
             0,
-            KEY_ALL_ACCESS,
-            &mut key,
+            buffer.as_mut_ptr() as *mut c_void,
+            buffer.len() as u32,
+            &mut returned,
+            null_mut(),
         )
     };
-    match opened {
-        0 => Ok(Some(key)),
-        ERROR_FILE_NOT_FOUND => Ok(None),
-        code => Err(format!(
-            "native_sandbox_account_profile_scrub_failed:open:{code}:{path}"
-        )),
+    if read == 0 || (returned as usize) < 16 {
+        return None;
     }
+    let field = |at: usize| u16::from_le_bytes([buffer[at], buffer[at + 1]]) as usize;
+    if u32::from_le_bytes(buffer[0..4].try_into().ok()?) != IO_REPARSE_TAG_MOUNT_POINT {
+        return None;
+    }
+    let (offset, length) = (field(8), field(10));
+    let start = 16 + offset;
+    let units: Vec<u16> = buffer
+        .get(start..start + length)?
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    let target = String::from_utf16_lossy(&units);
+    Some(target.strip_prefix("\\??\\").unwrap_or(&target).to_owned())
 }
 
-fn clear_key(path: &str) -> Result<bool, String> {
-    let Some(key) = open_key(path)? else {
-        return Ok(false);
-    };
-    let cleared = unsafe { RegDeleteTreeW(key, null()) };
-    unsafe { RegCloseKey(key) };
-    if cleared == 0 || cleared == ERROR_FILE_NOT_FOUND {
-        Ok(true)
-    } else {
-        Err("native_sandbox_account_profile_scrub_failed:registry1".into())
+/// Whether *path* is *root* or below it, compared without case.
+pub fn inside(path: &Path, root: &Path) -> bool {
+    let path = path
+        .to_string_lossy()
+        .trim_end_matches('\\')
+        .to_ascii_lowercase();
+    let root = root
+        .to_string_lossy()
+        .trim_end_matches('\\')
+        .to_ascii_lowercase();
+    path == root || path.starts_with(&format!("{root}\\"))
+}
+
+/// An entry Windows keeps in the profile: owned by SYSTEM, Administrators or
+/// TrustedInstaller, and one the account may neither write, delete nor
+/// re-permission. A task cannot have planted or changed one, so leaving it
+/// carries nothing between tasks. An entry whose owner cannot be read, or that
+/// the account could change, fails the scrub instead.
+fn kept_by_windows(path: &Path) -> bool {
+    const FILE_WRITE_DATA: u32 = 0x0002;
+    const FILE_APPEND_DATA: u32 = 0x0004;
+    for access in [
+        FILE_WRITE_DATA,
+        FILE_APPEND_DATA,
+        DELETE,
+        WRITE_DAC,
+        WRITE_OWNER,
+    ] {
+        if Entry::open(path, access).is_ok() {
+            return false;
+        }
     }
+    let Ok(entry) = Entry::open(path, READ_CONTROL) else {
+        return false;
+    };
+    let Ok(descriptor) = Descriptor::read(&entry) else {
+        return false;
+    };
+    !descriptor.owner.is_null()
+        && sid_text(descriptor.owner)
+            .map(|owner| trusted_owner(&owner))
+            .unwrap_or(false)
+}
+
+/// The only top-level per-user keys a scrub keeps. `Volatile Environment` is
+/// rebuilt by Windows at every sign-in. Every other key below
+/// `HKEY_CURRENT_USER` (Software, Environment, Console, Control Panel, ...)
+/// is deleted, except keys Windows owns and the account cannot write.
+pub const KEPT_ROOT_KEYS: [&str; 1] = ["Volatile Environment"];
+
+/// Whether a top-level per-user key survives a scrub by name alone.
+pub fn keeps_root_key(name: &str) -> bool {
+    KEPT_ROOT_KEYS
+        .iter()
+        .any(|kept| kept.eq_ignore_ascii_case(name))
 }
 
 fn subkeys(key: HKEY) -> Result<Vec<String>, u32> {
@@ -634,14 +793,120 @@ fn subkeys(key: HKEY) -> Result<Vec<String>, u32> {
     }
 }
 
-/// Delete *name* below *parent* and everything in it. A key the account may
-/// not write (one Windows or an installer made for it, owned by SYSTEM) is
-/// left: a task cannot have planted or changed it. A key the account may
-/// write and still cannot delete fails the scrub.
-fn delete_key_tree(parent: HKEY, name: &str) -> Result<(), String> {
-    const ERROR_ACCESS_DENIED: u32 = 5;
+/// A key Windows made for the account: owned by SYSTEM, Administrators or
+/// TrustedInstaller, and one the account may neither set values in nor add
+/// keys below. Its owner must be readable; otherwise it is not kept.
+fn key_kept_by_windows(parent: HKEY, name: &[u16], path: &str) -> bool {
+    key_not_kept(parent, name, path).is_none()
+}
+
+/// Keys a Windows service creates under the account's own name and then locks
+/// against it (its owner is the account, but an `OWNER RIGHTS` entry takes the
+/// owner's implicit rights away). `ProtectedRoots` is written only by the
+/// Cryptographic Services service. Kept only after every write probe failed;
+/// the root certificates themselves (`...\Root\Certificates`) are deleted.
+pub const SERVICE_HELD_KEYS: [&str; 1] =
+    ["Software\\Microsoft\\SystemCertificates\\Root\\ProtectedRoots"];
+
+pub fn service_held(path: &str) -> bool {
+    SERVICE_HELD_KEYS
+        .iter()
+        .any(|held| held.eq_ignore_ascii_case(path))
+}
+
+/// Why a key is not one Windows keeps for the account, or `None` if it is.
+fn key_not_kept(parent: HKEY, name: &[u16], path: &str) -> Option<String> {
+    for access in [
+        KEY_SET_VALUE,
+        KEY_CREATE_SUB_KEY,
+        WRITE_DAC,
+        WRITE_OWNER,
+        DELETE,
+    ] {
+        let mut probe: HKEY = null_mut();
+        if unsafe { RegOpenKeyExW(parent, name.as_ptr(), 0, access, &mut probe) } == 0 {
+            unsafe { RegCloseKey(probe) };
+            return Some(format!("writable{access:#x}"));
+        }
+    }
+    let mut key: HKEY = null_mut();
+    let opened = unsafe { RegOpenKeyExW(parent, name.as_ptr(), 0, READ_CONTROL, &mut key) };
+    if opened != 0 {
+        return Some(format!("unreadable{opened}"));
+    }
+    let mut owner: PSID = null_mut();
+    let mut raw: PSECURITY_DESCRIPTOR = null_mut();
+    let read = unsafe {
+        GetSecurityInfo(
+            key as HANDLE,
+            SE_REGISTRY_KEY,
+            OWNER_SECURITY_INFORMATION,
+            &mut owner,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+            &mut raw,
+        )
+    };
+    unsafe { RegCloseKey(key) };
+    let owner_text = if read == 0 && !owner.is_null() {
+        sid_text(owner).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    if !raw.is_null() {
+        unsafe { LocalFree(raw as HLOCAL) };
+    }
+    if trusted_owner(&owner_text) || service_held(path) {
+        None
+    } else {
+        Some(format!("owner{read}:{owner_text}"))
+    }
+}
+
+/// Delete every value of *key* (opened for query and set).
+fn clear_values(key: HKEY, name: &str) -> Result<(), String> {
+    loop {
+        let mut buffer = [0u16; 16_384];
+        let mut length = buffer.len() as u32;
+        let read = unsafe {
+            RegEnumValueW(
+                key,
+                0,
+                buffer.as_mut_ptr(),
+                &mut length,
+                null(),
+                null_mut(),
+                null_mut(),
+                null_mut(),
+            )
+        };
+        if read == ERROR_NO_MORE_ITEMS {
+            return Ok(());
+        }
+        if read != 0 {
+            return Err(format!(
+                "native_sandbox_account_profile_scrub_failed:values:{read}:{name}"
+            ));
+        }
+        let mut value = buffer[..length as usize].to_vec();
+        value.push(0);
+        let deleted = unsafe { RegDeleteValueW(key, value.as_ptr()) };
+        if deleted != 0 {
+            return Err(format!(
+                "native_sandbox_account_profile_scrub_failed:value:{deleted}:{name}"
+            ));
+        }
+    }
+}
+
+/// Delete *name* below *parent* and everything in it. Only a key Windows made
+/// for the account and the account cannot change (`key_kept_by_windows`) is
+/// left; a writable key that holds kept keys loses all its values and every
+/// other child. Anything else that cannot go fails the scrub.
+/// *path* is *name*'s full path below `HKEY_CURRENT_USER`.
+fn delete_key_tree(parent: HKEY, name: &str, path: &str) -> Result<(), String> {
     const KEY_READ: u32 = 0x2_0019;
-    const KEY_SET_VALUE: u32 = 0x0002;
     let sub = wide(name);
     if unsafe { RegDeleteTreeW(parent, sub.as_ptr()) } == 0 {
         return Ok(());
@@ -651,83 +916,66 @@ fn delete_key_tree(parent: HKEY, name: &str) -> Result<(), String> {
     match opened {
         0 => {}
         ERROR_FILE_NOT_FOUND => return Ok(()),
-        ERROR_ACCESS_DENIED => return Ok(()), // not even readable: not the account's
+        ERROR_ACCESS_DENIED if key_kept_by_windows(parent, &sub, path) => return Ok(()),
         code => {
             return Err(format!(
                 "native_sandbox_account_profile_scrub_failed:key:{code}:{name}"
             ));
         }
     }
-    let children = subkeys(key);
-    let result = match children {
+    let result = match subkeys(key) {
         Ok(children) => children
             .iter()
-            .try_for_each(|child| delete_key_tree(key, child)),
+            .try_for_each(|child| delete_key_tree(key, child, &format!("{path}\\{child}"))),
         Err(code) => Err(format!(
             "native_sandbox_account_profile_scrub_failed:key:{code}:{name}"
         )),
     };
     unsafe { RegCloseKey(key) };
     result?;
-    // Children are gone or kept; delete this key's own values and itself
-    // where the account may, and keep it where it may not write it.
     if unsafe { RegDeleteTreeW(parent, sub.as_ptr()) } == 0 {
         return Ok(());
     }
-    let mut writable: HKEY = null_mut();
-    if unsafe { RegOpenKeyExW(parent, sub.as_ptr(), 0, KEY_SET_VALUE, &mut writable) } != 0 {
+    if key_kept_by_windows(parent, &sub, path) {
         return Ok(());
     }
-    unsafe { RegCloseKey(writable) };
-    let mut probe: HKEY = null_mut();
-    if unsafe { RegOpenKeyExW(parent, sub.as_ptr(), 0, KEY_READ, &mut probe) } == 0 {
-        let left = subkeys(probe).map(|left| left.is_empty()).unwrap_or(false);
-        unsafe { RegCloseKey(probe) };
-        if !left {
-            // Only kept, unwritable children remain below a writable key.
-            return Ok(());
-        }
+    // Writable, and only kept keys left below it: it may carry no values.
+    let mut writable: HKEY = null_mut();
+    if unsafe {
+        RegOpenKeyExW(
+            parent,
+            sub.as_ptr(),
+            0,
+            KEY_QUERY_VALUE | KEY_SET_VALUE,
+            &mut writable,
+        )
+    } != 0
+    {
+        return Err(format!(
+            "native_sandbox_account_profile_scrub_failed:key:kept:{}:{name}",
+            key_not_kept(parent, &sub, path).unwrap_or_default()
+        ));
     }
-    Err(format!(
-        "native_sandbox_account_profile_scrub_failed:key:writable:{name}"
-    ))
+    let cleared = clear_values(writable, name);
+    unsafe { RegCloseKey(writable) };
+    cleared
 }
 
+/// Empty `HKEY_CURRENT_USER`: every top-level key but `KEPT_ROOT_KEYS`, and
+/// every value of the root itself. Returns how many top-level keys went.
 fn scrub_registry() -> Result<usize, String> {
+    let names = subkeys(HKEY_CURRENT_USER).map_err(|code| {
+        format!("native_sandbox_account_profile_scrub_failed:key:{code}:HKEY_CURRENT_USER")
+    })?;
     let mut cleared = 0;
-    for path in CLEARED_KEYS {
-        if clear_key(path)? {
-            cleared += 1;
+    for name in names {
+        if keeps_root_key(&name) {
+            continue;
         }
+        delete_key_tree(HKEY_CURRENT_USER, &name, &name)?;
+        cleared += 1;
     }
-    // Vendor keys under Software: every subkey but the kept ones.
-    if let Some(software) = open_key("Software")? {
-        let names = match subkeys(software) {
-            Ok(names) => names,
-            Err(code) => {
-                unsafe { RegCloseKey(software) };
-                return Err(format!(
-                    "native_sandbox_account_profile_scrub_failed:key:{code}:Software"
-                ));
-            }
-        };
-        for name in names {
-            if KEPT_SOFTWARE
-                .iter()
-                .any(|kept| kept.eq_ignore_ascii_case(&name))
-            {
-                continue;
-            }
-            match delete_key_tree(software, &name) {
-                Ok(()) => cleared += 1,
-                Err(error) => {
-                    unsafe { RegCloseKey(software) };
-                    return Err(error);
-                }
-            }
-        }
-        unsafe { RegCloseKey(software) };
-    }
+    clear_values(HKEY_CURRENT_USER, "HKEY_CURRENT_USER")?;
     Ok(cleared)
 }
 
@@ -789,14 +1037,113 @@ mod tests {
     }
 
     #[test]
-    fn the_registry_scrub_clears_the_keys_that_run_code_or_change_the_environment() {
-        for key in [
+    fn the_registry_scrub_keeps_only_the_session_key_windows_rebuilds() {
+        // Every root that holds a key able to run code or change a command's
+        // environment goes, whatever its name: the scrub is an allowlist.
+        for root in [
+            "Software",
             "Environment",
-            "Software\\Microsoft\\Command Processor",
-            "Software\\Classes",
+            "Console",
+            "Control Panel",
+            "AppEvents",
+            "Network",
+            "Printers",
+            "System",
+            "Anything A Task Made",
         ] {
-            assert!(CLEARED_KEYS.contains(&key), "{key}");
+            assert!(!keeps_root_key(root), "{root}");
         }
+        assert!(keeps_root_key("Volatile Environment"));
+        assert!(keeps_root_key("volatile environment"));
+        // The one service-held key is kept only at its own path.
+        assert!(service_held(
+            "Software\\Microsoft\\SystemCertificates\\Root\\ProtectedRoots"
+        ));
+        assert!(!service_held("Software\\Planted\\ProtectedRoots"));
+        assert!(!service_held("ProtectedRoots"));
+    }
+
+    #[test]
+    fn only_windows_owners_may_keep_an_entry_the_account_cannot_remove() {
+        for owner in TRUSTED_OWNERS {
+            assert!(trusted_owner(owner), "{owner}");
+        }
+        // The account itself, its group, Users, Everyone: never kept.
+        for other in [
+            "S-1-5-21-1-2-3-1001",
+            "S-1-5-32-545",
+            "S-1-1-0",
+            "S-1-5-11",
+            "",
+        ] {
+            assert!(!trusted_owner(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_legacy_junction_is_kept_only_while_it_points_inside_the_profile() {
+        let profile = Path::new("C:\\Users\\RaikerSandbox");
+        assert!(inside(
+            Path::new("C:\\Users\\RaikerSandbox\\AppData\\Local"),
+            profile
+        ));
+        assert!(inside(Path::new("c:\\users\\raikersandbox"), profile));
+        assert!(!inside(
+            Path::new("C:\\Users\\RaikerSandbox1\\AppData"),
+            profile
+        ));
+        assert!(!inside(Path::new("C:\\ProgramData\\planted"), profile));
+        assert!(!inside(Path::new("D:\\Users\\RaikerSandbox"), profile));
+    }
+
+    #[test]
+    fn a_handle_counts_as_its_entry_only_when_no_link_moved_it() {
+        let path = Path::new("C:\\RaikerSandbox\\copy\\src");
+        assert!(same_path(path, "\\\\?\\C:\\RaikerSandbox\\copy\\src"));
+        assert!(same_path(path, "\\\\?\\c:\\raikersandbox\\COPY\\src\\"));
+        assert!(!same_path(path, "\\\\?\\C:\\Users\\Rahul\\src"));
+        assert!(!same_path(path, "\\\\?\\C:\\RaikerSandbox\\copy\\src2"));
+        assert!(same_path(
+            Path::new("\\\\server\\share\\a"),
+            "\\\\?\\UNC\\server\\share\\a"
+        ));
+    }
+
+    #[test]
+    fn a_copy_is_listed_through_its_handle_and_a_swapped_junction_is_refused() {
+        let root = std::env::temp_dir().join(format!("raiker-walk-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("inner")).unwrap();
+        fs::write(root.join("inner").join("a.txt"), "a").unwrap();
+        fs::write(root.join("b.txt"), "b").unwrap();
+        let handle = Entry::open_exact(&root, FILE_LIST_DIRECTORY).unwrap();
+        let mut names: Vec<String> = handle.list().unwrap().into_iter().map(|(n, _)| n).collect();
+        names.sort();
+        assert_eq!(names, ["b.txt", "inner"]);
+        drop(handle);
+        // A junction standing where a folder was listed: opening "through" it
+        // resolves elsewhere and is refused.
+        let outside = std::env::temp_dir().join(format!("raiker-walk-out-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("secret.txt"), "s").unwrap();
+        let link = root.join("swapped");
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&link)
+            .arg(&outside)
+            .output()
+            .unwrap();
+        assert!(made.status.success());
+        assert_eq!(
+            Entry::open_exact(&link.join("secret.txt"), READ_CONTROL)
+                .err()
+                .as_deref(),
+            Some("native_sandbox_account_copy_moved")
+        );
+        let _ = fs::remove_dir(&link);
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&outside);
     }
 
     #[test]

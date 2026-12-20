@@ -78,6 +78,43 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
+
+**Severity: High. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
+
+**Observed.** A security review of FIXED-1684 found three gaps.
+1. The profile scrub kept any file or registry key it could not read, and any
+   link it could not delete, so a task could hide data from the next task.
+2. The registry scrub cleared a fixed list of keys and every vendor key under
+   `Software`, so keys outside the list survived (App Paths, AppCompatFlags,
+   Console, PowerShell settings and others).
+3. The copy scrub listed folders by path, so a junction swapped in mid-walk
+   could redirect the owner's ACL rewrite outside the copy.
+
+**Fixed** in `account_isolation_windows.rs`:
+1. **Fails closed.** A file or key survives only when its owner is read and
+   confirmed as SYSTEM, Administrators or TrustedInstaller, and every write,
+   delete and re-permission probe fails. A legacy profile junction survives
+   only when SYSTEM owns it and its target, read from the reparse point, is
+   inside the account's own profile. Anything else that cannot go fails the
+   scrub, and the refusal names the check that failed.
+2. **Allowlist.** Every top-level `HKEY_CURRENT_USER` key is deleted except
+   `Volatile Environment`, which Windows rebuilds at sign-in, along with the
+   root's own values. A writable key left holding kept keys loses all its
+   values. One service-held key is kept at its exact path (see TO_BE_FIXED).
+3. **Handle walk.** Each folder is opened without following links, its final
+   path is checked against the expected one, and it is listed through that
+   handle (`GetFileInformationByHandleEx`). Every entry's handle is checked the
+   same way before its ACL is rewritten; a moved entry fails with
+   `native_sandbox_account_copy_moved`. The scrub runs only after the copy's
+   last run, and that run's job, have ended.
+
+**Evidence.** New unit tests cover owner trust, the registry allowlist, the
+service-held key path, the junction target rule, path matching and a junction
+swapped into a listed folder. The full runner suite passes, including the live
+account diagnostics (a planted profile file, a planted HKCU key and a Command
+Processor AutoRun value are all gone in the next copy). Clippy is clean.
+
 ## FIXED-1685 — Qwen 3.5 9B on Ollama answered a tool result with thinking and no answer
 
 **Severity: High. Area: Models / local providers. Status: Fixed 2026-12-20.**
@@ -4564,6 +4601,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1683](#fixed-1683--readiness-review-approvals-claims-restore-continuations-controls-notes-and-the-send-lease) | High | Tasks / Data safety / Chat / Notes / CI | Fixed 2026-12-15 |
 | [FIXED-1684](#fixed-1684--the-windows-sandbox-account-carried-its-profile-descendant-grants-and-drive-allows-between-tasks-sb-1) | High | Sandbox / Windows | Fixed 2026-12-20 |
 | [FIXED-1685](#fixed-1685--qwen-35-9b-on-ollama-answered-a-tool-result-with-thinking-and-no-answer) | High | Models / local providers | Fixed 2026-12-20 |
+| [FIXED-1686](#fixed-1686--the-sb-1-profile-and-copy-scrubs-failed-open-cleared-a-denylist-and-walked-copies-by-path) | High | Sandbox / Windows | Fixed 2026-12-20 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
