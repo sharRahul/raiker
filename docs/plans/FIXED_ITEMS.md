@@ -120,7 +120,11 @@ is now accepted only if the create reports it new (a link raced in at the
 name is refused), and the tree is deleted by hand rather than by name. Each
 key is first owned and locked to Administrators, then opened as itself,
 refused if it is a link, emptied and removed with `NtDeleteKey` on that same
-handle. The elevated reset and the full runner suite pass again.
+handle. The elevated reset and the full runner suite pass again. A third
+review noted that a link to a key not yet present would still let the
+create report a new key, at the link's target. Every created key's full
+native name (`NtQueryKey`, `KeyNameInformation`) must now equal its
+parent's name plus the expected part, or the reset stops.
 
 ## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
 

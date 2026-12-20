@@ -244,6 +244,19 @@ fn open_path_without_links(hive: HKEY, path: &str) -> Result<Key, String> {
                 unsafe { RegCloseKey(key) };
                 return Err(format!("native_sandbox_account_hive_key_raced:{part}"));
             }
+            // A link raced in at the name would have sent the create to its
+            // target: the new key must sit exactly at parent\\part.
+            if opened == 0 {
+                let expected = format!("{}\\{part}", key_name(parent)?);
+                let actual = key_name(key);
+                if !actual
+                    .as_deref()
+                    .is_ok_and(|name| name.eq_ignore_ascii_case(&expected))
+                {
+                    unsafe { RegCloseKey(key) };
+                    return Err(format!("native_sandbox_account_hive_key_raced:{part}"));
+                }
+            }
         }
         if opened != 0 {
             return Err(format!(
@@ -263,6 +276,37 @@ fn open_path_without_links(hive: HKEY, path: &str) -> Result<Key, String> {
 unsafe extern "system" {
     /// Deletes the key behind *key* itself; no name is resolved again.
     fn NtDeleteKey(key: HANDLE) -> i32;
+    fn NtQueryKey(
+        key: HANDLE,
+        class: u32,
+        information: *mut core::ffi::c_void,
+        length: u32,
+        result: *mut u32,
+    ) -> i32;
+}
+
+/// The full native name of the key behind *key* (`KeyNameInformation`).
+fn key_name(key: HKEY) -> Result<String, String> {
+    let mut buffer = vec![0u32; 1024];
+    let mut size = 0u32;
+    let status = unsafe {
+        NtQueryKey(
+            key as HANDLE,
+            3, // KeyNameInformation
+            buffer.as_mut_ptr().cast(),
+            (buffer.len() * 4) as u32,
+            &mut size,
+        )
+    };
+    if status != 0 {
+        return Err(format!(
+            "native_sandbox_account_hive_key_name_failed:{status:#x}"
+        ));
+    }
+    let bytes = buffer[0] as usize;
+    let units =
+        unsafe { std::slice::from_raw_parts(buffer.as_ptr().add(1).cast::<u16>(), bytes / 2) };
+    Ok(String::from_utf16_lossy(units))
 }
 
 /// The names of *key*'s subkeys.
@@ -661,6 +705,38 @@ mod tests {
                 HKEY_CURRENT_USER,
                 wide(&base).as_ptr(),
             )
+        };
+    }
+
+    #[test]
+    fn a_created_key_reports_its_full_name_under_its_parent() {
+        use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_OPTION_VOLATILE};
+        let base = wide(&format!("Software\\RaikerNameTest{}", std::process::id()));
+        let mut parent: HKEY = null_mut();
+        let opened = unsafe {
+            RegCreateKeyExW(
+                HKEY_CURRENT_USER,
+                base.as_ptr(),
+                0,
+                null(),
+                REG_OPTION_VOLATILE,
+                KEY_ALL_ACCESS,
+                null(),
+                &mut parent,
+                null_mut(),
+            )
+        };
+        assert_eq!(opened, 0);
+        let parent = Key(parent);
+        let name = key_name(parent.0).unwrap();
+        assert!(name.starts_with("\\REGISTRY\\USER\\"), "{name}");
+        assert!(
+            name.ends_with(&format!("RaikerNameTest{}", std::process::id())),
+            "{name}"
+        );
+        drop(parent);
+        unsafe {
+            windows_sys::Win32::System::Registry::RegDeleteTreeW(HKEY_CURRENT_USER, base.as_ptr())
         };
     }
 
