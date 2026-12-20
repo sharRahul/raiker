@@ -376,7 +376,7 @@
   let openProvider = $state<string | null>(null);
   let importAsked = false;
   async function loadImportable(): Promise<void> {
-    try { importable = (await api.importableModels()).items; } catch { importable = []; }
+    try { importable = (await api.importableModels())?.items ?? []; } catch { importable = []; }
   }
   function useImported(found: ImportableModel) {
     thinkWithAccount();
