@@ -164,7 +164,7 @@ test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow
   await expect(card.getByRole("link", { name: "Change" })).toHaveCount(0);
   await expect(card.getByText(/always allow/i)).toHaveCount(0);
   // The same decision is counted in the top bar, and not repeated in a floating card.
-  await expect(page.getByRole("link", { name: /Approvals \(1 waiting on you\)/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /Notifications \(1 waiting on you/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("region", { name: "Approval needed" })).toHaveCount(0);
   await capture(page, `${SHOTS}/29-safety-card-in-chat.png`, card);
 
@@ -184,7 +184,8 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   await expect(card).toBeVisible({ timeout: 240_000 });
 
   // Approvals records the decision; deciding stays in the conversation.
-  await page.getByRole("link", { name: /Approvals \(1 waiting on you\)/ }).click();
+  await page.getByRole("button", { name: /Notifications \(1 waiting on you/ }).click();
+  await page.getByRole("link", { name: /1 decision waiting on you/ }).click();
   await settled(page);
   const queue = page.getByRole("listbox", { name: "Decisions waiting on you" });
   await expect(queue.getByRole("option")).toHaveCount(1, { timeout: 30_000 });

@@ -18,6 +18,14 @@ export const FIRST_TASK_READY = "You're set. What should we do first?";
 export const FIRST_TASK_NO_MODEL = "Setup is saved. Chat and Build need a model before they can answer.";
 /** QUI-W05 — the first conversation is kept in Threads under this name. */
 export const FIRST_TASK_TITLE = "Getting started";
+/** Item 12 — the setup "Say hello" check: kept in Work › Threads, left out of the sidebar's recent chats. */
+export const HELLO_CHAT_TITLE = "Setup check";
+/** Item 12 — a real first task names its chat after itself. */
+export function firstTaskTitle(task: string): string {
+  const line = (task.trim().split("\n")[0] ?? "").trim();
+  if (line === "") return FIRST_TASK_TITLE;
+  return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line;
+}
 
 export interface SetupExchange {
   id: string;

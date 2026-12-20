@@ -44,7 +44,8 @@
     ASK_LINE,
     FIRST_TASK_NO_MODEL,
     FIRST_TASK_READY,
-    FIRST_TASK_TITLE,
+    HELLO_CHAT_TITLE,
+    firstTaskTitle,
     HELLO_LINE,
     MODEL_QUESTION,
     PROFILE_LINE,
@@ -461,7 +462,7 @@
     event?.preventDefault();
     if (firstTask.trim() === "") return;
     await save({ status: "complete", stage: "finish" });
-    handOffToChat(firstTask, [], FIRST_TASK_TITLE);
+    handOffToChat(firstTask, [], firstTask === HELLO_PROMPT ? HELLO_CHAT_TITLE : firstTaskTitle(firstTask));
     window.location.hash = "#/new-chat";
   }
   function useStarter(prompt: string) {
@@ -1189,7 +1190,7 @@
           }}
         ></textarea>
         <div class="actions">
-          <span class="note">Kept in Chats as “{FIRST_TASK_TITLE}”.</span>
+          <span class="note">The chat is named after your task.</span>
           <button type="submit" class="primary" disabled={busy || firstTask.trim() === ""}>Send</button>
         </div>
       </form>

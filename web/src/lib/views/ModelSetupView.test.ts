@@ -747,7 +747,7 @@ describe("first-run setup", () => {
     expect(takeChatHandoff()).toMatchObject({ text: "Say hello in one sentence." });
   });
 
-  it("ends on the first task, kept in Chats as Getting started (QUI-W05)", async () => {
+  it("ends on the first task, its chat named after the task (QUI-W05, item 12)", async () => {
     const fetchMock = stubFetch({
       "GET /api/setup": {
         ...required,
@@ -774,7 +774,10 @@ describe("first-run setup", () => {
     expect((box as HTMLTextAreaElement).value).not.toBe("");
     await fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(window.location.hash).toBe("#/new-chat"));
-    expect(takeChatHandoff()).toMatchObject({ title: "Getting started" });
+    const handed = takeChatHandoff();
+    expect(handed?.title).toBeTruthy();
+    expect(handed?.text.startsWith(handed?.title?.replace(/…$/, "") ?? "?")).toBe(true);
+    expect(handed?.title).not.toBe("Getting started");
     const put = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith("/api/setup") && init?.method === "PUT");
     expect(JSON.parse(String(put?.[1]?.body)).status).toBe("complete");
   });

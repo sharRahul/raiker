@@ -72,9 +72,11 @@ describe("App shell", () => {
     // Grouped nav with every governed surface reachable.
     const nav = screen.getByRole("navigation", { name: /all navigation/i });
     expect(nav).toBeInTheDocument();
-    for (const label of ["Home", "Chat", "Build", "Design", "Work", "Memory"]) {
+    for (const label of ["Home", "Chat", "Build", "Work"]) {
       expect(within(nav).getByRole("link", { name: new RegExp(`^${label}$`, "i") })).toBeInTheDocument();
     }
+    // Item 14 — Design, Memory and Notes wait under More until opened once.
+    expect(within(nav).getByRole("button", { name: "More" })).toBeInTheDocument();
     // Manage, Observe and Support left the rail for the gear's window. They are
     // still routes — `nav.ts` still holds them — but the sidebar no longer
     // carries a standing row for work that happens on a handful of days.

@@ -81,6 +81,9 @@
   import TurnReceipt from "../components/TurnReceipt.svelte";
   import SessionStatusBar from "../components/SessionStatusBar.svelte";
   import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
+  import { neededPermission } from "../neededPermission";
+  import { capabilityLabel } from "../capabilityModel";
+  import GateTurnOn from "../components/GateTurnOn.svelte";
   import CorrectionMemory from "../components/CorrectionMemory.svelte";
   import TurnMemoryProposals from "../components/TurnMemoryProposals.svelte";
   import { correctionToRemember } from "../corrections";
@@ -533,6 +536,9 @@
       profileGates = null;
     }
   }
+  // Item 11 — read once so the composer can offer Turn on before sending.
+  onMount(() => { if (profileGates === null) void loadProfileGates(); });
+  const needed = $derived(streaming ? null : neededPermission(draft.text, profileGates));
   $effect(() => {
     // Re-read each time Careful is chosen, so it covers what Permissions lists now.
     if (conversationProfile === "careful") void loadProfileGates();
@@ -541,7 +547,7 @@
   // Careful turn covers a capability turned on in another tab without a reload.
   onMount(() =>
     onPermissionsChanged((kind) => {
-      if (conversationProfile === "careful" && (kind === "gates" || kind === "modes")) void loadProfileGates();
+      if (kind === "gates" || (conversationProfile === "careful" && kind === "modes")) void loadProfileGates();
     }),
   );
   async function profileModes(): Promise<Record<string, string> | null> {
@@ -3649,6 +3655,12 @@
     <p class="lease-note" role="status">
       This conversation is open in another window, which is where it sends from. This one reads along.
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => lease.take()}>Send from here</button>
+    </p>
+  {/if}
+  {#if needed}
+    <p class="project-notice needed-permission" role="status">
+      This looks like it needs {capabilityLabel(needed)}, which is off.
+      {#key needed}<GateTurnOn capability={needed} />{/key}
     </p>
   {/if}
   {#if sessionId && !streaming}<TaskWorkspaceReview {sessionId} refresh={copyRefresh} />{/if}

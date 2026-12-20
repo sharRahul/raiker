@@ -99,9 +99,13 @@
     pendingApprovals > 0 ? `Approvals (${pendingApprovals} waiting on you)` : "Approvals",
   );
   /** Unread notices plus the standing backup reminder, which lives in this panel. */
-  const attentionCount = $derived(unread.length + (backupNote !== null ? 1 : 0));
+  // Item 13 — Approvals is part of the bell: one count, and the panel's top
+  // row opens the decisions waiting on you.
+  const attentionCount = $derived(unread.length + (backupNote !== null ? 1 : 0) + pendingApprovals);
   const notificationsLabel = $derived(
-    attentionCount > 0 ? `Notifications (${attentionCount} unread)` : "Notifications",
+    pendingApprovals > 0
+      ? `Notifications (${approvalsLabel.replace(/^Approvals \((.*)\)$/, "$1")}${unread.length > 0 ? `, ${unread.length} unread` : ""})`
+      : attentionCount > 0 ? `Notifications (${attentionCount} unread)` : "Notifications",
   );
 
   async function loadNotifications() {
@@ -242,16 +246,6 @@
       title="Help"
       onclick={onOpenHelp}
     ><Icon name="help" size="md" /></button>
-    <a
-      href="#/approvals"
-      class="btn btn-ghost approvals-link"
-      class:waiting={pendingApprovals > 0}
-      aria-label={approvalsLabel}
-      title={approvalsLabel}
-    >
-      <Icon name="approvals" size="md" />
-      {#if pendingApprovals > 0}<span class="approval-count">{pendingApprovals}</span>{/if}
-    </a>
     <div class="bell-wrap">
       <button
         type="button"
@@ -282,6 +276,12 @@
               </button>
             {/if}
           </div>
+          {#if pendingApprovals > 0}
+            <a class="backup-reminder" href="#/approvals" onclick={closePanel}>
+              <Icon name="approvals" size="md" />
+              <span><strong>{pendingApprovals} decision{pendingApprovals === 1 ? "" : "s"} waiting on you</strong>Open Approvals</span>
+            </a>
+          {/if}
           {#if backupNote !== null}
             <!-- No verified backup in two weeks. A standing reminder, not a
                  stored notice: it stays until a backup is made or verified. -->
@@ -297,7 +297,7 @@
           {/if}
           {#if notificationsLoading && !notificationsLoaded}
             <p class="panel-empty" role="status">Loading notifications…</p>
-          {:else if notificationsLoaded && notifications.length === 0 && !notificationsError && backupNote === null}
+          {:else if notificationsLoaded && notifications.length === 0 && !notificationsError && backupNote === null && pendingApprovals === 0}
             <p class="panel-empty">Nothing to review.</p>
           {:else if notifications.length > 0}
             <ul>
@@ -354,9 +354,6 @@
   .palette-key{white-space:nowrap;font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--text-3);border:1px solid var(--border);border-radius:var(--r-xs);padding:.05rem .3rem;background:var(--sunken)}
   /* The resting state is neutral. Colour arrives only when something
      is actually waiting on the owner, which is what makes it mean anything. */
-  .approvals-link{position:relative;display:inline-grid;place-items:center;padding:.35rem .5rem}
-  .approvals-link.waiting{color:var(--accent)}
-  .approval-count{position:absolute;top:-2px;right:-2px;min-width:1rem;height:1rem;display:grid;place-items:center;font-size:var(--text-2xs);font-weight:700;border-radius:var(--r-pill);background:var(--accent);color:var(--text-inverse);padding:0 .2rem}
   /* Colour because something is actually wrong, and words beside it so the
      colour is never the only signal. The words drop on narrow bars; the name
      and tooltip keep them. */
