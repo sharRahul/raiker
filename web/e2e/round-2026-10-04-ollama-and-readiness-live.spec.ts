@@ -123,11 +123,9 @@ test("a running Ollama is offered on first run, its chosen model is Ready, remem
   await expect(page.getByText("Ollama is running here")).toBeVisible();
   await capture(page, join(SHOTS, "03-setup-model-chosen.png"));
   await page.getByRole("button", { name: "Continue" }).click();
+  // B3 — no installation screen; how Raiker asks, then the start.
+  await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  // The Check stage takes one real request to the chosen model before Ready.
-  await expect(title).toHaveText(/Checking your installation/, { timeout: 30_000 });
-  await expect(page.getByRole("button", { name: "Check again" })).toBeEnabled({ timeout: 120_000 });
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "You're set. What should we do first?" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Go to Home" }).click();
   await expect(page.locator("#setup-title")).toBeHidden({ timeout: 30_000 });

@@ -18,7 +18,7 @@ import { sandboxEnforced } from "../src/lib/postures";
 const BASE = process.env.RAIKER_LIVE_FIRST_RUN_BASE ?? "http://127.0.0.1:8767";
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
-test("RT-FIRSTRUN-01/02 — This machine lists what to set up; Posture is chosen and applied", async ({ page }) => {
+test("RT-FIRSTRUN-02 — Posture is chosen and applied", async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${BASE}/#/workbench`);
@@ -44,28 +44,7 @@ test("RT-FIRSTRUN-01/02 — This machine lists what to set up; Posture is chosen
   const modeResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/settings/composer-approval-mode" && response.ok());
   await page.getByRole("button", { name: /^Decide later/ }).click();
 
-  // RT-FIRSTRUN-01 — This machine: device checks, then what first run sets up.
-  await expect(title).toHaveText(/What this computer can run/, { timeout: 30_000 });
-  const facts = page.getByTestId("first-run-facts");
-  for (const label of ["Command sandbox", "Search by meaning", "Backups", "Always-on host"]) {
-    await expect(facts).toContainText(label, { timeout: 30_000 });
-  }
-  await expect(facts).toContainText("What is left stays listed on Health.");
-  await facts.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: capturePath(join(SHOTS, "ru-09-this-machine.png")), fullPage: true });
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-
-  await expect(title).toHaveText(/listen and answer aloud/, { timeout: 30_000 });
-  await page.getByRole("radio", { name: "Not now", exact: true }).check();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  // The installation check (source checkouts) comes before Posture.
-  await expect(title).toHaveText(/Checking your installation|Here is how I'll work for you\./, { timeout: 30_000 });
-  if ((await title.textContent())?.includes("Checking your installation")) {
-    const proceed = page.getByRole("button", { name: /^(Continue|Continue anyway)$/ });
-    await expect(proceed).toBeEnabled({ timeout: 120_000 });
-    await proceed.click();
-  }
-
+  // B3 — no device, voice or installation screen: the model step leads to Posture.
   // RT-FIRSTRUN-02 — Show the host's available default, then apply Read-only.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   const posture = page.getByTestId("first-run-posture");

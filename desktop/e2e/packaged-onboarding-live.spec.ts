@@ -61,13 +61,9 @@ test("an owner completes first-run setup in the installed window", async () => {
     await expect(displayName).toHaveValue("Owner");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-    // RU-09 — Account, Model, This machine (voice here), Posture.
+    // B3 — Account, then Model; voice is in Settings, not a setup screen.
     await expect(title).toHaveText("Where should I think?", { timeout: 60_000 });
     await page.getByRole("button", { name: /^Decide later/ }).click();
-
-    await expect(title).toHaveText("Should I be able to listen and answer aloud, on this computer?", { timeout: 60_000 });
-    await page.getByRole("radio", { name: "Not now" }).check();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
     await page.getByRole("button", { name: "Continue", exact: true }).click();
