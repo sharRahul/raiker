@@ -60,6 +60,8 @@ export interface ToolCallRow {
   /** Named reasons, present only for a refusal or a failure. */
   reasons: string[];
   remediationRoute?: string;
+  /** B4 — the switch that refused this call, when that was the only reason. */
+  gateCapability?: string;
   /** TOOL-72 — a suggested connection: the card under the row, from the catalogue. */
   connection?: ConnectionSuggestion;
   /** A web read's alerts (owner's decision 2026-10-25: alert, never refuse). */
@@ -193,6 +195,7 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       : [];
     const reason = str(payload.reason);
     const remediationRoute = str(payload.remediation_route);
+    const gateCapability = str(payload.capability);
     const connection = connectionFrom(payload.connection);
     const alerts = alertsFrom(payload.alerts);
     const row: ToolCallRow = {
@@ -204,6 +207,7 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       state: STATES[str(payload.status)] ?? "running",
       reasons: shownReasons(reasons.length > 0 ? reasons : reason ? [reason] : []),
       ...(remediationRoute ? { remediationRoute } : {}),
+      ...(gateCapability ? { gateCapability } : {}),
       ...(connection ? { connection } : {}),
       ...(alerts.length > 0 ? { alerts } : {}),
     };
@@ -229,6 +233,7 @@ function computeToolActivity(events: StreamEvent[]): ToolCallRow[] {
       ...(row.remediationRoute || before.remediationRoute
         ? { remediationRoute: row.remediationRoute ?? before.remediationRoute }
         : {}),
+      ...(row.gateCapability || before.gateCapability ? { gateCapability: row.gateCapability ?? before.gateCapability } : {}),
       ...(row.connection || before.connection ? { connection: row.connection ?? before.connection } : {}),
       ...(row.alerts || before.alerts ? { alerts: row.alerts ?? before.alerts } : {}),
     };

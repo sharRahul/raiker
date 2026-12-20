@@ -2385,6 +2385,15 @@ class RuntimeOrchestrator:
         }
         if isinstance(remediation_route, str) and remediation_route:
             payload["remediation_route"] = remediation_route
+        # B4 — a call refused only because its switch is off names that switch,
+        # so the row can offer to turn it on (through the same confirmed route
+        # Permissions uses). The capability name is not workspace content.
+        if "disabled_by_capability_gate" in reasons:
+            from raiker.runtime.authority.router import CAPABILITY_GATE_MAP
+
+            capability = CAPABILITY_GATE_MAP.get(action.tool_name)
+            if capability:
+                payload["capability"] = capability
         self._sink.append(
             StreamEvent(kind=TOOL, event_type="tool_refused", payload=payload)
         )

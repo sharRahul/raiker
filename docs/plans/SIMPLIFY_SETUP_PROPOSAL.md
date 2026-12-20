@@ -133,7 +133,10 @@ Each item names the reference it comes from.
 | B6 `/model` | Already in the composer (`/model`) |
 | B7 decide inline | Done, and further than proposed: file **Edit first** (**Apply my version**) and critical step-up (password or code) happen on the card. Approvals keeps the record; a waiting decision from a conversation shows **Open the conversation** rather than decide buttons. |
 | Accept edits mode | Done (fourth approval mode) |
-| A3, A4, A5, A6, B1, B2, B3, B4, B5 | Open |
+| B1 one mode menu | Done: the composer chip lists the four modes; Careful/Standard/Within limits fold under them |
+| B2 file editing in setup | Done: ticked by default; turns on the switches only, so every change still asks |
+| B4 turn on from the refusal | Done: the refused row offers **Turn on …** behind a confirmation; step-up permissions link to Permissions |
+| A3, A4, A5, A6, B3, B5 | Open |
 
 ## Performance findings
 

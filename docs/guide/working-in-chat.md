@@ -175,11 +175,27 @@ arrives after a later one from the same tab is refused rather than applied out
 of order, and the same one sent twice is applied once.
 | **Background work** | `Background work` | Hands the turn to the background queue instead of waiting on it |
 
+### When something is turned off
+
+A call refused only because its permission is off says so on its row, with
+**Turn on …** (for example **Turn on writing files**). It asks you to confirm,
+then turns on that switch alone: what asked before still asks. Ask again to
+retry. A permission that needs a typed confirmation or a risk acknowledgement
+links to its row in Permissions instead.
+
 ### How careful Raiker is in this conversation
 
-Under the prompt, the **profile chip** says how much Raiker does without asking
-in this conversation: **Careful**, **Standard** or **Within limits**. Its menu
-says what each means.
+Under the prompt, the **mode chip** says how much Raiker does without asking.
+Its menu is the one place to choose it:
+
+- **Mode**, for every conversation: **Ask before changes**, **Accept edits**
+  (file changes in the project go ahead; commands and everything else ask),
+  **Work in the sandbox**, or **Unattended** (anything that would ask is
+  declined instead, for scheduled and background runs).
+- **In this conversation**, folded under the modes: **Careful**, **Standard**
+  or **Within limits**, below. A profile can only make Raiker ask more.
+
+Critical actions always ask, whatever the mode.
 
 - **Standard** (where every new chat starts) follows your Permissions as set:
   what they allow goes ahead, what they ask about waits for you.

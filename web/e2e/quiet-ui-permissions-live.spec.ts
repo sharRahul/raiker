@@ -126,10 +126,11 @@ test("RT-QUI-28 — the profile chip: Careful and Standard, said in consequences
   await expect(chip).toHaveAttribute("aria-label", /Standard( \(Ask first\))?$/, { timeout: 30_000 });
   await chip.click();
   const menu = page.getByRole("dialog", { name: "How much Raiker does without asking" });
-  await expect(menu.getByRole("radio")).toHaveCount(2);
+  // B1 — one menu: four modes, then the conversation's profile in a fold.
+  await expect(menu.getByRole("radiogroup", { name: "Mode" }).getByRole("radio")).toHaveCount(4);
+  await menu.getByText(/^In this conversation:/).click();
   await expect(menu.getByText(/Asks before every change, even ones your permissions allow/)).toBeVisible();
   await expect(menu.getByText(/Follows your permissions as set/)).toBeVisible();
-  await expect(menu.getByText(/Skip|Off|Always allow|Within limits/)).toHaveCount(0);
   await expect(menu).toHaveCSS("opacity", "1");
   await capture(page, `${SHOTS}/28-profile-chip-menu.png`);
   await page.keyboard.press("Escape");
@@ -285,6 +286,7 @@ test("RT-QUI-33 — Home's composer carries the profile into the chat it starts"
   await open(page, "#/workbench");
   const homeComposer = page.locator(".home-composer");
   await homeComposer.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
+  await page.getByText(/^In this conversation:/).click();
   await page.getByRole("radio", { name: /Careful/ }).click();
   await expect(homeComposer.getByRole("button", { name: /without asking: Careful/ })).toBeVisible();
   await capture(page, `${SHOTS}/33-home-composer-careful.png`, homeComposer);

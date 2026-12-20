@@ -1119,6 +1119,36 @@ describe("the Model step with connected providers", () => {
     expect(calls.mock.calls.some(([url]) => String(url).includes("/shell_execution/set"))).toBe(false);
   });
 
+  it("turns on file editing by default, and not when unticked (B2)", async () => {
+    const off = { state: "disabled", allowed_transitions: ["enabled_policy_gated"], decision_mode: "ask" };
+    const routes = {
+      "GET /api/setup": { ...required, status: "in_progress", stage: "privacy" },
+      "PUT /api/setup": { ...required, status: "in_progress", stage: "permissions", privacy_mode: "balanced" },
+      "GET /api/models": { profiles: [], chat_profiles: [] },
+      "PUT /api/settings/composer-approval-mode": { approval_mode: "manual" },
+      "GET /api/capability-gates": [{ capability: "file_write_execution", ...off }, { capability: "shell_execution", ...off }],
+      "POST /api/capability-gates/file_write_execution/set": { ok: true },
+    };
+    const calls = stubFetch(routes);
+    const { unmount } = render(ModelSetupView);
+    expect(await screen.findByRole("checkbox", { name: /edit files in this project/ })).toBeChecked();
+    await fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() =>
+      expect(calls.mock.calls.some(([url]) => String(url).includes("/file_write_execution/set"))).toBe(true),
+    );
+    expect(calls.mock.calls.some(([url]) => String(url).includes("/shell_execution/set"))).toBe(false);
+    // No decision mode changes: every edit still asks.
+    expect(calls.mock.calls.some(([url]) => String(url).includes("/api/capability-modes/file_write_execution"))).toBe(false);
+    unmount();
+
+    const again = stubFetch(routes);
+    render(ModelSetupView);
+    await fireEvent.click(await screen.findByRole("checkbox", { name: /edit files in this project/ }));
+    await fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(again.mock.calls.some(([url]) => String(url).includes("PUT") || String(url).includes("/api/setup"))).toBe(true));
+    expect(again.mock.calls.some(([url]) => String(url).includes("/file_write_execution/set"))).toBe(false);
+  });
+
   it("selects the sandbox default only with measured enforcement", async () => {
     stubFetch({
       "GET /api/setup": { ...required, status: "in_progress", stage: "privacy" },

@@ -29,4 +29,18 @@ describe("ProfileChip (RU-09)", () => {
     render(ProfileChip, { props: { profile: "careful" } });
     expect(screen.getByRole("button", { name: /without asking: Careful$/ })).toBeTruthy();
   });
+
+  it("switches the mode from the one menu (B1)", async () => {
+    vi.spyOn(api, "composerApprovalMode").mockResolvedValue({ approval_mode: "manual" } as never);
+    vi.spyOn(api, "capabilityGates").mockResolvedValue([]);
+    const set = vi.spyOn(api, "setComposerApprovalMode").mockResolvedValue({ approval_mode: "accept_edits" } as never);
+    render(ProfileChip, { props: { profile: "standard" } });
+    await waitFor(() => expect(api.composerApprovalMode).toHaveBeenCalled());
+    (await screen.findByRole("button", { name: /without asking/ })).click();
+    const menu = await screen.findByRole("radiogroup", { name: "Mode" });
+    expect(menu.querySelectorAll("[role=radio]")).toHaveLength(4);
+    screen.getByRole("radio", { name: /Accept edits/ }).click();
+    await waitFor(() => expect(set).toHaveBeenCalledWith("accept_edits"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /without asking/ }).textContent).toContain("Accept edits"));
+  });
 });

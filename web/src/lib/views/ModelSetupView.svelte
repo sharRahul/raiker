@@ -299,11 +299,42 @@
     }
   }
 
+  /*
+   * B2 — file editing is offered here, on by default and undoable in
+   * Permissions, so a new owner's first "edit this file" is not refused. Only
+   * the switch turns on: every change still asks before it runs (the decision
+   * mode stays "ask"). Commands, network, git and sending keep their defaults.
+   */
+  const FILE_EDITING = ["file_write_execution", "patch_apply_execution", "approval_execution_relay", "checkpoint_restore_execution"];
+  let fileEditing = $state(true);
+  async function applyFileEditing(): Promise<void> {
+    if (!fileEditing) return;
+    try {
+      const pending = presetPendingFor(FILE_EDITING.map((capability) => ({ capability })), await api.capabilityGates());
+      let failed = 0;
+      for (const gate of pending) {
+        const target = enableableTargets(gate)[0];
+        if (!target) { failed += 1; continue; }
+        try {
+          await api.setCapabilityState(gate.capability, { target_state: target, reason: "File editing chosen in first run" });
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0) {
+        postureNote = `${postureNote ? `${postureNote} ` : ""}File editing was not fully turned on; finish in Permissions.`;
+      }
+    } catch {
+      postureNote = `${postureNote ? `${postureNote} ` : ""}File editing could not be turned on; use Permissions.`;
+    }
+  }
+
   async function acknowledgePrivacy() {
     busy = true;
     try {
       await applyChosenPosture();
       await applyChatSetup();
+      await applyFileEditing();
     } finally {
       busy = false;
     }
@@ -961,6 +992,11 @@
             </label>
           {/each}
         </div>
+        <label class="posture-choice chat-setup">
+          <input type="checkbox" bind:checked={fileEditing} disabled={busy} />
+          <span><strong>Let Raiker edit files in this project</strong> — it asks before every change,
+            and you can undo from a checkpoint. Commands, the network and git keep their own settings.</span>
+        </label>
         <label class="posture-choice chat-setup">
           <input type="checkbox" bind:checked={chatSetup} disabled={busy} />
           <span><strong>Set up for Chat</strong> — turn on what everyday chat needs on this computer:

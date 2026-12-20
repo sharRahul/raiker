@@ -1,4 +1,5 @@
 <script lang="ts">
+  import GateTurnOn from "./GateTurnOn.svelte";
   /**
    * What a turn actually did, one call per line (BUG-206 slice D).
    *
@@ -122,7 +123,9 @@
               ? ` — ${row.reasons.join(", ")}`
               : ""}
           </span>
-          {#if row.remediationRoute}
+          {#if row.state === "refused" && row.gateCapability}
+            <GateTurnOn capability={row.gateCapability} />
+          {:else if row.remediationRoute}
             <a class="tool-remedy" href={`#/${row.remediationRoute}`}
               >Open {navItem(row.remediationRoute).label}</a
             >

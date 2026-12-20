@@ -55,13 +55,39 @@
     })();
   });
 
-  const relaxedMode = $derived(mode !== null && mode !== "manual" ? mode : null);
-  const modeLabel = $derived(APPROVAL_MODES.find((item) => item.mode === relaxedMode)?.label ?? "");
+  /*
+   * B1 — one mode menu. The four approval modes come first, in the words Claude
+   * Code uses; the conversation profile (Careful…) folds away under them.
+   */
+  const MODE_MENU: ReadonlyArray<{ mode: ApprovalMode; label: string }> = [
+    { mode: "manual", label: "Ask before changes" },
+    { mode: "accept_edits", label: "Accept edits" },
+    { mode: "sandbox", label: "Work in the sandbox" },
+    { mode: "dont_ask", label: "Unattended" },
+  ];
+  let saving = $state(false);
+  let modeError = $state<string | null>(null);
+
+  async function chooseMode(next: ApprovalMode) {
+    if (saving || next === mode) return;
+    saving = true;
+    modeError = null;
+    try {
+      mode = (await api.setComposerApprovalMode(next)).approval_mode;
+      open = false;
+      trigger?.focus();
+    } catch {
+      modeError = "That mode could not be saved. Try again.";
+    } finally {
+      saving = false;
+    }
+  }
   /* Work in the sandbox is a posture only with the sandbox approval mode (as Permissions reads it). */
   const postureLabel = $derived.by(() => {
     // Accept edits is a mode, not a posture: say it, or the chip would claim
     // "Ask first" while file edits go ahead.
     if (mode === "accept_edits") return "Accept edits";
+    if (mode === "dont_ask") return "Unattended";
     const id = posture === "sandbox" && mode !== "sandbox" ? "custom" : posture;
     return POSTURES.find((item) => item.id === id)?.label ?? null;
   });
@@ -117,35 +143,49 @@
 
   {#if open}
     <div class="panel motion-enter" class:down={placement === "down"} role="dialog" aria-label="How much Raiker does without asking">
-      <p class="lead">In this conversation</p>
-      <div role="radiogroup" aria-label="Profile" class="choices">
-        {#each CONVERSATION_PROFILES as option (option.id)}
+      <p class="lead">Mode</p>
+      <div role="radiogroup" aria-label="Mode" class="choices">
+        {#each MODE_MENU as option (option.mode)}
           <button
             type="button"
             role="radio"
-            aria-checked={profile === option.id}
+            aria-checked={mode === option.mode}
             class="choice"
-            class:chosen={profile === option.id}
-            onclick={() => choose(option.id)}
+            class:chosen={mode === option.mode}
+            disabled={saving}
+            onclick={() => void chooseMode(option.mode)}
           >
             <span class="choice-head">
               <strong>{option.label}</strong>
-              {#if profile === option.id}<Icon name="check" size="sm" />{/if}
+              {#if mode === option.mode}<Icon name="check" size="sm" />{/if}
             </span>
-            <span class="consequence">{option.consequence}</span>
-            {#if option.id === "standard" && postureLabel !== null}
-              <span class="consequence">Your posture: {postureLabel}.</span>
-            {/if}
+            <span class="consequence">{APPROVAL_MODES.find((item) => item.mode === option.mode)?.detail}</span>
           </button>
         {/each}
       </div>
-      {#if relaxedMode !== null}
-        <p class="mode-note" role="note">
-          Your approval mode is <strong>{modeLabel}</strong>. Careful still asks.
-          <a href="#/capabilities?category=advanced">Change it in Permissions</a>
-        </p>
-      {/if}
-      <p class="foot">A profile can only make Raiker ask more, never less.</p>
+      {#if modeError}<p class="mode-note" role="alert">{modeError}</p>{/if}
+      <details class="this-chat" open={profile !== "standard"}>
+        <summary>In this conversation: {profileLabel(profile)}</summary>
+        <div role="radiogroup" aria-label="Profile" class="choices">
+          {#each CONVERSATION_PROFILES as option (option.id)}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={profile === option.id}
+              class="choice"
+              class:chosen={profile === option.id}
+              onclick={() => choose(option.id)}
+            >
+              <span class="choice-head">
+                <strong>{option.label}</strong>
+                {#if profile === option.id}<Icon name="check" size="sm" />{/if}
+              </span>
+              <span class="consequence">{option.consequence}</span>
+            </button>
+          {/each}
+        </div>
+      </details>
+      <p class="foot">The mode applies to every conversation; a profile can only make this one ask more. Critical actions always ask.</p>
     </div>
   {/if}
 </div>
@@ -235,6 +275,12 @@
     margin: 0;
     font-size: var(--text-xs);
     color: var(--text-3);
+  }
+  .this-chat summary {
+    cursor: pointer;
+    font-size: var(--text-xs);
+    color: var(--text-2);
+    margin-bottom: 0.3rem;
   }
   .mode-note {
     color: var(--warn-text, var(--warn));

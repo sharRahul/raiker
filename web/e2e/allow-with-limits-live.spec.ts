@@ -106,6 +106,7 @@ test("RT-LIM-03 — Within limits is offered in the composer, with what it means
   await start(page);
   await open(page, "#/new-chat");
   await page.getByRole("button", { name: /without asking: Standard/ }).click();
+  await page.getByText(/^In this conversation:/).click();
   await expect(page.getByRole("radio", { name: /Within limits/ })).toBeVisible();
   await expect(page.getByText(/plus the rules you made with Allow with limits/)).toBeVisible();
   await page.waitForTimeout(600); // the menu fades in

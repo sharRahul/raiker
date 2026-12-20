@@ -154,6 +154,7 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
   await chip.click();
+  await page.getByText(/^In this conversation:/).click();
   await page.getByRole("radio", { name: /Careful/ }).click();
   await expect(chip).toHaveAttribute("aria-label", /Careful$/);
   await page.getByLabel("Prompt", { exact: true }).fill("Reply with the single word CAREFUL.");
