@@ -858,9 +858,12 @@ impl CopyGrant {
                         // this one with an empty profile.
                         let served = served_path(&state, index);
                         if fs::read_to_string(&served).ok().as_deref() != Some(key.as_str()) {
-                            scrub_profile(index)?;
-                            fs::write(&served, &key)
-                                .map_err(|_| "native_sandbox_account_state_failed")?;
+                            // Recorded only after a real scrub, so a run on a
+                            // temporary profile leaves the next copy to scrub.
+                            if scrub_profile(index)? {
+                                fs::write(&served, &key)
+                                    .map_err(|_| "native_sandbox_account_state_failed")?;
+                            }
                         }
                         // Marked before the grant: a crash from here on
                         // leaves a copy the next grant scrubs first.
@@ -1131,7 +1134,10 @@ fn deny_explicit_allows(group: PSID, group_text: &str) -> Result<Value, String> 
 
 /// Run the runner itself as pool account *index* with `--scrub-account-profile`,
 /// from a copy the account can execute, and wait for it.
-fn scrub_profile(index: usize) -> Result<(), String> {
+/// Returns whether the account's own profile was emptied. A temporary profile
+/// (one Windows could not load the real one for) is not: the real one stays on
+/// disk, so the account must not count as having served this copy.
+fn scrub_profile(index: usize) -> Result<bool, String> {
     let account = member_name(index);
     let password = credential(index)?;
     let sid = account_sid(&account)?;
@@ -1216,7 +1222,7 @@ fn scrub_profile(index: usize) -> Result<(), String> {
     drop(broker);
     let text = reader.join().unwrap_or_default();
     if wait == WAIT_OBJECT_0 && got != 0 && code == 0 {
-        Ok(())
+        Ok(scrub_emptied_profile(&text))
     } else {
         // The child's last line is its refusal code, never command output.
         let reason = text
@@ -1226,6 +1232,16 @@ fn scrub_profile(index: usize) -> Result<(), String> {
             .unwrap_or("native_sandbox_account_profile_scrub_failed");
         Err(reason.to_owned())
     }
+}
+
+/// Whether the scrub child's report says it emptied the real profile: its last
+/// JSON line with `"scrubbed": true`. Anything else counts as not emptied.
+fn scrub_emptied_profile(text: &str) -> bool {
+    text.lines()
+        .rev()
+        .find_map(|line| serde_json::from_str::<serde_json::Value>(line.trim()).ok())
+        .and_then(|report| report.get("scrubbed").and_then(serde_json::Value::as_bool))
+        .unwrap_or(false)
 }
 
 /// The copy pool account *index* last served, recorded in the owner's state.
@@ -1830,5 +1846,22 @@ mod pool_tests {
         assert_eq!(parse_holder("abc-9-123"), ("abc".to_owned(), 0));
         assert_eq!(member_name(0), ACCOUNT);
         assert_eq!(member_name(2), "RaikerSandbox2");
+    }
+}
+
+#[cfg(test)]
+mod scrub_report_tests {
+    use super::scrub_emptied_profile;
+
+    #[test]
+    fn only_a_report_of_a_real_scrub_counts_as_emptied() {
+        assert!(scrub_emptied_profile(
+            "running 1 test\n{\"scrubbed\":true,\"kept_entries\":0,\"registry_keys_cleared\":5}\n"
+        ));
+        assert!(!scrub_emptied_profile(
+            "{\"scrubbed\":false,\"temporary_profile\":true}"
+        ));
+        assert!(!scrub_emptied_profile("running 1 test\n"));
+        assert!(!scrub_emptied_profile(""));
     }
 }
