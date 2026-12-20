@@ -218,6 +218,33 @@
   --term-bright: #d6d7d1;
   --term-border: #30363b;
   --term-rule: #ffffff1a;
+
+  /* ── Area tokens: streaming, approval cards, pop-ups ──
+     Each of the three surfaces reads its look from here, built from the
+     palette above, so a theme restyles one area without touching the others or
+     any component. Calm and minimal: one hairline edge, one radius, colour only
+     where it carries meaning, and motion that fades rather than bounces. The
+     three --popup-* colours differ by theme and are set in the theme blocks. */
+  --motion-calm: 400ms;
+  --ease-calm: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  --stream-status-text: var(--text-2);
+  --stream-progress-track: var(--border);
+  --stream-progress-fill: var(--accent);
+  --stream-progress-height: 2px;
+
+  --approval-bg: var(--surface);
+  --approval-edge: var(--border);
+  --approval-radius: var(--r-md);
+  --approval-pad: var(--space-4);
+  --approval-gap: var(--space-3);
+  --approval-attention: var(--warn);
+  --approval-quote-bg: var(--sunken);
+
+  --popup-radius: var(--r-sm);
+  --popup-timer-track: color-mix(in srgb, var(--popup-text) 18%, transparent);
+  --popup-timer-fill: color-mix(in srgb, var(--popup-text) 55%, transparent);
+  --popup-danger: var(--danger);
 }
 
 /* ── Light theme tokens ("paper") ── */
@@ -382,6 +409,11 @@
   /* A toast reports an outcome over everything except the STOP switch. */
   --z-toast: 100;
   --z-alert: 120;
+
+  /* Pop-ups invert against the page: dark on a light ground. */
+  --popup-bg: var(--text-1);
+  --popup-text: var(--bg);
+  --popup-edge: transparent;
 }
 
 /* ── Dark theme tokens ("deck") ──
@@ -486,6 +518,11 @@
   --shadow-3: 0 4px 8px -2px rgba(0, 0, 0, 0.65), 0 28px 64px -12px rgba(0, 0, 0, 0.9);
   --overlay: rgba(3, 5, 8, 0.72);
   --focus-ring: #78B7D5;
+
+  /* On a dark ground an inverted pop-up is loud: it rises one step instead. */
+  --popup-bg: var(--raised);
+  --popup-text: var(--text-1);
+  --popup-edge: var(--border-strong);
 }
 
 /* System preference drives the default when the user hasn't chosen. */
@@ -589,6 +626,10 @@
   --shadow-3: 0 4px 8px -2px rgba(0, 0, 0, 0.65), 0 28px 64px -12px rgba(0, 0, 0, 0.9);
     --overlay: rgba(3, 5, 8, 0.72);
     --focus-ring: #78B7D5;
+
+    --popup-bg: var(--raised);
+    --popup-text: var(--text-1);
+    --popup-edge: var(--border-strong);
   }
 }
 

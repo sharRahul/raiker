@@ -340,35 +340,35 @@
 </section>
 
 <style>
-  /* Not a message: no bubble, no avatar, a fixed frame in the attention colour
-     with the app's own name on it. */
+  /* Not a message: no bubble, no avatar. Calm and minimal: a quiet card with
+     one hairline edge; the attention colour is kept to the header, so the
+     card says "needs you" without shouting it. */
   .safety-card {
-    margin-top: 0.65rem;
+    margin-top: var(--space-3);
     display: grid;
-    gap: 0.55rem;
-    border: 1px solid var(--warn-border);
-    border-radius: var(--r-sm);
-    background: var(--surface);
-    padding: 0.7rem 0.9rem 0.8rem;
+    gap: var(--approval-gap);
+    border: 1px solid var(--approval-edge);
+    border-radius: var(--approval-radius);
+    background: var(--approval-bg);
+    padding: var(--approval-pad);
     max-width: 680px;
+    animation: card-in var(--motion-calm) var(--ease-calm);
   }
   .safety-card.expired {
-    border-color: var(--border-strong);
     border-color: var(--neutral-border, var(--border));
   }
   header {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-2);
     font-size: var(--text-sm);
-    color: var(--warn-text, var(--warn));
+    color: var(--approval-attention);
   }
   .safety-card.expired header {
     color: var(--text-2);
   }
   .brand {
-    font-weight: 700;
-    letter-spacing: 0.01em;
+    font-weight: 600;
   }
   .batch {
     color: var(--text-3);
@@ -406,6 +406,12 @@
   }
   .note.failure {
     color: var(--danger);
+  }
+  @keyframes card-in {
+    from { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .safety-card { animation: none; }
   }
   .actions {
     display: flex;
