@@ -64,6 +64,7 @@ export interface SlashCommand {
     | "shortcuts"
     | "compress"
     | "insights"
+    | "usage-week"
     | "skill"
     | "mcp-prompt";
 }
@@ -95,7 +96,10 @@ const SHARED: readonly SlashCommand[] = [
     action: "compress",
     args: "[what to focus on]",
   },
-  { name: "insights", summary: "Show what this conversation used and cost", action: "insights" },
+  // As Hermes Agent: /usage for this conversation, /insights over time. Cost
+  // and token counts live here rather than under every answer.
+  { name: "usage", summary: "Show what this conversation used and cost", action: "insights" },
+  { name: "insights", summary: "Show usage and spending over the last 7 days", action: "usage-week" },
 ];
 
 const CHAT_ONLY: readonly SlashCommand[] = [
@@ -128,6 +132,7 @@ const GROUP_OF: Record<SlashCommand["action"], string> = {
   compress: "Conversation",
   export: "Conversation",
   insights: "Conversation",
+  "usage-week": "Conversation",
   context: "Conversation",
   stop: "Turn",
   plan: "Turn",

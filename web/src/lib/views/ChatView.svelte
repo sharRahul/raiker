@@ -79,6 +79,7 @@
   import SafetyCard from "../components/SafetyCard.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
+  import SessionStatusBar from "../components/SessionStatusBar.svelte";
   import CorrectionMemory from "../components/CorrectionMemory.svelte";
   import TurnMemoryProposals from "../components/TurnMemoryProposals.svelte";
   import { correctionToRemember } from "../corrections";
@@ -924,6 +925,15 @@
     if (count < 1_000_000) return `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`;
     return `${(count / 1_000_000).toFixed(1)}M`;
   }
+
+  // The status bar's context and cache figures follow each finished turn.
+  let lastStatusRead = "";
+  $effect(() => {
+    const key = `${sessionId ?? ""}:${turns.length}:${streaming}`;
+    if (sessionId === null || streaming || key === lastStatusRead) return;
+    lastStatusRead = key;
+    if (uiPrefs.statusBar) untrack(() => void refreshContextUsage());
+  });
 
   const contextPercent = $derived.by(() => {
     // The provider's own count once a turn has produced one, the local estimate
@@ -2067,7 +2077,9 @@
         }
         break;
       }
-      case "insights": insightsOpen = true; void refreshContextUsage(); break;
+      // As Hermes Agent: /usage for this conversation, /insights over time.
+      case "usage": insightsOpen = true; void refreshContextUsage(); break;
+      case "insights": window.location.hash = "#/settings?tab=advanced&kind=usage"; break;
     }
   }
 
@@ -3555,7 +3567,7 @@
                on another route. Collapsed, so the answer and the decisions it
                asked for keep the primary reading order; it reads nothing until
                it is opened. -->
-          {#if !turn.streaming && turn.response?.turn_id}
+          {#if !turn.streaming && turn.response?.turn_id && uiPrefs.turnSummary && (toolRows.length > 0 || turnSourceList.length > 0 || turn.response?.approval)}
             <!-- One quiet line under the answer, the way ChatGPT and Claude keep
                  theirs: the receipt (model and cost; QUI-F16) and the turn's
                  evidence (REM-CHAT-01) side by side. Shown for the newest answer
@@ -3563,7 +3575,7 @@
                  as answers rather than as answers interleaved with metadata. -->
             <div class="turn-meta" class:turn-meta-latest={shownIndex === shownTurns.length - 1}>
               {#if sessionId !== null && turn.response.status !== "needs_approval"}
-                <TurnReceipt {sessionId} turnId={turn.response.turn_id} />
+                <TurnReceipt {sessionId} turnId={turn.response.turn_id} summary />
               {/if}
               <TurnEvidence
                 sessionId={sessionId}
@@ -3892,6 +3904,14 @@
       </div>
     {/snippet}
   </Composer>
+  {#if uiPrefs.statusBar && turns.length > 0}
+    <SessionStatusBar
+      model={model || decision?.selected?.model || ""}
+      {contextPercent}
+      usage={contextUsage}
+      usedTokens={contextUsage?.used_tokens ?? estimatedContextTokens}
+    />
+  {/if}
   {#if projectNotice}<p class="project-notice" role="status">{projectNotice}</p>{/if}
   {#if backgroundNotice}
     <p class="project-notice" role="status">

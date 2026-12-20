@@ -47,6 +47,11 @@ PERSONALISATION_VALUES: dict[str, frozenset[str]] = {
     "personalisation.chat_text_size": frozenset({"100", "110", "125", "140"}),
     # QUI-C04 (2026-11-07) — which key sends a prompt: Enter, or Ctrl/⌘ + Enter.
     "personalisation.send_key": frozenset({"enter", "mod_enter"}),
+    # The one-line summary under a turn that read, changed or sent something
+    # (as Hermes Agent's per-turn summary, which can be switched off), and the
+    # session status bar under the message box: model, context, cache.
+    "personalisation.turn_summary": frozenset({"on", "off"}),
+    "personalisation.status_bar": frozenset({"on", "off"}),
 }
 
 #: QUI-A rules — Answer style: how much of an answer Raiker draws. It changes

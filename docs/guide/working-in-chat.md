@@ -318,7 +318,8 @@ model for something — the same summary a turn's **Summarise** makes:
 | `/tasks` | Open **Tasks** to see schedules and runs already under way |
 | `/export` | Export this conversation |
 | `/compress` | (Chat and Build) Summarise the conversation so far for the model, through the latest finished turn. The transcript keeps every word; later turns read the summary instead of the full history |
-| `/insights` | Show what this conversation used: turns and model calls, the model, tokens in and out, the cost (*Not priced* when the price is unknown), tool calls and the tools used most |
+| `/usage` | Show what this conversation used: turns and model calls, the model, tokens in and out, the cost (*Not priced* when the price is unknown), tool calls and the tools used most |
+| `/insights` | Open Usage and spending: the last seven days of tokens, turns and cost |
 | `/stop` | Stop the running turn at its next safe boundary |
 | `/shortcuts` | Show the keyboard map |
 
@@ -350,14 +351,22 @@ through, *Outcome unknown* when a step never reported how it ended, or *Not
 done*. A plain answer has no such line, and a stopped or parked turn says so in
 its own words.
 
-**Every settled turn ends with its receipt**, one line you can open: the
-model, roughly what it cost, what it read, what it changed or sent (with the
-time you approved each change) and what left this computer — for example
-*Haiku 4.5 · ≈ $0.0128 · 1 file read · nothing else left this computer*.
-Raiker builds it from the turn's own audit records, never from what the model
-says it did, and a step that failed or was refused is not on it. A local model
-reads *no charge*; a paid model Raiker has no price for reads *cost not known*,
-never free.
+**A plain answer has no footer**, as in Claude and Hermes Agent. A turn that
+read, changed or sent something ends with **one line saying what it did**, for
+example *1 file read* or *notes.txt (approved 10:41)*. Open it for the full
+receipt: the model, roughly what it cost, what it read, what it changed or sent
+(with the time you approved each change) and what left this computer. Raiker
+builds it from the turn's own audit records, never from what the model says it
+did, and a step that failed or was refused is not on it. The model is named on
+that line only when a fallback model answered. You can switch the line off in
+**Settings › Personalisation**.
+
+**The status bar** under the message box shows the conversation's model, how
+full its context is, and how much of the input the provider served from its
+cache. When a model does not report its context window, the bar shows the
+token count rather than a guessed percentage. You can switch it off in
+**Settings › Personalisation**. Cost and token counts are one command away:
+`/usage` for this conversation, `/insights` for the last seven days.
 
 A completed reply also has **Read aloud**. It is manual: Raiker never starts
 speaking because a response arrived. **Stop speaking** interrupts playback, and

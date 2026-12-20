@@ -147,6 +147,22 @@
       <option value="mod_enter">{modifierName()} + Enter</option>
     </select>
   </label>
+  <label class="check">
+    <input
+      type="checkbox"
+      checked={settings["personalisation.turn_summary"] !== "off"}
+      onchange={(e) => save({ "personalisation.turn_summary": e.currentTarget.checked ? "on" : "off" })}
+    />
+    <span>Show a one-line summary after a turn that read, changed or sent something</span>
+  </label>
+  <label class="check">
+    <input
+      type="checkbox"
+      checked={settings["personalisation.status_bar"] !== "off"}
+      onchange={(e) => save({ "personalisation.status_bar": e.currentTarget.checked ? "on" : "off" })}
+    />
+    <span>Show the status bar under the message box: model, how full the context is, and cache</span>
+  </label>
 </section>
 
 <section class="settings-card">
@@ -301,4 +317,6 @@
     background: var(--surface); color: var(--text-1); font: inherit; box-sizing: border-box;
   }
   .settings-input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  label.check { display: flex; flex-direction: row; align-items: flex-start; gap: var(--space-2); }
+  label.check input { margin-top: 3px; }
 </style>

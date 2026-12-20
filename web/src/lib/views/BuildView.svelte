@@ -1789,7 +1789,9 @@
       // TOOL-131 — the same two Chat has: summarise through the latest settled
       // turn, and what this conversation used.
       case "compress": void compressConversation(); break;
-      case "insights": insightsOpen = true; void refreshContextUsage(); break;
+      // As Hermes Agent: /usage for this conversation, /insights over time.
+      case "usage": insightsOpen = true; void refreshContextUsage(); break;
+      case "insights": window.location.hash = "#/settings?tab=advanced&kind=usage"; break;
     }
   }
 
@@ -3201,8 +3203,8 @@
                 class="turn-meta"
                 class:turn-meta-latest={turn.streaming || turn.id === turns[turns.length - 1]?.id}
               >
-              {#if !turn.streaming && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
-                <TurnReceipt {sessionId} turnId={turn.response.turn_id} />
+              {#if uiPrefs.turnSummary && !turn.streaming && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
+                <TurnReceipt {sessionId} turnId={turn.response.turn_id} summary />
               {/if}
               <TurnEvidence
                 sessionId={sessionId}

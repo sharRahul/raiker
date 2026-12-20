@@ -18,7 +18,7 @@ async function recall(page: Page) {
   const answer = page.locator(".message-group-raiker .response-actions");
   await expect(check.or(answer).first()).toBeVisible({ timeout: 180_000 });
   if (await check.isVisible()) await check.click();
-  await expect(page.getByTestId("turn-receipt").last()).toBeVisible({ timeout: 180_000 });
+  await expect(page.locator(".message-group-raiker").last().getByRole("button", { name: "Copy response" })).toBeVisible({ timeout: 180_000 });
   await expect(page.locator(".message-group-raiker .response-actions")).toBeVisible({ timeout: 180_000 });
   return page.locator(".message-group-raiker").last();
 }

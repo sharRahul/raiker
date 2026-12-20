@@ -7,12 +7,23 @@ import { sendKeyFrom, type SendKey } from "./sendKey";
 
 // Notification preferences read by NotificationCenter. Defaults match the
 // settings defaults: in-app popups on, desktop alerts off.
-export const uiPrefs = $state<{ inApp: boolean; desktop: boolean; responses: boolean; sendKey: SendKey }>({
+export const uiPrefs = $state<{
+  inApp: boolean;
+  desktop: boolean;
+  responses: boolean;
+  sendKey: SendKey;
+  turnSummary: boolean;
+  statusBar: boolean;
+}>({
   inApp: true,
   desktop: false,
   responses: true,
   // QUI-C04 (2026-11-07) — which key sends a prompt; Enter unless chosen.
   sendKey: "enter",
+  // The one-line summary under a turn that did something, and the session
+  // status bar (model · context · cache). Both on unless switched off.
+  turnSummary: true,
+  statusBar: true,
 });
 
 /**
@@ -54,6 +65,8 @@ export function applyUiPrefs(settings: Record<string, unknown>): void {
   // QUI-F05 — *Response ready*: on unless the owner turned it off.
   uiPrefs.responses = settings["notification.interrupt.responses"] !== false;
   uiPrefs.sendKey = sendKeyFrom(settings);
+  uiPrefs.turnSummary = settings["personalisation.turn_summary"] !== "off";
+  uiPrefs.statusBar = settings["personalisation.status_bar"] !== "off";
   // QUI-F11 — the desktop window keeps the account's tray choice.
   desktopBridge()?.setMinimizeToTray?.(settings["desktop.minimize_to_tray"] === true);
 }

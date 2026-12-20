@@ -156,3 +156,23 @@ export function taskReceiptRows(receipt: TaskReceipt): { label: string; value: s
   if (receipt.models.length > 1) rows[0] = { label: "Models", value: receipt.models.map(modelName).join(", ") };
   return rows;
 }
+
+/**
+ * The one-line turn summary, as Hermes Agent closes a turn: only what the turn
+ * did. The model is named only when a fallback answered (it is otherwise in the
+ * status bar, once); speed and cost are on /usage. Empty for a plain answer,
+ * which then has no footer at all, as in Claude and Hermes.
+ */
+export function turnSummaryParts(receipt: TurnReceipt): string[] {
+  const parts: string[] = [];
+  const why = fallbackReason(receipt);
+  if (why && receipt.model) parts.push(`${modelName(receipt.model)} answered (fallback: ${why})`);
+  parts.push(...Object.entries(receipt.reads).map(([noun, count]) => `${plural(count, noun)} read`));
+  if (receipt.changes.length > 0) {
+    const last = receipt.changes.filter((change) => change.approved_at !== null).at(-1)?.approved_at;
+    const label = receipt.changes.length === 1 ? receipt.changes[0].label : plural(receipt.changes.length, "change");
+    parts.push(last ? `${label} (approved ${at(last)})` : label);
+  }
+  if (receipt.left_computer.length > 0) parts.push(`also reached ${receipt.left_computer.join(", ")}`);
+  return parts;
+}
