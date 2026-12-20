@@ -246,6 +246,29 @@
   }
 
   let offer = $state<AlwaysAllowOffer | null>(null);
+  // Item 6 — "Always allow" is asked only once the owner has chosen Approve
+  // once for the same command words or tool three times, counted in this
+  // browser. The rule it makes is unchanged: listed and revoked in Security.
+  const APPROVED_ONCE_KEY = "raiker.approvedOnce";
+  const ASK_AFTER = 3;
+  function approvedOnceCounts(): Record<string, number> {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(APPROVED_ONCE_KEY) ?? "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  function offerKey(item: AlwaysAllowOffer): string {
+    return `${item.kind}:${item.subject}`;
+  }
+  function countApprovedOnce() {
+    if (offer === null) return;
+    const counts = approvedOnceCounts();
+    counts[offerKey(offer)] = (counts[offerKey(offer)] ?? 0) + 1;
+    try { localStorage.setItem(APPROVED_ONCE_KEY, JSON.stringify(counts)); } catch { /* private mode */ }
+  }
+  const askAlways = $derived(offer !== null && (approvedOnceCounts()[offerKey(offer)] ?? 0) >= ASK_AFTER);
   $effect(() => {
     if (detail === null || settled || critical) { offer = null; return; }
     let live = true;
@@ -322,6 +345,7 @@
         turnId: result.resume?.turn_id ?? null,
         approved: approve,
       });
+      if (approve) countApprovedOnce();
       onDecided?.(approve, result.resume?.resumable ?? false);
       return true;
     } catch (error) {
@@ -543,11 +567,12 @@
         onclick={() => (isMemory ? void saveMemory() : void decide(true))} />
     </div>
     {/if}
-    {#if offer !== null}
-      <div class="actions">
+    {#if offer !== null && askAlways}
+      <div class="actions always-ask" role="group" aria-label="Always allow">
+        <span class="note">You have approved <code>{alwaysAllowSubject(offer)}</code> {ASK_AFTER} times. Always allow it?</span>
         <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
           title="Until you revoke it in Settings → Security" onclick={() => void alwaysAllow()}>
-          Always allow <code>{alwaysAllowSubject(offer)}</code>
+          Always allow
         </button>
       </div>
     {/if}

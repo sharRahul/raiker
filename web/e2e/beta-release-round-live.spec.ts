@@ -148,7 +148,7 @@ test("RT-BETA-07 — Build review: isolated copy, conflict, Overwrite, Apply", a
   plantCopy(owner, session, "conflict");
   await open(page, `build?session=${session}`);
   const review = page.getByRole("region", { name: "Sandbox changes" });
-  await expect(review).toContainText("Working in an isolated copy — nothing changes in your project until you Apply.");
+  await expect(review).toContainText(/Changed \d+ files? in the task copy/);
   await expect(review).toContainText("1 file was also changed in your project");
   const apply = review.getByRole("button", { name: "Apply to project" });
   await expect(apply).toBeDisabled();
@@ -200,6 +200,7 @@ test("RT-BETA-08 — Build review: Discard leaves the project unchanged", async 
   plantCopy(owner, session, "changes");
   await open(page, `build?session=${session}`);
   const review = page.getByRole("region", { name: "Sandbox changes" });
+  await review.getByRole("button", { name: "Review" }).click();
   await expect(review).toContainText("Added new.py");
   await review.getByRole("button", { name: "Discard" }).click();
   await page.getByRole("alertdialog").or(page.getByRole("dialog")).last().getByRole("button", { name: "Discard" }).click();

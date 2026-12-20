@@ -332,3 +332,23 @@ it("offers no conversation grant for a command a shell would reinterpret", async
   expect(await screen.findByRole("button", { name: "Approve once" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /in this conversation/ })).toBeNull();
 });
+
+it("asks Always allow only after three Approve once for the same command (item 6)", async () => {
+  localStorage.removeItem("raiker.approvedOnce");
+  stub(detail({ capability: "shell_execution" }, "command"));
+  vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: "command", subject: "npm test" } as never);
+  vi.spyOn(api, "resolveApproval").mockResolvedValue({ approval_id: "ap_1", status: "approved" } as never);
+  const info = { ...INFO, tool_name: "run_command", arguments: { command: "npm test" } } as ApprovalInfo;
+  for (let round = 0; round < 3; round += 1) {
+    const view = render(SafetyCard, { props: { approval: info } });
+    await screen.findByRole("button", { name: /Approve once/ });
+    await waitFor(() => expect(contract.alwaysAllowOffer).toHaveBeenCalled());
+    expect(screen.queryByRole("group", { name: "Always allow" })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: /Approve once/ }));
+    await waitFor(() => expect(api.resolveApproval).toHaveBeenCalledTimes(round + 1));
+    view.unmount();
+  }
+  render(SafetyCard, { props: { approval: info } });
+  const ask = await screen.findByRole("group", { name: "Always allow" });
+  expect(ask).toHaveTextContent(/You have approved npm test.* 3 times\. Always allow it\?/);
+});

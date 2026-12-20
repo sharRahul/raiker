@@ -80,6 +80,7 @@
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
   import SessionStatusBar from "../components/SessionStatusBar.svelte";
+  import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
   import CorrectionMemory from "../components/CorrectionMemory.svelte";
   import TurnMemoryProposals from "../components/TurnMemoryProposals.svelte";
   import { correctionToRemember } from "../corrections";
@@ -290,6 +291,11 @@
   // reports nothing leaves the owner guessing whether it worked.
   let exportNotice = $state<string | null>(null);
   let streaming = $state(false);
+  // Item 5 — the task copy is reread each time a turn ends.
+  let copyRefresh = $state(0);
+  $effect(() => {
+    if (!streaming) copyRefresh = untrack(() => copyRefresh) + 1;
+  });
   // B17/C13, 03 execution states — Stop, follow-ups and the elapsed clock of
   // the running turn. `begin()` on every new turn, so it always starts un-stopped.
   const runningTurn = new RunningTurn();
@@ -3645,6 +3651,7 @@
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => lease.take()}>Send from here</button>
     </p>
   {/if}
+  {#if sessionId && !streaming}<TaskWorkspaceReview {sessionId} refresh={copyRefresh} />{/if}
   <Composer
     cardClass="chat-composer"
     ariaLabel="Message composer"

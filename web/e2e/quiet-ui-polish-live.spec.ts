@@ -187,7 +187,9 @@ test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is nam
   await page.getByText("What is working").click();
   await expect(page.locator(".healthy-rows dt", { hasText: "Permissions" })).toBeVisible();
   await capture(page, `${SHOTS}/61-diagnostics-overview.png`);
-  await page.getByRole("tab", { name: "Recovery" }).click();
+  // Item 7 — Recovery sits behind History.
+  await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "History" }).click();
+  await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "Recovery" }).click();
   await expect(page.getByText(/Nothing to recover|Preview restore/).first()).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/61-recovery.png`);
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CheckRaiker from "../components/CheckRaiker.svelte";
   /**
    * Workbench — the default screen: a board over the work, opened by a
    * composer that hands its message to Chat (QUI-H01). Home still never sends a
@@ -93,8 +94,6 @@
   // recommends a backup the owner may already have.
   let backups = $state<BackupView[] | null>(null);
   const backupNote = $derived(backupReminder(backups, updatedAt ?? new Date()));
-  /* B3/B5 — first run no longer checks this computer; Home offers it once. */
-  const neverChecked = (() => { try { return localStorage.getItem("raiker.checked_at") === null; } catch { return false; } })();
   let busyTask = $state<string | null>(null);
   let notice = $state<string | null>(null);
   // BUG-299 — where to look when the runtime could not say what happened.
@@ -599,12 +598,8 @@
           linkLabel="Open the live board"
         />
         {/if}
-        {#if neverChecked}
-          <p class="feed-item backup-note">
-            <span>Check that this computer, your model and file editing all work.</span>
-            <a href="#/diagnostics?check=1">Check Raiker</a>
-          </p>
-        {/if}
+        <!-- Item 9 — the check runs quietly; Home shows a dot only on failure. -->
+        <CheckRaiker quiet />
         {#if backupNote !== null}
           <!-- QUI-H05 — a backup is recommended only when there is none or the
                newest is a week old. -->

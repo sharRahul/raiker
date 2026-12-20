@@ -65,4 +65,20 @@ describe("CheckRaiker (B5)", () => {
     await screen.findByText("Everything works.");
     expect(check).toHaveBeenCalledWith("openai-hosted", "gpt-mini");
   });
+
+  it("switches to another model that answers, in place (item 8)", async () => {
+    stub();
+    vi.spyOn(api, "models").mockResolvedValue({ profiles: [
+      { profile_id: "openai-hosted", model: "gpt-x", ready: true, selected: true },
+      { profile_id: "local", model: "llama", ready: true, selected: false },
+    ] } as never);
+    const check = vi.spyOn(api, "checkModelReadiness").mockImplementation(async (_profile, model) =>
+      ({ ready: model === "llama", model, summary: "Unreachable", remediation: "Check the key." }) as never);
+    const select = vi.spyOn(api, "selectModel").mockResolvedValue({} as never);
+    render(CheckRaiker);
+    await fireEvent.click(screen.getByRole("button", { name: "Check Raiker" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Use a model that answers" }));
+    await vi.waitFor(() => expect(select).toHaveBeenCalledWith("local", "llama"));
+    expect(check).toHaveBeenCalledWith("local", "llama");
+  });
 });

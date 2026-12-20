@@ -165,8 +165,17 @@
   let bundleBusy = $state(false);
   let copyState = $state<"idle" | "copied" | "failed">("idle");
 
+  // Item 7 — one page: Overview and Notifications are the tabs; the record
+  // (Audit log, Recovery, Work in action) sits behind History, and only the
+  // one open is shown as a tab.
+  const HISTORY = [
+    { id: "activity", label: "Audit log" },
+    { id: "checkpoints", label: "Recovery" },
+    { id: "work", label: "Work in action" },
+  ];
+  const inHistory = $derived(HISTORY.some((item) => item.id === tab));
   const tabs = $derived(
-    HUB_TABS.observe.map((id) => ({
+    HUB_TABS.observe.filter((id) => !HISTORY.some((item) => item.id === id) || id === tab).map((id) => ({
       id,
       label: {
         overview: "Overview",
@@ -421,7 +430,18 @@
   });
 </script>
 
-<TabStrip {tabs} selected={tab} onselect={selectTab} label="Diagnostics sections" />
+<div class="observe-nav">
+  <TabStrip {tabs} selected={tab} onselect={selectTab} label="Diagnostics sections" />
+  <nav class="history-links" aria-label="History">
+    {#if inHistory}
+      {#each HISTORY as item (item.id)}
+        <a href={`#/observe?tab=${item.id}`} aria-current={tab === item.id ? "page" : undefined}>{item.label}</a>
+      {/each}
+    {:else}
+      <a href="#/observe?tab=activity">History</a>
+    {/if}
+  </nav>
+</div>
 
 {#if tab === "overview"}
   <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="overview">
@@ -830,4 +850,7 @@
   }
   .notifications li.unread { border-color: var(--accent-border); background: var(--accent-soft); }
   .check-card { margin-bottom: var(--space-3); }
+  .observe-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .history-links { display: flex; gap: var(--space-3); font-size: var(--text-sm); }
+  .history-links a[aria-current="page"] { color: var(--text-1); font-weight: 600; text-decoration: none; }
 </style>

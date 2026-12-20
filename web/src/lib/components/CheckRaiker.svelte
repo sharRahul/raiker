@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  // One quiet check per app load: it sends a test request to the model.
+  let quietStarted = false;
+  let quietRows: unknown[] | null = null;
+</script>
+
 <script lang="ts">
   /**
    * B5 — one **Check Raiker** button, as `hermes doctor` and Claude Code's
@@ -12,12 +18,23 @@
   import { sandboxEnforced } from "../postures";
   import GateTurnOn from "./GateTurnOn.svelte";
 
-  type Row = { id: string; label: string; state: "pass" | "warn" | "fail" | "info"; detail: string; fix?: { href: string; label: string }; gate?: string };
+  type Row = { id: string; label: string; state: "pass" | "warn" | "fail" | "info"; detail: string; fix?: { href: string; label: string }; gate?: string; action?: { label: string; run: () => Promise<string | null> } };
 
   let rows = $state<Row[] | null>(null);
   let running = $state(false);
   let error = $state<string | null>(null);
 
+  // Item 9 — `quiet`: runs once on its own and shows nothing unless a check
+  // fails, then only a dot and a link to the full check.
+  let { quiet = false }: { quiet?: boolean } = $props();
+  $effect(() => {
+    if (!quiet) return;
+    if (quietRows !== null) rows = quietRows as Row[];
+    else if (!quietStarted) {
+      quietStarted = true;
+      void run().then(() => { quietRows = rows; });
+    }
+  });
   const problems = $derived((rows ?? []).filter((row) => row.state === "fail" || row.state === "warn"));
 
   function fromCheck(check: SetupCheck, fallback: { href: string; label: string }): Row {
@@ -43,7 +60,43 @@
     const check = await api.checkModelReadiness(setup.selected_profile_id, setup.selected_model);
     return check.ready
       ? { id: "model", label: `Default model: ${check.model}`, state: "pass", detail: "It answered a test request." }
-      : { id: "model", label: `Default model: ${check.model}`, state: "fail", detail: check.remediation || check.summary, fix: { href: "#/models", label: "Fix in Models" } };
+      : { id: "model", label: `Default model: ${check.model}`, state: "fail", detail: check.remediation || check.summary, fix: { href: "#/models", label: "Fix in Models" },
+          action: { label: "Use a model that answers", run: () => switchModel(setup.selected_profile_id as string, check.model) } };
+  }
+
+  /**
+   * Item 8 — the model fix in place: try the owner's other ready models in
+   * turn and choose the first that answers a test request. Changes nothing
+   * when none does.
+   */
+  async function switchModel(failedProfile: string, failedModel: string): Promise<string | null> {
+    const models = await api.models();
+    const candidates = (models.chat_profiles ?? models.profiles ?? [])
+      .filter((profile) => profile.ready && profile.model && !(profile.profile_id === failedProfile && profile.model === failedModel));
+    for (const profile of candidates) {
+      const check = await api.checkModelReadiness(profile.profile_id, profile.model).catch(() => null);
+      if (check?.ready) {
+        await api.selectModel(profile.profile_id, profile.model);
+        return null;
+      }
+    }
+    return "None of your other models answered. Open Models to add one.";
+  }
+
+  let acting = $state<string | null>(null);
+  let actionNote = $state<string | null>(null);
+  async function act(row: Row) {
+    if (!row.action || acting) return;
+    acting = row.id;
+    actionNote = null;
+    try {
+      actionNote = await row.action.run();
+    } catch {
+      actionNote = "That fix did not work. Nothing was changed.";
+    } finally {
+      acting = null;
+    }
+    if (actionNote === null) await run();
   }
 
   async function fileEditing(): Promise<Row> {
@@ -65,7 +118,7 @@
       const answer = await work();
       return Array.isArray(answer) ? answer : [answer];
     } catch {
-      return [{ id: label, label, state: "warn", detail: "This check could not run.", fix: { href: "#/diagnostics", label: "Open Diagnostics" } }];
+      return [{ id: label, label, state: "warn", detail: "This check could not run.", action: { label: "Try again", run: async () => null } }];
     }
   }
 
@@ -90,6 +143,14 @@
   }
 </script>
 
+{#if quiet}
+  {#if problems.length > 0}
+    <a class="quiet-dot" href="#/diagnostics?check=1">
+      <span class="dot" aria-hidden="true"></span>
+      Check Raiker found {problems.length} thing{problems.length === 1 ? "" : "s"} to fix
+    </a>
+  {/if}
+{:else}
 <section class="check-raiker" aria-labelledby="check-raiker-title">
   <div class="head">
     <h2 id="check-raiker-title">Check Raiker</h2>
@@ -111,14 +172,26 @@
           <span class="state">{row.state === "pass" ? "OK" : row.state === "info" ? "Note" : row.state === "warn" ? "Check" : "Fix"}</span>
           <strong>{row.label}</strong>
           <span class="detail">{row.detail}</span>
-          {#if row.gate}<GateTurnOn capability={row.gate} />{:else if row.fix}<a href={row.fix.href}>{row.fix.label}</a>{/if}
+          {#if row.gate}<GateTurnOn capability={row.gate} />
+          {:else if row.action}
+            <span class="fixes">
+              <button type="button" class="btn btn-ghost btn-sm" disabled={acting !== null || running} onclick={() => void act(row)}>
+                {acting === row.id ? "Working…" : row.action.label}
+              </button>
+              {#if row.fix}<a href={row.fix.href}>{row.fix.label}</a>{/if}
+            </span>
+          {:else if row.fix}<a href={row.fix.href}>{row.fix.label}</a>{/if}
         </li>
       {/each}
     </ul>
+    {#if actionNote}<p class="lead" role="status">{actionNote}</p>{/if}
   {/if}
 </section>
+{/if}
 
 <style>
+  .quiet-dot { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--danger, var(--warn)); }
   .check-raiker { display: grid; gap: var(--space-2); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   h2 { margin: 0; font-size: var(--text-md); }
@@ -130,5 +203,6 @@
   li[data-state="fail"] .state { color: var(--danger, var(--warn)); }
   li[data-state="warn"] .state { color: var(--warn); }
   li[data-state="pass"] .state { color: var(--success, var(--text-2)); }
+  .fixes { display: inline-flex; align-items: center; gap: var(--space-2); }
   .detail { color: var(--text-2); font-size: var(--text-xs); }
 </style>

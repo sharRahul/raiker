@@ -50,7 +50,7 @@ async function clearPending(page: Page): Promise<void> {
 }
 
 /** Ask for one file to be written, in a new chat in Ask before changes (item 4: the mode is the one control). */
-async function askForAFile(page: Page, name: string, _was: "Careful" | "Standard"): Promise<void> {
+async function askForAFile(page: Page, name: string): Promise<void> {
   const profile = "Ask before changes";
   await open(page, "#/new-chat");
   await chooseModelForTurn(page, /Haiku|claude/i);
@@ -151,7 +151,7 @@ test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
   await clearPending(page);
-  await askForAFile(page, "careful-live.txt", "Careful");
+  await askForAFile(page, "careful-live.txt");
 
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card).toBeVisible({ timeout: 240_000 });
@@ -179,7 +179,7 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
-  await askForAFile(page, "standard-live.txt", "Standard");
+  await askForAFile(page, "standard-live.txt");
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card).toBeVisible({ timeout: 240_000 });
 
@@ -219,7 +219,7 @@ test("RT-QUI-31 — an approval nobody answered is Not done: no decision, with A
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
-  await askForAFile(page, "expired-live.txt", "Standard");
+  await askForAFile(page, "expired-live.txt");
   await expect(page.getByRole("region", { name: "Raiker Safety" }).last()).toBeVisible({ timeout: 240_000 });
 
   // Thirty unanswered minutes, without waiting them out.
