@@ -115,7 +115,12 @@ with `REG_OPTION_OPEN_LINK` and refuses any link
 (`native_sandbox_account_hive_link_refused`). It changes `ProtectedRoots`
 itself through link-opened handles and refuses a link anywhere below it
 before the tree delete. A unit test plants a real link and checks both
-refusals.
+refusals. A second review found two races, both closed: a missing path key
+is now accepted only if the create reports it new (a link raced in at the
+name is refused), and the tree is deleted by hand rather than by name. Each
+key is first owned and locked to Administrators, then opened as itself,
+refused if it is a link, emptied and removed with `NtDeleteKey` on that same
+handle. The elevated reset and the full runner suite pass again.
 
 ## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
 

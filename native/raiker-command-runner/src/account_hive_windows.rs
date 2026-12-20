@@ -27,7 +27,7 @@ use windows_sys::Win32::Security::{
 use windows_sys::Win32::Storage::FileSystem::{READ_CONTROL, WRITE_DAC, WRITE_OWNER};
 use windows_sys::Win32::System::Registry::{
     HKEY, HKEY_USERS, KEY_ALL_ACCESS, REG_OPTION_NON_VOLATILE, RegCloseKey, RegCreateKeyExW,
-    RegDeleteTreeW, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
+    RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
 };
 
 /// The parent of the service-held key, below the account's hive root.
@@ -223,7 +223,10 @@ fn open_path_without_links(hive: HKEY, path: &str) -> Result<Key, String> {
             )
         };
         if opened == 2 {
-            // Missing: a key created now is an ordinary key, never a link.
+            // Missing: create it, and accept only a key this call created.
+            // Had a link appeared at the name meanwhile, the create would
+            // follow it and report an existing key, which is refused.
+            let mut disposition = 0u32;
             opened = unsafe {
                 RegCreateKeyExW(
                     parent,
@@ -234,9 +237,13 @@ fn open_path_without_links(hive: HKEY, path: &str) -> Result<Key, String> {
                     KEY_ALL,
                     null(),
                     &mut key,
-                    null_mut(),
+                    &mut disposition,
                 )
             };
+            if opened == 0 && disposition != 1 {
+                unsafe { RegCloseKey(key) };
+                return Err(format!("native_sandbox_account_hive_key_raced:{part}"));
+            }
         }
         if opened != 0 {
             return Err(format!(
@@ -252,17 +259,68 @@ fn open_path_without_links(hive: HKEY, path: &str) -> Result<Key, String> {
     current.ok_or_else(|| "native_sandbox_account_hive_key_failed:empty".into())
 }
 
-/// Refuse if *name* below *parent*, or anything below it, is a link: the tree
-/// delete that follows would otherwise reach through it.
-fn refuse_links_below(parent: HKEY, name: &[u16], label: &str) -> Result<(), String> {
-    const KEY_READ: u32 = 0x2_0019;
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    /// Deletes the key behind *key* itself; no name is resolved again.
+    fn NtDeleteKey(key: HANDLE) -> i32;
+}
+
+/// The names of *key*'s subkeys.
+fn subkeys(key: HKEY, label: &str) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    loop {
+        let mut buffer = [0u16; 256];
+        let mut length = buffer.len() as u32;
+        let read = unsafe {
+            RegEnumKeyExW(
+                key,
+                names.len() as u32,
+                buffer.as_mut_ptr(),
+                &mut length,
+                null(),
+                null_mut(),
+                null_mut(),
+                null_mut(),
+            )
+        };
+        if read == 259 {
+            return Ok(names);
+        }
+        if read != 0 {
+            return Err(format!(
+                "native_sandbox_account_hive_key_failed:{read}:{label}"
+            ));
+        }
+        names.push(String::from_utf16_lossy(&buffer[..length as usize]));
+    }
+}
+
+/// Delete *name* below *parent* and everything below it, by hand: each key is
+/// first owned and locked to Administrators (so the account can no longer
+/// change it), then opened as itself, refused if it is a link, emptied, and
+/// deleted through that same handle. Nothing is looked up by name after the
+/// check, so a link planted meanwhile cannot redirect the delete.
+fn delete_tree_without_links(parent: HKEY, name: &[u16], label: &str) -> Result<(), String> {
+    delete_tree_with(parent, name, label, unlock_for_delete)
+}
+
+/// [`delete_tree_without_links`] with the lock step given, so a test can run
+/// it without elevation.
+fn delete_tree_with(
+    parent: HKEY,
+    name: &[u16],
+    label: &str,
+    lock: fn(HKEY, &[u16]) -> Result<(), String>,
+) -> Result<(), String> {
+    lock(parent, name)?;
+    const DELETE: u32 = 0x1_0000;
     let mut key: HKEY = null_mut();
     let opened = unsafe {
         RegOpenKeyExW(
             parent,
             name.as_ptr(),
             REG_OPTION_OPEN_LINK,
-            KEY_READ,
+            KEY_ALL_ACCESS | DELETE,
             &mut key,
         )
     };
@@ -275,34 +333,19 @@ fn refuse_links_below(parent: HKEY, name: &[u16], label: &str) -> Result<(), Str
     if is_link(key.0) {
         return Err(format!("native_sandbox_account_hive_link_refused:{label}"));
     }
-    let mut index = 0u32;
-    loop {
-        let mut buffer = [0u16; 256];
-        let mut length = buffer.len() as u32;
-        let read = unsafe {
-            RegEnumKeyExW(
-                key.0,
-                index,
-                buffer.as_mut_ptr(),
-                &mut length,
-                null(),
-                null_mut(),
-                null_mut(),
-                null_mut(),
-            )
-        };
-        if read == 259 {
-            return Ok(());
-        }
-        if read != 0 {
-            return Err(format!(
-                "native_sandbox_account_hive_key_failed:{read}:{label}"
-            ));
-        }
-        let child = String::from_utf16_lossy(&buffer[..length as usize]);
-        refuse_links_below(key.0, &wide(&child), &format!("{label}\\{child}"))?;
-        index += 1;
+    for child in subkeys(key.0, label)? {
+        delete_tree_with(key.0, &wide(&child), &format!("{label}\\{child}"), lock)?;
     }
+    if !subkeys(key.0, label)?.is_empty() {
+        return Err(format!("native_sandbox_account_hive_key_raced:{label}"));
+    }
+    let status = unsafe { NtDeleteKey(key.0 as HANDLE) };
+    if status != 0 {
+        return Err(format!(
+            "native_sandbox_account_hive_delete_failed:{status:#x}:{label}"
+        ));
+    }
+    Ok(())
 }
 
 /// Delete whatever `ProtectedRoots` holds below *hive* and create it again,
@@ -318,14 +361,7 @@ fn reset_protected_roots(hive: HKEY, account: &str) -> Result<String, String> {
     // Present, or present but unreadable even to Administrators: unlock it
     // through the restore privilege and delete it with everything below it.
     if present == 0 || present == 5 {
-        unlock_for_delete(store.0, &existing)?;
-        refuse_links_below(store.0, &existing, PROTECTED_ROOTS)?;
-        let deleted = unsafe { RegDeleteTreeW(store.0, existing.as_ptr()) };
-        if deleted != 0 && deleted != 2 {
-            return Err(format!(
-                "native_sandbox_account_hive_delete_failed:{deleted}"
-            ));
-        }
+        delete_tree_without_links(store.0, &existing, PROTECTED_ROOTS)?;
     }
     let descriptor = Descriptor::from_sddl(&protected_roots_sddl(account))?;
     let attributes = SECURITY_ATTRIBUTES {
@@ -599,7 +635,7 @@ mod tests {
         );
         let parent = open_path_without_links(HKEY_CURRENT_USER, &base).unwrap();
         assert_eq!(
-            refuse_links_below(HKEY_CURRENT_USER, &wide(&base), "base")
+            delete_tree_with(HKEY_CURRENT_USER, &wide(&base), "base", |_, _| Ok(()))
                 .err()
                 .as_deref(),
             Some("native_sandbox_account_hive_link_refused:base\\Link")
@@ -620,7 +656,12 @@ mod tests {
             RegDeleteKeyW(parent.0, name.as_ptr());
         }
         drop(parent);
-        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(&base).as_ptr()) };
+        unsafe {
+            windows_sys::Win32::System::Registry::RegDeleteTreeW(
+                HKEY_CURRENT_USER,
+                wide(&base).as_ptr(),
+            )
+        };
     }
 
     #[test]
