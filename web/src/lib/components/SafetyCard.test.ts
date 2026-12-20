@@ -283,3 +283,26 @@ it("D declines a held memory while focus is in the card", async () => {
   await fireEvent.keyDown(deny, { key: "d" });
   await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_1", expect.objectContaining({ approve: false })));
 });
+
+// RU-07 — moved here from the removed floating card: the one place a command
+// is decided still offers this exact command for this conversation.
+it("allows a plain command in this conversation, then approves it", async () => {
+  stub(detail({ tool_name: "shell", capability: "shell_execution", target: "python3 -m unittest -q", session_id: "sess_1" }, "arguments"));
+  const grant = vi.spyOn(api, "putSessionCommandGrant").mockResolvedValue({} as never);
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({
+    approval_id: "ap_1", status: "approved", resume: { resumable: true, session_id: "sess_1", turn_id: "t" },
+  } as never);
+  render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });
+  await fireEvent.click(await screen.findByRole("button", { name: /Allow python3 -m unittest -q in this conversation/ }));
+  await waitFor(() => expect(resolve).toHaveBeenCalled());
+  expect(grant).toHaveBeenCalledWith("sess_1", {
+    commands: [["python3", "-m", "unittest", "-q"]], timeout_seconds: 300, ttl_minutes: 480,
+  });
+});
+
+it("offers no conversation grant for a command a shell would reinterpret", async () => {
+  stub(detail({ tool_name: "shell", capability: "shell_execution", target: "rm -rf build && ls", session_id: "sess_1" }, "arguments"));
+  render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });
+  expect(await screen.findByRole("button", { name: "Approve once" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /in this conversation/ })).toBeNull();
+});

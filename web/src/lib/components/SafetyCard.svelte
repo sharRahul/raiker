@@ -44,6 +44,7 @@
   import DiffView from "./DiffView.svelte";
   import LimitRuleForm from "./LimitRuleForm.svelte";
   import { alwaysAllowSubject, limitRuleReason } from "../limitRules";
+  import { GRANT_TIMEOUT_SECONDS, GRANT_TTL_MINUTES, grantableCommand } from "../commandGrant";
   import { announcePermissionsChanged } from "../permissionSync";
   import { showToast } from "../toast.svelte";
   import type { AlwaysAllowOffer, LimitRuleLimits } from "../generated/apiContract";
@@ -191,6 +192,32 @@
       announcePermissionsChanged("rules");
     } catch (error) {
       ruleNote = `Allowed once. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`;
+    }
+  }
+
+  /**
+   * RU-07 — this exact command, in the sandbox, for this conversation for
+   * eight hours. Moved here from the removed floating card, so the one place
+   * a command is decided still offers it; nothing else is widened.
+   */
+  const grantWords = $derived(
+    detail === null || settled || critical ? null : grantableCommand(detail.approval),
+  );
+
+  async function allowInConversation() {
+    if (grantWords === null || busy || disabled || !detail?.approval.session_id) return;
+    try {
+      await api.putSessionCommandGrant(detail.approval.session_id, {
+        commands: [grantWords],
+        timeout_seconds: GRANT_TIMEOUT_SECONDS,
+        ttl_minutes: GRANT_TTL_MINUTES,
+      });
+    } catch {
+      ruleNote = "It was not allowed for this conversation. Nothing changed; choose again, or Allow once.";
+      return;
+    }
+    if (await decide(true)) {
+      ruleNote = `Allowed. “${grantWords.join(" ")}” runs without asking in this conversation for 8 hours.`;
     }
   }
 
@@ -429,6 +456,14 @@
         <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
           title="Until you revoke it in Settings → Security" onclick={() => void alwaysAllow()}>
           Always allow <code>{alwaysAllowSubject(offer)}</code>
+        </button>
+      </div>
+    {/if}
+    {#if grantWords !== null}
+      <div class="actions">
+        <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
+          onclick={() => void allowInConversation()}>
+          Allow <code>{grantWords.join(" ")}</code> in this conversation
         </button>
       </div>
     {/if}

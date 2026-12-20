@@ -228,6 +228,8 @@ Permissions define standing access and rules. An approval decides a specific
 proposed action. The shared approval policies are:
 
 - **Manually approve:** eligible actions that need a decision wait for you.
+- **Accept edits:** file changes inside the project go ahead without asking
+  and can be undone from the checkpoint; commands and everything else ask.
 - **Work in sandbox:** verified preparation proceeds in the owner-bound task
   copy; consequential effects require their ordinary authority.
 - **Decline what needs asking:** eligible sandbox preparation may continue;
@@ -453,7 +455,8 @@ the model asked for it:
 | The name | The tool in plain words: *Read file*, *Run command*, *Search the web* |
 | The rest | What it acted on: the path, the host, the program, the search you asked for |
 
-A call still running shows a small pulse. A call waiting on your decision says
+Once a turn ends, its lines fold under one summary, such as *2 steps · edited 2
+files*; open it to see each call. A call still running shows a small pulse. A call waiting on your decision says
 *waiting for your decision*, beside the card where you make it. A call that
 failed or was refused says why on its own line, with a link to the page that
 would let it through where one exists.
@@ -777,6 +780,28 @@ first. After you edit Raiker's draft, Approvals asks once whether there is
 anything to remember for next time, in your own words; **Save** adds it to
 Memory, **Dismiss** keeps nothing.
 
+The card also:
+
+- **says why this one asks** in one line under its title. For a held memory it
+  names the reason (*Personal details such as phone numbers are asked about
+  first*), with **Change this rule**, which opens Memory for memory saves and
+  Permissions for everything else;
+- **answers to keys** while focus is in the card: **A** allows once, **D**
+  declines, and **E** edits a memory save first;
+- **edits a memory save in place.** **Edit first** opens the wording; **Save**
+  stores your version and a notice offers **Undo**. For a file change, **Change**
+  opens Approvals, where the change can be edited or accepted in part;
+- **allows a plain command for this conversation.** A command with plain words
+  (no quoting, `&&`, `|`, `*` or `$`) offers **Allow `python3 -m unittest` in this
+  conversation**: this run, and the same exact command for eight hours in the
+  sandbox, nothing else.
+
+There is one card per decision. Nothing floats over the page; the top bar's
+count and the bell lead back to it, and a desktop notice tells you when Raiker's
+window is hidden. In **Accept edits** mode
+([above](#how-careful-raiker-is-in-this-conversation)) file changes inside the
+project don't stop on a card at all.
+
 An approved email or message is **held for ten seconds** before it is sent: the
 card reads *Sending in N s* with **Undo**, and **Undo** (or **Stop** on the
 turn) means it is never sent. When the service has more than one account, the
@@ -829,8 +854,7 @@ chosen for you. An option may also show a short preview — a code snippet or a
 draft line — once you pick it.
 Your answer goes back exactly as you gave it and the task continues in the same
 conversation. A question never grants anything, so it never offers **Allow
-once**; it is answered in Chat, in Build, from the floating *Question for you*
-card, from Home's *Answer a question* row, or on Approvals.
+once**; it is answered in Chat, in Build, from Home's *Answer a question* row, or on Approvals.
 
 ### Deciding in another tab
 

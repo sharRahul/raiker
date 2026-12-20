@@ -668,6 +668,7 @@ decides whether the user is paused for an ordinary eligible action.
 |---|---|
 | **Work in sandbox** (default) | Prepares edits, patches and foreground tests in the authenticated task's disposable copy after checking measured enforcement. Asks before consequential effects. |
 | **Manually approve** | Pauses for each ordinary action that needs a decision. |
+| **Accept edits** | As in Claude Code: file changes inside the project (`write_file`, `edit_file`, `apply_patch`) go ahead without asking; commands, git, memory and anything leaving the machine still ask. Only the prompt is skipped: `.git` and `.raiker` stay protected, nothing is written outside the workspace, critical changes still ask, the Permissions switch for file writing still applies, and a checkpoint is taken so the change can be undone. |
 | **Decline, don't ask** | Performs authorized preparation; refuses anything still needing a decision instead of leaving an unattended prompt. |
 
 The same policy applies to Chat, Build, Design and other tool-using workflows.
@@ -693,13 +694,13 @@ Approving does one of two things, and the approval detail tells you which
 gates, not assumed:
 
 The decision itself is **Approve once** or **Don't do this** on every surface: the
-Raiker Safety card in Chat, the floating card and Approvals. On Approvals a
+Raiker Safety card in Chat and Approvals. There is no separate floating card: a decision is answered where it came up, and the bell and the top bar's count lead to it. When Raiker's window is hidden, a desktop notice says a decision is waiting (quiet hours hold it). On Approvals a
 record-only decision reads **Approve once (record only)**. An unanswered approval
 expires after the time limit in **Settings → Security** (30 minutes by default)
 and never runs on its own.
 
 A command whose words are plain (no quoting, `&&`, `|`, `*` or `$`) also offers,
-on the floating card, **Allow `python3 -m unittest` in this conversation**. It
+on the Safety card, **Allow `python3 -m unittest` in this conversation**. It
 approves this run and lets that exact command run again in the sandbox for this
 conversation for eight hours without asking; nothing else is widened, and
 `DELETE /api/sessions/{id}/command-grant` (or the grant's expiry) ends it.
