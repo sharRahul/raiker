@@ -3657,12 +3657,6 @@
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => lease.take()}>Send from here</button>
     </p>
   {/if}
-  {#if needed}
-    <p class="project-notice needed-permission" role="status">
-      This looks like it needs {capabilityLabel(needed)}, which is off.
-      {#key needed}<GateTurnOn capability={needed} />{/key}
-    </p>
-  {/if}
   {#if sessionId && !streaming}<TaskWorkspaceReview {sessionId} refresh={copyRefresh} />{/if}
   <Composer
     cardClass="chat-composer"
@@ -3918,6 +3912,12 @@
           <p class="data-label" title={inferenceSentence(dataLocation)}>
             <Icon name={dataLocation.kind === "device" ? "lock" : "globe"} size="sm" />
             <span>{composerDataLabel(dataLocation, attachStore.items.length)}</span>
+          </p>
+        {/if}
+        {#if needed}
+          <p class="needed-permission" role="status">
+            This looks like it needs {capabilityLabel(needed)}, which is off.
+            {#key needed}<GateTurnOn capability={needed} />{/key}
           </p>
         {/if}
       </div>
@@ -4623,5 +4623,6 @@
     color: var(--text-2);
     font-size: var(--text-sm);
   }
+  .needed-permission { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-2); font-size: var(--text-sm); }
 </style>
 
