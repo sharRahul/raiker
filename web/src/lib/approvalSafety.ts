@@ -98,10 +98,21 @@ export interface SafetyInput {
 }
 
 /** Who asked for this decision: the conversation, a hook, or the owner's permissions. */
+/** Why a memory save waits, in the card's words (reason codes from the broker). */
+const MEMORY_HELD: Record<string, string> = {
+  memory_held_personal: "Personal details, such as a phone number or address, are checked before they are kept.",
+  memory_held_reads_like_instruction: "It reads like an instruction to the assistant, and memory is shown on every turn.",
+  memory_held_changes_check: "It would change how this project's checks run.",
+  memory_held_outside_material: "This turn read a web page or a connector, which may be what asked for the save.",
+  memory_held_ask_before_remembering: "You turned on Ask before remembering.",
+};
+
 export function whyItNeedsYou(reasons: readonly string[], capability: string | null): string | null {
   if (reasons.includes("turn_posture_requires_approval")) {
     return "This conversation asks before every change.";
   }
+  const held = reasons.find((reason) => reason.startsWith("memory_held_"));
+  if (held) return MEMORY_HELD[held] ?? null;
   if (reasons.includes("hook_requested_approval")) {
     return "A hook you set up asked to check this first.";
   }

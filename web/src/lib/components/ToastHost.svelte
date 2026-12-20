@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { TOAST_MS, dismissToast, toastState } from "../toast.svelte";
+  import { TOAST_MS, dismissToast, runToastAction, toastState } from "../toast.svelte";
 
   // Both live regions stay mounted so a screen reader hears the first toast
   // too; only the text inside them changes.
@@ -13,6 +13,9 @@
         <div class="toast success" style="--toast-ms: {TOAST_MS}ms">
           <div class="row">
             <span class="message">{toast.message}</span>
+            {#if toast.action}
+              <button type="button" class="action" onclick={() => void runToastAction()}>{toast.action.label}</button>
+            {/if}
             <button type="button" class="close" aria-label="Dismiss" onclick={dismissToast}>×</button>
           </div>
           <span class="timer" aria-hidden="true"><i></i></span>
@@ -27,6 +30,9 @@
           <div class="row">
             <span class="dot" aria-hidden="true"></span>
             <span class="message">{toast.message}</span>
+            {#if toast.action}
+              <button type="button" class="action" onclick={() => void runToastAction()}>{toast.action.label}</button>
+            {/if}
             <button type="button" class="close" aria-label="Dismiss" onclick={dismissToast}>×</button>
           </div>
           <span class="timer" aria-hidden="true"><i></i></span>
@@ -83,6 +89,17 @@
     padding: var(--space-1);
   }
   .close:hover { opacity: 1; }
+  .action {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: var(--space-1);
+  }
   .timer {
     display: block;
     height: 2px;

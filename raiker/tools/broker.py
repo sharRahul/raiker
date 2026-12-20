@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import hashlib
 import json
 from collections.abc import Callable, Mapping
@@ -1928,6 +1929,17 @@ class ToolBroker:
         outside = {"external_web", "connector", "mcp_tool"}
         return any(source_type_for(str(row["tool_name"])) in outside for row in rows)
 
+    def _memory_hold_reason(
+        self, action: ToolAction, *, session_id: str | None, turn_id: str | None
+    ) -> str | None:
+        """The reason code for a held memory save, for the approval card."""
+        from raiker.memory.auto_keep import memory_hold_reason
+
+        outside = session_id is not None and self._turn_read_outside_material(session_id, turn_id)
+        return memory_hold_reason(
+            self.store, self.owner_scope or self.principal_id, action.arguments, read_outside_material=outside
+        )
+
     def _memory_write_has_standing_allow(
         self, action: ToolAction, *, session_id: str | None = None, turn_id: str | None = None
     ) -> bool:
@@ -2684,6 +2696,12 @@ class ToolBroker:
             # RuntimeAuthority still rechecks the same gate and mode before the
             # executor writes anything.
             approval_mode = "standing_allow"
+        elif decision.decision == "needs_approval" and action.tool_name == "memory_write":
+            # The card says why this save waits ("phone numbers are personal"),
+            # not a generic permissions line.
+            held = self._memory_hold_reason(action, session_id=session_id, turn_id=turn_id)
+            if held and held not in decision.reasons:
+                decision = dataclasses.replace(decision, reasons=[held, *decision.reasons])
         # BUG-219 — resolved before the decision is recorded, because this *is*
         # the decision. Recording `needs_approval` and then refusing would leave
         # the audit log describing a queue entry that never existed.

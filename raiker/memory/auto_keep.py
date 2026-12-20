@@ -219,3 +219,35 @@ def remembered_in_session(
             }
         )
     return remembered
+
+
+def memory_hold_reason(
+    store: SQLiteStore | None,
+    owner_principal_id: str | None,
+    arguments: dict[str, Any],
+    *,
+    read_outside_material: bool = False,
+) -> str | None:
+    """Why a model's ``memory_write`` waits for the owner, as a reason code.
+
+    The approval card says it in words, so the owner reads the real cause
+    ("phone numbers are personal") rather than a generic permissions line.
+    None when nothing here holds it.
+    """
+    text = str(arguments.get("text") or "")
+    try:
+        if store is not None and owner_principal_id and store.asks_before_remembering(owner_principal_id):
+            return "memory_held_ask_before_remembering"
+    except Exception:  # noqa: BLE001 - unknown setting reads as no stated reason
+        pass
+    if classify_memory_sensitivity(text) in _ASK_SENSITIVITIES:
+        return "memory_held_personal"
+    from raiker.security.injection_scan import scan_untrusted_text
+
+    if scan_untrusted_text(text):
+        return "memory_held_reads_like_instruction"
+    if str(arguments.get("memory_type") or "") in _MODEL_ASK_TYPES:
+        return "memory_held_changes_check"
+    if read_outside_material:
+        return "memory_held_outside_material"
+    return None

@@ -90,7 +90,7 @@ Some things still wait for you, under the answer and in Suggestions:
 
 Remembered preferences about how to answer ("always end with …", "call me …") are followed in every new conversation unless your current message says otherwise. A memory is never treated as permission to act.
 
-**Approve** on one of these saves it, as written, on that one card. Approving
+**Approve** (or press A while the card has focus) on one of these saves it, as written, on that one card. **Edit first** (E) lets you change the wording, then saves your version. **Don't do this** (D) saves nothing. The card's *Why it needs you* line says why it was held, with a link to change that rule, and after saving a pop-up offers **Undo**. Approving
 a held memory does not need the approval relay that other tools use: you have
 read the exact text, so approving it is the save. **Deny** saves nothing.
 

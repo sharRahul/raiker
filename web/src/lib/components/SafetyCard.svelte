@@ -45,6 +45,7 @@
   import LimitRuleForm from "./LimitRuleForm.svelte";
   import { alwaysAllowSubject, limitRuleReason } from "../limitRules";
   import { announcePermissionsChanged } from "../permissionSync";
+  import { showToast } from "../toast.svelte";
   import type { AlwaysAllowOffer, LimitRuleLimits } from "../generated/apiContract";
 
   let {
@@ -84,6 +85,15 @@
   // QUI-P05 — Allow for this task: the limits form, and what became of the rule.
   let limiting = $state(false);
   let ruleNote = $state<string | null>(null);
+  // A held memory save can be edited before it is kept.
+  const isMemory = $derived(approval.tool_name === "memory_write");
+  const memoryText = $derived(String((approval.arguments as Record<string, unknown> | undefined)?.text ?? ""));
+  let editing = $state(false);
+  let editText = $state("");
+  // The memory an approval just stored, so the pop-up can offer Undo.
+  let savedMemoryId: string | null = null;
+  // Where the reason for asking can be changed.
+  const ruleHref = $derived(isMemory ? "#/memory" : "#/permissions");
 
   const critical = $derived(detail?.approval.critical ?? false);
   const settled = $derived(detail !== null && detail.approval.status !== "pending");
@@ -201,6 +211,8 @@
         reason: approve ? "allowed once in the conversation" : "declined in the conversation",
       });
       undone = result.status === "undone";
+      const stored = (result.execution as { memory_id?: string } | undefined)?.memory_id;
+      savedMemoryId = approve && typeof stored === "string" ? stored : null;
       publishApprovalResolved({
         approvalId: result.approval_id,
         sessionId: result.resume?.session_id ?? sessionId,
@@ -227,6 +239,62 @@
     return false;
   }
 
+  /** Save a held memory, then offer Undo in the pop-up. */
+  async function saveMemory(text: string | null = null): Promise<void> {
+    const saved = await decide(true);
+    if (!saved || savedMemoryId === null) return;
+    const id = savedMemoryId;
+    if (text !== null && text.trim() !== "" && text.trim() !== memoryText.trim()) {
+      try {
+        await api.editMemory(id, text.trim());
+      } catch {
+        showToast("Saved, but the edit was not applied. Edit it in Memory.", "error");
+        return;
+      }
+    }
+    editing = false;
+    showToast("Saved to memory", "success", {
+      label: "Undo",
+      run: async () => {
+        try {
+          await api.forgetMemory(id);
+          showToast("Not kept: removed from memory");
+        } catch {
+          showToast("Could not undo. Remove it in Memory.", "error");
+        }
+      },
+    });
+  }
+
+  function startEditing() {
+    editText = memoryText;
+    editing = true;
+  }
+
+  /**
+   * A for approve, D for don't, E for edit, while focus is inside this card
+   * and not in a text field: a key never decides a card the owner is not on.
+   */
+  function onCardKey(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    if (busy || disabled || settled || undone || expired || critical || limiting || editing) return;
+    const key = event.key.toLowerCase();
+    if (key === "a") {
+      event.preventDefault();
+      if (isMemory) void saveMemory();
+      else void decide(true);
+    } else if (key === "d") {
+      event.preventDefault();
+      void decide(false);
+    } else if (key === "e") {
+      event.preventDefault();
+      if (isMemory) startEditing();
+      else if (changeable) window.location.hash = changeHref.slice(1);
+    }
+  }
+
   async function undoSend() {
     if (undoing) return;
     undoing = true;
@@ -241,11 +309,16 @@
   }
 </script>
 
+<!-- The key handler hears only keys bubbling from this card's own buttons;
+     the card itself takes no focus, so a key never decides a card the owner
+     is not on. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class="safety-card"
   class:expired
   data-raiker-safety="approval"
   aria-label="Raiker Safety"
+  onkeydown={onCardKey}
   use:shownInline={approval.approval_id}
 >
   <header>
@@ -271,7 +344,12 @@
     {#each rows as row (row.key)}
       <div data-testid={`safety-${row.key}`}>
         <dt>{row.label}</dt>
-        <dd>{row.value}</dd>
+        <dd>
+          {row.value}
+          {#if row.key === "why" && !settled && !expired}
+            <a class="rule-link" href={ruleHref}>Change this rule</a>
+          {/if}
+        </dd>
       </div>
     {/each}
   </dl>
@@ -318,15 +396,34 @@
     />
   {:else if !settled && !undone}
     {#if failure}<p class="note failure" role="alert">{failure}</p>{/if}
+    {#if isMemory && editing}
+      <div class="memory-edit">
+        <label class="note" for={`memory-edit-${approval.approval_id}`}>Edit what is saved</label>
+        <textarea id={`memory-edit-${approval.approval_id}`} rows="3" bind:value={editText}></textarea>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick={() => (editing = false)}>Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" disabled={busy || disabled || editText.trim() === ""}
+            onclick={() => void saveMemory(editText)}>Save edited</button>
+        </div>
+      </div>
+    {:else}
     <div class="actions">
-      <ApprovalDecisionButton decision="deny" {busy} {disabled} onclick={() => void decide(false)} />
-      <a class="btn btn-ghost btn-sm" href={changeHref}>Change</a>
+      <ApprovalDecisionButton decision="deny" shortcut="D" {busy} {disabled} onclick={() => void decide(false)} />
+      {#if isMemory}
+        <button type="button" class="btn btn-ghost btn-sm" aria-keyshortcuts="E" disabled={busy || disabled}
+          onclick={startEditing}>Edit first<kbd aria-hidden="true">E</kbd></button>
+      {:else}
+        <a class="btn btn-ghost btn-sm" href={changeHref} aria-keyshortcuts={changeable ? "E" : undefined}
+          >Change{#if changeable}<kbd aria-hidden="true">E</kbd>{/if}</a>
+      {/if}
       <!-- QUI-P05 — where policy allows: never on a critical action, which
            returns earlier with its own ceremony, nor on a question. -->
       <ApprovalDecisionButton decision="task" {busy} {disabled} onclick={() => (limiting = true)} />
-      <ApprovalDecisionButton decision="approve" {busy} {disabled}
-        recordOnly={detail?.executes_on_approval === false} onclick={() => void decide(true)} />
+      <ApprovalDecisionButton decision="approve" shortcut="A" {busy} {disabled}
+        recordOnly={detail?.executes_on_approval === false}
+        onclick={() => (isMemory ? void saveMemory() : void decide(true))} />
     </div>
+    {/if}
     {#if offer !== null}
       <div class="actions">
         <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
@@ -412,6 +509,29 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .safety-card { animation: none; }
+  }
+  .rule-link {
+    margin-inline-start: var(--space-2);
+    font-size: var(--text-xs);
+  }
+  .memory-edit {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .memory-edit textarea {
+    font: inherit;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--approval-quote-bg);
+    color: var(--text-1);
+    resize: vertical;
+  }
+  kbd {
+    margin-inline-start: var(--space-2);
+    font: inherit;
+    font-size: var(--text-xs);
+    opacity: 0.65;
   }
   .actions {
     display: flex;

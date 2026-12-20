@@ -2812,6 +2812,7 @@ export type ExecutionSummary = {
   receipt?: ExecutionReceipt;
   summary?: string;
   checkpoint_capture?: CheckpointCaptureHealth;
+  memory_id?: string;
 };
 
 /** Which rendering of a conversation transcript to produce (BUG-22). */

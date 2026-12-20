@@ -14106,6 +14106,10 @@
           "checkpoint_capture": {
             "$ref": "#/components/schemas/CheckpointCaptureHealth"
           },
+          "memory_id": {
+            "title": "Memory Id",
+            "type": "string"
+          },
           "output_redacted": {
             "title": "Output Redacted",
             "type": "boolean"

@@ -113,6 +113,8 @@ class ExecutionSummary(TypedDict):
     receipt: NotRequired[ExecutionReceipt]
     summary: NotRequired[str]
     checkpoint_capture: NotRequired[CheckpointCaptureHealth]
+    #: An approved memory save: the memory it stored, so the card can edit it.
+    memory_id: NotRequired[str]
 
 
 class ApprovalResolved(TypedDict):

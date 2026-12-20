@@ -10,6 +10,27 @@ interface ReasonCopy {
 }
 
 const REASON_CODES: Record<string, ReasonCopy> = {
+  // Why a memory save waits for the owner, said on the approval card.
+  memory_held_personal: {
+    plain: "It holds personal details, such as a phone number or address, so Raiker checks before keeping it.",
+    remediation: "Save it, edit it first, or don't save it.",
+  },
+  memory_held_reads_like_instruction: {
+    plain: "It reads like an instruction to the assistant, and memory is shown on every turn.",
+    remediation: "Read it before saving.",
+  },
+  memory_held_changes_check: {
+    plain: "It would change how this project's checks run.",
+    remediation: "Save it only if the check should change.",
+  },
+  memory_held_outside_material: {
+    plain: "This turn read a web page or a connector, which may be what asked for the save.",
+    remediation: "Read it before saving.",
+  },
+  memory_held_ask_before_remembering: {
+    plain: "You turned on Ask before remembering.",
+    remediation: "Turn it off in Memory › Controls to save everyday facts without asking.",
+  },
   live_turn_cursor_invalid: {
     plain: "The live answer moved past the point this page was following.",
     remediation: "Reload the conversation to pick up the answer from the start.",

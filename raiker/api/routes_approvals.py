@@ -708,6 +708,7 @@ async def resolve_approval(
                         # the branch that now exists, the commit that was made.
                         "summary",
                         "checkpoint_capture",
+                        "memory_id",
                     )
                     if key in execution.artifacts
                 },  # type: ignore[typeddict-item]

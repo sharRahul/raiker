@@ -105,7 +105,9 @@ class TestApprovalsRead:
         assert item["capability"] == "file_write_execution"
         assert item["risk_level"] == "high"
         assert item["requires_approval"] is True
-        assert item["executes_action"] is False
+        # The list says what the detail view says: whether approving carries it out.
+        detail = client.get("/api/approvals/appr_1", headers=_headers(token)).json()
+        assert item["executes_action"] is detail["executes_on_approval"]
         assert item["critical"] is False
 
     def test_detail_has_file_diff(self, workspace: Path, client: TestClient) -> None:

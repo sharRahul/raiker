@@ -39,11 +39,18 @@ it("collapses completed calls while leaving decisions and failures visible", asy
     WAITING,
     { ...WAITING, actionId: "failed", label: "Check output", state: "failed", reasons: ["file missing"] },
   ] });
-  const summary = screen.getByText("2 tool calls completed");
+  const summary = screen.getByText("2 steps · edited 2 files");
   const details = summary.closest("details");
   expect(details).not.toHaveAttribute("open");
   expect(screen.getByText("waiting for your decision").closest("details")).toBeNull();
   expect(screen.getByText("Check output").closest("details")).toBeNull();
   await fireEvent.click(summary);
   expect(details).toHaveAttribute("open");
+});
+
+it("names the folded steps by kind, in the order they first ran", async () => {
+  const { stepsSummary } = await import("../chatPresentation");
+  expect(stepsSummary(["file-read", "shell", "file-read"])).toBe("3 steps · read 2 files, ran 1 command");
+  expect(stepsSummary(["memory"])).toBe("1 step · used memory");
+  expect(stepsSummary(["unknown-kind"])).toBe("1 step · used 1 tool");
 });

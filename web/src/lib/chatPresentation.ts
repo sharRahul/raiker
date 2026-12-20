@@ -370,3 +370,35 @@ export function refusalFromFinal(event: {
   // The label already says it; "Not sent · Not sent: …" read twice (RT-1116-01).
   return { label: "Not sent", message: message.replace(/^Not sent:\s*/i, ""), href: route, action: known.action };
 }
+
+/** One family, counted, in a few words: "read 2 files", "ran 1 command". */
+const FAMILY_WORDS: Record<ToolFamily, [string, string]> = {
+  "file-read": ["read", "file"],
+  "file-write": ["edited", "file"],
+  shell: ["ran", "command"],
+  web: ["searched", "page"],
+  repository: ["used", "repository step"],
+  connector: ["used", "connector"],
+  memory: ["used", "memory"],
+  subagent: ["ran", "helper"],
+  plan: ["updated", "plan"],
+  tool: ["used", "tool"],
+};
+
+/**
+ * The folded steps line: "3 steps · read 2 files, ran 1 command". Families
+ * keep the order they first appear in, and at most three are named.
+ */
+export function stepsSummary(families: readonly string[]): string {
+  const counts = new Map<ToolFamily, number>();
+  for (const family of families) {
+    const known = (family in FAMILY_WORDS ? family : "tool") as ToolFamily;
+    counts.set(known, (counts.get(known) ?? 0) + 1);
+  }
+  const parts = [...counts].slice(0, 3).map(([family, n]) => {
+    const [verb, noun] = FAMILY_WORDS[family];
+    return noun === "memory" ? `${verb} memory` : `${verb} ${n} ${noun}${n === 1 ? "" : "s"}`;
+  });
+  const total = families.length;
+  return `${total} ${total === 1 ? "step" : "steps"} · ${parts.join(", ")}`;
+}

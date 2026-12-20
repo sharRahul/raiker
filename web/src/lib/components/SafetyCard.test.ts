@@ -235,3 +235,51 @@ it("draws no change block when the approval has no diff", async () => {
   await screen.findByText("Waiting for your decision");
   expect(screen.queryByTestId("safety-diff")).toBeNull();
 });
+
+const MEMORY = {
+  ...INFO,
+  tool_name: "memory_write",
+  arguments: { text: "My phone number is +1 415 555 0134." },
+  reasons: ["memory_held_personal"],
+  message: "Raiker wants to save a memory",
+  expected_effect: "Stores this exact text as a memory.",
+} as ApprovalInfo;
+
+function memoryDetail(): ApprovalDetailView {
+  return detail({ capability: "memory_write_execution" }, "none");
+}
+
+it("says why a held memory waits, and links to where that is changed", async () => {
+  stub(memoryDetail());
+  render(SafetyCard, { props: { approval: MEMORY } });
+  expect(
+    await screen.findByText(/Personal details, such as a phone number or address/),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Change this rule" })).toHaveAttribute("href", "#/memory");
+});
+
+it("saves an edited memory: approve, then the owner's wording is kept", async () => {
+  stub(memoryDetail());
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({
+    approval_id: "ap_1", status: "executed", execution: { capability: "memory_write_execution", path: null, memory_id: "mem_9" },
+  } as never);
+  const edit = vi.spyOn(api, "editMemory").mockResolvedValue({ ok: true } as never);
+  render(SafetyCard, { props: { approval: MEMORY } });
+  await fireEvent.click(await screen.findByRole("button", { name: /Edit first/ }));
+  const box = screen.getByLabelText("Edit what is saved");
+  await fireEvent.input(box, { target: { value: "My work phone is +1 415 555 0199." } });
+  await fireEvent.click(screen.getByRole("button", { name: "Save edited" }));
+  await waitFor(() => expect(edit).toHaveBeenCalledWith("mem_9", "My work phone is +1 415 555 0199."));
+  expect(resolve).toHaveBeenCalledWith("ap_1", expect.objectContaining({ approve: true }));
+});
+
+it("D declines a held memory while focus is in the card", async () => {
+  stub(memoryDetail());
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({
+    approval_id: "ap_1", status: "approved",
+  } as never);
+  render(SafetyCard, { props: { approval: MEMORY } });
+  const deny = await screen.findByRole("button", { name: /Don't do this/ });
+  await fireEvent.keyDown(deny, { key: "d" });
+  await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_1", expect.objectContaining({ approve: false })));
+});

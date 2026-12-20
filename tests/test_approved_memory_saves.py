@@ -74,3 +74,35 @@ def test_the_card_is_not_record_only_for_memory(workspace: Path, headers: dict[s
     assert bridge.metadata_only_gate("memory_write", owner) is None
     # Every other relayable tool still says record only while the relay is off.
     assert bridge.metadata_only_gate("write_file", owner) is not None
+
+
+def test_the_approval_answer_names_the_saved_memory(
+    workspace: Path, client: TestClient, headers: dict[str, str]
+) -> None:
+    approval_id = _hold(workspace, "memory_write", {"text": PHONE, "memory_type": "fact"})
+    body = client.post(
+        f"/api/approvals/{approval_id}/resolve",
+        json={"approve": True, "reason": "yes"},
+        headers=headers,
+    ).json()
+    memory_id = body["execution"]["memory_id"]
+    edited = client.put(
+        f"/api/memory/{memory_id}",
+        json={"text": "My phone number is +1 415 555 0199."},
+        headers=headers,
+    )
+    assert edited.status_code == 200, edited.text
+    assert any("0199" in text for text in _memories(workspace))
+
+
+def test_a_held_memory_names_why_it_waits(tmp_path: Path) -> None:
+    from raiker.memory.auto_keep import memory_hold_reason
+
+    assert memory_hold_reason(None, None, {"text": PHONE}) == "memory_held_personal"
+    assert memory_hold_reason(None, None, {"text": "I prefer short answers."}) is None
+    assert (
+        memory_hold_reason(
+            None, None, {"text": "I prefer short answers."}, read_outside_material=True
+        )
+        == "memory_held_outside_material"
+    )
