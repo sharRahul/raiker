@@ -414,8 +414,23 @@ pub fn scrub_own_profile() -> Result<Value, String> {
             name.to_ascii_lowercase()
                 .starts_with(&ACCOUNT.to_ascii_lowercase())
         });
+    // A profile Windows could not load gets a temporary one (`C:\\Users\\TEMP`,
+    // `TEMP.<domain>`), which it deletes at sign-off: nothing carries over.
+    let temporary = profile
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| {
+            let name = name.to_ascii_uppercase();
+            name == "TEMP" || name.starts_with("TEMP.")
+        });
+    if named_for_pool && temporary {
+        return Ok(json!({ "scrubbed": false, "temporary_profile": true }));
+    }
     if !named_for_pool || !folder_matches {
-        return Err("native_sandbox_account_profile_scrub_refused".into());
+        return Err(format!(
+            "native_sandbox_account_profile_scrub_refused:{account}:{}",
+            profile.display()
+        ));
     }
     let mut kept = Vec::new();
     empty_folder(&profile, &mut kept)?;
