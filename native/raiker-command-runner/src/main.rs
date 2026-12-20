@@ -27,6 +27,8 @@
 //! * `--setup-account [--owner-uid <uid>]`, `--reset-account`,
 //!   `--account-status` — the dedicated sandbox account (Windows: elevated;
 //!   macOS: as root, once, with the owner's approval).
+//! * `--reset-account-hives` — Windows only, elevated: recreates each pool
+//!   account's service-held `ProtectedRoots` key (setup also does this).
 //! * `--account-run <handoff>` — macOS only, started by `sudo` *as* the
 //!   sandbox account: reads the run's handoff, starts Seatbelt and supervises
 //!   the run's memory and lifetime.
@@ -182,6 +184,14 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
             return Ok(0);
         }
         #[cfg(windows)]
+        Some("--reset-account-hives") => {
+            if arguments.len() != 1 {
+                return Err("runner_arguments_invalid".into());
+            }
+            println!("{}", boundary::account::reset_hives()?);
+            return Ok(0);
+        }
+        #[cfg(windows)]
         Some("--harden-account-logon") => {
             if arguments.len() != 1 {
                 return Err("runner_arguments_invalid".into());
@@ -204,6 +214,14 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
         #[cfg(windows)]
         Some("--account-status") => {
             println!("{}", boundary::account::status());
+            return Ok(0);
+        }
+        #[cfg(windows)]
+        Some("--scrub-account-profile") => {
+            if arguments.len() != 1 {
+                return Err("runner_arguments_invalid".into());
+            }
+            println!("{}", boundary::account::isolation::scrub_own_profile()?);
             return Ok(0);
         }
         Some("--selftest") => {

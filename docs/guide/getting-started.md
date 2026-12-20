@@ -30,7 +30,7 @@ else to install first, and no terminal.
 3. Create your local account and follow the guided setup ([First run](#first-run)).
 
 **Download the current pre-release** from
-[Raiker 0.9.0 on GitHub](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0)
+[Raiker 0.1.0 on GitHub](https://github.com/sharRahul/Raiker/releases/tag/v0.1.0)
 (published 2026-11-29, a personal beta). Windows is signed with Raiker's own
 self-signed beta certificate, so SmartScreen still shows *Windows protected your
 PC* (choose **More info → Run anyway** only if you trust the build); Linux

@@ -12,7 +12,26 @@ Fixed in the same round: FIXED-1632 to FIXED-1639.
   (`TaskWorkspaceReview.svelte`).
 - **Premature memory claim while approval waited — repaired 2026-12-03.** Chat and Build now use the runtime’s settled pending-decision message instead of preferring earlier streamed narration. The Memory-store-off scenario passed deterministic UI/runtime checks and a live local Qwen proposal: the turn parked, no tool completed, and no approved memory was stored. Transient model text during streaming is not a verified action outcome.
 - **New Build chats are filed at creation.** The gateway passes the selected project to session creation before tracking the first turn. The browser no longer files the chat with a follow-up request.
-- **SB-1: the Windows account boundary keeps three code gaps** (carried from
+- **SB-1: three of the four code gaps are closed (2026-12-20,
+  [FIXED-1684](FIXED_ITEMS.md#fixed-1684--the-windows-sandbox-account-carried-its-profile-descendant-grants-and-drive-allows-between-tasks-sb-1)).**
+  Profiles are scrubbed, descendant entries are scrubbed when a copy is
+  released, and setup denies explicit allows below the denied drives. Still
+  open:
+  1. **Loopback by account, not by port.** WFP's connect layer knows the
+     connecting user but not the listener's, and the accept layer leaves the
+     connecting user empty for loopback. Matching both needs a per-run filter
+     on the ports the sandbox binds, or an ALE redirect. Until then the runner
+     refuses the account, and WSL2 is the Windows boundary.
+  2. **Elevated drive scan.** Run `--setup-account` once on the owner's PC and
+     read `drive_scan` in `--account-status`. Folders granted after setup are
+     not seen until setup runs again.
+  3. **Residual profile state.** Keys under `Software\Microsoft` other than
+     the ones cleared survive, and so do SYSTEM-owned files and links the
+     account cannot write.
+
+  The text below is the original 2026-11-29 finding.
+
+  Original: **the Windows account boundary keeps three code gaps** (carried from
   2026-11-29). With logon rights denied (SB-1-LOGON-01), `--account-status`
   still lists `persistent_account_profile`, `explicit_descendant_acl`,
   `explicit_allow_below_denied_drive` and `loopback_port_approximation`, and
@@ -2470,3 +2489,12 @@ Run record: [Live Test results](../architecture/WEB_APP_LIVE_TEST.md#result--202
 * **Effective-permissions redesign.** Open. Needs a design decision on the
   Permissions capability detail (effective mode, scope, consequence, editor
   entry) before it is built.
+
+- **RU-07 POSTURE-03 on a local 9B model (2026-12-20).** With `qwen3.5:9b`, the
+  sandbox write, test and run steps pass, but the model never calls `git_push`
+  when asked, so the push approval is never shown. Rerun with a stronger model,
+  or make the spec accept a refusal-free answer as a skip. Also open: the two
+  TrustedInstaller folders the SB-1 drive scan could not deny
+  (`E:\Program Files`, `E:\Program Files\ModifiableWindowsApps`), and
+  RT-LEASE-01 on two real desktop windows.
+

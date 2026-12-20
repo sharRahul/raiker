@@ -147,6 +147,14 @@ the same five files; it refuses to publish an unsigned stable release.
 - **Patch:** branch from the release tag, fix, and release `X.Y.Z+1` to the
   same channel.
 
+## The first release: 0.1.0
+
+Numbering starts at `0.1.0`. Never push a tag or publish a release above
+`0.1.0` before it: the updater only offers a strictly newer version, so a stray
+`0.9.0` would hide every later `0.x` release. (A local-only `v0.9.0` tag from an
+earlier draft was never pushed; remove it with `git tag -d v0.9.0`.) Then run **Actions → Release** with version `0.1.0`
+and channel `beta`, soak it, and promote it to `stable` as `0.1.1` or later.
+
 ## User release checklist
 
 Every release delivered to users follows the

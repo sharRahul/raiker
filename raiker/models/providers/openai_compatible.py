@@ -4,7 +4,7 @@ import asyncio
 import json
 import re
 from collections.abc import AsyncIterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -514,7 +514,9 @@ class AsyncOpenAICompatibleProvider:
         self._context_maximum[model] = maximum
         return maximum or None
 
-    async def _ollama_body(self, request: ModelRequest, *, stream: bool) -> dict[str, Any]:
+    async def _ollama_body(
+        self, request: ModelRequest, *, stream: bool, think: bool | None = None
+    ) -> dict[str, Any]:
         if request.tools and not self.capabilities.supports_tool_calls:
             raise ProviderUnsupportedCapabilityError("tool_calls_unsupported")
         if request.response_schema is not None and not self.capabilities.supports_json_schema:
@@ -528,16 +530,17 @@ class AsyncOpenAICompatibleProvider:
             num_ctx=num_ctx,
             vision=self.capabilities.supports_vision,
             tools=self.capabilities.supports_tool_calls,
+            think=think,
         )
 
     def _text_calls_allowed(self) -> bool:
         return self.tool_call_mode in {"text_json", "native_or_text_json", "native_or_json_schema"}
 
-    async def _ollama_chat(self, request: ModelRequest) -> ModelResponse:
+    async def _ollama_chat(self, request: ModelRequest, *, think: bool | None = None) -> ModelResponse:
         response = await self._http.request(
             "POST",
             _join_origin(self.endpoint, "/api/chat"),
-            json=await self._ollama_body(request, stream=False),
+            json=await self._ollama_body(request, stream=False, think=think),
         )
         data = json_object(response)
         ollama_native.raise_error(data, streaming=False)
@@ -551,6 +554,12 @@ class AsyncOpenAICompatibleProvider:
             if calls:
                 text = ""
         thinking = message.get("thinking")
+        reasoning = thinking if isinstance(thinking, str) else ""
+        if ollama_native.thought_without_answer(
+            text=text, calls=bool(calls), reasoning=reasoning, think=think
+        ):
+            again = await self._ollama_chat(request, think=False)
+            return replace(again, reasoning="\n\n".join(filter(None, (reasoning, again.reasoning))))
         return ModelResponse(
             text=text,
             tool_calls=calls,
@@ -560,15 +569,19 @@ class AsyncOpenAICompatibleProvider:
             model_load_ms=ollama_native.load_duration_ms(data),
         )
 
-    async def _ollama_stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:
+    async def _ollama_stream(
+        self, request: ModelRequest, *, think: bool | None = None
+    ) -> AsyncIterator[ModelStreamEvent]:
         calls: list[ToolCallProposal] = []
+        shown_text = False
+        reasoning = ""
         # A call written as text is held out of the answer (2026-12-05, Qwen
         # 2.5 Coder showed its own memory_reflect JSON beside the receipt).
         holdback = TextCallHoldback() if self._text_calls_allowed() else None
         async with self._http.stream(
             "POST",
             _join_origin(self.endpoint, "/api/chat"),
-            json=await self._ollama_body(request, stream=True),
+            json=await self._ollama_body(request, stream=True, think=think),
             timeout=self.timeout,
         ) as response:
             async for line in bounded_lines(response):
@@ -585,11 +598,13 @@ class AsyncOpenAICompatibleProvider:
                 message: dict[str, Any] = raw if isinstance(raw, dict) else {}
                 thinking = message.get("thinking")
                 if isinstance(thinking, str) and thinking:
+                    reasoning += thinking
                     yield ModelStreamEvent(event_type="reasoning_delta", reasoning_delta=thinking)
                 text = message.get("content")
                 if isinstance(text, str) and text:
                     shown = text if holdback is None else holdback.feed(text)
                     if shown:
+                        shown_text = shown_text or bool(shown.strip())
                         yield ModelStreamEvent(event_type="text_delta", text_delta=shown)
                 calls.extend(ollama_native.tool_calls(message.get("tool_calls"), offset=len(calls)))
                 if decoded.get("done") is True:
@@ -598,7 +613,20 @@ class AsyncOpenAICompatibleProvider:
                         calls.extend(call for call, _ in parsed)
                         rest = holdback.finish([span for _, span in parsed])
                         if rest:
+                            shown_text = shown_text or bool(rest.strip())
                             yield ModelStreamEvent(event_type="text_delta", text_delta=rest)
+                    if ollama_native.thought_without_answer(
+                        text="x" if shown_text else "",
+                        calls=bool(calls),
+                        reasoning=reasoning,
+                        think=think,
+                    ):
+                        counted = ollama_native.usage(decoded)
+                        if counted:
+                            yield ModelStreamEvent(event_type="usage", metadata={"usage": counted})
+                        async for event in self._ollama_stream(request, think=False):
+                            yield event
+                        return
                     for call in calls:
                         yield ModelStreamEvent(
                             event_type="tool_call_delta",

@@ -88,7 +88,7 @@ jobs:
           npm ci --prefix desktop
       - name: Build unsigned personal installers with Kokoro
         run: |
-          python scripts/build_desktop_app.py --version 0.9.0 --target windows-x86_64 \
+          python scripts/build_desktop_app.py --version 0.1.0 --target windows-x86_64 \
             --channel beta --commit "$GITHUB_SHA" --bundle-voice --out personal-windows
       - name: Verify installer checksums
         working-directory: personal-windows

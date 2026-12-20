@@ -78,6 +78,197 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1687 — A pool account could make its own look-alike ProtectedRoots key before the service did
+
+**Severity: Medium. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
+
+**Observed.** The profile scrub keeps
+`HKCU\Software\Microsoft\SystemCertificates\Root\ProtectedRoots`, because
+Cryptographic Services creates it under the account's name and locks it
+against the account, so the scrub cannot remove it. An account that created
+the key before the service did could give it that same shape and carry its
+value from one task to the next.
+
+**Fixed.** New `account_hive_windows.rs`. Elevated setup, and the new
+`--reset-account-hives` on its own, sign each pool account in for a moment so
+Windows loads its hive under `HKEY_USERS\<sid>`. The reset then enables the
+backup, restore and take-ownership privileges, makes Administrators the
+owner of any existing key, deletes it, and recreates it empty with
+`O:<account>D:P(A;CI;KR;;;OW)(A;CI;KR;;;<account>)(A;CI;KA;;;<CryptSvc>)(A;CI;KR;;;S-1-15-3-9)`.
+From then on the key always exists with that provenance, and the account
+cannot delete it, write it or change its permissions, so it can never
+replace it with one of its own. The result is recorded in `hive-reset.json`
+beside the credentials, and `--account-status` reports it as `hive_reset`.
+
+**Evidence.** The elevated reset on the owner's PC reset 4 of 4 accounts.
+The first attempt to mount the hive file directly failed (`RegLoadKeyW` 87,
+and `reg load` refused it too), so the reset signs the account in instead.
+The first recreated key lacked the `OWNER RIGHTS` entry, and the live suite
+caught that ownership left the account `WRITE_DAC`. After the fix the full
+runner suite passes, including the live account runs, and two new unit tests
+check the key's descriptor against the shape the scrub keeps.
+
+**Security review, same day.** The account owns its hive and may plant a
+registry link on the path, which would steer the privileged ownership
+change and delete elsewhere. The reset now opens the path one key at a time
+with `REG_OPTION_OPEN_LINK` and refuses any link
+(`native_sandbox_account_hive_link_refused`). It changes `ProtectedRoots`
+itself through link-opened handles and refuses a link anywhere below it
+before the tree delete. A unit test plants a real link and checks both
+refusals. A second review found two races, both closed: a missing path key
+is now accepted only if the create reports it new (a link raced in at the
+name is refused), and the tree is deleted by hand rather than by name. Each
+key is first owned and locked to Administrators, then opened as itself,
+refused if it is a link, emptied and removed with `NtDeleteKey` on that same
+handle. The elevated reset and the full runner suite pass again. A third
+review noted that a link to a key not yet present would still let the
+create report a new key, at the link's target. Every created key's full
+native name (`NtQueryKey`, `KeyNameInformation`) must now equal its
+parent's name plus the expected part, or the reset stops.
+
+**CI, same day.** On CI's fresh accounts the reset's `ProtectedRoots` got a
+`Certificates` subkey from the certificate service, owned by the account and
+readable only, so its one write right was the owner's `WRITE_DAC`. The scrub
+refused it, and keeping it would let the account carry data in it between
+tasks. The scrub now takes such a key: when the account owns it and may
+neither write nor delete it, it grants its own SID full control through
+`WRITE_DAC` and deletes it. Service-held keys and keys the account does not
+own are left to the kept-key check. A first version, without the owner
+check, locked the account out of a `Software` key in this PC's pool
+profiles; the four profiles were deleted and rebuilt by elevated setup. The
+junction walk test now uses the long form of the temp path, since CI's
+sits under an 8.3 short name.
+
+## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
+
+**Severity: High. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
+
+**Observed.** A security review of FIXED-1684 found three gaps.
+1. The profile scrub kept any file or registry key it could not read, and any
+   link it could not delete, so a task could hide data from the next task.
+2. The registry scrub cleared a fixed list of keys and every vendor key under
+   `Software`, so keys outside the list survived (App Paths, AppCompatFlags,
+   Console, PowerShell settings and others).
+3. The copy scrub listed folders by path, so a junction swapped in mid-walk
+   could redirect the owner's ACL rewrite outside the copy.
+
+**Fixed** in `account_isolation_windows.rs`:
+1. **Fails closed.** A file or key survives only when its owner is read and
+   confirmed as SYSTEM, Administrators or TrustedInstaller, and every write,
+   delete and re-permission probe fails. A legacy profile junction survives
+   only when SYSTEM owns it and its target, read from the reparse point, is
+   inside the account's own profile. Anything else that cannot go fails the
+   scrub, and the refusal names the check that failed.
+2. **Allowlist.** Every top-level `HKEY_CURRENT_USER` key is deleted except
+   `Volatile Environment`, which Windows rebuilds at sign-in, along with the
+   root's own values. A writable key left holding kept keys loses all its
+   values. One service-held key is kept at its exact path (see TO_BE_FIXED).
+3. **Handle walk.** Each folder is opened without following links, its final
+   path is checked against the expected one, and it is listed through that
+   handle (`GetFileInformationByHandleEx`). Every entry's handle is checked the
+   same way before its ACL is rewritten; a moved entry fails with
+   `native_sandbox_account_copy_moved`. The scrub runs only after the copy's
+   last run, and that run's job, have ended.
+
+**Second review, same day.** Three more gaps were closed:
+- A file with more than one hard link is never re-owned: another name may be
+  a file outside the copy. The scrub fails with
+  `native_sandbox_account_copy_hard_link`.
+- `ProtectedRoots` is kept only when its owner is read and is the account
+  itself, its access list is protected, it grants Cryptographic Services, and
+  it allows no one but the account, that service, `OWNER RIGHTS` and app
+  packages.
+- `Volatile Environment` is no longer kept; Windows writes it again at sign-in.
+  A run's environment now takes only the account's identity variables from
+  its profile, so a variable a task planted there never reaches a later run.
+
+**Evidence.** New unit tests cover owner trust, the registry allowlist, the
+service-held key path, the junction target rule, path matching and a junction
+swapped into a listed folder. The full runner suite passes, including the live
+account diagnostics (a planted profile file, a planted HKCU key and a Command
+Processor AutoRun value are all gone in the next copy). Clippy is clean.
+
+## FIXED-1685 — Qwen 3.5 9B on Ollama answered a tool result with thinking and no answer
+
+**Severity: High. Area: Models / local providers. Status: Fixed 2026-12-20.**
+
+**Observed.** Live RU-07 on the owner's PC used local `qwen3.5:9b` through
+Ollama. Every Build turn that ran a tool closed as failed: *The model returned
+no answer after a retry*. Raiker's own requests were captured and replayed
+straight to Ollama. With Raiker's 32 tools offered, the model reasoned
+("…Let me report what I found.") and stopped with empty content in 3 of 3
+replays. The same request with `think: false` answered in 2 of 2, and so did
+one with no tools. A small request with one tool answered every time, so a
+simple reproduction misses it.
+
+**Fixed.** A reply to an Ollama request that has reasoning but no answer and no
+tool call is asked once more with `think: false`
+(`ollama_native.thought_without_answer`, used in both the streamed and the
+whole-reply paths of `openai_compatible.py`). The first reply's reasoning stays
+visible, its token use is still counted, and the turn reports one finish. A
+request that already set `think` is never asked again.
+
+**Evidence.** `tests/test_ollama_thought_without_answer.py` (4 cases) and the
+existing Ollama provider tests pass, and mypy (`--platform linux`) is clean.
+Live: after the fix, the RU-07 git turn on `qwen3.5:9b` closes `completed`
+and answers *the workspace is clean*.
+
+## FIXED-1684 — The Windows sandbox account carried its profile, descendant grants and drive allows between tasks (SB-1)
+
+**Severity: High. Area: Sandbox / Windows. Status: Fixed in code 2026-12-20;
+the boundary stays refused for the loopback gap.**
+
+**Observed.** `--account-status` listed four isolation gaps, and the runner
+refused the restricted account for all of them. A diagnostic run showed the
+leak: a task granted itself `(OI)(CI)(F)` on a folder in its copy, and a later
+run in another copy read the file through that grant.
+
+**Fixed** (`native/raiker-command-runner/src/account_isolation_windows.rs`):
+
+- **Profile.** When a pool account starts serving a copy it did not serve
+  last, the runner first starts itself as that account with
+  `--scrub-account-profile`. That empties the profile and clears the per-user
+  keys commands read: `Environment`, `Software\Classes`, `Command Processor`,
+  `Run`, `RunOnce` and every vendor key under `Software`. The loaded hives are
+  kept, and so is anything the account neither owns nor may write, since a
+  task cannot have planted it. Anything the account may write but cannot
+  remove fails the scrub, and the run is refused.
+- **Explicit entries inside a copy.** A copy is marked dirty before its grant.
+  When its last run ends, every entry below the root is given back to the
+  owner and loses every allow entry except the owner's, SYSTEM's and
+  Administrators'. Links are scrubbed as links, never followed. A copy that
+  cannot be scrubbed stays dirty, and the next grant scrubs it first or
+  refuses.
+- **Explicit allows below denied drives.** Setup scans each denied drive for
+  an explicit allow to a principal the account's token carries (Everyone,
+  Users, Authenticated Users, Interactive and the like, the group and the pool
+  accounts). It adds an explicit deny for the group there and records the scan
+  in `drive-scan.json`, which `--account-status` reports.
+
+`--account-status` now lists `isolation_gaps: ["loopback_port_approximation"]`
+and the three closed gaps under `isolation_closed`. The refusal code is
+unchanged, because Python, the web app and the docs match on it.
+
+**Evidence.** All 12 account diagnostic tests pass live on the owner's PC
+(`cargo test -p raiker-command-runner --bin raiker-command-runner diagnostic_tests -- --test-threads=1`),
+including the rewritten *an explicit descendant grant does not outlive its
+copy's run* and the new *an account starts a new copy with an empty profile*.
+That one plants a profile file, a vendor key and a `Command Processor\AutoRun`
+value, and none reaches the next copy. Six unit tests cover the scrub rules,
+and the drive-scan test grants Authenticated Users on a folder and finds it.
+The whole runner suite passes on Windows, and clippy is clean with
+`-D warnings`. Not yet run: the elevated `--setup-account` drive scan on this
+PC (one UAC prompt).
+
+**Elevated scan, 2026-12-20.** `--setup-account` ran on the owner's PC. The
+first attempt stopped at the first folder Administrators could not change, so
+the deny is now applied through a handle on the entry itself, and each failure
+is listed with its path instead of ending setup. The scan denied the group on
+160 folders across `D:`, `E:`, `F:` and `H:`, left 2 unresolved (the
+TrustedInstaller-owned `E:\Program Files` and its `ModifiableWindowsApps`,
+error 5) and could not read 38 entries. `--account-status` reports the scan
+under `drive_scan`.
+
 ## FIXED-1683 — Readiness review: approvals, claims, restore, continuations, controls, Notes and the send lease
 
 **Severity: High. Area: Tasks / Data safety / Chat / Notes / CI. Status: Fixed 2026-12-15.**
@@ -4481,6 +4672,10 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1680](#fixed-1680--end-to-end-review-restore-update-scheduler-import-pagination-and-budgets) | High | Data safety / Updates / Scheduler / Memory / UI | Fixed 2026-12-15 |
 | [FIXED-1681](#fixed-1681--first-ci-run-of-the-release-gates-failed-on-a-race-and-a-licence-header) | Medium | CI | Fixed 2026-12-15 |
 | [FIXED-1683](#fixed-1683--readiness-review-approvals-claims-restore-continuations-controls-notes-and-the-send-lease) | High | Tasks / Data safety / Chat / Notes / CI | Fixed 2026-12-15 |
+| [FIXED-1684](#fixed-1684--the-windows-sandbox-account-carried-its-profile-descendant-grants-and-drive-allows-between-tasks-sb-1) | High | Sandbox / Windows | Fixed 2026-12-20 |
+| [FIXED-1685](#fixed-1685--qwen-35-9b-on-ollama-answered-a-tool-result-with-thinking-and-no-answer) | High | Models / local providers | Fixed 2026-12-20 |
+| [FIXED-1686](#fixed-1686--the-sb-1-profile-and-copy-scrubs-failed-open-cleared-a-denylist-and-walked-copies-by-path) | High | Sandbox / Windows | Fixed 2026-12-20 |
+| [FIXED-1687](#fixed-1687--a-pool-account-could-make-its-own-look-alike-protectedroots-key-before-the-service-did) | Medium | Sandbox / Windows | Fixed 2026-12-20 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |

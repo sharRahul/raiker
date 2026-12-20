@@ -559,6 +559,10 @@ export async function keepOffered(dialog: Locator, model: string): Promise<void>
     );
   }
   const box = dialog.locator(`input[type="checkbox"][value="${model}"]`);
+  // The dialog opens on its recommended models; a model outside them (a local
+  // 9B, say) is listed only once the owner asks for all of them.
+  const showAll = dialog.getByRole("button", { name: /^Show all \d+ chat models$/ });
+  if (!(await box.count()) && (await showAll.isVisible().catch(() => false))) await showAll.click();
   await expect(box).toBeAttached({ timeout: 30_000 });
   if (!(await box.isChecked())) await box.click();
   await expect(box).toBeChecked({ timeout: 30_000 });
