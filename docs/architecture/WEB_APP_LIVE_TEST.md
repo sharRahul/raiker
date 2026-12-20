@@ -13,6 +13,7 @@ elevated:
 | SB-1-DESC-01 | A run grants itself `(OI)(CI)(F)` on `retained\` in its copy. A later run in another copy cannot read `retained\secret.txt`, and `icacls` lists no pool account on `retained` | ✅ (was the known leak) |
 | SB-1-DRIVE-01 | Unit: an explicit Authenticated Users allow is found, and a folder already denying the group is skipped | ✅. Elevated scan on the owner's PC 2026-12-20: 160 folders denied on D:, E:, F:, H:; 2 unresolved (TrustedInstaller `E:\Program Files`, `ModifiableWindowsApps`, error 5); 38 unreadable |
 | SB-1-STATUS-01 | `--probe` still refuses with `native_sandbox_account_profile_isolation_unavailable`. `isolation_gaps` is `["loopback_port_approximation"]`, and the other three are under `isolation_closed` | ✅ |
+| SB-1-HIVE-01 | Elevated `--reset-account-hives` signs each pool account in for a moment and recreates `ProtectedRoots` empty, owned by the account, protected, with `OWNER RIGHTS` and the account limited to read and full control for Cryptographic Services only. The live account suite then passes and `--account-status` reports `hive_reset.protected_roots_reset: true` | ✅ 2026-12-20, 4 of 4 accounts. A first run without the `OWNER RIGHTS` entry left the account `WRITE_DAC`, which the profile scrub refused |
 
 ## Result — 2026-12-20 0.1.0 installer and RU-07 rerun
 

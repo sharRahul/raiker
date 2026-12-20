@@ -109,6 +109,9 @@ fn require_task_isolation() -> Result<(), String> {
 #[path = "account_windows_diagnostic_tests.rs"]
 mod diagnostic_tests;
 
+#[path = "account_hive_windows.rs"]
+pub mod hive;
+
 #[path = "account_isolation_windows.rs"]
 pub mod isolation;
 
@@ -171,6 +174,7 @@ pub fn status() -> Value {
         "isolation_gaps": ISOLATION_GAPS,
         "isolation_closed": ISOLATION_CLOSED,
         "drive_scan": drive_scan_record(),
+        "hive_reset": hive_reset_record(),
     })
 }
 
@@ -233,7 +237,11 @@ pub fn setup() -> Result<Value, String> {
     let dynamic = super::wfp::install(&group_text)?;
     let denied = deny_other_drives(group.as_ptr() as PSID)?;
     let explicit = deny_explicit_allows(group.as_ptr() as PSID, &group_text)?;
+    // Every account's ProtectedRoots exists, empty and in the service's shape,
+    // before the account ever runs: it cannot make a look-alike of its own.
+    let hives = hive::reset_all()?;
     Ok(json!({
+        "hive_reset": hives,
         "explicit_allows_denied": explicit,
         "configured": true,
         "base": base()?.to_string_lossy(),
@@ -246,6 +254,18 @@ pub fn setup() -> Result<Value, String> {
             "dynamic_ports": [dynamic.0, dynamic.1],
         },
     }))
+}
+
+/// The elevated `ProtectedRoots` reset alone (`--reset-account-hives`), for an
+/// installation set up before setup did it.
+pub fn reset_hives() -> Result<Value, String> {
+    if !elevated() {
+        return Err("native_sandbox_account_setup_requires_elevation".into());
+    }
+    for index in 0..POOL_SIZE {
+        verify_dedicated_account(&member_name(index), false)?;
+    }
+    hive::reset_all()
 }
 
 /// A deliberately narrow repair path for existing installations. Unlike setup,
@@ -1077,6 +1097,18 @@ fn deny_other_drives(group: PSID) -> Result<Vec<String>, String> {
 /// Where setup records its last scan of the denied drives.
 fn drive_scan_path() -> Result<PathBuf, String> {
     Ok(credential_path(0)?.with_file_name("drive-scan.json"))
+}
+
+fn hive_reset_path() -> Result<PathBuf, String> {
+    Ok(credential_path(0)?.with_file_name("hive-reset.json"))
+}
+
+fn hive_reset_record() -> Value {
+    hive_reset_path()
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(Value::Null)
 }
 
 fn drive_scan_record() -> Value {

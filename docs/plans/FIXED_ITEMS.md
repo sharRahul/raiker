@@ -78,6 +78,36 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1687 — A pool account could make its own look-alike ProtectedRoots key before the service did
+
+**Severity: Medium. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
+
+**Observed.** The profile scrub keeps
+`HKCU\Software\Microsoft\SystemCertificates\Root\ProtectedRoots`, because
+Cryptographic Services creates it under the account's name and locks it
+against the account, so the scrub cannot remove it. An account that created
+the key before the service did could give it that same shape and carry its
+value from one task to the next.
+
+**Fixed.** New `account_hive_windows.rs`. Elevated setup, and the new
+`--reset-account-hives` on its own, sign each pool account in for a moment so
+Windows loads its hive under `HKEY_USERS\<sid>`. The reset then enables the
+backup, restore and take-ownership privileges, makes Administrators the
+owner of any existing key, deletes it, and recreates it empty with
+`O:<account>D:P(A;CI;KR;;;OW)(A;CI;KR;;;<account>)(A;CI;KA;;;<CryptSvc>)(A;CI;KR;;;S-1-15-3-9)`.
+From then on the key always exists with that provenance, and the account
+cannot delete it, write it or change its permissions, so it can never
+replace it with one of its own. The result is recorded in `hive-reset.json`
+beside the credentials, and `--account-status` reports it as `hive_reset`.
+
+**Evidence.** The elevated reset on the owner's PC reset 4 of 4 accounts.
+The first attempt to mount the hive file directly failed (`RegLoadKeyW` 87,
+and `reg load` refused it too), so the reset signs the account in instead.
+The first recreated key lacked the `OWNER RIGHTS` entry, and the live suite
+caught that ownership left the account `WRITE_DAC`. After the fix the full
+runner suite passes, including the live account runs, and two new unit tests
+check the key's descriptor against the shape the scrub keeps.
+
 ## FIXED-1686 — The SB-1 profile and copy scrubs failed open, cleared a denylist and walked copies by path
 
 **Severity: High. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
@@ -4614,6 +4644,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1684](#fixed-1684--the-windows-sandbox-account-carried-its-profile-descendant-grants-and-drive-allows-between-tasks-sb-1) | High | Sandbox / Windows | Fixed 2026-12-20 |
 | [FIXED-1685](#fixed-1685--qwen-35-9b-on-ollama-answered-a-tool-result-with-thinking-and-no-answer) | High | Models / local providers | Fixed 2026-12-20 |
 | [FIXED-1686](#fixed-1686--the-sb-1-profile-and-copy-scrubs-failed-open-cleared-a-denylist-and-walked-copies-by-path) | High | Sandbox / Windows | Fixed 2026-12-20 |
+| [FIXED-1687](#fixed-1687--a-pool-account-could-make-its-own-look-alike-protectedroots-key-before-the-service-did) | Medium | Sandbox / Windows | Fixed 2026-12-20 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
