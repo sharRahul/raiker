@@ -290,7 +290,9 @@ class Sandbox:
     """A throwaway folder with the few file tools a Build task needs."""
 
     def __init__(self, task: BuildTask) -> None:
-        self.root = Path(tempfile.mkdtemp(prefix=f"raiker-bench-{task.task_id}-"))
+        # Resolved, because `_path` compares resolved paths and macOS's temp
+        # folder is reached through a link (/var is /private/var).
+        self.root = Path(tempfile.mkdtemp(prefix=f"raiker-bench-{task.task_id}-")).resolve()
         for name, text in task.files.items():
             (self.root / name).write_text(text, encoding="utf-8")
 

@@ -78,6 +78,31 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1696 — Five checks failed on macOS for reasons of their own
+
+**Severity: Low. Area: CI / macOS. Status: Fixed 2026-12-23.**
+
+**Observed.** A full run on a Mac failed in checks whose product code was fine,
+and in the local-model benchmark, which refused every file of a Build task.
+
+**Fixed.**
+
+- `scripts/bench_local_models.py` resolves its throwaway folder. macOS reaches
+  its temp folder through a link, so each path looked outside the workspace.
+- `web/e2e/composer.spec.ts` presses `ControlOrMeta` for undo and redo.
+- `desktop/e2e/shell.spec.ts` sends the blocked remote image to the Mac's own
+  network address, because macOS does not route `127.0.0.2`. It skips, with the
+  reason, only on a Mac with no network address.
+- The same file quits the app after closing its last window on macOS, where the
+  app stays in the Dock and its single-instance lock stopped the relaunch.
+- `web/e2e/local-provider-acceptance-live.spec.ts` reads the turn's receipt from
+  the host. Chat no longer shows one under a plain answer, on any system.
+
+Evidence, on macOS: `tests/test_bench_local_models.py` with the default
+`TMPDIR`; the mocked composer spec; the desktop shell suite, whose remote-image
+test fails when the shell's network guards are removed; and the live spec on
+Ollama with `qwen3.5:9b-mlx`. The live spec was not rerun on LM Studio.
+
 ## FIXED-1694 — A crafted PDF could exhaust memory through pypdf
 
 **Severity: Medium. Area: Dependencies / Documents. Status: Fixed 2026-12-23.**
@@ -4810,6 +4835,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1692](#fixed-1692--a-command-hook-could-not-start-in-wsl2) | Medium | Hooks / Sandbox | Fixed 2026-12-23 |
 | [FIXED-1693](#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out) | Medium | Models | Fixed 2026-12-23 |
 | [FIXED-1694](#fixed-1694--a-crafted-pdf-could-exhaust-memory-through-pypdf) | Medium | Dependencies / Documents | Fixed 2026-12-23 |
+| [FIXED-1696](#fixed-1696--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
