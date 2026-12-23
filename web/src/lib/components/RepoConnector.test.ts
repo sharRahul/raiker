@@ -144,7 +144,7 @@ describe("RepoConnector", () => {
     });
     await fireEvent.click(screen.getByRole("button", { name: /connect repository/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/outside this Raiker workspace/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/outside this Raiker workspace\. To use it, choose Projects → Attach existing folder/i);
   });
 
   it("splits a pasted owner/repo or GitHub URL into both fields", async () => {

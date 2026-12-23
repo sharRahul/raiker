@@ -20,6 +20,7 @@ from raiker.models.readiness import (
 )
 from raiker.storage.sqlite import SQLiteStore
 from raiker.tasks.manager import TaskManager
+from raiker.tasks.schedule import late_notice
 from raiker.tasks.scheduler import LOCAL_RUNTIME_WAIT, TaskScheduler
 from raiker.tools.broker import ToolBroker
 
@@ -144,3 +145,45 @@ def test_a_non_zero_exit_is_named_as_the_commands_own_result(reason: str, shown:
         started_at=_DUE, completed_at=_DUE,
     )
     assert ToolBroker._failure_reason(result) == shown
+
+
+def test_a_run_cancelled_during_the_check_does_not_start(
+    host: _Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host.set_up_model()
+    defer = host.store.__class__.defer_claimed_task
+
+    def cancelled_first(store: SQLiteStore, *args: object) -> bool:
+        TaskManager(host.store, EventLogWriter(host.store)).cancel_task(host.task_id, "Stopped")
+        return defer(store, *args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(SQLiteStore, "defer_claimed_task", cancelled_first)
+    asyncio.run(host.scheduler.run_due())
+    after = host.store.load_task(host.task_id)
+    assert host.runs == 0
+    assert after is not None and after.status == "cancelled"
+
+
+def test_a_late_run_says_so_in_its_history_and_delivery(
+    host: _Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[str] = []
+    monkeypatch.setattr(TaskScheduler, "_deliver", lambda _self, _task, result: sent.append(result))
+    asyncio.run(host.scheduler.run_due())
+    from raiker.control.dashboard import DashboardService
+
+    detail = DashboardService(host.store.paths.workspace_root).get_task_detail(host.task_id, user_id=None)
+    assert detail is not None
+    started = [e.detail for a in detail.attempts for e in a.events if e.event_type == "task_started"]
+    assert len(started) == 1 and "days late. It was due at 2020-01-01 09:00 (UTC)." in started[0]
+    assert sent == [f"{started[0]}\n\nDone."]
+
+
+def test_lateness_is_said_in_the_schedules_own_zone() -> None:
+    due = "2026-07-01T08:00:00Z"
+    at = datetime(2026, 7, 1, 8, 0, tzinfo=UTC)
+    assert late_notice(due, at + timedelta(minutes=5), "Europe/London") == ""
+    assert late_notice(due, at + timedelta(minutes=14), "Europe/London") == (
+        "Started 14 minutes late. It was due at 09:00 (Europe/London)."
+    )
+    assert late_notice(due, at + timedelta(minutes=61), None).startswith("Started 1 hour late.")

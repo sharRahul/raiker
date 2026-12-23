@@ -172,3 +172,10 @@ def test_meaning_does_not_join_unrelated_requests(client: TestClient) -> None:
     assert noticing.suggestion_for(
         store, owner_principal_id=principal, user_id=store.principal_user_id(principal), session_id="sess_run", embed=embed
     ) is None
+
+
+def test_a_throwaway_prompt_is_not_an_aim() -> None:
+    """Words about how to answer say nothing about what is being worked on."""
+    first = noticing.keywords("Reply with the single word: ready")
+    second = noticing.keywords("Now reply with the single word: done")
+    assert not noticing.same_aim(first, second)

@@ -179,7 +179,8 @@ While the host is running it also has a system-tray icon carrying its status,
 Open Raiker, Pause or Resume, Restart, and Quit. **Open Raiker** opens the
 desktop window. On a machine with no display there is no tray; the host says so
 once and keeps running, and the **Host** control in the window does the same
-jobs.
+jobs. On Linux, a host kept running by `systemd --user` shows its icon again
+after you sign out and back in.
 
 ## Pause, resume, and stop
 

@@ -62,6 +62,7 @@ from raiker.tasks.schedule import (
     RECURRING_INTERVALS,
     format_instant,
     is_repeating,
+    late_notice,
     missed,
     next_occurrence,
     parse_instant,
@@ -100,6 +101,8 @@ class TaskScheduler:
         self.store = SQLiteStore(self.workspace_root)
         #: When each run waiting for a local runtime began to wait.
         self._waiting_since: dict[str, datetime] = {}
+        #: The slot each of those runs was first due at; waiting moves the task's own.
+        self._waiting_slot: dict[str, str] = {}
 
     async def refresh_model_capacities(self) -> int:
         """Refresh due local-model facts on the resident host's 24-hour cadence."""
@@ -797,6 +800,8 @@ class TaskScheduler:
             self._waiting_since.pop(task.task_id, None)
             return False
         label = ModelProfileRegistry.load().provider_display_name(profile.provider)
+        if task.scheduled_at:
+            self._waiting_slot.setdefault(task.task_id, task.scheduled_at)
         return self.store.defer_claimed_task(
             task.task_id,
             task.claim_generation,
@@ -846,6 +851,13 @@ class TaskScheduler:
                 return
         if await self._wait_for_local_runtime(task, principal_id):
             return
+        due_at = self._waiting_slot.pop(task.task_id, None) or task.scheduled_at
+        # The checks above take time. A run cancelled or claimed again meanwhile
+        # must not start.
+        if not self.store.beat_task_run(task.task_id, task.claim_generation, utc_now()):
+            self._waiting_since.pop(task.task_id, None)
+            return
+        late = late_notice(due_at, datetime.now(UTC), task.schedule_timezone) if due_at else ""
         prompt = task.objective or task.title
         turn_id = new_id("turn_")
         # C11 — the cycle runs in the task's own conversation, so the
@@ -867,7 +879,7 @@ class TaskScheduler:
         # submitted so a cycle that dies inside the gateway still has a
         # beginning in its own history rather than only an end.
         TaskManager(self.store, EventLogWriter(self.store)).mark_task_started(
-            task.task_id, trigger="schedule"
+            task.task_id, trigger="schedule", note=late
         )
         submission = AgentGateway(self.workspace_root, principal_id=principal_id).submit_prompt_async(
             PromptEnvelope(
@@ -936,7 +948,8 @@ class TaskScheduler:
         if landed and response.status == "completed":
             # QUI-F06 — and to the channel the owner consented to, through
             # the channel's own gates. A refused send never fails the run.
-            await asyncio.to_thread(self._deliver, task, response.message or "")
+            result = response.message or ""
+            await asyncio.to_thread(self._deliver, task, f"{late}\n\n{result}" if late else result)
 
     def _deliver(self, task: TaskRecord, result: str) -> None:
         """Send a completed run to the owner's channel; a refused send never fails it.

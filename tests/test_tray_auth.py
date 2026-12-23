@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 
 import raiker.app.tray as tray_module
 from raiker.api.app import create_app
+from raiker.api.routes_tray import arm_tray_bootstrap
+from raiker.api.sessions import ApiSessionStore
 from raiker.app.tray import _exchange
 from raiker.cli.principal_resolver import bootstrap_owner
 
@@ -67,3 +69,36 @@ def test_tray_stops_on_a_consumed_secret_instead_of_polling_forever(
 
     assert _exchange("http://127.0.0.1:8765", "secret") is None
     assert attempts == 3
+
+
+def test_the_tray_signs_in_again_only_after_its_session_expired(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bootstrap_owner("owner", "Owner", workspace_root=tmp_path)
+    app = create_app(tmp_path)
+    client = TestClient(app)
+    monkeypatch.setattr(tray_module.httpx, "post", lambda url, json, timeout: client.post(url, json=json))
+    monkeypatch.setattr(
+        tray_module.httpx, "request",
+        lambda method, url, json, timeout, headers: client.request(method, url, json=json, headers=headers),
+    )
+    armed: list[str] = []
+
+    def new_secret() -> str:
+        armed.append(arm_tray_bootstrap(app))
+        return armed[-1]
+
+    session = tray_module._TraySession("http://testserver", new_secret)
+    first = session.request("GET", "/api/host")
+    assert first is not None and first.status_code == 200
+
+    # Signed out by the owner: refused, and not undone.
+    whoami = ApiSessionStore(tmp_path).get_by_token(str(session._token))
+    assert whoami is not None
+    ApiSessionStore(tmp_path).revoke_session(whoami.session_id)
+    refused = session.request("GET", "/api/host")
+    assert refused is not None and refused.status_code == 401 and len(armed) == 1
+
+    session._ends = 0.0
+    renewed = session.request("GET", "/api/host")
+    assert renewed is not None and renewed.status_code == 200 and len(armed) == 2

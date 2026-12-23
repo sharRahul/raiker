@@ -911,7 +911,7 @@ describe("ProjectsView folder attachment", () => {
     });
     await fireEvent.click(screen.getByRole("button", { name: "Attach folder" }));
 
-    expect(await screen.findByText(/inside Raiker's own data folder\. Choose a folder outside it/)).toBeInTheDocument();
+    expect(await screen.findByText(/inside Raiker's own data folder\. Choose a folder outside it.*Build → Repository → Local folder/)).toBeInTheDocument();
     expect(screen.queryByText(/not confirmed/)).toBeNull();
   });
 });

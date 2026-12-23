@@ -84,7 +84,7 @@
   {:else}
     <dl class="facts">
       <div><dt>Objective</dt><dd>{detail.task.objective || "No additional instructions."}</dd></div>
-      {#if detail.task.current_step}
+      {#if detail.task.current_step && !["completed", "failed", "cancelled"].includes(detail.task.status)}
         <div><dt>Now</dt><dd>{detail.task.current_step}</dd></div>
       {/if}
       {#if detail.task.summary}

@@ -78,6 +78,59 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1697 — Small open findings in goals, tasks and folders
+
+**Severity: Low. Area: Goals / Tasks / Build. Status: Fixed 2026-12-23.**
+
+- **Throwaway prompts offered a goal.** *Reply with the single word: ready* and
+  *Now reply with the single word: done* shared three words about the form of
+  the answer. Those words no longer count towards an aim.
+- **A late run did not say so.** A run that starts more than five minutes after
+  its slot now records *Started 14 minutes late. It was due at 09:00
+  (Europe/London).* in its history and at the top of a message sent to a
+  channel. A wait for a local model counts from the first slot, unless Raiker
+  restarted during the wait.
+- **Two folder rules gave no way forward.** Build takes a folder inside the
+  workspace and **Attach existing folder** one outside it. The rules stay; each
+  refusal now names the other place.
+- **A finished task still showed a step.** Its page read *Now: Starting
+  scheduled run* after it had completed. *Now* shows only while it is open.
+- **Three MCP tests failed on Windows in a full run.**
+  `test_hook_events_need_the_boundary.py` left its fake sandbox answer cached
+  for later tests. It no longer does.
+
+Evidence: `tests/test_goal_noticing.py`,
+`tests/test_scheduler_waits_for_local_runtime.py`, `RepoConnector.test.ts`,
+`ProjectsView.test.ts`;
+[live record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-23-late-runs-throwaway-goals-and-folder-advice).
+
+## FIXED-1696 — The tray stopped working after an hour and did not return after a sign-out
+
+**Severity: Medium. Area: Host lifecycle / Tray. Status: Fixed 2026-12-23.**
+
+- The tray's session lasts one hour and was never renewed. After that the menu
+  read *Needs attention*, and Pause, Restart and Quit were refused without a
+  word, on every platform. The host process now signs its own tray in again
+  once the session has expired. The lifetime is unchanged, no route can request
+  a new secret, and a tray session the owner signed out stays signed out.
+- Under `systemd --user` the host outlives the desktop, but its X11 connection
+  did not. The tray now starts again when the service manager names a display.
+
+Evidence: `tests/test_tray.py`, `tests/test_tray_auth.py`, and a run in Linux
+with the real X11 backend: the display connection was cut
+(`ConnectionClosedError`) and the icon started again on a new display. Docking
+on a Linux desktop after a real sign-out was not run.
+
+## FIXED-1695 — A run cancelled while Raiker looked for the model server still started
+
+**Severity: Medium. Area: Tasks. Status: Fixed 2026-12-23.**
+
+Before a due run starts, Raiker asks the local model server whether it is up
+(FIXED-1688). A run cancelled, or claimed again, during that check could still
+start. The scheduler now confirms it holds the claim right before the run.
+
+Evidence: `tests/test_scheduler_waits_for_local_runtime.py`.
+
 ## FIXED-1694 — A crafted PDF could exhaust memory through pypdf
 
 **Severity: Medium. Area: Dependencies / Documents. Status: Fixed 2026-12-23.**
@@ -4810,6 +4863,9 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1692](#fixed-1692--a-command-hook-could-not-start-in-wsl2) | Medium | Hooks / Sandbox | Fixed 2026-12-23 |
 | [FIXED-1693](#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out) | Medium | Models | Fixed 2026-12-23 |
 | [FIXED-1694](#fixed-1694--a-crafted-pdf-could-exhaust-memory-through-pypdf) | Medium | Dependencies / Documents | Fixed 2026-12-23 |
+| [FIXED-1695](#fixed-1695--a-run-cancelled-while-raiker-looked-for-the-model-server-still-started) | Medium | Tasks | Fixed 2026-12-23 |
+| [FIXED-1696](#fixed-1696--the-tray-stopped-working-after-an-hour-and-did-not-return-after-a-sign-out) | Medium | Host lifecycle / Tray | Fixed 2026-12-23 |
+| [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |

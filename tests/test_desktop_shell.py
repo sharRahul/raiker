@@ -181,5 +181,5 @@ def test_a_host_without_a_display_keeps_running_without_a_tray(
         return real_import(name, *args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(builtins, "__import__", failing_import)
-    tray._run_native_tray("http://127.0.0.1:1", "secret")
+    tray._run_native_tray("http://127.0.0.1:1", lambda: "secret")
     assert "No system tray here (DisplayNameError)" in capsys.readouterr().out

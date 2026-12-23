@@ -5,13 +5,14 @@ import secrets
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, FastAPI, Request, status
 from pydantic import Field
 
 from raiker.api.refusals import refusal
 from raiker.api.schemas import StrictRequest, serialize_dto
 from raiker.api.sessions import ApiSessionStore
 from raiker.api.wire.settings import TraySession
+from raiker.app.tray import TRAY_SESSION_SECONDS
 from raiker.storage.sqlite import SQLiteStore
 
 router = APIRouter()
@@ -19,6 +20,15 @@ router = APIRouter()
 
 class TraySessionRequest(StrictRequest):
     secret: str = Field(min_length=1, max_length=512)
+
+
+def arm_tray_bootstrap(app: FastAPI) -> str:
+    """A new one-time secret for this process's own tray. No route calls this."""
+    secret = secrets.token_urlsafe(32)
+    app.state.tray_bootstrap_digest = hashlib.sha256(secret.encode()).hexdigest()
+    app.state.tray_bootstrap_expires = float("inf")
+    app.state.tray_bootstrap_used = False
+    return secret
 
 
 @router.post("/api/tray/session")
@@ -45,8 +55,8 @@ def exchange_tray_session(body: TraySessionRequest, request: Request) -> dict[st
     token, session = ApiSessionStore(Path(request.app.state.workspace_root)).create_session(  # type: ignore[attr-defined]
         str(principals[0]["principal_id"]),
         scopes=("host_control",),
-        expires_in_seconds=3600,
-        absolute_expires_in_seconds=3600,
+        expires_in_seconds=TRAY_SESSION_SECONDS,
+        absolute_expires_in_seconds=TRAY_SESSION_SECONDS,
         scope="host_control",
         device_label="Raiker native tray",
     )

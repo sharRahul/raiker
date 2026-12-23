@@ -163,7 +163,7 @@
     if (!(e instanceof ApiError)) return NOT_ANSWERING;
     switch (e.reasonCode) {
       case "repo_outside_workspace":
-        return "That folder is outside this Raiker workspace, so it was refused.";
+        return "That folder is outside this Raiker workspace. To use it, choose Projects → Attach existing folder, then open that project in Build.";
       case "repo_not_found":
         return "No folder at that path inside the workspace.";
       case "repo_not_a_directory":
@@ -452,7 +452,7 @@
         </span>
       </label>
       <p class="hint">
-        Paths are resolved inside the workspace root. Anything that resolves outside it is refused.
+        Paths are resolved inside the workspace root. For a folder elsewhere on this computer, use Projects → Attach existing folder.
       </p>
     {:else}
       <div class="github-fields">

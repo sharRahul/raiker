@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import os
+import sys
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -30,6 +34,9 @@ def menu_state(host: dict[str, Any]) -> TrayMenuState:
 
 TRAY_ICON_SIZE = (64, 64)
 
+#: How long the tray's host-control session lasts; the tray signs in again after it.
+TRAY_SESSION_SECONDS = 3600
+
 
 def tray_image(image_module: Any, draw_module: Any) -> Any:
     """The system-tray icon: the shipped icon, or a drawn stand-in.
@@ -58,10 +65,11 @@ def tray_image(image_module: Any, draw_module: Any) -> Any:
     return image
 
 
-def start_native_tray(base_url: str, bootstrap_secret: str) -> threading.Thread:
+def start_native_tray(base_url: str, new_secret: Callable[[], str]) -> threading.Thread:
+    """``new_secret`` arms and returns a one-time sign-in secret; only this process can."""
     thread = threading.Thread(
         target=_run_native_tray,
-        args=(base_url.rstrip("/"), bootstrap_secret),
+        args=(base_url.rstrip("/"), new_secret),
         name="raiker-native-tray",
         daemon=True,
     )
@@ -69,37 +77,117 @@ def start_native_tray(base_url: str, bootstrap_secret: str) -> threading.Thread:
     return thread
 
 
-def _run_native_tray(base_url: str, bootstrap_secret: str) -> None:
-    try:
-        import pystray  # type: ignore[import-untyped]
-        from PIL import Image, ImageDraw
-    except Exception as error:  # noqa: BLE001 - see below
-        # Not only ImportError: on a machine with no display pystray's X11
-        # backend raises `Xlib.error.DisplayNameError` while importing, and a
-        # daemon thread that dies with a traceback reads as a crashed host. A
-        # host without a tray is still a working host; say so once.
-        print(f"[raiker] No system tray here ({type(error).__name__}); use the Host control instead.")
+#: What a new graphical session changes about reaching its display.
+_DISPLAY_VARIABLES = ("DISPLAY", "XAUTHORITY")
+_DISPLAY_RETRY_SECONDS = 15.0
+
+
+class _TraySession:
+    """The tray's host-control session, renewed once it has expired.
+
+    A session refused before then was signed out by the owner, and stays so.
+    """
+
+    def __init__(self, base_url: str, new_secret: Callable[[], str]) -> None:
+        self._base_url = base_url
+        self._new_secret = new_secret
+        self._token: str | None = None
+        self._ends = 0.0
+
+    def sign_in(self) -> bool:
+        if self._token is None or time.time() >= self._ends:
+            self._token = _exchange(self._base_url, self._new_secret())
+            self._ends = time.time() + TRAY_SESSION_SECONDS - 60
+        return self._token is not None
+
+    def request(self, method: str, path: str, body: dict[str, object] | None = None) -> httpx.Response | None:
+        if not self.sign_in():
+            return None
+        try:
+            return httpx.request(
+                method, f"{self._base_url}{path}", json=body, timeout=3,
+                headers={"Authorization": f"Bearer {self._token}"},
+            )
+        except httpx.HTTPError:
+            return None
+
+
+def _run_native_tray(base_url: str, new_secret: Callable[[], str]) -> None:
+    """Show the tray, again after each sign-in when a service manager keeps the host up.
+
+    Under ``systemd --user`` with lingering the host outlives the desktop. Its
+    X11 connection does not, so the icon is started afresh when a display is
+    back. Any other host shows it once.
+    """
+    session = _TraySession(base_url, new_secret)
+    announced = False
+    while True:
+        try:
+            pystray, image_module, draw_module = _tray_modules()
+        except Exception as error:  # noqa: BLE001 - see below
+            # Not only ImportError: on a machine with no display pystray's X11
+            # backend raises `Xlib.error.DisplayNameError` while importing, and a
+            # daemon thread that dies with a traceback reads as a crashed host. A
+            # host without a tray is still a working host; say so once.
+            if not announced:
+                print(f"[raiker] No system tray here ({type(error).__name__}); use the Host control instead.")
+                announced = True
+            x11 = type(error).__module__.startswith("Xlib")
+        else:
+            if not session.sign_in():
+                return
+            announced = False
+            x11 = str(pystray.Icon.__module__) == "pystray._xorg"
+            _show_icon(pystray, image_module, draw_module, base_url, session)
+        if not x11 or not _outlives_the_desktop():
+            return
+        _wait_for_display()
+
+
+def _tray_modules() -> tuple[Any, Any, Any]:
+    """The tray library, imported afresh: its X11 backend opens the display on import."""
+    for name in [name for name in sys.modules if name.partition(".")[0] == "pystray"]:
+        del sys.modules[name]
+    import pystray  # type: ignore[import-untyped]
+    from PIL import Image, ImageDraw
+
+    return pystray, Image, ImageDraw
+
+
+def _outlives_the_desktop() -> bool:
+    from raiker.app.service import systemd_runs
+
+    return sys.platform.startswith("linux") and systemd_runs(os.getpid())
+
+
+def _wait_for_display() -> None:
+    """Return once the user's service manager names a display, and use it.
+
+    The desktop hands its session's variables to ``systemd --user`` at sign-in;
+    this process still holds the ones it was started with.
+    """
+    from raiker.app.service import user_environment
+
+    while True:
+        threading.Event().wait(_DISPLAY_RETRY_SECONDS)
+        found = user_environment()
+        if not found.get("DISPLAY"):
+            continue
+        os.environ.update({name: found[name] for name in _DISPLAY_VARIABLES if found.get(name)})
         return
 
-    token = _exchange(base_url, bootstrap_secret)
-    if token is None:
-        return
-    headers = {"Authorization": f"Bearer {token}"}
+
+def _show_icon(pystray: Any, image_module: Any, draw_module: Any, base_url: str, session: _TraySession) -> None:
+    """Run one icon until its display goes away."""
 
     def host() -> dict[str, Any]:
-        try:
-            response = httpx.get(f"{base_url}/api/host", headers=headers, timeout=2)
-            return response.json() if response.is_success else {"state": "needs attention"}
-        except httpx.HTTPError:
-            return {"state": "needs attention"}
+        response = session.request("GET", "/api/host")
+        return response.json() if response is not None and response.is_success else {"state": "needs attention"}
 
     def post(path: str, body: dict[str, object] | None = None) -> None:
-        with httpx.Client(headers=headers, timeout=3) as client:
-            client.post(f"{base_url}{path}", json=body or {})
+        session.request("POST", path, body or {})
 
-    image = tray_image(Image, ImageDraw)
-
-    icon: Any = None
+    image = tray_image(image_module, draw_module)
 
     def items() -> tuple[Any, ...]:
         state = menu_state(host())
@@ -117,8 +205,8 @@ def _run_native_tray(base_url: str, bootstrap_secret: str) -> None:
             pystray.MenuItem("Quit", lambda: post("/api/host/quit", {"confirm": True})),
         )
 
-    icon = pystray.Icon("raiker", image, "Raiker", pystray.Menu(items))
     try:
+        icon = pystray.Icon("raiker", image, "Raiker", pystray.Menu(items))
         icon.run()
     except Exception as error:  # noqa: BLE001 - a tray backend failure must not read as a host crash
         print(f"[raiker] The system tray stopped ({type(error).__name__}); use the Host control instead.")
