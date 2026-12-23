@@ -137,9 +137,15 @@ class TestOpenAICompatibleHints:
         payload = _oai_provider("ollama")._payload(_req(), stream=True)
         assert payload["stream_options"] == {"include_usage": True}
 
-    def test_local_stream_omits_stream_options(self) -> None:
-        # Other local servers can reject stream_options; Ollama is the one
-        # documented local runtime that needs it for streamed usage.
+    def test_lm_studio_stream_requests_usage(self) -> None:
+        # LM Studio also streams token counts only when they are asked for.
+        payload = _oai_provider("lm-studio")._payload(_req(), stream=True)
+        assert payload["stream_options"] == {"include_usage": True}
+        assert "stream_options" not in _oai_provider("lm-studio")._payload(_req(), stream=False)
+
+    def test_other_local_streams_omit_stream_options(self) -> None:
+        # Other local servers can reject stream_options; only the runtimes
+        # shown to accept it (Ollama, LM Studio) are asked for streamed usage.
         payload = _oai_provider("llama.cpp")._payload(_req(cache_ttl="5m"), stream=True)
         assert "stream_options" not in payload
 

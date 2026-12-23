@@ -78,6 +78,17 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1695 — A streamed LM Studio turn recorded no tokens
+
+**Severity: Low. Area: Models / providers. Status: Fixed 2026-12-23.**
+LM Studio sends token counts on a stream only when `stream_options.include_usage`
+asks for them, and Raiker asked only OpenAI, Ollama and OpenRouter. Every LM
+Studio turn recorded 0 output tokens and no speed. LM Studio streams now ask
+too; llama.cpp and vLLM are unchanged. Evidence:
+`tests/test_prompt_cache_metrics.py::TestOpenAICompatibleHints::test_lm_studio_stream_requests_usage`;
+live on macOS, a file-reading Chat turn recorded 65 tokens at 18.5 tok/s
+(Qwen 3.5 9B) and 159 at 8.3 tok/s (Gemma 4 12B), where Qwen recorded 0 before.
+
 ## FIXED-1694 — A crafted PDF could exhaust memory through pypdf
 
 **Severity: Medium. Area: Dependencies / Documents. Status: Fixed 2026-12-23.**
@@ -4809,6 +4820,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1691](#fixed-1691--a-windows-junction-passed-the-subagent-link-checks) | High | Agents / Windows | Fixed 2026-12-23 |
 | [FIXED-1692](#fixed-1692--a-command-hook-could-not-start-in-wsl2) | Medium | Hooks / Sandbox | Fixed 2026-12-23 |
 | [FIXED-1693](#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out) | Medium | Models | Fixed 2026-12-23 |
+| [FIXED-1695](#fixed-1695--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1694](#fixed-1694--a-crafted-pdf-could-exhaust-memory-through-pypdf) | Medium | Dependencies / Documents | Fixed 2026-12-23 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
