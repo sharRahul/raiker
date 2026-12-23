@@ -258,6 +258,20 @@ def systemd_runs(pid: int) -> bool:
     return result.returncode == 0 and result.stdout.strip() == str(pid)
 
 
+def user_environment() -> dict[str, str]:
+    """The variables ``systemd --user`` holds now; empty when it cannot be asked."""
+    try:
+        result = subprocess.run(
+            ["systemctl", "--user", "show-environment"],  # noqa: S607
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    if result.returncode != 0:
+        return {}
+    return dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+
+
 def handover_command(os_name: str | None = None) -> list[str] | None:
     """What starts the registered host once this one has let go of its port.
 

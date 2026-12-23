@@ -52,6 +52,8 @@ _WORD = re.compile(r"[a-zà-ÿ0-9][a-zà-ÿ0-9'-]+")
 #: before this list is consulted, so it holds only longer ones.
 _STOP = frozenset(
     ["about", "above", "after", "again", "against", "also", "always", "another", "anything", "because", "been", "before", "being", "below", "between", "both", "brief", "briefly", "could", "does", "doing", "done", "down", "during", "each", "every", "from", "further", "give", "have", "having", "help", "here", "into", "just", "know", "like", "make", "more", "most", "much", "need", "only", "other", "ought", "ours", "over", "please", "quick", "quickly", "really", "same", "should", "some", "such", "tell", "than", "that", "their", "them", "then", "there", "these", "they", "thing", "things", "this", "those", "through", "today", "under", "until", "very", "want", "week", "what", "when", "where", "which", "while", "will", "with", "would", "your", "yours", "ready", "write", "raiker", "summary", "summarise", "summarize"]
+    # How to answer, not what about: "Reply with the single word: ready".
+    + ["exactly", "replied", "replies", "reply", "replying", "respond", "responding", "response", "sentence", "sentences", "single", "word", "words"]
 )
 
 

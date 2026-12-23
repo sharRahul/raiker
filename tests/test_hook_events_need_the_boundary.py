@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+import raiker.execution.commands.backends.native as native_backend
 from raiker.events.query import EventViewer
 from raiker.events.writer import EventLogWriter
 from raiker.hooks.contracts import DECIDING_HOOK_EVENTS, DISPATCHED_HOOK_EVENTS, HookInput
@@ -40,6 +41,8 @@ def test_a_command_hook_is_refused_on_a_host_without_the_boundary(
         return subprocess.CompletedProcess(argv, 0, "", "")
 
     monkeypatch.setattr(subprocess, "run", no_boundary)
+    # This fake answer must not stay cached for tests of the real boundary.
+    monkeypatch.setattr(native_backend, "_ACCOUNT_BASE_CACHE", {})
     registry = HooksRegistry.from_config(
         {
             "schema_version": "1.0",

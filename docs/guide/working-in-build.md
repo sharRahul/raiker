@@ -16,7 +16,8 @@ in Build, it would be refused in Chat too, and the control that opens it is on
    model has passed a reachability check, and says which control fixes it. See
    [Connecting a model](connecting-a-model.md).
 2. **Point Build at a repository.** Use **Repos** on the composer, or `/repos`.
-   A local folder must resolve inside your workspace or it is refused; a GitHub
+   A local folder must resolve inside your workspace or it is refused. For a
+   folder elsewhere, use **Projects → Attach existing folder**. A GitHub
    `owner/repo` coordinate is recorded as a reference and makes no network call
    of its own.
    A project whose own folder is a git repository needs no separate

@@ -119,6 +119,10 @@ start* and Raiker looks again every minute, for up to 15 minutes. The wait does
 not count as a failure or move the schedule. After that the run goes ahead and
 says why it could not finish. Raiker does not wait when a fallback model is ready.
 
+**When a run starts late.** A run that starts more than five minutes after its
+slot says so in its history, with the time it was due. A result sent to a
+channel starts with the same line.
+
 ### The time a schedule is written in
 
 Raiker tells every turn what the current date, day and time are, in the time
@@ -684,7 +688,8 @@ of finished steps; Raiker does not estimate a percentage.
 recently. From Chat, **Make this a goal** under an answer opens this form
 filled in from your request, and when the same aim comes up in another
 conversation Raiker offers *This looks like an ongoing goal. Track it?*, once;
-**Not now** means it is not offered again. Both only fill the form: nothing is
+**Not now** means it is not offered again. Words about the form of an answer,
+such as *reply with a single word*, do not count. Both only fill the form: nothing is
 saved until you save it. A goal is matched by the words of your requests and,
 where your embedding model may run on this computer, by meaning too — so *plan
 our Kyoto holiday* and *organise the Japan vacation* are one aim; without that

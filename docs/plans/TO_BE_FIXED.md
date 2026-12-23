@@ -9,10 +9,8 @@ is released, update the lock and remove both flags.
 
 ## 2026-12-23 live round — found, not fixed
 
-- **A goal is suggested for a throwaway prompt.** After *Reply with the single
-  word: ready* and, in another chat, *Now reply with the single word: done*,
-  Chat offered *This looks like an ongoing goal. Track it?* Similar wording is
-  not repeated work; the noticing needs a minimum of substance.
+- ~~**A goal is suggested for a throwaway prompt.**~~ Fixed 2026-12-23 as
+  [FIXED-1697](FIXED_ITEMS.md#fixed-1697--small-open-findings-in-goals-tasks-and-folders).
 
 - ~~**A hook that is a shell script cannot start in WSL2.**~~ Fixed 2026-12-23 as
   [FIXED-1692](FIXED_ITEMS.md#fixed-1692--a-command-hook-could-not-start-in-wsl2).
@@ -243,13 +241,12 @@ two-host qualification and implementation are recorded under
   2026-12-23 as [FIXED-1688](FIXED_ITEMS.md#fixed-1688--a-run-due-before-ollama-was-up-was-refused).
 
 - ~~**A local-model routine's first request after a cold load times out.**~~
-  Fixed 2026-12-23 as [FIXED-1693](FIXED_ITEMS.md#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out). Still open: a run does not say when it
-  was delivered late.
-- **The tray icon does not come back after a Linux sign-out.** The host
-  under `systemd --user` keeps running, but its tray thread dies with the
-  display (`Xlib ConnectionClosedError`, logged once) and is not restarted
-  at the next sign-in. A host run by the service manager should start its
-  tray per graphical session, or leave the tray to the desktop entry.
+  Fixed 2026-12-23 as [FIXED-1693](FIXED_ITEMS.md#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out). Late runs now say so
+  ([FIXED-1697](FIXED_ITEMS.md#fixed-1697--small-open-findings-in-goals-tasks-and-folders)).
+- **The tray icon after a Linux sign-out — repaired 2026-12-23** as
+  [FIXED-1696](FIXED_ITEMS.md#fixed-1696--the-tray-stopped-working-after-an-hour-and-did-not-return-after-a-sign-out).
+  Still to confirm: one real sign-out and sign-in on a Linux desktop with a tray
+  area.
 
 ## Windows PC without virtualization — open RU run (2026-11-29)
 
@@ -298,6 +295,8 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
   which cannot exist before the step's run session does, so the model is sent
   to `shell`, whose default limit (30 s) kills a longer command unless the call
   passes `timeout`.
+  **Needs an owner decision:** granting commands to a goal's steps would let
+  them run unattended.
 - **RU-14 follow-ups not covered by the live run:** freezing under the native
   Windows sandbox account's runner and supervised background runs;
   `cgroup.freeze` on Linux; macOS.
@@ -319,10 +318,8 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
 
 ## RU-12 live run — remaining findings (2026-11-28)
 
-- **Two folder rules disagree.** Build's *Local folder* must be inside the
-  workspace, while *Projects → Attach existing folder* refuses one inside it
-  (`attach_path_inside_workspace`). An owner trying the same folder in both
-  places hits one refusal or the other.
+- ~~**Two folder rules disagree.**~~ Both rules stay; since 2026-12-23 each
+  refusal names the other place ([FIXED-1697](FIXED_ITEMS.md#fixed-1697--small-open-findings-in-goals-tasks-and-folders)).
 - **A command row shows only the program.** Build's activity reads *Run
   command · python3* for `python3 run.py --mode=ci`. Reviewed 2026-12-23:
   deliberate, because an argument can be a credential
