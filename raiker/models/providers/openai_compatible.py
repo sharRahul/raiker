@@ -494,8 +494,9 @@ class AsyncOpenAICompatibleProvider:
             # the only OpenAI-compatible hint used here.
             payload["cache_prompt"] = True
         # Without usage on a stream the ledger records nothing for the turn, and
-        # every cost limit reads it as free. OpenRouter accepts OpenAI's switch.
-        if stream and self.provider in {"openai", "ollama", "openrouter"}:
+        # every cost limit reads it as free. OpenRouter and LM Studio accept
+        # OpenAI's switch.
+        if stream and self.provider in {"openai", "ollama", "openrouter", "lm-studio"}:
             payload["stream_options"] = {"include_usage": True}
         reasoning = request.reasoning
         if reasoning and reasoning.enabled and self.capabilities.supports_reasoning:

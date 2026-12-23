@@ -11,7 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -83,6 +83,33 @@ async function externalOpened(app: ElectronApplication): Promise<string[]> {
   return app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened);
 }
 
+/**
+ * An address that reaches this computer but is not one the shell allows.
+ * Linux and Windows route all of 127/8; macOS routes only 127.0.0.1, so there
+ * it is this Mac's own network address, or null when it has none.
+ */
+function nonRaikerLocalAddress(): string | null {
+  if (process.platform !== "darwin") return "127.0.0.2";
+  const own = Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])
+    .find((entry) => entry.family === "IPv4" && !entry.internal && !entry.address.startsWith("169.254."));
+  return own?.address ?? null;
+}
+
+/**
+ * Close the only window and wait for the app to exit. On macOS the app stays in
+ * the Dock without a window, still holding the single-instance lock, so it is
+ * quit once the window has gone.
+ */
+async function closeWindowAndExit(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  if (process.platform === "darwin") {
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(0);
+    await app.close();
+    return;
+  }
+  await app.waitForEvent("close").catch(() => undefined);
+}
+
 async function waitForFixture(page: Page) {
   await expect(page.getByRole("heading", { name: "Fixture Raiker" })).toBeVisible();
 }
@@ -137,6 +164,8 @@ test("navigation stays on Raiker; web links go to the browser; files are refused
 });
 
 test("an embedded remote resource is blocked before its server receives a request", async () => {
+  const host = nonRaikerLocalAddress();
+  test.skip(host === null, "macOS routes only 127.0.0.1 on loopback, and this Mac has no network address to use instead");
   let hits = 0;
   const target = createServer((_request, response) => {
     hits += 1;
@@ -147,7 +176,7 @@ test("an embedded remote resource is blocked before its server receives a reques
   await new Promise<void>((resolve) => target.listen(0, "0.0.0.0", resolve));
   const address = target.address();
   if (address === null || typeof address === "string") throw new Error("no target port");
-  const url = `http://127.0.0.2:${address.port}/pixel.png`;
+  const url = `http://${host}:${address.port}/pixel.png`;
   const control = await fetch(url);
   expect(control.ok).toBe(true);
   await control.arrayBuffer();
@@ -232,8 +261,7 @@ test("the window opens where it was closed", async () => {
   await first.app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 30, width: 900, height: 640 });
   });
-  await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-  await first.app.waitForEvent("close").catch(() => undefined);
+  await closeWindowAndExit(first.app);
   const saved = JSON.parse(readFileSync(join(first.userData, "window-state.json"), "utf-8"));
   expect(saved.bounds).toMatchObject({ width: 900, height: 640 });
 
@@ -253,8 +281,7 @@ test("Windows restores its window bounds at 150% scaling", async () => {
     window.setBounds({ x: 40, y: 30, width: 900, height: 640 });
     return window.getNormalBounds();
   });
-  await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-  await first.app.waitForEvent("close").catch(() => undefined);
+  await closeWindowAndExit(first.app);
   const saved = JSON.parse(readFileSync(join(first.userData, "window-state.json"), "utf-8"));
   const second = await launch(["--raiker-url", base], first.userData, 1.5);
   try {
@@ -278,8 +305,7 @@ test("closing the window says once that Raiker keeps running", async () => {
   const first = await launch(["--raiker-url", base]);
   await waitForFixture(first.page);
   const supported = await first.app.evaluate(({ Notification }) => Notification.isSupported());
-  await first.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-  await first.app.waitForEvent("close").catch(() => undefined);
+  await closeWindowAndExit(first.app);
   const shell = () => JSON.parse(readFileSync(join(first.userData, "shell.json"), "utf-8"));
   if (!supported) {
     test.info().annotations.push({ type: "note", description: "no notification service on this runner" });

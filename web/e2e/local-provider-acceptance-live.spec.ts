@@ -23,16 +23,26 @@ for (const { runtime, provider, model } of [
     const labels = [model!, modelName(model!)].map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     await chooseModelForTurn(page, new RegExp(labels.join("|"), "i"));
     await page.getByLabel("Prompt", { exact: true }).fill("Reply with exactly these words: local verification complete");
-    const receipt = page.waitForResponse(response => new URL(response.url()).pathname.endsWith("/receipt") && response.ok(), { timeout: 90_000 }).catch(() => null);
+    const stream = page.waitForResponse(response => new URL(response.url()).pathname === "/api/prompts/stream" && response.ok(), { timeout: 120_000 });
     await page.getByRole("button", { name: "Send", exact: true }).click();
     const check = page.getByRole("dialog").getByRole("button", { name: "Check again", exact: true });
     const answer = page.locator(".message-bubble-raiker").last();
     await expect(check.or(answer)).toBeVisible({ timeout: 60_000 });
     if (await check.isVisible()) await check.click();
     await expect(answer).toContainText(/local verification complete/i, { timeout: 90_000 });
-    const confirmed = await receipt;
-    expect(confirmed).not.toBeNull();
-    expect(await confirmed!.json()).toMatchObject({ provider, model, local: true, fallback: null });
+    // Chat shows a receipt only under a turn with tools, sources or an approval,
+    // so this plain answer's receipt is read from the host directly.
+    const events = await (await stream).text();
+    const sessionId = events.match(/"session_id":\s*"([^"]+)"/)?.[1];
+    const turnId = events.match(/"turn_id":\s*"([^"]+)"/)?.[1];
+    expect(sessionId).toBeTruthy();
+    expect(turnId).toBeTruthy();
+    const receipt = await page.evaluate(async path => {
+      const response = await fetch(path, { credentials: "same-origin" });
+      return { status: response.status, body: await response.json() };
+    }, `/api/sessions/${sessionId}/turns/${turnId}/receipt`);
+    expect(receipt.status).toBe(200);
+    expect(receipt.body).toMatchObject({ provider, model, local: true, fallback: null });
     await captureElement(answer, `../../output/playwright/local-provider-acceptance/${provider}-confirmed-answer.png`);
   });
 }
