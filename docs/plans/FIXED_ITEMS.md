@@ -78,7 +78,7 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
-## FIXED-1696 — Five checks failed on macOS for reasons of their own
+## FIXED-1699 — Five checks failed on macOS for reasons of their own
 
 **Severity: Low. Area: CI / macOS. Status: Fixed 2026-12-23.**
 
@@ -103,7 +103,7 @@ Evidence, on macOS: `tests/test_bench_local_models.py` with the default
 test fails when the shell's network guards are removed; and the live spec on
 Ollama with `qwen3.5:9b-mlx` and on LM Studio with `qwen/qwen3.5-9b`.
 
-## FIXED-1695 — A streamed LM Studio turn recorded no tokens
+## FIXED-1698 — A streamed LM Studio turn recorded no tokens
 
 **Severity: Low. Area: Models / providers. Status: Fixed 2026-12-23.**
 LM Studio sends token counts on a stream only when `stream_options.include_usage`
@@ -4845,9 +4845,9 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1691](#fixed-1691--a-windows-junction-passed-the-subagent-link-checks) | High | Agents / Windows | Fixed 2026-12-23 |
 | [FIXED-1692](#fixed-1692--a-command-hook-could-not-start-in-wsl2) | Medium | Hooks / Sandbox | Fixed 2026-12-23 |
 | [FIXED-1693](#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out) | Medium | Models | Fixed 2026-12-23 |
-| [FIXED-1695](#fixed-1695--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
+| [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1694](#fixed-1694--a-crafted-pdf-could-exhaust-memory-through-pypdf) | Medium | Dependencies / Documents | Fixed 2026-12-23 |
-| [FIXED-1696](#fixed-1696--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |
