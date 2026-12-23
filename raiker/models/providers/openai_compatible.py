@@ -31,6 +31,7 @@ from raiker.models.exceptions import (
     stream_failure,
 )
 from raiker.models.health import ProviderHealth
+from raiker.models.local_service import runs_on_this_machine
 from raiker.models.providers import ollama_native
 from raiker.models.providers.http import (
     ProviderHttpTransport,
@@ -44,6 +45,10 @@ from raiker.models.providers.llama_cpp_server import (
     _parse_tool_calls,
 )
 from raiker.models.providers.text_call_holdback import TextCallHoldback
+
+#: How long a model on this machine may take to send its first bytes. It sends
+#: none while it loads and reads the prompt, which on a CPU takes minutes.
+LOCAL_FIRST_RESPONSE_SECONDS = 600.0
 
 
 def _join(base: str, path: str) -> str:
@@ -304,6 +309,16 @@ class AsyncOpenAICompatibleProvider:
     async def aclose(self) -> None:
         await self._http.aclose()
 
+    def _chat_timeout(self, request: ModelRequest) -> httpx.Timeout:
+        """The usual limits, with a longer first wait for a model run on this machine.
+
+        A hosted model, and an Ollama cloud model behind the local server, load
+        nothing here and keep the profile's own limit.
+        """
+        local = runs_on_this_machine(self.endpoint, request.model or self.model)
+        read = max(self.timeout, LOCAL_FIRST_RESPONSE_SECONDS) if local else self.timeout
+        return httpx.Timeout(self.timeout, read=read)
+
     async def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         return await self._http.request(method, _join(self.endpoint, path), **kwargs)
 
@@ -541,6 +556,7 @@ class AsyncOpenAICompatibleProvider:
             "POST",
             _join_origin(self.endpoint, "/api/chat"),
             json=await self._ollama_body(request, stream=False, think=think),
+            timeout=self._chat_timeout(request),
         )
         data = json_object(response)
         ollama_native.raise_error(data, streaming=False)
@@ -582,9 +598,9 @@ class AsyncOpenAICompatibleProvider:
             "POST",
             _join_origin(self.endpoint, "/api/chat"),
             json=await self._ollama_body(request, stream=True, think=think),
-            timeout=self.timeout,
+            timeout=self._chat_timeout(request),
         ) as response:
-            async for line in bounded_lines(response):
+            async for line in bounded_lines(response, idle_seconds=self.timeout):
                 if not line.strip():
                     continue
                 try:
@@ -652,7 +668,10 @@ class AsyncOpenAICompatibleProvider:
         if self._uses_ollama_native():
             return await self._ollama_chat(request)
         response = await self._request(
-            "POST", self.chat_path, json=self._payload(request, stream=False)
+            "POST",
+            self.chat_path,
+            json=self._payload(request, stream=False),
+            timeout=self._chat_timeout(request),
         )
         return self._parse_chat(json_object(response))
 
@@ -719,9 +738,9 @@ class AsyncOpenAICompatibleProvider:
                 "POST",
                 _join(self.endpoint, self.chat_path),
                 json=self._payload(request, stream=True),
-                timeout=self.timeout,
+                timeout=self._chat_timeout(request),
             ) as response:
-                async for line in bounded_lines(response):
+                async for line in bounded_lines(response, idle_seconds=self.timeout):
                     if not line or not line.startswith("data:"):
                         continue
                     data = line.removeprefix("data:").strip()

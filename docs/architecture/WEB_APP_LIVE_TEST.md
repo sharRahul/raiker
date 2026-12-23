@@ -1,5 +1,33 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-23 hooks in WSL2 and a cold local model
+
+Windows 11, run from the source checkout without the web app, because neither
+change has a screen of its own.
+
+| ID | Case | Result |
+|---|---|---|
+| RT-HOOK-01 | A `hook.sh` runs in the real WSL2 boundary and looks for a project file | ✅ it starts, returns its decision and cannot see the file; a name with a space, `;` and `$( )` and an argument with `;` arrive as plain text |
+| RT-COLD-01 | `qwen3.5:9b` unloaded from Ollama, then one streamed request with the profile limit cut to 2 s | ✅ with the first wait also 2 s it fails with `ReadTimeout`; with the new wait the first event arrives after 3.7 s and the answer completes |
+
+RT-COLD-01 used a short limit to force the case; a CPU load of several minutes
+was not repeated.
+
+## Result — 2026-12-23 waiting for a local model and the pause notice
+
+Windows 11, source checkout served by `python -m raiker.api.serve --port 8791`
+on a fresh workspace with a rebuilt web app; Ollama with `qwen3.5:9b`. Run by
+`web/e2e/local-runtime-wait-and-pause-notice-live.spec.ts`, which starts and
+stops Ollama itself. 1/1 passed in 2.8 minutes; each screenshot was inspected.
+
+| ID | Case | Result |
+|---|---|---|
+| RT-PAUSE-12 | **Pause** while a no-tool answer streams, then send another prompt | ✅ *nothing left to pause* shows after the first turn and is gone once the next one starts |
+| RT-WAIT-01 | A task comes due with Ollama stopped; Ollama is then started | ✅ the card says *Waiting for Ollama to start. Raiker looks again every minute.*; the run then completes with *ready* |
+
+Not run live: the exit-code wording, the single paused line, the goal's
+loopback server and the task scan. Those are covered by tests only.
+
 ## Result — 2026-12-20 SB-1 account isolation (owner's Windows PC)
 
 Run on the owner's PC with the four `RaikerSandbox*` accounts set up, not

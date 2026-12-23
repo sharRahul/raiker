@@ -235,6 +235,10 @@ jobs:
             echo "requirements/ is stale: re-run the two uv export commands in its header" >&2
             exit 1
           }
+      # Owner-approved exception, 2026-12-23: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9)
+      # covers every Pillow release and has no fixed one. It needs `ImageMath`,
+      # which Raiker does not use (tests/test_ci_workflow.py checks). Remove both
+      # flags once a fixed Pillow is released.
       - name: Audit the runtime dependencies
         run: |
           python - <<'PY' > runtime-requirements.txt
@@ -244,13 +248,14 @@ jobs:
               for requirement in tomllib.load(handle)["project"]["dependencies"]:
                   print(requirement)
           PY
-          python -m pip_audit --progress-spinner off -r runtime-requirements.txt
+          python -m pip_audit --progress-spinner off \
+            --ignore-vuln CVE-2026-137940 -r runtime-requirements.txt
       # GCR-41 — and the exact versions a release ships, which since the lock
       # are not necessarily the newest the ranges above admit.
       - name: Audit the locked release set
         run: |
           python -m pip_audit --progress-spinner off --disable-pip --require-hashes \
-            -r requirements/release.txt
+            --ignore-vuln CVE-2026-137940 -r requirements/release.txt
 
   windows-lifecycle:
     # BUG-312 — one local Windows run of this pair ended in a truncated

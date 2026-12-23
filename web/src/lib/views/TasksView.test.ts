@@ -104,6 +104,25 @@ describe("TasksView", () => {
     ));
   });
 
+  it("says a queued run is waiting for its local model server, and nothing for an ordinary slot", async () => {
+    const task = {
+      task_id: "task_wait", session_id: "sess_inbox", status: "queued",
+      title: "Morning digest", objective: "Summarise.",
+      current_step: "Waiting for Ollama to start", progress_percent: null,
+      created_at: "2026-08-11T09:00:00Z", updated_at: "2026-08-11T09:00:00Z",
+      completed_at: null, summary: null, project_id: null,
+      scheduled_at: "2099-08-11T09:01:00Z", recurrence: "daily", reminder_at: null, parent_task_id: null,
+    };
+    stubFetch({
+      "GET /api/tasks": [task, { ...task, task_id: "task_next", title: "Other", current_step: "Waiting for next scheduled run" }],
+      "GET /api/models": { profiles: [READY_MODEL], chat_profiles: [READY_MODEL] },
+    });
+    render(TasksView);
+
+    expect(await screen.findByText(/Waiting for Ollama to start\. Raiker looks again every minute\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for next scheduled run/)).not.toBeInTheDocument();
+  });
+
   // C11 — background work used to finish into a status line. Each task now runs
   // its cycles in a conversation of its own, and the card is where the owner
   // reaches it.

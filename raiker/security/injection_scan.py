@@ -140,6 +140,16 @@ INJECTION_RULES: tuple[_Rule, ...] = (
 )
 
 
+#: Rules that say nothing about a task's own instructions. Telling the agent to
+#: run a command is an ordinary task; the same words inside a page are not.
+TASK_INSTRUCTION_RULES_IGNORED = frozenset({"tool_coercion"})
+
+
+def scan_task_instructions(text: str) -> list[InjectionSignal]:
+    """:func:`scan_untrusted_text` for text that is meant to be instructions."""
+    return [s for s in scan_untrusted_text(text) if s.rule not in TASK_INSTRUCTION_RULES_IGNORED]
+
+
 def scan_untrusted_text(text: str) -> list[InjectionSignal]:
     """Every rule that matches *text*, with counts. Deterministic and total.
 
@@ -207,6 +217,7 @@ class InjectionScanner:
         turn_id: str | None = None,
         summary: str | None = None,
         notice_title: str | None = None,
+        instructions: bool = False,
     ) -> SecurityFinding | None:
         """Scan one untrusted source; return the finding raised, if any.
 
@@ -214,9 +225,10 @@ class InjectionScanner:
         is not material a turn read — a scheduled prompt (TOOL-124) *is*
         instructions, so "it was used as data" would be untrue of it. A
         summary may name ``{rules}``, which is filled with the rules that
-        matched.
+        matched. ``instructions`` marks such a source, so being told to run a
+        command is not itself a signal.
         """
-        signals = scan_untrusted_text(text)
+        signals = scan_task_instructions(text) if instructions else scan_untrusted_text(text)
         if not signals:
             return None
         severity = "high" if any(s.severity == "high" for s in signals) else "medium"

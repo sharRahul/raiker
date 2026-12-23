@@ -281,6 +281,7 @@ describe("reasonWords", () => {
     );
     expect(reasonWords("web_host_not_public:10.0.0.5")).toBe("it points inside your own network");
     expect(reasonWords("denied_by_turn_posture")).toBe("denied_by_turn_posture");
+    expect(reasonWords("exit_code:2")).toBe("the command finished with exit code 2");
   });
 });
 
@@ -295,6 +296,15 @@ describe("a stopped turn says it was stopped once", () => {
     expect(
       stoppedAnswer("stopped", "Stopped at your request, at a safe boundary.\n\nSteps already done before the stop: Read notes.md."),
     ).toBe("Steps already done before the stop: Read notes.md.");
+  });
+
+  it("drops the stored pause notice, which the paused line already says", () => {
+    const notice = "Paused at your request, at a safe boundary. Resume to carry on from here.";
+    expect(stoppedAnswer("stopped", notice)).toBe("");
+    expect(stoppedAnswer("stopped", `The first half.\n\n${notice}\n\nSteps already done before the pause: Read notes.md.`)).toBe(
+      "The first half.\n\nSteps already done before the pause: Read notes.md.",
+    );
+    expect(stoppedAnswer("completed", notice)).toBe(notice);
   });
 
   it("leaves every other turn's answer alone", () => {
