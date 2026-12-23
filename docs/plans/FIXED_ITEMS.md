@@ -2251,6 +2251,11 @@ Evidence: `tests/test_app_lifecycle.py`, `tests/test_api_host.py`,
 their fixes. This repairs existing lifecycle behavior. It does **not** close
 RU-13's supervised Windows host, setup control, lingering, delivery,
 logout/reboot or process-ownership qualification.
+The first GitHub run exposed two supervised-restart fixtures that modelled a
+generic `systemd` or the current platform's Startup entry. They now explicitly
+model the supported `systemd --user` supervisor; production's Windows refusal
+is retained. The actual loopback-server restart regression fails with the old
+fixture and passes with the corrected one.
 
 ## FIXED-1592 — Every turn rewrote the prompt prefix, so nothing was cached
 
