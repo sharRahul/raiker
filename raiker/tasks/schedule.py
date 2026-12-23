@@ -73,6 +73,9 @@ DEFAULT_MISSED_RUN_POLICY = "run_once"
 #: far more often than this; a slot claimed later than it was missed.
 MISSED_RUN_GRACE = timedelta(minutes=15)
 
+#: How late a run may start before its history says so.
+LATE_NOTICE_AFTER = timedelta(minutes=5)
+
 _MAX_STEPS = 800
 
 
@@ -282,6 +285,24 @@ def _local_slot(day: date, wall: object, tz: ZoneInfo) -> datetime:
 def missed(scheduled_at: str, now: datetime) -> bool:
     """Whether a slot claimed at *now* was missed rather than merely claimed."""
     return now.astimezone(UTC) - parse_instant(scheduled_at) > MISSED_RUN_GRACE
+
+
+def late_notice(due_at: str, now: datetime, tz_name: str | None) -> str:
+    """What a run that started well after its slot says, or ``""`` when it was on time."""
+    due = parse_instant(due_at)
+    late = now.astimezone(UTC) - due
+    if late <= LATE_NOTICE_AFTER:
+        return ""
+    minutes = int(late.total_seconds() // 60)
+    count, unit = (
+        (minutes, "minute") if minutes < 60
+        else (minutes // 60, "hour") if minutes < 48 * 60
+        else (minutes // (24 * 60), "day")
+    )
+    tz = zone(tz_name)
+    slot = due.astimezone(tz)
+    clock = f"{slot:%H:%M}" if slot.date() == now.astimezone(tz).date() else f"{slot:%Y-%m-%d %H:%M}"
+    return f"Started {count} {unit}{'' if count == 1 else 's'} late. It was due at {clock} ({tz.key})."
 
 
 @dataclass(frozen=True)

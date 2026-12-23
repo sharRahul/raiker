@@ -58,7 +58,6 @@ import argparse
 import json
 import os
 import platform
-import secrets
 import shutil
 import socket
 import subprocess
@@ -67,11 +66,16 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
-from typing import TextIO, cast
+from typing import TYPE_CHECKING, TextIO, cast
 from urllib.error import URLError
 from urllib.request import urlopen
 
 from raiker.app.host import HostControl
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+
+    from raiker.api.proxy_guard import RemoteListener
 
 APP_NAME = "Raiker"
 DEFAULT_PORT = 8765
@@ -555,8 +559,19 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[raiker] {os_name} · data in {workspace}")
     print(f"[raiker] Starting on {url}")
 
-    tray_bootstrap_secret = secrets.token_urlsafe(32)
+    hosts: list[FastAPI] = []
     ready_file = Path(args.ready_file) if args.ready_file else None
+
+    def make_app(listener: RemoteListener | None, source: str) -> FastAPI:
+        app = create_app(
+            workspace,
+            ui_dir=ui_dir,
+            loopback_only=True,
+            proxy_listener=listener,
+            remote_source=source,
+        )
+        hosts.append(app)
+        return app
 
     def before_serve() -> None:
         # Once the server answers — not after a guessed delay — open the window
@@ -568,9 +583,10 @@ def main(argv: list[str] | None = None) -> int:
                 name="raiker-ready",
                 daemon=True,
             ).start()
+        from raiker.api.routes_tray import arm_tray_bootstrap
         from raiker.app.tray import start_native_tray
 
-        start_native_tray(url, tray_bootstrap_secret)
+        start_native_tray(url, lambda: arm_tray_bootstrap(hosts[-1]))
 
     # BUG-40 — the workspace is claimed for this process (HostControl) inside
     # `start_host`, so `raiker-app status` in another terminal, the in-app Host
@@ -581,14 +597,7 @@ def main(argv: list[str] | None = None) -> int:
             workspace,
             host=LOOPBACK,
             port=port,
-            make_app=lambda listener, source: create_app(
-                workspace,
-                ui_dir=ui_dir,
-                tray_bootstrap_secret=tray_bootstrap_secret,
-                loopback_only=True,
-                proxy_listener=listener,
-                remote_source=source,
-            ),
+            make_app=make_app,
             log_prefix="[raiker]",
             before_serve=before_serve,
         )

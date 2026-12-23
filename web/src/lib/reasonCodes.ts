@@ -346,7 +346,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   // or beside the control that meets it; tests/test_route_reason_copy.py fails
   // when a route adds one without it.
   // Approvals and questions.
-  attach_path_inside_workspace: { plain: "That folder is inside Raiker's own data folder.", remediation: "Choose a folder outside it, such as one in your home folder." },
+  attach_path_inside_workspace: { plain: "That folder is inside Raiker's own data folder.", remediation: "Choose a folder outside it, such as one in your home folder. To work on this one, connect it in Build → Repository → Local folder." },
   attach_root_already_used: { plain: "Another project already uses that folder.", remediation: "Open that project, or choose a different folder." },
   attach_failed: { plain: "Raiker could not attach that folder.", remediation: "Check that it still exists, then try again." },
   invalid_brain_source_path: { plain: "That is not a folder path Raiker can use.", remediation: "Choose the folder with Browse." },

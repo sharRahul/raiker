@@ -46,4 +46,11 @@ describe("TaskHistory", () => {
     expect(screen.queryByTestId("build-outcome")).toBeNull();
     expect(fetch.mock.calls.some(([url]) => String(url).includes("/outcome"))).toBe(false);
   });
+
+  it.each([["running", 1], ["completed", 0]])("shows the current step of a %s task only while it is open", (status, shown) => {
+    const view = detail("chat") as { task: Record<string, unknown> };
+    Object.assign(view.task, { status, current_step: "Starting scheduled run" });
+    render(TaskHistory, { detail: view as never, onclose: () => {}, onrefresh: () => {} });
+    expect(screen.queryAllByText("Starting scheduled run")).toHaveLength(shown);
+  });
 });

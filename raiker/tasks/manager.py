@@ -399,7 +399,9 @@ class TaskManager:
                 parent_id, f"All {len(states)} delegated tasks completed."
             )
 
-    def mark_task_started(self, task_id: str, *, trigger: str = "schedule") -> TaskRecord | None:
+    def mark_task_started(
+        self, task_id: str, *, trigger: str = "schedule", note: str = ""
+    ) -> TaskRecord | None:
         """Record that one cycle of this task has begun (BUG-299).
 
         ``task_started`` was declared in the event vocabulary and never written,
@@ -412,7 +414,8 @@ class TaskManager:
 
         ``trigger`` is how the cycle came to run: ``schedule`` for the
         scheduler's own tick, ``owner`` for a run the owner asked for. The
-        record never infers it; the caller that knows states it.
+        record never infers it; the caller that knows states it. ``note`` is
+        what the owner should know about the start, such as that it was late.
         """
         task = self.get_task(task_id)
         if task is None:
@@ -429,6 +432,7 @@ class TaskManager:
                     "status": task.status,
                     "run_session_id": task.run_session_id,
                     "current_step": task.current_step or "",
+                    **({"summary": note} if note else {}),
                 },
             )
         )

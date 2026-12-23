@@ -1,5 +1,22 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-23 late runs, throwaway goals and folder advice
+
+Windows 11, source checkout served by `python -m raiker.api.serve --port 8792`
+on a fresh workspace with a rebuilt web app; Ollama with `qwen3.5:9b`. Run by
+`web/e2e/late-run-goal-noise-and-folder-advice-live.spec.ts`. 1/1 passed in 50
+seconds; each screenshot was inspected.
+
+| ID | Case | Result |
+|---|---|---|
+| RT-LATE-01 | A task whose slot was 20 minutes ago runs | ✅ its history says *Started 20 minutes late. It was due at 15:31 (UTC).* |
+| RT-GOAL-20 | *Reply with the single word: ready* in one chat, *Now reply with the single word: done* in another | ✅ no goal is offered; the old word list offers one on the same workspace |
+| RT-FOLDER-01 | **Attach existing folder** on a folder inside the workspace | ✅ the refusal names **Build → Repository → Local folder** |
+| RT-TRAY-X11-01 | The Linux tray on the real X11 backend (WSL2); its display connection is cut and a new display appears | ✅ `ConnectionClosedError`, then the icon starts on the new display. WSL2 has no tray area, so docking was not seen, and the sign-in and the service manager's answer were simulated |
+
+Not run live: a run cancelled during the model check, the tray's hourly sign-in
+and the late line in a channel message. Those are covered by tests only.
+
 ## Result — 2026-12-23 hooks in WSL2 and a cold local model
 
 Windows 11, run from the source checkout without the web app, because neither
