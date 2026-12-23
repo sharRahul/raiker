@@ -1683,11 +1683,12 @@ class ToolBroker:
                 # one as a write to "the proposed path" was how this sentence
                 # would have started lying the moment they became executable.
                 if action.tool_name == "create_task":
-                    from raiker.security.injection_scan import scan_task_instructions
+                    from raiker.security.injection_scan import scan_untrusted_text
 
                     # TOOL-124 — the owner reads a task's instructions before it
                     # can ever run unattended; say so when they look injected.
-                    signals = scan_task_instructions(
+                    # The model wrote them, so the full scan applies.
+                    signals = scan_untrusted_text(
                         f"{action.arguments.get('title', '')}\n{action.arguments.get('description', '')}"
                     )
                     warning = (

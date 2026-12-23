@@ -78,6 +78,19 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1694 — A crafted PDF could exhaust memory through pypdf
+
+**Severity: Medium. Area: Dependencies / Documents. Status: Fixed 2026-12-23.**
+
+The release lock held `pypdf` 6.21.4, and CVE-2026-150312 (fixed in 7.2.0) lets
+a crafted PDF use large amounts of memory. Raiker reads PDFs from uploads, the
+workspace and the web. The declared floor is now `>=7.2`, and the lock and the
+release exports hold 7.4.2. CI had not shown it because the Pillow advisory
+stopped the job one step earlier.
+
+Evidence: `pip-audit` on `requirements/release.txt`; every test file that
+mentions PDFs passes on 7.4.2.
+
 ## FIXED-1693 — A local model's first answer after a cold load timed out
 
 **Severity: Medium. Area: Models. Status: Fixed 2026-12-23.**
@@ -159,8 +172,9 @@ type check, lint and build pass.
   only the provider, so the server counts as local only when every saved
   server of that kind is on this machine.
 - **A task told to run a command was flagged as injected.** `tool_coercion` no
-  longer applies to a task's own instructions. It still applies to pages,
-  files and connector results, and every other rule still applies to tasks.
+  longer applies to a task the owner wrote or a goal plan the owner accepted.
+  It still applies to a task the model proposes, and to pages, files and
+  connector results. Every other rule still applies to all tasks.
 
 Evidence: `tests/test_scheduler_waits_for_local_runtime.py` (exit codes),
 `tests/test_goals_and_execution_profiles.py`,
@@ -4790,6 +4804,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1691](#fixed-1691--a-windows-junction-passed-the-subagent-link-checks) | High | Agents / Windows | Fixed 2026-12-23 |
 | [FIXED-1692](#fixed-1692--a-command-hook-could-not-start-in-wsl2) | Medium | Hooks / Sandbox | Fixed 2026-12-23 |
 | [FIXED-1693](#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out) | Medium | Models | Fixed 2026-12-23 |
+| [FIXED-1694](#fixed-1694--a-crafted-pdf-could-exhaust-memory-through-pypdf) | Medium | Dependencies / Documents | Fixed 2026-12-23 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |

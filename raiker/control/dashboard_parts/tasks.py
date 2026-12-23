@@ -311,7 +311,11 @@ class TaskService:
             self.store.set_task_run_limit(task.task_id, max_run_minutes)
             task = replace(task, max_run_minutes=max_run_minutes)
         # Every task's prompt runs in the background, on a schedule or queued.
-        self._scan_scheduled_prompt(task.task_id, title, objective, principal_id, inbox_session_id)
+        # One parked for the owner to start came from the model, not the owner.
+        self._scan_scheduled_prompt(
+            task.task_id, title, objective, principal_id, inbox_session_id,
+            owner_written=start_immediately,
+        )
         if surface == "build":
             # BR-02 / BR-D03 — the repository this task is for is the one Build
             # is pointed at now. Its cycles run there or not at all.
@@ -344,6 +348,8 @@ class TaskService:
         objective: str,
         principal_id: str,
         session_id: str,
+        *,
+        owner_written: bool,
     ) -> None:
         """TOOL-124 — a prompt saved to run later is scanned for injected instructions.
 
@@ -352,7 +358,8 @@ class TaskService:
         already gets (:mod:`raiker.security.injection_scan`): a match raises a
         redacted finding and a notice naming the task, so the owner reads the
         prompt before it runs. It never blocks the save — the tool gate is still
-        what refuses an action.
+        what refuses an action. Only a task the owner wrote may say to run a
+        command without that counting as a signal.
         """
         import contextlib
 
@@ -367,7 +374,7 @@ class TaskService:
                 title=f"the task '{title[:80]}'",
                 session_id=session_id,
                 notice_title="A task's instructions look injected",
-                instructions=True,
+                instructions=owner_written,
                 summary=(
                     f"The instructions of the task '{title[:80]}' contain text shaped like a "
                     "prompt injection ({rules}). They run without you watching: read them in "

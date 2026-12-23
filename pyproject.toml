@@ -26,7 +26,7 @@ dependencies = [
     # Pure-Python, local-only PDF text extraction for uploaded document
     # attachments (web-app task 3). No system deps; extraction fails closed if
     # the import is unavailable.
-    "pypdf>=4",
+    "pypdf>=7.2",
     # Local-owner lock screen. Argon2id password hashing (scrypt fallback lives
     # in the stdlib) and TOTP multi-factor auth. Both are local-only, no egress.
     "argon2-cffi>=23.1",
