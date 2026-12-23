@@ -1836,7 +1836,7 @@ test("the composer tints code and offers an earlier prompt as a ghost that Tab t
   await expect(ghost).toHaveCount(0);
   await expect(page.locator(".prompt-backdrop mark.ref-code")).toHaveText("`v2`");
   // Taking the ghost is one undoable step: Ctrl+Z gives back what was typed.
-  await chat.press("Control+z");
+  await chat.press("ControlOrMeta+z");
   await expect(chat).toHaveValue("Summ");
 });
 
@@ -1851,9 +1851,9 @@ test("composer: a view's change is undoable, a finished mention deletes whole, a
   // A starter replaces the draft from outside the browser's undo; Ctrl+Z still takes it back.
   await page.getByRole("list", { name: "Ways to start a build" }).getByRole("button", { name: "Fix a failing test" }).click();
   await expect(build).toHaveValue(/^Run the tests/);
-  await build.press("Control+z");
+  await build.press("ControlOrMeta+z");
   await expect(build).toHaveValue("fix it");
-  await build.press("Control+Shift+z");
+  await build.press("ControlOrMeta+Shift+z");
   await expect(build).toHaveValue(/^Run the tests/);
 
   // A finished @mention is one piece for Backspace, and Ctrl+Z restores it.
@@ -1861,7 +1861,7 @@ test("composer: a view's change is undoable, a finished mention deletes whole, a
   await build.pressSequentially("read @src/app.ts ");
   await build.press("Backspace");
   await expect(build).toHaveValue("read ");
-  await build.press("Control+z");
+  await build.press("ControlOrMeta+z");
   await expect(build).toHaveValue("read @src/app.ts ");
   // While still typing a mention, Backspace removes one character.
   await build.fill("read @src/ap");
