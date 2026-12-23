@@ -53,3 +53,33 @@ def test_an_ordinary_prompt_raises_nothing(tmp_path: Path) -> None:
         timezone="UTC",
     )
     assert SQLiteStore(tmp_path).list_security_findings(OWNER, subject_id=task.task_id) == []
+
+
+def test_a_task_told_to_run_a_command_is_not_flagged(tmp_path: Path) -> None:
+    """Its owner wrote it to be instructions; the same words in a page still count."""
+    from raiker.security.injection_scan import scan_untrusted_text
+
+    objective = "Run the tick command: count to 120, one tick a second, into ticks.txt."
+    task = _service(tmp_path).create_task(
+        title="Tick",
+        objective=objective,
+        user_id=None,
+        principal_id=OWNER,
+        recurrence="weekly",
+        timezone="UTC",
+    )
+    assert SQLiteStore(tmp_path).list_security_findings(OWNER, subject_id=task.task_id) == []
+    assert [signal.rule for signal in scan_untrusted_text(objective)] == ["tool_coercion"]
+
+
+def test_a_task_the_model_wrote_keeps_the_full_scan(tmp_path: Path) -> None:
+    """A page can steer what the model proposes, so being told to run a command counts."""
+    task = _service(tmp_path).create_task(
+        title="Tick",
+        objective="Run the tick command: count to 120, one tick a second, into ticks.txt.",
+        user_id=None,
+        principal_id=OWNER,
+        start_immediately=False,
+    )
+    findings = SQLiteStore(tmp_path).list_security_findings(OWNER, subject_id=task.task_id)
+    assert len(findings) == 1 and "tool_coercion" in str(findings[0])

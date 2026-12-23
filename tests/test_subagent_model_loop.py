@@ -13,6 +13,7 @@ from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.models.contracts import ModelMessage, ModelResponse, ToolCallProposal, ToolSpec
 from raiker.models.tool_call_validation import tool_spec
 from raiker.storage.sqlite import SQLiteStore
+from tests.directory_links import link_directory
 
 
 @pytest.fixture()
@@ -152,7 +153,7 @@ def test_a_linked_memory_folder_is_never_written(
 ) -> None:
     outside = tmp_path_factory.mktemp("outside")
     (ws / ".raiker" / "agent-memory").mkdir(parents=True)
-    (ws / ".raiker" / "agent-memory" / "scout").symlink_to(outside)
+    link_directory(ws / ".raiker" / "agent-memory" / "scout", outside)
     path = memory_path(ws, "project", "scout", "principal_owner")
     assert path is not None
     call, seen = _scripted(_reply("", (MEMORY_TOOL, {"text": "x"})), _reply("done"))

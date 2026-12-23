@@ -6,8 +6,15 @@ from pathlib import Path
 
 import pytest
 
+from raiker.execution.commands.backends import native as native_backend
 from raiker.hooks.contracts import HookHandler, HookInput
 from raiker.hooks.handlers.command import CommandHookError, run_command
+
+
+@pytest.fixture(autouse=True)
+def _fresh_sandbox_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The faked runner's empty status must not be cached for the real test."""
+    monkeypatch.setattr(native_backend, "_ACCOUNT_BASE_CACHE", {})
 
 
 def test_command_hook_does_not_start_host_process(

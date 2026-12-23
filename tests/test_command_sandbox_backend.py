@@ -416,7 +416,10 @@ def test_wsl_hook_launch_uses_the_copy_relative_program_name(
     monkeypatch.setattr(subprocess, "run", launch)
     result = native_backend.run_sandboxed_program(workspace, program, [], stdin="{}", timeout_seconds=10)
     assert result.returncode == 0
-    assert sent[0][sent[0].index("--") + 1:] == ["./hook.sh"]
+    # Windows cannot set the copy's mode over the distribution's share.
+    assert sent[0][sent[0].index("--") + 1:] == [
+        "/bin/sh", "-c", 'chmod 700 "$1" && exec "$@"', "sh", "./hook.sh",
+    ]
 
 
 def test_wsl_program_receives_only_its_constructed_environment(

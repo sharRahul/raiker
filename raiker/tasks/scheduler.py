@@ -98,6 +98,8 @@ class TaskScheduler:
     def __init__(self, workspace_root: str | Path) -> None:
         self.workspace_root = Path(workspace_root)
         self.store = SQLiteStore(self.workspace_root)
+        #: When each run waiting for a local runtime began to wait.
+        self._waiting_since: dict[str, datetime] = {}
 
     async def refresh_model_capacities(self) -> int:
         """Refresh due local-model facts on the resident host's 24-hour cadence."""
@@ -753,6 +755,55 @@ class TaskScheduler:
             pass
         return None, True
 
+    async def _wait_for_local_runtime(self, task: TaskRecord, principal_id: str) -> bool:
+        """Put a due run back for a minute when its local model server is not up yet.
+
+        After a sign-in or a reboot Raiker is often up before Ollama is, and the
+        run was refused rather than late. Only a model the owner has already set
+        up, and only while no fallback could do the work instead. After
+        :data:`LOCAL_RUNTIME_WAIT` the run goes ahead and reports the refusal.
+        """
+        from raiker.models.readiness import (
+            ModelReadinessService,
+            ModelReadinessState,
+            ProviderCatalogueProbe,
+        )
+        from raiker.models.registry import ModelProfileRegistry
+
+        try:
+            readiness = ModelReadinessService(self.store, probe=ProviderCatalogueProbe(self.store))
+            chain = readiness.resolve_chain(
+                principal_id, task.model_profile or None, task.model or None
+            )
+            first = chain[0]
+            profile = ModelProfileRegistry.load().resolve_profile_id(first.key.profile_id)
+            if (
+                not profile.local_only
+                or first.state is ModelReadinessState.NOT_CONFIGURED
+                or any(entry.ready for entry in chain[1:])
+            ):
+                return False
+            observed = await readiness.check_selected(
+                principal_id, first.key.profile_id, first.key.model
+            )
+        except Exception:  # noqa: BLE001 — the run itself reports what is wrong
+            return False
+        if observed.state is not ModelReadinessState.RUNTIME_STOPPED:
+            self._waiting_since.pop(task.task_id, None)
+            return False
+        now = datetime.now(UTC)
+        since = self._waiting_since.setdefault(task.task_id, now)
+        if now - since >= LOCAL_RUNTIME_WAIT:
+            self._waiting_since.pop(task.task_id, None)
+            return False
+        label = ModelProfileRegistry.load().provider_display_name(profile.provider)
+        return self.store.defer_claimed_task(
+            task.task_id,
+            task.claim_generation,
+            format_instant(now + LOCAL_RUNTIME_RETRY),
+            f"Waiting for {label} to start",
+        )
+
     async def _run_claimed_task(self, task: TaskRecord) -> None:
         """One claimed task's governed cycle, from its owner to its outcome."""
         principal_id = task.session_id.removeprefix("sess_inbox_")
@@ -793,6 +844,8 @@ class TaskScheduler:
                     .replace("Choose a model it allows", "Choose a model for this task that it allows"),
                 )
                 return
+        if await self._wait_for_local_runtime(task, principal_id):
+            return
         prompt = task.objective or task.title
         turn_id = new_id("turn_")
         # C11 — the cycle runs in the task's own conversation, so the
@@ -918,6 +971,11 @@ RUN_OUTCOMES: dict[str, tuple[str, str]] = {
 #: paused and the owner told. Three is "this is not a one-off": a provider blip
 #: or a host that woke offline fails once, a broken routine fails every time.
 ROUTINE_FAILURE_LIMIT = 3
+
+#: How long a due run waits for a local model server that is not up yet, and how
+#: often it looks. Long enough for a sign-in or a reboot to finish.
+LOCAL_RUNTIME_WAIT = timedelta(minutes=15)
+LOCAL_RUNTIME_RETRY = timedelta(minutes=1)
 
 #: DEC-24 step 3 — what a run the host stopped in the middle of says.
 INTERRUPTED_BY_RESTART = (

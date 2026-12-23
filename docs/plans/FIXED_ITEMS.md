@@ -78,6 +78,128 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1694 — A crafted PDF could exhaust memory through pypdf
+
+**Severity: Medium. Area: Dependencies / Documents. Status: Fixed 2026-12-23.**
+
+The release lock held `pypdf` 6.21.4, and CVE-2026-150312 (fixed in 7.2.0) lets
+a crafted PDF use large amounts of memory. Raiker reads PDFs from uploads, the
+workspace and the web. The declared floor is now `>=7.2`, and the lock and the
+release exports hold 7.4.2. CI had not shown it because the Pillow advisory
+stopped the job one step earlier.
+
+Evidence: `pip-audit` on `requirements/release.txt`; every test file that
+mentions PDFs passes on 7.4.2.
+
+## FIXED-1693 — A local model's first answer after a cold load timed out
+
+**Severity: Medium. Area: Models. Status: Fixed 2026-12-23.**
+
+**Observed.** A routine's first request after Ollama loaded `llama3` on a CPU
+failed with a timeout and only the retry succeeded. A server sends nothing
+while it loads a model and reads the prompt, and Raiker gave up after 120
+silent seconds.
+
+**Fixed.** A model that runs on this machine may take up to 10 minutes to send
+its first bytes. Once a streamed answer has begun, the usual limit applies
+again, so a stalled answer still ends. Hosted models, private-network servers
+and Ollama cloud models keep their limit.
+
+Evidence: `tests/test_local_first_response_wait.py`; RT-COLD-01 in the
+[run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-23-hooks-in-wsl2-and-a-cold-local-model).
+
+## FIXED-1692 — A command hook could not start in WSL2
+
+**Severity: Medium. Area: Hooks / Sandbox. Status: Fixed 2026-12-23.**
+
+**Observed.** On Windows with WSL2, every hook was refused with
+`native_sandbox_required`. Windows cannot set the executable bit over
+`\\wsl.localhost`, so the hook's copy arrived as mode 0644.
+
+**Fixed.** The contained shell sets the bit on its own copy, then starts it. The
+name and arguments are passed as arguments, never as shell text. The boundary
+is unchanged. `tests/test_command_hook_isolation.py` also skipped at random: its
+first test's fake runner left *no WSL* in a cache the second one read.
+
+Evidence: that file runs the real boundary on the owner's Windows PC and
+passes; RT-HOOK-01 in the
+[run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-23-hooks-in-wsl2-and-a-cold-local-model).
+
+## FIXED-1691 — A Windows junction passed the subagent link checks
+
+**Severity: High. Area: Agents / Windows. Status: Fixed 2026-12-23.**
+
+**Observed.** The checks on `.raiker/agents` and on a subagent's memory folder
+looked for symbolic links only. A Windows junction is not one, and needs no
+special right to create. Through one, definitions were read from outside the
+workspace and a subagent's `MEMORY.md` was written outside it.
+
+**Fixed.** Both checks now refuse any redirected folder. The workspace itself may
+still sit on a junction. The two tests failed on Windows for want of the
+symlink right; they now fall back to a junction, so they check this there.
+
+Evidence: `tests/test_agent_definitions.py`, `tests/test_subagent_model_loop.py`.
+
+## FIXED-1690 — Two npm advisories failed the web audit
+
+**Severity: Low. Area: CI / Dependencies. Status: Fixed 2026-12-23.**
+
+`npm audit` began failing on `parse5` 7.3.0 (GHSA-wp8c-jm64-5g84) and
+`postcss-selector-parser` 7.1.6 (GHSA-67xj-gfww-g738). Both are development
+packages, used by the web tests and the linter, and are not in the shipped app.
+`parse5` is overridden to 8.1.1 and `postcss-selector-parser` is locked at
+7.2.1. `jsdom` stays at 25.0.1: 29.1.1 returns some selector lists out of
+document order, and both it and 31.3.0 failed existing web tests.
+
+Evidence: `npm audit --audit-level=moderate` reports none; the full web suite,
+type check, lint and build pass.
+
+## FIXED-1689 — Small live-run findings in Chat, Goals and Tasks
+
+**Severity: Low. Area: Chat / Goals / Tasks. Status: Fixed 2026-12-23.**
+
+- **A non-zero exit read as a runtime fault.** A command that exited 2 showed
+  *failed — runtime_execution_failed*. The row now says *the command finished
+  with exit code 2*. Every other execution failure keeps its reason.
+- **The *nothing left to pause* notice outlived its turn** in Chat. It clears
+  when the next turn starts, as it already did in Build.
+- **A paused turn said so twice.** The stored pause notice is left out of the
+  answer, because the paused line above **Resume** says it. What the model had
+  written and the finished steps stay.
+- **A goal listed a loopback OpenAI-compatible server as *Outside the
+  profile*.** The goal page judged the provider by name; it now reads the
+  saved address, as the check before each step does. The usage record names
+  only the provider, so the server counts as local only when every saved
+  server of that kind is on this machine.
+- **A task told to run a command was flagged as injected.** `tool_coercion` no
+  longer applies to a task the owner wrote or a goal plan the owner accepted.
+  It still applies to a task the model proposes, and to pages, files and
+  connector results. Every other rule still applies to all tasks.
+
+Evidence: `tests/test_scheduler_waits_for_local_runtime.py` (exit codes),
+`tests/test_goals_and_execution_profiles.py`,
+`tests/test_scheduled_prompt_scan.py`, `chatPresentation.test.ts`; RT-PAUSE-12
+in the [run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-23-waiting-for-a-local-model-and-the-pause-notice).
+
+## FIXED-1688 — A run due before Ollama was up was refused
+
+**Severity: Medium. Area: Host / Tasks. Status: Fixed 2026-12-23.**
+
+**Observed.** After a Windows sign-in Raiker was up before Ollama, so a due
+routine was refused with *Ollama is not reachable*.
+
+**Fixed.** Before a due run starts, the scheduler checks a local model's
+server. If it is down, the claimed run goes back to the queue for a minute and
+its card says *Waiting for Ollama to start*. It waits for up to 15 minutes, then
+runs and reports the refusal as before. Waiting does not count as a failure or
+move a routine's times. It applies only to a model the owner has already set
+up, and only when no fallback model is ready. A run that was cancelled or
+claimed again is never put back.
+
+Evidence: `tests/test_scheduler_waits_for_local_runtime.py`,
+`TasksView.test.ts`; RT-WAIT-01 in the
+[run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-23-waiting-for-a-local-model-and-the-pause-notice).
+
 ## FIXED-1687 — A pool account could make its own look-alike ProtectedRoots key before the service did
 
 **Severity: Medium. Area: Sandbox / Windows. Status: Fixed 2026-12-20.**
@@ -4676,6 +4798,13 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1685](#fixed-1685--qwen-35-9b-on-ollama-answered-a-tool-result-with-thinking-and-no-answer) | High | Models / local providers | Fixed 2026-12-20 |
 | [FIXED-1686](#fixed-1686--the-sb-1-profile-and-copy-scrubs-failed-open-cleared-a-denylist-and-walked-copies-by-path) | High | Sandbox / Windows | Fixed 2026-12-20 |
 | [FIXED-1687](#fixed-1687--a-pool-account-could-make-its-own-look-alike-protectedroots-key-before-the-service-did) | Medium | Sandbox / Windows | Fixed 2026-12-20 |
+| [FIXED-1688](#fixed-1688--a-run-due-before-ollama-was-up-was-refused) | Medium | Host / Tasks | Fixed 2026-12-23 |
+| [FIXED-1689](#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks) | Low | Chat / Goals / Tasks | Fixed 2026-12-23 |
+| [FIXED-1690](#fixed-1690--two-npm-advisories-failed-the-web-audit) | Low | CI / Dependencies | Fixed 2026-12-23 |
+| [FIXED-1691](#fixed-1691--a-windows-junction-passed-the-subagent-link-checks) | High | Agents / Windows | Fixed 2026-12-23 |
+| [FIXED-1692](#fixed-1692--a-command-hook-could-not-start-in-wsl2) | Medium | Hooks / Sandbox | Fixed 2026-12-23 |
+| [FIXED-1693](#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out) | Medium | Models | Fixed 2026-12-23 |
+| [FIXED-1694](#fixed-1694--a-crafted-pdf-could-exhaust-memory-through-pypdf) | Medium | Dependencies / Documents | Fixed 2026-12-23 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |

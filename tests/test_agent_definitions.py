@@ -9,6 +9,7 @@ import pytest
 from raiker.agents.definitions import load_definitions
 from raiker.agents.orchestration import SubagentSpecError
 from raiker.tools.subagent_tools import SPAWNABLE_TOOLS, _parse_steps
+from tests.directory_links import link_directory
 
 
 def _write(root: Path, name: str, text: str) -> None:
@@ -65,7 +66,7 @@ def test_a_linked_folder_is_not_read(tmp_path: Path) -> None:
     real = tmp_path / "elsewhere"
     _write(real, "x.md", "---\nname: x\n---\nb\n")
     (tmp_path / ".raiker").mkdir()
-    (tmp_path / ".raiker" / "agents").symlink_to(real / ".raiker" / "agents")
+    link_directory(tmp_path / ".raiker" / "agents", real / ".raiker" / "agents")
     assert load_definitions(tmp_path, SPAWNABLE_TOOLS) == {}
 
 

@@ -238,6 +238,25 @@ class TaskStore:
             )
         )
 
+    def defer_claimed_task(
+        self: SQLiteStore, task_id: str, generation: int, until: str, step: str
+    ) -> bool:
+        """Put a claimed run that has not started back in the queue until ``until``.
+
+        Only under the claim's own generation and only while ``running``, so a
+        cancellation or another host's settlement is never undone. The first
+        slot is kept as the anchor, so waiting does not move a routine's times.
+        """
+        return bool(
+            self._execute(
+                "UPDATE tasks SET status = 'queued', "
+                "schedule_anchor = COALESCE(schedule_anchor, scheduled_at), "
+                "scheduled_at = ?, current_step = ?, updated_at = ?, run_heartbeat_at = NULL "
+                "WHERE task_id = ? AND claim_generation = ? AND status = 'running'",
+                (until, step, utc_now(), task_id, generation),
+            )
+        )
+
     def beat_task_run(self: SQLiteStore, task_id: str, generation: int, now: str) -> bool:
         """Renew a running run's lease (DEC-12 step 4). ``False``: the claim is no longer held.
 

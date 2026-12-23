@@ -31,6 +31,8 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
+from raiker.execution.workspaces import _path_is_link_like
+
 AGENTS_DIR = ".raiker/agents"
 MAX_FILE_BYTES = 16_384
 MAX_FILES = 50
@@ -75,7 +77,7 @@ def load_definitions(
     """Every valid definition, by name. *allowed* is the spawnable tool set."""
     directory = Path(workspace_root) / AGENTS_DIR
     try:
-        if stat.S_ISLNK(os.lstat(directory).st_mode):
+        if _path_is_link_like(directory) or _path_is_link_like(directory.parent):
             return {}
         names = sorted(n for n in os.listdir(directory) if n.endswith(".md"))[:MAX_FILES]
     except OSError:
