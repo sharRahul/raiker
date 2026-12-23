@@ -101,7 +101,7 @@ and in the local-model benchmark, which refused every file of a Build task.
 Evidence, on macOS: `tests/test_bench_local_models.py` with the default
 `TMPDIR`; the mocked composer spec; the desktop shell suite, whose remote-image
 test fails when the shell's network guards are removed; and the live spec on
-Ollama with `qwen3.5:9b-mlx`. The live spec was not rerun on LM Studio.
+Ollama with `qwen3.5:9b-mlx` and on LM Studio with `qwen/qwen3.5-9b`.
 
 ## FIXED-1695 — A streamed LM Studio turn recorded no tokens
 
