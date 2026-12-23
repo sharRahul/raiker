@@ -85,7 +85,7 @@ _DISPLAY_RETRY_SECONDS = 15.0
 class _TraySession:
     """The tray's host-control session, renewed once it has expired.
 
-    A session refused before then was signed out by the owner, and stays so.
+    The host refuses to renew one the owner signed out (``exchange_tray_session``).
     """
 
     def __init__(self, base_url: str, new_secret: Callable[[], str]) -> None:

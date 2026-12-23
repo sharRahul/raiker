@@ -182,6 +182,10 @@ once and keeps running, and the **Host** control in the window does the same
 jobs. On Linux, a host kept running by `systemd --user` shows its icon again
 after you sign out and back in.
 
+If you sign the tray out under **Signed-in devices** in your security settings,
+alone or with every other device, its Pause, Restart and Quit stop working until
+the host starts again.
+
 ## Pause, resume, and stop
 
 ```bash

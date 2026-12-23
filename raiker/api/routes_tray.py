@@ -44,6 +44,14 @@ def exchange_tray_session(body: TraySessionRequest, request: Request) -> dict[st
     supplied = hashlib.sha256(body.secret.encode()).hexdigest()
     if used or time.monotonic() > expires or not isinstance(expected, str) or not secrets.compare_digest(supplied, expected):
         raise refusal(status.HTTP_401_UNAUTHORIZED, "tray_bootstrap_invalid")
+    sessions = ApiSessionStore(Path(request.app.state.workspace_root))
+    previous_id = getattr(request.app.state, "tray_session_id", None)
+    if previous_id is not None:
+        # An expired tray session may be renewed. One the owner revoked, even
+        # after it expired, stays signed out until the host starts again.
+        previous = sessions.get_by_session_id(previous_id)
+        if previous is None or previous.revoked:
+            raise refusal(status.HTTP_401_UNAUTHORIZED, "tray_bootstrap_invalid")
     principals = [
         principal
         for principal in SQLiteStore(request.app.state.workspace_root).list_principals()  # type: ignore[attr-defined]
@@ -52,7 +60,7 @@ def exchange_tray_session(body: TraySessionRequest, request: Request) -> dict[st
     if len(principals) != 1:
         raise refusal(status.HTTP_409_CONFLICT, "tray_owner_unavailable")
     request.app.state.tray_bootstrap_used = True
-    token, session = ApiSessionStore(Path(request.app.state.workspace_root)).create_session(  # type: ignore[attr-defined]
+    token, session = sessions.create_session(
         str(principals[0]["principal_id"]),
         scopes=("host_control",),
         expires_in_seconds=TRAY_SESSION_SECONDS,
@@ -60,5 +68,6 @@ def exchange_tray_session(body: TraySessionRequest, request: Request) -> dict[st
         scope="host_control",
         device_label="Raiker native tray",
     )
+    request.app.state.tray_session_id = session.session_id
     answer: TraySession = {"token": token, "expires_at": session.expires_at, "scope": session.scope}
     return serialize_dto(answer)

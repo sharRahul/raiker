@@ -92,13 +92,18 @@ def test_the_tray_signs_in_again_only_after_its_session_expired(
     first = session.request("GET", "/api/host")
     assert first is not None and first.status_code == 200
 
-    # Signed out by the owner: refused, and not undone.
+    # Expired: signed in again.
+    session._ends = 0.0
+    renewed = session.request("GET", "/api/host")
+    assert renewed is not None and renewed.status_code == 200 and len(armed) == 2
+
+    # Signed out by the owner: refused, and not undone once the hour has passed.
     whoami = ApiSessionStore(tmp_path).get_by_token(str(session._token))
     assert whoami is not None
     ApiSessionStore(tmp_path).revoke_session(whoami.session_id)
     refused = session.request("GET", "/api/host")
-    assert refused is not None and refused.status_code == 401 and len(armed) == 1
+    assert refused is not None and refused.status_code == 401 and len(armed) == 2
 
     session._ends = 0.0
-    renewed = session.request("GET", "/api/host")
-    assert renewed is not None and renewed.status_code == 200 and len(armed) == 2
+    assert session.request("GET", "/api/host") is None
+    assert client.post("/api/tray/session", json={"secret": arm_tray_bootstrap(app)}).status_code == 401

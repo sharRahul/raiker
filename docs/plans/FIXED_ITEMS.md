@@ -112,7 +112,8 @@ Evidence: `tests/test_goal_noticing.py`,
   read *Needs attention*, and Pause, Restart and Quit were refused without a
   word, on every platform. The host process now signs its own tray in again
   once the session has expired. The lifetime is unchanged, no route can request
-  a new secret, and a tray session the owner signed out stays signed out.
+  a new secret, and a tray session the owner signed out
+  stays signed out until the host starts again: the host refuses to renew it.
 - Under `systemd --user` the host outlives the desktop, but its X11 connection
   did not. The tray now starts again when the service manager names a display.
 
