@@ -256,7 +256,7 @@ def test_both_adapters_read_their_streams_through_the_bound() -> None:
     for module in (anthropic_messages, openai_compatible):
         source = inspect.getsource(module)
         assert "aiter_lines" not in source
-        assert "bounded_lines(response)" in source
+        assert "bounded_lines(response" in source
 
 
 def test_the_new_refusals_have_sentences() -> None:

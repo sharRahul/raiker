@@ -14,6 +14,7 @@ has a refusal of its own (Anthropic's thinking-shape 400) puts it in front of
 
 from __future__ import annotations
 
+import asyncio
 import codecs
 import email.utils
 import json
@@ -166,11 +167,27 @@ async def _read_capped(response: httpx.Response, limit: int) -> tuple[bytes, boo
     return bytes(body), False
 
 
+async def _chunks(response: httpx.Response, idle_seconds: float | None) -> AsyncIterator[bytes]:
+    chunks = response.aiter_bytes()
+    started = False
+    while True:
+        try:
+            async with asyncio.timeout(idle_seconds if started else None):
+                chunk = await anext(chunks)
+        except StopAsyncIteration:
+            return
+        except TimeoutError as exc:
+            raise ProviderTimeoutError("provider_timeout") from exc
+        started = True
+        yield chunk
+
+
 async def bounded_lines(
     response: httpx.Response,
     *,
     max_line_bytes: int = MAX_STREAM_LINE_BYTES,
     max_total_bytes: int = MAX_STREAM_BYTES,
+    idle_seconds: float | None = None,
 ) -> AsyncIterator[str]:
     """The lines of a streamed body, refusing a line or a stream past its bound.
 
@@ -180,11 +197,14 @@ async def bounded_lines(
     else — ``str.splitlines`` would also split on U+2028, which JSON carries
     unescaped — and stops with :class:`ProviderStreamError` the moment either
     bound is crossed, before the excess is held.
+
+    ``idle_seconds`` bounds the silence between chunks once the first has
+    arrived, for a request whose own read timeout was raised to wait for it.
     """
     decoder = codecs.getincrementaldecoder("utf-8")("replace")
     pending = ""
     total = 0
-    async for chunk in response.aiter_bytes():
+    async for chunk in _chunks(response, idle_seconds):
         total += len(chunk)
         if total > max_total_bytes:
             raise ProviderStreamError("provider_stream_too_large")

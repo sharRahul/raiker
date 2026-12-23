@@ -976,7 +976,11 @@
             <!-- "Now:" is only true while the work is moving. A settled task's
                  last step is history, and its outcome line already says how it
                  ended. -->
-            {#if task.current_step && ["running", "waiting"].includes(taskPhase(task))}<p class="step">Now: {task.current_step}</p>{/if}
+            {#if task.current_step && ["running", "waiting"].includes(taskPhase(task))}<p class="step">Now: {task.current_step}</p>
+            {:else if /^Waiting for .+ to start$/.test(task.current_step ?? "")}
+              <!-- A due run put back while its local model server starts. -->
+              <p class="step" role="status">{task.current_step}. Raiker looks again every minute.</p>
+            {/if}
             {#if task.progress_percent !== null}
               <div class="progress" role="progressbar" aria-valuenow={task.progress_percent} aria-valuemin="0" aria-valuemax="100"><div style={`width:${task.progress_percent}%`}></div></div>
             {/if}

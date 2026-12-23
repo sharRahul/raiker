@@ -48,6 +48,7 @@
     "onnxruntime-web": "^1.30.0"
   },
   "overrides": {
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.10",
+    "parse5": "8.1.1"
   }
 }

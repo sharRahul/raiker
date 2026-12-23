@@ -94,6 +94,8 @@ const SILENT_REASONS = new Set(["runtime_protection_preserved"]);
 
 export function reasonWords(code: string): string {
   const family = code.split(":")[0];
+  const exit = /^exit_code:(-?\d+)$/.exec(code);
+  if (exit !== null) return `the command finished with exit code ${exit[1]}`;
   return WEB_REFUSALS[family] ?? POLICY_REFUSALS[family] ?? code;
 }
 
@@ -298,6 +300,9 @@ const STOP_NOTICES = new Set([
   "Stopped at your request, at a safe boundary.",
 ]);
 
+/** What a paused turn's stored reply says (`PAUSED_NOTICE`); the page's own line says it too. */
+const PAUSE_NOTICE = "Paused at your request, at a safe boundary. Resume to carry on from here.";
+
 /**
  * The answer a stopped turn shows: what it had written, with the stored stop
  * notice taken off. Anything the model streamed before the stop is kept, and
@@ -306,6 +311,11 @@ const STOP_NOTICES = new Set([
 export function stoppedAnswer(status: string | null | undefined, answer: string): string {
   if (status !== "stopped") return answer;
   const trimmed = answer.trim();
+  // The pause notice is a paragraph of its own after whatever was written.
+  const paragraphs = trimmed.split("\n\n");
+  if (paragraphs.includes(PAUSE_NOTICE)) {
+    return paragraphs.filter((paragraph) => paragraph !== PAUSE_NOTICE).join("\n\n");
+  }
   if (STOP_NOTICES.has(trimmed)) return "";
   for (const notice of STOP_NOTICES) {
     if (trimmed.startsWith(`${notice}\n`)) return trimmed.slice(notice.length).trim();

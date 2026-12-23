@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -1305,6 +1306,14 @@ class ToolBroker:
         """The named reason a call failed, as the row will show it."""
         error = result.error if isinstance(result.error, dict) else {}
         reason = error.get("type")
+        if reason == "runtime_execution_failed":
+            # The command ran and answered with its own exit status. That is the
+            # command's result, so the row names it instead of a runtime fault.
+            exit_status = re.fullmatch(
+                r"execution_failed:(exit_code:-?\d+)", str(error.get("reason") or "")
+            )
+            if exit_status is not None:
+                return exit_status.group(1)
         if isinstance(reason, str) and reason:
             return reason
         reasons = error.get("reasons")
@@ -1674,11 +1683,11 @@ class ToolBroker:
                 # one as a write to "the proposed path" was how this sentence
                 # would have started lying the moment they became executable.
                 if action.tool_name == "create_task":
-                    from raiker.security.injection_scan import scan_untrusted_text
+                    from raiker.security.injection_scan import scan_task_instructions
 
                     # TOOL-124 — the owner reads a task's instructions before it
                     # can ever run unattended; say so when they look injected.
-                    signals = scan_untrusted_text(
+                    signals = scan_task_instructions(
                         f"{action.arguments.get('title', '')}\n{action.arguments.get('description', '')}"
                     )
                     warning = (

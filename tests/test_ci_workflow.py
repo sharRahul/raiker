@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -88,6 +89,19 @@ def test_execution_jobs_provision_native_runner_before_testing() -> None:
         runs = {step["name"]: step.get("run", "") for step in steps}
         assert "bwrap-userns-restrict" in runs["Install native sandbox prerequisites"]
         assert "scripts/build_native_runner.py" in runs["Build native runner"]
+
+
+def test_the_pillow_advisory_exception_stays_narrow() -> None:
+    """One advisory is excused, and only while nothing here uses ImageMath."""
+    text = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert re.findall(r"--ignore-vuln[ =](\S+)", text) == ["CVE-2026-137940"] * 2
+    users = [
+        str(path)
+        for root in ("raiker", "scripts")
+        for path in Path(root).rglob("*.py")
+        if "ImageMath" in path.read_text(encoding="utf-8")
+    ]
+    assert users == []
 
 
 def test_a_dependency_with_a_known_vulnerability_fails_ci() -> None:

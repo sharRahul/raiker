@@ -576,17 +576,23 @@
     runningEvents = running.events;
     runningTurn.observe(running.events);
   });
+  const NOTHING_TO_PAUSE =
+    "The turn finished before its next safe boundary, so there was nothing left to pause.";
   let turnWasRunning = false;
   $effect(() => {
     const now = streaming;
-    if (now && !turnWasRunning) runningTurn.begin();
+    if (now && !turnWasRunning) {
+      // The last turn's *nothing left to pause* is not news about this one.
+      if (untrack(() => exportNotice) === NOTHING_TO_PAUSE) exportNotice = null;
+      runningTurn.begin();
+    }
     if (!now && turnWasRunning) {
       runningTurn.observe(runningEvents);
       // RU-14 — a pause that arrived while the last answer was being written
       // had no boundary left to park at; say so rather than leave it unexplained.
       const last = turns[turns.length - 1];
       if (runningTurn.pausing && last !== undefined && !last.pausedId) {
-        exportNotice = "The turn finished before its next safe boundary, so there was nothing left to pause.";
+        exportNotice = NOTHING_TO_PAUSE;
       }
       runningTurn.end();
     }

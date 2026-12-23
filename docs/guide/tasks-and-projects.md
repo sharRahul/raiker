@@ -113,6 +113,12 @@ always runs late — skipping it would mean never running it. The card states a
 routine's terms on one line: cadence and next run, zone, end, and *skips missed
 runs* when that is the choice.
 
+**When a local model is not up yet.** If a run comes due while Ollama or another
+local model server is still starting, its card says *Waiting for Ollama to
+start* and Raiker looks again every minute, for up to 15 minutes. The wait does
+not count as a failure or move the schedule. After that the run goes ahead and
+says why it could not finish. Raiker does not wait when a fallback model is ready.
+
 ### The time a schedule is written in
 
 Raiker tells every turn what the current date, day and time are, in the time

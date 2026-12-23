@@ -367,6 +367,7 @@ class TaskService:
                 title=f"the task '{title[:80]}'",
                 session_id=session_id,
                 notice_title="A task's instructions look injected",
+                instructions=True,
                 summary=(
                     f"The instructions of the task '{title[:80]}' contain text shaped like a "
                     "prompt injection ({rules}). They run without you watching: read them in "

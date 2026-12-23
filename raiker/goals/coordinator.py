@@ -49,7 +49,11 @@ from raiker.goals.lifecycle import (
     allowed_actions,
     step_from_task,
 )
-from raiker.goals.profiles import ExecutionProfile
+from raiker.goals.profiles import (
+    OWNER_ENDPOINT_PROVIDERS,
+    ExecutionProfile,
+    placement_is_local,
+)
 from raiker.goals.store import GoalError
 
 _LOG = logging.getLogger(__name__)
@@ -175,7 +179,7 @@ class GoalCoordinator:
             }
             for c in goal["criteria"]
         ]
-        outside = [p for p in spend.providers if pinned is not None and not _provider_in(pinned, p)]
+        outside = [p for p in spend.providers if pinned is not None and not _provider_in(self.store, owner, pinned, p)]
         status = str(goal["status"])
         return {
             "goal_id": goal["goal_id"], "title": goal["title"], "objective": goal["objective"],
@@ -891,16 +895,21 @@ def _older_than(stamp: str, *, seconds: int) -> bool:
     return (datetime.now(UTC) - then).total_seconds() > seconds
 
 
-def _provider_in(profile: ExecutionProfile, provider: str) -> bool:
+def _provider_in(store: Any, owner: str, profile: ExecutionProfile, provider: str) -> bool:
     """Whether a provider the usage ledger recorded is one the profile admits.
 
     The ledger names a provider, not a placement, so a provider that ships only
     local profiles reads as local and every other one as hosted — the same
-    conservative reading the dispatch check uses.
+    conservative reading the dispatch check uses. A server the owner addressed
+    themselves is local when every one they saved is on this machine.
     """
+    from raiker.models.connections import get_model_connection
     from raiker.models.registry import ModelProfileRegistry
 
-    placements = {p.local_only for p in ModelProfileRegistry.load().profiles if p.provider == provider}
+    shipped = [p for p in ModelProfileRegistry.load().profiles if p.provider == provider]
+    if provider in OWNER_ENDPOINT_PROVIDERS:
+        shipped = [p for p in shipped if get_model_connection(store, owner, p.profile_id)]
+    placements = {placement_is_local(store, owner, p) for p in shipped}
     local = placements == {True}
     return profile.allows(provider=provider, local=local)
 

@@ -151,6 +151,11 @@ def _remote_host(entry: dict[str, object], name: str) -> str | None:
     return None
 
 
+def runs_on_this_machine(endpoint: str, model: str) -> bool:
+    """Whether a loopback server runs *model* itself, rather than a cloud behind it."""
+    return service_root(endpoint) is not None and _remote_host({}, model) is None
+
+
 def _catalogue(
     payload: object,
 ) -> tuple[tuple[tuple[str, str], ...], tuple[tuple[str, frozenset[str]], ...]] | None:

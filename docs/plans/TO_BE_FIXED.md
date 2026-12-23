@@ -1,3 +1,24 @@
+## Pillow advisory with no fixed release (2026-12-23)
+
+CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) covers every Pillow release up to 13.0.0,
+the newest. It needs `ImageMath`, which Raiker does not use. The owner approved
+an exception for this one advisory in the two audit steps of
+`.github/workflows/ci.yml`; `tests/test_ci_workflow.py` fails if Raiker starts
+using `ImageMath` or another advisory is excused. **To do:** when a fixed Pillow
+is released, update the lock and remove both flags.
+
+## 2026-12-23 live round — found, not fixed
+
+- **A goal is suggested for a throwaway prompt.** After *Reply with the single
+  word: ready* and, in another chat, *Now reply with the single word: done*,
+  Chat offered *This looks like an ongoing goal. Track it?* Similar wording is
+  not repeated work; the noticing needs a minimum of substance.
+
+- ~~**A hook that is a shell script cannot start in WSL2.**~~ Fixed 2026-12-23 as
+  [FIXED-1692](FIXED_ITEMS.md#fixed-1692--a-command-hook-could-not-start-in-wsl2).
+- ~~**Two link tests need a Windows privilege.**~~ Fixed 2026-12-23 as
+  [FIXED-1691](FIXED_ITEMS.md#fixed-1691--a-windows-junction-passed-the-subagent-link-checks).
+
 ## RU-J4 and RU-J5 on Qwen3.5 — found 2026-11-30
 
 Found while finishing RU-J4 and RU-J5 on the local Qwen3.5 9B
@@ -218,21 +239,12 @@ two-host qualification and implementation are recorded under
 
 ## Always-on host — found 2026-11-29
 
-- **A routine on a local model refuses until Ollama is running.** After a
-  Windows sign-out and sign-in, Raiker's logon task started the host at once
-  but Ollama's own Startup entry did not start Ollama, so a local-model
-  routine was refused with *Ollama is not reachable* until Ollama was started
-  (after a reboot it started by itself). Raiker should wait for and retry a
-  local runtime at a routine's due time, or say so in the Host panel, rather
-  than refuse the run.
+- ~~**A routine on a local model refuses until Ollama is running.**~~ Fixed
+  2026-12-23 as [FIXED-1688](FIXED_ITEMS.md#fixed-1688--a-run-due-before-ollama-was-up-was-refused).
 
-- **A local-model routine's first request after a cold load times out.** On
-  the Linux machine (CPU, `llama3` 8B) the first request after Ollama loaded
-  the model failed with `provider_timeout` (once after 9 min 40 s while the
-  owner was signed out, once after 2 min 10 s after boot); the retry
-  succeeded, so the routines were delivered 7–12 min after they were due.
-  Warm the model before a routine's due time, or give its first request a
-  load allowance, and say in the run when it is late.
+- ~~**A local-model routine's first request after a cold load times out.**~~
+  Fixed 2026-12-23 as [FIXED-1693](FIXED_ITEMS.md#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out). Still open: a run does not say when it
+  was delivered late.
 - **The tray icon does not come back after a Linux sign-out.** The host
   under `systemd --user` keeps running, but its tray thread dies with the
   display (`Xlib ConnectionClosedError`, logged once) and is not restarted
@@ -278,12 +290,10 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
 
 - ~~A paused goal's step still reads *Working*.~~ Fixed as
   [FIXED-1618](FIXED_ITEMS.md#fixed-1618--a-paused-goals-running-step-still-read-working).
-- **A loopback OpenAI-compatible model is *Outside the profile*.** Under
-  *Private local* the stand-in on `127.0.0.1` answered, and the goal lists
-  `generic-openai-compatible` as outside the profile.
-- **A plain step instruction was flagged as injected.** *Run the tick command:
-  count to 120, one tick a second, into ticks.txt.* raised *A task's
-  instructions look injected (tool_coercion)*.
+- ~~**A loopback OpenAI-compatible model is *Outside the profile*.**~~ Fixed
+  2026-12-23 as [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
+- ~~**A plain step instruction was flagged as injected.**~~ Fixed 2026-12-23 as
+  [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
 - **A goal step cannot use `run_command`.** It needs a session command grant,
   which cannot exist before the step's run session does, so the model is sent
   to `shell`, whose default limit (30 s) kills a longer command unless the call
@@ -299,13 +309,13 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
   is reported (*nothing left to pause*) but not honoured. Parking mid-answer
   would need the partial answer kept as the turn's state.
 - **A citation marker reached the answer raw.** GPT-4.1 Mini's resumed answer
-  ended with `[s3]` beside the rendered source chips (RT-PAUSE-04). Not caused
-  by the pause; the runtime should render or strip a marker it did not issue.
-- **The *nothing left to pause* notice outlives its turn.** It stays at the
-  top of Chat after the next turn finishes (RT-PAUSE-10).
-- **The paused line and the stored reply repeat each other.** The row reads
-  *Paused at a safe boundary…* above a reply that says *Paused at your
-  request…*; Stop has the same doubling.
+  ended with `[s3]` beside the rendered source chips (RT-PAUSE-04). Reviewed
+  2026-12-23: a marker with no recorded source stays literal by design
+  (`web/src/lib/citations.ts`), so it never passes as a citation. Left as is.
+- ~~**The *nothing left to pause* notice outlives its turn.**~~ Fixed 2026-12-23
+  as [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
+- ~~**The paused line and the stored reply repeat each other.**~~ Fixed
+  2026-12-23 as [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
 
 ## RU-12 live run — remaining findings (2026-11-28)
 
@@ -314,20 +324,17 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
   (`attach_path_inside_workspace`). An owner trying the same folder in both
   places hits one refusal or the other.
 - **A command row shows only the program.** Build's activity reads *Run
-  command · python3* for `python3 run.py --mode=ci`. The arguments are what
-  differ between the failing and the passing run.
-- **A non-zero exit reads as a runtime fault.** A command that exited 2 shows
-  *failed — runtime_execution_failed*, which reads as if Raiker broke.
+  command · python3* for `python3 run.py --mode=ci`. Reviewed 2026-12-23:
+  deliberate, because an argument can be a credential
+  (`raiker/tools/presentation.py`). Left as is.
+- ~~**A non-zero exit reads as a runtime fault.**~~ Fixed 2026-12-23 as
+  [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
 
 ## Windows-only test failures seen during RU-15 — 2026-11-28
 
-On the Windows test PC, with a clean checkout of `fc95a5c7` (before RU-15),
-these fail locally while Linux CI passes them:
-`tests/test_mcp_agent_tools.py` (*an allowing mode reports the tools the agent
-can call*, *another account is told nothing about this owner's servers*, *a
-disabled gate offers nothing*) and `tests/test_design_brand_guide.py` (*colours
-a guide only shows are read from its swatches*, *the route adds swatch colours
-after the stated ones*). Classify them on Windows before changing either area.
+~~`tests/test_mcp_agent_tools.py` and `tests/test_design_brand_guide.py` failed
+locally while Linux CI passed them.~~ Closed 2026-12-23: every test in both files
+passes on the Windows PC (Python 3.13) at `bfe5d1a3`.
 
 ## Windows test-runner qualification — 2026-11-27
 

@@ -1297,9 +1297,16 @@ def run_sandboxed_program(
         copied.chmod(0o755)
         # WSL receives Linux argv unchanged. The copy's Windows/UNC path is
         # not executable there; the policy already sets cwd to this folder.
-        executable = f"./{copied.name}" if run.wsl_pin is not None else str(copied)
+        # Nor does the chmod above reach it: over that path Windows leaves the
+        # copy mode 0644. The contained shell sets the bit on its own copy; the
+        # name and arguments are positional, never shell text.
+        argv = (
+            ["/bin/sh", "-c", 'chmod 700 "$1" && exec "$@"', "sh", f"./{copied.name}", *args]
+            if run.wsl_pin is not None
+            else [str(copied), *args]
+        )
         return subprocess.run(
-            run.command([executable, *args]),
+            run.command(argv),
             input=stdin,
             capture_output=True,
             text=True,

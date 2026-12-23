@@ -661,6 +661,28 @@ def test_a_custom_endpoint_on_this_machine_reads_as_local(workspace: Path, accou
     assert placement_is_local(store, account[0], anthropic) is False
 
 
+def test_a_goal_counts_a_loopback_server_as_inside_private_local(
+    workspace: Path, account: tuple[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The goal page judged by provider name alone and called it outside the profile."""
+    import raiker.models.connections as connections
+    from raiker.goals.coordinator import _provider_in
+    from raiker.goals.profiles import ExecutionProfile
+
+    private = ExecutionProfile("p", 1, "Private local", "private_local", True, False, (), False, 5, None, "")
+    store = SQLiteStore(workspace)
+    saved: dict[str, dict[str, str]] = {}
+    monkeypatch.setattr(connections, "get_model_connection", lambda _s, _o, profile_id: saved.get(profile_id))
+    assert not _provider_in(store, account[0], private, "openai-compatible")
+    saved["generic-openai-compatible"] = {"endpoint": "http://127.0.0.1:8000/v1"}
+    assert _provider_in(store, account[0], private, "openai-compatible")
+    # The ledger names only the provider, so one remote server makes it hosted.
+    saved["generic-openai-compatible-2"] = {"endpoint": "https://api.example.com/v1"}
+    assert not _provider_in(store, account[0], private, "openai-compatible")
+    assert _provider_in(store, account[0], private, "ollama")
+    assert not _provider_in(store, account[0], private, "anthropic")
+
+
 def test_a_scheduled_run_outside_the_active_profile_does_not_start(
     workspace: Path, account: tuple[str, str], chain: list[tuple[str, bool]], monkeypatch: pytest.MonkeyPatch
 ) -> None:

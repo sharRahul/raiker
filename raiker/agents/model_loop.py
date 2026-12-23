@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from raiker.agents.orchestration import StepSource, SubagentStep
+from raiker.execution.workspaces import _path_is_link_like
 from raiker.models.contracts import ModelMessage, ModelResponse, ToolCallProposal, ToolSpec
 
 #: Model calls one subagent may make. A definition's ``max_turns`` can only lower it.
@@ -69,17 +70,20 @@ def memory_path(workspace_root: str | Path, scope: str, name: str, owner_id: str
 
 
 def _no_links(path: Path, stop: Path) -> bool:
-    """True when no existing part of *path* below *stop* is a link."""
+    """True when no existing part of *path* is a link, a Windows junction included.
+
+    *stop* is the workspace itself, which the owner may have put on a junction.
+    """
     current = path
     while True:
         try:
-            if stat.S_ISLNK(os.lstat(current).st_mode):
+            if current == stop:
+                return not stat.S_ISLNK(os.lstat(current).st_mode)
+            if _path_is_link_like(current):
                 return False
-        except FileNotFoundError:
-            pass
         except OSError:
             return False
-        if current == stop or current.parent == current:
+        if current.parent == current:
             return True
         current = current.parent
 
