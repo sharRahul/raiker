@@ -91,7 +91,9 @@ the Python and npm packages only, so nothing reported it.
 **Fixed.** `serde_json` is 1.0.157, which refuses the message. The dependency
 job runs `cargo audit` on `native/Cargo.lock` and fails on a published
 vulnerability. `chrono`, used by `mxc-sdk`, is reported as unmaintained and only
-warns.
+warns. Five crates locked to versions withdrawn from crates.io (`serde`,
+`serde_core`, `serde_derive`, `sha2` and `pin-project-lite`) moved to the next
+release.
 
 ## FIXED-1700 — A nightly run with no runner undid a commit's macOS pass
 
