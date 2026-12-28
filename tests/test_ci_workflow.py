@@ -146,7 +146,7 @@ def test_macos_runs_outside_the_merge_gate_with_its_own_complete_gate() -> None:
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == set(macos["jobs"]) - {"all-checks-pass"}
     # One Apple silicon job: a run must not need several of a scarce runner.
-    assert [job["runs-on"] for job in macos["jobs"].values()].count("macos-15") == 1
+    assert [job["runs-on"] for job in macos["jobs"].values()].count("xcode-27") == 1
     steps = " ".join(step.get("run", "") for step in macos["jobs"]["apple-silicon"]["steps"])
     for check in ("test_remote_access.py", "cargo clippy", "cargo test --all", "--test sandbox_proof",
                   "test_sandbox_proof_approval.py", "check_sandbox_proof.py --leg macos_account"):

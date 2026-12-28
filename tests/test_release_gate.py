@@ -10,7 +10,7 @@ import pytest
 from scripts import release_gate as gate
 
 MACOS = "macOS checks pass (v1)"
-ENGINE = "Engine tests (macos-15)"
+ENGINE = "Engine tests (xcode-27)"
 STARVED = "The job was not acquired by Runner of type hosted even after multiple attempts"
 
 

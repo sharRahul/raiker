@@ -48,8 +48,10 @@ jobs:
   apple-silicon:
     # One job, so one runner: as three jobs each needed its own, and a run
     # failed when GitHub had one to give but not three.
-    name: Apple silicon (macos-15)
-    runs-on: macos-15
+    name: Apple silicon (macOS 27)
+    # GitHub's macOS 27 image is labelled by its Xcode; `macos-27` is no label.
+    # The app is still built on macOS 15 (desktop-package.yml), for older Macs.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -141,7 +143,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
         with:
-          name: sandbox-proof-macos_account-macos-15
+          name: sandbox-proof-macos_account-xcode-27
           path: ${{ env.RAIKER_SANDBOX_PROOF_REPORT }}
           if-no-files-found: warn
       - name: Require the remote access tests
