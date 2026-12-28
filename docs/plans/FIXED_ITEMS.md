@@ -78,6 +78,23 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1701 — CI never audited the sandbox runner's Rust crates
+
+**Severity: Medium. Area: CI / Sandbox. Status: Fixed 2026-12-28.**
+
+**Observed.** `native/Cargo.lock` held `serde_json` 1.0.151, which has three
+published advisories (RUSTSEC-2026-0649, -0650 and -0659). The second lets a
+small nested message overflow the stack; a 52 KB one did so in a test program
+with a 1 MB stack. No path for such a message into Raiker was shown. CI audited
+the Python and npm packages only, so nothing reported it.
+
+**Fixed.** `serde_json` is 1.0.157, which refuses the message. The dependency
+job runs `cargo audit` on `native/Cargo.lock` and fails on a published
+vulnerability. `chrono`, used by `mxc-sdk`, is reported as unmaintained and only
+warns. Five crates locked to versions withdrawn from crates.io (`serde`,
+`serde_core`, `serde_derive`, `sha2` and `pin-project-lite`) moved to the next
+release.
+
 ## FIXED-1700 — A nightly run with no runner undid a commit's macOS pass
 
 **Severity: Medium. Area: CI / Release. Status: Fixed 2026-12-28.**
@@ -4926,6 +4943,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1701](#fixed-1701--ci-never-audited-the-sandbox-runners-rust-crates) | Medium | CI / Sandbox | Fixed 2026-12-28 |
 | [FIXED-1700](#fixed-1700--a-nightly-run-with-no-runner-undid-a-commits-macos-pass) | Medium | CI / Release | Fixed 2026-12-28 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |

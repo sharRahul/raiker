@@ -510,7 +510,7 @@ a fresh install.
 | CI-1 | All mandatory workflows green on the release commit | 🟡 | P0 | M | The three llama.cpp live jobs are green after PR #246, and the release gate requires the complete release-critical CI, llama.cpp, native-runner and data-safety suites using the latest GitHub Actions result for the exact commit. Remaining: a green candidate-release run with its signed artifacts and attached evidence. |
 | CI-2 | Ruff, mypy, lint, unit, integration, security, packaging | 🟡 | P0 | S | Already wired; part of CI-1 |
 | CI-3 | Per-platform artifacts verified independently | ✅ | — | — | **2026-11-08:** each signed build is verified against the pinned identities before install and on the installed program, in the release run ([42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211)); the downloaded artifacts re-verify on the owner's machine (Windows Authenticode, Linux GPG under WSL, channel and provenance with the release key) |
-| CI-4 | Dependency vulnerability and secret scans | ✅ | — | — | `pip-audit`/`npm audit` and `scan_secrets.py` in CI |
+| CI-4 | Dependency vulnerability and secret scans | ✅ | — | — | `pip-audit`/`npm audit`/`cargo audit` and `scan_secrets.py` in CI |
 | CI-5 | Versioned, verified artifacts with reproducible evidence | ✅ | — | — | **2026-11-08:** the release run writes `RELEASE_EVIDENCE.md` from its own outputs (`scripts/release_evidence.py`): commit, run, signing, each installer's SHA-256 and manifest signature, the signed channel, SBOM and provenance; a missing output fails the run, and the file is attached to the draft |
 
 ---

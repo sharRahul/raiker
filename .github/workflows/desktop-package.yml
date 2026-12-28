@@ -464,6 +464,10 @@ jobs:
   windows-arm64-emulated:
     name: windows-arm64 (x86-64 package, emulated)
     needs: package
+    # `package` covers every platform, so by default a Mac that never got a
+    # runner would skip this Windows test. A missing x86-64 installer still
+    # fails it, at the download or the install.
+    if: ${{ !cancelled() && needs.package.result != 'skipped' }}
     runs-on: windows-11-arm
     timeout-minutes: 40
     steps:

@@ -258,3 +258,11 @@ def test_the_windows_package_carries_the_static_wsl_linux_runner() -> None:
     bundle = steps["Bundle the WSL2 Linux runner into the Windows package"]
     assert bundle["if"] == "matrix.os == 'windows'"
     assert "--wsl --from" in bundle["run"]
+
+
+def test_a_failed_mac_build_does_not_skip_the_windows_arm_test() -> None:
+    job = _workflow(PACKAGE_PATH)["jobs"]["windows-arm64-emulated"]
+    assert job["needs"] == "package"
+    assert "!cancelled()" in job["if"], "the default condition needs every platform's build to pass"
+    install = " ".join(step.get("run", "") for step in job["steps"])
+    assert "no x86-64 setup.exe in the artifact" in install
