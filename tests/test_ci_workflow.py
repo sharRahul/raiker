@@ -165,3 +165,14 @@ def test_the_live_inference_check_the_release_trusts_fails_on_a_skip() -> None:
     workflow = Path(".github/workflows/llama-cpp.yml").read_text(encoding="utf-8")
     assert "No unskipped live inference result" in workflow
     assert "--junitxml" in workflow
+
+
+def test_the_macos_app_is_installed_and_tested_on_macos_27() -> None:
+    workflow = Path(".github/workflows/desktop-package.yml").read_text(encoding="utf-8")
+    package = yaml.safe_load(workflow)["jobs"]
+    job = package["macos-27"]
+    assert job["runs-on"] == "xcode-27" and job["needs"] == "package"
+    steps = " ".join(step.get("run", "") for step in job["steps"])
+    for check in ("desktop_smoke.py", "playwright test --project=live packaged", "uninstall-macos-27.txt"):
+        assert check in steps
+    assert "macos-27" in package["matrix"]["needs"]
