@@ -256,6 +256,13 @@ jobs:
         run: |
           python -m pip_audit --progress-spinner off --disable-pip --require-hashes \
             --ignore-vuln CVE-2026-137940 -r requirements/release.txt
+      # The sandbox runner's crates, against the RustSec database. A published
+      # vulnerability fails this; an unmaintained crate only warns.
+      - name: Audit the native runner's locked crates
+        working-directory: native
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
 
   windows-lifecycle:
     # BUG-312 — one local Windows run of this pair ended in a truncated

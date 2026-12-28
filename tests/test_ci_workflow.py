@@ -109,6 +109,7 @@ def test_a_dependency_with_a_known_vulnerability_fails_ci() -> None:
     job = _workflow()["jobs"]["supply-chain"]
     runs = "\n".join(step.get("run", "") for step in job["steps"])
     assert "pip_audit" in runs
+    assert "cargo audit" in runs
     assert "pyproject.toml" in runs
     # Every action is pinned to a commit, like the rest of this workflow.
     for step in job["steps"]:
