@@ -8,6 +8,7 @@ from typing import Any
 import yaml
 
 from raiker.app.release import TARGETS_BY_ID
+from scripts import release_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "release.yml"
@@ -207,11 +208,16 @@ def test_a_release_requires_the_complete_beta_critical_suite() -> None:
     """Item 11 — no release of a commit whose beta evidence is incomplete."""
     plan = _workflow()["jobs"]["plan"]
     assert plan["permissions"]["checks"] == "read"
-    gate = _step(plan, "Refuse a commit whose required verification did not pass")["run"]
-    for workflow_file, gate_job in (("ci.yml", "all-checks-pass"), ("macos.yml", "all-checks-pass")):
-        name = _workflow(ROOT / ".github" / "workflows" / workflow_file)["jobs"][gate_job]["name"]
-        assert f'"{name}"' in gate, f"{workflow_file}'s gate is not required for a release"
-    for required in (
+    assert plan["permissions"]["actions"] == "read"
+    step = _step(plan, "Refuse a commit whose required verification did not pass")
+    assert step["run"].strip() == "python scripts/release_gate.py"
+    for workflow_file in ("ci.yml", "macos.yml"):
+        jobs = _workflow(ROOT / ".github" / "workflows" / workflow_file)["jobs"]
+        assert jobs["all-checks-pass"]["name"] in release_gate.AGGREGATE, (
+            f"{workflow_file}'s gate is not required for a release"
+        )
+    assert release_gate.AGGREGATE < release_gate.REQUIRED
+    assert {
         "Data safety drills",
         "Engine tests (ubuntu-24.04)",
         "Engine tests (macos-15)",
@@ -219,12 +225,7 @@ def test_a_release_requires_the_complete_beta_critical_suite() -> None:
         "Live install and inference (ubuntu-24.04)",
         "Live install and inference (macos-15)",
         "Live install and inference (windows-latest)",
-    ):
-        assert f'"{required}"' in gate, f"missing beta-critical check: {required}"
-    assert "refused:" in gate
-    # Only Actions' own runs count, and the newest run per name decides.
-    assert 'app != "github-actions"' in gate
-    assert "filter=all" in gate and "run_id > latest[name][0]" in gate
+    } <= release_gate.REQUIRED
 
 
 def test_every_published_download_is_signed_with_the_repository_identity() -> None:

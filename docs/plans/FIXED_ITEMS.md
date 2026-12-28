@@ -78,6 +78,27 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1700 — A nightly run with no runner undid a commit's macOS pass
+
+**Severity: Medium. Area: CI / Release. Status: Fixed 2026-12-28.**
+
+**Observed.** `0c36a315` passed the macOS gate on 2026-12-26. On 2026-12-27
+GitHub had no Apple silicon runner for the nightly run, its gate failed after
+three attempts, and `release.yml` would have refused the commit. The newest
+result decided, and a job that never started counted as a failure.
+
+**Fixed.** The check moved from inline workflow code to
+`scripts/release_gate.py`. A failed result is set aside only when every job
+behind it was cancelled with no runner and carries GitHub's "not acquired by
+Runner" annotation; the result before it then decides. A failed, timed-out,
+skipped or manually cancelled job still blocks, a later run without a runner
+cannot hide an earlier failure, and a commit whose only runs had no runner is
+refused.
+
+Evidence: `tests/test_release_gate.py`, and the script run read-only against
+`0c36a315`, where it set aside the three 2026-12-27 attempts and accepted the
+2026-12-26 pass. The release workflow itself has not been run with it.
+
 ## FIXED-1699 — Five checks failed on macOS for reasons of their own
 
 **Severity: Low. Area: CI / macOS. Status: Fixed 2026-12-23.**
@@ -4905,6 +4926,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1700](#fixed-1700--a-nightly-run-with-no-runner-undid-a-commits-macos-pass) | Medium | CI / Release | Fixed 2026-12-28 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |
 | [FIXED-1679](#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt) | Medium | Sandbox / CI | Fixed 2026-12-15 |
 | [FIXED-1678](#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran) | High | Sandbox / CI | Fixed 2026-12-15 |

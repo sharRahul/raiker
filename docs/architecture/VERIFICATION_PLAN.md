@@ -50,7 +50,9 @@ that never gets a runner would have blocked every merge. So these run on every
 push to `main`, on pull requests that touch the code they cover, nightly and on
 demand, and end in their own gate, **macOS checks pass (v1)**. Branch
 protection does not require it. The release does: `release.yml` refuses a
-commit without a green macOS gate. **`ci-capacity-retry.yml`** reruns a CI,
+commit without a green macOS gate. The newest result decides, except that a run
+that failed only because GitHub had no runner is set aside: it neither passes a
+commit nor undoes an earlier pass (`scripts/release_gate.py`). **`ci-capacity-retry.yml`** reruns a CI,
 macOS, llama.cpp or Desktop package run, at most twice, only when a job was
 never acquired by a runner and no job that ran failed.
 

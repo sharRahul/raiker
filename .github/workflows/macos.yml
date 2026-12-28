@@ -7,7 +7,9 @@
 # - every push to main, every pull request touching the code these jobs
 #   cover, a nightly run and a manual dispatch all run the full set;
 # - `ci-capacity-retry.yml` reruns jobs GitHub never started, at most twice;
-# - `release.yml` refuses a commit whose `macOS checks pass` is not green.
+# - `release.yml` refuses a commit whose `macOS checks pass` is not green. A run
+#   that failed only because GitHub had no runner neither passes a commit nor
+#   undoes an earlier pass (`scripts/release_gate.py`).
 #
 # Job names match the old ci.yml legs, so earlier evidence reads the same.
 name: macOS
