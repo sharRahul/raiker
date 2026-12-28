@@ -50,8 +50,7 @@ jobs:
     # failed when GitHub had one to give but not three.
     name: Apple silicon (macOS 27)
     # GitHub's macOS 27 image is labelled by its Xcode; `macos-27` is no label.
-    # The app is built on macOS 15 for older Macs, then installed and tested on
-    # macOS 27 too (desktop-package.yml).
+    # The app is still built on macOS 15 (desktop-package.yml), for older Macs.
     runs-on: xcode-27
     timeout-minutes: 45
     steps:

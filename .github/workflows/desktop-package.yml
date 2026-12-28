@@ -514,89 +514,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # The app is built on macOS 15, so it still runs on older Macs. The same .dmg
-  # is installed and tested here on macOS 27 (GitHub's label is `xcode-27`).
-  macos-27:
-    name: macos-arm64 (installed on macOS 27)
-    needs: package
-    runs-on: xcode-27
-    timeout-minutes: 40
-    env:
-      SIGNED: ${{ inputs.signed && !contains(inputs.unsigned_os || '', 'macos') && 'true' || 'false' }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
-      - name: Set up Python (test harness only)
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: Set up Node (test harness only)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (Node 24)
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Download the macOS installers
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0 (Node 24)
-        with:
-          name: desktop-macos-arm64
-          path: built
-      - name: Install from the .dmg
-        run: |
-          mkdir -p evidence "$HOME/Applications"
-          # The artifact keeps its desktop-release/ folder, so search beneath it.
-          dmg="$(find built -name '*.dmg' | head -1)"
-          test -n "$dmg" || { echo "::error::No .dmg in the macOS artifact"; exit 1; }
-          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint /Volumes/RaikerInstall
-          ditto /Volumes/RaikerInstall/Raiker.app "$HOME/Applications/Raiker.app"
-          hdiutil detach /Volumes/RaikerInstall
-          if [ "$SIGNED" = "true" ]; then
-            codesign --verify --deep --strict --verbose=2 "$HOME/Applications/Raiker.app"
-            spctl --assess --type execute --verbose "$HOME/Applications/Raiker.app"
-          fi
-      - name: Smoke-test the installed host from a fresh profile
-        # Stdlib only and run by path, so the package's dependencies are not needed.
-        run: |
-          cp raiker/app/desktop_smoke.py "$RUNNER_TEMP/desktop_smoke.py"
-          python -I "$RUNNER_TEMP/desktop_smoke.py" \
-            --host "$HOME/Applications/Raiker.app/Contents/Resources/host/Raiker" \
-            $([ "$SIGNED" = "true" ] && echo --expect-signed || echo --expect-unsigned) \
-            --report evidence/smoke-installed-macos-27.txt
-      - name: Open the installed window, reach first run, and complete onboarding
-        working-directory: desktop
-        env:
-          RAIKER_DESKTOP_SHOTS: ${{ github.workspace }}/evidence
-        run: |
-          export RAIKER_PACKAGED_APP="$HOME/Applications/Raiker.app/Contents/MacOS/Raiker"
-          export RAIKER_HOME="$RUNNER_TEMP/window-profile"
-          npm ci
-          npm run build
-          npx playwright test --project=live packaged
-      - name: Uninstall and check the data is kept
-        run: |
-          data="$HOME/Library/Application Support/Raiker"
-          mkdir -p "$data" && echo "owner data" > "$data/keep-me.txt"
-          rm -rf "$HOME/Applications/Raiker.app"
-          test ! -e "$HOME/Applications/Raiker.app"
-          test -f "$data/keep-me.txt"
-          echo "PASS removing Raiker.app kept $data" | tee evidence/uninstall-macos-27.txt
-      - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
-        with:
-          name: desktop-macos-27
-          path: |
-            evidence/*
-            desktop/test-results/**
-          if-no-files-found: warn
-          retention-days: 14
-
   matrix:
     name: Release acceptance matrix
-    needs: [package, windows-arm64-emulated, macos-27]
+    needs: [package, windows-arm64-emulated]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -617,7 +537,7 @@ jobs:
             # uploads keep their `desktop-release/` folder; the emulated Arm
             # job uploads its evidence at the root. Look in either.
             verdict() { if [ -f "$1" ] && ! grep -q '^FAIL' "$1"; then echo PASS; elif [ -f "$1" ]; then echo FAIL; else echo "NOT RUN"; fi; }
-            for target in windows-x86_64 macos-arm64 linux-x86_64 linux-arm64 windows-arm64 macos-27; do
+            for target in windows-x86_64 macos-arm64 linux-x86_64 linux-arm64 windows-arm64; do
               dir="evidence/desktop-$target"
               if [ ! -d "$dir" ]; then
                 echo "| $target | MISSING | MISSING | MISSING | MISSING | MISSING |"

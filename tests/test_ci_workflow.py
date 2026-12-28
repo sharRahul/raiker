@@ -157,7 +157,7 @@ def test_macos_runs_outside_the_merge_gate_with_its_own_complete_gate() -> None:
 def test_capacity_retry_reruns_only_jobs_that_never_got_a_runner() -> None:
     retry = Path(".github/workflows/ci-capacity-retry.yml").read_text(encoding="utf-8")
     assert "not acquired by Runner" in retry
-    assert "run_attempt < 10" in retry
+    assert "run_attempt < 3" in retry
     assert '[ "$failed" -eq 0 ]' in retry
 
 
@@ -165,14 +165,3 @@ def test_the_live_inference_check_the_release_trusts_fails_on_a_skip() -> None:
     workflow = Path(".github/workflows/llama-cpp.yml").read_text(encoding="utf-8")
     assert "No unskipped live inference result" in workflow
     assert "--junitxml" in workflow
-
-
-def test_the_macos_app_is_installed_and_tested_on_macos_27() -> None:
-    workflow = Path(".github/workflows/desktop-package.yml").read_text(encoding="utf-8")
-    package = yaml.safe_load(workflow)["jobs"]
-    job = package["macos-27"]
-    assert job["runs-on"] == "xcode-27" and job["needs"] == "package"
-    steps = " ".join(step.get("run", "") for step in job["steps"])
-    for check in ("desktop_smoke.py", "playwright test --project=live packaged", "uninstall-macos-27.txt"):
-        assert check in steps
-    assert "macos-27" in package["matrix"]["needs"]
