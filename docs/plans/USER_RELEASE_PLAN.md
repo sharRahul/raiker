@@ -87,9 +87,9 @@ plugins and unverified integrations need explicit qualification before shipping.
 
 ## Path to the personal release (2026-12-20)
 
-Raiker is **not ready** for the personal release yet. Three P0 rows are 🔴
-(SB-1, E2E-1, E2E-3), about twenty P0 rows are 🟡 waiting for evidence on the
-release commit, and the UI changed substantially in PR #261, so evidence
+Raiker is **not ready** for the personal release yet. One P0 row is 🔴
+(E2E-1; since 2026-12-20 SB-1 is ⏭ for this release and E2E-3 is 🟡), about
+twenty P0 rows are 🟡 waiting for evidence on the release commit, and the UI changed substantially in PR #261, so evidence
 recorded on earlier commits does not cover the next candidate. The changes
 below make the remaining work finite for the scope in Appendix A.
 

@@ -7,16 +7,6 @@ an exception for this one advisory in the two audit steps of
 using `ImageMath` or another advisory is excused. **To do:** when a fixed Pillow
 is released, update the lock and remove both flags.
 
-## 2026-12-23 live round — found, not fixed
-
-- ~~**A goal is suggested for a throwaway prompt.**~~ Fixed 2026-12-23 as
-  [FIXED-1697](FIXED_ITEMS.md#fixed-1697--small-open-findings-in-goals-tasks-and-folders).
-
-- ~~**A hook that is a shell script cannot start in WSL2.**~~ Fixed 2026-12-23 as
-  [FIXED-1692](FIXED_ITEMS.md#fixed-1692--a-command-hook-could-not-start-in-wsl2).
-- ~~**Two link tests need a Windows privilege.**~~ Fixed 2026-12-23 as
-  [FIXED-1691](FIXED_ITEMS.md#fixed-1691--a-windows-junction-passed-the-subagent-link-checks).
-
 ## RU-J4 and RU-J5 on Qwen3.5 — found 2026-11-30
 
 Found while finishing RU-J4 and RU-J5 on the local Qwen3.5 9B
@@ -206,20 +196,9 @@ two-host qualification and implementation are recorded under
 
 ## RU-07 Build journey on Windows — found 2026-11-29
 
-- ~~**A project's own folder is not a repository to Build's git tools.**~~
-  Fixed as [FIXED-1621](FIXED_ITEMS.md#fixed-1621--a-projects-own-git-folder-was-not-a-repository-to-builds-git-tools). Git
-  tools run in the repository picked with Build's repository control, confined
-  to Raiker's workspace, and otherwise in the workspace itself. A project
-  created under `~/Raiker Projects` (RU-21) whose folder is a git repository
-  therefore answers `git_status` with `tool_failed` and `git_push` with
-  `not_a_git_repository`, before any approval. Extending git's reach to an
-  attached project folder outside the workspace is a security decision for the
-  owner; until then connect a repository inside the workspace.
-
-- ~~**Build's repository chip says *No repository* while git works in the
-  project's folder**~~ Fixed as [FIXED-1622](FIXED_ITEMS.md#fixed-1622--build-said-no-repository-while-git-worked-in-the-projects-folder). The chip reads only picked
-  repositories; it should name the project folder git uses. Needs the build
-  boundary view to report it.
+The two code findings are closed (FIXED-1621, FIXED-1622). The full repository,
+Apply and push journey is still open:
+[Open RU qualification](#open-ru-qualification--review-2026-11-28).
 
 ## MXC command boundary — open (2026-11-29)
 
@@ -237,12 +216,6 @@ two-host qualification and implementation are recorded under
 
 ## Always-on host — found 2026-11-29
 
-- ~~**A routine on a local model refuses until Ollama is running.**~~ Fixed
-  2026-12-23 as [FIXED-1688](FIXED_ITEMS.md#fixed-1688--a-run-due-before-ollama-was-up-was-refused).
-
-- ~~**A local-model routine's first request after a cold load times out.**~~
-  Fixed 2026-12-23 as [FIXED-1693](FIXED_ITEMS.md#fixed-1693--a-local-models-first-answer-after-a-cold-load-timed-out). Late runs now say so
-  ([FIXED-1697](FIXED_ITEMS.md#fixed-1697--small-open-findings-in-goals-tasks-and-folders)).
 - **The tray icon after a Linux sign-out — repaired 2026-12-23** as
   [FIXED-1696](FIXED_ITEMS.md#fixed-1696--the-tray-stopped-working-after-an-hour-and-did-not-return-after-a-sign-out).
   Still to confirm: one real sign-out and sign-in on a Linux desktop with a tray
@@ -287,10 +260,6 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
 
 - ~~A paused goal's step still reads *Working*.~~ Fixed as
   [FIXED-1618](FIXED_ITEMS.md#fixed-1618--a-paused-goals-running-step-still-read-working).
-- ~~**A loopback OpenAI-compatible model is *Outside the profile*.**~~ Fixed
-  2026-12-23 as [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
-- ~~**A plain step instruction was flagged as injected.**~~ Fixed 2026-12-23 as
-  [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
 - **A goal step cannot use `run_command`.** It needs a session command grant,
   which cannot exist before the step's run session does, so the model is sent
   to `shell`, whose default limit (30 s) kills a longer command unless the call
@@ -311,21 +280,13 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
   ended with `[s3]` beside the rendered source chips (RT-PAUSE-04). Reviewed
   2026-12-23: a marker with no recorded source stays literal by design
   (`web/src/lib/citations.ts`), so it never passes as a citation. Left as is.
-- ~~**The *nothing left to pause* notice outlives its turn.**~~ Fixed 2026-12-23
-  as [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
-- ~~**The paused line and the stored reply repeat each other.**~~ Fixed
-  2026-12-23 as [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
 
 ## RU-12 live run — remaining findings (2026-11-28)
 
-- ~~**Two folder rules disagree.**~~ Both rules stay; since 2026-12-23 each
-  refusal names the other place ([FIXED-1697](FIXED_ITEMS.md#fixed-1697--small-open-findings-in-goals-tasks-and-folders)).
 - **A command row shows only the program.** Build's activity reads *Run
   command · python3* for `python3 run.py --mode=ci`. Reviewed 2026-12-23:
   deliberate, because an argument can be a credential
   (`raiker/tools/presentation.py`). Left as is.
-- ~~**A non-zero exit reads as a runtime fault.**~~ Fixed 2026-12-23 as
-  [FIXED-1689](FIXED_ITEMS.md#fixed-1689--small-live-run-findings-in-chat-goals-and-tasks).
 
 ## Windows-only test failures seen during RU-15 — 2026-11-28
 
@@ -774,7 +735,6 @@ Evidence: `screenshots/not-working/` (defects),
 The open defects below retain their original reproductions and remediation contracts. Closed defect evidence is in [`FIXED_ITEMS.md`](FIXED_ITEMS.md); previously removed topic-review rationale remains in Git history.
 
 ---
-
 
 ## BUG-360 — Legacy answers copied from stale history have no memory provenance
 
@@ -1337,12 +1297,6 @@ to [FIXED-1051](FIXED_ITEMS.md#fixed-1051--changing-the-boundary-would-have-appl
 before it runs, across the owner's whole fallback chain, and withholds personal
 memory from a hosted step where it says so. It does not yet reach:
 
-* ~~**Scheduled tasks**~~ — closed 2026-11-16: a scheduled run is held to the
-  profile ([FIXED-1477](FIXED_ITEMS.md#fixed-1477--a-scheduled-task-ran-outside-the-active-execution-profile-bug-356)),
-  a refused turn reads *Not sent* with **Open Settings**
-  ([FIXED-1475](FIXED_ITEMS.md#fixed-1475--a-turn-raiker-refused-before-sending-read-as-a-failure-bug-356))
-  and names *Anthropic (hosted)*
-  ([FIXED-1476](FIXED_ITEMS.md#fixed-1476--a-profile-refusal-named-the-provider-by-its-id)).
 * **Hosts.** Steps run on this host; a profile cannot yet name a private
   always-on host or a remote executor (PA-D07).
 * **Other data classes.** Attachments, research references and selected files
@@ -1408,7 +1362,6 @@ check that failed.
 The focused regression set, documentation contracts, Ruff, mypy, and web checks passed. The complete local Python suite reached 100% but reported five failures on this Windows host:
 
 - `tests/test_bug_308_code_placement.py::TestTheCommandServiceNeverRunsHostCodeUnasked::test_an_ordinary_command_needs_nothing_new` (`pwd` ended in `command_launch_failed`) — the test no longer exists under that name; Windows has no `pwd` executable, and a command now needs the enforced native sandbox, so this is an environment case
-- ~~`tests/test_command_workspace_is_not_global.py::test_no_workspace_still_means_the_process_directory`~~ — fixed 2026-11-17 ([FIXED-1497](FIXED_ITEMS.md#fixed-1497--a-command-policy-test-depended-on-where-the-suite-was-started-2026-10-19-windows-failures)): the run was started from a folder containing the temporary directory
 - `tests/test_git_push_path.py::TestProposalFailsClosed::test_not_a_repository` (returned `push_egress_denied` instead of `not_a_git_repository`)
 - `tests/test_git_write_path.py::TestBranchProposal::test_a_non_repository_fails_closed` (returned no `error` object)
 - `tests/test_notification_quiet_hours.py::test_the_os_command_obeys_the_stored_desktop_decision` (configured `true` notifier returned `failed` instead of `sent`)
@@ -1742,9 +1695,6 @@ and the document was deleted. Still open from it:
   said it overrides the general guidance. Above three blocks the answer offers
   **Create document**. Nothing enforces either rule in the runtime, because the
   runtime cannot tell whether the owner asked for a report or for a table.
-* ~~A corrected-block retry streams twice~~ — closed 2026-11-15
-  ([FIXED-1465](FIXED_ITEMS.md#fixed-1465--a-corrected-block-retry-showed-the-answer-twice));
-  verified by unit tests, not live (no local model in this sandbox).
 * **Diagrams on the final layout, live.** The round's key ran out of credit
   before RT-DGM-02 to RT-DGM-04 could be re-run on the rerouted layout; the
   same stored answers were re-drawn and inspected instead. Five model-driven
@@ -1793,7 +1743,6 @@ Personal-agent release claims require the relevant PA-S scenarios and existing
 CR evidence gates. Preserve capability defaults, quiet-hours DEC-21a, accepted
 Git OAuth scope, model choice and coding quality. New observations go to the
 proper defect/evidence ledger; do not duplicate the PAA backlog here.
-
 
 ## QUI-G06 — Remaining error recovery audit
 
@@ -1844,7 +1793,6 @@ Managed-engine/download, provider failure/timeout recovery, complete beta
 journeys and Windows/macOS installer acceptance still need evidence. Those gates and
 the existing usability/screen-reader qualification remain open in
 [USER_RELEASE_PLAN.md](USER_RELEASE_PLAN.md) and [TESTING.md](TESTING.md).
-
 
 ## Shared UI refinement — remaining acceptance evidence
 
@@ -2172,8 +2120,6 @@ embedding space and keeps it current in the background. Still open:
   first-run background download is.
 * **Not qualified live.** No Ollama host was reachable here; the worker's
   pass is covered by tests with stand-ins.
-* ~~Status on screen — Diagnostics~~ — closed 2026-11-15
-  ([FIXED-1463](FIXED_ITEMS.md#fixed-1463--diagnostics-did-not-say-when-recall-had-fallen-back-to-matching-words)).
 * **What else it can do in the background** (not built): rank deferred tool
   schemas by similarity to the turn, which would cut Raiker's ~9,500-token
   prompt; related-file suggestions in Build; near-duplicate memory
@@ -2193,32 +2139,9 @@ embedding space and keeps it current in the background. Still open:
   the model dialog read *Provider unreachable* and RT-1115-08 could not pass.
   Re-run RT-1115-08 (`fixed-1446-1468-round-live.spec.ts`) on a host whose
   network allows both.
-* ~~**A refused Chat turn reads as a failure.**~~ Closed 2026-11-16
-  ([FIXED-1475](FIXED_ITEMS.md#fixed-1475--a-turn-raiker-refused-before-sending-read-as-a-failure-bug-356)). An execution-profile refusal
-  (FIXED-1455) shows *Not done — The turn failed before it finished* above the
-  correct explanation, with no **Open Settings** link, and names the provider
-  by id. The stream's final event is `execution_profile_refused`; ChatView and
-  BuildView should draw it the way a goal step's refusal is drawn.
-* ~~**The project overview's counts can stay on *Loading…*.**~~ Closed
-  2026-11-16 ([FIXED-1478](FIXED_ITEMS.md#fixed-1478--a-projects-overview-could-sit-on-loading--count)). In RT-1115-05's
-  capture, a project just opened read *Loading file count…*, *Loading task
-  count…* and *Loading image count…* beside resolved Chats and Checkpoints.
-  It may be a capture taken mid-load; check whether those reads settle and say
-  so when they fail.
-* ~~**Settings' leave guard is still the browser's confirm**~~ — closed
-  2026-11-16 ([FIXED-1479](FIXED_ITEMS.md#fixed-1479--leaving-settings-with-unsaved-changes-asked-in-the-browsers-confirm-box)).
 
 ## 2026-11-16 round — found, not fixed
 
-* ~~**The first Chat turn after connecting a provider can read *This model
-  connection must be checked again*.**~~ Closed 2026-11-17
-  ([FIXED-1487](FIXED_ITEMS.md#fixed-1487--the-first-turn-after-connecting-a-provider-or-choosing-a-model-was-refused));
-  choosing the model was the second invalidation. Saving a connection invalidates its
-  readiness; the composer's check that follows can land after the first send,
-  which the server then refuses as stale. Sending again answers. Seen on
-  RT-1114-01 in both the 2026-11-15 and 2026-11-16 rounds. Fix: have the send
-  wait on (or re-run) the readiness check the connection save started, instead
-  of reading the invalidated row.
 * ~~**A refused first turn's profile save returns 403.**~~ Closed 2026-11-17
   ([FIXED-1488](FIXED_ITEMS.md#fixed-1488--a-refused-first-turn-still-tried-to-save-its-conversation-profile)):
   the client no longer sends it; 403 is kept for a missing session by the
@@ -2239,8 +2162,6 @@ embedding space and keeps it current in the background. Still open:
 
 ## 2026-11-17 round — found, not fixed
 
-* ~~**Design's inspector tabs scroll out of sight.**~~ Closed 2026-11-18
-  ([FIXED-1505](FIXED_ITEMS.md#fixed-1505--designs-inspector-tabs-scrolled-out-of-sight)).
 * **Thread and Library search by meaning are not qualified live.** (Library
   search shipped 2026-11-18, [FIXED-1507](FIXED_ITEMS.md#fixed-1507--the-library-could-not-be-searched);
   its words half passed RT-1118-05.) No Ollama host is
@@ -2289,7 +2210,6 @@ embedding space and keeps it current in the background. Still open:
 * **Tool preselection is lexical.** FIXED-1508 reveals a deferred tool the
   request names; ranking deferred schemas by meaning (to defer more of the core)
   still waits on a reachable embedding model.
-
 
 ## 2026-11-19 round — found, not fixed
 
@@ -2341,18 +2261,6 @@ FIXED-1526 to FIXED-1529.
   grant is not offered `run_command`, so Build uses `shell` and asks per command;
   a standing grant for one conversation (*Allow `python3 -m unittest` here*) is
   still not reachable from the UI. RU-07 in the ready-to-use plan.
-* ~~**Small models misread tables.**~~ Closed 2026-11-25
-  ([FIXED-1538](FIXED_ITEMS.md#fixed-1538--first-run-did-not-say-which-models-suit-numbers-and-code)). Haiku 4.5 twice ranked a category by
-  percentage when asked "in pounds" (leaving out Groceries, the third-largest
-  rise), and once
-  summed £100 + £40 + £10 as £200. This is the model, not the product; the
-  first-run *Model* step should say which models suit numbers and code.
-* ~~**A question was proposed as a project memory.**~~ Closed 2026-11-24
-  ([FIXED-1535](FIXED_ITEMS.md#fixed-1535--a-question-was-proposed-as-a-project-memory)). After RU-J3, Memory ›
-  Suggestions held *"This is our household budget in pounds. Which three
-  categories grew…"* as a deferred `project` memory (confidence 0.9): the
-  owner's whole question, not a fact. The observer should not propose a
-  request as a memory.
 * **Memory store is off on a fresh account.** FIXED-1531 makes that visible on
   the card; RU-11 in the ready-to-use plan makes keeping a memory one choice in
   first run, so the first *remember this* works.
@@ -2366,12 +2274,6 @@ FIXED-1526 to FIXED-1529.
   was blocked by `.raiker · protected path`. Creating a project for Build should
   ask for its folder, or make one (for example `~/Raiker Projects/<name>`).
   RU-21 in the ready-to-use plan.
-* ~~**Build's outcome reads *Not verified* although the tests passed.**~~
-  Fixed 2026-11-25 ([FIXED-1558](FIXED_ITEMS.md#fixed-1558--build-left-declared-checks-to-the-model)). The model
-  ran `python3 -m unittest test_pricing -v`; the project's declared check is
-  `python3 -m unittest -q`, so the outcome says the check did not run after the
-  last change. Build should run the declared checks itself once the model has
-  finished (asking, as any command does). RU-22.
 
 ## 2026-11-25 round — found, not fixed
 
@@ -2416,12 +2318,6 @@ FIXED-1526 to FIXED-1529.
   `provider_quota_exhausted:http_402`; Raiker said the account has no credit or
   quota left, which is correct. A cloud-model turn needs the owner's Ollama
   account to have quota.
-* ~~**The OTLP collector live spec needs a collector.**~~ Closed 2026-11-25
-  ([FIXED-1551](FIXED_ITEMS.md#fixed-1551--the-otlp-live-case-failed-wherever-no-collector-was-running)):
-  the case starts its own stand-in collector. `round-2026-09-04`'s
-  *a collector receives governed events* waits for *event(s) delivered* from
-  `http://127.0.0.1:4318`; with nothing listening there it fails. Run it with a
-  local OpenTelemetry collector.
 * **Chat search's threshold is the embedding model's, not Raiker's.** Measured
   2026-11-25 with the `nomic-embed-text-v2-moe` Ollama model on the Windows test
   PC: *Japan holiday* scores 0.38 against *Kyoto flights…* and 0.51 against a

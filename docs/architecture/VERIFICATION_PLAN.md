@@ -50,7 +50,9 @@ that never gets a runner would have blocked every merge. So these run on every
 push to `main`, on pull requests that touch the code they cover, nightly and on
 demand, and end in their own gate, **macOS checks pass (v1)**. Branch
 protection does not require it. The release does: `release.yml` refuses a
-commit without a green macOS gate. **`ci-capacity-retry.yml`** reruns a CI,
+commit without a green macOS gate. The newest result decides, except that a run
+that failed only because GitHub had no runner is set aside: it neither passes a
+commit nor undoes an earlier pass (`scripts/release_gate.py`). **`ci-capacity-retry.yml`** reruns a CI,
 macOS, llama.cpp or Desktop package run, at most twice, only when a job was
 never acquired by a runner and no job that ran failed.
 
@@ -121,7 +123,7 @@ asserts had actually broken:
 | `test_required_docs_do_not_contain_stale_model_runtime_claims` | Eleven documents do not carry any of the retired model-runtime claims |
 | `test_every_real_executor_capability_has_a_threat_model` | Every name in `REAL_EXECUTOR_CAPABILITIES` appears in `docs/threat-models/README.md`. The step-up asks the owner to acknowledge a threat model; this is what stops a capability gaining an executor without one |
 | `test_documentation_links_and_anchors_resolve` | Every relative Markdown link in `README.md`, `docs/**` and `web/README.md` resolves — **including its heading anchor**, using GitHub's slug algorithm |
-| `test_relayed_capability_count_is_stated_correctly` | `EXECUTABLE_ON_APPROVAL` still has twelve members, and `README.md` still says so. Changing the set without updating the documents that name the number fails here |
+| `test_relayed_capability_count_is_stated_correctly` | `EXECUTABLE_ON_APPROVAL` still has seventeen members, and `THREAT_MODEL.md` still says so. Changing the set without updating the documents that name the number fails here |
 
 `tests/test_governance_entry_paths.py` asserts the enumeration in
 [`plans/GOVERNANCE_ENTRY_PATHS.md`](../plans/PERSONAL_AUTONOMOUS_AGENT_SPEC.md), because a
