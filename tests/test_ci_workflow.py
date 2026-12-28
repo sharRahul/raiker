@@ -151,7 +151,7 @@ def test_macos_runs_outside_the_merge_gate_with_its_own_complete_gate() -> None:
 def test_capacity_retry_reruns_only_jobs_that_never_got_a_runner() -> None:
     retry = Path(".github/workflows/ci-capacity-retry.yml").read_text(encoding="utf-8")
     assert "not acquired by Runner" in retry
-    assert "run_attempt < 3" in retry
+    assert "run_attempt < 10" in retry
     assert '[ "$failed" -eq 0 ]' in retry
 
 

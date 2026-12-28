@@ -6,7 +6,7 @@
 #
 # - every push to main, every pull request touching the code these jobs
 #   cover, a nightly run and a manual dispatch all run the full set;
-# - `ci-capacity-retry.yml` reruns jobs GitHub never started, at most twice;
+# - `ci-capacity-retry.yml` reruns jobs GitHub never started, up to ten attempts;
 # - `release.yml` refuses a commit whose `macOS checks pass` is not green. A run
 #   that failed only because GitHub had no runner neither passes a commit nor
 #   undoes an earlier pass (`scripts/release_gate.py`).
@@ -188,6 +188,9 @@ jobs:
           import json, sys
           bad = {k: v["result"] for k, v in json.load(sys.stdin).items() if v["result"] != "success"}
           for name, result in sorted(bad.items()):
-              print(f"::error::{name} finished {result}")
+              if result == "abandoned":
+                  print(f"::error::{name}: GitHub had no runner, so this did not run. Not a test failure")
+              else:
+                  print(f"::error::{name} finished {result}")
           sys.exit(1 if bad else 0)
           '

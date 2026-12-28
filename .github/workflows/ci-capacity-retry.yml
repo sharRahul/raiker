@@ -2,7 +2,9 @@
 #
 # Hosted runners (macOS most often) can run short: a job waits, then is
 # dropped with "The job was not acquired by Runner". That says nothing about
-# the code, so its run is retried, at most twice. A job that started and
+# the code, so its run is retried. GitHub gives up on a job after about 15
+# minutes, and a shortage can outlast an hour, so a run gets up to ten attempts
+# (about two and a half hours). A job that started and
 # failed is never retried here: a red test stays red until someone looks.
 name: Runner capacity retry
 
@@ -21,7 +23,7 @@ jobs:
     name: Retry jobs that never got a runner
     if: >-
       github.event.workflow_run.conclusion != 'success'
-      && github.event.workflow_run.run_attempt < 3
+      && github.event.workflow_run.run_attempt < 10
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
