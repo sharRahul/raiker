@@ -45,7 +45,8 @@ CI**, which is deliberate: the phrases are the claims.
 ### `macos.yml` — macOS, outside the merge gate
 
 Remote access, the native runner on `macos-15` and `macos-15-intel`, and the
-`macos_account` sandbox proof leg. Hosted macOS capacity runs short, and a job
+`macos_account` sandbox proof leg. The Apple silicon checks share one job, so a
+run needs one such runner. Hosted macOS capacity runs short, and a job
 that never gets a runner would have blocked every merge. So these run on every
 push to `main`, on pull requests that touch the code they cover, nightly and on
 demand, and end in their own gate, **macOS checks pass (v1)**. Branch

@@ -11,7 +11,7 @@
 #   that failed only because GitHub had no runner neither passes a commit nor
 #   undoes an earlier pass (`scripts/release_gate.py`).
 #
-# Job names match the old ci.yml legs, so earlier evidence reads the same.
+# The Apple silicon checks share one job, so a run needs one such runner.
 name: macOS
 
 on:
@@ -45,12 +45,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  remote-access:
-    # BUG-347 / BUG-358 — IPv6 loopback and socket permissions differ on
-    # macOS; the remote-access, MFA-session and listener tests run here.
-    name: Remote access (macos-15)
+  apple-silicon:
+    # One job, so one runner: as three jobs each needed its own, and a run
+    # failed when GitHub had one to give but not three.
+    name: Apple silicon (macos-15)
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
@@ -60,21 +60,14 @@ jobs:
           install: dev
           cache: pip
       - name: Remote access, listener and MFA-session tests
+        # BUG-347 / BUG-358 — IPv6 loopback and socket permissions differ on
+        # macOS. A failure is held to the last step, so one run still reports
+        # on the sandbox too.
+        id: remote-access
+        continue-on-error: true
         run: |
           python -m pytest -q -p no:cacheprovider tests/test_remote_access.py tests/test_remote_auth.py tests/test_proxied_loopback.py tests/test_api_rest_hardening.py
-
-  native:
-    # The sandbox runner built and tested on both macOS architectures.
-    name: Native runner (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-15-intel]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      # The sandbox runner, built and tested.
       - name: Show toolchain
         working-directory: native
         run: |
@@ -104,34 +97,14 @@ jobs:
         if: failure()
         run: |
           log show --last 15m --style compact --predicate 'sender == "Sandbox"' | grep -E 'Sandbox: (cat|sh|bash|runner|raiker[^ ]*)\(' | tail -n 300
-      - name: Build and install into the package
-        run: python scripts/build_native_runner.py
-
-  sandbox-proof:
-    # The macOS leg of the native sandbox proof (see ci.yml's sandbox-proof):
-    # the sandbox account, measured from the host through the installed runner.
-    name: Sandbox proof (macos_account, macos-15)
-    runs-on: macos-15
-    timeout-minutes: 30
-    env:
-      RAIKER_SANDBOX_PROOF: macos_account
-      RAIKER_REQUIRE_ACCOUNT_SANDBOX: "1"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
-      - name: Set up Python and install the package
-        uses: ./.github/actions/setup-python
-        with:
-          install: dev
-          cache: pip
-      - name: Short report folder
-        run: echo "RAIKER_SANDBOX_PROOF_REPORT=${RUNNER_TEMP}/sp" >> "$GITHUB_ENV"
-      - name: Build the runner
-        working-directory: native
-        run: cargo build -p raiker-command-runner
-      - name: Provision the macOS sandbox account
-        working-directory: native
-        run: sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
+      # The macOS leg of the native sandbox proof (see ci.yml's sandbox-proof):
+      # the sandbox account, measured from the host through the installed runner.
+      - name: Switch the proof on
+        # Set here, not on the job: the native tests above run without it. The
+        # report folder's path is short on purpose.
+        run: |
+          echo "RAIKER_SANDBOX_PROOF=macos_account" >> "$GITHUB_ENV"
+          echo "RAIKER_SANDBOX_PROOF_REPORT=${RUNNER_TEMP}/sp" >> "$GITHUB_ENV"
       - name: Preflight — the required boundary is available
         working-directory: native
         run: |
@@ -171,12 +144,56 @@ jobs:
           name: sandbox-proof-macos_account-macos-15
           path: ${{ env.RAIKER_SANDBOX_PROOF_REPORT }}
           if-no-files-found: warn
+      - name: Require the remote access tests
+        if: always() && steps.remote-access.outcome != 'success'
+        run: |
+          echo "::error::the remote access, listener and MFA-session tests did not pass"
+          exit 1
+
+  intel:
+    name: Native runner (macos-15-intel)
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Show toolchain
+        working-directory: native
+        run: |
+          rustc --version
+          cargo --version
+      - name: Check formatting
+        working-directory: native
+        run: cargo fmt --check
+      - name: Lint
+        working-directory: native
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Set up the macOS sandbox account
+        # Hosted macOS runners have passwordless sudo, so the one-time setup an
+        # owner approves with their administrator password runs here directly.
+        # The account tests below then require it rather than skipping.
+        working-directory: native
+        run: |
+          cargo build -p raiker-command-runner
+          sudo ./target/debug/raiker-command-runner --setup-account --owner-uid "$(id -u)"
+          ./target/debug/raiker-command-runner --account-status
+          echo "RAIKER_REQUIRE_ACCOUNT_SANDBOX=1" >> "$GITHUB_ENV"
+      - name: Test
+        working-directory: native
+        run: cargo test --all --no-fail-fast
+      - name: Show Seatbelt denials
+        # Diagnostic only: the failing test step above still fails the job.
+        if: failure()
+        run: |
+          log show --last 15m --style compact --predicate 'sender == "Sandbox"' | grep -E 'Sandbox: (cat|sh|bash|runner|raiker[^ ]*)\(' | tail -n 300
+      - name: Build and install into the package
+        run: python scripts/build_native_runner.py
 
   # The macOS verdict the release requires. Not required by branch protection.
   all-checks-pass:
     name: macOS checks pass (v1)
     if: always()
-    needs: [remote-access, native, sandbox-proof]
+    needs: [apple-silicon, intel]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
