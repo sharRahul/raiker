@@ -103,7 +103,7 @@ jobs:
       matrix:
         include:
           - { target: windows-x86_64, runner: windows-2022, pattern: "*windows-x86_64*-setup*.exe" }
-          - { target: macos-arm64, runner: macos-15, pattern: "*macos-arm64*.dmg" }
+          - { target: macos-arm64, runner: xcode-27, pattern: "*macos-arm64*.dmg" }
           - { target: linux-x86_64, runner: ubuntu-22.04, pattern: "*linux-x86_64*.deb" }
           - { target: linux-arm64, runner: ubuntu-22.04-arm, pattern: "*linux-arm64*.deb" }
     defaults:
@@ -157,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        os: [ubuntu-24.04, xcode-27, windows-2025]
     defaults:
       run:
         shell: bash

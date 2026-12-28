@@ -29,10 +29,10 @@ AGGREGATE = frozenset({"All required checks pass (v2)", "macOS checks pass (v1)"
 REQUIRED = AGGREGATE | {
     "Data safety drills",
     "Engine tests (ubuntu-24.04)",
-    "Engine tests (macos-15)",
+    "Engine tests (xcode-27)",
     "Engine tests (windows-latest)",
     "Live install and inference (ubuntu-24.04)",
-    "Live install and inference (macos-15)",
+    "Live install and inference (xcode-27)",
     "Live install and inference (windows-latest)",
 }
 NOT_ACQUIRED = "not acquired by Runner"

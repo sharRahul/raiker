@@ -16,6 +16,7 @@ under the detached supervisor and a restarted Raiker takes it back over.
 """
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -187,6 +188,13 @@ def test_a_lapsed_lease_is_reclaimed_with_an_honest_receipt_not_left_running(
     )
     run_id = run.run_id
     try:
+        # Stop the real holder first: its first renewal runs on its own thread,
+        # and one landing after the backdate would make the lease good again.
+        service._lease_stop.set()  # noqa: SLF001
+        for thread in threading.enumerate():
+            if thread.name == f"lease-{run_id}":
+                thread.join(timeout=10)
+                assert not thread.is_alive()
         service.store.renew_lease(OWNER, run_id, "2000-01-01T00:00:00Z")
         assert [item.run_id for item in service.store.list_expired_leases(OWNER)] == [run_id]
 
