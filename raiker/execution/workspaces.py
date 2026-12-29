@@ -70,6 +70,10 @@ ENVIRONMENT_NAMES = frozenset({
 #: At the copy's top only: where the package managers' caches land, because a
 #: sandboxed command's HOME is the copy.
 ENVIRONMENT_ROOT_NAMES = frozenset({".cache", ".npm", ".local", ".cargo"})
+#: The same for a Mac's own cache folder: Apple's Python writes one compiled
+#: file per module it imports there. Only this path, as a project may well have
+#: a `Library` folder of its own.
+_HOME_CACHES = PurePosixPath("Library/Caches")
 DEFAULT_MAX_FILES = 200_000
 DEFAULT_MAX_BYTES = 4 * 1024**3
 _CHUNK = 1024 * 1024
@@ -166,7 +170,9 @@ def _walk(
                 if _is_link_like(entry):
                     yield relative.as_posix(), None, "link"
                 elif entry.is_dir(follow_symlinks=False):
-                    if not _is_environment(directory, entry.name, top=not prefix.parts):
+                    if relative != _HOME_CACHES and not _is_environment(
+                        directory, entry.name, top=not prefix.parts
+                    ):
                         pending.append((Path(entry.path), relative))
                 elif entry.is_file(follow_symlinks=False):
                     yield relative.as_posix(), entry, None

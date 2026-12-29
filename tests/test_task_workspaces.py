@@ -336,3 +336,12 @@ def test_a_nested_repositorys_git_folder_stays_out_and_its_files_still_apply(tmp
     (workspace.root / "app" / ".git").mkdir()
     (workspace.root / "app" / ".git" / "config").write_text("[core]\n")
     assert diff_workspace(workspace).rejected == (("app/.git/config", "protected_path"),)
+
+
+def test_a_macs_cache_folder_is_not_reviewed_but_a_projects_library_is(tmp_path: Path) -> None:
+    workspace = create_task_workspace(_project(tmp_path), tmp_path / "copies", "task")
+    for name in ("Library/Caches/com.apple.python/os.pyc", "Library/Caches.txt", "src/Library/Caches/x"):
+        path = workspace.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    assert diff_workspace(workspace).created == ("Library/Caches.txt", "src/Library/Caches/x")

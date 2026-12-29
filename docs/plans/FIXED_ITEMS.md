@@ -108,7 +108,9 @@ write to.
 install folder, read-only. Homes stay closed, and for Homebrew only its
 programs open, never `var` or `etc` (except OpenSSL's settings). An install in
 a toolchain manager's store runs from a copy. Each run's temp folder is
-`.cache/raiker-tmp` in its copy, which a review already leaves out.
+`.cache/raiker-tmp` in its copy, which a review already leaves out. The review
+also leaves out `Library/Caches`, where Apple's Python wrote about 60 compiled
+files that would have been applied with a one-line change.
 
 **After updating.** The runner changed, so `--setup-account` must be run again.
 
