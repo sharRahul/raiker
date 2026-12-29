@@ -28,7 +28,7 @@ from __future__ import annotations
 import contextlib
 import os
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -223,6 +223,24 @@ def parse_release(payload: Any) -> Release:
 RELEASE_SETTLE = timedelta(minutes=30)
 
 
+def has_build(
+    release: Release, *, os_name: str, arch: str, backend: str, cuda_driver_version: str | None = None
+) -> bool:
+    """Whether *release* published this machine's build.
+
+    Only a missing archive says no. Any other refusal (an unsupported platform,
+    a driver too old) is the same for every release, so it is left to
+    :func:`select_assets` to report.
+    """
+    try:
+        select_assets(
+            release, os_name=os_name, arch=arch, backend=backend, cuda_driver_version=cuda_driver_version
+        )
+    except ReleaseError as exc:
+        return str(exc) != "llama_cpp_asset_missing"
+    return True
+
+
 def settled_release(candidates: Sequence[Release], *, now: datetime | None = None) -> Release:
     """The newest release old enough to have finished uploading, else the newest."""
     moment = now or datetime.now(UTC)
@@ -239,7 +257,11 @@ def settled_release(candidates: Sequence[Release], *, now: datetime | None = Non
 
 
 def fetch_release(
-    tag: str | None = None, *, client: httpx.Client | None = None, now: datetime | None = None
+    tag: str | None = None,
+    *,
+    usable: Callable[[Release], bool] | None = None,
+    client: httpx.Client | None = None,
+    now: datetime | None = None,
 ) -> Release:
     """A usable official build release, or the one named ``tag``.
 
@@ -248,6 +270,9 @@ def fetch_release(
     release with no runtime archives while the current ``bNNNN`` prereleases
     contain the supported binaries. Automatic installation uses the releases
     collection instead and takes the first valid build release with assets.
+    Some releases never get all their archives (8 of 100 on 2026-12-29), so
+    ``usable`` narrows the choice to those with this machine's build; when none
+    has it, the choice is made as if it had not been given.
     An explicitly requested tag remains exact.
     """
     if tag is not None and not _TAG.match(tag):
@@ -287,7 +312,8 @@ def fetch_release(
                     candidates.append(release)
         if not candidates:
             raise ReleaseError("llama_cpp_release_not_found")
-        return settled_release(candidates, now=now)
+        complete = [release for release in candidates if usable(release)] if usable else []
+        return settled_release(complete or candidates, now=now)
     except ValueError as exc:
         if isinstance(exc, ReleaseError):
             raise

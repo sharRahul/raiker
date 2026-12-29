@@ -78,6 +78,21 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1708 — Installing llama.cpp failed when its newest release was incomplete
+
+**Severity: High. Area: Models / Local engine. Status: Fixed 2026-12-29.**
+
+**Observed.** The live install checks on `main` failed on Linux and Windows with
+`llama_cpp_asset_missing`. Raiker took the newest release over 30 minutes old,
+`b13795`, which had 18 of the usual 36 archives and none for either. Eight of
+the last 100 releases were incomplete. An owner pressing Install got the same.
+
+**Fixed.** Installing and checking for an update take the newest settled release
+that has this machine's build. A release asked for by name is still exact.
+
+**Evidence.** `tests/test_llama_cpp_releases.py`
+(`test_a_release_without_this_machines_build_is_passed_over`).
+
 ## FIXED-1707 — An issue-to-pull-request turn stopped at steps the owner had allowed
 
 **Severity: High. Area: GitHub / Build. Status: Fixed 2026-12-29.**
@@ -5098,6 +5113,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1708](#fixed-1708--installing-llamacpp-failed-when-its-newest-release-was-incomplete) | High | Models / Local engine | Fixed 2026-12-29 |
 | [FIXED-1707](#fixed-1707--an-issue-to-pull-request-turn-stopped-at-steps-the-owner-had-allowed) | High | GitHub / Build | Fixed 2026-12-29 |
 | [FIXED-1706](#fixed-1706--a-small-local-model-got-stuck-and-the-turn-ended) | High | Models / Runtime | Fixed 2026-12-29 |
 | [FIXED-1705](#fixed-1705--a-repository-in-a-subfolder-made-every-apply-fail) | High | Sandbox / Build | Fixed 2026-12-29 |
