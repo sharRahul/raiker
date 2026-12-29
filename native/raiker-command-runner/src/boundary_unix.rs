@@ -948,6 +948,29 @@ pub fn macos_profile(policy: &LaunchPolicy) -> Result<String, String> {
     // also lists `/` (measured on macOS 15: `cat` was denied without it); that
     // exposes the names of top-level directories, not anything inside them.
     profile.push_str("(allow file-read-data (literal \"/\"))\n");
+    // `/usr/bin/git`, `python3` and `make` are stubs that find the real tool
+    // through these links and run it from Apple's Command Line Tools. Git also
+    // stops when it may not look for the system configuration. All are
+    // root-owned and the same for every user of the Mac.
+    profile.push_str(
+        "(allow file-read* (literal \"/var\") (literal \"/etc\") \
+         (literal \"/private/var/db/xcode_select_link\") (literal \"/private/etc/gitconfig\"))\n",
+    );
+    // Read-only, as the Linux boundary mounts them: `policy::toolchain_paths`
+    // already refused the root, the workspace and anything holding it.
+    let developer_tools = PathBuf::from("/Library/Developer/CommandLineTools");
+    for toolchain in std::iter::once(&developer_tools).chain(&policy.toolchain_paths) {
+        profile.push_str(&format!(
+            "(allow file-read* (subpath \"{}\"))\n",
+            seatbelt_path(toolchain)?
+        ));
+        for ancestor in toolchain.ancestors().skip(1) {
+            profile.push_str(&format!(
+                "(allow file-read-metadata (literal \"{}\"))\n",
+                seatbelt_path(ancestor)?
+            ));
+        }
+    }
     for ancestor in policy.workspace_root.ancestors().skip(1) {
         profile.push_str(&format!(
             "(allow file-read-metadata (literal \"{}\"))\n",
@@ -1363,6 +1386,27 @@ mod tests {
         assert!(profile.contains("(require-not (subpath \"/ws/.git\"))))"));
         assert!(profile.contains("(allow file-read-metadata (literal \"/\"))"));
         assert!(!profile.contains("(allow file-read* (literal \"/\"))"));
+    }
+
+    #[test]
+    fn the_macos_profile_reads_developer_tools_and_toolchains_but_never_writes_them() {
+        let mut policy = sample();
+        policy.toolchain_paths = vec!["/opt/homebrew/Cellar".into()];
+        let profile = macos_profile(&policy).unwrap();
+        for path in [
+            "/Library/Developer/CommandLineTools",
+            "/opt/homebrew/Cellar",
+        ] {
+            assert!(profile.contains(&format!("(allow file-read* (subpath \"{path}\"))")));
+        }
+        assert!(!profile.contains("(subpath \"/opt/homebrew\")"));
+        assert!(!profile.contains("(subpath \"/Library\")"));
+        for line in profile
+            .lines()
+            .filter(|line| line.contains("allow file-write"))
+        {
+            assert!(line.contains("/ws") || line.contains("/dev/null"), "{line}");
+        }
     }
 
     #[test]
