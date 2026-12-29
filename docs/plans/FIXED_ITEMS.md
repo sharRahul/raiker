@@ -78,6 +78,30 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1702 — An approved fetch of a private repository was refused
+
+**Severity: Medium. Area: GitHub / Build. Status: Fixed 2026-12-29.**
+
+**Observed.** In a live issue-to-PR run on a private repository, with GitHub
+connected and *fetch* delegated, every fetch the owner approved failed with
+`fetch_authentication_required`. Three causes:
+
+- An approved fetch runs as the owner, and the executor looked for a delegation
+  only when an agent was running it, so git went out without a credential.
+- A grant kept the repository as typed. Uses are compared in lower case, so a
+  grant for `github.com/Owner/Repo` covered nothing.
+- `POST /api/git-credential/grant` accepted only `push` as the operation, while
+  the refusal told the owner to approve the credential for fetching.
+
+**Fixed.** A fetch or clone carried out on an approval uses the owner's
+delegation, re-validated and spending one action. A fetch a person starts
+outside an approval still needs a grant. Grants store the repository in the
+form it is compared in. The route accepts `fetch`, and Settings lists fetching
+among the credential's uses.
+
+**Evidence.** `tests/test_git_fetch_clone.py` and
+`tests/test_git_credential_grant.py`.
+
 ## FIXED-1701 — CI never audited the sandbox runner's Rust crates
 
 **Severity: Medium. Area: CI / Sandbox. Status: Fixed 2026-12-28.**
@@ -4943,6 +4967,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1702](#fixed-1702--an-approved-fetch-of-a-private-repository-was-refused) | Medium | GitHub / Build | Fixed 2026-12-29 |
 | [FIXED-1701](#fixed-1701--ci-never-audited-the-sandbox-runners-rust-crates) | Medium | CI / Sandbox | Fixed 2026-12-28 |
 | [FIXED-1700](#fixed-1700--a-nightly-run-with-no-runner-undid-a-commits-macos-pass) | Medium | CI / Release | Fixed 2026-12-28 |
 | [FIXED-1682](#fixed-1682--a-macos-runner-shortage-blocked-every-merge-and-the-release-gate-missed-the-sandbox-proof) | Medium | CI / Release | Fixed 2026-12-15 |

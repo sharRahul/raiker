@@ -199,6 +199,28 @@ def test_a_narrowed_grant_lends_only_for_what_it_names(
         pass
 
 
+@pytest.mark.parametrize(
+    "typed", ["github.com/Acme/Repo", "https://GitHub.com/Acme/Repo.git", "git@github.com:Acme/Repo.git"]
+)
+def test_a_grant_covers_its_repository_however_it_was_typed(broker: GitCredentialBroker, typed: str) -> None:
+    broker.store_token(TOKEN)
+    assert broker.grant("once", repository=typed).repository == "github.com/acme/repo"
+    with pytest.raises(GitCredentialError) as caught, broker.lend(repository="github.com/acme/other"):
+        pass
+    assert caught.value.reason == "git_grant_other_repository"
+    with broker.lend(repository="github.com/acme/repo"):
+        pass
+
+
+def test_a_repository_that_cannot_be_read_covers_nothing(broker: GitCredentialBroker) -> None:
+    """A bad name must not become an unnarrowed grant."""
+    broker.store_token(TOKEN)
+    assert broker.grant("once", repository="not-a-repository").repository
+    with pytest.raises(GitCredentialError) as caught, broker.lend(repository="github.com/acme/repo"):
+        pass
+    assert caught.value.reason == "git_grant_other_repository"
+
+
 def test_the_environment_token_is_lent_only_under_a_grant(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

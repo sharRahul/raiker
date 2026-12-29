@@ -2932,7 +2932,7 @@ export type GitGrantRequest = {
   scope?: string;
   session_id?: string | null;
   reason?: string;
-  operation?: "push" | null;
+  operation?: "push" | "fetch" | null;
   repository?: string | null;
   branch?: string | null;
 };

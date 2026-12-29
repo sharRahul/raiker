@@ -14849,7 +14849,10 @@
           "operation": {
             "anyOf": [
               {
-                "const": "push",
+                "enum": [
+                  "push",
+                  "fetch"
+                ],
                 "type": "string"
               },
               {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ import pytest
 
 from raiker.approvals.execution import EXECUTABLE_ON_APPROVAL
 from raiker.cli.principal_resolver import bootstrap_owner
+from raiker.github.delegations import DelegationService
 from raiker.models.contracts import ToolCallProposal
 from raiker.models.tool_call_validation import validate_tool_call
 from raiker.runtime.authority.activation import get_activation_requirement
@@ -150,6 +152,45 @@ def test_a_fetch_grant_lends_and_a_push_grant_does_not(repo: Path, transfers: li
     GitFetchExecutor(repo, store).execute(_act("git_fetch", {}), human(OWNER, role_ids=()))
     assert transfers[-1]["env"]["RAIKER_GIT_PUSH_TOKEN"] == TOKEN
     assert TOKEN not in " ".join(transfers[-1]["command"])
+
+
+def _delegate_fetch(repo: Path, repository: str = "github.com/acme/demo") -> SQLiteStore:
+    store = SQLiteStore(repo)
+    GitCredentialBroker(store, OWNER).store_token(TOKEN)
+    DelegationService(store, OWNER).create(
+        created_by=human(OWNER, role_ids=()), repository=repository, operations=["fetch"], max_actions=5,
+    )
+    return store
+
+
+def test_an_approved_fetch_uses_the_owners_delegation(repo: Path, transfers: list[dict[str, Any]]) -> None:
+    store = _delegate_fetch(repo)
+    approved = replace(_act("git_fetch", {}), authority_kind="approval", authority_id="appr_1")
+    result = GitFetchExecutor(repo, store).execute(approved, human(OWNER, role_ids=()))
+    assert result.ok is True, result.reason_code
+    assert transfers[-1]["env"]["RAIKER_GIT_PUSH_TOKEN"] == TOKEN
+    (row,) = DelegationService(store, OWNER).delegations()
+    assert row["actions_used"] == 1
+
+
+def test_a_delegation_lends_only_to_approved_fetches_of_its_repository(
+    repo: Path, transfers: list[dict[str, Any]]
+) -> None:
+    owner = human(OWNER, role_ids=())
+    approved = replace(_act("git_fetch", {}), authority_kind="approval", authority_id="appr_1")
+    other = _delegate_fetch(repo, "github.com/acme/other")
+    GitFetchExecutor(repo, other).execute(approved, owner)
+    assert transfers[-1]["env"].get("RAIKER_GIT_PUSH_TOKEN", "") == ""
+    store = _delegate_fetch(repo)
+    # Started by the person, with no approval behind it: a delegation is not a grant.
+    GitFetchExecutor(repo, store).execute(_act("git_fetch", {}), owner)
+    assert transfers[-1]["env"].get("RAIKER_GIT_PUSH_TOKEN", "") == ""
+    service = DelegationService(store, OWNER)
+    for row in service.delegations():
+        assert row["actions_used"] == 0
+        service.revoke(str(row["delegation_id"]), revoked_by=owner)
+    GitFetchExecutor(repo, store).execute(approved, owner)
+    assert transfers[-1]["env"].get("RAIKER_GIT_PUSH_TOKEN", "") == ""
 
 
 def test_a_clone_lands_in_the_workspace(repo: Path, transfers: list[dict[str, Any]]) -> None:
