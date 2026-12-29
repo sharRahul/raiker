@@ -224,6 +224,12 @@ class GithubConnectorExecutor:
                 "content_length": outcome.get("content_length"),
                 "content_redacted": True,
             },
+            # Never audited or stored: only a caller holding this result, such as
+            # the parked turn whose read the owner approved, sees what it says.
+            transient={
+                "content": outcome.get("content", ""),
+                "truncated": bool(outcome.get("content_truncated")),
+            },
         )
 
     def _fail(self, action_id: str, reason_code: str) -> ExecutionResult:

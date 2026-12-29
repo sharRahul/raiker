@@ -944,9 +944,15 @@ def _patch_candidate(
     return _PatchCandidate(resolved, before, proposed, operation)
 
 
+#: What `git diff` writes above a file's own two headers. A hunk's lines start
+#: with a space, "+" or "-", so these are never file content. Mode changes and
+#: renames are not here: a patch that asks for one is still refused.
+_GIT_PATCH_HEADERS = ("diff --git ", "index ", "new file mode 100644", "deleted file mode ")
+
+
 def _split_unified_patch(patch: str) -> list[str] | dict[str, Any]:
     """Split a git-style unified diff into file sections without interpreting hunks."""
-    lines = patch.splitlines(keepends=True)
+    lines = [line for line in patch.splitlines(keepends=True) if not line.startswith(_GIT_PATCH_HEADERS)]
     starts = [
         index for index in range(len(lines) - 1)
         if lines[index].startswith("--- ") and lines[index + 1].startswith("+++ ")

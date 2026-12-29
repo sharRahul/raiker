@@ -70,6 +70,10 @@ ENVIRONMENT_NAMES = frozenset({
 #: At the copy's top only: where the package managers' caches land, because a
 #: sandboxed command's HOME is the copy.
 ENVIRONMENT_ROOT_NAMES = frozenset({".cache", ".npm", ".local", ".cargo"})
+#: The same for a Mac's own cache folder: Apple's Python writes one compiled
+#: file per module it imports there. Only this path, as a project may well have
+#: a `Library` folder of its own.
+_HOME_CACHES = PurePosixPath("Library/Caches")
 DEFAULT_MAX_FILES = 200_000
 DEFAULT_MAX_BYTES = 4 * 1024**3
 _CHUNK = 1024 * 1024
@@ -166,7 +170,9 @@ def _walk(
                 if _is_link_like(entry):
                     yield relative.as_posix(), None, "link"
                 elif entry.is_dir(follow_symlinks=False):
-                    if not _is_environment(directory, entry.name, top=not prefix.parts):
+                    if relative != _HOME_CACHES and not _is_environment(
+                        directory, entry.name, top=not prefix.parts
+                    ):
                         pending.append((Path(entry.path), relative))
                 elif entry.is_file(follow_symlinks=False):
                     yield relative.as_posix(), entry, None
@@ -229,12 +235,31 @@ def _copy_file(source: Path, target: Path, *, single_link: bool = False) -> str:
     return digest.hexdigest()
 
 
+def _handle_directory(descriptor: int) -> Path:
+    """A path that names the open directory itself, wherever its own path now leads."""
+    if sys.platform != "darwin":
+        return Path(f"/proc/self/fd/{descriptor}")
+    # macOS cannot look names up under /dev/fd. A volume without inode paths
+    # (some network and FAT volumes) is refused, never addressed by name.
+    opened = os.fstat(descriptor)
+    directory = Path(f"/.vol/{opened.st_dev}/{opened.st_ino}")
+    try:
+        same = os.path.samestat(opened, directory.lstat())
+    except OSError:
+        same = False
+    if not same:
+        raise WorkspaceError("workspace_promotion_handles_unavailable")
+    return directory
+
+
 class _PromotionPaths:
     """Keep Apply's parent directories pinned until rollback has finished.
 
     Every component is opened relative to its pinned parent with O_NOFOLLOW.
-    /proc/self/fd names only these already-open directories; swapping a checked
-    directory for a symlink cannot redirect a later read, replace or unlink.
+    Linux's /proc/self/fd and macOS's /.vol/<device>/<inode> name only these
+    already-open directories; swapping a checked directory for a symlink cannot
+    redirect a later read, replace or unlink. The open handle also keeps macOS
+    from giving that inode number to another directory.
     Windows pins absolute ancestors against rename and in-place reparse edits.
     Platforms without a pinned implementation refuse before filesystem effects.
     """
@@ -247,8 +272,14 @@ class _PromotionPaths:
         self.windows_pins: DirectoryPins | None = None
 
     def __enter__(self) -> _PromotionPaths:
-        if sys.platform == "linux":
-            self.handles[()] = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        if sys.platform in {"linux", "darwin"}:
+            descriptor = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                _handle_directory(descriptor)
+            except BaseException:
+                os.close(descriptor)
+                raise
+            self.handles[()] = descriptor
         elif sys.platform == "win32":
             from raiker.execution.windows_file_handles import DirectoryPins
 
@@ -305,7 +336,7 @@ class _PromotionPaths:
                     pass  # Still opened with O_NOFOLLOW below.
                 descriptor = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)  # type: ignore[attr-defined]
             self.handles[key] = descriptor
-        return Path(f"/proc/self/fd/{self.handles[parts[:-1]]}") / parts[-1]
+        return _handle_directory(self.handles[parts[:-1]]) / parts[-1]
 
     @staticmethod
     def _windows_error(exc: OSError, relative: str | None = None) -> None:
@@ -399,7 +430,9 @@ def create_task_workspace(
     total = 0
     try:
         for relative, entry, problem in _walk(source_path):
-            if problem is not None or entry is None:
+            if problem is not None or entry is None or _unsafe_relative(relative) == "protected_path":
+                # A nested repository's `.git` too: a review never accepts it,
+                # so a copied one would read as deleted and block every Apply.
                 workspace.skipped.append(relative)
                 continue
             if len(workspace.manifest) >= max_files:

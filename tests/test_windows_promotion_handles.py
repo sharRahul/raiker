@@ -181,7 +181,11 @@ def test_failed_windows_rollback_retains_backups_until_recovery(
     assert (project / "src/app.py").read_text() == "print('v1')\n"
 
 
-@pytest.mark.parametrize("platform", ["darwin", "unsupported"])
+@pytest.mark.parametrize("platform", [
+    # Elsewhere there are no /.vol inode paths, so claiming to be macOS still refuses.
+    pytest.param("darwin", marks=pytest.mark.skipif(sys.platform == "darwin", reason="macOS pins by inode")),
+    "unsupported",
+])
 def test_unpinned_platform_refuses_promotion_before_mutation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str,
 ) -> None:

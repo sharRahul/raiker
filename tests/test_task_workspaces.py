@@ -318,3 +318,30 @@ def test_the_registry_keeps_recorded_copies_and_sweeps_only_orphans(tmp_path: Pa
     assert not kept.root.exists()
     assert registry.entries("owner") == []
 
+
+def test_a_nested_repositorys_git_folder_stays_out_and_its_files_still_apply(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    (project / "app" / ".git").mkdir(parents=True)
+    (project / "app" / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+    (project / "app" / "main.py").write_text("before")
+    workspace = create_task_workspace(project, tmp_path / "copies", "task")
+    assert not (workspace.root / "app" / ".git").exists()
+    (workspace.root / "app" / "main.py").write_text("after")
+    diff = diff_workspace(workspace)
+    assert (diff.modified, diff.deleted, diff.rejected) == (("app/main.py",), (), ())
+    promote(workspace, diff)
+    assert (project / "app" / "main.py").read_text() == "after"
+    assert (project / "app" / ".git" / "HEAD").is_file()
+
+    (workspace.root / "app" / ".git").mkdir()
+    (workspace.root / "app" / ".git" / "config").write_text("[core]\n")
+    assert diff_workspace(workspace).rejected == (("app/.git/config", "protected_path"),)
+
+
+def test_a_macs_cache_folder_is_not_reviewed_but_a_projects_library_is(tmp_path: Path) -> None:
+    workspace = create_task_workspace(_project(tmp_path), tmp_path / "copies", "task")
+    for name in ("Library/Caches/com.apple.python/os.pyc", "Library/Caches.txt", "src/Library/Caches/x"):
+        path = workspace.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    assert diff_workspace(workspace).created == ("Library/Caches.txt", "src/Library/Caches/x")

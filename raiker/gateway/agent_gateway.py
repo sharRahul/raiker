@@ -587,7 +587,7 @@ class AgentGateway:
         repository, branch or environment changed would continue its plan in a
         place it never inspected. Returns the moved fields, or ``None``.
         """
-        from raiker.control.build_target import describe_target, load_turn_target, target_drift
+        from raiker.control.build_target import describe_target, load_turn_target, turn_target_drift
 
         try:
             started = load_turn_target(
@@ -600,8 +600,9 @@ class AgentGateway:
                 if started.get("repo_id")
                 else None
             )
-            drift = target_drift(
-                started, describe_target(self.store, self.workspace_root, self.owner_principal_id, repo)
+            drift = turn_target_drift(
+                self.store, session_id=envelope.session_id, turn_id=envelope.turn_id, started=started,
+                current=describe_target(self.store, self.workspace_root, self.owner_principal_id, repo),
             )
         except Exception:  # noqa: BLE001 — unreadable is not drift
             return None

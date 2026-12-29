@@ -124,6 +124,18 @@ def test_the_issue_to_pr_routine_drafts_a_task_and_starts_nothing(
     unavailable = client.post("/api/github/routines/issue-to-pr", json=payload, headers=h).json()
     assert unavailable["blocked_needs_owner"] is True and unavailable["delegation_problems"]
     monkeypatch.setattr(routes, "_routine_http", lambda: None)
+    # On a fresh account Git and GitHub are off, and the plan says so (FIXED-1707).
+    fresh = client.post("/api/github/routines/issue-to-pr", json=payload, headers=h).json()
+    assert {s["decision"] for s in fresh["steps"] if s["step"] != "report"} == {"off"}
+    for capability in (
+        "file_write_execution", "connector_github_runtime", "git_fetch_execution", "git_write_execution", "git_push_execution",
+    ):
+        client.post(f"/api/capability-gates/{capability}/threat-ack", json={"reason": "test"}, headers=h)
+        turned_on = client.post(
+            f"/api/capability-gates/{capability}/set",
+            json={"target_state": "enabled_runtime", "reason": "test", "confirmation_token": "confirm"}, headers=h,
+        )
+        assert turned_on.status_code == 200, turned_on.text
     tasks_before = client.get("/api/tasks", headers=h).json()
     routine = client.post(
         "/api/github/routines/issue-to-pr",
@@ -134,7 +146,7 @@ def test_the_issue_to_pr_routine_drafts_a_task_and_starts_nothing(
     body = routine.json()
     assert body["delegation_problems"] == [], body["delegation_problems"]
     assert body["repository"] == "github.com/octo/demo" and body["blocked_needs_owner"] is False
-    assert {s["decision"] for s in body["steps"] if s["operation"] != "read"} == {"runs_under_delegation"}
+    assert {s["decision"] for s in body["steps"] if s["operation"] not in ("read", "change")} == {"runs_under_delegation"}
     assert body["title"] == "Issue #7 → pull request (octo/demo)"
     assert "raiker/issue-7" in body["description"] and "untrusted data" in body["description"]
     assert "Never delete branch, merge" in body["description"]

@@ -57,6 +57,7 @@
     runs: "Runs",
     runs_under_delegation: "Runs under the delegation",
     asks: "Asks you first",
+    off: "Turned off in Permissions",
   };
 
   let appClientId = $state("");

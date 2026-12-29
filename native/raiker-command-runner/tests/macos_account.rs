@@ -95,6 +95,35 @@ fn run(copy: &Copy, memory: u64, argv: &[&str]) -> Output {
 const GIB: u64 = 1024 * 1024 * 1024;
 
 #[test]
+fn apples_git_and_python_run_while_other_system_folders_stay_closed() {
+    let _serial = serial();
+    let Some(base) = configured() else { return };
+    let copy = copy_under(&base, "tools");
+    for argv in [
+        ["/usr/bin/git", "--version"].as_slice(),
+        ["/usr/bin/git", "init", "-q", "made"].as_slice(),
+        ["/usr/bin/python3", "-c", "import ssl, sqlite3"].as_slice(),
+        [
+            "/usr/bin/python3",
+            "-c",
+            "import os, tempfile; t = tempfile.mkstemp()[1]; assert os.path.realpath(t).startswith(os.getcwd()), t",
+        ]
+        .as_slice(),
+    ] {
+        let output = run(&copy, 2 * GIB, argv);
+        assert!(
+            output.status.success(),
+            "{argv:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    for closed in ["/Users", "/Library", "/Library/Preferences"] {
+        let output = run(&copy, 2 * GIB, &["/bin/ls", closed]);
+        assert!(!output.status.success(), "{closed}");
+    }
+}
+
+#[test]
 fn the_account_probe_measures_every_control_enforced_including_descendants() {
     let _serial = serial();
     let Some(_) = configured() else { return };

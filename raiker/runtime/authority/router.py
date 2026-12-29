@@ -1108,7 +1108,18 @@ class RuntimeAuthority:
         if principal.principal_type == PrincipalType.HUMAN or action.authority_kind == "approval":
             return True
         target = self.repository_write_target(action, principal)
-        return target is None or self._covering_delegation(principal, target)[0] is not None
+        return (
+            target is None
+            or bool(target.get("optional"))
+            or self._covering_delegation(principal, target)[0] is not None
+        )
+
+    def repository_delegation_covers(self, action: GovernedAction, principal: Principal) -> bool:
+        """Whether the owner's delegation, and nothing else, lets this run now — spending nothing."""
+        if principal.principal_type == PrincipalType.HUMAN or action.authority_kind == "approval":
+            return False
+        target = self.repository_write_target(action, principal)
+        return target is not None and self._covering_delegation(principal, target)[0] is not None
 
     def _repository_delegation(
         self, action: GovernedAction, principal: Principal, target: dict[str, Any]
@@ -1874,11 +1885,17 @@ class RuntimeAuthority:
             and action.authority_kind != "approval"
         ):
             target = self.repository_write_target(action, principal)
+            # A fetch needs no delegation — it brings content in, and the owner's
+            # Allow is enough for it — so for one a delegation only ever saves a
+            # question. Everything else here asks without one.
+            optional = target is not None and bool(target.get("optional"))
+            if optional and not effective_needs_approval:
+                target = None
             if target is not None:
                 delegation_applied, problems = self._repository_delegation(action, principal, target)
                 grant_applied = None
                 effective_needs_approval = delegation_applied is None
-                if delegation_applied is None:
+                if delegation_applied is None and not optional:
                     self._event(
                         event_type="repository_delegation_refused",
                         actor="runtime_authority",
@@ -1893,7 +1910,7 @@ class RuntimeAuthority:
                         session_id=action.session_id,
                         turn_id=action.turn_id,
                     )
-                else:
+                elif delegation_applied is not None:
                     action = replace(
                         action,
                         authority_kind="delegation",

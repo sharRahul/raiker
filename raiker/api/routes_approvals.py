@@ -35,6 +35,7 @@ from raiker.approvals.execution import (
     ApprovalExecutionBridge,
     approval_arguments,
     executable_capability,
+    reads_on_approval,
 )
 from raiker.contracts.ids import utc_now
 from raiker.contracts.models import OWNER_QUESTION_TOOL
@@ -936,6 +937,17 @@ async def resolve_approval(
                 principal_id=session.principal_id,
             )
         )
+    if body.approve and reads_on_approval(approved_tool) and not approval_row.get("critical"):
+        # FIXED-1707 — the same for reading a GitHub issue under *Ask me*.
+        return serialize_dto(
+            _approved_read_answer(
+                request, store, approval_row, approval_id, resolution,
+                await asyncio.to_thread(bridge.read_github, approval_row, principal),
+                capability="connector_github_runtime",
+                body_reason=body.reason, owner_user_id=owner_user_id,
+                principal_id=session.principal_id,
+            )
+        )
     proposed_by, approved_by, machine_identity = _approval_attribution(
         request, approval_id, user_id=owner_user_id, principal_id=session.principal_id
     )
@@ -1000,8 +1012,30 @@ async def _run_approved_mcp_call(
             owner_approved=True,
         )
     )
+    return _approved_read_answer(
+        request, store, approval_row, approval_id, resolution, raw,
+        capability="mcp_connector_runtime", body_reason=body_reason,
+        owner_user_id=owner_user_id, principal_id=principal_id,
+    )
+
+
+def _approved_read_answer(
+    request: Request,
+    store: SQLiteStore,
+    approval_row: dict[str, Any],
+    approval_id: str,
+    resolution: Any,
+    raw: dict[str, Any],
+    *,
+    capability: str,
+    body_reason: str,
+    owner_user_id: str | None,
+    principal_id: str,
+) -> ApprovalResolved:
+    """Record how an approved call ended and hand what it returned to its turn."""
+    tool_name = str(approval_row.get("tool_name", ""))
     ran = raw.get("status") == "success"
-    reason_code = None if ran else str((raw.get("error") or {}).get("type") or "mcp_call_failed")
+    reason_code = None if ran else str((raw.get("error") or {}).get("type") or "approved_call_failed")
     EventLogWriter(store).append(
         make_event(
             session_id=str(approval_row.get("session_id") or "approval_inbox"),
@@ -1012,7 +1046,7 @@ async def _run_approved_mcp_call(
             payload={
                 "approval_id": approval_id,
                 "tool_name": tool_name,
-                "capability": "mcp_connector_runtime",
+                "capability": capability,
                 **({"reason_code": reason_code} if reason_code else {}),
             },
         )
@@ -1023,7 +1057,7 @@ async def _run_approved_mcp_call(
     outcome = approval_outcome(
         approved=True,
         executed=ran,
-        capability="mcp_connector_runtime",
+        capability=capability,
         artifacts=(
             {"content": raw.get("content", ""), "truncated": bool(raw.get("truncated"))}
             if ran

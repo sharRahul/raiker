@@ -125,7 +125,7 @@ class SessionService:
         declared checks. ``None`` when the session or turn is not this owner's.
         """
         from raiker.control.build_outcome import classify_build_turn, read_back_writes
-        from raiker.control.build_target import describe_target, load_turn_target, target_drift
+        from raiker.control.build_target import describe_target, load_turn_target, turn_target_drift
         from raiker.execution.commands.store import CommandStore
 
         row = self.store.load_session(session_id)
@@ -175,7 +175,9 @@ class SessionService:
                 else None
             )
             current = describe_target(self.store, workspace_root, owner_principal_id, repo)
-            drift = target_drift(started, current)
+            drift = turn_target_drift(
+                self.store, session_id=session_id, turn_id=turn_id, started=started, current=current
+            )
         outcome = classify_build_turn(
             tool_actions=actions,
             command_runs=runs,

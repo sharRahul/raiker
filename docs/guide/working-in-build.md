@@ -350,13 +350,19 @@ anything changed, the step waits for you. Before a push or a pull request Raiker
 also asks GitHub whose repository it is now (once a minute at most); a
 repository transferred, re-created or out of reach makes the step wait. On a
 repository with a GitHub remote, creating a branch and committing follow the same
-rule: an agent does them unprompted only on a branch a delegation covers.
+rule: an agent does them unprompted only on a branch a delegation covers. A turn
+in **Plan** or **Suggest changes** asks even when a delegation covers the step.
+If you approve a push with no Git grant in force, a delegation that covers it
+lends the credential.
 
 **Handing Raiker an issue to fix** (Connections → Services → GitHub sign-in → *Issue to pull
 request*): choose a delegation — or none, and every write asks — the issue
 number and a work branch, then **Show the plan**. Each step says whether it
-*Runs*, *Runs under the delegation* or *Asks you first*, and merging, deleting a
+*Runs*, *Runs under the delegation*, *Asks you first* or *Turned off in
+Permissions*, and merging, deleting a
 branch, protected branches and workflows are listed as never part of it.
+Reading the issue asks you first unless GitHub is set to **Allow**; approving
+reads that one issue, once.
 Nothing is scheduled until you pick the project that holds the repository's
 local checkout and press **Schedule as a Build task**. The task's instructions
 are not its authority: each write still meets the same delegation check, and
@@ -458,7 +464,8 @@ A turn that is waiting for your approval is checked again before it continues.
 If its folder, repository, branch or environment changed while it waited, it is
 **not continued**: the turn says *This turn was not continued: the folder,
 repository, branch or environment it started on has changed since*, and you
-start a new turn where you are now.
+start a new turn where you are now. A branch the turn created itself, with your
+approval, is not such a change.
 
 The same check covers the authority the turn started under. A Build turn
 records the delegations on its repository and the Git credential selected when

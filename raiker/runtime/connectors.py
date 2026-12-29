@@ -259,6 +259,23 @@ class GithubConnectorService:
             "content_truncated": summary["content_truncated"] or bool(fetched.get("truncated")),
         }
 
+    def read_asks_owner(self, resource: str, repo: str, number: Any = None) -> bool:
+        """Whether the only thing between this read and GitHub is the owner's yes.
+
+        True under *Ask me* with everything else in place. A read that would be
+        refused anyway — switched off, denied, no account, a malformed request —
+        is not a question worth putting to anybody, so it answers False and the
+        read's own checks say why (FIXED-1707).
+        """
+        if not self._gate_enabled() or self._mode() not in (DecisionMode.ASK, DecisionMode.AUTO):
+            return False
+        resource = (resource or "").strip()
+        if resource not in GITHUB_EXTRA_RESOURCES and (
+            resource not in _RESOURCE_PATHS or not re.fullmatch(r"[1-9]\d*", str(number).strip())
+        ):
+            return False
+        return bool(_REPO_RE.match((repo or "").strip())) and self.credential_configured() and self.egress_allowed()
+
     def _read_refusal(self, authority: object | None) -> dict[str, Any] | None:
         """Gate, decision mode, credential and egress for a read; None when it may go."""
         if not is_routed(authority, _CAP):

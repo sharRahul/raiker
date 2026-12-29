@@ -12,7 +12,7 @@ import pytest
 from raiker.execution import workspaces
 from tests.test_task_workspaces import _project
 
-pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux pinned directory handles")
+pytestmark = pytest.mark.skipif(sys.platform not in {"linux", "darwin"}, reason="POSIX pinned directory handles")
 
 
 @pytest.mark.parametrize("side", ["copy", "project"])
@@ -78,8 +78,6 @@ def test_rollback_replaces_a_planted_leaf_without_truncating_its_referent(
 
 
 def test_fifo_substitution_is_refused_without_waiting_for_a_writer(tmp_path: Path) -> None:
-    if sys.platform != "linux":
-        pytest.skip("Linux FIFO substitution")
     fifo = tmp_path / "fifo"
     os.mkfifo(fifo)
     with pytest.raises(workspaces.WorkspaceError, match="workspace_path_unsafe"):
@@ -113,3 +111,13 @@ def test_persistent_enospc_retains_journal_and_recovers_after_space_returns(
     assert workspaces.recover_promotions(journal) == [pending[0].name]
     assert (project / "README.md").read_text() == "readme\n"
     assert (project / "src/app.py").read_text() == "print('v1')\n"
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS inode paths")
+def test_a_volume_without_inode_paths_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Never fall back to a name that could be swapped."""
+    project = _project(tmp_path)
+    workspace = workspaces.create_task_workspace(project, tmp_path / "copies", "task")
+    monkeypatch.setattr(workspaces.os.path, "samestat", lambda *_: False)
+    with pytest.raises(workspaces.WorkspaceError, match="workspace_promotion_handles_unavailable"):
+        workspaces.diff_workspace(workspace)

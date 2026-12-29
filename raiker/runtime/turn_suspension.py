@@ -191,6 +191,10 @@ def queued_denial_outcome(*, tool_name: str, reasons: list[str]) -> dict[str, An
         "tool_name": tool_name,
         "reasons": reasons,
         "note": (
+            f"Raiker has paused `{tool_name}` for now, so this call did not run. Do not call it again in "
+            "this turn. Do what you can without it, then tell the owner what is left."
+            if reasons == ["capability_contained"]
+            else
             "Policy refused this call, so it did not run. The other calls in this "
             "batch were decided separately — do not assume they were refused too."
         ),

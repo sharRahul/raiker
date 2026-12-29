@@ -133,7 +133,7 @@ class ApprovalService:
             [str(row.get("approval_id", "")) for row in rows]
         )
         titles = self._session_titles({str(row.get("session_id") or "") for row in rows})
-        from raiker.approvals.execution import ApprovalExecutionBridge
+        from raiker.approvals.execution import ApprovalExecutionBridge, reads_on_approval
 
         bridge = ApprovalExecutionBridge(self.store)
         return [
@@ -145,8 +145,11 @@ class ApprovalService:
                     # Whether approving this one carries it out, so the floating
                     # card never says "record only" for a save that will happen.
                     executes_action=str(row.get("status", "")) == "pending"
-                    and bridge.executes_on_resolution(
-                        str(row.get("tool_name", "")), principal_id, critical=bool(row.get("critical"))
+                    and (
+                        reads_on_approval(str(row.get("tool_name", "")))
+                        or bridge.executes_on_resolution(
+                            str(row.get("tool_name", "")), principal_id, critical=bool(row.get("critical"))
+                        )
                     ),
                 ),
                 principal_id,
@@ -290,7 +293,7 @@ class ApprovalService:
     def _approval_detail(
         self: DashboardService, row: dict[str, Any], *, principal_id: str | None = None
     ) -> ApprovalDetailView:
-        from raiker.approvals.execution import ApprovalExecutionBridge
+        from raiker.approvals.execution import ApprovalExecutionBridge, reads_on_approval
 
         approval_id = str(row["approval_id"])
         view = self._placed_approval_view(
@@ -328,7 +331,8 @@ class ApprovalService:
         # the target capability are both enabled; either gate being off returns
         # this approval to metadata-only, and the notice says so.
         bridge = ApprovalExecutionBridge(self.store)
-        relays = bridge.executes_on_resolution(
+        reads = reads_on_approval(view.tool_name) and not view.critical
+        relays = reads or bridge.executes_on_resolution(
             view.tool_name, principal_id, critical=view.critical
         )
         # BUG-346 — which owner switch keeps this from running, when one does.
@@ -337,6 +341,12 @@ class ApprovalService:
         )
         if connector_write:
             notice = "Approving this connector write executes this exact action once."
+        elif reads:
+            notice = (
+                "Approving this reads the item above from GitHub with your own credential, "
+                "once. What it says goes to the waiting conversation as untrusted data; "
+                "nothing on GitHub changes."
+            )
         elif relays and view.tool_name == "create_task":
             # BUG-62 — the file wording below promises a checkpointed diff, which
             # a task row does not have. Saying where it lands is the useful part.

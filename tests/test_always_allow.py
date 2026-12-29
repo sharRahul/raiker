@@ -281,6 +281,49 @@ def test_approving_an_mcp_call_runs_it_and_hands_the_turn_its_output(
     assert logs and all("TOOL-SAID-HELLO" not in text for text in logs)
 
 
+def test_approving_a_github_read_hands_the_waiting_turn_what_it_says(
+    owner: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FIXED-1707 — read once, for the turn only, and never turned into a write."""
+    from raiker.runtime.connectors import GITHUB_TOKEN_ENV
+    from raiker.storage.sqlite import SQLiteStore
+    from tests.test_github_connector import _enable_gate, _ok_fetch
+
+    client, h, ws = owner
+    monkeypatch.setenv(GITHUB_TOKEN_ENV, "ghp_secrettoken")
+    monkeypatch.setenv("RAIKER_CONNECTOR_EGRESS_ALLOWLIST", "api.github.com")
+    monkeypatch.setattr("raiker.runtime.connectors._default_fetch", _ok_fetch)
+    outcomes: list[dict[str, Any]] = []
+
+    def record(_request: Any, _store: Any, _approval: Any, outcome: dict[str, Any]) -> dict[str, Any]:
+        outcomes.append(outcome)
+        return {}
+
+    monkeypatch.setattr("raiker.api.routes_approvals._record_resume_outcome", record)
+    store = SQLiteStore(ws)
+    row = store._row("SELECT principal_id FROM principals WHERE principal_type = 'human' LIMIT 1")
+    assert row is not None
+    monkeypatch.setattr("tests.test_github_connector.OWNER", str(row["principal_id"]))
+    _enable_gate(ws, store)
+    arguments = {"resource": "issue", "repo": "octo/repo", "number": "5", "operation": "create_comment"}
+    approval_id = _approval_for_owner(ws, "github_read", arguments, name="read")
+    card = client.get(f"/api/approvals/{approval_id}", headers=h).json()
+    assert "reads the item above from GitHub" in str(card)
+    decided = client.post(
+        f"/api/approvals/{approval_id}/resolve", json={"approve": True, "reason": ""}, headers=h
+    )
+    assert decided.status_code == 200, decided.text
+    assert decided.json()["status"] == "executed"
+    assert "login button does nothing" in str(outcomes[-1])
+    logs = [path.read_text(encoding="utf-8") for path in ws.rglob("*.jsonl")]
+    assert logs and all("login button does nothing" not in text for text in logs)
+    again = client.post(
+        f"/api/approvals/{approval_id}/resolve", json={"approve": True, "reason": ""}, headers=h
+    )
+    assert again.status_code >= 400
+
+
 def test_an_mcp_tool_always_allow_names_exactly_that_tool() -> None:
     pattern = subject_grants.pattern_for("mcp__docs__search", {"query": "x"})
     assert pattern == "mcp:mcp__docs__search"

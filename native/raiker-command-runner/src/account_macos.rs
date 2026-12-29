@@ -63,6 +63,8 @@ const FIND: &str = "/usr/bin/find";
 const DSCL: &str = "/usr/bin/dscl";
 const VISUDO: &str = "/usr/sbin/visudo";
 const PKILL: &str = "/usr/bin/pkill";
+/// A run's temp folder, relative to its copy.
+const RUN_TEMP: &str = ".cache/raiker-tmp";
 /// Role accounts live below 500 on macOS, where they stay off the login
 /// window. The range is searched for an id no user or group already holds.
 const ID_RANGE: std::ops::RangeInclusive<u32> = 400..=499;
@@ -883,7 +885,12 @@ pub fn account_run(handoff: &Path) -> Result<i32, String> {
     let mut command = Command::new(sandbox_exec);
     command.args(macos_arguments(&policy, &argv)?);
     command.env_clear();
-    command.envs(account_environment(environment, &account.name));
+    // The owner's temp folder is closed to the account, so a program gets one
+    // in its copy, under the folder a review leaves out as a cache. A copy
+    // that cannot hold it still runs; only temp files fail, as they did.
+    let temp = root.join(RUN_TEMP);
+    let _ = fs::create_dir_all(&temp);
+    command.envs(account_environment(environment, &account.name, &temp));
     command.current_dir(&policy.cwd);
     bound_account_child(&mut command, &policy);
     let mut child = command.spawn().map_err(|error| {
@@ -918,18 +925,31 @@ pub fn account_run(handoff: &Path) -> Result<i32, String> {
 
 /// The run's environment, as Raiker built it, with the identity variables
 /// naming the account rather than the owner.
-fn account_environment(environment: Vec<(String, String)>, name: &str) -> Vec<(String, String)> {
+fn account_environment(
+    environment: Vec<(String, String)>,
+    name: &str,
+    temp: &Path,
+) -> Vec<(String, String)> {
     let mut merged: Vec<(String, String)> = environment
         .into_iter()
         .filter(|(name, _)| {
             !matches!(
                 name.as_str(),
-                "USER" | "LOGNAME" | "SUDO_USER" | "SUDO_UID" | "SUDO_GID" | "SUDO_COMMAND"
+                "USER"
+                    | "LOGNAME"
+                    | "SUDO_USER"
+                    | "SUDO_UID"
+                    | "SUDO_GID"
+                    | "SUDO_COMMAND"
+                    | "TMPDIR"
+                    | "TMP"
+                    | "TEMP"
             )
         })
         .collect();
     merged.push(("USER".into(), name.into()));
     merged.push(("LOGNAME".into(), name.into()));
+    merged.push(("TMPDIR".into(), temp.to_string_lossy().into_owned()));
     merged
 }
 
@@ -1236,9 +1256,14 @@ mod tests {
                 ("USER".into(), "owner".into()),
                 ("SUDO_UID".into(), "501".into()),
                 ("PATH".into(), "/usr/bin".into()),
+                ("TMPDIR".into(), "/var/folders/owner/T".into()),
             ],
             "_raikersandbox2",
+            Path::new("/copy/.cache/raiker-tmp"),
         );
+        let temps: Vec<_> = merged.iter().filter(|(name, _)| name == "TMPDIR").collect();
+        assert_eq!(temps.len(), 1);
+        assert_eq!(temps[0].1, "/copy/.cache/raiker-tmp");
         assert!(merged.contains(&("USER".into(), "_raikersandbox2".into())));
         assert!(merged.contains(&("PATH".into(), "/usr/bin".into())));
         assert!(

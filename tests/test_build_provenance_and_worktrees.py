@@ -300,6 +300,38 @@ def test_a_parked_turn_whose_branch_moved_is_closed_not_resumed(tmp_path: Path) 
     assert closed is not None and closed["status"] == "failed"
 
 
+def test_a_branch_the_turn_made_itself_does_not_close_it(tmp_path: Path) -> None:
+    """FIXED-1707 — approving the turn's own `git_branch` used to end the turn."""
+    from raiker.contracts.models import ToolAction
+    from raiker.gateway.agent_gateway import AgentGateway
+
+    store, repo = _selected(tmp_path)
+    store.create_session("sess_b", str(tmp_path), user_id=None, origin="build")
+    store.insert_turn("sess_b", "turn_b", "Fix it on a branch")
+    record_turn_target(
+        store, owner_principal_id=OWNER, session_id="sess_b", turn_id="turn_b",
+        target=describe_target(store, tmp_path, OWNER, repo),
+    )
+    gateway = AgentGateway(tmp_path, principal_id=OWNER)
+    envelope = _envelope("sess_b", "turn_b")
+
+    def made(name: str, status: str) -> None:
+        store.insert_tool_action(
+            ToolAction(f"act_{name}", "git_branch", {"name": name}, "medium", True), "sess_b", "turn_b", status
+        )
+
+    _git(tmp_path / "app", "checkout", "-q", "-b", "fix-a")
+    made("fix-a", "failed")
+    assert gateway._resume_target_refusal(envelope) == "branch"
+    store.insert_tool_action(
+        ToolAction("act_ok", "git_branch", {"name": "fix-a"}, "medium", True), "sess_b", "turn_b", "success"
+    )
+    assert gateway._resume_target_refusal(envelope) is None
+    # The owner moving the checkout somewhere else still closes it.
+    _git(tmp_path / "app", "checkout", "-q", "-b", "elsewhere")
+    assert gateway._resume_target_refusal(envelope) == "branch"
+
+
 # ── The outcome reads the stored patch review ───────────────────────────────
 
 

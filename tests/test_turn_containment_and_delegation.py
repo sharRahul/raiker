@@ -9,8 +9,11 @@ identity binding never becomes material the parent can cite.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from raiker.contracts.ids import new_id, utc_now
 from raiker.contracts.models import (
@@ -24,6 +27,7 @@ from raiker.contracts.models import (
     UserMetadata,
 )
 from raiker.gateway.agent_gateway import AgentGateway
+from raiker.models.contracts import ModelResponse, ToolCallProposal
 from raiker.models.session_state import TERMINAL_MODEL_SESSION_ID, ModelSessionState
 from raiker.security.containment import (
     CAPABILITY_CONNECTOR,
@@ -32,6 +36,8 @@ from raiker.security.containment import (
     CapabilityContainment,
 )
 from tests.factories import tool_action
+from tests.test_model_tool_call_loop import FakeRouter, _handle, _orchestrator
+from tests.test_model_tool_call_loop import _envelope as _turn_envelope
 
 
 def _envelope() -> PromptEnvelope:
@@ -191,6 +197,47 @@ class TestATurnsOutcomesMoveTheBreaker:
         state = CapabilityBreaker(gateway.store).state(owner, CAPABILITY_TOOL, "web_fetch")
         assert state.state == "paused"
         assert state.last_failure_code == "web_fetch_failed"
+
+    @pytest.mark.parametrize("tool", ["shell", "run_tests", "edit_file"])
+    @pytest.mark.parametrize(
+        "error",
+        [
+            {"type": "runtime_execution_failed", "reason": "execution_failed:exit_code:1"},
+            {"type": "runtime_execution_failed",
+             "reason": "execution_failed:native_sandbox_executable_unreachable"},
+            {"type": "runtime_execution_failed", "reason": "execution_failed:edit_failed:old_text_not_found"},
+            {"type": "old_text_not_found"},
+        ],
+    )
+    def test_failing_tests_and_wrong_guesses_pause_nothing(
+        self, tmp_path: Path, tool: str, error: dict[str, str]
+    ) -> None:
+        """FIXED-1706 — three red test runs paused every command in the middle of a fix."""
+        gateway = _gateway(tmp_path)
+        envelope = _envelope()
+        action = _action(tool, command="python -m pytest")
+        result = replace(_result(action, "failed", "x"), error=error)
+        gateway.runtime.tool_broker.execute = lambda *_a, **_k: (result, _decision(action))  # type: ignore[assignment]
+        for _ in range(5):
+            answered, _ = asyncio.run(gateway.runtime._aexecute_tool(action, envelope, None))
+            assert answered.error == error
+
+    def test_a_paused_tool_does_not_end_the_turn(self, tmp_path: Path) -> None:
+        call = ModelResponse(
+            text="", finish_reason="tool_calls",
+            tool_calls=[ToolCallProposal(call_id="c1", tool_name="read_file", arguments={"path": "a.txt"})],
+        )
+        router = FakeRouter([call, ModelResponse(text="I could not read it.", finish_reason="stop")])
+        runtime = _orchestrator(tmp_path, router)
+        envelope = _turn_envelope("read a.txt")
+        store = runtime.tool_broker.store
+        assert store is not None
+        breaker = CapabilityBreaker(store)
+        for _ in range(3):
+            breaker.record(runtime._source_owner(envelope), CAPABILITY_TOOL, "read_file", ok=False, reason_code="x")
+        response = _handle(runtime, envelope)
+        assert response.status == "completed" and "could not read it" in response.message
+        assert "paused `read_file`" in router.seen_messages[1][-1].content
 
     def test_a_success_leaves_the_tool_alone(self, tmp_path: Path) -> None:
         gateway = _gateway(tmp_path)

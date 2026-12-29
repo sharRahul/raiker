@@ -808,6 +808,14 @@ class NativeSandboxBackend:
                 search_path=environment.get("PATH", ""),
                 project=original.workspace_root,
             )
+        if sys.platform == "darwin" and executable is not None:
+            # The sandbox account cannot read the owner's home, so an install
+            # a toolchain manager put there runs from its copy.
+            copies = self.driver.account_base()
+            if copies is not None:
+                from raiker.execution.commands.sandboxed_program import _reachable_interpreter
+
+                executable = str(_reachable_interpreter(Path(executable), copies))
         home_install = None
         if executable is None and not in_wsl:
             # rustup and nvm install into the owner's home, which is never
@@ -1068,10 +1076,21 @@ _INTERPRETER_NAME = re.compile(r"(python|pip|node|npm|npx)(\d+(\.\d+)*)?")
 _HOME_ROOTS = (Path("/home"), Path("/root"))
 
 
-def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
-    """Install prefixes the Linux boundary must mount for *executable* to run.
+#: Where Homebrew installs, on Apple silicon and on Intel.
+_HOMEBREW = (Path("/opt/homebrew"), Path("/usr/local"))
+_HOMEBREW_PROGRAMS = ("bin", "Cellar", "Frameworks", "lib", "opt", "share", "etc/openssl@3")
 
-    `/usr` is always mounted, so an interpreter there needs nothing. One in
+
+def _in_mac_home(prefix: Path) -> bool:
+    """Whether *prefix* is in, or holds, any Mac user's home; `Shared` is nobody's."""
+    parts = prefix.parts
+    return sys.platform == "darwin" and parts[1:2] == ("Users",) and parts[2:3] != ("Shared",)
+
+
+def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
+    """Install prefixes the boundary must open, read-only, for *executable* to run.
+
+    For Linux and macOS; Windows has its own rules. `/usr` is always mounted, so an interpreter there needs nothing. One in
     `/usr/local`, `/opt` or another system folder needs its prefix (the folder
     above its `bin`), read-only, both as found on the path and after resolving
     links. Both names must be an interpreter's, and no prefix is ever in a
@@ -1082,7 +1101,7 @@ def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
     of its target would otherwise be mounted into the very sandbox that keeps
     the owner's home out of reach.
     """
-    if not sys.platform.startswith("linux"):
+    if not sys.platform.startswith(("linux", "darwin")):
         return []
     path = Path(executable)
     if path.name not in TOOLCHAIN_INTERPRETERS:
@@ -1109,10 +1128,17 @@ def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
             if str(prefix) not in mounts:
                 mounts.append(str(prefix))
             continue
-        if len(prefix.parts) < 3 or any(
+        if len(prefix.parts) < 3 or _in_mac_home(prefix) or any(
             prefix == home or home in prefix.parents or prefix in home.parents for home in homes
         ):
             return []  # a home folder, or something holding one: never mounted
+        if sys.platform == "darwin" and prefix in _HOMEBREW:
+            # Homebrew keeps its services' data and settings under the same
+            # prefix (`var`, `etc`), so only its programs are opened.
+            mounts.extend(
+                str(prefix / part) for part in _HOMEBREW_PROGRAMS if (prefix / part).is_dir()
+            )
+            continue
         if str(prefix) not in mounts:
             mounts.append(str(prefix))
     return mounts

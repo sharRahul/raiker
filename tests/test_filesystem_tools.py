@@ -368,3 +368,20 @@ def test_notebook_read_as_cells_and_edited_by_cell(tmp_path) -> None:  # type: i
     assert edit_file_content(tmp_path, "a.ipynb", "x", "z", cell="calc")["error"]["type"] == "old_text_ambiguous"
     (tmp_path / "b.py").write_text("x = 1\n", encoding="utf-8")
     assert edit_file_content(tmp_path, "b.py", "x", "z", cell="0")["error"]["type"] == "cell_needs_a_notebook"
+
+
+def test_a_patch_in_gits_own_format_applies(tmp_path: Any) -> None:
+    """FIXED-1706 — models write what `git diff` prints, with its extra header lines."""
+    from raiker.tools.filesystem import apply_patch_content
+
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    patch = (
+        "diff --git a/a.py b/a.py\nindex 1234567..abcdef0 100644\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n"
+        "diff --git a/b.py b/b.py\nnew file mode 100644\nindex 0000000..abcdef0\n"
+        "--- /dev/null\n+++ b/b.py\n@@ -0,0 +1 @@\n+index = 'diff --git '\n"
+    )
+    assert apply_patch_content(tmp_path, None, patch)["status"] == "success"
+    assert (tmp_path / "a.py").read_text(encoding="utf-8") == "x = 2\n"
+    assert (tmp_path / "b.py").read_text(encoding="utf-8") == "index = 'diff --git '\n"
+    executable = patch.replace("new file mode 100644", "new file mode 100755").replace("b.py", "c.py")
+    assert apply_patch_content(tmp_path, None, executable)["status"] == "failed"

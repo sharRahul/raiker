@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import math
+import re
 import time
 from collections import OrderedDict
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Mapping, Sequence
@@ -40,6 +41,7 @@ from raiker.hooks.contracts import HookInput
 from raiker.models.attempts import ModelAttempts, is_transport_failure
 from raiker.models.contracts import (
     FINISH_REASONS,
+    REPEATED_ITSELF,
     ModelImage,
     ModelMessage,
     ModelResponse,
@@ -97,6 +99,7 @@ from raiker.runtime.live_turns import live_turn
 from raiker.runtime.model_usage import ModelUsageLedger
 from raiker.runtime.plain_denial import plain_denial
 from raiker.runtime.planner import SimplePlanner
+from raiker.runtime.reply_guard import RepetitionGuard, nudge
 from raiker.runtime.retrieval import RetrievalAugmentor
 from raiker.runtime.state_machine import RuntimeStateMachine
 from raiker.runtime.turn_suspension import queued_denial_outcome
@@ -106,6 +109,7 @@ from raiker.security.capability_registry import (
     untrusted_content,
 )
 from raiker.security.containment import (
+    CAPABILITY_EXECUTION,
     CAPABILITY_PROVIDER,
     CAPABILITY_TOOL,
     CapabilityBreaker,
@@ -547,6 +551,16 @@ OUTPUT_LIMIT_BEFORE_ANSWER = (
     "Raise the profile's output limit or try again."
 )
 OUTPUT_LIMIT_CUT_OFF = "The model reached its output limit, so this answer may be cut off."
+REPEATED_ANSWER_CUT_OFF = "The model began repeating itself, so Raiker stopped this answer here."
+
+#: How much of a repeating answer the model is given back.
+REPEATED_TEXT_KEPT = 1_200
+
+#: Replies in a row with no answer and no tool call before the turn gives up.
+MAX_EMPTY_REPLIES = 2
+
+#: How often one turn is told that a tool it asked for is paused before it ends.
+MAX_PAUSED_REPLIES = 2
 
 
 def _rejected_batch_exchange(text: str, proposals: list[ToolCallProposal]) -> list[ModelMessage]:
@@ -645,7 +659,11 @@ class RuntimeOrchestrator:
         # one and searches again if it still wants the tool — one cheap call,
         # and the fail-safe direction: the catalogue is rebuilt, never inherited
         # across a boundary the owner just stood at.)
-        self._revealed_tools: set[str] = set()
+        #
+        # In the order they were asked for, and sent after the core: a local
+        # server rereads everything behind the first difference, so a tool that
+        # joined in the middle cost Qwen 3.5 9B 90 seconds (FIXED-1706).
+        self._revealed_tools: dict[str, None] = {}
         # The turns whose request was already read for tools it names.
         self._preselected_turns: set[str] = set()
         # ADR-0005 — the tools a persona's ceiling leaves out of this turn.
@@ -680,7 +698,7 @@ class RuntimeOrchestrator:
         hidden = self._persona_excluded_tools | self._ungranted_tools
         specs = project_specs(
             self.tool_specs,
-            revealed=frozenset(self._revealed_tools - hidden),
+            revealed=tuple(name for name in self._revealed_tools if name not in hidden),
             mcp_specs=mcp_tool_specs(self.workspace_root, store, self.tool_broker.principal_id),
             compact=compact_for(window),
         )
@@ -725,8 +743,22 @@ class RuntimeOrchestrator:
             if name not in self._persona_excluded_tools
         )
         if picked:
-            self._revealed_tools.update(picked)
+            self._revealed_tools.update(dict.fromkeys(picked))
             self._event(envelope, "tools_preselected", {"tools": list(picked)})
+
+    def _reveal_used_tools(self, messages: list[ModelMessage]) -> None:
+        """Keep the deferred tools this turn already called, when it resumes.
+
+        A turn continued after an approval runs on a new orchestrator. Without
+        this it lost the schema of the very tool it had just used, and spent a
+        search and a full reread getting it back. Only names the registry
+        defers are taken, and revealing one still grants nothing.
+        """
+        for message in messages:
+            for call in message.tool_calls or ():
+                name = call.tool_name
+                if name in DEFERRABLE_TOOL_NAMES or is_mcp_tool(name):
+                    self._revealed_tools[name] = None
 
     def _has_command_grant(self, envelope: PromptEnvelope) -> bool:
         """Whether this conversation holds an unexpired `run_command` grant."""
@@ -757,7 +789,7 @@ class RuntimeOrchestrator:
             # came back from the search's own result, and calling it still
             # passes the connector gate, the decision mode and containment.
             if name in DEFERRABLE_TOOL_NAMES or name in ALWAYS_PROJECTED or is_mcp_tool(name):
-                self._revealed_tools.add(name)
+                self._revealed_tools[name] = None
 
     # ── C6/C4: the turn's source ledger ──────────────────────────────────────
     #
@@ -3009,6 +3041,9 @@ class RuntimeOrchestrator:
                     stream, session_id=envelope.session_id, turn_id=envelope.turn_id
                 )
                 stopped_mid_stream = False
+                repeated = False
+                answer_guard = RepetitionGuard(reasoning=False)
+                reasoning_guard = RepetitionGuard(reasoning=True)
                 next_stop_check = time.monotonic() + _STOP_POLL_SECONDS
                 async with contextlib.aclosing(stream):
                     async for provider_event in stream:
@@ -3020,6 +3055,7 @@ class RuntimeOrchestrator:
                             output_committed = True
                             text_parts.append(provider_event.text_delta)
                             yield StreamEvent(kind=TEXT_DELTA, text=provider_event.text_delta)
+                            repeated = answer_guard.feed(provider_event.text_delta)
                         # Reasoning is visible output too: once shown, switching
                         # providers would combine two executions in one answer.
                         if provider_event.reasoning_delta:
@@ -3028,6 +3064,11 @@ class RuntimeOrchestrator:
                             yield StreamEvent(
                                 kind=REASONING_DELTA, text=provider_event.reasoning_delta
                             )
+                            repeated = repeated or reasoning_guard.feed(provider_event.reasoning_delta)
+                        if repeated:
+                            # Leaving the loop closes the request, which is what
+                            # makes a local server stop generating.
+                            break
                         if provider_event.tool_call_delta:
                             output_committed = True
                             tool_deltas.append(provider_event.tool_call_delta)
@@ -3122,6 +3163,19 @@ class RuntimeOrchestrator:
                 attempts.failed(last_error_code, output_committed=output_committed)
                 continue
 
+            if repeated:
+                self._event(
+                    envelope,
+                    "model_reply_stopped",
+                    {"provider": provider, "model": model, "reason": "repeated_itself"},
+                )
+                finish = REPEATED_ITSELF
+                # A call the model was still writing is not one it made.
+                tool_deltas = []
+                usage = usage or {
+                    "input_tokens": estimate_message_tokens(messages),
+                    "output_tokens": math.ceil(len("".join([*text_parts, *reasoning_parts])) / 4),
+                }
             response = ModelResponse(
                 text="".join(text_parts),
                 finish_reason=finish if finish in FINISH_REASONS else "stop",
@@ -3148,7 +3202,7 @@ class RuntimeOrchestrator:
                     ),
                 },
             )
-            self._record_usage(envelope, provider, model, normalised_usage)
+            self._record_usage(envelope, provider, model, normalised_usage, estimated=repeated)
             self._record_provider_outcome(breaker, envelope, provider, ok=True)
             for lifecycle in self._drain_sink():
                 yield lifecycle
@@ -3520,6 +3574,8 @@ class RuntimeOrchestrator:
         """
         self._open_turn(stream, envelope)
         self._seed_spend(envelope)
+        self._preselect_turn_tools(envelope)
+        self._reveal_used_tools(messages)
         try:
             machine = RuntimeStateMachine()
             self._state(machine, envelope, "NORMALISED")
@@ -3641,12 +3697,15 @@ class RuntimeOrchestrator:
         family: tuple[str, str, str] | None,
     ) -> None:
         """Move the breaker and hand the monitor its redacted telemetry."""
-        reason = str((result.error or {}).get("type", "") or "")
-        if result.status != "success" and reason in _AGENT_INPUT_MISSES:
+        reason = _failure_code(result)
+        # A command that ran and exited non-zero is a tool that works: failing
+        # tests are how a fix starts, and three of them paused every command.
+        ok = result.status == "success" or _EXIT_CODE.fullmatch(reason) is not None
+        if not ok and reason in _AGENT_INPUT_MISSES:
             # The agent asked for something that is not there. That is a wrong
             # guess to correct, not a failing capability: counting it contained
             # a whole Build turn's file reads after three mistyped paths (BD-5).
-            if family is not None:
+            if family is not None and family[0] != CAPABILITY_EXECUTION:
                 self._observe_capability(owner, action, result)
             return
         with contextlib.suppress(Exception):
@@ -3654,15 +3713,15 @@ class RuntimeOrchestrator:
                 owner,
                 CAPABILITY_TOOL,
                 action.tool_name,
-                ok=result.status == "success",
+                ok=ok,
                 label=action.tool_name,
                 reason_code=str((result.error or {}).get("type", "") or ""),
             )
         if family is not None:
-            self._observe_capability(owner, action, result)
+            self._observe_capability(owner, action, result, ok=ok)
 
     def _observe_capability(
-        self, owner: str, action: ToolAction, result: ToolResult
+        self, owner: str, action: ToolAction, result: ToolResult, *, ok: bool = False
     ) -> None:
         """Hand this call's redacted metadata to the capability monitor (BUG-77).
 
@@ -3679,7 +3738,7 @@ class RuntimeOrchestrator:
                 owner,
                 action.tool_name,
                 dict(action.arguments),
-                status=result.status,
+                status="success" if ok else result.status,
                 output=result.output,
                 error=result.error,
             )
@@ -3831,7 +3890,10 @@ class RuntimeOrchestrator:
         # QUI-A rules — a local model gets one chance to correct a block the
         # runtime refused, and then the answer stands as it is.
         block_retry_used = False
-        empty_answer_retried = False
+        # Empty replies in a row, not in the whole turn: a long turn that made
+        # progress in between has earned another chance.
+        empty_replies = 0
+        paused_replies = 0
         declared_checks_started = False
 
         def answer_so_far() -> str:
@@ -4102,6 +4164,18 @@ class RuntimeOrchestrator:
                     else:
                         yield item
                 assert response is not None
+            elif (
+                hasattr(self.model_router, "astream")
+                and self._turn_provider(envelope)[0] in LOCAL_ANSWER_PROVIDERS
+            ):
+                # Nobody is watching this turn, which is when a local model that
+                # repeats itself would run longest. Read as it is written, so it
+                # can be stopped; nothing is shown.
+                response = None
+                async for item in self._astream_model_call(envelope, messages):
+                    if isinstance(item, ModelResponse):
+                        response = item
+                assert response is not None
             else:
                 response = await self._acall_model(envelope, messages)
 
@@ -4137,6 +4211,27 @@ class RuntimeOrchestrator:
                     UNCLASSIFIED_PROVIDER_ERROR
                 )
                 break
+            if response.tool_calls:
+                empty_replies = 0
+            if response.finish_reason == REPEATED_ITSELF and response.text.strip():
+                if empty_replies < MAX_EMPTY_REPLIES:
+                    # It was going over a step instead of taking it. What it
+                    # said is kept once, so the next reply starts from there.
+                    empty_replies += 1
+                    self._event(envelope, "model_request_retried", {
+                        "reason_code": "provider_reply_repeated",
+                        "provider": self._turn_provider(envelope)[0],
+                        "model": self._turn_provider(envelope)[1],
+                        "reason": "a reply that repeated itself",
+                    })
+                    messages.append(ModelMessage(role="assistant", content=response.text[:REPEATED_TEXT_KEPT]))
+                    messages.append(ModelMessage(role="user", content=nudge("", repeated=True)))
+                    continue
+                # The owner already read it, so it is kept and said to be cut.
+                answer_segments.append(response.text)
+                answer_segments.append(REPEATED_ANSWER_CUT_OFF)
+                final_text = answer_so_far()
+                break
             if not response.tool_calls:
                 retry = None if block_retry_used else self._block_retry_prompt(envelope, response.text)
                 if retry is not None:
@@ -4157,13 +4252,25 @@ class RuntimeOrchestrator:
                     final_text = answer_so_far()
                     break
                 if not response.text.strip():
-                    if not empty_answer_retried:
-                        empty_answer_retried = True
+                    repeated_itself = response.finish_reason == REPEATED_ITSELF
+                    if empty_replies < MAX_EMPTY_REPLIES:
+                        empty_replies += 1
                         self._event(envelope, "model_request_retried", {
-                            "reason_code": "provider_empty_response",
+                            "reason_code": (
+                                "provider_reply_repeated" if repeated_itself else "provider_empty_response"
+                            ),
+                            "provider": self._turn_provider(envelope)[0],
+                            "model": self._turn_provider(envelope)[1],
+                            "reason": "a reply that repeated itself" if repeated_itself else "a reply with no answer",
                         })
-                        # Retry only the model request with the same context. Tools
-                        # already executed remain represented by their results.
+                        # Tools already executed remain represented by their
+                        # results. A model that only reasoned gives the same
+                        # reply to the same request, so it is told what was
+                        # missing; one that sent nothing at all is just asked again.
+                        if repeated_itself or response.reasoning.strip():
+                            messages.append(ModelMessage(
+                                role="user", content=nudge(response.reasoning, repeated=repeated_itself),
+                            ))
                         continue
                     status = "failed"
                     message = "\n\n".join(filter(None, (
@@ -4383,7 +4490,16 @@ class RuntimeOrchestrator:
             # when the model goes on to answer perfectly well without it.
             if batch_results:
                 last_action, last_result = batch_results[-1][1], batch_results[-1][2]
-            if boundary is None and not batch_results:
+            paused_only = bool(refusals) and all(
+                refused_result.error and refused_result.error.get("type") == "capability_contained"
+                for _p, _a, refused_result, _d in refusals
+            )
+            if boundary is None and not batch_results and paused_only and paused_replies < MAX_PAUSED_REPLIES:
+                # A paused tool is one tool, not the end of the work: the model
+                # is told, and finishes another way or says what is left.
+                paused_replies += 1
+                self._state(machine, envelope, "POLICY_REVIEWED")
+            elif boundary is None and not batch_results:
                 # Nothing else remains in this batch — every call in it was
                 # refused, so the turn itself is the refusal. This is the one case
                 # that keeps the long-standing `denied` turn status.
@@ -4599,7 +4715,28 @@ class RuntimeOrchestrator:
 #: Tool failures that describe the request, not the capability: they never
 #: move the circuit breaker. Refusals (outside the workspace, protected paths)
 #: are not here, because repeating those is what the breaker is for.
-_AGENT_INPUT_MISSES = frozenset({"not_found", "binary_file", "memory_not_found"})
+_AGENT_INPUT_MISSES = frozenset({
+    "not_found", "binary_file", "memory_not_found",
+    # An edit whose text is not in the file, a commit with nothing in it, and a
+    # program that is not installed: the answer says what to do instead.
+    "old_text_not_found", "old_text_not_unique", "old_text_empty",
+    "malformed_patch", "patch_path_mismatch", "hunk_context_mismatch", "hunk_context_not_unique",
+    "nothing_to_commit", "changes_not_applied",
+    "native_sandbox_executable_unreachable",
+})
+_EXIT_CODE = re.compile(r"exit_code:-?\d+")
+
+
+def _failure_code(result: ToolResult) -> str:
+    """What went wrong, without the wrapping a governed execution puts around it."""
+    error = result.error if isinstance(result.error, dict) else {}
+    kind = str(error.get("type") or "")
+    if kind != "runtime_execution_failed":
+        return kind
+    reason = str(error.get("reason") or "").removeprefix("execution_failed:")
+    for wrapping in ("edit_failed:", "patch_failed:", "commit_failed:"):
+        reason = reason.removeprefix(wrapping)
+    return reason
 
 
 def not_done_note(not_done: Mapping[str, tuple[str, str]]) -> str:

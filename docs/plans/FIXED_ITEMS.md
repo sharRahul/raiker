@@ -78,6 +78,137 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1707 — An issue-to-pull-request turn stopped at steps the owner had allowed
+
+**Severity: High. Area: GitHub / Build. Status: Fixed 2026-12-29.**
+
+**Observed.** Release check T-08 needed help three times. Under *Ask me* the
+turn could not read the issue: the read was refused with nothing to approve.
+Approving its own new branch ended the turn, because the branch had "changed".
+An approved push failed with `git_grant_required`. A delegated push, branch or
+commit still asked every time in the normal mode, though the guide says a
+delegation is what stops the asking. The plan said reading the issue would run.
+The finished pull request's link was shown as `https://github.[REDACTED_SECRET]`.
+
+**Fixed.**
+
+- Reading GitHub under *Ask me* asks. Approving reads that one item, once, and
+  only the waiting turn sees it. With nobody to ask it still refuses.
+- A turn keeps going on the branch its own `git_branch` made. Any other move
+  still closes it.
+- A step a delegation covers runs without asking in every mode except a turn
+  told to ask or to change nothing (*Suggest changes*, *Plan*). A Deny, a switch
+  that is off and the branch pattern still hold. A fetch is included, and still
+  needs no delegation when it is set to Allow.
+- An approved push with no grant borrows the credential under the owner's
+  delegation for that repository and branch, checked again and spending one
+  action.
+- The plan reads the owner's switches: a step can say *Turned off in
+  Permissions*, and reading the issue says *Runs* only when it will.
+- A link to one numbered GitHub item is no longer masked.
+
+**Evidence.** `tests/test_repository_delegations.py`,
+`tests/test_github_connector.py`, `tests/test_always_allow.py`,
+`tests/test_build_provenance_and_worktrees.py`, `tests/test_git_push_binding.py`.
+
+## FIXED-1706 — A small local model got stuck and the turn ended
+
+**Severity: High. Area: Models / Runtime. Status: Fixed 2026-12-29.**
+
+**Observed.** With Qwen 3.5 9B in LM Studio, one reply repeated the same two
+sentences for 24,001 characters and nearly four minutes. Others ended normally
+with the answer only in the reasoning; Raiker asked again with the same request,
+got the same reply and failed the turn. Each tool found through `tool_search`
+changed the start of the prompt, so the model reread all of it (85–90 seconds).
+
+**Fixed.**
+
+- A streamed reply that repeats itself is closed, which stops the model, and
+  the turn continues with an instruction to take the next step. After three in a
+  row a repeating answer is kept and says it was cut. Local models are read this way in
+  unattended turns too.
+- A reply with only reasoning is followed by a request that says what was
+  missing. The turn gives up after three such replies in a row.
+- Tools added during a turn go at the end of the list, so the part already read
+  stays the same. A turn resumed after an approval keeps the tools it used, and
+  a request that names its Git and GitHub steps gets those tools at once.
+- A question label over 12 characters is shortened instead of refused.
+
+**Evidence.** `tests/test_model_keeps_going.py`,
+`tests/test_tool_schema_projection.py`, `tests/test_tool_preselection.py`. On the
+36 long replies in the real log, the check stopped the two that were loops and
+no others. The first live rerun found a third loop, a 560-character plan, that
+the check missed; it now looks for passages up to 2,000 characters.
+
+The same rerun showed that three failing test runs, or three edits whose text
+was not in the file, paused the tool as broken, and one call to a paused tool
+ended the turn. A command that ran and exited non-zero, a missed edit and a
+program that is not installed no longer count, and a paused tool is reported to
+the model, which finishes what it can. A commit of edits the owner has not
+applied yet now says that, instead of `nothing_to_commit`, and a patch with
+`git diff` header lines is accepted. The issue-to-pull-request plan names the
+fix and its tests as a step, and tells the model not to ask how to proceed.
+
+With these, the same model took the throwaway issue to an open pull request on
+the fifth attempt (2026-12-29) with only the owner's own decisions: allowing the
+issue read, applying the edit and answering one question.
+
+## FIXED-1705 — A repository in a subfolder made every Apply fail
+
+**Severity: High. Area: Sandbox / Build. Status: Fixed 2026-12-29.**
+
+**Observed.** With the project one folder below the workspace, its `.git` was
+copied into the task copy and then ignored by the review, which listed every
+Git file as deleted. Apply refused the whole change
+(`workspace_path_unsafe`); nothing was deleted.
+
+**Fixed.** A `.git` or `.raiker` folder at any depth stays out of the copy, as
+one at the top already did. One a task plants is still rejected.
+
+**Evidence.** `tests/test_task_workspaces.py`
+(`test_a_nested_repositorys_git_folder_stays_out_and_its_files_still_apply`).
+
+## FIXED-1704 — Git, Python and temp files did not work in the macOS sandbox
+
+**Severity: High. Area: Sandbox. Status: Fixed 2026-12-29.**
+
+**Observed.** On the first owner's Mac with the sandbox account set up,
+`git --version` failed in the sandbox: `/usr/bin/git` and `python3` are stubs
+for Apple's Command Line Tools, which the Seatbelt profile did not let them
+read. Python and Node installed elsewhere were passed to the boundary on Linux
+only, and `TMPDIR` named the owner's private folder, which the account cannot
+write to.
+
+**Fixed.** The profile opens the Command Line Tools and an interpreter's own
+install folder, read-only. Homes stay closed, and for Homebrew only its
+programs open, never `var` or `etc` (except OpenSSL's settings). An install in
+a toolchain manager's store runs from a copy. Each run's temp folder is
+`.cache/raiker-tmp` in its copy, which a review already leaves out. The review
+also leaves out `Library/Caches`, where Apple's Python wrote about 60 compiled
+files that would have been applied with a one-line change.
+
+**After updating.** The runner changed, so `--setup-account` must be run again.
+
+**Evidence.** `tests/macos_account.rs`
+(`apples_git_and_python_run_while_other_system_folders_stay_closed`) and
+`tests/test_macos_toolchains.py`.
+
+## FIXED-1703 — Sandboxed changes could not be reviewed or applied on macOS
+
+**Severity: High. Area: Sandbox / Build. Status: Fixed 2026-12-29.**
+
+**Observed.** Review and Apply hold every parent directory open and address it
+through that handle, so a swapped folder cannot redirect a write. This existed
+for Linux and Windows only. On macOS both refused with
+`workspace_promotion_handles_unavailable`, so work done in a task copy could
+not reach the project.
+
+**Fixed.** macOS addresses the open directory as `/.vol/<device>/<inode>`. A
+volume without inode paths still refuses.
+
+**Evidence.** `tests/test_promotion_link_races.py` now runs on macOS, with a
+case for a volume that has no inode paths.
+
 ## FIXED-1702 — An approved fetch of a private repository was refused
 
 **Severity: Medium. Area: GitHub / Build. Status: Fixed 2026-12-29.**
@@ -4967,6 +5098,11 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1707](#fixed-1707--an-issue-to-pull-request-turn-stopped-at-steps-the-owner-had-allowed) | High | GitHub / Build | Fixed 2026-12-29 |
+| [FIXED-1706](#fixed-1706--a-small-local-model-got-stuck-and-the-turn-ended) | High | Models / Runtime | Fixed 2026-12-29 |
+| [FIXED-1705](#fixed-1705--a-repository-in-a-subfolder-made-every-apply-fail) | High | Sandbox / Build | Fixed 2026-12-29 |
+| [FIXED-1704](#fixed-1704--git-python-and-temp-files-did-not-work-in-the-macos-sandbox) | High | Sandbox | Fixed 2026-12-29 |
+| [FIXED-1703](#fixed-1703--sandboxed-changes-could-not-be-reviewed-or-applied-on-macos) | High | Sandbox / Build | Fixed 2026-12-29 |
 | [FIXED-1702](#fixed-1702--an-approved-fetch-of-a-private-repository-was-refused) | Medium | GitHub / Build | Fixed 2026-12-29 |
 | [FIXED-1701](#fixed-1701--ci-never-audited-the-sandbox-runners-rust-crates) | Medium | CI / Sandbox | Fixed 2026-12-28 |
 | [FIXED-1700](#fixed-1700--a-nightly-run-with-no-runner-undid-a-commits-macos-pass) | Medium | CI / Release | Fixed 2026-12-28 |

@@ -478,12 +478,35 @@ def test_the_connector_refuses_with_nothing_selected(tmp_path: Path, monkeypatch
 # ── GH-55: the issue-to-PR routine template ─────────────────────────────
 
 
+def _enable_routine(ws: Path) -> None:
+    for capability in (
+        "file_write_execution", "connector_github_runtime", "git_fetch_execution", "git_write_execution", "git_push_execution",
+    ):
+        _enable(ws, capability, "ask")
+
+
+def test_the_plan_says_reading_runs_only_when_it_will(ws: Path) -> None:
+    from raiker.github.routines import plan_issue_to_pr
+
+    _enable(ws, "connector_github_runtime", "allow")
+    plan = plan_issue_to_pr(SQLiteStore(ws), OWNER, repository=REPO, work_branch="raiker/issue-7")
+    assert plan["steps"][0]["decision"] == "runs"
+
+
 def test_the_issue_to_pr_routine_is_read_only_without_a_delegation(ws: Path) -> None:
     from raiker.github.routines import plan_issue_to_pr
 
     plan = plan_issue_to_pr(SQLiteStore(ws), OWNER, repository=REPO, work_branch="raiker/issue-7")
+    # FIXED-1707 — a step the owner has switched off will refuse, not ask.
+    assert {s["decision"] for s in plan["steps"] if s["step"] != "report"} == {"off"}
+    _enable_routine(ws)
+    plan = plan_issue_to_pr(SQLiteStore(ws), OWNER, repository=REPO, work_branch="raiker/issue-7")
     decisions = {step["step"]: step["decision"] for step in plan["steps"]}
-    assert decisions["read_issue"] == "runs" and decisions["fetch"] == "asks"
+    # Reading the issue is a question too, until GitHub is set to Allow.
+    assert decisions["read_issue"] == "asks" and decisions["fetch"] == "asks"
+    # The change itself is a step, and always the owner's to accept.
+    assert list(decisions).index("branch") < list(decisions).index("change") < list(decisions).index("commit")
+    assert decisions["change"] == "asks"
     assert {decisions[s] for s in ("branch", "commit", "push", "pull_request")} == {"asks"}
     assert "merge" in plan["never"]
 
@@ -491,10 +514,11 @@ def test_the_issue_to_pr_routine_is_read_only_without_a_delegation(ws: Path) -> 
 def test_the_routine_writes_only_what_its_delegation_names(ws: Path) -> None:
     from raiker.github.routines import plan_issue_to_pr
 
+    _enable_routine(ws)
     row = _delegate(ws, operations=["fetch", "branch", "commit", "push", "pull_request"])
     store = SQLiteStore(ws)
     plan = plan_issue_to_pr(store, OWNER, repository=REPO, work_branch="raiker/issue-7", delegation_id=row["delegation_id"])
-    assert {s["decision"] for s in plan["steps"] if s["operation"] != "read"} == {"runs_under_delegation"}
+    assert {s["decision"] for s in plan["steps"] if s["operation"] not in ("read", "change")} == {"runs_under_delegation"}
     off_pattern = plan_issue_to_pr(store, OWNER, repository=REPO, work_branch="main", delegation_id=row["delegation_id"])
     assert {s["decision"] for s in off_pattern["steps"] if s["step"] in ("push", "branch")} == {"asks"}
 
@@ -502,13 +526,14 @@ def test_the_routine_writes_only_what_its_delegation_names(ws: Path) -> None:
 def test_a_scheduled_run_creates_no_authority_and_parks_when_its_delegation_ends(ws: Path) -> None:
     from raiker.github.routines import plan_issue_to_pr
 
+    _enable_routine(ws)
     row = _delegate(ws)
     store = SQLiteStore(ws)
     before = len(DelegationService(store, OWNER).delegations(include_ended=True))
     DelegationService(store, OWNER).revoke(row["delegation_id"], revoked_by=_human(store))
     plan = plan_issue_to_pr(store, OWNER, repository=REPO, work_branch="raiker/x", delegation_id=row["delegation_id"])
     assert plan["blocked_needs_owner"] is True and "delegation_revoked" in plan["delegation_problems"]
-    assert {s["decision"] for s in plan["steps"] if s["operation"] != "read"} == {"asks"}
+    assert {s["decision"] for s in plan["steps"] if s["operation"] not in ("read", "change")} == {"asks"}
     assert len(DelegationService(store, OWNER).delegations(include_ended=True)) == before
 
 
@@ -634,3 +659,85 @@ def test_github_out_of_reach_blocks_the_step_for_the_owner(ws: Path, monkeypatch
     result = authority.route_action(_push("raiker/a"), _agent(SQLiteStore(ws)))
     assert result.decision == "needs_approval" and stub.ran == []
     assert _payloads(ws, "repository_delegation_refused")[0]["problems"] == ["github_unreachable"]
+
+
+# ── FIXED-1707: a delegation counts in the modes the owner works in ─────
+
+
+def _proposed_branch(ws: Path, name: str, **kw: Any) -> Any:
+    from raiker.contracts.ids import new_id
+    from raiker.contracts.models import ToolAction
+    from raiker.policy.config import StaticPolicyConfig
+    from raiker.policy.engine import PolicyEngine
+    from tests.machine_identity_helpers import IdentityBoundTestBroker
+
+    store = SQLiteStore(ws)
+    broker = IdentityBoundTestBroker(
+        workspace_root=ws, policy_engine=PolicyEngine(StaticPolicyConfig(ws)), store=store,
+        writer=EventLogWriter(store), principal_id=OWNER,
+    )
+    result, _decision = broker.execute(
+        ToolAction(new_id("act_"), "git_branch", {"name": name}, "medium", True),
+        session_id=new_id("sess_"), turn_id=new_id("turn_"), **kw,
+    )
+    return result
+
+
+@pytest.mark.parametrize("approval_mode", ["manual", "sandbox", "dont_ask"])
+def test_a_covered_step_runs_without_asking(ws: Path, approval_mode: str) -> None:
+    _git_repo(ws, "https://github.com/acme/demo.git")
+    _enable(ws, "git_write_execution", "ask")
+    waits = "denied" if approval_mode == "dont_ask" else "approval_required"
+    assert _proposed_branch(ws, "raiker/a", approval_mode=approval_mode).status == waits
+    row = _delegate(ws, operations=["branch"], max_actions=5)
+    assert _proposed_branch(ws, "raiker/a", approval_mode=approval_mode).status == "success"
+    assert _service(ws).get(row["delegation_id"])["actions_used"] == 1
+    # Outside its branches, nothing changes.
+    assert _proposed_branch(ws, "hotfix", approval_mode=approval_mode).status == waits
+
+
+@pytest.mark.parametrize("mode", ["ask", "deny"])
+def test_a_turn_told_to_ask_or_change_nothing_ignores_the_delegation(ws: Path, mode: str) -> None:
+    _git_repo(ws, "https://github.com/acme/demo.git")
+    _enable(ws, "git_write_execution", "ask")
+    row = _delegate(ws, operations=["branch"])
+    result = _proposed_branch(ws, "raiker/a", turn_capability_modes={"file_write_execution": mode})
+    assert result.status == "approval_required"
+    assert _service(ws).get(row["delegation_id"])["actions_used"] == 0
+
+
+def test_a_delegation_never_opens_what_the_owner_denied(ws: Path) -> None:
+    _git_repo(ws, "https://github.com/acme/demo.git")
+    _enable(ws, "git_write_execution", "deny")
+    _delegate(ws, operations=["branch"])
+    assert _proposed_branch(ws, "raiker/a").status == "denied"
+
+
+def test_a_delegated_fetch_spends_once_and_allow_needs_no_delegation(
+    ws: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import raiker.tools.git as git_tools
+
+    _git_repo(ws, "https://github.com/acme/demo.git")
+    seen: list[str | None] = []
+
+    def fetched(root: Path, remote: str | None = None, **kw: Any) -> dict[str, Any]:
+        seen.append(kw.get("credential"))
+        return {"status": "success", "remote": "origin", "updated_refs": []}
+
+    monkeypatch.setattr(git_tools, "fetch_remote", fetched)
+    _enable(ws, "git_fetch_execution", "ask")
+    store = SQLiteStore(ws)
+    authority = RuntimeAuthority(
+        store, EventLogWriter(store), executor_registry=build_default_executor_registry(ws, store)
+    )
+    fetch = governed_action("git_fetch", principal_id="p_ai", arguments={}, risk_level="high")
+    assert authority.route_action(fetch, _agent(store)).decision == "needs_approval"
+    row = _delegate(ws, operations=["fetch"], branch_pattern=None)
+    assert authority.route_action(fetch, _agent(store)).decision == "allow"
+    assert seen == [TOKEN]
+    assert _service(ws).get(row["delegation_id"])["actions_used"] == 1
+    _service(ws).revoke(row["delegation_id"], revoked_by=_human(store))
+    # The owner's Allow was enough for a fetch before, and still is.
+    assert RuntimeControlService(ws).set_capability_decision_mode("git_fetch_execution", "allow", None, "test").ok
+    assert authority.route_action(fetch, _agent(store)).decision == "allow"
