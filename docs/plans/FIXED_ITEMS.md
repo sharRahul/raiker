@@ -78,6 +78,21 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1705 — A repository in a subfolder made every Apply fail
+
+**Severity: High. Area: Sandbox / Build. Status: Fixed 2026-12-29.**
+
+**Observed.** With the project one folder below the workspace, its `.git` was
+copied into the task copy and then ignored by the review, which listed every
+Git file as deleted. Apply refused the whole change
+(`workspace_path_unsafe`); nothing was deleted.
+
+**Fixed.** A `.git` or `.raiker` folder at any depth stays out of the copy, as
+one at the top already did. One a task plants is still rejected.
+
+**Evidence.** `tests/test_task_workspaces.py`
+(`test_a_nested_repositorys_git_folder_stays_out_and_its_files_still_apply`).
+
 ## FIXED-1704 — Git, Python and temp files did not work in the macOS sandbox
 
 **Severity: High. Area: Sandbox. Status: Fixed 2026-12-29.**
@@ -5006,6 +5021,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1705](#fixed-1705--a-repository-in-a-subfolder-made-every-apply-fail) | High | Sandbox / Build | Fixed 2026-12-29 |
 | [FIXED-1704](#fixed-1704--git-python-and-temp-files-did-not-work-in-the-macos-sandbox) | High | Sandbox | Fixed 2026-12-29 |
 | [FIXED-1703](#fixed-1703--sandboxed-changes-could-not-be-reviewed-or-applied-on-macos) | High | Sandbox / Build | Fixed 2026-12-29 |
 | [FIXED-1702](#fixed-1702--an-approved-fetch-of-a-private-repository-was-refused) | Medium | GitHub / Build | Fixed 2026-12-29 |

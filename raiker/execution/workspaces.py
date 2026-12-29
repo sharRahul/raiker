@@ -424,7 +424,9 @@ def create_task_workspace(
     total = 0
     try:
         for relative, entry, problem in _walk(source_path):
-            if problem is not None or entry is None:
+            if problem is not None or entry is None or _unsafe_relative(relative) == "protected_path":
+                # A nested repository's `.git` too: a review never accepts it,
+                # so a copied one would read as deleted and block every Apply.
                 workspace.skipped.append(relative)
                 continue
             if len(workspace.manifest) >= max_files:
