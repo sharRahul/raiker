@@ -190,7 +190,7 @@ def _git_token(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     return "/api/git-credential"
 
 
-_GRANT = {"scope": "once", "reason": "contract"}
+_GRANT = {"scope": "once", "reason": "contract", "operation": "fetch", "repository": "github.com/octo/demo"}
 
 
 def _git_grant(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:

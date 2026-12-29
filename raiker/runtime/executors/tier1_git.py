@@ -418,9 +418,9 @@ class GitFetchExecutor:
 
     Network egress like a push, so its own capability and the same host rules;
     but it brings content in rather than sending it out, so a public repository
-    needs no credential. The owner's credential is lent only when a grant covers
-    fetching this repository, and a private repository fetched without one is
-    refused with a reason that says so.
+    needs no credential. The owner's credential is lent only when a grant or a
+    delegation covers fetching this repository, and a private repository fetched
+    without one is refused with a reason that says so.
     """
 
     capability = "git_fetch_execution"
@@ -519,7 +519,13 @@ class GitFetchExecutor:
                     )
                 except GitCredentialError:
                     loan = None
-            if self._store is not None and broker is not None and loan is None and principal.principal_type != "human":
+            # An approved fetch executes as the owner who approved it, but the agent
+            # proposed it: it is still delegated work (FIXED-1702). A fetch a person
+            # starts themselves is not, and borrows nothing without a grant.
+            delegated_work = principal.principal_type != "human" or (
+                action.authority_kind == "approval" and bool(action.authority_id)
+            )
+            if self._store is not None and broker is not None and loan is None and delegated_work:
                 # GH-50 — or under the owner's delegation to fetch this repository,
                 # re-checked now and spending one of its actions.
                 owner = credential_owner(self._store, principal.principal_id)

@@ -18,7 +18,7 @@ const STATUS: Record<string, unknown> = {
   scopes: ["once", "session"],
   grant_seconds: { once: 300, session: 3600 },
   hosts: ["github.com", "www.github.com"],
-  operations: ["Push a branch you approved"],
+  operations: ["Push a branch you approved", "Fetch or clone a repository you approved"],
   checked_at: "2026-09-20T10:00:00Z",
 };
 
@@ -52,6 +52,7 @@ describe("Settings → Git credential", () => {
     await waitFor(() => expect(screen.getByText("github.com")).toBeInTheDocument());
     expect(screen.getByText("www.github.com")).toBeInTheDocument();
     expect(screen.getByText("Push a branch you approved")).toBeInTheDocument();
+    expect(screen.getByText("Fetch or clone a repository you approved")).toBeInTheDocument();
   });
 
   it("asks what the credential is for before it asks for the credential", async () => {

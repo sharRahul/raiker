@@ -49,8 +49,12 @@ CREDENTIAL_HOSTS: tuple[str, ...] = ("github.com", "www.github.com")
 
 #: Everything a lent credential is ever used for. Reads of a public repository
 #: need no credential, and nothing here writes to an account: the loan exists so
-#: a branch the owner approved can leave this machine.
-CREDENTIAL_OPERATIONS: tuple[str, ...] = ("Push a branch you approved",)
+#: a branch the owner approved can leave this machine, and so a private
+#: repository the owner approved can be fetched or cloned onto it.
+CREDENTIAL_OPERATIONS: tuple[str, ...] = (
+    "Push a branch you approved",
+    "Fetch or clone a repository you approved",
+)
 
 
 def credential_helper(token_var: str, hosts: Sequence[str] = CREDENTIAL_HOSTS) -> str:
@@ -130,6 +134,21 @@ def repository_key(remote_url: str) -> str:
     if path.endswith(".git"):
         path = path[: -len(".git")]
     return f"{host}/{path}" if host and path else ""
+
+
+def grant_repository(repository: str | None) -> str | None:
+    """The repository a grant names, in :func:`repository_key`'s spelling.
+
+    GitHub names ignore case and every use is compared as a key, so a grant kept
+    as typed (``github.com/Owner/Repo``) would cover nothing (FIXED-1702). Only
+    the spelling changes: a value that names no repository still matches none.
+    """
+    value = (repository or "").strip()
+    if not value:
+        return None
+    if "://" in value or "@" in value:
+        return repository_key(value) or value
+    return repository_key(f"https://{value}") or value
 
 
 class GitCredentialGrant(TypedDict):
@@ -401,7 +420,7 @@ class GitCredentialBroker:
             session_id=session_id if scope == "session" else None,
             reason=reason,
             operation=(operation or None),
-            repository=(repository or None),
+            repository=grant_repository(repository),
             branch=(branch or None),
             # A grant lends the credential it was made for, not whichever one is
             # selected later (DEC-21b-H: methods are never interchangeable).

@@ -68,7 +68,7 @@ class GitGrantRequest(StrictRequest):
     session_id: str | None = None
     reason: str = Field(default="", max_length=500)
     # GH-17 — what the grant lends for. Each one left out is not narrowed.
-    operation: Literal["push"] | None = None
+    operation: Literal["push", "fetch"] | None = None
     repository: str | None = Field(default=None, max_length=200)
     branch: str | None = Field(default=None, max_length=255)
 
