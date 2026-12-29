@@ -29,7 +29,7 @@ tool call away.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection
 
 from raiker.models.contracts import ToolSpec
 from raiker.models.tool_registry import MODEL_EXPOSED_TOOLS, TOOL_DESCRIPTIONS
@@ -318,7 +318,7 @@ def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
 def project_specs(
     all_specs: list[ToolSpec],
     *,
-    revealed: Sequence[str] = (),
+    revealed: Collection[str] = (),
     defer: bool = True,
     mcp_specs: list[ToolSpec] | None = None,
     compact: bool = False,

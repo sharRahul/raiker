@@ -295,10 +295,12 @@ def test_approving_a_github_read_hands_the_waiting_turn_what_it_says(
     monkeypatch.setenv("RAIKER_CONNECTOR_EGRESS_ALLOWLIST", "api.github.com")
     monkeypatch.setattr("raiker.runtime.connectors._default_fetch", _ok_fetch)
     outcomes: list[dict[str, Any]] = []
-    monkeypatch.setattr(
-        "raiker.api.routes_approvals._record_resume_outcome",
-        lambda _request, _store, _approval, outcome: outcomes.append(outcome) or {},
-    )
+
+    def record(_request: Any, _store: Any, _approval: Any, outcome: dict[str, Any]) -> dict[str, Any]:
+        outcomes.append(outcome)
+        return {}
+
+    monkeypatch.setattr("raiker.api.routes_approvals._record_resume_outcome", record)
     store = SQLiteStore(ws)
     row = store._row("SELECT principal_id FROM principals WHERE principal_type = 'human' LIMIT 1")
     assert row is not None

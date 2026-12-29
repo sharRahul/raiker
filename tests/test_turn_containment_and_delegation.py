@@ -225,12 +225,14 @@ class TestATurnsOutcomesMoveTheBreaker:
     def test_a_paused_tool_does_not_end_the_turn(self, tmp_path: Path) -> None:
         call = ModelResponse(
             text="", finish_reason="tool_calls",
-            tool_calls=(ToolCallProposal(call_id="c1", tool_name="read_file", arguments={"path": "a.txt"}),),
+            tool_calls=[ToolCallProposal(call_id="c1", tool_name="read_file", arguments={"path": "a.txt"})],
         )
         router = FakeRouter([call, ModelResponse(text="I could not read it.", finish_reason="stop")])
         runtime = _orchestrator(tmp_path, router)
         envelope = _turn_envelope("read a.txt")
-        breaker = CapabilityBreaker(runtime.tool_broker.store)
+        store = runtime.tool_broker.store
+        assert store is not None
+        breaker = CapabilityBreaker(store)
         for _ in range(3):
             breaker.record(runtime._source_owner(envelope), CAPABILITY_TOOL, "read_file", ok=False, reason_code="x")
         response = _handle(runtime, envelope)

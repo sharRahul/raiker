@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -261,7 +262,7 @@ def test_each_changed_file_reads_as_a_unified_diff_against_the_project(
     (root / "blob.bin").write_bytes(b"\x00\x01")
     revision = _review(client, headers)
 
-    def diff(path: str) -> dict[str, object]:
+    def diff(path: str) -> dict[str, Any]:
         answer = client.get(
             f"/api/command-workspaces/{key}/diff",
             params={"path": path, "review_revision": revision}, headers=headers
@@ -286,7 +287,7 @@ def test_each_changed_file_reads_as_a_unified_diff_against_the_project(
 
 def test_a_commit_of_edits_the_owner_has_not_applied_says_so(workspace: Path) -> None:
     """FIXED-1706 — "nothing to commit" sent a model looking for the edit it had already made."""
-    from raiker.runtime.authority.models import Principal
+    from raiker.runtime.authority.models import Principal, PrincipalType
     from raiker.runtime.authority.router import GovernedAction
     from raiker.runtime.executors.tier1_git import GitWriteExecutor
 
@@ -296,17 +297,17 @@ def test_a_commit_of_edits_the_owner_has_not_applied_says_so(workspace: Path) ->
         subprocess.run([*git, *args], check=True, capture_output=True)
     _task_copy(workspace)
 
-    def commit(session: str) -> dict[str, object]:
+    def commit(session: str) -> dict[str, Any]:
         action = GovernedAction(
             action_id="act_1", action_type="git_commit", tool_or_service_name="git_commit", principal_id=OWNER,
             session_id=session, arguments={"message": "Fix it"},
         )
-        principal = Principal(principal_id=OWNER, principal_type="human", display_name="Owner")
+        principal = Principal(principal_id=OWNER, principal_type=PrincipalType.HUMAN, display_name="Owner")
         result = GitWriteExecutor(workspace).execute(action, principal)
         assert not result.ok
         return dict(result.artifacts["error"])
 
     waiting = commit("sess_build")
     assert waiting["type"] == "changes_not_applied" and "apply" in str(waiting["message"])
-    assert set(waiting["files"]) == {"app/main.py", "app/new.py", "app/old.txt"}  # type: ignore[arg-type]
+    assert set(waiting["files"]) == {"app/main.py", "app/new.py", "app/old.txt"}
     assert commit("sess_other")["type"] == "nothing_to_commit"
