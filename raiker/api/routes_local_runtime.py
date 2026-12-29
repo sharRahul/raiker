@@ -9,6 +9,7 @@ presses the button; reading this page never does.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,8 +30,10 @@ from raiker.models.llama_cpp.planner import LaunchPlan, RuntimeSettings
 from raiker.models.llama_cpp.releases import (
     LICENSE_URL,
     RELEASES_PAGE,
+    Release,
     ReleaseError,
     fetch_release,
+    has_build,
     select_assets,
 )
 from raiker.models.llama_cpp.supervisor import LaunchRefused, LlamaSupervisor, SlotHealth
@@ -126,6 +129,14 @@ _FALL_THROUGH = frozenset(
 )
 
 
+def _publishes(profile: HardwareProfile, backend: str) -> Callable[[Release], bool]:
+    """Whether a release has the *backend* build for this machine."""
+    cuda = next((gpu.cuda_version for gpu in profile.gpus if gpu.cuda_version), None)
+    return lambda release: has_build(
+        release, os_name=profile.os, arch=profile.arch, backend=backend, cuda_driver_version=cuda
+    )
+
+
 def install_engine(op: OperationWorker, workspace: Path, backend: str, release: str | None) -> Installation:
     """Install the best working llama.cpp build for this machine (or ``backend``)."""
     profile = hardware.detect(force=True)
@@ -136,7 +147,7 @@ def install_engine(op: OperationWorker, workspace: Path, backend: str, release: 
     else:
         candidates = [backend]
     op.progress(completed_bytes=0, total_bytes=None, phase="resolving_llama_cpp_release")
-    found = fetch_release(release)
+    found = fetch_release(release, usable=_publishes(profile, candidates[0]))
     cuda = next((gpu.cuda_version for gpu in profile.gpus if gpu.cuda_version), None)
     last: Exception = InstallError("llama_cpp_backend_unsupported")
     for choice in candidates:
@@ -249,11 +260,13 @@ def check_llama_runtime_update(
 ) -> dict[str, Any]:
     _session, principal = auth_data
     _require_human(principal)
+    installed = installer.current(_workspace(request))
+    profile = hardware.detect()
+    backend = installed.backend if installed else profile.recommended_backend
     try:
-        latest = fetch_release()
+        latest = fetch_release(usable=_publishes(profile, backend))
     except ReleaseError as exc:
         raise HTTPException(status_code=502, detail={"reason_code": str(exc)}) from exc
-    installed = installer.current(_workspace(request))
     answer = LlamaUpdateCheck(
         installed_tag=installed.tag if installed else None,
         latest_tag=latest.tag,

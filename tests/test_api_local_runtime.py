@@ -6,6 +6,7 @@ import functools
 import hashlib
 import io
 import tarfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -79,8 +80,10 @@ class World:
         )
         self.fetched: list[str | None] = []
 
-        def fetch(tag: str | None = None) -> Release:
+        def fetch(tag: str | None = None, *, usable: Callable[[Release], bool]) -> Release:
             self.fetched.append(tag)
+            # The routes ask for a release with this machine's build in it.
+            assert usable(Release(TAG, None, assets)) and not usable(Release(TAG, None, ()))
             return Release(TAG, "2026-10-30T00:00:00Z", assets)
 
         monkeypatch.setattr(routes, "fetch_release", fetch)

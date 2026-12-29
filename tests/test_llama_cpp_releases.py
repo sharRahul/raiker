@@ -206,3 +206,36 @@ def test_automatic_install_skips_a_release_still_uploading() -> None:
     # Once it has settled, the newest is taken.
     later = datetime(2026, 11, 8, 2, 0, tzinfo=UTC)
     assert settled_release([fresh, settled], now=later).tag == "b12195"
+
+
+def test_a_release_without_this_machines_build_is_passed_over() -> None:
+    """FIXED-1708 — b13795 settled with half its archives: none for Linux x64 or Windows."""
+    from datetime import UTC, datetime
+
+    from raiker.models.llama_cpp.releases import has_build
+
+    def entry(tag: str, published: str, names: list[str]) -> dict[str, object]:
+        return {"tag_name": tag, "published_at": published, "assets": [
+            {"name": name.replace(TAG, tag), "browser_download_url": f"https://github.com/x/{name}",
+             "size": 1, "digest": DIGEST} for name in names
+        ]}
+
+    mac_only = [name for name in NAMES if "macos" in name]
+    payload = [
+        entry("b13797", "2026-12-29T10:59:05Z", NAMES),
+        entry("b13795", "2026-12-29T10:14:14Z", mac_only),
+        entry("b13793", "2026-12-29T07:26:41Z", NAMES),
+    ]
+    client = httpx.Client(transport=httpx.MockTransport(lambda _request: httpx.Response(200, json=payload)))
+    now = datetime(2026, 12, 29, 11, 23, tzinfo=UTC)
+
+    def chosen(os_name: str, arch: str, backend: str) -> str:
+        return fetch_release(
+            client=client, now=now,
+            usable=lambda release: has_build(release, os_name=os_name, arch=arch, backend=backend),
+        ).tag
+
+    assert chosen("linux", "x64", "cpu") == chosen("windows", "x64", "cpu") == "b13793"
+    assert chosen("macos", "arm64", "metal") == "b13795"
+    # A refusal every release shares does not hide the releases.
+    assert chosen("linux", "x64", "metal") == "b13795"
