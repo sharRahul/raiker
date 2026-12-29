@@ -183,6 +183,30 @@ def target_drift(started: dict[str, Any] | None, current: dict[str, Any] | None)
     return changed
 
 
+def turn_target_drift(
+    store: Any, *, session_id: str, turn_id: str, started: dict[str, Any] | None, current: dict[str, Any] | None
+) -> list[str]:
+    """:func:`target_drift`, less the branch this very turn created and moved to.
+
+    Creating a work branch is a step of the turn, so finding itself on it is not
+    the owner moving the target underneath it (FIXED-1707). Only the branch its
+    last successful ``git_branch`` names counts; any other still has drifted.
+    """
+    changed = target_drift(started, current)
+    if "branch" not in changed or not current:
+        return changed
+    made = ""
+    for row in store.list_turn_tool_actions(session_id, turn_id):
+        if row.get("tool_name") == "git_branch" and row.get("status") == "success":
+            try:
+                made = str(json.loads(str(row.get("arguments_json") or "{}")).get("name") or "").strip()
+            except (ValueError, AttributeError):
+                made = ""
+    if made and made == current.get("branch"):
+        changed.remove("branch")
+    return changed
+
+
 # ── The authority a turn started under (BR-07) ──────────────────────────────
 
 

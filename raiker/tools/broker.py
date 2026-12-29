@@ -102,6 +102,11 @@ if TYPE_CHECKING:
 #: The file-change tools Accept edits lets through without a prompt.
 _ACCEPT_EDITS_TOOLS = frozenset({"write_file", "edit_file", "apply_patch"})
 
+#: The tools whose work a repository delegation can cover (GH-50).
+_DELEGABLE_TOOLS = frozenset(
+    {"git_fetch", "git_clone", "git_branch", "git_commit", "git_push", "github_write"}
+)
+
 
 @dataclass(frozen=True)
 class ToolExecutionContext:
@@ -1671,6 +1676,10 @@ class ToolBroker:
         """
         if connector_write:
             return "Approving executes this exact connector mutation once."
+        if action.tool_name == "github_read":
+            repo = str(self._redact_value(str(action.arguments.get("repo", "")))) or "GitHub"
+            what = str(action.arguments.get("resource", "")).replace("_", " ") or "item"
+            return f"Approving reads this {what} from {repo} with your own credential, once."
         if self.store is not None:
             from raiker.approvals.execution import ApprovalExecutionBridge
 
@@ -2104,6 +2113,38 @@ class ToolBroker:
             timestamp=utc_now(),
         )
 
+    def _github_read_decision(self, action: ToolAction, base: PolicyDecision) -> PolicyDecision:
+        """Put a GitHub read to the owner under *Ask me*, rather than refuse it.
+
+        *Ask me* used to withhold the read with nothing to answer, so a turn
+        told to fix an issue could never read it and went looking for another
+        way (FIXED-1707). What the read returns goes to the waiting turn only.
+        """
+        if self.store is None:
+            return base
+        from raiker.runtime.connectors import GithubConnectorService
+
+        try:
+            service = GithubConnectorService(self.workspace_root, self.store, principal_id=self.principal_id)
+            asks = service.read_asks_owner(
+                str(action.arguments.get("resource", "")),
+                str(action.arguments.get("repo", "")),
+                action.arguments.get("number"),
+            )
+        except Exception:  # noqa: BLE001 — the read's own checks refuse it
+            return base
+        if not asks:
+            return base
+        return PolicyDecision(
+            decision_id=new_id("pol_"),
+            action_id=action.action_id,
+            decision="needs_approval",
+            reasons=["github_read_asks", *base.reasons],
+            requires_user_approval=True,
+            risk_level=action.risk_level,
+            timestamp=utc_now(),
+        )
+
     def _hook_ask_decision(self, action: ToolAction, base: PolicyDecision) -> PolicyDecision:
         return PolicyDecision(
             decision_id=new_id("pol_"),
@@ -2257,6 +2298,7 @@ class ToolBroker:
             "standing_allow",
             "accept_edits",
             "limit_rule",
+            "delegation",
         } or not self._is_ordinary_approval_decision(action, decision):
             return None
         # Questions require an answer, never a grant or inferred intent.
@@ -2312,7 +2354,7 @@ class ToolBroker:
             turn_id=turn_id,
             # This path is reached only after the broker has proved the action is
             # ordinary and a task scope or explicit owner authority may cover it.
-            decision_mode_override=None if approval_mode == "sandbox" else "always_allow",
+            decision_mode_override=None if approval_mode in {"sandbox", "delegation"} else "always_allow",
             approval_posture="sandbox" if approval_mode == "sandbox" else "",
             # What authorised a command, for the command lifecycle's receipt:
             # the owner's rule, or the read-only list. Without one the shell
@@ -2323,7 +2365,10 @@ class ToolBroker:
         # GH-50 — a push or GitHub write is not the composer mode's to wave
         # through: without a delegation that covers it, it goes to the owner's
         # approval queue like any other turn's would.
-        if not authority.repository_delegation_available(governed, principal):
+        if approval_mode == "delegation":
+            if not authority.repository_delegation_covers(governed, principal):
+                return None
+        elif not authority.repository_delegation_available(governed, principal):
             return None
         if approval_mode == "sandbox":
             review = authority.route_action(governed, principal, execute=False)
@@ -2344,7 +2389,7 @@ class ToolBroker:
         )
         self._stream_tool(action, "tool_started", status="running")
         governed_result = authority.route_action(governed, principal)
-        if approval_mode == "sandbox" and governed_result.decision == "needs_approval":
+        if approval_mode in {"sandbox", "delegation"} and governed_result.decision == "needs_approval":
             return None
         if governed_result.decision != "allow" or governed_result.error is not None:
             execution_failed = governed_result.decision == "allow"
@@ -2630,6 +2675,8 @@ class ToolBroker:
                 decision = self._hook_ask_decision(action, decision)
         if decision.decision == "allow" and is_mcp_tool(action.tool_name):
             decision = self._mcp_decision(action, decision, session_id)
+        elif decision.decision == "allow" and action.tool_name == "github_read":
+            decision = self._github_read_decision(action, decision)
         # QUI-F21 — the project this conversation is filed in may narrow what
         # it can reach. Applied after policy and only ever toward a refusal.
         if decision.decision != "deny":
@@ -2728,6 +2775,22 @@ class ToolBroker:
             held = self._memory_hold_reason(action, session_id=session_id, turn_id=turn_id)
             if held and held not in decision.reasons:
                 decision = dataclasses.replace(decision, reasons=[held, *decision.reasons])
+        # GH-50 — "letting the agent push without asking each time takes a
+        # delegation", in every mode the owner works in. A turn they told to ask
+        # or to change nothing keeps asking: that is about this turn, and the
+        # delegation is not.
+        if (
+            decision.decision == "needs_approval"
+            and approval_mode in {"manual", "sandbox", "dont_ask"}
+            and action.tool_name in _DELEGABLE_TOOLS
+            and not set((turn_capability_modes or {}).values()) & {"ask", "deny"}
+        ):
+            delegated = self._execute_preapproved_action(
+                action, decision, approval_mode="delegation", session_id=session_id,
+                turn_id=turn_id, client=client, sanitized_action=sanitized_action, now=now,
+            )
+            if delegated is not None:
+                return delegated
         # BUG-219 — resolved before the decision is recorded, because this *is*
         # the decision. Recording `needs_approval` and then refusing would leave
         # the audit log describing a queue entry that never existed.

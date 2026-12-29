@@ -56,9 +56,19 @@ def _is_segmented_path(token: str) -> bool:
     return all(len(part) < 40 or structured_slug.fullmatch(part) for part in parts)
 
 
+#: ``com/owner/repo/pull/12``: what follows ``https://github.`` in a link to one
+#: numbered item. GitHub's own limit keeps an owner under 40 characters, and the
+#: name is held to it here, so no part can carry an opaque 40-character secret.
+_GITHUB_ITEM = re.compile(
+    r"com/[A-Za-z0-9-]{1,39}/[A-Za-z0-9_\-]{1,39}/(?:pull|issues|discussions|actions/runs)/\d{1,20}"
+)
+
+
 def _redact_high_entropy(match: re.Match[str]) -> str:
     token = match.group(0)
     if _SNAKE_IDENTIFIER.fullmatch(token):
+        return token
+    if match.string.endswith("https://github.", 0, match.start()) and _GITHUB_ITEM.fullmatch(token):
         return token
     return REDACTED_SECRET
 

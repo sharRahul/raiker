@@ -92,7 +92,7 @@ class IssueToPrStepView(TypedDict):
     step: str
     label: str
     operation: str
-    decision: Literal["runs", "runs_under_delegation", "asks"]
+    decision: Literal["runs", "runs_under_delegation", "asks", "off"]
 
 
 class IssueToPrRoutineView(TypedDict):

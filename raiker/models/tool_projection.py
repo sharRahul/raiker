@@ -29,6 +29,7 @@ tool call away.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from raiker.models.contracts import ToolSpec
 from raiker.models.tool_registry import MODEL_EXPOSED_TOOLS, TOOL_DESCRIPTIONS
@@ -243,12 +244,25 @@ def matching_tools(
 
 #: How many deferred tools a request may pre-reveal, and the score each needs.
 PRESELECT_LIMIT = 2
+#: Repository work names its steps — fetch, branch, commit, push, open a pull
+#: request — and needs every one, so those do not count against the limit above.
+PRESELECT_REPOSITORY_LIMIT = 6
 PRESELECT_MIN_SCORE = 3
 #: Name words shared by several tools, which say nothing about which one is meant.
 _GENERIC_NAME_WORDS = frozenset({
     "git", "github", "read", "write", "get", "list", "files", "file", "session",
     "code", "memory", "run", "execute", "find", "search",
 })
+
+
+_REPOSITORY_TOOLS = frozenset({
+    "git_fetch", "git_branch", "git_commit", "git_push", "github_read", "github_write",
+}) & DEFERRABLE_TOOL_NAMES
+#: What people call the two GitHub tools, whose own names say only "read" and "write".
+_GITHUB_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bpull request|\bPR\b"), "github_write"),
+    (re.compile(r"\b(?:github )?issue #?\d+|\bgithub issues?\b", re.IGNORECASE), "github_read"),
+)
 
 
 def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
@@ -262,7 +276,11 @@ def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
     :func:`matching_tools` scores. "Commit my changes" reveals ``git_commit``;
     "what's the weather" reveals nothing.
 
-    At most :data:`PRESELECT_LIMIT`, so a long request cannot put the deferred
+    A tool named outright (``git_push``) is always one of them, and *pull
+    request* or *issue 12* stand for the two GitHub tools.
+
+    At most :data:`PRESELECT_LIMIT`, and :data:`PRESELECT_REPOSITORY_LIMIT` of
+    the repository tools, so a long request cannot put the deferred
     catalogue back into every call. Revealing grants nothing: the gate, the
     decision mode and approvals are unchanged, exactly as for `tool_search`.
     """
@@ -287,13 +305,20 @@ def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
         best[hits] = max(best.get(hits, 0), score)
     kept = [(score, name) for score, name, hits in scored if score == best[hits]]
     kept.sort(key=lambda item: (-item[0], item[1]))
-    return tuple(name for _score, name in kept[:PRESELECT_LIMIT])
+    spelled = set(re.findall(r"[a-z]+(?:_[a-z]+)+", prompt.lower()))
+    said = [name for pattern, name in _GITHUB_PHRASES if pattern.search(prompt)]
+    ranked = dict.fromkeys((
+        *(name for name in deferred_tool_names() if name in spelled), *said, *(name for _score, name in kept),
+    ))
+    repository = [name for name in ranked if name in _REPOSITORY_TOOLS]
+    others = [name for name in ranked if name not in _REPOSITORY_TOOLS]
+    return tuple(others[:PRESELECT_LIMIT] + repository[:PRESELECT_REPOSITORY_LIMIT])
 
 
 def project_specs(
     all_specs: list[ToolSpec],
     *,
-    revealed: frozenset[str] = frozenset(),
+    revealed: Sequence[str] = (),
     defer: bool = True,
     mcp_specs: list[ToolSpec] | None = None,
     compact: bool = False,
@@ -315,10 +340,18 @@ def project_specs(
     if not defer:
         return [*all_specs, *mcp]
     core = COMPACT_PROJECTED if compact else ALWAYS_PROJECTED
-    keep = core | {TOOL_SEARCH} | set(revealed)
+    keep = core | {TOOL_SEARCH}
     kept = [spec for spec in all_specs if spec.name in keep]
     mcp_carried = mcp_specs_fit_budget(mcp) and not compact
-    kept.extend(spec for spec in mcp if mcp_carried or spec.name in revealed)
+    if mcp_carried:
+        kept.extend(mcp)
+    # Revealed tools come last, in the order they were asked for, and the index
+    # below does not depend on them. Everything before them is then the same
+    # from one request to the next, which is what lets a local server reuse the
+    # part of the prompt it has already read (FIXED-1706).
+    carried = {spec.name for spec in kept}
+    found = {spec.name: spec for spec in (*all_specs, *mcp)}
+    later = [found[name] for name in dict.fromkeys(revealed) if name in found and name not in carried]
     # The model has to know what it can ask for, or deferring becomes hiding.
     # The catalogue rides on `tool_search`'s own description — the one spec
     # guaranteed to be in every request — as one line per deferred tool. That
@@ -327,8 +360,8 @@ def project_specs(
     # available".
     if compact:
         # Names only: the one-line descriptions alone are ~1,500 tokens.
-        uncarried = (DEFERRABLE_TOOL_NAMES | (ALWAYS_PROJECTED - COMPACT_PROJECTED)) - set(revealed)
-        names = sorted(uncarried) + sorted(spec.name for spec in mcp if spec.name not in revealed)
+        uncarried = DEFERRABLE_TOOL_NAMES | (ALWAYS_PROJECTED - COMPACT_PROJECTED)
+        names = sorted(uncarried) + sorted(spec.name for spec in mcp)
         index = ", ".join(names)
         return [
             spec
@@ -339,16 +372,15 @@ def project_specs(
                 parameters=spec.parameters,
             )
             for spec in kept
-        ]
-    entries = [(name, _one_line(name)) for name in sorted(DEFERRABLE_TOOL_NAMES - set(revealed))]
+        ] + later
+    entries = [(name, _one_line(name)) for name in sorted(DEFERRABLE_TOOL_NAMES)]
     if not mcp_carried:
         entries.extend(
             (spec.name, _one_line(spec.name, spec.description))
             for spec in sorted(mcp, key=lambda spec: spec.name)
-            if spec.name not in revealed
         )
     if not entries:
-        return kept
+        return kept + later
     index = "; ".join(f"{name}: {line}" for name, line in entries)
     return [
         (
@@ -363,7 +395,7 @@ def project_specs(
             )
         )
         for spec in kept
-    ]
+    ] + later
 
 
 def search_tools(

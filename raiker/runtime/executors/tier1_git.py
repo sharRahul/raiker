@@ -158,6 +158,19 @@ class GitWriteExecutor:
         result = create_commit(root, message, action.arguments.get("paths"), trailers=trailers)
         if result["status"] != "success":
             error = result["error"]
+            waiting = self._waiting_for_the_owner(action) if error["type"] == "nothing_to_commit" else []
+            if waiting:
+                # Git's own answer sent a model looking for an edit it had
+                # already made; what is missing is the owner's decision.
+                error = {
+                    "type": "changes_not_applied",
+                    "files": waiting,
+                    "message": (
+                        "Your edits are done, but the owner has not applied them to the project yet, so there "
+                        "is nothing to commit. You cannot apply them. Stop here: tell the owner which files "
+                        "you changed, what is left to do, and that they need to apply the changes first."
+                    ),
+                }
             return ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
                 reason_code=f"commit_failed:{error['type']}",
@@ -182,6 +195,18 @@ class GitWriteExecutor:
                 "provenance": list(result.get("trailers") or []),
             },
         )
+
+    def _waiting_for_the_owner(self, action: GovernedAction) -> list[str]:
+        """The files this session changed in its own copy that are not in the project."""
+        from raiker.execution.task_tree import authority_for_action, pending_copy_changes
+
+        try:
+            changes = pending_copy_changes(
+                authority_for_action(None, self._workspace_root, action.origin_session_id or action.session_id)
+            )
+        except Exception:  # noqa: BLE001 — Git's own answer stands
+            return []
+        return [path for entry in changes for kind in ("created", "modified", "deleted") for path in entry[kind]]
 
     def _proposing_turn(self, action: GovernedAction) -> tuple[str, str | None]:
         """The conversation and turn that proposed this commit.
@@ -303,6 +328,44 @@ class GitPushExecutor:
             "branch": str(snapshot["branch"]),
         }
 
+    def _delegation_http(self) -> Any:
+        """The client a delegation is re-checked with; tests replace it."""
+        from raiker.github.http import GitHubHttp
+
+        return GitHubHttp()
+
+    def _approved_delegation(
+        self, action: GovernedAction, principal: Principal, broker: Any, *, repository: str, branch: str
+    ) -> str | None:
+        """The delegation an approved push borrows the credential under, if it needs one.
+
+        The owner said yes to this push, but a yes lends nothing by itself: the
+        credential needs a grant. With no grant that fits, the owner's own
+        delegation for this repository and branch is one, re-checked now and
+        spending one of its actions, as for an approved fetch (FIXED-1707).
+        """
+        from raiker.github.delegations import DelegationService, credential_owner
+        from raiker.runtime.git_credential import GitCredentialError
+
+        session = action.origin_session_id or action.session_id or None
+        try:
+            broker.covering_grant(session_id=session, operation="push", repository=repository, branch=branch)
+            return None
+        except GitCredentialError:
+            pass
+        assert self._store is not None
+        delegations = DelegationService(self._store, credential_owner(self._store, principal.principal_id))
+        row = delegations.covering(repository, "push", branch)
+        if (
+            row is None
+            or delegations.revalidate(row, http=self._delegation_http(), reuse_recent=True)
+            or not delegations.spend(
+                row, operation="push", branch=branch, action_id=action.action_id, session_id=session
+            )
+        ):
+            return None
+        return str(row["delegation_id"])
+
     def execute(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
         if action.action_type not in ("git_push", "git_push_execution"):
             return ExecutionResult(
@@ -352,13 +415,23 @@ class GitPushExecutor:
             # repository and this branch (BUG-335, GH-17). The conversation is
             # the one that proposed the push, carried on the approval; the relay
             # itself runs in the inbox's session.
+            repository_name = repository_key(str(snapshot["remote_url"]))
+            delegation_id = (
+                action.authority_id
+                if action.authority_kind == "delegation"
+                else self._approved_delegation(
+                    action, principal, broker, repository=repository_name, branch=str(snapshot["branch"])
+                )
+                if action.authority_kind == "approval"
+                else None
+            )
             try:
                 with broker.lend(
                     session_id=action.origin_session_id or action.session_id or None,
                     operation="push",
-                    repository=repository_key(str(snapshot["remote_url"])),
+                    repository=repository_name,
                     branch=str(snapshot["branch"]),
-                    delegation_id=action.authority_id if action.authority_kind == "delegation" else None,
+                    delegation_id=delegation_id,
                 ) as environment:
                     result = push_branch(
                         root, str(snapshot["remote"]), str(snapshot["branch"]),
@@ -440,6 +513,30 @@ class GitFetchExecutor:
             self._workspace_root, selected_repository_subpath(self._store, scope)
         )
 
+    def repository_target(self, action: GovernedAction, principal: Principal) -> dict[str, Any] | None:
+        """The repository a fetch or clone reads, so a delegation can save the question.
+
+        ``optional``: a fetch never needs one, unlike a push.
+        """
+        from raiker.tools.git import proposed_clone_snapshot, proposed_fetch_snapshot
+
+        if action.action_type == "git_clone":
+            path = action.arguments.get("path")
+            snapshot = proposed_clone_snapshot(
+                self._workspace_root, str(action.arguments.get("repository", "")), str(path) if path else None,
+                credential_method=None,
+            )
+        else:
+            remote = action.arguments.get("remote")
+            snapshot = proposed_fetch_snapshot(
+                self._repo_root(principal), str(remote) if remote else None, credential_method=None
+            )
+        if snapshot.get("status") != "success":
+            return None
+        return {
+            "repository": str(snapshot["repository_key"]), "operation": "fetch", "branch": None, "optional": True,
+        }
+
     def _result(self, action: GovernedAction, outcome: dict[str, Any], summary: str) -> ExecutionResult:
         if outcome["status"] != "success":
             error = outcome["error"]
@@ -504,7 +601,13 @@ class GitFetchExecutor:
             session = action.origin_session_id or action.session_id or None
             environment: dict[str, str] = {}
             loan = None
-            if broker is not None and broker.live_grant() is not None:
+            if broker is not None and action.authority_kind == "delegation":
+                # The router checked this delegation and spent its action already.
+                loan = broker.lend(
+                    session_id=session, operation="fetch",
+                    repository=str(snapshot["repository_key"]), delegation_id=action.authority_id,
+                )
+            elif broker is not None and broker.live_grant() is not None:
                 # Lend only under a grant that covers fetching this repository;
                 # a grant for anything else is a reason to fetch anonymously,
                 # not to borrow it.

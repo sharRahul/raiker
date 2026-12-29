@@ -50,6 +50,7 @@ from tests.machine_identity_helpers import IdentityBoundTestBroker as ToolBroker
 from tests.routed_execution import execute_as_routed
 
 _CAP = "connector_github_runtime"
+OWNER = "principal_owner"
 _ISSUE_JSON = json.dumps(
     {
         "title": "Broken login flow",
@@ -76,15 +77,15 @@ def store(workspace: Path) -> SQLiteStore:
 
 def _enable_gate(workspace: Path, store: SQLiteStore) -> RuntimeControlService:
     ctrl = RuntimeControlService(workspace)
-    ctrl.activate_runtime_mode("local_single_user_runtime", "principal_owner", "test")
+    ctrl.activate_runtime_mode("local_single_user_runtime", OWNER, "test")
     with store.connect() as connection:
         connection.execute(
             "INSERT OR IGNORE INTO threat_model_acks (capability, acked_by, acked_at, doc_ref)"
             " VALUES (?, ?, ?, ?)",
-            (_CAP, "principal_owner", utc_now(), "docs/threat-models/connectors-github.md"),
+            (_CAP, OWNER, utc_now(), "docs/threat-models/connectors-github.md"),
         )
     result = ctrl.set_capability_state(
-        _CAP, "enabled_runtime", "principal_owner", "test", confirmation_token="CONFIRM"
+        _CAP, "enabled_runtime", OWNER, "test", confirmation_token="CONFIRM"
     )
     assert result.ok, result.reason_code
     return ctrl
@@ -324,6 +325,35 @@ class TestGithubReadTool:
         assert decision.decision == "allow"  # proposal allowed; read itself withheld
         assert result.status == "denied"
         assert result.error is not None and result.error["type"] == "connector_withheld_ask"
+
+    def test_ask_me_asks_and_reads_nothing_until_the_owner_says_yes(
+        self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """FIXED-1707 — it used to refuse, with nothing for the owner to answer."""
+        _configure_creds(monkeypatch)
+
+        def no_fetch(url: str, headers: dict[str, str]) -> dict[str, object]:
+            raise AssertionError("read before the owner answered")
+
+        monkeypatch.setattr("raiker.runtime.connectors._default_fetch", no_fetch)
+        ctrl = _enable_gate(workspace, store)
+        broker = self._broker(workspace, store)
+        result, decision = broker.execute(self._action(), session_id=new_id("sess_"), turn_id=None)
+        assert result.status == "approval_required"
+        assert decision.reasons[0] == "github_read_asks"
+        # A request that could never be sent is not a question.
+        bad = tool_action(
+            "github_read", {"resource": "issue", "repo": "octo", "number": "5"},
+            risk_level="medium", requires_approval=False, proposed_by="model",
+        )
+        assert broker.execute(bad, session_id=new_id("sess_"), turn_id=None)[0].status == "failed"
+        # Nobody to ask, and an owner who said no, still refuse.
+        unattended, _ = broker.execute(
+            self._action(), session_id=new_id("sess_"), turn_id=None, approval_mode="dont_ask"
+        )
+        assert unattended.status == "denied"
+        assert ctrl.set_capability_decision_mode(_CAP, "deny", "principal_owner", "test").ok
+        assert broker.execute(self._action(), session_id=new_id("sess_"), turn_id=None)[0].status == "denied"
 
     def test_events_keep_fetched_content_metadata_only(
         self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch

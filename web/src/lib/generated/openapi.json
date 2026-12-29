@@ -19559,7 +19559,8 @@
             "enum": [
               "runs",
               "runs_under_delegation",
-              "asks"
+              "asks",
+              "off"
             ],
             "title": "Decision",
             "type": "string"

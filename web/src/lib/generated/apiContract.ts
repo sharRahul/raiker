@@ -3817,7 +3817,7 @@ export type IssueToPrStepView = {
   step: string;
   label: string;
   operation: string;
-  decision: "runs" | "runs_under_delegation" | "asks";
+  decision: "runs" | "runs_under_delegation" | "asks" | "off";
 };
 
 /** The first-run owner session, with the CSRF token for its cookie. */

@@ -345,3 +345,31 @@ def test_apply_to_approved_push_uses_the_reviewed_content(
     assert push[-1] == f"{approved}:refs/heads/main"
     assert _git(remote, "rev-parse", "refs/heads/main") == approved
     assert _git(remote, "show", "refs/heads/main:app.py") == reviewed.strip()
+
+
+def test_an_approved_push_uses_the_owners_delegation_when_there_is_no_grant(
+    repo: Path, pushes: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """FIXED-1707 — approving used to end in ``git_grant_required``."""
+    from raiker.github.delegations import DelegationService
+
+    monkeypatch.setattr(GitPushExecutor, "_delegation_http", lambda self: None)
+    _git(repo, "checkout", "-b", "fix/average")
+    _propose(repo, "sess_a")
+    approval_id = _approval_id(repo)
+    store = SQLiteStore(repo)
+    service = DelegationService(store, OWNER)
+    executor = GitPushExecutor(repo, store)
+    owner = human(OWNER, role_ids=())
+
+    refused = executor.execute(_approved_push(approval_id, "sess_a"), owner)
+    assert refused.reason_code == "git_grant_required" and pushes == []
+    for pattern in ("docs/*", "fix/*"):
+        service.create(
+            created_by=owner, repository="github.com/acme/demo", operations=["push"], branch_pattern=pattern,
+        )
+        result = executor.execute(_approved_push(approval_id, "sess_a"), owner)
+        assert result.ok is (pattern == "fix/*"), result.reason_code
+    (push,) = pushes
+    assert push["env"]["RAIKER_GIT_PUSH_TOKEN"] == TOKEN
+    assert {row["branch_pattern"]: row["actions_used"] for row in service.delegations()} == {"docs/*": 0, "fix/*": 1}

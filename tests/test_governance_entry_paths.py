@@ -84,6 +84,10 @@ LOCAL_GATE_CHECK_MODULES = {
     # Tools menu offers a capability the runtime is about to refuse. It decides
     # nothing.
     "raiker/runtime/read_capabilities.py",
+    # FIXED-1707 — the issue-to-pull-request plan says which steps are turned
+    # off. It describes the steps to the owner and decides nothing: each one
+    # still goes through the router when the task runs.
+    "raiker/github/routines.py",
     # BUG-239 — the same shape as `context/gatherer.py` above, for the owner
     # rather than for the model. The gate *view* is a description, and it used
     # to resolve an empty gate table its own way: Permissions said `web_fetch`

@@ -95,7 +95,7 @@ def test_it_parks_the_turn_without_claiming_to_be_dangerous(tmp_path: Path) -> N
     ("questions", "reason"),
     [
         ([], "questions_missing"),
-        ([{**QUESTIONS[0], "header": "far too long a header"}], "question_header_too_long"),
+        ([{**QUESTIONS[0], "header": "  "}], "question_header_empty"),
         ([{**QUESTIONS[0], "options": QUESTIONS[0]["options"][:1]}], "question_option_count"),
         (
             [{**QUESTIONS[0], "options": [{"label": "A", "description": "x"}] * 2}],
@@ -112,6 +112,12 @@ def test_a_malformed_question_never_reaches_the_owner(
     with pytest.raises(ToolCallRejected) as excinfo:
         validate_tool_call(_proposal(questions))
     assert excinfo.value.reason == reason
+
+
+def test_a_header_that_is_too_long_is_shortened_not_refused() -> None:
+    """FIXED-1706 — refusing it cost a small model the whole question."""
+    action = validate_tool_call(_proposal([{**QUESTIONS[0], "header": "far too long a header"}]))
+    assert action.arguments["questions"][0]["header"] == "far too long"
 
 
 def test_five_questions_are_refused_like_the_reference_bounds() -> None:

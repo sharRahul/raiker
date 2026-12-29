@@ -120,9 +120,22 @@ class TestRevealingOne:
         names = {spec.name for spec in projected}
         assert "outlook_read" not in names
         search = next(spec for spec in projected if spec.name == TOOL_SEARCH)
-        # No longer offered as available-on-request, because it is now present.
-        assert "git_commit:" not in search.description
+        # The index does not change with what was revealed (FIXED-1706): a local
+        # server rereads everything behind the first difference in the prompt.
+        plain = next(s for s in project_specs(default_tool_specs()) if s.name == TOOL_SEARCH)
+        assert search.description == plain.description
         assert "outlook_read:" in search.description
+
+
+    def test_everything_already_sent_stays_as_it_was(self) -> None:
+        """Each reveal only adds to the end, compact or not."""
+        for compact in (False, True):
+            sent = project_specs(default_tool_specs(), compact=compact)
+            for revealed in (("outlook_read",), ("outlook_read", "git_commit")):
+                now = project_specs(default_tool_specs(), revealed=revealed, compact=compact)
+                assert now[: len(sent)] == sent
+                assert now[-1].name == revealed[-1]
+                sent = now
 
 
 class TestItGrantsNothing:

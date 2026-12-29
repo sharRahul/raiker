@@ -118,6 +118,11 @@ class ApprovalExecution:
     artifacts: dict[str, Any] = field(default_factory=dict)
 
 
+def reads_on_approval(tool_name: str) -> bool:
+    """Whether approving *tool_name* reads something for the turn that asked."""
+    return tool_name == "github_read"
+
+
 def executable_capability(tool_name: str) -> str | None:
     """The relayable capability behind *tool_name*, or None if it is not one."""
     capability = CAPABILITY_GATE_MAP.get(tool_name, tool_name)
@@ -205,6 +210,32 @@ class ApprovalExecutionBridge:
         if self._gate_blocked(tool_name, principal_id) is not None:
             return capability
         return None
+
+    def read_github(self, approval: dict[str, Any], principal: Principal) -> dict[str, Any]:
+        """Run the one GitHub read the owner approved; its text goes to the caller only.
+
+        Routed like any other action, so the owner's switch, a Deny, the
+        credential and the egress list are checked again now. ``operation`` is
+        fixed here: an approved read can never become a write.
+        """
+        result = self._authority_for_execution().route_action(
+            GovernedAction(
+                action_id=new_id("act_"),
+                principal_id=principal.principal_id,
+                action_type="connector_github_runtime",
+                tool_or_service_name="connector_github_runtime",
+                arguments={**approval_arguments(approval), "operation": "read"},
+                risk_level=str(approval.get("risk_level") or RiskLevelValue.MEDIUM),
+                session_id=str(approval.get("session_id") or ""),
+                turn_id=approval.get("turn_id"),
+                authority_kind="approval",
+                authority_id=str(approval["approval_id"]),
+            ),
+            principal,
+        )
+        if result.decision == "allow" and result.error is None:
+            return {"status": "success", **result.transient}
+        return {"status": "failed", "error": {"type": result.error or result.message or result.decision}}
 
     def execute(
         self,

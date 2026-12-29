@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from raiker.models.contracts import ModelResponse, ToolCallProposal
-from raiker.runtime.orchestrator import MAX_CALL_CORRECTIONS
+from raiker.runtime.orchestrator import MAX_CALL_CORRECTIONS, MAX_EMPTY_REPLIES
 from tests.test_model_tool_call_loop import FakeRouter, _envelope, _events, _handle, _orchestrator
 
 BAD = ToolCallProposal("call_bad", "read_file", {})
@@ -105,7 +105,7 @@ def test_repeated_empty_answers_fail_instead_of_claiming_done(tmp_path: Path) ->
     router = FakeRouter([ModelResponse(text="  ", finish_reason="stop")])
     orchestrator = _orchestrator(tmp_path, router)
     response = _handle(orchestrator, _envelope("explain this"))
-    assert router.calls == 2
+    assert router.calls == MAX_EMPTY_REPLIES + 1
     assert response.status == "failed"
     assert "returned no answer" in response.message
 

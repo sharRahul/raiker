@@ -104,6 +104,11 @@ def _validate_owner_questions(value: object) -> None:
         if question in seen:
             raise ToolCallRejected("duplicate_question", tool_name=OWNER_QUESTION_TOOL)
         seen.add(question)
+        # A label one word too long is shortened, not refused: sent back to a small
+        # model, it cost the whole question (FIXED-1706).
+        header = entry.get("header")
+        if isinstance(header, str) and len(header.strip()) > MAX_OWNER_HEADER_CHARS:
+            entry["header"] = header.strip()[:MAX_OWNER_HEADER_CHARS].rstrip()
         _text(entry.get("header"), MAX_OWNER_HEADER_CHARS, "header")
         options = entry.get("options")
         if not isinstance(options, list):

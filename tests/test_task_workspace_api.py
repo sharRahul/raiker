@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -281,3 +282,31 @@ def test_each_changed_file_reads_as_a_unified_diff_against_the_project(
             params={"path": path, "review_revision": revision}, headers=headers
         )
         assert refused.status_code == 404
+
+
+def test_a_commit_of_edits_the_owner_has_not_applied_says_so(workspace: Path) -> None:
+    """FIXED-1706 — "nothing to commit" sent a model looking for the edit it had already made."""
+    from raiker.runtime.authority.models import Principal
+    from raiker.runtime.authority.router import GovernedAction
+    from raiker.runtime.executors.tier1_git import GitWriteExecutor
+
+    git = ("git", "-C", str(workspace), "-c", "user.name=t", "-c", "user.email=t@example.test")
+    (workspace / ".gitignore").write_text(".raiker/\n", encoding="utf-8")
+    for args in (("init", "-q"), ("add", ".gitignore", "app"), ("commit", "-qm", "seed")):
+        subprocess.run([*git, *args], check=True, capture_output=True)
+    _task_copy(workspace)
+
+    def commit(session: str) -> dict[str, object]:
+        action = GovernedAction(
+            action_id="act_1", action_type="git_commit", tool_or_service_name="git_commit", principal_id=OWNER,
+            session_id=session, arguments={"message": "Fix it"},
+        )
+        principal = Principal(principal_id=OWNER, principal_type="human", display_name="Owner")
+        result = GitWriteExecutor(workspace).execute(action, principal)
+        assert not result.ok
+        return dict(result.artifacts["error"])
+
+    waiting = commit("sess_build")
+    assert waiting["type"] == "changes_not_applied" and "apply" in str(waiting["message"])
+    assert set(waiting["files"]) == {"app/main.py", "app/new.py", "app/old.txt"}  # type: ignore[arg-type]
+    assert commit("sess_other")["type"] == "nothing_to_commit"
