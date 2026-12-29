@@ -43,7 +43,7 @@ def _quiet_install(monkeypatch: Any) -> None:
 def _latest(monkeypatch: Any) -> None:
     import raiker.api.routes_local_runtime as routes
 
-    monkeypatch.setattr(routes, "fetch_release", lambda tag=None: Release("b7000", "2026-10-30T00:00:00Z", ()))
+    monkeypatch.setattr(routes, "fetch_release", lambda tag=None, usable=None: Release("b7000", "2026-10-30T00:00:00Z", ()))
 
 
 def _model(suffix: str, body: Any = None) -> Seed:
