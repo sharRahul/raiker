@@ -78,6 +78,29 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1704 — Git, Python and temp files did not work in the macOS sandbox
+
+**Severity: High. Area: Sandbox. Status: Fixed 2026-12-29.**
+
+**Observed.** On the first owner's Mac with the sandbox account set up,
+`git --version` failed in the sandbox: `/usr/bin/git` and `python3` are stubs
+for Apple's Command Line Tools, which the Seatbelt profile did not let them
+read. Python and Node installed elsewhere were passed to the boundary on Linux
+only, and `TMPDIR` named the owner's private folder, which the account cannot
+write to.
+
+**Fixed.** The profile opens the Command Line Tools and an interpreter's own
+install folder, read-only. Homes stay closed, and for Homebrew only its
+programs open, never `var` or `etc` (except OpenSSL's settings). An install in
+a toolchain manager's store runs from a copy. Each run's temp folder is
+`.cache/raiker-tmp` in its copy, which a review already leaves out.
+
+**After updating.** The runner changed, so `--setup-account` must be run again.
+
+**Evidence.** `tests/macos_account.rs`
+(`apples_git_and_python_run_while_other_system_folders_stay_closed`) and
+`tests/test_macos_toolchains.py`.
+
 ## FIXED-1703 — Sandboxed changes could not be reviewed or applied on macOS
 
 **Severity: High. Area: Sandbox / Build. Status: Fixed 2026-12-29.**
@@ -4983,6 +5006,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1704](#fixed-1704--git-python-and-temp-files-did-not-work-in-the-macos-sandbox) | High | Sandbox | Fixed 2026-12-29 |
 | [FIXED-1703](#fixed-1703--sandboxed-changes-could-not-be-reviewed-or-applied-on-macos) | High | Sandbox / Build | Fixed 2026-12-29 |
 | [FIXED-1702](#fixed-1702--an-approved-fetch-of-a-private-repository-was-refused) | Medium | GitHub / Build | Fixed 2026-12-29 |
 | [FIXED-1701](#fixed-1701--ci-never-audited-the-sandbox-runners-rust-crates) | Medium | CI / Sandbox | Fixed 2026-12-28 |

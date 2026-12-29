@@ -103,6 +103,12 @@ fn apples_git_and_python_run_while_other_system_folders_stay_closed() {
         ["/usr/bin/git", "--version"].as_slice(),
         ["/usr/bin/git", "init", "-q", "made"].as_slice(),
         ["/usr/bin/python3", "-c", "import ssl, sqlite3"].as_slice(),
+        [
+            "/usr/bin/python3",
+            "-c",
+            "import os, tempfile; t = tempfile.mkstemp()[1]; assert os.path.realpath(t).startswith(os.getcwd()), t",
+        ]
+        .as_slice(),
     ] {
         let output = run(&copy, 2 * GIB, argv);
         assert!(
