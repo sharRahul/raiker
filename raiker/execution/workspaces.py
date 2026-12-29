@@ -229,12 +229,31 @@ def _copy_file(source: Path, target: Path, *, single_link: bool = False) -> str:
     return digest.hexdigest()
 
 
+def _handle_directory(descriptor: int) -> Path:
+    """A path that names the open directory itself, wherever its own path now leads."""
+    if sys.platform != "darwin":
+        return Path(f"/proc/self/fd/{descriptor}")
+    # macOS cannot look names up under /dev/fd. A volume without inode paths
+    # (some network and FAT volumes) is refused, never addressed by name.
+    opened = os.fstat(descriptor)
+    directory = Path(f"/.vol/{opened.st_dev}/{opened.st_ino}")
+    try:
+        same = os.path.samestat(opened, directory.lstat())
+    except OSError:
+        same = False
+    if not same:
+        raise WorkspaceError("workspace_promotion_handles_unavailable")
+    return directory
+
+
 class _PromotionPaths:
     """Keep Apply's parent directories pinned until rollback has finished.
 
     Every component is opened relative to its pinned parent with O_NOFOLLOW.
-    /proc/self/fd names only these already-open directories; swapping a checked
-    directory for a symlink cannot redirect a later read, replace or unlink.
+    Linux's /proc/self/fd and macOS's /.vol/<device>/<inode> name only these
+    already-open directories; swapping a checked directory for a symlink cannot
+    redirect a later read, replace or unlink. The open handle also keeps macOS
+    from giving that inode number to another directory.
     Windows pins absolute ancestors against rename and in-place reparse edits.
     Platforms without a pinned implementation refuse before filesystem effects.
     """
@@ -247,8 +266,14 @@ class _PromotionPaths:
         self.windows_pins: DirectoryPins | None = None
 
     def __enter__(self) -> _PromotionPaths:
-        if sys.platform == "linux":
-            self.handles[()] = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        if sys.platform in {"linux", "darwin"}:
+            descriptor = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                _handle_directory(descriptor)
+            except BaseException:
+                os.close(descriptor)
+                raise
+            self.handles[()] = descriptor
         elif sys.platform == "win32":
             from raiker.execution.windows_file_handles import DirectoryPins
 
@@ -305,7 +330,7 @@ class _PromotionPaths:
                     pass  # Still opened with O_NOFOLLOW below.
                 descriptor = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)  # type: ignore[attr-defined]
             self.handles[key] = descriptor
-        return Path(f"/proc/self/fd/{self.handles[parts[:-1]]}") / parts[-1]
+        return _handle_directory(self.handles[parts[:-1]]) / parts[-1]
 
     @staticmethod
     def _windows_error(exc: OSError, relative: str | None = None) -> None:

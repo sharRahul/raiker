@@ -78,6 +78,22 @@
   Morning Brief retries reuse the same task creation request and idempotency key.
 
 
+## FIXED-1703 — Sandboxed changes could not be reviewed or applied on macOS
+
+**Severity: High. Area: Sandbox / Build. Status: Fixed 2026-12-29.**
+
+**Observed.** Review and Apply hold every parent directory open and address it
+through that handle, so a swapped folder cannot redirect a write. This existed
+for Linux and Windows only. On macOS both refused with
+`workspace_promotion_handles_unavailable`, so work done in a task copy could
+not reach the project.
+
+**Fixed.** macOS addresses the open directory as `/.vol/<device>/<inode>`. A
+volume without inode paths still refuses.
+
+**Evidence.** `tests/test_promotion_link_races.py` now runs on macOS, with a
+case for a volume that has no inode paths.
+
 ## FIXED-1702 — An approved fetch of a private repository was refused
 
 **Severity: Medium. Area: GitHub / Build. Status: Fixed 2026-12-29.**
@@ -4967,6 +4983,7 @@ file you can open. The two capture sets that remain — `screenshots/pages/` and
 | [FIXED-1697](#fixed-1697--small-open-findings-in-goals-tasks-and-folders) | Low | Goals / Tasks / Build | Fixed 2026-12-23 |
 | [FIXED-1698](#fixed-1698--a-streamed-lm-studio-turn-recorded-no-tokens) | Low | Models / providers | Fixed 2026-12-23 |
 | [FIXED-1699](#fixed-1699--five-checks-failed-on-macos-for-reasons-of-their-own) | Low | CI / macOS | Fixed 2026-12-23 |
+| [FIXED-1703](#fixed-1703--sandboxed-changes-could-not-be-reviewed-or-applied-on-macos) | High | Sandbox / Build | Fixed 2026-12-29 |
 | [FIXED-1702](#fixed-1702--an-approved-fetch-of-a-private-repository-was-refused) | Medium | GitHub / Build | Fixed 2026-12-29 |
 | [FIXED-1701](#fixed-1701--ci-never-audited-the-sandbox-runners-rust-crates) | Medium | CI / Sandbox | Fixed 2026-12-28 |
 | [FIXED-1700](#fixed-1700--a-nightly-run-with-no-runner-undid-a-commits-macos-pass) | Medium | CI / Release | Fixed 2026-12-28 |
