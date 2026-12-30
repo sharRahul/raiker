@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GoalsView from "./GoalsView.svelte";
-import { stubFetch } from "../test-helpers";
+import { stubFetch, stubFetchPending } from "../test-helpers";
 import { requestGoalDraft } from "../goalHandoff";
 
 afterEach(() => {
@@ -28,6 +28,17 @@ const GOAL = {
 };
 
 describe("GoalsView", () => {
+  it("says it is reading until the profile arrives, and says so when it cannot be read", async () => {
+    stubFetchPending();
+    const first = render(GoalsView);
+    expect(screen.getByText("Reading the execution profile…")).toBeInTheDocument();
+    first.unmount();
+    stubFetch({ "GET /api/goals": { __status: 500 } });
+    render(GoalsView);
+    expect(await screen.findByText("The execution profile could not be read.")).toBeInTheDocument();
+    expect(screen.queryByText(/No execution profile yet/)).toBeNull();
+  });
+
   it("says no profile is chosen and routes to Settings", async () => {
     stubFetch({ "GET /api/goals": { goals: [], archived: [], active_profile: null } });
     render(GoalsView);

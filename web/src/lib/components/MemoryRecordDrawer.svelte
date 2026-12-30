@@ -98,10 +98,7 @@
 >
   <header>
     <h4>Memory record</h4>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={onClose}>
-      <Icon name="x" size="sm" />
-      Close
-    </button>
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={onClose} aria-label="Close" title="Close"><Icon name="x" size="sm" /></button>
   </header>
 
   {#if record === null}
@@ -116,7 +113,7 @@
   {:else}
     <p class="text">{record.text}</p>
     {#if recordState !== null && recordState !== "current"}
-      <p class="state state-{recordState}" role="note">{MEMORY_STATE_LABELS[recordState]}</p>
+      <p class="badge" class:tone-warn={recordState === "expires_soon" || recordState === "stale"} role="note">{MEMORY_STATE_LABELS[recordState]}</p>
     {/if}
 
     <dl class="facts">
@@ -326,20 +323,6 @@
     color: var(--text-2);
     font-size: var(--text-xs);
   }
-  .state {
-    margin: 0;
-    width: fit-content;
-    padding: 0.2rem 0.55rem;
-    border-radius: var(--r-pill);
-    background: var(--sunken);
-    color: var(--text-2);
-    font-size: var(--text-xs);
-    font-weight: 600;
-  }
-  .state-expires_soon,
-  .state-stale {
-    background: var(--warn-soft);
-  }
   .why {
     margin-top: 0.2rem;
   }
@@ -371,4 +354,5 @@
     color: var(--text-2);
     font-size: var(--text-sm);
   }
+  .badge { margin: 0; justify-self: start; }
 </style>

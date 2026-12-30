@@ -10,6 +10,7 @@
   import ProviderLogo from "../../components/ProviderLogo.svelte";
   import EmptyState from "../../components/EmptyState.svelte";
   import { providerName } from "../../format";
+  import { hostComputer } from "../../inferenceLocation";
   import { modelName } from "../../modelPresentation";
   import { comparisonRows, UNKNOWN } from "../../modelComparison";
   import type { ModelProfile } from "../../apiTypes";
@@ -51,7 +52,7 @@
           <tr>
             <th scope="row">
               <span class="model">
-                <ProviderLogo provider={row.profile.provider} />
+                <ProviderLogo provider={row.profile.provider} model={row.profile.model} />
                 <span class="model-text">
                   <span class="model-name">{modelName(row.profile.model)}</span>
                   <span class="provider">{providerName(row.profile.provider)}</span>
@@ -63,7 +64,7 @@
               {#if row.leavesDevice === true}
                 <span class="note">Prompts leave this device</span>
               {:else if row.leavesDevice === false}
-                <span class="note">Stays on this device</span>
+                <span class="note">Stays on {hostComputer("this device")}</span>
               {/if}
             </td>
             <td class:unknown={row.context === UNKNOWN}>{row.context}</td>

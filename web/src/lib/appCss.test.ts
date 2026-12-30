@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const stylesheet = readFileSync(resolve(process.cwd(), "src", "app.css"), "utf8");
 const modelPickerStyles = readFileSync(resolve(process.cwd(), "src", "lib", "components", "ModelPicker.svelte"), "utf8");
-const privacyStyles = readFileSync(resolve(process.cwd(), "src", "lib", "views", "settings", "Privacy.svelte"), "utf8");
 
 function themeTokens(selector: string): Record<string, string> {
   const start = stylesheet.indexOf(selector);
@@ -35,6 +34,32 @@ describe("subtle semantic palette", () => {
     expect(light).toMatchObject({ "--bg": "#F7F6F2", "--surface": "#FFFFFF", "--text-1": "#1C1C1A", "--text-2": "#686761", "--accent": "#2F6F8F", "--warn": "#8A6411", "--brand": "#B8871B", "--ok": "#2F7D5C", "--danger": "#B5453C" });
     // 2026-11-07 owner-chosen dark ladder (08, QUI-V01 dark revision).
     expect(dark).toMatchObject({ "--bg": "#101216", "--surface": "#1C2027", "--raised": "#272D36", "--border": "#343B46", "--text-1": "#F2F4F7", "--text-2": "#C1C7D0", "--text-3": "#A0A7B2", "--accent": "#78B7D5", "--action": "#E0B64A", "--warn": "#EE9A4D", "--ok": "#62B68D", "--danger": "#E47B70" });
+  });
+
+  it("colours dark primary buttons with a chosen accent, and gold only without one", () => {
+    const rule = /:root\[data-accent\]([^{]*)\{\s*--action: var\(--accent\);\s*--action-strong: var\(--accent-strong\);\s*\}/g;
+    expect([...stylesheet.matchAll(rule)].map((match) => match[1].trim())).toEqual([
+      '[data-theme="dark"]', ":not([data-theme])",
+    ]);
+    const dark = themeTokens(':root[data-theme="dark"]');
+    for (const accent of ["green", "violet", "rose"]) {
+      const chosen = themeTokens(`:root[data-accent="${accent}"][data-theme="dark"]`);
+      for (const fill of ["--accent", "--accent-strong"]) {
+        expect(contrast(dark["--action-text"], chosen[fill]), `${accent} ${fill}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(["green", "violet", "rose"])("keeps the %s accent readable in both themes", (accent) => {
+    for (const [theme, selector] of [["light", `:root[data-accent="${accent}"]`], ["dark", `:root[data-accent="${accent}"][data-theme="dark"]`]]) {
+      const base = themeTokens(`:root[data-theme="${theme}"]`);
+      const chosen = themeTokens(selector);
+      for (const token of ["--accent", "--accent-strong"]) {
+        expect(contrast(chosen[token], base["--surface"])).toBeGreaterThanOrEqual(4.5);
+        // Text on an accent-filled button.
+        expect(contrast(base["--text-inverse"], chosen[token])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it("keeps normal muted and semantic state text at AA contrast", () => {
@@ -129,11 +154,11 @@ describe("sliders and switch controls", () => {
     expect(themeTokens(":root[data-theme=\"dark\"]")["--control-thumb"]).toBe("#F2F4F7");
   });
 
-  it("keeps both the model and Privacy switches on the shared 48×28 scale", () => {
+  it("keeps both the model and Settings switches on the shared 48×28 scale", () => {
     expect(modelPickerStyles).toMatch(/\.switch\s*\{[^}]*width: 3rem;[^}]*height: 1\.75rem;/s);
     expect(modelPickerStyles).toMatch(/\.switch::after\s*\{[^}]*width: 1\.375rem;[^}]*height: 1\.375rem;/s);
-    expect(privacyStyles).toMatch(/\.switch-input\s*\{[^}]*inline-size: 3rem;[^}]*block-size: 1\.75rem;/s);
-    expect(privacyStyles).toMatch(/\.switch-input::after\s*\{[^}]*inline-size: 1\.375rem;[^}]*block-size: 1\.375rem;/s);
+    expect(stylesheet).toMatch(/\.switch-input\s*\{[^}]*inline-size: 3rem;[^}]*block-size: 1\.75rem;/s);
+    expect(stylesheet).toMatch(/\.switch-input::after\s*\{[^}]*inline-size: 1\.375rem;[^}]*block-size: 1\.375rem;/s);
   });
 });
 
@@ -259,6 +284,28 @@ describe("density", () => {
   });
 });
 
+describe("feel", () => {
+  it("answers a press on every control, in both themes", () => {
+    expect(stylesheet).toMatch(/:where\(button, summary, \[role="tab"\][^{]*\):active[^{]*\{\s*filter: var\(--press\);/);
+    expect(stylesheet.match(/--press: brightness/g)).toHaveLength(3);
+  });
+
+  it("keeps the top bar and the composer solid, so nothing reads through them", () => {
+    expect(stylesheet.match(/--glass-surface: ([^;]+);/g)?.every((rule) => rule === "--glass-surface: var(--surface);")).toBe(true);
+    expect(stylesheet).not.toMatch(/--glass-blur: blur/);
+  });
+
+  it("makes glass solid for more contrast or less transparency, and firms text and edges for contrast", () => {
+    expect(stylesheet).toMatch(/@media \(prefers-contrast: more\), \(prefers-reduced-transparency: reduce\) \{\s*:root:root:root \{\s*--glass-surface: var\(--surface\);\s*--glass-blur: none;/);
+    expect(stylesheet).toMatch(/@media \(prefers-contrast: more\) \{\s*:root:root:root \{\s*--text-2:/);
+  });
+
+  it("opens menus from their button, and simply shows them under reduced motion", () => {
+    expect(stylesheet).toMatch(/\.menu-surface,\s*\.popover-enter \{\s*transform-origin: var\(--menu-origin/);
+    expect(stylesheet).toMatch(/\.menu-surface,\s*\.popover-enter \{\s*animation: none;/);
+  });
+});
+
 describe("motion", () => {
   it("names three intents with a duration and an easing each", () => {
     for (const token of [
@@ -331,8 +378,9 @@ describe("the composer's primary action keeps its name at phone width", () => {
     expect(composer).toContain("border-radius: 1rem");
     expect(composer).not.toContain("class:has-draft");
     expect(composer).not.toContain("class:turn-active");
-    expect(composer).toContain("height: 2.5rem");
-    expect(composer).toContain("width: 2.5rem");
+    // One size, named once, for every control on every page's composer.
+    expect(composer).toContain("--control: 2.5rem");
+    expect(composer).toContain("--control: 2.75rem");
   });
 });
 

@@ -204,6 +204,11 @@ const PROVIDER_NAMES: Record<string, string> = {
   fireworks: "Fireworks",
   "nvidia-nim": "NVIDIA NIM",
   cerebras: "Cerebras",
+  zai: "Z.ai",
+  moonshot: "Moonshot AI",
+  qwen: "Qwen",
+  minimax: "MiniMax",
+  perplexity: "Perplexity",
 };
 
 /** "lm-studio" → "LM Studio"; unknown providers pass through unchanged. */

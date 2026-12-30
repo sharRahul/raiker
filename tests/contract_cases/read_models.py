@@ -151,6 +151,7 @@ CASES: Cases = {
     ("GET", "/api/capability-gates"): plain("/api/capability-gates"),
     ("GET", "/api/checkpoints"): with_turn("/api/checkpoints"),
     ("GET", "/api/build/boundary"): _boundary,
+    ("GET", "/api/build/file-target"): plain("/api/build/file-target?path=README.md"),
     ("GET", "/api/code/repos"): _repo,
     ("GET", "/api/connections"): plain("/api/connections"),
     ("GET", "/api/events"): with_turn("/api/events"),
@@ -206,6 +207,9 @@ CASES: Cases = {
     ("POST", "/api/tasks/{task_id}/activate"): patched(_draft_activate, _model_ready),
     ("GET", "/api/tasks/{task_id}/doctor"): then(
         _task, lambda c, h: f"/api/tasks/{first(c, h, '/api/tasks', 'task_id')}/doctor"
+    ),
+    ("POST", "/api/tasks/{task_id}/results-seen"): then(
+        _task, lambda c, h: f"/api/tasks/{first(c, h, '/api/tasks', 'task_id')}/results-seen"
     ),
     ("PUT", "/api/tasks/{task_id}/run-limit"): then(
         _task,

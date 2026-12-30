@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import GlobalInstructionFile from "./GlobalInstructionFile.svelte";
   import Personas from "./Personas.svelte";
   import Icon from "../../components/Icon.svelte";
   import { WEATHER_LOCATION_KEY } from "../../environment";
+  import { ACCENTS, type Accent } from "../../accent";
   import type { ThemeChoice } from "../../theme";
   import { SEND_KEY_SETTING, modifierName, sendKeyFrom } from "../../sendKey";
 
@@ -32,11 +34,15 @@
     save,
     theme,
     chooseTheme,
+    accent = "blue",
+    chooseAccent = () => {},
   }: {
     settings: Record<string, unknown>;
     save: (p: Record<string, unknown>) => void;
     theme: ThemeChoice;
     chooseTheme: (value: ThemeChoice) => void;
+    accent?: Accent;
+    chooseAccent?: (value: Accent) => void;
   } = $props();
 
   const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
@@ -60,7 +66,7 @@
   const chatTextSize = $derived(
     ["100", "110", "125", "140"].includes(settings["personalisation.chat_text_size"] as string)
       ? (settings["personalisation.chat_text_size"] as string)
-      : "110",
+      : "100",
   );
   // QUI-C04 (2026-11-07) — which key sends a prompt.
   const sendKey = $derived(sendKeyFrom(settings));
@@ -89,10 +95,10 @@
 
 <header class="section-heading">
   <h2>Personalisation</h2>
-  <p>Choose how Raiker looks and how much information fits on screen.</p>
+  <p use:explain>Choose how Raiker looks and how much information fits on screen.</p>
   <!-- DEC-21 Personalisation — said where the choice is made, because
        "personalisation" reads as if it might shape the assistant too. -->
-  <p class="note">
+  <p use:explain class="note">
     Each choice shows at once and is kept when you save; Discard puts back what you had.
     Appearance changes only how Raiker looks. Personas shape how it answers when you pick one with @;
     nothing here changes what Raiker may do.
@@ -100,7 +106,7 @@
 </header>
 
 <section class="settings-card">
-  <div class="card-heading"><h3>Theme</h3><p>Choose a light or dark appearance, or follow your device. Theme is kept on this device.</p></div>
+  <div class="card-heading"><h3>Theme</h3><p use:explain>Choose a light or dark appearance, or follow your device. Theme and accent colour are kept on this device. In dark, Blue keeps gold main buttons; the other colours apply to buttons too.</p></div>
   <div class="row" role="radiogroup" aria-label="Theme">
     {#each THEME_OPTIONS as option (option.value)}
       <button
@@ -116,10 +122,18 @@
       </button>
     {/each}
   </div>
+  <div class="row" role="radiogroup" aria-label="Accent colour">
+    {#each ACCENTS as option (option.value)}
+      <button type="button" class="opt" class:selected={accent === option.value} role="radio" aria-checked={accent === option.value} onclick={() => chooseAccent(option.value)}>
+        <span class="swatch" data-accent-swatch={option.value} aria-hidden="true"></span>
+        {option.label}
+      </button>
+    {/each}
+  </div>
 </section>
 
 <section class="settings-card">
-  <div class="card-heading"><h3>Conversation text</h3><p>The size of messages in Chat, separate from the rest of Raiker.</p></div>
+  <div class="card-heading"><h3>Conversation text</h3><p use:explain>The size of messages in Chat, separate from the rest of Raiker.</p></div>
   <label>
     <span>Chat text size</span>
     <select
@@ -128,15 +142,15 @@
       value={chatTextSize}
       onchange={(e) => save({ "personalisation.chat_text_size": e.currentTarget.value })}
     >
-      <option value="100">100%</option>
-      <option value="110">110% (default)</option>
+      <option value="100">100% (default)</option>
+      <option value="110">110%</option>
       <option value="125">125%</option>
       <option value="140">140%</option>
     </select>
   </label>
   <label>
     <span>Send with</span>
-    <small>Writing long instructions? With {modifierName()} + Enter, Enter only starts a new line.</small>
+    <small use:explain>Writing long instructions? With {modifierName()} + Enter, Enter only starts a new line.</small>
     <select
       class="settings-select"
       aria-label="Send with"
@@ -154,14 +168,6 @@
       onchange={(e) => save({ "personalisation.turn_summary": e.currentTarget.checked ? "on" : "off" })}
     />
     <span>Show a one-line summary after a turn that read, changed or sent something</span>
-  </label>
-  <label class="check">
-    <input
-      type="checkbox"
-      checked={settings["personalisation.status_bar"] !== "off"}
-      onchange={(e) => save({ "personalisation.status_bar": e.currentTarget.checked ? "on" : "off" })}
-    />
-    <span>Show the status bar under the message box: model, how full the context is, and cache</span>
   </label>
 </section>
 
@@ -214,7 +220,7 @@
   </div>
   <label>
     <span>Font</span>
-    <small>Choose the typeface used across the interface.</small>
+    <small use:explain>Choose the typeface used across the interface.</small>
     <select class="settings-select" aria-label="Font" value={font} onchange={(e) => save({ "personalisation.font": e.currentTarget.value })}>
       <option value="sans">Inter (default)</option>
       <option value="system">System</option>
@@ -254,6 +260,10 @@
     font:inherit;
     cursor: pointer;
   }
+  .swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--persona-blue); }
+  .swatch[data-accent-swatch="green"] { background: var(--persona-green); }
+  .swatch[data-accent-swatch="violet"] { background: var(--persona-violet); }
+  .swatch[data-accent-swatch="rose"] { background: var(--persona-rose); }
   .opt.selected {
     border-color: var(--accent);
   }

@@ -46,6 +46,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from raiker.app.macos_minimum import bundle_minimum, running
 from raiker.app.update import UpdateError, _signed_manifest, _verified_digest
 
 InstallKind = Literal["nsis", "msi", "mac_app", "appimage", "deb", "rpm"]
@@ -217,6 +218,10 @@ def apply_desktop_update(
             unpacked = staging / install.location.name
             if not unpacked.is_dir():
                 raise UpdateError("desktop_update_bundle_missing")
+            # Swapped in, an app that needs a newer macOS would leave nothing that opens.
+            needed, here = bundle_minimum(unpacked), running()
+            if needed is not None and here is not None and here < needed:
+                raise UpdateError("desktop_update_needs_newer_macos")
             if signed_install:
                 _run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(unpacked)])
             previous = _swap(unpacked, install.location)

@@ -45,7 +45,8 @@ mac:
   gatekeeperAssess: false
   entitlements: build-resources/entitlements.mac.plist
   entitlementsInherit: build-resources/entitlements.mac.plist
-  minimumSystemVersion: "12.0"
+  # raiker/app/macos_minimum.py; the build refuses anything inside that needs more.
+  minimumSystemVersion: "26.0"
   extendInfo:
     # Voice input asks for the microphone through the window's narrow media
     # permission; macOS shows this sentence when it asks the owner.

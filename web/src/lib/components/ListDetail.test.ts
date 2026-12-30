@@ -33,6 +33,21 @@ describe("ListDetail (QUI-L02)", () => {
     expect(screen.getByRole("heading", { name: "Gamma detail" })).toBeInTheDocument();
   });
 
+  it("resizes from where the divider was taken hold of, and lets go when cancelled", async () => {
+    render(ListDetailHarness, { props: { items: ITEMS } });
+    const handle = screen.getByRole("separator", { name: "Resize the list" });
+    const box = handle.closest(".list-detail") as HTMLElement;
+    box.getBoundingClientRect = () => ({ left: 0, width: 1200 }) as DOMRect;
+    (box.querySelector(".list-column") as HTMLElement).getBoundingClientRect = () => ({ width: 300 }) as DOMRect;
+    const at = (type: string, clientX: number) => new MouseEvent(type, { bubbles: true, cancelable: true, clientX });
+    await fireEvent(handle, at("pointerdown", 305));
+    await fireEvent(handle, at("pointermove", 345));
+    expect(handle).toHaveAttribute("aria-valuenow", "340");
+    await fireEvent(handle, at("pointercancel", 345));
+    await fireEvent(handle, at("pointermove", 500));
+    expect(handle).toHaveAttribute("aria-valuenow", "340");
+  });
+
   it("opens the item a link names", () => {
     window.location.hash = "#/extensions?tab=services&item=c";
     render(ListDetailHarness, { props: { items: ITEMS } });

@@ -172,6 +172,7 @@
     width: 100%;
     padding: 0.4rem 0.55rem;
     border: 0;
+    border-radius: 0;
     background: var(--sunken);
     color: var(--text-2);
     font: inherit;
@@ -188,7 +189,8 @@
     white-space: nowrap;
   }
   .diff-stat { display: inline-flex; gap: 0.4rem; font-variant-numeric: tabular-nums; }
-  .stat-add { color: var(--ok); }
+  /* Green on the sunken header alone is 4.3:1; the text colour lifts it. */
+  .stat-add { color: color-mix(in srgb, var(--ok) 80%, var(--text-1)); }
   .stat-remove { color: var(--danger); }
   .diff-file + .diff-file { border-top: 1px solid var(--border); }
   .diff-file-path {

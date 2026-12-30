@@ -19,9 +19,11 @@
   // `GET /api/work-in-flight` reports — live turns and running commands — and
   // one press sends one `POST /api/stop-all`, which applies each kind of work's
   // own existing stop at its safe boundary.
+  import { leaveSurface } from "../dialogMotion";
   import { onMount } from "svelte";
   import { failure } from "../errorCopy";
   import Icon from "./Icon.svelte";
+  import { dialogKeyboard } from "../dialogKeyboard";
   import { api } from "../api";
   import { humanize } from "../format";
   import { isActiveTask } from "../statusMaps";
@@ -40,7 +42,6 @@
   let result = $state<StopAllResult | null>(null);
   let resultEvents = $state<EventEntry[]>([]);
   let errorText = $state<string | null>(null);
-  let dialogEl: HTMLDivElement | undefined = $state();
   // FIXED-1428 — the count alone was a number with nothing behind it: after a
   // finished answer the control read STOP 1 while Chat showed nothing running,
   // because the one active item was a background task. The dialog names each
@@ -126,8 +127,9 @@
     open = true;
     try {
       counts = await readCounts();
-      phase = activeCount === 0 ? "empty" : "confirm";
+      if (phase === "checking") phase = activeCount === 0 ? "empty" : "confirm";
     } catch (e) {
+      if (phase !== "checking") return;
       errorText =
         failure("Raiker could not read what is running", "Nothing was stopped.", "Stop all still stops everything at the next safe boundary.", e);
       phase = "confirm";
@@ -135,9 +137,6 @@
   }
   function close() {
     open = false;
-  }
-  function onKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") close();
   }
 
   async function confirmStop() {
@@ -174,10 +173,6 @@
     }
     return collected;
   }
-
-  $effect(() => {
-    if (open) dialogEl?.focus();
-  });
 </script>
 
 <!-- One control, two voices. The word and the colour are what a running queue
@@ -195,7 +190,7 @@
   title={live ? `Stop ${describe(counts)}` : "Nothing is running"}
 >
   <Icon name="stop" size="md" />
-  {#if live}<span class="stop-label">STOP</span><span class="stop-count">{activeCount}</span>{/if}
+  {#if live}<span class="stop-label">STOP</span><span class="badge badge-count tone-solid">{activeCount}</span>{/if}
 </button>
 <!-- Polite, and outside the button, so a screen reader hears work starting
      without the button's own label being re-announced on every poll. -->
@@ -204,15 +199,14 @@
 </span>
 
 {#if open}
-  <div class="overlay">
+  <div class="overlay modal-scrim" out:leaveSurface>
     <div
-      class="modal"
+      class="modal modal-card"
       role="dialog"
       aria-modal="true"
       aria-labelledby="stop-title"
       tabindex="-1"
-      bind:this={dialogEl}
-      onkeydown={onKeydown}
+      use:dialogKeyboard={close}
     >
       <h2 id="stop-title">
         {phase === "empty" ? "Nothing is running" : "Stop all work in progress?"}
@@ -245,10 +239,6 @@
           </ul>
         {/if}
         {#if errorText}<p class="error-line" role="alert">{errorText}</p>{/if}
-        <div class="actions">
-          <button type="button" class="btn" onclick={close}>Cancel</button>
-          <button type="button" class="btn btn-danger" onclick={confirmStop}>Stop all</button>
-        </div>
       {:else if phase === "working"}
         <p role="status">Requesting safe-boundary stop…</p>
       {:else if phase === "empty"}
@@ -295,6 +285,14 @@
           <button type="button" class="btn btn-danger" onclick={confirmStop}>Retry</button>
         </div>
       {/if}
+      {#if phase === "checking" || phase === "confirm"}
+        <!-- The read can be slow exactly when someone wants to stop: neither
+             leaving nor stopping waits for it, and the buttons do not move. -->
+        <div class="actions">
+          <button type="button" class="btn" onclick={close}>Cancel</button>
+          <button type="button" class="btn btn-danger" onclick={confirmStop}>Stop all</button>
+        </div>
+      {/if}
     </div>
   </div>
 {/if}
@@ -312,8 +310,11 @@
     color: var(--text-2);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: var(--r-pill);
-    padding: 0.35rem 0.5rem;
+    border-radius: var(--r-md);
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
     cursor: pointer;
     transition:
       color var(--motion-fast) var(--ease),
@@ -330,7 +331,7 @@
     color: var(--danger);
     background: var(--danger-soft);
     border-color: var(--danger-border);
-    padding: 0.32rem 0.75rem;
+    padding: 0 0.7rem;
   }
   .stop-btn.live:hover {
     border-color: var(--danger);
@@ -340,16 +341,6 @@
   .reached li { display: flex; justify-content: space-between; gap: var(--space-3); min-width: 0; }
   .reached a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .reached-status { color: var(--text-2); flex: none; }
-  .stop-count {
-    min-width: 1.15rem;
-    padding: 0 0.3rem;
-    border-radius: var(--r-pill);
-    background: var(--danger);
-    color: var(--text-inverse);
-    font-size: var(--text-2xs);
-    line-height: 1.15rem;
-    text-align: center;
-  }
   .overlay {
     position: fixed;
     inset: 0;

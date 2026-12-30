@@ -97,7 +97,6 @@ async function connectAnthropic(page: Page): Promise<void> {
   const card = await hostedProviderCard(page, BASE, "Anthropic");
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(ANTHROPIC_KEY);
     const advanced = page.locator(".sso-toggle");
     if ((await advanced.isVisible().catch(() => false)) && (await advanced.getAttribute("aria-expanded")) === "false") {

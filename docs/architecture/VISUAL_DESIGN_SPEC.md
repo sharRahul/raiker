@@ -85,14 +85,21 @@ A view that hard-codes control or row padding opts itself out of the owner's
 choice. Use `.btn`, `.input`, `.table`, and `.card`, or spend the tokens
 directly.
 
-The 44px touch-target floor below 1024px is not negotiable and is applied after
-density, so Compact on a phone is still tappable.
+The 44px control floor below 1024px is not negotiable and is applied after
+density, so Compact is still easy to hit in a small or zoomed window. Pages
+reflow down to a phone's width (owner decision, 2026-12-30), and nothing scrolls
+sideways. The top bar never moves: with an on-screen keyboard up, the shell takes
+the room that is left (`keyboardRoom.ts`).
 
 ## 2b. What a page may say
 
 **A component carries three things: the state, the next action, and — when
 something failed — the reason with its remediation. Everything else lives in
 `docs/guide/`.**
+
+A sentence that only explains sits behind an ⓘ beside its heading or field
+(`use:explain`, owner decision, 2026-12-30), at every size. A warning, a consent, or a
+note on what leaves the computer is never folded.
 
 This is the rule that was missing, and its absence was measurable. Counted across
 the component tree on 2026-08-15: **23,236 characters of static explanatory prose,
@@ -216,6 +223,26 @@ Nothing moves layout. Under `prefers-reduced-motion` every duration collapses
 *and* the end state is named explicitly — a collapsed duration still paints the
 first frame for an instant, which is enough to flash.
 
+**A press answers at once.** Every control takes `--press` while held, without a
+transition. `.btn` also draws in to 98%, except under reduced motion.
+
+**A menu grows from its button.** `.menu-surface` and `.popover-enter` share one 140ms
+entrance; `--menu-origin` names the corner nearest the button. Something opened from the
+keyboard, such as the command palette, does not animate.
+
+**A dialog leaves the way it came** (`web/src/lib/dialogMotion.ts`). Every dialog, scrim
+and menu fades out in 120ms. The page works again at once: the closing surface is inert
+and focus goes back to its opener as it starts to leave. The next press or key ends the fade, so a dialog
+opened again always starts afresh. A dialog has one scrim.
+
+**A drag belongs to the hand** (`web/src/lib/gesture.ts`). The thing moves from where it
+was taken hold of, with no easing, and a cancelled press ends the drag. Past a limit it
+gives a little and settles back, and a flick slows to a stop. Scrolling moves a canvas;
+a pinch, or Ctrl or ⌘ with the wheel, zooms it about the pointer.
+
+**System settings.** `prefers-contrast: more` firms secondary text and edges, and either
+it or `prefers-reduced-transparency` keeps every bar solid.
+
 ## Surfaces, colour, and depth (already decided)
 
 Unchanged from the token pass that shipped with the first half of BUG-37, and
@@ -228,14 +255,18 @@ restated here so this document is complete:
 
   | Role | Light | Dark |
   |---|---|---|
-  | Background | `#F7F6F2` | `#121212` |
-  | Surface | `#FFFFFF` | `#1B1B1B` |
+  | Background | `#F7F6F2` | `#101216` |
+  | Surface | `#FFFFFF` | `#1C2027` |
   | Main text | `#1C1C1A` | `#F4F1EA` |
   | Secondary text | `#686761` | `#B7B4AC` |
   | Primary action, focus, the app mark | `#2F6F8F` | `#78B7D5` |
   | Attention: fill / text | `#B8871B` / `#8A6411` | `#EE9A4D` (apart from the gold action, 2026-11-08) |
   | Success | `#2F7D5C` | `#62B68D` |
   | Risk | `#B5453C` | `#E47B70` |
+
+  In dark, `#78B7D5` is the accent (links, focus, the mark) and main buttons are
+  gold, `--brand-gold`, while the accent is Blue. A chosen Green, Violet or Rose
+  colours main buttons too, in both themes. `appCss.test.ts` checks this.
 
   `--brand-gold` and `--brand-blue` carry the attention fill and the primary
   action by name. The light attention fill is a fill only: as text it is 2.98:1,
@@ -386,7 +417,7 @@ seven questions above.
 1. Start from `ResponsivePage` and `.card`. Do not invent a container.
 2. Take every size from the type scale and every gap from `--space-*`.
 3. Use `.btn`, `.input`, `.select`, `.textarea`, `.table`, `.chip`,
-   `.property-list`, `.card-grid` — a new pill or a new filter row is almost
+   `.badge`, `.property-list`, `.card-grid` — a new pill or a new filter row is almost
    always one of these with a different name.
 4. Give the page an `EmptyState` with an action, and a `PageState` for loading
    and error, before you give it data.
@@ -394,7 +425,8 @@ seven questions above.
 6. Pick an icon by role and size, and use `filled` for selected.
 7. Give the page one `GuideLink` and no explanatory prose — see "What a page
    may say". If the page needs to teach something, teach it in `docs/guide/`.
-8. Check it at 375 / 768 / 1024 / 1440 px in both themes before you call it done.
+8. Check it at 390 / 640 / 768 / 1024 / 1440 px in both themes, and on the iPhone and
+   iPad simulators upright and sideways, before you call it done.
 
 ## Personal-agent interaction work — 2026-10-08
 
@@ -438,15 +470,41 @@ sets the following shared scale across the routed product:
   retaining Raiker's accent.
 - Setting switches use a 48×28 px track and 22 px thumb. The thumb uses a
   theme-aware control surface, so off remains visible in dark mode.
-- Chat, Build and Design share one composer frame. On 2026-11-06 the owner
-  rejected the long idle pill; on 2026-11-07 the owner chose a floating glass
+- Home, Chat, Build, Design and Tasks share one composer (2026-12-30): `+`, **Tools**,
+  context, mode or schedule, then model on the left; dictation and one send button on the
+  right; where the message goes underneath. It turns compact by its own width. A pop-up
+  stays in the window and takes focus.
+- The composer rests as one line (owner decision, 2026-12-30): `+`, the prompt and the
+  microphone in the box; where the message goes, the model and the mode in small text under
+  it. A click, Tab or a first letter opens it in full. Focus set by the page does not. It
+  rests when it is left empty or a turn ends, and never hides a draft, a file, an open panel,
+  dictation or a running turn. The same controls move, so each keeps its name and its menu.
+- A common tool is its icon alone (owner decision, 2026-12-30): `.btn.icon-only`, with the
+  words as its accessible name and tooltip. This covers Refresh, Close, New chat, Board,
+  Files, Background work, Terminal, Context, Tools, Send and Incognito. Words stay on
+  navigation, menus, approvals, deletion, STOP while work runs, and a page's main action.
+- The top bar's icons share one 36 px square. The host is an icon with a status dot, and
+  uses words only when it is paused, needs attention, has stopped or is not answering.
+- A conversation reads in the composer's column (`--conversation-measure`, 47.5rem). While
+  an answer streams, the composer says *Working…* with the time and nothing more.
+- In a page's toolbar, Refresh is first on the left; the main action, then the guide, are
+  on the right. A row keeps its one or two everyday buttons and puts the rest in its menu.
+- **Add model** lists providers by name. A provider's step is one form, focused on the one
+  thing it needs, and it ends with a model that answered.
+- A tab strip is as wide as its tabs. A list above a composer shares its 47.5rem column.
+- The composer's shape: on 2026-11-06 the owner
+  rejected the long idle pill (reversed on 2026-12-30, above); on 2026-11-07 the owner chose a floating glass
   capsule instead: the existing rounded card, floated with margins, on a
   translucent `--glass-surface` with `--glass-blur` and a 1 px border, solid
-  where blur is unsupported or reduced transparency is requested. See
+  where blur is unsupported or reduced transparency is requested. On 2026-12-30
+  the owner asked for no text to show behind the top bar or a composer, so
+  `--glass-surface` is now `var(--surface)` with no blur in both themes. See
   [03, Composer control deck](../plans/QUIET_UI_PLAN.md#2026-11-07--composer-control-deck).
 
 The icon and control scale follows Apple's clear symbols, lozenge slider thumb
 and distinguishable toggle states. This does not change Raiker's palette, Inter
-typography or permission model; glass is limited to the composer capsule. Motion follows the
+typography or permission model; the top bar, which the page scrolls under, and the
+composer are solid. Chat, Build and Design scroll their own thread at every width, so
+the composer is always in the window, and Design has no composer controls of its own. Motion follows the
 established reduced-motion rule. Live cases review each composer in both themes
 and narrow layouts, then inspect the Privacy switch and Knowledge Map sliders.

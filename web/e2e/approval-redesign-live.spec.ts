@@ -11,8 +11,8 @@ test("shared approval actions stay reviewable at desktop and laptop widths", asy
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/capabilities?category=advanced`);
   await page.getByRole("button", { name: /Approval mode:/ }).click();
-  await page.getByRole("menuitemradio", { name: /Manually approve/ }).click();
-  await expect(page.getByRole("button", { name: /Approval mode: Manually approve/ })).toBeVisible();
+  await page.getByRole("menuitemradio", { name: /Ask first/ }).click();
+  await expect(page.getByRole("button", { name: /Approval mode: Ask first/ })).toBeVisible();
   await page.goto(`${BASE}/#/new-chat`);
   await chooseModelForTurn(page, /9B/i, "Message composer");
   await page.getByPlaceholder("What would you like Raiker to do?").fill(

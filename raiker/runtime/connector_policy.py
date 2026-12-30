@@ -5,7 +5,7 @@ The plan's connection detail offers, per service:
 * **Read only** — the default for every new connection. Reads go ahead under
   Permissions; any operation that changes something is refused for this
   connection, whatever else allows it.
-* **Ask before changes** — every operation that changes something waits for
+* **Ask first** — every operation that changes something waits for
   the owner, even one its manifest marks as not needing confirmation.
 * **Custom** — Permissions as set, nothing added. A connection added before
   presets existed reads as Custom, so nothing it already did changes.

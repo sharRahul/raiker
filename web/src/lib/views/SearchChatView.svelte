@@ -245,6 +245,8 @@
     }
     try {
       await run();
+      // The sidebar lists the same conversations, pinned ones first.
+      window.dispatchEvent(new Event("raiker:chats-changed"));
       // The menu's job is done, and the list behind it is about to change:
       // leaving it open over a row that may have moved or left the scope is a
       // control pointing at something that is no longer there.
@@ -549,7 +551,7 @@
             <ul class="tags" aria-label="Tags">
               {#each thread.tags as tag (tag)}
                 <li>
-                  <span class="tag">{tag}</span>
+                  <span class="badge">{tag}</span>
                   <button
                     type="button"
                     class="tag-remove"
@@ -881,19 +883,6 @@
     align-items: center;
     gap: 0.15rem;
   }
-  /* The same chip Sessions draws, because it is the same tag: one label should
-     not look like two different things depending on which page reads it. */
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-border);
-    color: var(--text-1);
-    border-radius: 999px;
-    font-size: var(--text-xs);
-    line-height: 1.4;
-    padding: 0.05rem 0.45rem;
-  }
   .tag-remove {
     display: inline-flex;
     align-items: center;
@@ -925,4 +914,10 @@
     margin-right: 0.2rem;
   }
 
+  /* A phone: title, then its details, then the actions, each on its own line. */
+  @media (max-width: 47.9rem) {
+    li:has(> .row-links) { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-2); }
+    li a { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .row-links { grid-column: 1 !important; grid-row: auto; padding: 0; }
+  }
 </style>

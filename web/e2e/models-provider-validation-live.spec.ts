@@ -38,8 +38,7 @@ for (const leg of legs) {
     try {
       const card = await hostedProviderCard(page, BASE, leg.name);
       const connect = card.getByRole("button", { name: "Connect", exact: true });
-      if (await connect.isVisible()) await connect.click();
-      else {
+      if (!(await connect.isVisible().catch(() => false))) {
         await openProviderDetails(page, card);
         await page.getByRole("button", { name: "Reconnect", exact: true }).click();
       }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveDialog } from "../dialogMotion";
   import type { ModelReadinessView } from "../apiTypes";
   import {
     closeModelSetup,
@@ -53,9 +54,6 @@
   });
 
   function close() {
-    if (readiness !== null) {
-      dialog?.removeAttribute("open");
-    }
     closeModelSetup();
   }
 
@@ -108,7 +106,7 @@
 </script>
 
 {#if visible}
-  <dialog bind:this={dialog} aria-labelledby="model-setup-title" onkeydown={trapFocus} oncancel={(event) => { event.preventDefault(); close(); }}>
+  <dialog class="modal-card" out:leaveDialog bind:this={dialog} aria-labelledby="model-setup-title" onkeydown={trapFocus} oncancel={(event) => { event.preventDefault(); close(); }}>
     <div class="dialog-card">
       <div class="eyebrow">Model readiness</div>
       <h2 id="model-setup-title">{title}</h2>

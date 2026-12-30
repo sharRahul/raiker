@@ -262,6 +262,9 @@ export class ApprovalReview {
           .replace(/^target_not_executed:/, "")
           .replace(/^exit_code:(\d+)$/, "exit code $1");
         this.notice = `Approved and run once — it did not succeed (${detail}). The turn continues with the output.`;
+        // The watcher yields to a busy inline reviewer. Hand the failed
+        // execution back to it before asking it to continue the turn.
+        this.busy = null;
         this.checkNow();
       } else {
         this.notice =

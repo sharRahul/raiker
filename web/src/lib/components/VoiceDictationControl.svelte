@@ -35,6 +35,10 @@
 </script>
 
 <script lang="ts">
+  import { isRemoteHost } from "../remoteAccess";
+  import { popoverFit } from "../popoverFit";
+  import { menuKeys } from "../menuKeys";
+  import { leaveSurface } from "../dialogMotion";
   import { createOnDeviceRecognitionAdapter, installOnDeviceSpeech, forgetOnDeviceStatus, pageOnDeviceStatus, type OnDeviceStatus } from "../speech/onDevice";
   import { onMount } from "svelte";
   import { api } from "../api";
@@ -76,6 +80,7 @@
     onfinalized = () => {},
     onrestored = () => {},
     onactivechange = () => {},
+    ontalk = undefined,
   }: {
     showTrigger?: boolean;
     showPrivacy?: boolean;
@@ -101,6 +106,11 @@
     onfinalized?: () => void;
     onrestored?: () => void;
     onactivechange?: (active: boolean) => void;
+    /**
+     * Start a spoken conversation. Given only while listening and speaking are
+     * both installed: the microphone then carries a small arrow that offers it.
+     */
+    ontalk?: () => void;
   } = $props();
 
   let listening = $state(false);
@@ -189,14 +199,32 @@
   );
 
   const unavailableReason = $derived(
-    serverRuntime && localPage
-      ? "Dictation is unavailable because this browser cannot record audio. You can keep typing."
+    isRemoteHost(typeof window === "undefined" ? "" : window.location.hostname)
+      ? "Dictation works when Raiker is opened on the computer it runs on. Here, use your keyboard's own microphone. You can keep typing."
       : serverRuntime
-        ? "Dictation is available only when Raiker is opened on this device. You can keep typing."
+      ? "Dictation is unavailable because this browser cannot record audio. You can keep typing."
         : "Voice needs a speech engine on this computer. Set it up once and you can dictate and talk to Raiker; nothing leaves this machine. You can keep typing.",
   );
 
   let setupOpen = $state(false);
+  let voiceMenuOpen = $state(false);
+  let voiceMenuButton = $state<HTMLButtonElement | null>(null);
+  $effect(() => {
+    if (!voiceMenuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      voiceMenuOpen = false;
+      voiceMenuButton?.focus();
+    };
+    const onDown = (event: PointerEvent) => { if (rootEl && !rootEl.contains(event.target as Node)) voiceMenuOpen = false; };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onDown, true);
+    };
+  });
   let micButton = $state<HTMLButtonElement | null>(null);
   let rootEl = $state<HTMLDivElement | null>(null);
   function closeSetup(refocus: boolean) {
@@ -483,12 +511,43 @@
         if (setupOpen) void checkDeviceSpeech();
       }}
     >
-      <Icon name="mic" size="sm" />
+      <Icon name="wave" size="sm" />
     </button>
+    {#if ontalk}
+      <!-- One place for speech: a press dictates, the arrow offers the other
+           way to use the same microphone. -->
+      <button
+        type="button"
+        class="voice-more"
+        aria-label="More ways to speak"
+        title="More ways to speak"
+        aria-haspopup="menu"
+        aria-expanded={voiceMenuOpen}
+        {disabled}
+        bind:this={voiceMenuButton}
+        onclick={() => (voiceMenuOpen = !voiceMenuOpen)}
+      ><Icon name="chevron-down" size="sm" /></button>
+      {#if voiceMenuOpen}
+        <div class="voice-menu menu-surface" role="menu" aria-label="Speak" use:menuKeys use:popoverFit={{ flip: true }} out:leaveSurface>
+          <button type="button" role="menuitem" class="menu-item" aria-label="Dictate a message" onclick={() => { voiceMenuOpen = false; start(); }}>
+            <Icon name="mic" size="sm" /><span><b>Dictate</b><small>Your words go in the message box</small></span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="menu-item"
+            aria-label="Talk to Raiker (Preview)"
+            onclick={() => { voiceMenuOpen = false; ontalk?.(); }}
+          >
+            <Icon name="volume" size="sm" /><span><b>Talk to Raiker</b><small>Raiker answers aloud · Preview</small></span>
+          </button>
+        </div>
+      {/if}
+    {/if}
     {#if setupOpen && !supported}
       <!-- 2026-12-14 — a mic that cannot listen yet says why and offers the
            way to fix it, instead of sitting greyed out with a hover tooltip. -->
-      <div class="voice-setup menu-surface" role="dialog" aria-label="Voice is not set up" data-testid="voice-setup">
+      <div class="voice-setup menu-surface" use:popoverFit={{ flip: true }} out:leaveSurface role="dialog" aria-label="Voice is not set up" data-testid="voice-setup">
         <p>{unavailableReason}</p>
         <div class="voice-setup-actions">
           {#if needsEngine}
@@ -542,6 +601,23 @@
   .voice-button.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
   .voice-button:disabled { opacity: 0.5; cursor: not-allowed; }
   .voice-button.unavailable { opacity: 0.6; }
+  .voice-more {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.5rem; height: 2.25rem; margin-left: -0.75rem; padding: 0; border: 0; border-radius: var(--r-sm);
+    background: none; color: var(--text-3); cursor: pointer;
+  }
+  .voice-more:hover:not(:disabled), .voice-more[aria-expanded="true"] { color: var(--accent); }
+  .voice-more:disabled { opacity: 0.5; cursor: not-allowed; }
+  .voice-more:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+  .voice-menu {
+    position: absolute; right: 0; bottom: calc(100% + 0.5rem); z-index: var(--z-popover);
+    width: max-content; max-width: min(18rem, calc(100vw - 2rem)); display: grid; gap: 1px; padding: 0.3rem;
+    border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-2);
+  }
+  .voice-menu .menu-item { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; text-align: left; white-space: normal; }
+  .voice-menu span { display: grid; }
+  .voice-menu b { font-size: var(--text-sm); font-weight: 500; color: var(--text-1); }
+  .voice-menu small { font-size: var(--text-xs); color: var(--text-3); }
   .voice-setup {
     position: absolute;
     right: 0;

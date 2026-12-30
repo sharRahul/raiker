@@ -149,7 +149,6 @@
         onclick={pin}
       >
         <Icon name="pin" size="sm" />
-        <span class="pin-word">{pinned ? "Pinned" : "Pin"}</span>
       </button>
     {/if}
     <span class="notice" role="status">{notice}</span>

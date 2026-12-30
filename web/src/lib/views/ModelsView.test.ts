@@ -487,6 +487,30 @@ describe("ModelsView state grammar", () => {
     });
   });
 
+  it.each([
+    ["counts no failure for a runtime never set up", "available", "Connected provider catalogues refreshed."],
+    ["counts the owner's own provider when it fails", "unavailable", "Refreshed 0 providers; 1 could not be refreshed."],
+  ])("refresh %s", async (_name, status, notice) => {
+    const row = (profile_id: string, provider: string, state: string) => ({ profile_id, provider, status: state, reason_code: null, model_count: 0 });
+    stubFetch({
+      "GET /api/models": models({
+        profiles: [
+          profile({ profile_id: "ollama-local-openai-compatible", provider: "ollama", model: "qwen3", configured: true }),
+          profile({ profile_id: "raiker-local-llama-cpp", provider: "llama.cpp", model: "local-gguf", configured: false }),
+        ],
+      }),
+      "POST /api/models/catalogues/refresh": {
+        providers: [
+          row("ollama-local-openai-compatible", "ollama", status),
+          row("raiker-local-llama-cpp", "llama.cpp", "unavailable"),
+        ],
+      },
+    });
+    render(ModelsView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Refresh connected providers" }));
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+  });
+
   it("offers ChatGPT subscription sign-in in Models without an API-key dialog", async () => {
     vi.stubGlobal("open", vi.fn());
     const mock = stubFetch({
@@ -506,7 +530,7 @@ describe("ModelsView state grammar", () => {
       "GET /api/models/chatgpt-codex/status": { connection_status: "signed_out", plan_type: null },
       "POST /api/models/chatgpt-codex/login": { ok: true, connection_status: "login_pending", method: "browser", url: "https://auth.openai.com/oauth/authorize", user_code: null },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "chatgpt-codex-subscription" });
 
     await fireEvent.click(await screen.findByRole("button", { name: "Sign in with ChatGPT" }));
     await waitFor(() =>
@@ -531,7 +555,7 @@ describe("ModelsView state grammar", () => {
       }),
       "GET /api/models/chatgpt-codex/status": { connection_status: "connected", plan_type: "plus" },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "chatgpt-codex-subscription" });
 
     expect(await screen.findByText("ChatGPT Plus connected")).toBeInTheDocument();
     expect(screen.queryByText("Connection saved")).not.toBeInTheDocument();
@@ -553,7 +577,7 @@ describe("ModelsView state grammar", () => {
       }),
       "GET /api/models/chatgpt-codex/status": { connection_status: "codex_missing", plan_type: null },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "chatgpt-codex-subscription" });
 
     expect(await screen.findByText(/Codex not installed/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in with ChatGPT" })).toBeInTheDocument();
@@ -714,7 +738,7 @@ describe("ModelsView state grammar", () => {
     // Building a local model lives here: install a runtime, pull, and index.
     expect(screen.getByText("Local server tools")).toBeInTheDocument();
     // Step 2 shows only the chosen source.
-    expect(screen.queryByText("Choose a provider")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Anthropic API key")).not.toBeInTheDocument();
   });
 
   it("leaves the page usable after Add model closes (live: Change stayed dead)", async () => {
@@ -739,13 +763,16 @@ describe("ModelsView state grammar", () => {
     render(ModelsView);
     await fireEvent.click(await screen.findByRole("button", { name: /Add model/ }));
     const dialog = within(screen.getByRole("dialog", { name: "Add model" }));
-    for (const source of ["On this computer", "An account I have", "Hugging Face", "Custom endpoint"]) {
-      expect(dialog.getByRole("button", { name: new RegExp(source) })).toBeInTheDocument();
+    for (const choice of ["On this computer", "Anthropic", "Hugging Face", "Your own server"]) {
+      expect(dialog.getAllByRole("button", { name: new RegExp(choice) }).length).toBeGreaterThan(0);
     }
-    await fireEvent.click(dialog.getByRole("button", { name: /An account I have/ }));
-    expect(await dialog.findByText("Choose a provider")).toBeInTheDocument();
+    // One press from the list to the only field a provider needs.
+    await fireEvent.click(dialog.getByRole("button", { name: /Use your Anthropic key/ }));
+    expect(await dialog.findByLabelText("Anthropic API key")).toBeInTheDocument();
+    expect(dialog.getByRole("link", { name: /Get an Anthropic key/ })).toHaveAttribute("href", "https://console.anthropic.com/settings/keys");
+    expect(dialog.queryByLabelText(/Workspace ID/)).not.toBeInTheDocument();
     expect(dialog.queryByText("On this device")).not.toBeInTheDocument();
-    expect(dialog.getByText("2 · An account I have")).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
   // A card's model line is a fact about the owner's provider or it is nothing.
@@ -759,7 +786,7 @@ describe("ModelsView state grammar", () => {
   it("names a card's model when there is one, and says nothing when there is not", async () => {
     stubFetch({
       "GET /api/models": models({
-        profiles: [hostedProfile(), profile({
+        profiles: [{ ...hostedProfile(), connection_configured: true }, profile({
           profile_id: "openai-hosted",
           provider: "openai",
           model: "<model>",
@@ -771,9 +798,9 @@ describe("ModelsView state grammar", () => {
         chat_profiles: [hostedProfile()],
       }),
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "anthropic-hosted" });
 
-    expect(await screen.findByText("Choose a provider")).toBeInTheDocument();
+    expect(await screen.findByText("Connection saved")).toBeInTheDocument();
     expect(screen.queryByText(/no model pinned/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/model chosen at selection/i)).not.toBeInTheDocument();
     // The fact itself stays: a connected provider still says which model answers.
@@ -787,8 +814,8 @@ describe("ModelsView state grammar", () => {
     stubFetch({
       "GET /api/models": models({ profiles: [connected], chat_profiles: [connected] }),
     });
-    render(ModelsView, { tab: "add", source: "account" });
-    const review = within(await screen.findByRole("region", { name: "3 · Review" }));
+    render(ModelsView, { tab: "add", source: "anthropic-hosted" });
+    const review = within(await screen.findByRole("region", { name: "Ready to use" }));
     expect(review.getByText("Sent to Anthropic")).toBeInTheDocument();
     expect(review.getByText("Billed by Anthropic")).toBeInTheDocument();
     expect(review.getByRole("button", { name: "Make default" })).toBeInTheDocument();
@@ -946,7 +973,7 @@ describe("ModelsView state grammar", () => {
         ],
       }),
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "anthropic-hosted" });
 
     // BUG-208 slice E — a provider with no turns has no cost to report, so the
     // usage strip is not rendered at all. What must never happen is the opposite
@@ -1010,9 +1037,8 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       "GET /api/models": models({ profiles: [anthropic] }),
       "PUT /api/models/anthropic-hosted/connection": { ok: true, connection_configured: true },
     });
-    render(ModelsView, { props: { tab: "add", source: "account" } });
-
-    await fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
+    render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
+    await screen.findByRole("button", { name: "Connect" });
     const dialog = topDialog();
     await fireEvent.click(within(dialog).getByRole("checkbox", { name: /ANTHROPIC_API_KEY/ }));
     // The key box goes away: there is nothing to paste.
@@ -1055,12 +1081,12 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
         connection_configured: true,
       },
     });
-    render(ModelsView, { props: { tab: "add", source: "account" } });
-
-    await fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
+    render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
+    await screen.findByRole("button", { name: "Connect" });
     await fireEvent.input(screen.getByLabelText("Anthropic API key"), {
       target: { value: "inference-key" },
     });
+    await fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
     await fireEvent.input(
       screen.getByLabelText(/Organization usage admin key/),
       { target: { value: "usage-admin-key" } },
@@ -1187,12 +1213,13 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     // Only the configured slot is drawn; the empty ones wait to be asked for.
     expect(screen.queryAllByRole("heading", { name: "OpenAI-compatible" })).toHaveLength(0);
     await fireEvent.click(screen.getByRole("button", { name: "+ Add another endpoint" }));
-    await waitFor(() => expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1));
+    // The form takes the step's place; no dialog opens over the dialog.
     const dialog = topDialog();
+    expect(await within(dialog).findByLabelText(/^Endpoint/)).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Advanced" }));
     expect(within(dialog).getByLabelText(/^Name/)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/^Endpoint/)).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { name: "OpenAI-compatible" })).toHaveLength(1);
-    // The dialog is for the slot just revealed — the second — not the one after it.
+    // The form is for the slot just revealed — the second — not the one after it.
     await fireEvent.input(within(dialog).getByLabelText(/^Endpoint/), {
       target: { value: "http://127.0.0.1:8001/v1" },
     });
@@ -1220,7 +1247,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       "GET /api/models": models({ profiles: [openrouter] }),
       "PUT /api/models/openrouter-policy-gated/routing": { ok: true, data_collection: "deny", sort: "" },
     });
-    render(ModelsView, { tab: "add", source: "custom" });
+    render(ModelsView, { tab: "add", source: "openrouter-policy-gated" });
     const routing = await screen.findByRole("group", { name: "OpenRouter routing" });
     const deny = within(routing).getByRole("checkbox", { name: /do not store prompts/ });
     expect(deny).not.toBeChecked();
@@ -1255,7 +1282,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       }),
       "PUT /api/model-selection": { ok: true, profile_id: "openai-hosted", model: "gpt-5.1" },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "openai-hosted" });
     await fireEvent.click(await screen.findByRole("button", { name: "Select" }));
     await waitFor(() => {
       const put = mock.mock.calls.find(
@@ -1370,9 +1397,8 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
           connection_configured: true,
         },
       });
-      render(ModelsView, { props: { tab: "add", source: "account" } });
-
-      await fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
+      render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
+    await screen.findByRole("button", { name: "Connect" });
       await fireEvent.input(screen.getByLabelText(/API key/i), {
         target: { value: "sk-ant-test" },
       });
@@ -1415,7 +1441,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
           connection_configured: true,
         },
       });
-      render(ModelsView, { props: { tab: "add", source: "account" } });
+      render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
 
       await rowAction("Details");
       await fireEvent.click(await screen.findByRole("button", { name: "Reconnect" }));
@@ -1451,7 +1477,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
           models: [],
         },
       });
-      render(ModelsView, { props: { tab: "add", source: "account" } });
+      render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
 
       await rowAction("Test connection");
       await fireEvent.click(
@@ -1475,7 +1501,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
           chat_profiles: [connected],
         }),
       });
-      render(ModelsView, { props: { tab: "add", source: "account" } });
+      render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
 
       // In Details, where credential management lives — the card carries
       // readiness and nothing else by design.
@@ -1510,7 +1536,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       },
     });
     vi.stubGlobal("confirm", vi.fn(() => true));
-    render(ModelsView, { props: { tab: "add", source: "account" } });
+    render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
 
     // BUG-208 slice E moved credential management into Details: it is not the
     // thing an owner came to the card to do, and the card had five controls.
@@ -1615,6 +1641,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       "GET /api/models": models({
         profiles: [
           profile({
+            connection_configured: true,
             profile_id: "openrouter-policy-gated",
             provider: "openrouter",
             model: "<model>",
@@ -1634,7 +1661,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
         ],
       },
     });
-    render(ModelsView, { tab: "add", source: "custom" });
+    render(ModelsView, { tab: "add", source: "openrouter-policy-gated" });
     await rowAction("Select models…");
     expect(
       await screen.findAllByRole("checkbox", { name: "GPT-4o Mini" }),
@@ -1647,6 +1674,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       "GET /api/models": models({
         profiles: [
           profile({
+            connection_configured: true,
             profile_id: "openai-hosted",
             provider: "openai",
             model: "<model>",
@@ -1663,7 +1691,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
         models: [],
       },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "openai-hosted" });
     await rowAction("Select models…");
     // BUG-349 — a classified denial is explained by its own guidance (here the
     // gate), not the generic sentence that was said of every denial.
@@ -1678,6 +1706,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       "GET /api/models": models({
         profiles: [
           profile({
+            connection_configured: true,
             profile_id: "openai-hosted",
             provider: "openai",
             model: "<model>",
@@ -1694,7 +1723,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
         models: [],
       },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "openai-hosted" });
     await rowAction("Select models…");
     await waitFor(() =>
       expect(screen.getByText(/resolved to a private, loopback or link-local address/i)).toBeTruthy(),
@@ -1901,6 +1930,41 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
   });
 
 
+  it("lists every model kept from one provider, not only the one in use", async () => {
+    const inUse = profile({ profile_id: "ollama-local-openai-compatible", provider: "ollama", model: "qwen3.5:4b", configured: true, selected: true });
+    stubFetch({
+      "GET /api/models": models({
+        profiles: [inUse],
+        chat_profiles: [inUse, { ...inUse, model: "qwen3.5:9b-mlx", selected: false }],
+      }),
+    });
+    render(ModelsView);
+    const list = await screen.findByRole("region", { name: "My models" });
+    expect(within(list).getAllByText("Qwen 3.5:4B").length).toBeGreaterThan(0);
+    expect(within(list).getByText("Qwen 3.5:9B Mlx")).toBeInTheDocument();
+    await fireEvent.click(within(list).getByRole("button", { name: "Compare" }));
+    expect(within(await within(list).findByRole("table")).getAllByRole("row")).toHaveLength(3);
+  });
+
+  it("also lists what a local server has installed, marks it, and can use it", async () => {
+    const inUse = profile({ profile_id: "ollama-local-openai-compatible", provider: "ollama", model: "qwen3.5:4b", configured: true, selected: true, local_only: true, provider_running: true });
+    const calls = stubFetch({
+      "GET /api/models": models({ profiles: [inUse], chat_profiles: [inUse] }),
+      "GET /api/models/ollama-local-openai-compatible/provider-models": {
+        profile_id: inUse.profile_id, provider: "ollama", status: "available", reason_code: "", models: ["qwen3.5:4b", "qwen3:8b", "gpt-oss:20b-cloud", "nomic-embed-text:latest"],
+      },
+    });
+    void calls;
+    render(ModelsView);
+    const list = await screen.findByRole("region", { name: "My models" });
+    const row = await within(list).findByText("Qwen 3:8B");
+    expect(row.parentElement).toHaveTextContent(/Local · Installed/);
+    expect(within(list).getByText(/oss/i).parentElement).toHaveTextContent(/Hosted · Installed/);
+    expect(within(list).queryByText(/nomic/i)).toBeNull();
+    await fireEvent.click(row);
+    expect(await within(list).findByRole("button", { name: "Use" })).toBeEnabled();
+  });
+
   it("shows My models as a comparison on request, with Unknown for unstated facts", async () => {
     // UX-MODEL-04 — cost, context, privacy and tool support were spread over
     // tabs and cards; Compare puts them in one row per model.
@@ -1977,7 +2041,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
   // put the answer one click away from the question.
   it("reads the off-machine posture above the hosted cards it explains", async () => {
     stubFetch({ "GET /api/models": models({}) });
-    render(ModelsView, { props: { tab: "add", source: "account" } });
+    render(ModelsView, { props: { tab: "add", source: "custom" } });
     const posture = await screen.findByLabelText("Off-machine provider posture");
     expect(within(posture).getByText("Hosted model gate")).toBeInTheDocument();
     expect(within(posture).getByText("Private-network gate")).toBeInTheDocument();
@@ -2001,7 +2065,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
         hosted_model_gate_enforced: true,
       }),
     });
-    render(ModelsView, { props: { tab: "add", source: "account" } });
+    render(ModelsView, { props: { tab: "add", source: "custom" } });
     const posture = await screen.findByLabelText("Off-machine provider posture");
     expect(within(posture).getByText("On (by connection)")).toBeInTheDocument();
   });
@@ -2016,7 +2080,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
         hosted_model_gate_enforced: false,
       }),
     });
-    render(ModelsView, { props: { tab: "add", source: "account" } });
+    render(ModelsView, { props: { tab: "add", source: "custom" } });
     const posture = await screen.findByLabelText("Off-machine provider posture");
     expect(within(posture).queryByText("On (by connection)")).toBeNull();
     expect(within(posture).getAllByText("Off").length).toBeGreaterThan(0);
@@ -2034,7 +2098,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
         hosted_model_gate_enforced: false,
       }),
     });
-    render(ModelsView, { props: { tab: "add", source: "account" } });
+    render(ModelsView, { props: { tab: "add", source: "custom" } });
     const posture = await screen.findByLabelText("Off-machine provider posture");
     expect(within(posture).getByText("Off until connected")).toBeInTheDocument();
   });
@@ -2161,7 +2225,7 @@ describe("ModelsView provider test feedback", () => {
         remediation: "",
       },
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "anthropic-hosted" });
 
     await rowAction("Test connection", 0);
     await waitFor(() =>
@@ -2169,10 +2233,9 @@ describe("ModelsView provider test feedback", () => {
         1,
       ),
     );
-    // OpenRouter is a router, so it is under Custom endpoint (QUI-L08). Both
-    // answers are kept while the owner moves between sources.
+    // Both answers are kept while the owner moves between providers.
     await fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    await fireEvent.click(screen.getByRole("button", { name: /Custom endpoint/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^OpenRouter/ }));
     await rowAction("Test connection", 0);
 
     // Testing the second provider does not overwrite the first: each result
@@ -2183,7 +2246,7 @@ describe("ModelsView provider test feedback", () => {
       ).toBe("openrouter-policy-gated"),
     );
     await fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    await fireEvent.click(screen.getByRole("button", { name: /An account I have/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Anthropic/ }));
     expect(
       screen.getByText("The exact model is reachable.").getAttribute("data-test-result"),
     ).toBe("anthropic-hosted");
@@ -2193,7 +2256,7 @@ describe("ModelsView provider test feedback", () => {
     stubFetch({
       "GET /api/models": models({ profiles: [anthropic(), openrouter()] }),
     });
-    render(ModelsView, { tab: "add", source: "account" });
+    render(ModelsView, { tab: "add", source: "anthropic-hosted" });
 
     await rowAction("Test connection", 0);
     await waitFor(() =>
@@ -2388,10 +2451,107 @@ describe("focused model settings", () => {
     render(ModelsView, { tab: "add", source: "account" });
     const search = await screen.findByRole("searchbox", { name: "Search providers" });
     await fireEvent.input(search, { target: { value: "Anthropic" } });
-    expect(screen.getByRole("heading", { name: "Anthropic" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "OpenAI" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Anthropic/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^OpenAI/ })).not.toBeInTheDocument();
     await fireEvent.input(search, { target: { value: "no-such-provider" } });
-    expect(await screen.findByRole("status")).toHaveTextContent("No providers match");
-    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    expect(await screen.findByText(/Nothing matches/)).toBeInTheDocument();
+  });
+});
+
+// The owner connects an account; Raiker finds the model. Two presses and one
+// paste, and nothing to choose from four hundred names.
+describe("connecting a provider picks a working model", () => {
+  const unconnected = (partial: Record<string, unknown> = {}) =>
+    profile({
+      profile_id: "openai-hosted", provider: "openai", model: "<model>", local_only: false,
+      requires_network: true, off_machine: true, endpoint_kind: "remote_hosted", ...partial,
+    });
+
+  function stubConnect(before: unknown[], ready: (model: string) => boolean, listed: Record<string, unknown> = {}) {
+    let connected = false;
+    let kept: string | null = null;
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input).split("?")[0];
+      const method = (init?.method ?? "GET").toUpperCase();
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const reply = (value: unknown) => ({ ok: true, status: 200, json: async () => value }) as Response;
+      if (method !== "GET") calls.push({ url, body });
+      if (url === "/api/models") {
+        const mine = unconnected({ connection_configured: connected, model: kept ?? "<model>", ready: kept !== null, configured: kept !== null, selected: kept !== null && before.length === 0, readiness_state: kept ? "ready" : null });
+        return reply(models({ profiles: [...before, mine] as never, chat_profiles: [...before, ...(kept ? [mine] : [])] as never }));
+      }
+      if (url.endsWith("/connection")) { connected = true; return reply({ ok: true, connection_configured: true }); }
+      if (url.endsWith("/provider-models")) return reply({ profile_id: "openai-hosted", provider: "openai", status: "available", reason_code: null, models: ["gpt-6.1", "gpt-6", "gpt-6-image"], ...listed });
+      if (url === "/api/model-readiness/check") {
+        const ok = ready(body.model);
+        return reply({ state: ok ? "ready" : "auth_failed", ready: ok, reason_code: null, summary: "", remediation: "" });
+      }
+      if (url === "/api/model-selection") { kept = body.model; return reply({ ok: true }); }
+      if (url.endsWith("/available-models")) { kept = body.models[0]; return reply({ ok: true, models: body.models }); }
+      return { ok: false, status: 404, json: async () => ({ detail: { reason_code: "unrouted" } }) } as Response;
+    }));
+    return calls;
+  }
+
+  async function connect() {
+    render(ModelsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Add model/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^OpenAI/ }));
+    await fireEvent.input(await screen.findByLabelText("OpenAI API key"), { target: { value: "test-key" } });
+    await fireEvent.submit(screen.getByLabelText("OpenAI API key").closest("form")!);
+  }
+
+  it("tests models newest first and makes the first that answers the default", async () => {
+    const calls = stubConnect([], (model) => model === "gpt-6");
+    await connect();
+    const ready = within(await screen.findByRole("region", { name: "Ready to use" }));
+    expect(ready.getByText("Default")).toBeInTheDocument();
+    expect(calls.filter((c) => c.url === "/api/model-readiness/check").map((c) => c.body.model)).toEqual(["gpt-6.1", "gpt-6", "gpt-6"]);
+    // Saving a default puts its last check aside, so the second look comes after it.
+    const last = calls.map((c) => c.url).lastIndexOf("/api/model-readiness/check");
+    expect(last).toBeGreaterThan(calls.findIndex((c) => c.url === "/api/model-selection"));
+    expect(calls.find((c) => c.url === "/api/model-selection")?.body).toMatchObject({ profile_id: "openai-hosted", model: "gpt-6" });
+    expect(ready.getByRole("button", { name: "Choose models…" })).toBeInTheDocument();
+  });
+
+  it("asks for a server's address before it offers to connect", async () => {
+    const mine = unconnected({ profile_id: "generic-openai-compatible", provider: "openai-compatible", connection_label: "Home lab" });
+    stubFetch({ "GET /api/models": models({ profiles: [mine] as never }) });
+    render(ModelsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Add model/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Your own server/ }));
+    const connectButton = await screen.findByRole("button", { name: "Connect" });
+    // A name left from last time is not something to connect to.
+    expect(connectButton).toBeDisabled();
+    await fireEvent.input(screen.getByLabelText("Endpoint"), { target: { value: "http://127.0.0.1:8000/v1" } });
+    expect(connectButton).toBeEnabled();
+  });
+
+  it("never replaces a default the owner already has", async () => {
+    const mine = profile({ profile_id: "ollama", provider: "ollama", model: "qwen3:8b", configured: true, ready: true, selected: true });
+    const calls = stubConnect([mine], () => true);
+    await connect();
+    const ready = within(await screen.findByRole("region", { name: "Ready to use" }));
+    expect(ready.getByRole("button", { name: "Make default" })).toBeInTheDocument();
+    expect(calls.some((c) => c.url === "/api/model-selection")).toBe(false);
+  });
+
+  it("says so when no model answers, and leaves the choice open", async () => {
+    stubConnect([], () => false);
+    await connect();
+    expect(await screen.findByText(/none of the 2 models Raiker tried answered/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose models…" })).toBeInTheDocument();
+  });
+
+  it("shows and hides the key, and never sends it before Connect", async () => {
+    const calls = stubConnect([], () => true);
+    render(ModelsView, { tab: "add", source: "openai-hosted" });
+    const key = await screen.findByLabelText("OpenAI API key");
+    expect(key).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
+    await fireEvent.click(screen.getByRole("button", { name: "Show key" }));
+    expect(key).toHaveAttribute("type", "text");
+    expect(calls).toHaveLength(0);
   });
 });

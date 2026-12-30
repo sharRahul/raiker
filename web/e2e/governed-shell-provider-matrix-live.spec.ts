@@ -86,7 +86,7 @@ async function setCapability(label: string, reason: string): Promise<void> {
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const acknowledgement = dialog.getByRole("checkbox");
   if (await acknowledgement.isVisible().catch(() => false)) await acknowledgement.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
 }
 
@@ -143,7 +143,7 @@ async function runGovernedBuildCommand(leg: ProviderLeg): Promise<void> {
   await expect(page.locator(".notice-ok").first()).toContainText("Executed once", { timeout: 60_000 });
 
   await page.goto(`${BASE}/#/build`);
-  const terminal = page.getByRole("button", { name: /Governed terminal/i });
+  const terminal = page.getByRole("button", { name: /^Terminal/ });
   if ((await terminal.getAttribute("aria-expanded")) !== "true") await terminal.click();
   await expect(page.locator(".output-head")).toContainText("git --version", { timeout: 30_000 });
   await expect(page.locator(".output-shell pre")).toContainText(/git version/i);

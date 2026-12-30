@@ -15,7 +15,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { join } from "node:path";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE } from "./live";
+import { LIVE_BASE as BASE, openAttachPanel } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
@@ -74,7 +74,7 @@ test("an attached image opens with working zoom, rotate and reset controls", asy
   test.setTimeout(180_000);
 
   // Attach through the shared control, exactly as a person would.
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload image").setInputFiles({
     name: "pixel.png",
     mimeType: "image/png",

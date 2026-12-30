@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import General from "./General.svelte";
 import { stubFetch } from "../../test-helpers";
 
@@ -80,4 +80,32 @@ it("offers the three answer styles and reads an unknown one as Auto", async () =
   ]);
   await fireEvent.change(select, { target: { value: "visual" } });
   expect(save).toHaveBeenCalledWith({ "chat.answer_style": "visual" });
+});
+
+describe("the time zone when none is chosen", () => {
+  const environment = (timezone: string, timezone_source: string) => ({
+    "GET /api/environment": { timezone, timezone_source },
+  });
+
+  it("names the zone of the machine Raiker runs on, which is what turns use", async () => {
+    stubFetch(environment("Europe/London", "host"));
+    render(General, { settings: {}, save: vi.fn() });
+    expect(await screen.findByRole("option", { name: "This computer's zone" })).toBeInTheDocument();
+    expect(screen.getByTestId("timezone-resolved")).toHaveTextContent("Europe/London");
+  });
+
+  it("says UTC only when the runtime does", async () => {
+    stubFetch(environment("UTC", "fallback"));
+    render(General, { settings: {}, save: vi.fn() });
+    expect(await screen.findByRole("option", { name: "Not set — Raiker uses UTC" })).toBeInTheDocument();
+  });
+
+  it("claims no zone when the runtime cannot be asked", async () => {
+    stubFetch({ "GET /api/environment": { __status: 503 } });
+    render(General, { settings: {}, save: vi.fn() });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("option", { name: "Not set" })).toBeInTheDocument();
+    expect(screen.queryByTestId("timezone-resolved")).toBeNull();
+    expect(screen.queryByTestId("timezone-proposal")).toBeNull();
+  });
 });

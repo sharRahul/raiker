@@ -33,11 +33,16 @@ def test_too_little_memory_blocks_and_says_why(tmp_path: Path, monkeypatch: pyte
 
 
 def test_the_local_model_advice_scales_with_memory() -> None:
-    assert recommended_local_model(4 * GIB, "none")["parameters"] == "1B–3B"
-    assert recommended_local_model(8 * GIB, "none")["parameters"] == "3B–8B"
-    assert recommended_local_model(16 * GIB, "none")["parameters"] == "7B–14B"
-    assert recommended_local_model(64 * GIB, "none")["parameters"] == "7B–14B"
-    assert recommended_local_model(64 * GIB, "cuda")["parameters"] == "14B–32B"
+    assert recommended_local_model(8 * GIB, "none")["model"] == "qwen3.5:4b-q4_K_M"
+    assert recommended_local_model(16 * GIB, "none")["model"] == "qwen3.5:9b-q4_K_M"
+    assert recommended_local_model(64 * GIB, "none")["model"] == "qwen3.5:9b-q4_K_M"
+    assert recommended_local_model(64 * GIB, "cuda")["model"] == "qwen3.5:27b-q4_K_M"
+
+
+def test_the_local_model_advice_names_nothing_when_nothing_fits() -> None:
+    advice = recommended_local_model(4 * GIB, "none")
+    assert advice["model"] == advice["download"] == ""
+    assert "hosted" in advice["note"]
 
 
 def test_the_network_check_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> None:

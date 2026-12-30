@@ -21,6 +21,7 @@ from raiker.api.app import create_app
 from raiker.api.sessions import ApiSessionStore
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.control.dashboard import DashboardService
+from raiker.gateway import turn_replay
 from raiker.storage.sqlite import SQLiteStore
 
 OWNER = "principal_owner"
@@ -176,3 +177,64 @@ class TestTheBoard:
         _chat(SQLiteStore(workspace), workspace, "sess_chat", "Release planning")
         body = client.get("/api/work-threads", headers=_auth(owner_token)).json()
         assert body[0]["waiting_on"] is None
+
+
+class TestWhatIsRunning:
+    def test_a_running_turn_names_who_is_answering_until_its_answer_exists(
+        self, client: TestClient, owner_token: str, workspace: Path
+    ) -> None:
+        _chat(SQLiteStore(workspace), workspace, "sess_live", "Release planning")
+        turn_replay.reset()
+        turn = turn_replay.begin(
+            "sess_live", "turn_sess_live", workspace=workspace, persona="Editor", model="m-1"
+        )
+        try:
+            row = client.get("/api/work-threads", headers=_auth(owner_token)).json()[0]
+            assert row["live_turn"]["turn_id"] == "turn_sess_live"
+            assert (row["live_turn"]["persona"], row["live_turn"]["model"]) == ("Editor", "m-1")
+            assert row["live_turn"]["started_at"]
+            turn.close()
+            row = client.get("/api/work-threads", headers=_auth(owner_token)).json()[0]
+            assert row["live_turn"] is None
+        finally:
+            turn_replay.reset()
+
+    def test_a_turn_row_a_stopped_host_left_behind_is_not_running(
+        self, client: TestClient, owner_token: str, workspace: Path
+    ) -> None:
+        _chat(SQLiteStore(workspace), workspace, "sess_old", "Release planning")
+        row = client.get("/api/work-threads", headers=_auth(owner_token)).json()[0]
+        assert row["live_turn"] is None
+
+    def test_a_running_routine_says_when_this_cycle_began(
+        self, client: TestClient, owner_token: str, workspace: Path
+    ) -> None:
+        view = DashboardService(workspace).create_task(
+            title="Overnight research", objective="Summarise", recurrence="daily",
+            principal_id=OWNER, user_id=None,
+        )
+        store = SQLiteStore(workspace)
+        store.insert_turn(str(view.thread_session_id), "turn_done", "Summarise")
+        store.complete_turn("turn_done", "completed", "done")
+        store.insert_turn(str(view.thread_session_id), "turn_now", "Summarise")
+
+        def routine() -> dict[str, object]:
+            body = client.get("/api/work-threads", headers=_auth(owner_token)).json()
+            return next(row for row in body if row["kind"] == "routine")
+
+        assert routine()["live_turn"] is None
+        with store.connect() as connection:
+            connection.execute("UPDATE tasks SET status = 'running' WHERE task_id = ?", (view.task_id,))
+        live = routine()["live_turn"]
+        assert isinstance(live, dict)
+        assert live["turn_id"] == "turn_now"
+
+    def test_an_incognito_conversation_says_so(
+        self, client: TestClient, owner_token: str, workspace: Path
+    ) -> None:
+        store = SQLiteStore(workspace)
+        _chat(store, workspace, "sess_private", "Private")
+        with store.connect() as connection:
+            connection.execute("UPDATE sessions SET incognito = 1 WHERE session_id = 'sess_private'")
+        row = client.get("/api/work-threads", headers=_auth(owner_token)).json()[0]
+        assert row["incognito"] is True

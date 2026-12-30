@@ -23,7 +23,7 @@ const PROFILES = [
 it("filters providers as you type and says how each one connects (2026-12-14)", async () => {
   stubFetch({});
   render(ProviderMatrix, { profiles: PROFILES });
-  const rows = () => document.querySelectorAll("article.row").length;
+  const rows = () => document.querySelectorAll(".row[data-provider]").length;
   const all = rows();
   expect(all).toBe(PROFILES.length);
   expect(screen.getAllByText("API key").length).toBeGreaterThan(0);
@@ -32,7 +32,7 @@ it("filters providers as you type and says how each one connects (2026-12-14)", 
   const filter = screen.getByTestId("provider-filter");
   await fireEvent.input(filter, { target: { value: "olla" } });
   expect(rows()).toBe(1);
-  expect(document.querySelector('article.row[data-provider="ollama"]')).not.toBeNull();
+  expect(document.querySelector('.row[data-provider="ollama"]')).not.toBeNull();
   expect(screen.queryByRole("heading", { name: "With an API key" })).not.toBeInTheDocument();
   expect(screen.getByText("1 provider match")).toBeInTheDocument();
 
@@ -44,4 +44,17 @@ it("filters providers as you type and says how each one connects (2026-12-14)", 
 
   await fireEvent.keyDown(filter, { key: "Escape" });
   expect(rows()).toBe(all);
+});
+
+it("says where a key comes from and can show the one being typed", async () => {
+  stubFetch({});
+  render(ProviderMatrix, { profiles: PROFILES });
+  expect(screen.getByRole("link", { name: /^Get an OpenAI key/ })).toHaveAttribute("target", "_blank");
+  const field = screen.getByLabelText("OpenAI API key");
+  expect(field).toHaveAttribute("type", "password");
+  await fireEvent.click(screen.getByRole("button", { name: "Show OpenAI key" }));
+  expect(field).toHaveAttribute("type", "text");
+  expect(screen.getByLabelText("Anthropic API key")).toHaveAttribute("type", "password");
+  await fireEvent.click(screen.getByRole("button", { name: "Hide OpenAI key" }));
+  expect(field).toHaveAttribute("type", "password");
 });

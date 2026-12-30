@@ -17,9 +17,14 @@ describe("ConnectorLogo", () => {
   });
 
   it("falls back to the initial where no redistributable mark exists", () => {
-    const { container } = render(ConnectorLogo, { id: "slack", name: "Slack" });
+    const { container } = render(ConnectorLogo, { id: "canva", name: "Canva" });
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent?.trim()).toBe("S");
+    expect(container.textContent?.trim()).toBe("C");
+  });
+
+  it("shows a mark its company publishes as a picture", () => {
+    const { container } = render(ConnectorLogo, { id: "docusign", name: "Docusign" });
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/connector-logos/docusign.png");
   });
 
   it("every bundled mark is a file the app serves", () => {

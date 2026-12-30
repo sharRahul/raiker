@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageHeight } from "../keyboardRoom";
   import { importMoveFile, moveProblem } from "../move";
   import { onDestroy, onMount, tick } from "svelte";
   import { auth, createInstance, health, ApiError } from "../api";
@@ -6,6 +7,7 @@
   import { unreachableFixCommands } from "../fixCommands";
   import { isRemoteHost } from "../remoteAccess";
   import type { RecoveryRestored } from "../generated/apiContract";
+  import { localTime } from "../format";
   import Icon from "../components/Icon.svelte";
   import Logo from "../components/Logo.svelte";
   import ThemeToggle from "../components/ThemeToggle.svelte";
@@ -19,10 +21,13 @@
   let {
     onAuthenticated,
     runtimeState = "locked",
+    restoring = false,
     startupGraceMs = 45_000,
   }: {
     onAuthenticated: (principalId: string) => void;
     runtimeState?: RuntimeState;
+    /** A kept session is being looked for, so there is nothing to fill in yet. */
+    restoring?: boolean;
     /** How long a refused health probe counts as "starting" before it is a failure. */
     startupGraceMs?: number;
   } = $props();
@@ -117,11 +122,34 @@
     if (starting) {
       return { title: "Raiker is starting.", sub: "Waiting for the local server to answer. This page carries on by itself." };
     }
+    if (restoring) return null;
     if (registerIntent) return { title: "Hello! I am Raiker.", sub: "Nice to meet you." };
     if (runtimeReachable === true) {
       return { title: "I am ready when you are.", sub: "Unlock me to get started." };
     }
     return null;
+  });
+
+  /**
+   * Keep the field being typed in above a phone's keyboard. Only the form
+   * scrolls on this page, so the browser cannot move the field up by itself:
+   * give the form room to scroll past the keyboard, then bring the field in.
+   */
+  let layout = $state<HTMLElement | null>(null);
+  let keyboard = $state(0);
+  function aboveKeyboard() {
+    const covered = pageHeight() - (window.visualViewport?.height ?? pageHeight());
+    keyboard = covered > 120 ? covered : 0;
+    if (keyboard === 0) return;
+    void tick().then(() => {
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement && layout?.contains(field)) field.scrollIntoView({ block: "center" });
+    });
+  }
+  onMount(() => {
+    const view = window.visualViewport;
+    view?.addEventListener("resize", aboveKeyboard);
+    return () => view?.removeEventListener("resize", aboveKeyboard);
   });
 
   onMount(() => {
@@ -209,7 +237,7 @@
         return;
       }
       starting = false;
-      failedAt = new Date(now).toLocaleTimeString();
+      failedAt = localTime(new Date(now));
       runtimeReachable = false;
     }
   }
@@ -449,7 +477,7 @@
     <ThemeToggle />
   </header>
 
-  <main id="main" class="lock-layout" aria-busy={isVerifying} tabindex="-1">
+  <main id="main" class="lock-layout" bind:this={layout} style:padding-bottom={keyboard > 0 ? `${keyboard}px` : undefined} onfocusin={aboveKeyboard} aria-busy={isVerifying || restoring} tabindex="-1">
     <section class="hero">
       <!-- QUI-V03 / QUI-V04 — the open ring, drawn at size. The eye-orb render
            and the orbit rings around it are gone: the mark stands on its own. -->
@@ -482,6 +510,12 @@
       </div>
     </section>
 
+    {#if restoring}
+      <div class="verify" role="status" id="runtime-verify" tabindex="-1">
+        <span class="spinner" aria-hidden="true"></span>
+        Checking Raiker…
+      </div>
+    {:else}
     <section class="panel" aria-labelledby="unlock-title">
       {#if isVerifying}
         <div class="verify" role="status" id="runtime-verify" tabindex="-1">
@@ -505,6 +539,12 @@
           Restored from a backup — sign in to continue. The database that would not open is kept in
           <code>{restoredFrom.quarantine}</code>.
         </p>
+        {#if restoredFrom.deletions_checked === false}
+          <p class="notice restored-notice" role="status" data-testid="lock-restored-unchecked">
+            That database could not be read to check for recent deletions. Something you deleted
+            after the backup may be back, so look for it once you sign in.
+          </p>
+        {/if}
       {:else if runtimeState === "verification_failed"}
         <p class="error" role="alert" id="runtime-failed" tabindex="-1">
           Raiker could not be checked, so the workspace stays locked. Reload to try again.
@@ -572,7 +612,7 @@
             ? "Create a User Account to get started."
             : isRegister
             ? "Set up your Raiker account on this device."
-            : "Authenticate to restore interactive control and open the governed workspace."}
+            : "Sign in to open your workspace."}
         </p>
         <!-- BUG-341 — a sign-in form and a registration form are different
              forms, so the switch (bootstrap status answering, or "Create a User
@@ -727,6 +767,7 @@
         <button type="button" class="secondary" onclick={returnToUnlock} disabled={formDisabled}>Return to unlock</button>
       {/if}
     </section>
+    {/if}
   </main>
 
   <!-- Status bar: only items backed by real, privacy-safe pre-auth data. The
@@ -760,14 +801,19 @@
 
 <style>
   .lock-screen {
-    min-height: 100vh;
+    /* The visible height, not the screen's: on a phone or tablet 100vh also
+       counts what lies behind the system's bars, which pushed the status bar
+       off the bottom. The header and status stay put; the form scrolls. */
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     /* Flat canvas: the open ring is the one figure on this screen, and a glow
        behind it was decoration (QUI-V03). */
     background: var(--bg);
     color: var(--text-1);
-    padding: clamp(1rem, 3vw, 2rem);
+    --edge: clamp(1rem, 3vw, 2rem);
+    padding: var(--edge);
   }
   .lock-header {
     display: flex;
@@ -784,17 +830,23 @@
   }
   .lock-layout {
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 0.85fr);
     gap: clamp(2rem, 6vw, 5rem);
     align-items: center;
-    max-width: 76rem;
-    width: 100%;
-    margin: 0 auto;
-    padding: var(--space-4) 0;
+    /* Edge to edge, so scrolling does not cut the card's shadow at the sides. */
+    margin: 0 calc(-1 * var(--edge));
+    padding: var(--space-4) max(var(--edge), calc((100% - 76rem) / 2));
   }
   .hero {
     text-align: center;
+    /* Centred in what is visible, not in a form taller than the window. */
+    align-self: start;
+    position: sticky;
+    top: max(0px, calc(50% - 9rem));
   }
   .core {
     display: grid;
@@ -919,6 +971,11 @@
     font-weight: 600;
     cursor: pointer;
   }
+  .secondary + .secondary,
+  form + .secondary { margin-top: var(--space-3); }
+  .secondary + .instance-option {
+    margin-top: var(--space-3);
+  }
   .secondary:hover {
     border-color: var(--accent-border);
   }
@@ -999,6 +1056,7 @@
     }
   }
   .status-bar {
+    flex: none;
     background: var(--sunken);
     color: var(--text-1);
     border-radius: 1rem;
@@ -1039,5 +1097,32 @@
     .spinner {
       animation: none;
     }
+  }
+  /* A phone: one column, the form first in reach, the ring small above it. */
+  @media (max-width: 47.9rem) and (min-height: 30.01rem) {
+    .lock-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
+    .hero { position: static; }
+    .core { margin-bottom: var(--space-3); }
+    .core :global(svg) { width: 5rem; height: auto; }
+    /* Room for the usual two lines, so the form does not move down under a
+       finger when the server answers. */
+    .hero-message { min-height: 3.75rem; }
+  }
+  /* A phone on its side: greeting and form side by side, or the greeting alone
+     fills the window and the form starts out of sight. */
+  @media (max-height: 30rem) {
+    .lock-layout { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-block: var(--space-2); }
+    .core { margin-bottom: var(--space-2); }
+    .core :global(svg) { width: 4rem; height: auto; }
+    .hero { top: 0; }
+    .hero-title { font-size: var(--text-xl); }
+    .hero-sub { font-size: var(--text-md); }
+  }
+  /* Little room: the status is one slim line, so the form keeps the height. */
+  @media (max-width: 47.9rem), (max-height: 40rem) {
+    .lock-screen { --edge: var(--space-4); padding-block: var(--space-3); }
+    .status-bar { margin-top: var(--space-2); padding: var(--space-2) var(--space-4); }
+    .status-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .status-value { font-size: var(--text-sm); }
   }
 </style>

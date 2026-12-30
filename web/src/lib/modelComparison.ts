@@ -16,7 +16,7 @@
  */
 import type { ModelProfile } from "./apiTypes";
 import { readinessLabel, UNPINNED_MODEL } from "./modelReadinessLabels";
-import { inferenceLocation } from "./inferenceLocation";
+import { LOCAL_ENDPOINTS, inferenceLocation } from "./inferenceLocation";
 
 export const UNKNOWN = "Unknown";
 
@@ -38,7 +38,10 @@ export interface ComparisonRow {
 
 /** Where a turn on this model runs — the question DEC-08 asks first. */
 export function localityOf(profile: ModelProfile): Locality {
-  if (profile.local_only || profile.endpoint_kind === "local_process" || profile.endpoint_kind === "loopback") {
+  // The owner's own server: on this computer, but where it sends a prompt next
+  // is not something Raiker can see.
+  if (inferenceLocation(profile, profile.model).kind === "own-server") return "Private server";
+  if (profile.local_only || LOCAL_ENDPOINTS.has(profile.endpoint_kind)) {
     // BUG-340 — a local runtime can serve a cloud model (Ollama's `…-cloud`).
     // The service's own answer decides; a model the watched service did not
     // describe is Unknown rather than assumed to stay here.

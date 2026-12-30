@@ -92,10 +92,11 @@ describe("visual rubric", () => {
       // Offering an action would invent work.
       "ApprovalsView.svelte",
       "ObserveView.svelte",
-      // Chat and Build open onto their own composer, which is directly below
-      // the empty state and is the action.
+      // Chat, Build and Tasks open onto their own composer, which is directly
+      // below the empty state and is the action.
       "ChatView.svelte",
       "BuildView.svelte",
+      "TasksView.svelte",
       "BuildSidePanel.svelte",
       // QUI-G03 — the development-only gallery shows the bare empty state on
       // purpose: it is a specimen, not a screen anyone lands on.
@@ -284,7 +285,6 @@ describe("visual rubric", () => {
     const resting: [string, string][] = [
       ["components/AuthorityMatrix.svelte", ".authority-state"],
       ["components/ExecutionEnvironmentBadge.svelte", ".dot"],
-      ["components/FileInspector.svelte", ".resolution-badge.verified"],
       ["views/McpView.svelte", ".status.connected"],
       ["views/WorkbenchView.svelte", ".notice"],
     ];
@@ -300,6 +300,10 @@ describe("visual rubric", () => {
       expect(text, `${view} hard-codes a success tone on a stat tile`).not.toMatch(
         /tone="ok"/,
       );
+    }
+    // Badges take their tone at the call site too.
+    for (const file of ["components/FileInspector.svelte", "components/FileLibrary.svelte", "views/MessagingView.svelte"]) {
+      expect(readFileSync(resolve(process.cwd(), "src", "lib", file), "utf8"), file).not.toMatch(/tone-ok/);
     }
     for (const [file, selector] of resting) {
       const text = readFileSync(resolve(process.cwd(), "src", "lib", file), "utf8");

@@ -92,8 +92,26 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     hint: "Text, code, images, PDFs. It is stored in this workspace.",
     icon: "file",
     group: "add",
-    surfaces: ["chat", "build", "design", "tasks"],
+    surfaces: ["chat", "build", "tasks"],
     priority: 10,
+  },
+  {
+    id: "import-image",
+    label: "Import an image",
+    hint: "A PNG, JPEG, WebP or GIF to edit. It is stored in this workspace.",
+    icon: "design",
+    group: "add",
+    surfaces: ["design"],
+    priority: 10,
+  },
+  {
+    id: "templates",
+    label: "Start from a template",
+    hint: "A poster, a product shot, a logo. It fills in the prompt for you to edit.",
+    icon: "spark",
+    group: "add",
+    surfaces: ["design"],
+    priority: 15,
   },
   {
     id: "project-files",
@@ -202,7 +220,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
   {
     id: "run-command",
     label: "Run a command",
-    hint: "In the governed terminal, inside the project boundary.",
+    hint: "In the terminal, inside the project boundary.",
     icon: "terminal",
     group: "tools",
     surfaces: ["build"],
@@ -360,6 +378,25 @@ export function composerMenu(
     .filter((item) => item.blocked?.reason !== DEFERRED)
     .sort((left, right) => left.priority - right.priority);
 }
+
+/**
+ * Where a Tools entry goes. The model reaches for these mid-turn and the gate
+ * judges each call then, so the honest destination is where the capability is
+ * governed or where that work happens. One map, so the entry leads to the same
+ * place from every composer.
+ */
+export const COMPOSER_TOOL_ROUTES: Readonly<Record<string, string>> = {
+  "web-search": "#/capabilities",
+  "web-read": "#/capabilities",
+  "web-extract": "#/capabilities",
+  weather: "#/settings?tab=general",
+  "use-mcp": "#/connections?tab=advanced&kind=mcp",
+  "use-connector": "#/connections?tab=services",
+  "generate-image": "#/design",
+  "create-task": "#/tasks",
+  schedule: "#/tasks",
+  "use-memory": "#/memory",
+};
 
 const DEFERRED = "__deferred__";
 

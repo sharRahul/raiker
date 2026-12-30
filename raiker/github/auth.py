@@ -396,7 +396,7 @@ class GitHubSignIn:
         elif row["method"] != METHOD_SSH:
             github_outcome = "not_supported"
         self._methods.remove(credential_id)
-        record_deletion(self._store.paths.workspace_root, GIT_CREDENTIAL_FORGET, credential_id, self._principal_id)
+        record_deletion(self._store, GIT_CREDENTIAL_FORGET, credential_id, self._principal_id)
         return {"credential_id": credential_id, "method": row["method"], "github": github_outcome}
 
     def _revoke_at_github(self, row: dict[str, Any]) -> str:

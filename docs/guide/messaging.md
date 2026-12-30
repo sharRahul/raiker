@@ -2,7 +2,7 @@
 
 **Connections → Channels** (messaging) is where Raiker meets you somewhere other than this browser.
 
-It is a tab of its own beside **Services** and **Advanced**. Those hold things
+It is a tab of its own beside **Services**, **Discover** and **Advanced**. Those hold things
 the agent *uses*. A channel is the opposite direction: a place a person writes
 to Raiker from. That is a different kind of thing, and it is the one place where
 content Raiker did not ask for enters a turn — so it has its own tab and its own
@@ -16,7 +16,8 @@ Never a prompt. Never able to enable a capability, widen an approval mode, or
 approve anything. Trust comes from the pairing record, never from anything inside
 the message.
 
-**Add channel** lists every connector profile and lets you **pair** one. Pairing does not
+**Add channel** lists the channels Raiker can carry (Telegram, Discord, Slack,
+Signal and a webhook) and lets you **pair** one. Pairing does not
 switch it on and does not trust anyone — linked, enabled and trusted are three
 separate facts, and the page shows them separately:
 
@@ -52,15 +53,23 @@ separate facts, and the page shows them separately:
   sender is you. The pairing stores this choice; message content cannot choose
   it.
 
+- **Persona** makes turns from this channel answer as one of your personas, with
+  only the tools it keeps. They use your default model. If the persona is
+  missing, the message is recorded and no turn starts.
+- **Tools it may use** limits turns from this channel to one of your
+  [toolsets](permissions-and-runtime-modes.md#toolsets). If the conversation a
+  message lands in has a toolset too, only tools in both are offered. A toolset
+  that cannot be read leaves the turn with no optional tools.
+
 Four things are fail-closed or off by default, and each has its own remedy, so
 the page reports them one by one rather than as a single "ready":
 
 | Gate | What it is | Where you change it |
 |---|---|---|
 | Capability | `external_channel_runtime` | Permissions |
-| Egress | `RAIKER_CHANNEL_EGRESS_ALLOWLIST` — empty means deny | Your environment |
+| Egress | Saving a bot token opens that service's own host. Anything else needs `RAIKER_CHANNEL_EGRESS_ALLOWLIST`, which is the whole list once set | The channel, or your environment |
 | Signing | `RAIKER_CHANNEL_OUTBOUND_SECRET` — unset means unsigned, not refused | Your environment |
-| Inbound secret | `RAIKER_CHANNEL_INBOUND_SECRET` — unset means refuse | Your environment |
+| Inbound secret | `RAIKER_CHANNEL_INBOUND_SECRET`, for webhooks — unset means refuse | Your environment |
 
 A fifth row states the **inbound budget**: 60 messages per sender per minute by
 default, `RAIKER_CHANNEL_INBOUND_RATE` to change it. Allowlisting says *who* may
@@ -110,14 +119,14 @@ button:
    without one.
 
 **What this route does** states the stored route as what the receiver does with
-it: whether direct messages and groups are both heard (Telegram) or there is one
-caller (the webhook), that no @mention is needed, whether messages share one
+it: whether direct messages and groups are both heard (Telegram), only direct
+messages (Discord, Slack), or there is one caller (the webhook), that no @mention is needed, whether messages share one
 conversation or each starts a new one, who may start work, what stops a bot
 loop — Telegram updates written by a bot are ignored; on the webhook, which has
 no such flag, a message that repeats one of Raiker's own recent replies, or the
 same message a third time in ten minutes, is refused before it reaches a model
 and its receipt says so — and where an answer goes.
-A Telegram answer stays in Raiker; nothing is sent back over the channel yet.
+Your own message is answered in your chat; see each platform below.
 
 **Recent activity** lists each message and test with its stages as separate
 facts — *received, accepted, queued, processed, reply queued, delivered,
@@ -133,17 +142,26 @@ became. The last 200 per channel are kept, and unpairing keeps them.
 can come from, the longest reply the channel accepts, how it authenticates, and
 what it does not carry. A Raiker channel is a governed text relay — threads,
 streamed replies, pictures and files, reactions, edits, buttons and typing
-indicators are not carried on any channel today. Telegram accepts replies up to
-4,096 characters and the webhook up to 32,000; a longer reply is refused with
-that limit before anything is sent, never cut short.
+indicators are not carried on any channel today. Replies can be up to 4,096
+characters on Telegram, 20,000 on Discord, 39,000 on Slack, 8,000 on Signal and
+32,000 on the webhook; a longer reply is refused with
+that limit before anything is sent, never cut short. Discord takes 2,000
+characters in one message, so a longer reply is sent as up to ten, split at line
+ends, with code blocks closed and opened again. If Discord stops partway, the
+receipt says only the first part arrived, and Raiker does not send it again.
 
 ## What a channel needs from your environment
 
-Each channel declares the environment variables it needs, and the page shows
-them on the channel itself: the variable's name, what it is for, where to get
-it, and **whether it is set** — never what it is set to. Raiker takes the name
-of a variable and reads it at the moment it is used; that holds on this surface
-too, so a card can tell you a token is missing without ever having seen one.
+Telegram, Discord and Slack each need one thing: a **bot token**. Paste it on
+the channel and choose **Save token**. Raiker keeps it encrypted on this
+computer, sends it only to that service, and never shows it again; you can
+replace or remove it. Unpairing deletes it. Signal needs a linked number instead
+([Signal](#signal)).
+
+You can set the token in the host's environment instead. It then wins over a
+saved one, is changed there, and needs the service's host on
+`RAIKER_CHANNEL_EGRESS_ALLOWLIST`. For every variable the page shows its name,
+what it is for, where to get it and **whether it is set**, never its value.
 
 **Delivery environment**, at the foot of the page, is the host process's own
 configuration read back: the outbound capability, the egress allowlist, HMAC
@@ -195,30 +213,27 @@ connecting a messaging account should not begin with a briefing on them.
 
 ## Telegram
 
-Telegram is the first adapter for a transport that is not Raiker's own shape,
-and being a name you recognise buys it nothing. It lands on the same path as the
-reference webhook — pairing, sender allowlist, per-sender budget, redacted
-preview, audit event, stored routing decision — and refuses in the same places.
+You need no public address: while the channel is on, Raiker asks Telegram
+whether anything has arrived.
 
-Two pieces of setup, both in your environment, because Raiker takes the *name*
-of a variable it will read and never the value:
+1. In Telegram, message **@BotFather**, send `/newbot` and copy the token.
+2. In **Connections → Channels → Add channel → Telegram**, save the token.
+3. Enter your numeric Telegram id as an allowed sender (message **@userinfobot**
+   and it replies with it), then choose **Pair channel**.
+4. Send your bot any message, so it may write to you.
+5. Follow the six steps: choose yourself as the owner, a route, send a test and
+   turn it on.
 
-| Variable | What it is |
-|---|---|
-| `RAIKER_TELEGRAM_BOT_TOKEN` | Your bot's token, from BotFather. Read at delivery, never stored in the workspace, never logged, never returned by the API. |
-| `RAIKER_CHANNEL_INBOUND_SECRET` | The secret you give Telegram at `setWebhook`. Telegram echoes it back in `X-Telegram-Bot-Api-Secret-Token` on every update, and an update without it is refused. |
+The channel's page says whether Raiker is **receiving**, and why not when it is
+not.
 
-You must also allowlist the host. `RAIKER_CHANNEL_EGRESS_ALLOWLIST` has to
-contain `api.telegram.org` or nothing leaves the machine — **a bot token is not
-authorisation to reach the network**, and the two decisions are deliberately
-separate.
-
-Point Telegram's webhook at
-`https://<your-host>/api/channels/channel.telegram/telegram`. Raiker translates
-the update at the edge and everything after that is the ordinary channel path.
-An update that is not a message — a reaction, a poll answer, someone joining —
-is acknowledged and dropped rather than refused, because Telegram retries
-anything it does not get a `2xx` for and retrying a join forever helps nobody.
+**If you already run a webhook**, it keeps working at
+`https://<your-host>/api/channels/channel.telegram/telegram` with
+`RAIKER_CHANNEL_INBOUND_SECRET` as the secret you give `setWebhook`. Telegram
+does not answer questions while a webhook is set, so the page says that a
+webhook is active. Raiker never removes one you set. An update that is not a
+message is acknowledged and dropped, because Telegram retries anything it gets
+no `2xx` for.
 
 **Your own message is answered over Telegram.** When you write to Raiker on a
 *New turn* or *Side question* route, the answer goes back to your chat once the
@@ -240,33 +255,88 @@ cannot. Once an allowed sender writes, Messaging shows the name they go by
 beside the id — *@alex (4242)* — taken from their own message. It is a label
 for you to recognise them by, never something Raiker decides by.
 
-Outbound messages carry no Raiker signature, unlike the webhook transport. That
-is not an omission — the receiver is Telegram, which authenticates the token in
-the request URL rather than an HMAC over the body. It is also why the token
-never appears in a reason code: the token sits in the URL *path*, so `post_url`
-reports only scheme and host when a URL is rejected, and the delivery record
-carries byte counts and a status rather than the target.
+Messages to Telegram carry no Raiker signature: Telegram authenticates the
+token in the request's address. That address is never logged or shown, because
+the token is part of it.
+
+## Discord
+
+Raiker reads and answers **direct messages** with your bot. It never reads a
+server.
+
+1. In the [Discord developer portal](https://discord.com/developers/applications),
+   choose **New Application**, open **Bot** and copy the token. Under
+   **Privileged Gateway Intents**, turn on **Message Content Intent**.
+2. Add the bot to a server you are in. Discord only lets a bot message people it
+   shares a server with.
+3. In **Add channel → Discord**, save the token and enter your numeric user id.
+   In Discord, turn on **Settings → Advanced → Developer Mode**, then
+   right-click your name and choose **Copy User ID**.
+4. Pair it and follow the six steps.
+
+Discord accepts replies up to 2,000 characters. A longer answer is not split: it
+stays in Raiker, and the receipt says why.
+
+## Slack
+
+Raiker reads and answers **direct messages** with your app. It never reads a
+channel.
+
+1. At [api.slack.com/apps](https://api.slack.com/apps), create an app. Under
+   **OAuth & Permissions**, add the bot scopes `chat:write`, `im:write` and
+   `im:history`. Under **App Home**, let people send messages to the app.
+2. Install it to your workspace and copy the **Bot User OAuth Token**
+   (`xoxb-…`).
+3. In **Add channel → Slack**, save the token and enter your member id: open
+   your Slack profile, choose the three dots, then **Copy member ID**.
+4. Pair it and follow the six steps.
+
+Discord and Slack are asked every three seconds, so a message can take that
+long to be seen. After ten quiet minutes they are asked every ten seconds, until
+the next message. With more than 20 allowed senders, 20 are asked at a time, so it
+can take a few seconds more. If the service cannot find a sender's chat, Raiker
+looks again after a minute, then less often, up to once an hour.
+
+On Telegram, Discord and Slack, a message that arrives while Raiker is busy or
+over its budget is not lost. Raiker tries it again, before the ones sent after
+it. One that still fails after five tries is kept under **Messages not handled** on
+its channel, and the chat goes on. **Try again** sends it through once more, with
+today's settings. **Discard** deletes it. Unpairing the channel deletes what it kept.
 
 ## Signal
 
-Signal has no bot API and no server that could call Raiker. Raiker therefore
-works the way reference personal agent does: **you run
-[signal-cli](https://github.com/AsamK/signal-cli) on this machine, linked to
-your phone as a device**, and Raiker talks to its HTTP daemon on loopback. It
-sends a reply as one JSON-RPC `send` to `/api/v1/rpc`, and reads your messages
-from the daemon's event stream at `/api/v1/events`. Raiker never holds your
-Signal keys: the linked device and its keys belong to signal-cli.
+Signal has no bot API. Raiker joins your account the way Signal's own desktop
+app does, **as a linked device**, through
+[signal-cli](https://github.com/AsamK/signal-cli) on this computer. signal-cli
+holds the device's keys; Raiker never does.
 
-1. Install signal-cli. It needs Java 17 or newer. On macOS use
-   `brew install signal-cli`; on Linux and Windows, unpack a release from its
-   GitHub page.
-2. Link it as a device: run `signal-cli link -n "Raiker"`. Then, in Signal on
-   your phone, go to **Settings → Linked devices → Link new device** and scan
-   the code it prints.
-3. Start the daemon and keep it running:
-   `signal-cli --account +15551234567 daemon --http 127.0.0.1:8080`. Check it
-   with `curl http://127.0.0.1:8080/api/v1/check`.
-4. Set the environment Raiker reads, then restart Raiker:
+1. Install signal-cli: `brew install signal-cli` on macOS, or a release from its
+   GitHub page on Linux and Windows. Raiker does not install it for you.
+2. In **Connections → Channels**, choose **Add channel → Signal → Link Signal**.
+3. In Signal on your phone, open **Settings → Linked devices**, link a new
+   device and scan the code. The code works once, for five minutes. If this
+   computer is already linked, choose **Use** beside the number instead.
+4. Enter the allowed senders, pair, and follow the six steps.
+
+Raiker then runs signal-cli itself, on this computer only, and restarts it with
+Raiker. The number is kept encrypted, and saving it opens only signal-cli's own
+address. **Stop using this number** stops signal-cli and forgets the number. To
+unlink fully, also remove Raiker under **Linked devices** on your phone.
+
+**Which number to write from.** To use one number for both, add your own number
+to the allowed senders and write in **Note to Self**. Raiker reads that chat and
+nothing else you send. With a second number for Raiker, message that number.
+
+**What linking gives away.** signal-cli can read and send every message in your
+account, and its local address has no sign-in, so another program on this
+computer could use it while it runs. A web page cannot. Raiker reads only the
+senders you allow.
+
+### Running signal-cli yourself
+
+Start it with `signal-cli --account +15551234567 daemon --http 127.0.0.1:8080`,
+set these in Raiker's environment, and restart Raiker. Raiker then starts and
+stops nothing.
 
 | Variable | What it is |
 |---|---|
@@ -274,24 +344,17 @@ Signal keys: the linked device and its keys belong to signal-cli.
 | `RAIKER_CHANNEL_EGRESS_ALLOWLIST` | Must contain the daemon's address, `127.0.0.1:8080` by default, or no reply leaves Raiker. |
 | `RAIKER_SIGNAL_HTTP_URL` | Optional. Where the daemon listens. Defaults to `http://127.0.0.1:8080`. |
 
-5. In **Messaging**, link Signal. Add yourself to the sender allowlist by your
-   number (`+15551234567`) or your Signal UUID, choose yourself as the owner
-   sender, choose a route, send a test, and turn the channel on.
-
-**Only a daemon on this machine is used.** signal-cli's HTTP interface has no
-sign-in, so anyone who can reach it can send as you. Raiker refuses an
-`RAIKER_SIGNAL_HTTP_URL` that is not `http://` on `127.0.0.1`, `localhost` or
-`::1`. Keep the daemon bound to loopback as well.
+Raiker refuses a `RAIKER_SIGNAL_HTTP_URL` that is not `http://` on `127.0.0.1`,
+`localhost` or `::1`, because anyone who can reach the daemon can send as you.
 
 **Listening runs only while the channel is on.** The host connects to the
-event stream while a Signal pairing is enabled and `RAIKER_SIGNAL_ACCOUNT` is
-set. It reconnects with backoff if the daemon stops. Each message then takes
+event stream while a Signal pairing is enabled and a number is linked. Until
+then messages wait with Signal. It reconnects with backoff if the daemon stops. Each message then takes
 the same path as Telegram and the webhook: the sender allowlist, the
 per-sender budget, duplicate suppression, the loop guard, redaction, the audit
 event and your stored route. Several kinds of envelope are never routed:
 read and delivery receipts, typing notices, stories, empty messages, and
-anything sent from the linked account itself (your own phone's messages, or
-Raiker's reply coming back). An edited message is read as its new text.
+anything you send to other people from the linked account. An edited message is read as its new text.
 
 **Your own message is answered over Signal**, exactly as on Telegram. The
 answer goes back to your chat as its own governed delivery with its own
@@ -323,7 +386,8 @@ After an uncertain test or held reply, check delivery receipts before resending.
 
 A channel type is one entry in `raiker/channels/adapters.py`, and it answers two
 questions: what URL and body does a message become, and what did an inbound
-payload actually say. Everything that decides whether a message is *allowed* —
+payload actually say. A platform that must be asked for messages also needs a
+reader in `raiker/channels/poll_bridge.py`. Everything that decides whether a message is *allowed* —
 the capability gate, the egress allowlist, the pairing, the sender allowlist, the
 per-sender budget, the redaction, the audit event, your stored routing choice —
 lives outside the adapter and applies identically to every one of them. An

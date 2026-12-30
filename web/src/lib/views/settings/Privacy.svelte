@@ -19,12 +19,13 @@
    * says "available" only because the same read the Permissions page uses says
    * so, in the same words.
    */
+  import { explain } from "../../explain";
   import { onMount } from "svelte";
   import { api } from "../../api";
   import type { CapabilityGate } from "../../apiTypes";
   import { capabilityLabel, isAvailable } from "../../capabilityModel";
   import { rowSummary } from "../../permissionLanguage";
-  import { configuredDestinations, type Destination } from "../../privacyDestinations";
+  import { RELEASES_HOST, configuredDestinations, type Destination } from "../../privacyDestinations";
 
   let { settings, save }: {
     settings: Record<string, unknown>;
@@ -43,7 +44,7 @@
   onMount(async () => {
     try {
       const [models, update] = await Promise.all([api.models(), api.hostUpdate().catch(() => null)]);
-      destinations = configuredDestinations(models.profiles, update?.channel?.url ?? null);
+      destinations = configuredDestinations(models.profiles, update?.channel?.url ?? (update?.notify && update.installation.packaged ? RELEASES_HOST : null));
     } catch {
       destinationsError = true;
     }
@@ -201,7 +202,7 @@
 
 <header class="section-heading">
   <h2>Privacy</h2>
-  <p>What Raiker keeps on this machine, what leaves it, and who decides.</p>
+  <p use:explain>What Raiker keeps on this machine, what leaves it, and who decides.</p>
 </header>
 
 <!-- QUI-L03 — Privacy as rows: a label, what it holds or carries, and where it
@@ -210,7 +211,7 @@
 <section class="settings-card" aria-labelledby="retained-inventory">
   <div class="card-heading">
     <h3 id="retained-inventory">Kept on this machine</h3>
-    <p>Written to the encrypted store in your workspace; each is reviewed, exported or forgotten on its own page.</p>
+    <p use:explain>Written to the encrypted store in your workspace; each is reviewed, exported or forgotten on its own page.</p>
   </div>
   <ul class="rows">
     {#each RETAINED as row (row.what)}
@@ -235,7 +236,7 @@
 <section class="settings-card" aria-labelledby="outbound-inventory">
   <div class="card-heading">
     <h3 id="outbound-inventory">What leaves this computer</h3>
-    <p>Where this installation sends right now, then what each capability would carry, read from your <a href="#/capabilities">Permissions</a>.</p>
+    <p use:explain>Where this installation sends right now, then what each capability would carry, read from your <a href="#/capabilities">Permissions</a>.</p>
   </div>
   <!-- Beta plan §6 — the concrete destinations first: the places this
        installation is set up to send to now. Unread is said as unread. -->
@@ -319,7 +320,7 @@
   .section-heading { margin-bottom: var(--space-4); }
   .section-heading h2, .card-heading h3 { margin: 0; }
   .section-heading p, .card-heading p, .setting-row p { color: var(--text-2); margin: .3rem 0 0; max-width: var(--prose-measure); font-size: var(--text-sm); }
-  .rows { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+  .rows { container-type: inline-size; list-style: none; margin: var(--space-3) 0 0; padding: 0; }
   .rows li {
     display: grid;
     grid-template-columns: 13rem minmax(0, 1fr) auto;
@@ -330,8 +331,13 @@
     font-size: var(--text-sm);
   }
   .rows.egress li { grid-template-columns: 11rem minmax(0, 1fr) 7rem 7rem; }
+  /* Help open beside it, or a narrow window: the text gets a line of its own. */
+  @container (max-width: 40rem) {
+    .rows li, .rows.egress li { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: var(--space-1); }
+    .rows li .row-value { grid-column: 1 / -1; order: 1; }
+  }
   .row-label { font-weight: 600; color: var(--text-1); }
-  .row-value { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-value { color: var(--text-2); overflow-wrap: anywhere; }
   .row-action { color: var(--accent); font-weight: 600; justify-self: end; white-space: nowrap; }
   .egress-state { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
   /* A capability that can happen right now says so in words and weight. */
@@ -345,35 +351,4 @@
   .destinations dd { margin: 0; color: var(--text-2); }
   .setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
   .setting-row h3 { margin: 0; font-size: var(--text-base); }
-  .switch-input {
-    -webkit-appearance: none;
-    appearance: none;
-    position: relative;
-    flex: none;
-    inline-size: 3rem;
-    block-size: 1.75rem;
-    margin: .3rem 0 0;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-pill);
-    background: var(--neutral-border);
-    cursor: pointer;
-    transition: background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
-  }
-  .switch-input::after {
-    content: "";
-    position: absolute;
-    inset-block-start: 2px;
-    inset-inline-start: 2px;
-    inline-size: 1.375rem;
-    block-size: 1.375rem;
-    border-radius: 50%;
-    background: var(--control-thumb);
-    box-shadow: var(--shadow-1);
-    transition: transform var(--motion-fast) var(--ease);
-  }
-  .switch-input:checked { background: var(--accent); border-color: var(--accent); }
-  .switch-input:checked::after { transform: translateX(1.25rem); }
-  .switch-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
-  .switch-input:disabled { cursor: not-allowed; opacity: .55; }
-  @media (prefers-reduced-motion: reduce) { .switch-input, .switch-input::after { transition: none; } }
 </style>

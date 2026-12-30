@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SecurityLogin from "./SecurityLogin.svelte";
+import { stubFetchPending } from "../../test-helpers";
 import { auth, setToken } from "../../api";
 import ConfirmDialog from "../../components/ConfirmDialog.svelte";
 
@@ -36,12 +37,23 @@ function settingRow(label: string): HTMLElement {
 
 async function openRow(label: string, action: string | RegExp) {
   await waitFor(() => settingRow(label));
-  await fireEvent.click(within(settingRow(label)).getByRole("button", { name: action }));
+  // Each action names its setting for a screen reader ("Manage signed-in
+  // devices"), so a short word here means "the action that starts with it".
+  const name = typeof action === "string" ? new RegExp(`^${action}\\b`) : action;
+  await fireEvent.click(within(settingRow(label)).getByRole("button", { name }));
   return within(screen.getByRole("dialog"));
 }
 
 describe("Security settings", () => {
   // QUI-P06 — how long an unanswered approval waits, in force and changeable.
+  it("never shows a posture it has not read", async () => {
+    stubFetchPending();
+    render(SecurityLogin);
+    expect(screen.getAllByText("Reading…").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Off")).toBeNull();
+    expect(screen.queryByText(/you can't link accounts yet/)).toBeNull();
+  });
+
   it("shows the approval time limit, 30 minutes by default, and saves a new one", async () => {
     let saved: Record<string, unknown> | null = null;
     stub({
@@ -147,7 +159,7 @@ describe("Security settings", () => {
     render(SecurityLogin);
     const dialog = await openRow("Vault key", "Set up");
     await fireEvent.input(dialog.getByLabelText("Vault key"), { target: { value: "some-fernet-key" } });
-    await fireEvent.input(dialog.getByLabelText(/Confirm password/), { target: { value: "pw" } });
+    await fireEvent.input(dialog.getByLabelText(/Your password/), { target: { value: "pw" } });
     await fireEvent.click(dialog.getByRole("button", { name: /save key/i }));
     await waitFor(() => {
       expect(within(settingRow("Vault key")).getByText("Set")).toBeInTheDocument();
@@ -170,7 +182,7 @@ describe("Security settings", () => {
     const dialog = await openRow("Two-step sign-in", "Turn on");
     let complete!: (value: Awaited<ReturnType<typeof auth.enrollMfa>>) => void;
     const enroll = vi.spyOn(auth, "enrollMfa").mockImplementation(() => new Promise(resolve => { complete = resolve; }));
-    await fireEvent.click(dialog.getByRole("button", { name: "Enroll in MFA" }));
+    await fireEvent.click(dialog.getByRole("button", { name: "Set up two-step sign-in" }));
     expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
     await fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -245,10 +257,10 @@ describe("Security settings", () => {
     });
     render(SecurityLogin);
     await openRow("Security scan", "Review");
-    const button = await screen.findByRole("button", { name: "Check breach corpus" });
+    const button = await screen.findByRole("button", { name: "Check this password" });
     await fireEvent.input(screen.getByLabelText("Password to check"), { target: { value: "example-password" } });
     expect(button).toBeDisabled();
-    await fireEvent.click(screen.getByLabelText(/I opt in to a breach check/i));
+    await fireEvent.click(screen.getByLabelText(/known breaches/i));
     await fireEvent.click(button);
     await waitFor(() => expect(requestBody).toEqual({ password: "example-password", enabled: true }));
   });
@@ -273,7 +285,7 @@ describe("Security settings", () => {
       }),
     );
     render(SecurityLogin);
-    await waitFor(() => within(settingRow("Two-step sign-in")).getByRole("button", { name: "Manage" }));
+    await waitFor(() => within(settingRow("Two-step sign-in")).getByRole("button", { name: /^Manage/ }));
     const dialog = await openRow("Two-step sign-in", "Manage");
     const reset = dialog.getByRole("button", { name: "Reset authenticator" });
     expect(reset).toBeDisabled();
@@ -345,7 +357,7 @@ describe("Security settings", () => {
     );
     render(ConfirmDialog);
     render(SecurityLogin);
-    await waitFor(() => within(settingRow("Two-step sign-in")).getByRole("button", { name: "Manage" }));
+    await waitFor(() => within(settingRow("Two-step sign-in")).getByRole("button", { name: /^Manage/ }));
     await waitFor(() => expect(reads).toBe(1));
     const dialog = await openRow("Two-step sign-in", "Manage");
     await fireEvent.input(dialog.getByLabelText("Password"), { target: { value: "pw" } });

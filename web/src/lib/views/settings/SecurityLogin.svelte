@@ -64,7 +64,16 @@
   // Until the server has answered, a row says so rather than showing its
   // default ("Off", "0 signed in") as if it were the account's state.
   let settingsLoaded = $state(false);
-  let sessionsLoaded = $state(false);
+  // What each part of the page knows so far. Until a read comes back the page
+  // says it is reading, and a read that failed says so: neither is "None".
+  type ReadState = "reading" | "read" | "failed";
+  let sessionsRead = $state<ReadState>("reading");
+  let grantsRead = $state<ReadState>("reading");
+  let findingsRead = $state<ReadState>("reading");
+  let containmentRead = $state<ReadState>("reading");
+  let storageRead = $state<ReadState>("reading");
+  const readValue = (state: ReadState, value: string) =>
+    state === "reading" ? "Reading…" : state === "failed" ? "Couldn't be read" : value;
   let requireMfaForVault = $state(false);
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
 
@@ -84,7 +93,7 @@
     for (const b of bytes) binary += String.fromCharCode(b);
     keyInput = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_");
     revealed = true;
-    notice = { kind: "ok", text: "Generated a valid Fernet key. Review it, then confirm your password and Save key." };
+    notice = { kind: "ok", text: "A new key was generated. Keep a copy, enter your password, then choose Save key." };
   }
   let elevatePassword = $state("");
   let mfaForVault = $state("");
@@ -121,9 +130,11 @@
   let containment = $state<CapabilityContainmentView | null>(null);
   let containmentBusy = $state("");
 
+  const containedCount = $derived(containment?.subjects.filter((subject) => subject.state !== "active").length ?? 0);
+
   async function loadContainment() {
-    try { containment = await api.capabilityContainment(); }
-    catch { containment = null; }
+    try { containment = await api.capabilityContainment(); containmentRead = "read"; }
+    catch { containment = null; containmentRead = "failed"; }
   }
 
   async function containSubject(
@@ -178,8 +189,10 @@
   async function loadGrants() {
     try {
       grants = (await api.standingGrants()).grants;
+      grantsRead = "read";
     } catch {
       grants = [];
+      grantsRead = "failed";
     }
   }
 
@@ -232,11 +245,13 @@
       [credentials, findings, health] = await Promise.all([
         api.securityCredentials(), api.securityFindings(), api.securityHealth(),
       ]);
+      findingsRead = "read";
     } catch {
+      findingsRead = "failed";
       // Security posture stays unavailable rather than fabricating a healthy state.
     }
-    try { storageHealth = await runtimeHealth(); }
-    catch { storageHealth = null; }
+    try { storageHealth = await runtimeHealth(); storageRead = "read"; }
+    catch { storageHealth = null; storageRead = "failed"; }
   }
 
   async function scanSecurity() {
@@ -266,9 +281,10 @@
   async function loadSessions() {
     try {
       sessions = (await auth.listDeviceSessions()).filter((s) => !s.revoked);
-      sessionsLoaded = true;
+      sessionsRead = "read";
     } catch {
       sessions = [];
+      sessionsRead = "failed";
     }
   }
 
@@ -389,7 +405,7 @@
       notice = {
         kind: "error",
         text: invalid
-          ? "That is not a valid Fernet key. Use “Generate key” or a 44-character URL-safe base64 key — a plain passphrase will not work."
+          ? "That is not a valid vault key. Choose Generate key, or paste a 44-character key. A passphrase will not work."
           : message(e, "The vault key was not saved. The vault is unchanged. Check the key, then save it again."),
       };
     } finally {
@@ -439,13 +455,13 @@
         kind: "ok",
         text: mfaResetting
           ? "The new authenticator is active. Sessions verified with the old one were signed out."
-          : "MFA is now active.",
+          : "Two-step sign-in is on.",
       };
       mfaResetting = false;
       remoteRefresh += 1;
       await loadSessions();
     } catch (e) {
-      notice = { kind: "error", text: message(e, "Invalid verification code.") };
+      notice = { kind: "error", text: message(e, "That code was not accepted. Enter the current code from your authenticator app.") };
     }
   }
 
@@ -489,17 +505,17 @@
   <div class="setting-row">
     <h3>Password</h3>
     <span class="setting-value">Set</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("password")}>Change</button>
+    <button type="button" class="btn btn-sm" aria-label="Change password" onclick={() => openPanel("password")}>Change</button>
   </div>
   <div class="setting-row">
     <h3>Two-step sign-in</h3>
     <span class="setting-value">{settingsLoaded ? (mfaEnrolled ? "On" : "Off") : "Reading…"}</span>
-    <button type="button" class="btn btn-sm" disabled={!settingsLoaded} onclick={() => openPanel("mfa")}>{mfaEnrolled ? "Manage" : "Turn on"}</button>
+    <button type="button" class="btn btn-sm" disabled={!settingsLoaded} aria-label={mfaEnrolled ? "Manage two-step sign-in" : "Turn on two-step sign-in"} onclick={() => openPanel("mfa")}>{mfaEnrolled ? "Manage" : "Turn on"}</button>
   </div>
   <div class="setting-row">
     <h3>Signed-in devices</h3>
-    <span class="setting-value">{sessionsLoaded ? `${sessions.length} signed in` : "Reading…"}</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("devices")}>Manage</button>
+    <span class="setting-value">{readValue(sessionsRead, `${sessions.length} signed in`)}</span>
+    <button type="button" class="btn btn-sm" aria-label="Manage signed-in devices" onclick={() => openPanel("devices")}>Manage</button>
   </div>
 </section>
 
@@ -511,13 +527,13 @@
   <h2 id="security-vault-h">Encryption and the vault</h2>
   <div class="setting-row" data-testid="storage-posture">
     <h3>Encryption</h3>
-    <span class="setting-value">{storageHealth === null ? "Unknown" : storageHealth.store === "ok" ? "On" : "Unavailable"}</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("encryption")}>Details</button>
+    <span class="setting-value">{readValue(storageRead, storageHealth?.store === "ok" ? "On" : "Unavailable")}</span>
+    <button type="button" class="btn btn-sm" aria-label="Details of encryption" onclick={() => openPanel("encryption")}>Details</button>
   </div>
   <div class="setting-row">
     <h3>Vault key</h3>
     <span class="setting-value">{!settingsLoaded ? "Reading…" : vaultState === "configured_valid" ? "Set" : "Not set — you can't link accounts yet"}</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("vault")}>{vaultState === "configured_valid" ? "Change" : "Set up"}</button>
+    <button type="button" class="btn btn-sm" disabled={!settingsLoaded} aria-label={vaultState === "configured_valid" ? "Change vault key" : "Set up vault key"} onclick={() => openPanel("vault")}>{vaultState === "configured_valid" ? "Change" : "Set up"}</button>
   </div>
   <!-- BUG-354 — the workspace key sits with the encryption it opens. -->
   <WorkspaceKeySettings {mfaEnrolled} embedded />
@@ -527,13 +543,13 @@
   <h2 id="security-findings-h">Findings and monitoring</h2>
   <div class="setting-row">
     <h3>Security scan</h3>
-    <span class="setting-value">{findings.length === 0 ? "No findings" : `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`}</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("scan")}>Review</button>
+    <span class="setting-value">{readValue(findingsRead, findings.length === 0 ? "No findings" : `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`)}</span>
+    <button type="button" class="btn btn-sm" aria-label="Review security scan" onclick={() => openPanel("scan")}>Review</button>
   </div>
   <div class="setting-row" data-testid="capability-containment">
     <h3>Monitored capabilities</h3>
-    <span class="setting-value">{containment === null ? "Unknown" : containment.subjects.filter((subject) => subject.state !== "active").length === 0 ? "Nothing contained" : `${containment.subjects.filter((subject) => subject.state !== "active").length} contained`}</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("monitored")}>Manage</button>
+    <span class="setting-value">{readValue(containmentRead, containedCount === 0 ? "Nothing contained" : `${containedCount} contained`)}</span>
+    <button type="button" class="btn btn-sm" aria-label="Manage monitored capabilities" onclick={() => openPanel("monitored")}>Manage</button>
   </div>
 </section>
 
@@ -556,8 +572,8 @@
   </div>
   <div class="setting-row">
     <h3>Standing approval grants</h3>
-    <span class="setting-value">{grants.filter((grant) => !grant.revoked).length === 0 ? "None" : `${grants.filter((grant) => !grant.revoked).length} active`}</span>
-    <button type="button" class="btn btn-sm" onclick={() => openPanel("grants")}>Manage</button>
+    <span class="setting-value">{readValue(grantsRead, grants.filter((grant) => !grant.revoked).length === 0 ? "None" : `${grants.filter((grant) => !grant.revoked).length} active`)}</span>
+    <button type="button" class="btn btn-sm" aria-label="Manage standing approval grants" onclick={() => openPanel("grants")}>Manage</button>
   </div>
 </section>
 
@@ -613,7 +629,7 @@
         Activate
       </button>
     {:else if !mfaEnrolled}
-      <button type="button" class="btn btn-soft" disabled={securityActionPending} onclick={() => void runSecurityAction(startEnroll)}>Enroll in MFA</button>
+      <button type="button" class="btn btn-soft" disabled={securityActionPending} onclick={() => void runSecurityAction(startEnroll)}>Set up two-step sign-in</button>
     {:else}
       <p class="sub">On. To reset it or turn it off, confirm it is you with your password and a current code, or a recovery code if you no longer have the authenticator.</p>
       <label>
@@ -631,8 +647,10 @@
     {/if}
     <label class="toggle">
       <input type="checkbox" checked={requireMfaForVault} onchange={() => void runSecurityAction(toggleRequireMfa)} disabled={securityActionPending || !mfaEnrolled} />
-      Require MFA for Vault operations
-      {#if !mfaEnrolled}<span class="sub">(enroll in MFA to enable)</span>{/if}
+      <span>
+        Ask for a code before changing the vault key
+        {#if !mfaEnrolled}<span class="sub">Set up two-step sign-in first.</span>{/if}
+      </span>
     </label>
   </FormDialog>
 {:else if panel === "devices"}
@@ -640,7 +658,9 @@
       {#if notice}
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
-    {#if sessions.length === 0}
+    {#if sessionsRead !== "read"}
+      <p class="sub" role="status">{sessionsRead === "reading" ? "Reading your signed-in devices…" : "Your signed-in devices could not be read. Close this and open it again."}</p>
+    {:else if sessions.length === 0}
       <p class="sub">No active sessions.</p>
     {:else}
       <ul class="sessions" aria-label="Signed-in devices">
@@ -649,9 +669,9 @@
             <span class="device">
               <strong>{deviceName(s)}</strong>
               <span class="device-facts">
-                {#if s.current}<span class="pill pill-ok">This device</span>{/if}
-                <span class="pill">{s.origin === "remote" ? "Another device" : "This computer"}</span>
-                <span class="pill">{s.mfa_verified ? "Signed in with a code" : "Password only"}</span>
+                {#if s.current}<span class="badge tone-ok">This device</span>{/if}
+                <span class="badge">{s.origin === "remote" ? "Another device" : "This computer"}</span>
+                <span class="badge">{s.mfa_verified ? "Signed in with a code" : "Password only"}</span>
               </span>
               <span class="sub small">
                 {s.last_seen_at ? `Active ${relativeTime(s.last_seen_at)}` : `Signed in ${relativeTime(s.created_at)}`}
@@ -676,7 +696,7 @@
 {:else if panel === "encryption"}
   <FormDialog title="Encryption" onclose={() => (panel = null)}>
     {#if storageHealth === null}
-      <p class="sub">Storage posture is unavailable right now.</p>
+      <p class="sub" role="status">{storageRead === "reading" ? "Reading how your data is stored…" : "How your data is stored could not be read. Reload this page to try again."}</p>
     {:else}
       <div class="posture-grid">
         <div>
@@ -710,7 +730,7 @@
       Vault key
       <input
         type={revealed ? "text" : "password"}
-        placeholder="44-character Fernet key (URL-safe base64)"
+        placeholder="44 characters, ending in ="
         bind:value={keyInput}
         autocomplete="off"
         spellcheck="false"
@@ -735,7 +755,7 @@
       </button>
     </div>
     <label>
-      Confirm password (elevated re-auth)
+      Your password
       <input type="password" bind:value={elevatePassword} autocomplete="current-password" />
     </label>
     {#if requireMfaForVault && mfaEnrolled}
@@ -770,10 +790,10 @@
     </label>
     <label class="toggle">
       <input type="checkbox" bind:checked={breachOptIn} />
-      I opt in to a breach check; only the first five SHA-1 characters leave this device.
+      Look this password up in known breaches. Only the first five characters of its scrambled form leave this device.
     </label>
     <button type="button" class="btn btn-soft" disabled={!breachPassword || !breachOptIn} onclick={checkBreach}>
-      Check breach corpus
+      Check this password
     </button>
   </FormDialog>
 {:else if panel === "monitored"}
@@ -782,7 +802,7 @@
         <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
       {/if}
     {#if containment === null}
-      <p class="sub">Containment state is unavailable right now.</p>
+      <p class="sub" role="status">{containmentRead === "reading" ? "Reading monitored capabilities…" : "Monitored capabilities could not be read. Choose Refresh to try again."}</p>
     {:else if containment.subjects.length === 0}
       <p class="sub">
         Nothing is contained, and nothing has failed often enough to be watched yet. Subjects
@@ -837,21 +857,27 @@
       {/if}
     <p class="sub">What may run without asking you each time, and how to take it back.</p>
     <div class="grant-form">
-      <input
-        placeholder="Action type (e.g. write_file)"
-        bind:value={grantActionType}
-        aria-label="Grant action type"
-      />
-      <input placeholder="Scope pattern (e.g. coding, *)" bind:value={grantScope} aria-label="Grant scope pattern" />
-      <select bind:value={grantRiskCeiling} aria-label="Grant risk ceiling">
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
-      </select>
-      <button type="button" class="btn btn-primary btn-sm" disabled={securityActionPending || !grantActionType.trim()} onclick={() => void runSecurityAction(createGrant)}>
+      <label>
+        Action
+        <input placeholder="write_file" bind:value={grantActionType} autocapitalize="off" spellcheck="false" />
+      </label>
+      <label>
+        Where it applies
+        <input placeholder="coding" bind:value={grantScope} aria-describedby="grant-scope-hint" autocapitalize="off" spellcheck="false" />
+      </label>
+      <label>
+        Highest risk
+        <select class="select" bind:value={grantRiskCeiling}>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn-primary" disabled={securityActionPending || !grantActionType.trim()} onclick={() => void runSecurityAction(createGrant)}>
         Create grant
       </button>
     </div>
+    <p id="grant-scope-hint" class="sub small">Leave <code>*</code> to allow it everywhere.</p>
     <label class="grant-forever">
       <input type="checkbox" bind:checked={grantUntilRevoked} disabled={grantRiskCeiling !== "low"} />
       <span>
@@ -863,7 +889,9 @@
         </span>
       </span>
     </label>
-    {#if grants.length === 0}
+    {#if grantsRead !== "read"}
+      <p class="sub" role="status">{grantsRead === "reading" ? "Reading standing grants…" : "Standing grants could not be read. Reload this page to try again."}</p>
+    {:else if grants.length === 0}
       <p class="sub">No standing grants.</p>
     {:else}
       <ul class="grants">
@@ -871,10 +899,10 @@
           <li>
             <span class="grant-desc">
               <strong>{g.action_type}</strong>
-              <span class="pill">≤ {g.risk_ceiling}</span>
+              <span class="badge">≤ {g.risk_ceiling}</span>
               <span class="grant-scope">{grantSummary(g)}</span>
               {#if g.revoked}
-                <span class="pill pill-danger">Revoked</span>
+                <span class="badge tone-danger">Revoked</span>
               {:else}
                 <span class="sub">{g.expires_at.startsWith("9999") ? "until you revoke it" : `expires ${g.expires_at.slice(0, 10)}`} · used {g.use_count}×</span>
               {/if}
@@ -930,7 +958,8 @@
   }
   /* REM-SET-SECURITY — four cards where there was one, so they need the gap
      between them that a single card never did. */
-  section.card + section.card { margin-top: var(--space-4); }
+  /* Remote access is a component of its own, so its card is matched globally. */
+  section.card + :global(section.card), :global(section.card) + section.card { margin-top: var(--space-4); }
 
   .posture-grid {
     display: grid;
@@ -970,12 +999,23 @@
     margin-top: var(--space-3);
   }
   .grant-form {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
     gap: var(--space-2);
-    margin: var(--space-2) 0 var(--space-3);
-    align-items: center;
+    margin: var(--space-2) 0 var(--space-1);
+    align-items: end;
   }
+  .grant-form label { margin-top: 0; font-size: var(--text-sm); }
+  .grant-form input, .grant-form select { width: 100%; min-width: 0; }
+  .grant-form input::placeholder { text-overflow: clip; }
+  label.grant-forever, label.toggle {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: none;
+  }
+  label.grant-forever input, label.toggle input { flex: none; margin-top: 0.2rem; }
+  label.grant-forever .sub, label.toggle .sub { display: block; }
   ul.grants {
     list-style: none;
     padding: 0;
@@ -1020,22 +1060,6 @@
   .device { display: grid; gap: 0.2rem; min-width: 0; }
   .device-facts { display: flex; flex-wrap: wrap; gap: var(--space-1); }
   .small { font-size: var(--text-sm); }
-  .pill {
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: var(--text-sm);
-    background: var(--sunken);
-    color: var(--text-2);
-  }
-  .pill-ok {
-    background: color-mix(in oklab, green 20%, transparent);
-    color: var(--text-1);
-  }
-  .pill-danger {
-    background: color-mix(in oklab, red 30%, transparent);
-    color: var(--text-1);
-    font-weight: 600;
-  }
   .uri {
     display: block;
     word-break: break-all;
@@ -1131,5 +1155,11 @@
   }
   .grant-forever .sub {
     display: block;
+  }
+  /* A phone: the value sits under its name, the button stays beside them. */
+  @media (max-width: 47.9rem) {
+    .setting-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: var(--space-2) 0; }
+    .setting-row > :last-child:not(.setting-value) { grid-column: 2; grid-row: 1 / span 2; }
+    .setting-row > .setting-value { grid-column: 1; }
   }
 </style>

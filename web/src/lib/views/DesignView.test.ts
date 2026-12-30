@@ -11,7 +11,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DesignView from "./DesignView.svelte";
-import { makeGate, stubFetch } from "../test-helpers";
+import { makeGate, openComposerProject, stubFetch, stubFetchPending } from "../test-helpers";
+import { resetWorkDrafts } from "../workDraft.svelte";
+import { resetWorkProject } from "../workProject.svelte";
 import { resetModels } from "../models.svelte";
 
 function generation(partial: Record<string, unknown>) {
@@ -103,6 +105,20 @@ describe("beta scope (VD-3, VD-4)", () => {
     expect(new Set(formats)).toEqual(new Set(["png", "vector_pdf", "pdf", "svg", "json", "pptx", "docx"]));
     // BUG-348's unfinished rows stay absent until they are built (the deck shipped as FIXED-1486).
     expect(source).not.toMatch(/Import brand guide|Share component|Presentation \(/i);
+  });
+});
+
+describe("where Design opens", () => {
+  it.each([
+    ["at its heading with no images yet", [], 0],
+    ["at the latest image once there are some", GENERATIONS, 900],
+  ])("opens %s", async (_name, generations, top) => {
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
+    stubFetch(routes({ "GET /api/images": { sizes: ["1024x1024"], generations } }));
+    render(DesignView);
+    await screen.findByTestId("image-preview-note");
+    await new Promise((done) => setTimeout(done, 50));
+    expect(document.getElementById("panel-images")?.scrollTop).toBe(top);
   });
 });
 
@@ -277,12 +293,12 @@ describe("the image model picker names only reachable providers", () => {
     );
     render(DesignView);
 
-    // One reachable image model is named, not offered as a one-item dropdown
-    // (2026-11-15: the native list only repeated it).
-    const only = await screen.findByTestId("image-model-single");
-    expect(only).toHaveTextContent("OpenAI · GPT Image 1");
-    expect(only).not.toHaveTextContent("Gemini");
-    expect(screen.queryByRole("combobox", { name: "Image model" })).toBeNull();
+    // The same model control as Chat and Build, listing only models that draw.
+    const trigger = await screen.findByRole("button", { name: "Model for this turn: GPT Image 1" });
+    await fireEvent.click(trigger);
+    const menu = screen.getByRole("menu", { name: "Models" });
+    expect(menu).toHaveTextContent("OpenAI");
+    expect(menu).not.toHaveTextContent("Gemini");
   });
 });
 
@@ -536,6 +552,20 @@ describe("a picture's lifecycle", () => {
     ],
     active_project_id: "proj_1",
   };
+
+  it("keeps the typed description when its project is chosen", async () => {
+    resetWorkProject();
+    resetWorkDrafts();
+    stubFetch(routes());
+    render(DesignView, { props: { projects: PROJECTS as never } });
+    await fireEvent.input(await screen.findByLabelText("Describe the image"), { target: { value: "A maple leaf" } });
+    await openComposerProject();
+    const picker = await screen.findByLabelText<HTMLSelectElement>("Project for this work");
+    await fireEvent.change(picker, { target: { value: picker.options[1]?.value } });
+    expect(screen.getByLabelText("Describe the image")).toHaveValue("A maple leaf");
+    resetWorkDrafts();
+    resetWorkProject();
+  });
 
   it("offers a named download, says where it is filed, and deletes into Recently deleted", async () => {
     const fetchMock = stubFetch(
@@ -880,4 +910,90 @@ describe("Design recovery for beta", () => {
     expect(screen.getByRole("button", { name: "Open a maple leaf on the canvas" })).toBeInTheDocument();
   });
 
+});
+
+describe("the composer's controls", () => {
+  const drawing = (overrides: Record<string, unknown> = {}) => routes({
+    "GET /api/images": { sizes: ["1024x1024", "1536x1024", "1024x1536"], generations: [], operations: { openai: ["generate", "variations"] } },
+    "GET /api/models": {
+      profiles: [{ profile_id: "openai-hosted", provider: "openai", model: "gpt-4o", image_models: ["gpt-image-1"], connection_configured: true, off_machine: true }],
+      selected_profile_id: "openai-hosted",
+    },
+    "POST /api/images": { generation_id: "img_new" },
+    ...overrides,
+  });
+
+  it("has no control for size or count, on the bar or under Tools", async () => {
+    stubFetch(drawing());
+    render(DesignView);
+    const composer = await screen.findByRole("group", { name: "Image composer" });
+    await waitFor(() => expect(composer.querySelector("select")).toBeNull());
+    await fireEvent.click(screen.getByRole("button", { name: /Tools/ }));
+    expect(screen.queryByRole("menuitemradio")).toBeNull();
+    expect(composer).not.toHaveTextContent(/1024|1 image|Square/);
+  });
+
+  it.each([
+    ["a harbour at dusk", "Generate", { prompt: "a harbour at dusk", size: "1024x1024" }],
+    ["three versions of a wide poster", "Generate 3", { prompt: "a wide poster", size: "1536x1024", variations: 3 }],
+  ])("reads shape and number from the prompt: %j", async (text, action, body) => {
+    const fetched = stubFetch(drawing());
+    render(DesignView);
+    await screen.findByRole("button", { name: "Model for this turn: GPT Image 1" });
+    await fireEvent.input(screen.getByLabelText("Describe the image"), { target: { value: text } });
+    await fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${action}( |$)`) }));
+    await waitFor(() => {
+      const sent = (fetched as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([url, init]) => String(url).includes("/api/images") && init?.method === "POST");
+      const parsed = JSON.parse(String(sent?.[1]?.body));
+      expect(parsed).toMatchObject(body);
+      expect("variations" in parsed).toBe("variations" in body);
+    });
+  });
+
+  it("says inside the composer that no image model is connected, with the way to one", async () => {
+    stubFetch(routes());
+    render(DesignView);
+    const composer = await screen.findByRole("group", { name: "Image composer" });
+    const link = await screen.findByRole("link", { name: "Set up image model" });
+    expect(composer).toContainElement(link);
+    expect(link).toHaveAttribute("href", "#/models");
+  });
+
+  it("does not call a permission it could not read turned off, and reads it again", async () => {
+    const answers = routes({ "GET /api/capability-gates": { __status: 500 } });
+    stubFetch(answers);
+    render(DesignView);
+    const again = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText(/is not enabled/)).toBeNull();
+    answers["GET /api/capability-gates"] = routes()["GET /api/capability-gates"];
+    await fireEvent.click(again);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).toBeNull());
+    expect(screen.queryByText(/is not enabled/)).toBeNull();
+  });
+
+  it("says nothing is turned off while it is still reading", async () => {
+    stubFetchPending();
+    render(DesignView);
+    await screen.findByRole("group", { name: "Image composer" });
+    expect(screen.queryByText(/is not enabled/)).toBeNull();
+  });
+
+  it("says the permission first when image generation is off", async () => {
+    stubFetch(routes({ "GET /api/capability-gates": [] }));
+    render(DesignView);
+    const link = await screen.findByRole("link", { name: "Review it in Permissions" });
+    expect(screen.getByRole("group", { name: "Image composer" })).toContainElement(link);
+    expect(screen.queryByRole("link", { name: "Set up image model" })).toBeNull();
+  });
+
+  it("opens the templates on request and closes them once one is chosen", async () => {
+    stubFetch(routes());
+    render(DesignView);
+    await fireEvent.click(await screen.findByRole("button", { name: /^Add/ }));
+    expect(screen.queryByRole("button", { name: "Poster" })).toBeNull();
+    await fireEvent.click(await screen.findByRole("menuitem", { name: /Start from a template/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Poster" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Logo concept" })).toBeNull());
+    expect((screen.getByLabelText("Describe the image") as HTMLTextAreaElement).value).toMatch(/professional poster/);
+  });
 });

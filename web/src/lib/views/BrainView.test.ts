@@ -108,6 +108,82 @@ describe("BrainView", () => {
     expect(screen.queryByRole("button", { name: "Unpin position" })).toBeNull();
   });
 
+  describe("moving about the map", () => {
+    const at = (type: string, x: number, y: number) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }), { pointerId: 1 });
+    async function open(settings: Record<string, unknown> = { motion: "paused" }, ids = ["t"]) {
+      stubFetch({
+        "GET /api/brain/settings": { settings },
+        "GET /api/brain": {
+          generated_at: "2026-07-15T00:00:00Z",
+          illustrative_motion_notice: "",
+          nodes: ids.map((id) => ({ node_id: `task:${id}`, node_type: "task", label: "Draft a plan", status: "running", detail: null, progress_percent: null, is_real: true })),
+          edges: [],
+        },
+      });
+      let captured = false;
+      Element.prototype.setPointerCapture = () => { captured = true; };
+      Element.prototype.hasPointerCapture = () => captured;
+      Element.prototype.releasePointerCapture = () => { captured = false; };
+      const { container } = render(BrainView);
+      const [node] = await screen.findAllByRole("button", { name: /Draft a plan, task record/i });
+      const stage = container.querySelector(".graph-stage")!;
+      const view = () => /translate\((-?[\d.]+),(-?[\d.]+)\) scale\(([\d.]+)\)/.exec(stage.querySelector("g")!.getAttribute("transform")!)!.slice(1).map(Number);
+      await new Promise((done) => setTimeout(done, 20));
+      return { node, stage, view };
+    }
+
+    it("drags the empty map, and a cancelled drag lets go", async () => {
+      const { stage, view } = await open();
+      const [x, y] = view();
+      await fireEvent(stage, at("pointerdown", 10, 10));
+      await fireEvent(stage, at("pointermove", 60, 40));
+      expect(view()).toEqual([x + 50, y + 30, 1]);
+      await fireEvent(stage, at("pointercancel", 60, 40));
+      await fireEvent(stage, at("pointermove", 200, 200));
+      expect(view()).toEqual([x + 50, y + 30, 1]);
+    });
+
+    it("moves on a scroll and zooms on a pinch", async () => {
+      const { stage, view } = await open();
+      const [x, y] = view();
+      await fireEvent(stage, new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: 5, deltaY: 40 }));
+      expect(view()).toEqual([x - 5, y - 40, 1]);
+      await fireEvent(stage, new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -10, ctrlKey: true }));
+      expect(view()[2]).toBeCloseTo(1.105, 2);
+    });
+
+    it("treats a shaky press as a click, and a real drag as a move rather than a choice", async () => {
+      const { node } = await open();
+      await fireEvent(node, at("pointerdown", 100, 100));
+      await fireEvent(node, at("pointermove", 102, 101));
+      await fireEvent(node, at("pointerup", 102, 101));
+      await fireEvent.click(node);
+      await screen.findByRole("complementary", { name: "Record inspector" });
+      expect(screen.queryByRole("button", { name: "Unpin position" })).toBeNull();
+      await fireEvent(node, at("pointerdown", 100, 100));
+      await fireEvent(node, at("pointermove", 160, 100));
+      await fireEvent(node, at("pointercancel", 160, 100));
+      expect(await screen.findByRole("button", { name: "Unpin position" })).toBeInTheDocument();
+    });
+
+    it("reopens a view the owner chose", async () => {
+      const chosen = await open({ motion: "paused", view: { x: 7, y: 9, k: 1.5 } });
+      expect(chosen.view()).toEqual([7, 9, 1.5]);
+    });
+
+    it("opens a map too large for the window fitted into it", async () => {
+      const positions = { "task:t": { x: -4000, y: 0, pinned: true }, "task:u": { x: 4000, y: 0, pinned: true } };
+      const { view } = await open({ motion: "paused", positions }, ["t", "u"]);
+      expect(view()[2]).toBeLessThan(1);
+    });
+
+    it("does not reopen on an old automatic view", async () => {
+      const older = await open({ motion: "paused", transform: { x: -900, y: 700, k: 1 } });
+      expect(older.view()).not.toEqual([-900, 700, 1]);
+    });
+  });
+
   it("shows evidence and lets the owner reject a reviewed entity link", async () => {
     vi.spyOn(window, "prompt").mockReturnValue("Incorrect relationship");
     const fetchMock = stubFetch({

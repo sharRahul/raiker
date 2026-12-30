@@ -81,8 +81,7 @@ class CheckpointCaptureService:
         authority: Any = None,
     ) -> None:
         self.store = store
-        # Without an authority this is workspace-only, which is what every
-        # existing caller gets and what keeps their stored keys bare.
+        # A missing authority is resolved from the session at snapshot time.
         self.authority = authority
         self.workspace_root = store.paths.workspace_root
         self.objects_dir = store.paths.checkpoints_dir / "objects"
@@ -133,9 +132,11 @@ class CheckpointCaptureService:
         from raiker.execution.task_tree import authority_for_action
         from raiker.tools.path_authority import PathAuthority, encode_root_path
 
+        # An approval may outlive the turn. Let the same resolver as the write
+        # recover the bound project's current grants before falling back.
         authority = authority_for_action(
-            self.authority or PathAuthority(self.workspace_root), self.workspace_root, session_id
-        )
+            self.authority, self.workspace_root, session_id
+        ) or PathAuthority(self.workspace_root)
         try:
             resolved_path = authority.resolve_read(raw_path)
         except FilesystemSafetyError:

@@ -60,7 +60,10 @@ export function menuKeys(menu: HTMLElement, options: { onEscape?: () => void } =
   void tick().then(() => {
     if (!menu.isConnected || menu.contains(document.activeElement)) return;
     first()?.focus();
-    if (!menu.contains(document.activeElement)) requestAnimationFrame(() => first()?.focus());
+    if (menu.contains(document.activeElement)) return;
+    // A menu with nothing to choose yet (no model connected) still takes focus,
+    // so Escape and a screen reader start from it.
+    requestAnimationFrame(() => (first() ?? menu).focus());
   });
   return {
     destroy() {

@@ -46,21 +46,21 @@ async function pointCustomEndpoint(
 ): Promise<Locator> {
   const card = await hostedProviderCard(page, BASE, "OpenAI-compatible");
   const connect = card.getByRole("button", { name: "Connect", exact: true });
-  if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
-  } else {
+  if (!(await connect.isVisible().catch(() => false))) {
     await openProviderDetails(page, card);
     await page.getByRole("button", { name: "Reconnect", exact: true }).click();
   }
-  const dialog = page.locator(".signin-overlay");
+  const dialog = page.getByRole("dialog", { name: "Add model" });
   await dialog.getByPlaceholder("http://127.0.0.1:8000/v1").fill(endpoint);
   if (key) await dialog.getByPlaceholder("(optional)").fill(key);
+  await dialog.getByRole("button", { name: "Advanced", exact: true }).click();
   const tick = dialog.getByTestId("allow-link-local");
   if ((await tick.isChecked()) !== linkLocal) await tick.setChecked(linkLocal);
   await page.locator(".signin-connect").click();
   await expect(page.locator(".signin-overlay")).toHaveCount(0, { timeout: 60_000 });
   const close = page.getByRole("button", { name: "Close model details" });
-  if (await close.isVisible().catch(() => false)) await close.click();
+  // It may be on its way out already: a closing dialog fades for a moment.
+  if (await close.isVisible().catch(() => false)) await close.click({ timeout: 3_000 }).catch(() => undefined);
   return hostedProviderCard(page, BASE, "OpenAI-compatible");
 }
 
@@ -73,7 +73,6 @@ test("MT-01 — a hosted provider is dialled directly and says so", async ({ pag
   test.setTimeout(300_000);
   await signInAsOwner(page, BASE);
   const card = await hostedProviderCard(page, BASE, "Anthropic");
-  await card.getByRole("button", { name: "Connect", exact: true }).click();
   await page.getByLabel("Anthropic API key").fill(KEY);
   if (WORKSPACE_ID) {
     await page.getByRole("button", { name: "Advanced" }).click();
@@ -150,9 +149,10 @@ test("MT-05 — a cloud metadata address is never a model destination", async ({
   const card = await hostedProviderCard(page, BASE, "OpenAI-compatible");
   await openProviderDetails(page, card);
   await page.getByRole("button", { name: "Reconnect", exact: true }).click();
-  const dialog = page.locator(".signin-overlay");
+  const dialog = page.getByRole("dialog", { name: "Add model" });
   await dialog.getByPlaceholder("http://127.0.0.1:8000/v1").fill("http://169.254.169.254/v1");
   // Even with the link-local opt-in ticked: there is no setting for this.
+  await dialog.getByRole("button", { name: "Advanced", exact: true }).click();
   await dialog.getByTestId("allow-link-local").setChecked(true);
   await page.locator(".signin-connect").click();
   // Refused when it is saved, before anything is dialled — in the dialog,
@@ -172,6 +172,7 @@ test("MT-06 — the opt-in in the dialog, dark theme at 1024 px", async ({ brows
   const card = await hostedProviderCard(page, BASE, "OpenAI-compatible");
   await openProviderDetails(page, card);
   await page.getByRole("button", { name: "Reconnect", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced", exact: true }).click();
   const tick = page.getByTestId("allow-link-local");
   // Prefilled from the saved connection, so re-saving keeps the owner's choice.
   await expect(tick).toBeChecked();
@@ -179,12 +180,11 @@ test("MT-06 — the opt-in in the dialog, dark theme at 1024 px", async ({ brows
   expect(overflow).toBe(false);
   await capture(page, `${SHOTS}/08-dialog-link-local-dark-1024.png`);
   await page.getByRole("button", { name: "Cancel" }).click();
-  // Leave the workspace as it was: the custom endpoint disconnected. Details is
-  // still open behind the dialog that was cancelled, and Disconnect is in it.
-  await expect(page.locator(".signin-overlay")).toHaveCount(0, { timeout: 30_000 });
+  // Leave the workspace as it was: the custom endpoint disconnected.
+  await openProviderDetails(page, card);
   armConfirm(page);
   await page.getByRole("button", { name: /^Disconnect/ }).first().click();
-  await expect((await hostedProviderCard(page, BASE, "OpenAI-compatible")).getByText("Not connected")).toBeVisible({
+  await expect((await hostedProviderCard(page, BASE, "OpenAI-compatible")).getByRole("button", { name: "Connect", exact: true })).toBeVisible({
     timeout: 60_000,
   });
   await context.close();

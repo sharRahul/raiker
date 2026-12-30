@@ -3,11 +3,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import time
 from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from raiker.channels.adapters import AdapterRefusal, adapter_for
+from raiker.channels.adapters import AdapterRefusal, ChannelAdapter, adapter_for
+from raiker.channels.secrets import token as channel_token
 from raiker.contracts.ids import new_id, utc_now
 from raiker.contracts.models import ApprovalRelayRecord
 from raiker.runtime.executors.base import ExecutionResult
@@ -146,7 +148,10 @@ class ExternalChannelExecutor:
         # would deliver a different message than the one approved; sending it
         # would fail at the platform with nothing said about why.
         limit = adapter.capabilities["max_text_chars"]
-        if len(text) > limit:
+        most = adapter.capabilities["max_messages"]
+        split = getattr(adapter, "split", None)
+        parts: list[str] = split(text) if callable(split) and len(text) <= limit else [text]
+        if len(text) > limit or len(parts) > most:
             return receipt.settle(ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
                 reason_code="channel_message_too_long",
@@ -156,32 +161,106 @@ class ExternalChannelExecutor:
                 ),
                 artifacts={"text_chars": len(text), "max_text_chars": limit},
             ))
+        token = channel_token(self._store, channel_type)
+        allowlist = channel_egress_allowlist(self._store)
+        arguments = dict(action.arguments)
+        arguments.pop("channel_address", None)
+        # Discord sends to a chat rather than a person, so its adapter first asks
+        # which chat is the recipient's. The question goes through the same
+        # allowlisted transport, and its answer replaces anything an action
+        # claimed the address was.
+        address_request = getattr(adapter, "address_request", None)
+        if callable(address_request):
+            asked = address_request(pairing=pairing, arguments=arguments, token=token)
+            if isinstance(asked, AdapterRefusal):
+                return receipt.settle(ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=asked.reason_code, summary=asked.summary,
+                ))
+            try:
+                opened = post_url(
+                    asked.url, asked.body, egress_allowlist=allowlist, headers=asked.headers,
+                    keep_body=True,
+                )
+            except SandboxError as exc:
+                return receipt.settle(ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code=str(exc),
+                    summary="Channel delivery blocked (egress/transport).",
+                ))
+            arguments["channel_address"] = adapter.address(opened.pop("body", b""))  # type: ignore[attr-defined]
+        sent, sent_bytes = 0, 0
+        for part in parts:
+            if sent:
+                time.sleep(getattr(adapter, "seconds_between_messages", 0.0))
+            outcome = self._send_part(
+                action, adapter, connector_id=connector_id, channel_type=channel_type,
+                pairing=pairing, arguments=arguments, text=part, delivered_at=delivered_at,
+                token=token, allowlist=allowlist,
+            )
+            if not outcome.ok:
+                if sent:
+                    # The start of the reply has arrived. Calling this only a
+                    # failure would invite a resend that repeats it.
+                    outcome = ExecutionResult(
+                        ok=False, capability=self.capability, action_id=action.action_id,
+                        reason_code="channel_partly_delivered",
+                        summary=f"Channel delivery stopped after {sent} of {len(parts)} messages: "
+                        f"{outcome.reason_code}.",
+                        artifacts={"connector_id": connector_id, "channel_type": channel_type,
+                                   "messages_sent": sent, "messages": len(parts),
+                                   "cause": outcome.reason_code},
+                    )
+                return receipt.settle(outcome)
+            sent += 1
+            sent_bytes += int((outcome.artifacts or {}).get("sent_bytes") or 0)
+        artifacts = {**(outcome.artifacts or {}), "sent_bytes": sent_bytes, "messages": sent}
+        provider_id = artifacts.get("provider_message_id")
+        return receipt.settle(ExecutionResult(
+            ok=True, capability=self.capability, action_id=action.action_id,
+            summary=(
+                f"Delivered to '{connector_id}' ({sent_bytes}b"
+                + (f", {sent} messages)" if sent > 1 else ")")
+                # The adapter already said whether Raiker signs this transport;
+                # asking it beats naming a platform here.
+                + (", signed." if artifacts.get("signed") else ".")
+            ),
+            artifacts=artifacts,
+        ), provider_message_id=str(provider_id) if provider_id else None)
+
+    def _send_part(
+        self, action: GovernedAction, adapter: ChannelAdapter, *, connector_id: str,
+        channel_type: str, pairing: dict, arguments: dict, text: str, delivered_at: str,
+        token: str, allowlist: frozenset[str],
+    ) -> ExecutionResult:
+        """One message of the reply: built, sent and read, with nothing recorded."""
         built = adapter.outbound(
             connector_id=connector_id,
             pairing=pairing,
-            arguments=action.arguments,
+            arguments=arguments,
             text=text,
             delivered_at=delivered_at,
             delivery_id=action.action_id,
+            token=token,
         )
         if isinstance(built, AdapterRefusal):
-            return receipt.settle(ExecutionResult(
+            return ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
                 reason_code=built.reason_code, summary=built.summary,
-            ))
+            )
         url, body, headers, signed = built.url, built.body, built.headers, built.signed
 
         try:
             result = post_url(
-                url, body, egress_allowlist=channel_egress_allowlist(), headers=headers,
+                url, body, egress_allowlist=allowlist, headers=headers,
                 keep_body=True,
             )
         except SandboxError as exc:
-            return receipt.settle(ExecutionResult(
+            return ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
                 reason_code=str(exc),
                 summary="Channel delivery blocked (egress/transport).",
-            ))
+            )
         response_body = result.pop("body", b"")
         # A bridge that answers HTTP 200 for a send it did not make (Signal's
         # JSON-RPC daemon) says so in the body. Reading it is the adapter's job;
@@ -189,24 +268,19 @@ class ExternalChannelExecutor:
         delivery_error = getattr(adapter, "delivery_error", None)
         failed = delivery_error(response_body) if callable(delivery_error) else None
         if failed:
-            return receipt.settle(ExecutionResult(
+            return ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
                 reason_code=failed,
                 summary=f"Channel delivery failed at '{connector_id}': {failed.replace('_', ' ')}.",
                 artifacts={"connector_id": connector_id, "channel_type": channel_type,
                            "status": result["status"]},
-            ))
+            )
         # DEC-14 step 7 — the platform's id for what it accepted, and nothing
         # else of its answer: the response body is dropped here.
         provider_id = adapter.provider_message_id(response_body)
-        return receipt.settle(ExecutionResult(
+        return ExecutionResult(
             ok=True, capability=self.capability, action_id=action.action_id,
-            summary=(
-                f"Delivered to '{connector_id}' ({result['sent_bytes']}b)"
-                # The adapter already said whether Raiker signs this transport;
-                # asking it beats naming a platform here.
-                + (", signed." if signed else ".")
-            ),
+            summary="Sent.",
             # Metadata only — never the message text, the target URL, or the
             # signature itself. For Telegram the URL matters twice over: it
             # carries the bot token.
@@ -218,7 +292,7 @@ class ExternalChannelExecutor:
                 "signed": signed,
                 "provider_message_id": provider_id,
             },
-        ), provider_message_id=provider_id)
+        )
 
 
 class _DeliveryReceipt:

@@ -219,6 +219,22 @@ class AttentionService:
                 "action_label": "Open Messaging",
                 "since": min((str(row.get("created_at") or "") for row in pending), default="") or None,
             })
+        kept_by_channel: dict[str, list[str]] = {}
+        for row in self.store.list_failed_channel_messages():
+            kept_by_channel.setdefault(str(row["connector_id"]), []).append(str(row["created_at"]))
+        for connector_id, kept in sorted(kept_by_channel.items()):
+            count = len(kept)
+            items.append({
+                "id": f"failed-messages:{connector_id}",
+                "severity": "waiting",
+                "title": f"{count} channel {_plural(count, 'message', 'messages')} could not be handled",
+                "reason": "Raiker tried several times and kept what was sent. Try again, or discard it.",
+                "origin_kind": "channel",
+                "origin_id": connector_id,
+                "href": "#/messaging",
+                "action_label": "Open Messaging",
+                "since": min(kept),
+            })
         return items
 
     def _attention_mcp(

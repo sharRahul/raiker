@@ -1,5 +1,7 @@
 <script lang="ts">
   import { menuKeys } from "../menuKeys";
+  import { popoverFit } from "../popoverFit";
+  import { settle, softClamp } from "../gesture";
   import { ConversationLease } from "../conversationLease.svelte";
   import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
   import { ConversationNavigation } from "../conversationNavigation.svelte";
@@ -10,10 +12,10 @@
   import { uiPrefs } from "../prefs.svelte";
   import { askConfirm } from "../confirm.svelte";
   import { shownInline } from "../inlineDecisions.svelte";
-  import { failure, NOT_ANSWERING } from "../errorCopy";
+  import { failure, NOT_ANSWERING, TURN_STOPPED } from "../errorCopy";
   import { LARGE_PASTE_CHARS } from "../composerAttachments.svelte";
   import { pickableProjects } from "../projectLifecycle";
-  import { workDraft } from "../workDraft.svelte";
+  import { carryWorkDraft, workDraft } from "../workDraft.svelte";
   /**
    * Build — Raiker's coding workspace.
    *
@@ -67,6 +69,8 @@
   import { retryConfirmation, retryConsequence } from "../conversationCommands";
   import TurnEvidence from "../components/TurnEvidence.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
+  import BuildFileTarget from "../components/BuildFileTarget.svelte";
+  import ModelEvidence from "../components/ModelEvidence.svelte";
   import RewindPanel from "../components/RewindPanel.svelte";
   import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
   import ExportConversationDialog from "../components/ExportConversationDialog.svelte";
@@ -76,6 +80,7 @@
   import { densityGap, workSurface } from "../workSurface";
   import TurnStatusLine from "../components/TurnStatusLine.svelte";
   import { composerEscape } from "../composerEscape";
+  import { dropKeyboard } from "../keyboardRoom";
   import { PromptHistory } from "../composerHistory";
   import { ghostCompletion } from "../composerMarkup";
   import { BUILD_STARTERS } from "../starters";
@@ -131,8 +136,10 @@
   import { approvalBadge } from "../statusMaps";
   import AttachmentCard from "../components/AttachmentCard.svelte";
   import Composer from "../components/Composer.svelte";
-  import ComposerAttach from "../components/ComposerAttach.svelte";
   import ComposerActionMenu from "../components/ComposerActionMenu.svelte";
+  import ToolsetChip from "../components/ToolsetChip.svelte";
+  import ToolsetOptions from "../components/ToolsetOptions.svelte";
+  import { ToolsetChoice } from "../toolsetChoice.svelte";
   import ComposerContext from "../components/ComposerContext.svelte";
   import ContextMeterPopover from "../components/ContextMeterPopover.svelte";
   import ComposerAttachPanel from "../components/ComposerAttachPanel.svelte";
@@ -141,6 +148,8 @@
   import BuildModePicker from "../components/BuildModePicker.svelte";
   import TurnControl from "../components/TurnControl.svelte";
   import FollowUpPills from "../components/FollowUpPills.svelte";
+  import DataLocationLine from "../components/DataLocationLine.svelte";
+  import { inferenceLocation } from "../inferenceLocation";
   import RunSendButton from "../components/RunSendButton.svelte";
   import { commandsUnavailableReason } from "../commandAvailability";
   import { RunningTurn } from "../runningTurn.svelte";
@@ -173,7 +182,7 @@
     slashFragment,
     stripSlashToken,
   } from "../composerCommands";
-  import { composerMenu } from "../composerCapabilities";
+  import { COMPOSER_TOOL_ROUTES, composerMenu } from "../composerCapabilities";
   import { readReadiness, refreshReadCapabilities } from "../readCapabilities.svelte";
   import { collectText, groupPhases, replayGap, replayGapNote, summarizeEvent } from "../turnPhases";
   import { collectReasoning, hasRunningTool, stoppedAnswer, toolActivity, workingLine, type ToolCallRow, refusalFromFinal, type TurnRefusal } from "../chatPresentation";
@@ -192,6 +201,7 @@
   import { catalogueChoices } from "../modelCatalogue";
   import {
     activeComposerProfile,
+    shownDefault,
     blocksSending,
     openModelSetup,
     readinessForSelection,
@@ -330,7 +340,6 @@
         : targetDraft.text + text;
     }
   }
-  let attachControl = $state<ComposerAttach | undefined>();
   let attachOpen = $state(false);
 
   const projectId = $derived(workProject());
@@ -576,7 +585,7 @@
             settled = true;
             turn.response = event.response;
           }
-          else if (event.kind === "error") turn.error = event.text || "An error occurred.";
+          else if (event.kind === "error") turn.error = event.text || TURN_STOPPED;
           else turn.events.push(event);
         },
         controller.signal,
@@ -739,6 +748,7 @@
     }
   }
 
+  let stopSettling = () => {};
   /** Drag the divider. Pointer capture keeps the drag alive over the transcript. */
   function startResize(event: PointerEvent) {
     if (compactRail) return;
@@ -746,9 +756,12 @@
     handle.setPointerCapture(event.pointerId);
     resizing = true;
     const origin = event.clientX;
+    stopSettling();
     const start = filesWidth;
     const move = (moved: PointerEvent) => {
-      filesWidth = clampExplorerWidth(start + (moved.clientX - origin));
+      const wanted = start + (moved.clientX - origin);
+      const held = clampExplorerWidth(wanted);
+      filesWidth = Math.round(held + softClamp(wanted - held, 0, 0, 32));
     };
     const done = () => {
       resizing = false;
@@ -756,7 +769,10 @@
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", done);
       handle.removeEventListener("pointercancel", done);
-      rememberExplorerWidth(filesWidth);
+      const drawn = filesWidth;
+      const held = clampExplorerWidth(drawn);
+      rememberExplorerWidth(held);
+      if (drawn !== held) stopSettling = settle((part) => (filesWidth = Math.round(drawn + (held - drawn) * part)));
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", done);
@@ -958,7 +974,7 @@
     const step = running ? workingLine(toolActivity(running.events)) : "";
     reportForegroundWork("build", {
       label: selectedProject ? `Build · ${selectedProject.name}` : "Build",
-      step: step || "Writing the answer",
+      step: step || "Working",
       href: sessionId === null ? "#/build" : `#/build?session=${encodeURIComponent(sessionId)}`,
       waiting: step.startsWith("Waiting for your"),
     });
@@ -1056,18 +1072,6 @@
     composerMenu("tools", "build", composerGates, HANDLED, readiness),
   );
 
-  const TOOL_ROUTES: Record<string, string> = {
-    "web-search": "#/capabilities",
-    "web-read": "#/capabilities",
-    "web-extract": "#/capabilities",
-    weather: "#/settings?tab=general",
-    "use-mcp": "#/connections?tab=advanced&kind=mcp",
-    "use-connector": "#/connections?tab=services",
-    "create-task": "#/tasks",
-    schedule: "#/tasks",
-    "use-memory": "#/memory",
-  };
-
   /** Open state for the project chooser the `+` menu reveals. */
   let projectPickerOpen = $state(false);
 
@@ -1097,7 +1101,7 @@
       commandPaneOpen = true;
       return;
     }
-    const route = TOOL_ROUTES[id];
+    const route = COMPOSER_TOOL_ROUTES[id];
     if (route !== undefined) window.location.hash = route;
   }
 
@@ -1342,6 +1346,10 @@
   // BUG-314 — the bound pair as the picker reads it, so a searched model is
   // described as itself and not as the default.
   const activeProfile = $derived(activeComposerProfile(profiles, modelProfile, model, allProfiles()));
+  // QUI-C04 — where the next message is processed, for the model that will run it.
+  const dataLocation = $derived(
+    activeProfile === null ? null : inferenceLocation(activeProfile, model || activeProfile.model),
+  );
   const modelReadiness = $derived(readinessForSelection(activeProfile, catalogueChoices(profiles, modelCatalogues()).length));
   // BUG-238 — a stale observation never blocks: the server re-checks it
   // before admitting the turn, so the only thing that stops a send is a
@@ -1596,6 +1604,12 @@
   const menuItems = $derived(menuKind === "slash" ? slashItems : [...personaRows, ...lookups.mcpResourceItems(mentionFragment), ...lookups.mentionItems]);
   /** The persona the next Build turn is sent as; chosen once per turn. */
   let chosenPersona = $state<PersonaView | null>(null);
+  /** The toolset this conversation's turns are limited to. */
+  const toolset = new ToolsetChoice();
+  $effect(() => {
+    const id = sessionId;
+    untrack(() => toolset.follow(id, streaming));
+  });
 
   function caret(): number {
     return promptEl?.selectionStart ?? draft.text.length;
@@ -1622,7 +1636,9 @@
     });
   }
 
+  let voiceActive = $state(false);
   function onVoiceActive(active: boolean) {
+    voiceActive = active;
     if (!active) return;
     voiceProvenanceSnapshot = {
       dictated: voiceDictated,
@@ -1988,6 +2004,7 @@
     const turn = turns[turns.length - 1];
     draft.text = "";
     resetVoiceProvenance();
+    dropKeyboard();
     // B19 — shrink the box back with the prompt that grew it.
     menuKind = "none";
     queueMicrotask(() => autoGrow(promptEl ?? null));
@@ -2009,7 +2026,9 @@
           ...(retryOf !== null && sessionId !== null ? { retry_of_turn_id: retryOf } : {}),
           model_profile: personaModel !== null ? undefined : modelProfile || undefined,
           model: personaModel !== null ? undefined : model || undefined,
+          ...(personaModel !== null ? {} : shownDefault(modelProfile, activeProfile)),
           ...(sentPersona !== null ? { persona_id: sentPersona.persona_id } : {}),
+          ...toolset.wire(),
           ...(reasoningEfforts.includes(reasoningEffort) ? { reasoning_effort: reasoningEffort } : {}),
           planning_mode: buildMode(sentMode).planningMode ?? undefined,
           // BUG-70 — the mode travels with the turn instead of being written
@@ -2045,6 +2064,7 @@
             // streamed session id: the gateway never created a conversation.
             // Keep the refusal on screen without filing or reading that id.
             turn.preflightRefused = event.session_id === null;
+            if (!turn.preflightRefused && inView) toolset.sent();
             if (!turn.preflightRefused && !inView) {
               owner = event.response.session_id;
             } else if (!turn.preflightRefused) {
@@ -2298,7 +2318,10 @@
   onMount(() => {
     resumeWatcher = watchForResumableTurns({
       sessionId: () => sessionId,
+      // The inline reviewer resumes after reloading its decisions. A poll or
+      // same-tab broadcast must not claim the turn during that await.
       hasParkedTurn: () =>
+        review.busy === null &&
         turns.some((turn) => turn.response?.status === "needs_approval" && !turn.streaming),
       onResume: (turn) => resumeTurn(turn.approval_id, turn.outcome_status),
       onChannelUnavailable: (unavailable) => (liveChannelDown = unavailable),
@@ -2455,6 +2478,7 @@
     if (streaming) return;
     // The shared store *is* the value: assigning both would leave two answers
     // to one question, and the local one would win until the next read.
+    carryWorkDraft(projectId, value, "build");
     setWorkProject(value);
     projectNotice = null;
     const target = value === "" ? null : value;
@@ -2539,7 +2563,6 @@
     if (contextOpen && contextControlEl && !contextControlEl.contains(event.target as Node)) {
       contextOpen = false;
     }
-    attachControl?.handleOutsideClick(event);
     if (
       conversationMenuOpen &&
       !(event.target as HTMLElement | null)?.closest?.(".conversation-menu")
@@ -2787,12 +2810,12 @@
         <GuideLink route="build" />
         <button
           type="button"
-          class="btn btn-ghost btn-sm"
+          class="btn btn-ghost btn-sm icon-only"
+          aria-label="New chat"
+          title="New chat"
           onclick={newConversation}
           disabled={streaming || turns.length === 0}
-        >
-          New chat
-        </button>
+        ><Icon name="plus" size="sm" /></button>
         <!-- BUG-22 — the same conversation menu Chat carries, in the same
              place, so export is one action wherever the work happened. -->
         <div class="conversation-menu">
@@ -2807,7 +2830,7 @@
             onclick={() => (conversationMenuOpen = !conversationMenuOpen)}
           >•••</button>
           {#if conversationMenuOpen}
-            <div class="menu" role="menu" aria-label="Conversation actions" use:menuKeys={{ onEscape: closeConversationMenu }}>
+            <div class="menu" role="menu" aria-label="Conversation actions" use:popoverFit use:menuKeys={{ onEscape: closeConversationMenu }}>
               <button
                 type="button"
                 role="menuitem"
@@ -2827,7 +2850,7 @@
              reader on exactly the device that needs it most. -->
         <button
           type="button"
-          class="btn btn-ghost btn-sm files-toggle"
+          class="btn btn-ghost btn-sm icon-only files-toggle"
           onclick={toggleFiles}
           aria-expanded={filesOpen}
           aria-controls="build-files"
@@ -2840,7 +2863,6 @@
               : "Show files"}
         >
           <Icon name="folder" size="sm" />
-          <span class="rail-label">{filesOpen ? "Hide files" : "Files"}</span>
         </button>
         <!-- Two toggles where there were three, because there is one
              pane now rather than two panels sharing a column. Each still opens
@@ -2849,7 +2871,7 @@
              control in the header. -->
         <button
           type="button"
-          class="btn btn-ghost btn-sm rail-toggle"
+          class="btn btn-ghost btn-sm icon-only rail-toggle"
           onclick={toggleRail}
           aria-expanded={runsShowing}
           aria-controls="build-rail"
@@ -2857,19 +2879,17 @@
           title={runsShowing ? "Hide background work" : "Background work"}
         >
           <Icon name="panel" size="sm" />
-          <span class="rail-label">{runsShowing ? "Hide background work" : "Background work"}</span>
         </button>
         <button
           type="button"
-          class="btn btn-ghost btn-sm rail-toggle"
+          class="btn btn-ghost btn-sm icon-only rail-toggle"
           onclick={toggleTerminal}
           aria-expanded={terminalShowing}
           aria-controls="build-rail"
-          aria-label={terminalShowing ? "Hide the governed terminal" : "Show the governed terminal"}
-          title={terminalShowing ? "Hide terminal" : "Governed terminal"}
+          aria-label={terminalShowing ? "Hide the terminal" : "Show the terminal"}
+          title={terminalShowing ? "Hide terminal" : "Show terminal"}
         >
           <Icon name="terminal" size="sm" />
-          <span class="rail-label">{terminalShowing ? "Hide terminal" : "Terminal"}</span>
         </button>
       </div>
     </header>
@@ -2919,7 +2939,7 @@
           title="What should we build?"
           compactTitle="What should we build?"
           body={activeRepo === null
-            ? "Connect a repository to give Raiker something to work in, or just describe what you want and start from nothing."
+            ? "Connect a repository to give Raiker something to work in, or choose a project and describe what you want built."
             : `Working in ${activeRepo.label}. Describe the change, and pick how much Raiker may do on its own.`}
           serif={true}
         />
@@ -2960,7 +2980,7 @@
         <article class="turn" data-turn-id={turn.response?.turn_id ?? undefined}>
           <div class="user-message">
             <div class="from-you">
-              <span class="mode-tag">{buildMode(turn.mode).label}</span>
+              <span class="mode-label">{buildMode(turn.mode).label}</span>
               <p class="bubble-text">{turn.prompt}</p>
             </div>
             {#if turn.retryOf}
@@ -3204,7 +3224,15 @@
                 class:turn-meta-latest={turn.streaming || turn.id === turns[turns.length - 1]?.id}
               >
               {#if uiPrefs.turnSummary && !turn.streaming && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
-                <TurnReceipt {sessionId} turnId={turn.response.turn_id} summary />
+                <TurnReceipt
+                  {sessionId}
+                  turnId={turn.response.turn_id}
+                  summary
+                  onusepath={(path, missing) => {
+                    draft.text = turn.prompt.includes(missing) ? turn.prompt.replace(missing, path) : `Read ${path}`;
+                    promptEl?.focus();
+                  }}
+                />
               {/if}
               <TurnEvidence
                 sessionId={sessionId}
@@ -3282,6 +3310,8 @@
     {/if}
     <Composer
       ariaLabel="Build composer"
+      keepOpen={attachOpen || projectPickerOpen || contextOpen || modelPickerOpen || shortcutsOpen || insightsOpen || voiceActive
+        || attachStore.items.length > 0 || attachStore.uploading || chosenPersona !== null}
       cardClass="composer-build"
       inputId="build-prompt"
       inputLabel="Describe the change"
@@ -3289,7 +3319,7 @@
       bind:inputEl={promptEl}
       inputProps={{
         placeholder: streaming
-          ? "Add an instruction — Raiker reads it at the next safe boundary"
+          ? "Add an instruction…"
           : activeRepo === null
             ? "Describe what you want built…"
             : `Describe the change in ${activeRepo.label}…`,
@@ -3311,13 +3341,13 @@
       }}
       onsubmit={() => void submit()}
       turnActive={streaming}
-      empty={turns.length === 0 && !historyLoading && draft.text === ""}
       suggestion={streaming ? "" : ghostCompletion(draft.text, turns.map((turn) => turn.prompt))}
       sendTarget={streaming
         ? "Enter adds this to the running turn. Raiker reads it at the next safe boundary."
         : ""}
     >
       {#snippet above()}
+        <ToolsetChip choice={toolset} disabled={streaming} />
         {#if chosenPersona !== null}
           <div class="prompt-pins" aria-label="Persona for this message">
             <span class="prompt-pin" title={chosenPersona.description || `Answer as @${chosenPersona.name}`}>
@@ -3337,6 +3367,21 @@
         <ComposerChips store={attachStore} disabled={streaming} oninline={(text) => { draft.text += text; }} />
         <ModelReadinessStrip readiness={modelsKnown() ? modelReadiness : null} draftPreserved={draft.text.trim() !== ""} />
         <SkillLinkNotice text={draft.text} />
+        {#if activeRepo?.kind === "local" && activeRepo.local_exists}
+          <BuildFileTarget
+            draft={draft.text}
+            openPath={previewPath}
+            folder={activeRepo.local_subpath || "."}
+            project={selectedProject?.name ?? null}
+            projectId={projectId || null}
+            revision={workingTreeRevision}
+          />
+        {/if}
+        <!-- Above the box, not in the control bar: there it took the room the
+             context reading needs. -->
+        {#if activeProfile !== null && activeProfile.model}
+          <ModelEvidence profileId={activeProfile.profile_id} model={activeProfile.model} disabled={streaming} />
+        {/if}
 
         {#if shortcutsOpen}
           <ShortcutSheet surface="build" onclose={() => (shortcutsOpen = false)} />
@@ -3360,7 +3405,19 @@
              the composer keeps only the line the picker cannot know: for Auto,
              what the owner's standing permissions actually allow. Auto promises
              nothing it has not read. -->
-        {#if standingNote !== null && standingNeedsAttention}
+        <!-- Run waits for a project. Once there is something to run, the reason
+             is on screen rather than in a hover title, in the permission
+             line's place: one thing at a time. -->
+        {#if projects !== null && !projectReady && !projectPickerOpen && draft.text.trim() !== ""}
+          <p class="line-notice" role="status" data-testid="project-needed">
+            Build needs a project to run in.
+            {#if pickableProjects(projects, projectId).length > 0}
+              <button type="button" class="btn btn-ghost btn-sm" onclick={() => (projectPickerOpen = true)}>Choose one</button>
+            {:else}
+              <a href="#/projects">Create one in Projects →</a>
+            {/if}
+          </p>
+        {:else if standingNote !== null && standingNeedsAttention}
           <p class="line-notice" role="status">
             <span class="standing-wide">{standingNote} <a href="#/capabilities">Change in Permissions →</a></span>
             <span class="standing-compact">{standingModes === null ? "Permission rules unavailable." : "Some actions are restricted."}</span>
@@ -3368,7 +3425,7 @@
         {/if}
 
         {#if attachOpen}
-          <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix="build" />
+          <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix="build" onclose={() => { attachOpen = false; promptEl?.focus(); }} />
         {/if}
         <!-- COMPOSER-03 — opened from `+`, in flow rather than as a popover
              over the text being typed. Build still cannot send without one,
@@ -3421,7 +3478,9 @@
               items={toolItems}
               disabled={streaming}
               onchoose={runComposerAction}
-            />
+            >
+              {#snippet header(close)}<ToolsetOptions choice={toolset} onchosen={close} />{/snippet}
+            </ComposerActionMenu>
             <!-- COMPOSER-06/08 — project, repository, attachments and context
                  as one inspectable line. A turn that may edit files or run a
                  command has to say which tree it is pointed at, and that was
@@ -3458,6 +3517,7 @@
               efforts={reasoningEfforts}
               {profiles}
               catalogues={modelCatalogues()}
+              loading={!modelsKnown()}
               {selectedProfile}
               {decision}
               onchosen={(profileId, chosen) => void rememberSurfaceModel("build", profileId, chosen)}
@@ -3502,6 +3562,9 @@
             />
       {/snippet}
 
+      {#snippet footer()}
+        <DataLocationLine location={dataLocation} attachments={attachStore.items.length} />
+      {/snippet}
 
   </Composer>
   </div>
@@ -3595,6 +3658,7 @@
     :global(.app-shell), :global(.app-main), :global(.content), :global(.responsive-page),
     .build, .main { display: block !important; height: auto !important; max-width: none !important; }
     .thread { display: block; overflow: visible; }
+    .thread::after { display: none; }
     .turn { break-inside: avoid; margin-bottom: 1.5rem; }
     :global(.md-code) { break-inside: avoid; }
     @page { margin: 18mm 15mm; }
@@ -3608,7 +3672,7 @@
     /* The room the shell gives a page, so the transcript scrolls inside the
        workspace instead of stretching it and taking the shell's scroll with it. */
     height: var(--content-h);
-    min-height: 32rem;
+    min-height: 0;
   }
   .build.with-rail {
     grid-template-columns: minmax(0, 1fr) 21rem;
@@ -3881,12 +3945,32 @@
   }
   .thread {
     flex: 1;
+    /* Hidden labels inside are placed against this, not against the page, which
+       they would otherwise make as tall as the whole transcript. */
+    position: relative;
     min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding-bottom: var(--space-3);
+  }
+  /* What is scrolled past fades out above the composer instead of being cut
+     mid-line. Its height is also the room after the last turn. */
+  .thread::after {
+    content: "";
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex: 0 0 var(--space-5);
+    background: linear-gradient(transparent, var(--bg));
+    pointer-events: none;
+  }
+  /* The transcript sits in the composer's column, so an answer starts where
+     the next question is written. */
+  .turn, .navigation-wait, .earlier-turns, .thread > .error-line {
+    box-sizing: border-box;
+    width: min(100%, var(--conversation-measure));
+    margin-inline: auto;
   }
   .turn {
     display: flex;
@@ -3908,7 +3992,7 @@
     padding: 0.65rem 0.9rem;
     box-shadow: var(--shadow-1);
   }
-  .mode-tag {
+  .mode-label {
     display: inline-block;
     font-size: var(--text-2xs);
     font-weight: 700;
@@ -3917,7 +4001,7 @@
   }
   .from-raiker {
     align-self: flex-start;
-    max-width: min(88%, 48rem);
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -4082,7 +4166,7 @@
     .build.with-files.with-rail {
       grid-template-columns: minmax(0, 1fr);
       height: var(--content-h);
-      min-height: 32rem;
+      min-height: 0;
     }
     /* B13 — below the split the explorer is a sheet from the left, mirroring
        the background-work drawer on the right. Same pattern, opposite edge, so
@@ -4112,31 +4196,14 @@
     .build-header { align-items: center; gap: var(--space-2); }
     .repo-button { max-width: 100%; min-height: 2.75rem; padding-inline: .6rem; }
     .header-actions { width: 100%; flex-wrap: nowrap; justify-content: flex-end; }
-    .rail-label { display: none; }
     .thread :global(.empty-body) { display: none; }
     .thread :global(.empty) { padding-block: var(--space-5); }
     :global(.command-pane:not(.expanded)) { display: none; }
-    /* Build carries six controls on the left where Chat has four, so its left
-       group wraps to a second row rather than compressing off the screen. The
-       project select is an entry in `+` at every width (COMPOSER-02/03), and
-       the project chooser remains available in `+` at every width. */
-    :global(.composer-build .bar-left) { flex-wrap: wrap; }
     .project-choice { max-width: 100%; }
-    :global(.composer-build .environment-badge) { display: none; }
     .standing-wide { display: none; }
     .standing-compact { display: inline; }
-    /* Build's mode picker has no equivalent in Chat, so its compact form lives
-       here rather than in the shared composer. */
-    :global(.composer-build .mode-trigger) {
-      width: 2.75rem;
-      height: 2.75rem;
-      padding: 0;
-      justify-content: center;
-    }
-    :global(.composer-build .mode-trigger > span),
-    :global(.composer-build .mode-trigger > svg:last-child) { display: none; }
   }
-  .composer-status { width: min(100%, 47.5rem); margin: 0 auto; }
+  .composer-status { width: min(100%, var(--conversation-measure)); margin: 0 auto; }
   .retry-of { margin: 0.2rem 0 0; font-size: var(--text-xs); color: var(--text-3); text-align: right; }
   .retry-link {
     border: 0; background: none; padding: 0; font: inherit; color: var(--accent);

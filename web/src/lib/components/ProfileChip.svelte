@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   /**
    * QUI-P02 — the profile chip on a composer: Careful or Standard, for this
    * conversation. It only narrows the owner's settings (see
@@ -14,24 +16,30 @@
   import { onMount, untrack } from "svelte";
   import { api } from "../api";
   import { APPROVAL_MODES, type ApprovalMode } from "../approvalMode";
-  import { profileLabel, type ConversationProfile } from "../conversationProfile";
+  import type { ConversationProfile } from "../conversationProfile";
+  import { sandboxEnforced } from "../postures";
+  import { popoverFocus } from "../popoverFocus";
   import Icon from "./Icon.svelte";
 
   let {
     profile = $bindable<ConversationProfile>("standard"),
     disabled = false,
-    placement = "up",
     onchange,
   }: {
     profile?: ConversationProfile;
     disabled?: boolean;
-    /** Which way the menu opens: up from a composer at the bottom, down from one at the top. */
-    placement?: "up" | "down";
     onchange?: (profile: ConversationProfile) => void;
   } = $props();
 
   let open = $state(false);
   let mode = $state<ApprovalMode | null>(null);
+  let modeRead = $state(false);
+  /*
+   * The saved mode is a choice, not proof it is in force. Without an enforced
+   * command sandbox the runtime asks before edits and commands alike, so the
+   * chip says that instead of promising a sandbox (Permissions says the same).
+   */
+  let sandbox = $state<"checking" | "ready" | "missing" | "unknown">("checking");
   let root = $state<HTMLDivElement>();
   let trigger = $state<HTMLButtonElement>();
 
@@ -41,20 +49,24 @@
         mode = (await api.composerApprovalMode()).approval_mode;
       } catch {
         mode = null;
+      } finally {
+        modeRead = true;
+      }
+    })();
+    void (async () => {
+      try {
+        sandbox = sandboxEnforced(await api.commandSandbox()) ? "ready" : "missing";
+      } catch {
+        sandbox = "unknown";
       }
     })();
   });
 
   /*
-   * B1 — one mode menu. The four approval modes come first, in the words Claude
-   * Code uses; the conversation profile (Careful…) folds away under them.
+   * B1 — one mode menu. The four approval modes come first; the conversation profile (Careful…) folds away under them.
    */
-  const MODE_MENU: ReadonlyArray<{ mode: ApprovalMode; label: string }> = [
-    { mode: "manual", label: "Ask before changes" },
-    { mode: "accept_edits", label: "Accept edits" },
-    { mode: "sandbox", label: "Work in the sandbox" },
-    { mode: "dont_ask", label: "Unattended" },
-  ];
+  const MODE_ORDER: readonly ApprovalMode[] = ["manual", "accept_edits", "sandbox", "dont_ask"];
+  const MODE_MENU = MODE_ORDER.flatMap((id) => APPROVAL_MODES.filter((item) => item.mode === id));
   let saving = $state(false);
   let modeError = $state<string | null>(null);
 
@@ -74,7 +86,7 @@
   }
   /*
    * Item 4 — the mode is the one safety control. Each mode carries the
-   * conversation profile that matches its name: Ask before changes asks before
+   * conversation profile that matches its name: Ask first asks before
    * every change (Careful); the others follow your permissions plus the rules
    * you made with Allow with limits (Within limits, which is Standard when you
    * made none). Per-permission detail stays in Permissions.
@@ -90,8 +102,18 @@
       onchange?.(wanted);
     }
   });
-  const chipText = $derived(MODE_MENU.find((item) => item.mode === mode)?.label ?? profileLabel(profile));
-
+  const SANDBOX_CHIP = {
+    checking: "Checking sandbox…",
+    ready: "Work in the sandbox",
+    missing: "Ask first",
+    unknown: "Sandbox not confirmed",
+  } as const;
+  const chipText = $derived(
+    mode === "sandbox"
+      ? SANDBOX_CHIP[sandbox]
+      : MODE_MENU.find((item) => item.mode === mode)?.label ??
+        (modeRead ? "Mode not confirmed" : "Checking mode…"),
+  );
 
   $effect(() => {
     if (!open) return;
@@ -132,7 +154,7 @@
   </button>
 
   {#if open}
-    <div class="panel motion-enter" class:down={placement === "down"} role="dialog" aria-label="How much Raiker does without asking">
+    <div class="panel popover-enter" out:leaveSurface use:popoverFocus use:popoverFit role="dialog" aria-label="How much Raiker does without asking">
       <p class="lead">Mode</p>
       <div role="radiogroup" aria-label="Mode" class="choices">
         {#each MODE_MENU as option (option.mode)}
@@ -142,17 +164,22 @@
             aria-checked={mode === option.mode}
             class="choice"
             class:chosen={mode === option.mode}
-            disabled={saving}
+            disabled={saving || (option.mode === "sandbox" && sandbox === "missing" && mode !== "sandbox")}
             onclick={() => void chooseMode(option.mode)}
           >
             <span class="choice-head">
               <strong>{option.label}</strong>
               {#if mode === option.mode}<Icon name="check" size="sm" />{/if}
             </span>
-            <span class="consequence">{APPROVAL_MODES.find((item) => item.mode === option.mode)?.detail}</span>
+            <span class="consequence">{option.detail}</span>
           </button>
         {/each}
       </div>
+      {#if sandbox === "missing"}
+        <p class="mode-note">The command sandbox is not set up, so Work in the sandbox asks first. <a href="#/settings?tab=security">Set it up</a></p>
+      {:else if sandbox === "unknown"}
+        <p class="mode-note">Raiker could not check the command sandbox. Without it, Work in the sandbox asks first.</p>
+      {/if}
       {#if modeError}<p class="mode-note" role="alert">{modeError}</p>{/if}
       <p class="foot">Critical actions always ask. Per-permission detail is in <a href="#/permissions">Permissions</a>.</p>
     </div>
@@ -201,10 +228,6 @@
     background: var(--raised);
     box-shadow: var(--shadow-2);
   }
-  .panel.down {
-    bottom: auto;
-    top: calc(100% + 6px);
-  }
   .lead {
     margin: 0;
     font-size: var(--text-xs);
@@ -226,6 +249,10 @@
     color: var(--text-2);
     font: inherit;
     cursor: pointer;
+  }
+  .choice:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
   .choice.chosen {
     border-color: var(--accent-border);

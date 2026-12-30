@@ -114,7 +114,7 @@
                 <span class="none">Not set</span>
               {:else}
                 <span class="pair">
-                  {#if row.profile}<ProviderLogo provider={row.profile.provider} />{/if}
+                  {#if row.profile}<ProviderLogo provider={row.profile.provider} model={row.decision.selected.model} />{/if}
                   <span class="pair-name">{modelName(row.decision.selected.model)}</span>
                 </span>
                 <span class="pair-where">

@@ -1,17 +1,9 @@
 // The compact (below split-view) layout of the two conversation surfaces.
 //
-// Chat and Build pin their composer to the bottom of the room the shell gives
-// them by sizing from `--content-h`. Below the split-view breakpoint they switch
-// Chat grows normally. Build now keeps the transcript in the shell's available
-// room while its background-work panel floats as a right drawer, so opening the
-// panel cannot change message wrapping.
-//
-// That switch used to drop the floor along with the ceiling. On a tall tablet an
-// empty or short conversation then collapsed to its own content and left the
-// composer floating in the middle of the page with half the screen blank under
-// it. Keeping `min-height: var(--content-h)` alongside `height: auto` is what
-// holds both properties at once, so it is asserted here rather than left to be
-// re-broken by the next layout change.
+// Chat, Build and Design pin their composer to the bottom of the room the shell
+// gives them by sizing from `--content-h`, at every width. Chat and Design used
+// to let the page grow below the split-view breakpoint instead, so a long
+// conversation opened with its composer thousands of pixels below the window.
 //
 // This reads the component source rather than a rendered page because jsdom
 // applies no media queries: the rule is only observable in a real browser at a
@@ -38,12 +30,21 @@ function stackedBlock(view: string): string {
 }
 
 describe("stacked conversation layout", () => {
-  it("lets Chat grow while still filling the room the shell gives it", () => {
+  it("scrolls the transcript, never the page, so the composer stays in view", () => {
+    for (const view of ["ChatView.svelte", "BuildView.svelte", "DesignView.svelte"]) {
+      const source = readFileSync(resolve(process.cwd(), "src", "lib", "views", view), "utf8");
+      const styles = source.slice(source.indexOf("<style>")).replace(/@media print \{[\s\S]*?\n {2}\}/, "");
+      expect(styles, view).toMatch(/height: var\(--content-h\);/);
+      expect(styles, view).toMatch(/\.thread \{[^}]*position: relative;[^}]*overflow-y: auto;/);
+      expect(styles, view).not.toMatch(/overflow-y: visible/);
+      expect(styles, view).not.toMatch(/min-height: var\(--content-h\)/);
+    }
+  });
+
+  it("opens Chat's background work over the right edge on a narrow window", () => {
     const block = stackedBlock("ChatView.svelte");
-    expect(block).toMatch(/\.chat \{[\s\S]*?height: auto;/);
-    expect(block).toMatch(/\.chat \{[\s\S]*?min-height: var\(--content-h\);/);
-    // The floor must never be re-zeroed: that is the exact regression.
-    expect(block).not.toMatch(/\.chat \{[\s\S]*?min-height: 0;/);
+    expect(block).toMatch(/\.rail-slot \{[\s\S]*?position: fixed;[\s\S]*?inset: 0 0 0 auto;/);
+    expect(block).toMatch(/\.rail-scrim \{ display: block; \}/);
   });
 
   it("keeps Build bounded while background work floats as a drawer", () => {
@@ -55,13 +56,17 @@ describe("stacked conversation layout", () => {
 
   it("defines the compact composer grammar once, in the shared composer", () => {
     const source = composerSource();
-    expect(source).toMatch(/\.composer-card \{[\s\S]*?padding: \.55rem \.6rem;/);
+    expect(source).toMatch(/\.composer-card \{[\s\S]*?padding: 0\.55rem 0\.6rem;/);
     // Wrap, not nowrap. `nowrap` plus a `display: none` per control is how
     // Build came to print "Select a project to start." under a bar with no
     // project picker in it, and how the model control became an empty circle
     // in both composers below 1024px.
-    expect(source).toMatch(/\.composer-bar \{ flex-wrap: wrap;/);
-    expect(source).toMatch(/:global\(\.composer-card \.send\) \{[\s\S]*?width: 2\.75rem;/);
+    expect(source).toMatch(/\.composer-bar \{[^}]*flex-wrap: wrap;/);
+    expect(source).toMatch(/:global\(\.composer-card \.send\) \{[^}]*width: var\(--control\);/);
+    // 2026-12-30 — it follows the composer's own width. A side panel narrows
+    // the composer while the window stays wide.
+    expect(source).toMatch(/container: composer \/ inline-size;/);
+    expect(source).not.toMatch(/@media \(max-width/);
     // FIXED-735 — the label is hidden visually and stays the button's name.
     expect(source).toMatch(/:global\(\.composer-card \.send-label\) \{[\s\S]*?clip: rect\(0 0 0 0\);/);
     expect(source).toMatch(/\.shortcut-hint/);
@@ -73,7 +78,7 @@ describe("stacked conversation layout", () => {
     // drifted (`.prompt-input` in one, `.composer-card textarea` in the other;
     // the compact model-control rules in Chat and nowhere else). One definition
     // is the stronger property, so this asserts the copies are gone.
-    for (const view of ["ChatView.svelte", "BuildView.svelte", "DesignView.svelte"]) {
+    for (const view of ["ChatView.svelte", "BuildView.svelte", "DesignView.svelte", "TasksView.svelte"]) {
       const source = readFileSync(resolve(process.cwd(), "src", "lib", "views", view), "utf8");
       const styles = source.slice(source.indexOf("<style>"));
       for (const owned of [".composer-card {", ".composer-bar {", ".prompt-input {", ".bar-left {", ".bar-right {"]) {
@@ -98,7 +103,7 @@ describe("stacked conversation layout", () => {
     // and no narrow window said which model would answer.
     const source = composerSource();
     expect(source).toMatch(
-      /:global\(\.composer-card \.model-trigger > span:not\(\.provider-logo\)\)/,
+      /\.model-trigger,[^\n]*\) > span:not\(\.provider-logo\)\)/,
     );
     expect(source).not.toMatch(/:global\(\.composer-card \.model-trigger > span\),/);
   });

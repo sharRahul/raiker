@@ -18,7 +18,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { settled } from "./destinations";
 import { chooseModelForTurn, keepModelAvailable, signInAsOwner } from "./hosted-provider";
-import { ANTHROPIC_KEY as KEY, ANTHROPIC_MODEL as MODEL, LIVE_BASE as BASE } from "./live";
+import { ANTHROPIC_KEY as KEY, ANTHROPIC_MODEL as MODEL, HAS_LIVE_MODEL, LIVE_BASE as BASE, useAnthropic } from "./live";
 
 test.describe.configure({ mode: "serial" });
 
@@ -37,7 +37,7 @@ test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in
   await open(page, "#/settings");
   const sidebar = page.getByRole("navigation", { name: "All navigation" });
   expect(Math.round((await sidebar.boundingBox())!.width)).toBe(232);
-  const row = sidebar.getByRole("link", { name: "Home" });
+  const row = sidebar.getByRole("link", { name: "Home", exact: true });
   expect(Math.round((await row.boundingBox())!.height)).toBe(40);
   const canvas = page.getByTestId("responsive-page");
   expect((await canvas.boundingBox())!.width).toBeLessThanOrEqual(1180);
@@ -45,7 +45,7 @@ test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in
 
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(64);
-  await expect(sidebar.getByRole("link", { name: "Home" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Home", exact: true })).toBeVisible();
   await capture(page, `${SHOTS}/17-shell-narrow-rail-1200.png`);
 
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -61,7 +61,7 @@ test("RT-QUI-18 — Connections lists what is connected and adds a service in a 
   // The old address lands on the renamed page.
   await expect(page.getByRole("heading", { level: 1, name: "Connections" })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Connection categories" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Services", "Channels", "Advanced"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Services", "Channels", "Discover", "Advanced"]);
   await expect(page.getByText(/Nothing is connected yet/)).toBeVisible({ timeout: 30_000 });
   // No catalogue on the page: no install cards, no readiness tiles.
   await expect(page.getByRole("button", { name: /^Install$/ })).toHaveCount(0);
@@ -74,11 +74,11 @@ test("RT-QUI-18 — Connections lists what is connected and adds a service in a 
   await expect(dialog.getByRole("group", { name: "Categories" })).toBeVisible();
   // The account Build works as is named apart from the GitHub API connector.
   await expect(dialog.getByRole("button", { name: /GitHub sign-in/ })).toBeVisible();
-  await dialog.getByRole("searchbox", { name: "Search services" }).fill("gmail");
+  await dialog.getByRole("searchbox", { name: "Search services" }).fill("outlook");
   await capture(page, `${SHOTS}/18-add-connection-search.png`);
-  await dialog.getByRole("button", { name: /Gmail/ }).first().click();
-  await expect(dialog.getByRole("heading", { name: /Gmail/ })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Add Gmail" })).toBeVisible();
+  await dialog.getByRole("button", { name: /^Outlook/ }).click();
+  await expect(dialog.getByRole("heading", { name: /Outlook/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Add Outlook" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /Slack/ })).toHaveCount(0);
   await capture(page, `${SHOTS}/18-add-connection-steps.png`);
   await dialog.getByRole("button", { name: "Close" }).click();
@@ -114,12 +114,15 @@ test("RT-QUI-20 — Permissions: categories beside one permission at a time", as
   const rail = page.getByRole("navigation", { name: "Permission categories" });
   await expect(rail.getByRole("button", { name: /^Overview/ })).toHaveAttribute("aria-current", "page");
   await expect(rail.getByRole("button", { name: /^Advanced/ })).toBeVisible();
+  // The default mode leads; the summary of every permission opens on request.
+  await expect(page.getByRole("region", { name: "Default mode" })).toBeVisible();
+  await page.getByText("Permission summary", { exact: true }).click();
   await expect(page.getByRole("region", { name: "What Raiker can do for you" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Common permissions" })).toHaveCount(0);
   await capture(page, `${SHOTS}/20-permissions-overview.png`);
 
   await rail.getByRole("button", { name: /^Web \d/ }).click();
-  await expect(page).toHaveURL(/category=web-and-research/);
+  await expect(page).toHaveURL(/category=web(&|$)/);
   const rows = page.getByRole("listbox", { name: /^Web permissions/ });
   await expect(rows.getByRole("option").first()).toBeVisible();
   // A row is text; the four-way choice is in the detail, once.
@@ -134,7 +137,7 @@ test("RT-QUI-20 — Permissions: categories beside one permission at a time", as
   await page.keyboard.press("Escape");
 });
 
-test("RT-QUI-21 — Models: Add model in three steps connects Anthropic and makes it the default", async ({ page }) => {
+test("RT-QUI-21 — Models: Add model connects Anthropic in one step and makes it the default", async ({ page }) => {
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
   test.setTimeout(360_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -150,19 +153,17 @@ test("RT-QUI-21 — Models: Add model in three steps connects Anthropic and make
 
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  for (const source of ["On this computer", "An account I have", "Hugging Face", "Custom endpoint"]) {
-    await expect(dialog.getByRole("button", { name: new RegExp(source) })).toBeVisible();
+  for (const source of ["On this computer", "Anthropic", "Hugging Face", "Your own server"]) {
+    await expect(dialog.getByRole("button", { name: new RegExp(source) }).first()).toBeVisible();
   }
   await capture(page, `${SHOTS}/21-add-model-step-1.png`);
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  await expect(dialog.getByText("2 · An account I have")).toBeVisible();
-  await expect(dialog.getByRole("heading", { name: "Choose a provider" })).toBeVisible();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  await expect(dialog.getByRole("heading", { name: "Anthropic" }).first()).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "On this device" })).toHaveCount(0);
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   // A rerun on the same workspace finds Anthropic connected already.
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -171,17 +172,22 @@ test("RT-QUI-21 — Models: Add model in three steps connects Anthropic and make
     await page.locator(".signin-connect").click();
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
+  // Raiker tests the provider's models until one answers, and keeps that one.
+  await expect(dialog.getByText(/^Connected\. /)).toHaveCount(0, { timeout: 180_000 });
+  // The rest of the round names its own model, so choose that as well.
   await keepModelAvailable(page, card, MODEL);
 
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   await expect(review.getByText("Sent to Anthropic").first()).toBeVisible({ timeout: 60_000 });
   await expect(review.getByText("Billed by Anthropic").first()).toBeVisible();
   await capture(page, `${SHOTS}/21-add-model-review.png`);
-  const makeDefault = review.getByRole("button", { name: "Make default" }).first();
-  await expect(makeDefault.or(review.getByText("Default", { exact: true })).first()).toBeVisible({ timeout: 60_000 });
-  if (await makeDefault.isVisible().catch(() => false)) await makeDefault.click();
+  // The first model connected is the default already; make it the round's.
+  const wanted = review.getByRole("listitem").filter({ hasText: /Haiku/ });
+  const makeDefault = wanted.getByRole("button", { name: "Make default" });
+  await expect(makeDefault.or(wanted.getByText("Default", { exact: true }))).toBeVisible({ timeout: 60_000 });
+  if (await makeDefault.isVisible()) await makeDefault.click();
   await expect(review.getByRole("alert")).toHaveCount(0);
-  await expect(review.getByText("Default", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect(wanted.getByText("Default", { exact: true })).toBeVisible({ timeout: 60_000 });
   await review.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
 
@@ -193,20 +199,22 @@ test("RT-QUI-21 — Models: Add model in three steps connects Anthropic and make
   await capture(page, `${SHOTS}/21-models-profile-card-my-models.png`);
 });
 
-test("RT-QUI-22 — a Chat turn answers on the model Add model made the default", async ({ page }) => {
-  test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
-  test.setTimeout(300_000);
+test("RT-QUI-22 — a Chat turn answers on the round's model", async ({ page }) => {
+  test.skip(!HAS_LIVE_MODEL, "no live model, hosted or local");
+  test.setTimeout(600_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
+  // With a key, RT-QUI-21 made the default; without one, the local model answers.
+  if (KEY === "") await useAnthropic(page);
   await open(page, "#/new-chat");
-  await chooseModelForTurn(page, /Haiku|claude/i);
+  if (KEY !== "") await chooseModelForTurn(page, /Haiku|claude/i);
   await page.getByLabel("Prompt", { exact: true }).fill("Reply with exactly: LAYOUT ROUND");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator(".message-group-raiker").last()).toContainText("LAYOUT ROUND", { timeout: 180_000 });
   await capture(page, `${SHOTS}/22-chat-answer.png`);
 });
 
-test("RT-QUI-23 — Settings: Account in General, an Advanced section, Security as rows", async ({ page }) => {
+test("RT-QUI-23 — Settings: Account on its own page, an Advanced section, Security as rows", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
@@ -216,17 +224,20 @@ test("RT-QUI-23 — Settings: Account in General, an Advanced section, Security 
     "General",
     "Personalisation",
     "Notifications",
+    "Voice",
+    "Account",
     "Security",
     "Privacy",
+    "Backups",
     "Execution profiles",
     "Web access",
     "Advanced",
     "About & updates",
   ]);
+  await rail.getByRole("button", { name: "Account" }).click();
   await expect(page.getByLabel("Display name")).toBeVisible({ timeout: 30_000 });
-  // Account is part of General, and names the owner once Settings has loaded.
-  await expect(page.getByText(/Signed in as Rahul/)).toBeVisible({ timeout: 30_000 });
-  await capture(page, `${SHOTS}/23-settings-general-with-account.png`);
+  await expect(page.getByText(/^Signed in as /)).toBeVisible({ timeout: 30_000 });
+  await capture(page, `${SHOTS}/23-settings-account.png`);
 
   // Old addresses: Runtime configuration is Advanced's first segment.
   await open(page, "#/settings?tab=runtime");
@@ -234,6 +245,7 @@ test("RT-QUI-23 — Settings: Account in General, an Advanced section, Security 
   await expect(segments.getByRole("button", { name: "Runtime" })).toHaveAttribute("aria-pressed", "true");
   await segments.getByRole("button", { name: "Model serving" }).click();
   await expect(page.getByRole("heading", { name: "Work defaults" })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
   await expect(page.getByText("Advanced routing")).toBeVisible();
   await capture(page, `${SHOTS}/23-settings-advanced-model-serving.png`);
   await segments.getByRole("button", { name: "Usage and spending" }).click();
@@ -241,12 +253,12 @@ test("RT-QUI-23 — Settings: Account in General, an Advanced section, Security 
   await capture(page, `${SHOTS}/23-settings-advanced-usage.png`);
 
   await open(page, "#/settings?tab=security");
-  for (const label of ["Password", "Two-step sign-in", "Devices", "Encryption", "Vault key", "Standing approval grants"]) {
+  for (const label of ["Password", "Two-step sign-in", "Signed-in devices", "Encryption", "Vault key", "Standing approval grants"]) {
     await expect(page.getByRole("heading", { name: label, exact: true }).first()).toBeVisible();
   }
   await expect(page.getByLabel("Current password")).toHaveCount(0);
   await capture(page, `${SHOTS}/23-settings-security-rows.png`);
-  await page.locator(".setting-row").filter({ hasText: "Vault key" }).getByRole("button").click();
+  await page.locator(".setting-row").filter({ has: page.getByRole("heading", { name: "Vault key", exact: true }) }).getByRole("button").click();
   const vault = page.getByRole("dialog", { name: "Vault key" });
   await expect(vault.getByLabel("Vault key")).toBeVisible();
   await expect(vault.getByText("Technical details")).toBeVisible();
@@ -274,7 +286,7 @@ test("RT-QUI-24 — Help opens beside the page on its article, searches, and ans
   await expect(panel.getByRole("article")).toContainText(/model/i, { timeout: 30_000 });
   await capture(page, `${SHOTS}/24-help-models-article.png`);
   await panel.getByRole("searchbox", { name: "Search help" }).fill("memory");
-  await expect(panel.getByRole("list", { name: "Help articles" }).getByRole("button").first()).toContainText(/Memory/i);
+  await expect(panel.getByRole("list", { name: "Search results" }).getByRole("button").first()).toContainText(/Memory/i);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 

@@ -12,6 +12,10 @@ import { knownReasonCopy } from "./reasonCodes";
 /** What an owner reads when Raiker itself did not answer. */
 export const NOT_ANSWERING = "Raiker did not answer. Check that it is still running, then try again.";
 
+/** A turn that ended in an error the runtime gave no words for. */
+export const TURN_STOPPED =
+  "This turn stopped and Raiker gave no reason. Anything it already did is not undone. Send your message again; if it stops again, check the model in Models.";
+
 /**
  * One sentence of each: `failure("Stop was not sent", "The turn is still
  * running.", "Try again.", error)` → "Stop was not sent (HTTP 500). The turn is

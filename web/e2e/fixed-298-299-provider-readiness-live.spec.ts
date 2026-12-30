@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { join } from "node:path";
-import { signInAsOwner } from "./hosted-provider";
+import { hostedProviderCard, signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
@@ -34,14 +34,12 @@ test("all configured requested providers answer through the live Models UI", asy
   await signIn(page);
 
   for (const provider of ["Anthropic", "OpenAI"]) {
-    await page.goto(`${BASE}/#/models?tab=hosted`);
-    const card = page.locator("article.provider-card").filter({ has: page.getByRole("heading", { name: provider, exact: true }) });
+    const card = await hostedProviderCard(page, BASE, provider);
     await testCard(card, provider);
   }
 
-  await page.goto(`${BASE}/#/models?tab=hosted`);
   await testCard(
-    page.locator("article.provider-card").filter({ has: page.getByRole("heading", { name: "OpenRouter", exact: true }) }),
+    await hostedProviderCard(page, BASE, "OpenRouter"),
     "OpenRouter",
   );
 
@@ -79,10 +77,11 @@ test("an owner-authored skill command appears in both governed composers", async
   } finally {
     await page.goto(`${BASE}/#/extensions?tab=skills`);
     const skill = page.locator("li.card").filter({ hasText: skillName }).first();
-    if (await skill.getByRole("button", { name: "Edit command" }).isVisible().catch(() => false)) {
-      await skill.getByRole("button", { name: "Edit command" }).click();
+    await skill.getByRole("button", { name: /^More actions for/ }).click();
+    if (await page.getByRole("menuitem", { name: "Edit command" }).isVisible().catch(() => false)) {
+      await page.getByRole("menuitem", { name: "Edit command" }).click();
       await skill.getByRole("button", { name: "Remove", exact: true }).click();
-      await expect(skill.getByRole("button", { name: "Add command" })).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Add command" })).toBeVisible();
     }
   }
 });

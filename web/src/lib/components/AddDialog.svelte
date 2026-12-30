@@ -16,7 +16,8 @@
    * code — which then drew *underneath* it and could not be used. It sits at
    * `--z-panel`, below the scrim layer those windows use.
    */
-  import { onMount, type Snippet } from "svelte";
+  import { leaveSurface, onDialogLeave, returnFocusTo } from "../dialogMotion";
+  import { onMount, untrack, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import type { AddOption } from "../addDialog";
 
@@ -26,24 +27,30 @@
     options,
     chosen = $bindable(null),
     searchLabel = "Search",
+    startCategory = "All",
     onclose,
     card,
+    mark,
     steps,
   }: {
     title: string;
     options: AddOption[];
     chosen?: string | null;
     searchLabel?: string;
+    /** The category shown first, for a link that named one. */
+    startCategory?: string;
     onclose: () => void;
     /** Optional richer card body; the name, description and note otherwise. */
     card?: Snippet<[AddOption]>;
+    /** The option's own logo, before its name. The name says who it is. */
+    mark?: Snippet<[AddOption]>;
     /** The chosen option's steps. */
     steps: Snippet<[AddOption]>;
   } = $props();
 
   let dialogElement = $state<HTMLDivElement>();
   let query = $state("");
-  let category = $state("All");
+  let category = $state(untrack(() => startCategory));
 
   const categories = $derived(["All", ...new Set(options.map((option) => option.category))]);
   const visible = $derived(
@@ -58,6 +65,8 @@
   );
   const chosenOption = $derived(options.find((option) => option.id === chosen) ?? null);
 
+  const byTouch = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches === true;
+
   // Each source is a new short task. Preserve form state, but start its view
   // at the heading instead of inheriting another source's scroll position.
   $effect(() => {
@@ -66,16 +75,20 @@
     if (!element) return;
     queueMicrotask(() => {
       element.scrollTop = 0;
-      element.querySelector<HTMLElement>(selected === null ? 'input[type="search"]' : "header button")
-        ?.focus({ preventScroll: true });
+      // A step with one field to fill starts in it. The list starts in its
+      // search, except on a touch screen, where that raises a keyboard over it.
+      const start = selected !== null ? "[data-autofocus]" : byTouch() ? "header button" : 'input[type="search"]';
+      (element.querySelector<HTMLElement>(start)
+        ?? element.querySelector<HTMLElement>("header button"))?.focus({ preventScroll: true });
     });
   });
 
   onMount(() => {
     const returnFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialogElement?.querySelector<HTMLElement>("input, button")?.focus();
+    dialogElement?.querySelector<HTMLElement>(byTouch() ? "button" : "input, button")?.focus();
     const modalSelector = '[role="dialog"][aria-modal="true"], dialog[open]';
+    const node = dialogElement;
     const modals = () => Array.from(document.querySelectorAll<HTMLElement>(modalSelector))
       .filter((element) => !element.closest("[hidden]") && getComputedStyle(element).display !== "none");
     const ownsKeyboard = () => {
@@ -141,13 +154,14 @@
     };
     window.addEventListener("keydown", onKeydown);
     document.addEventListener("focusin", onFocus);
-    return () => {
+    const release = () => {
       observer.disconnect();
       restoreBackground();
       window.removeEventListener("keydown", onKeydown);
       document.removeEventListener("focusin", onFocus);
-      returnFocus?.focus();
+      returnFocusTo(returnFocus, node);
     };
+    return node ? onDialogLeave(node, release) : release;
   });
 
   function backdrop(event: MouseEvent) {
@@ -155,9 +169,9 @@
   }
 </script>
 
-<div class="add-backdrop" role="presentation" onclick={backdrop}>
+<div class="add-backdrop modal-scrim" out:leaveSurface role="presentation" onclick={backdrop}>
 <div
-  class="add-dialog"
+  class="add-dialog modal-card"
   role="dialog"
   aria-modal="true"
   tabindex="-1"
@@ -207,7 +221,7 @@
               {@render card(option)}
             {:else}
               <span class="option-name">
-                {option.name}
+                {#if mark}<span class="option-mark" aria-hidden="true">{@render mark(option)}</span>{/if}{option.name}
                 {#if option.note}<small>{option.note}</small>{/if}
               </span>
               <span class="option-description">{option.description}</span>
@@ -323,6 +337,11 @@
   }
   .option-name {
     font-weight: 650;
+  }
+  .option-mark {
+    display: inline-flex;
+    margin-right: var(--space-2);
+    vertical-align: middle;
   }
   .option-name small {
     margin-left: var(--space-2);

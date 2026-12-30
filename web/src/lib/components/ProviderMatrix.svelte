@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveDialog } from "../dialogMotion";
   import { failure as describeFailure } from "../errorCopy";
   import { askConfirm } from "../confirm.svelte";
   /**
@@ -45,6 +46,7 @@
   import ProviderLogo from "./ProviderLogo.svelte";
   import ChatgptSignIn from "./ChatgptSignIn.svelte";
   import AvailableModels from "../views/models/AvailableModels.svelte";
+  import { brand, providerNote } from "../views/models/providerBrands";
 
   let {
     profiles,
@@ -133,6 +135,11 @@
     fireworks: "fireworks.ai/account/api-keys",
     "nvidia-nim": "build.nvidia.com → Get API key",
     cerebras: "cloud.cerebras.ai → API keys",
+    zai: "z.ai/manage-apikey/apikey-list (GLM models)",
+    moonshot: "platform.kimi.ai/console/api-keys (Kimi models)",
+    qwen: "Alibaba Cloud Model Studio, Singapore region → API keys",
+    minimax: "platform.minimax.io → API keys",
+    perplexity: "console.perplexity.ai/project/keys",
   };
 
   /** What a local runtime is, in one line, so the row explains itself. */
@@ -248,6 +255,7 @@
     onselectable?.(counts);
   });
   let apiKey = $state<Record<string, string>>({});
+  let keyShown = $state<Record<string, boolean>>({});
   let endpoint = $state<Record<string, string>>({});
   // BUG-274 — an identity-linked key acts inside one workspace. Neither field
   // is offered up front: most keys need nothing here, and a box asking for a
@@ -432,7 +440,9 @@
         note = set(
           note,
           row.profileId,
-          `${row.label} answered with ${count} model${count === 1 ? "" : "s"}. Choose one.`,
+          catalogue[row.profileId].published
+            ? `Key stored, not yet checked. Choose one of the ${count} models ${row.label} documents. The key is checked when that model is tested.`
+            : `${row.label} answered with ${count} model${count === 1 ? "" : "s"}. Choose one.`,
         );
       } else {
         note = drop(note, row.profileId);
@@ -706,7 +716,9 @@
       case "available":
         return list.models.length === 0
           ? `${row.label} answered, and is serving no models yet.`
-          : `${list.models.length} model${list.models.length === 1 ? "" : "s"} from ${row.label}.`;
+          : list.published
+            ? `${list.models.length} models named in ${row.label}'s documentation.`
+            : `${list.models.length} model${list.models.length === 1 ? "" : "s"} from ${row.label}.`;
       case "policy_denied": {
         // BUG-349 — a refused address or a connection bound elsewhere has its
         // own repair; only an unexplained denial is the gate.
@@ -813,7 +825,7 @@
   {/if}
 
   {#each shownRows.filter((row) => row.kind === "gguf" || row.kind === "detect" || row.kind === "endpoint") as row (row.profileId)}
-    <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
+    <div class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
         <div>
@@ -932,7 +944,7 @@
         {:else if row.kind === "gguf" && ggufError}<span class="failed" role="alert">{ggufError}</span>
         {:else if catalogue[row.profileId]}<span>{catalogueNote(row, catalogue[row.profileId])}</span>{/if}
       </p>
-    </article>
+    </div>
   {/each}
 
   {#if groupHas("subscription")}
@@ -943,20 +955,20 @@
   {/if}
 
   {#each shownRows.filter((row) => row.kind === "subscription") as row (row.profileId)}
-    <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
+    <div class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
         <div><strong>{rowTitle(row)}</strong><span class="connects">{CONNECTS[row.kind]}</span><small>{row.source}</small></div>
       </div>
       <div class="controls">
         {#if isConnected(row)}
-          <span class="stored">
+          <span class="badge tone-ok">
             <Icon name="lock" size="sm" />
             {subscriptionPlan
               ? `${subscriptionPlan.charAt(0).toUpperCase()}${subscriptionPlan.slice(1)} connected`
               : "Connected"}
           </span>
-          <button class="btn btn-ghost btn-sm" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void detect(row)}><Icon name="refresh" size="sm" /> Refresh</button>
+          <button class="btn btn-ghost btn-sm icon-only" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void detect(row)} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
           {#if (catalogue[row.profileId]?.models.length ?? 0) > 0}
             <button class="btn btn-sm btn-primary" type="button" onclick={() => (pickerFor = row)}>{row.pinned ? "Change model" : "Choose a model"}</button>
           {/if}
@@ -991,7 +1003,7 @@
         {:else if subscriptionAvailable}<span>{subscriptionPlan ? `A ${subscriptionPlan} account is signed in to Codex on this device.` : "A ChatGPT account is signed in to Codex on this device."} Raiker will not use it until you say so.</span>
         {:else if !isConnected(row)}<span>Sign in with the ChatGPT subscription on this device.</span>{/if}
       </p>
-    </article>
+    </div>
   {/each}
 
   {#if groupHas("key")}
@@ -1025,7 +1037,7 @@
   {/if}
 
   {#each shownRows.filter((row) => row.kind === "key" && (focus !== "account" || providerQuery.trim() !== "" || isConnected(row) || openKey === row.profileId)) as row (row.profileId)}
-    <article class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
+    <div class="row" role="group" aria-label={rowTitle(row)} data-provider={row.provider}>
       <div class="identity">
         <ProviderLogo provider={row.provider} />
         <div>
@@ -1036,7 +1048,7 @@
 
       <div class="controls">
         {#if isConnected(row)}
-          <span class="stored"><Icon name="lock" size="sm" /> Key stored</span>
+          <span class="badge tone-ok"><Icon name="lock" size="sm" /> Key stored</span>
           {#if busy[row.profileId] === "detecting"}
             <span class="row-note" role="status">Asking {row.label}…</span>
           {:else if (catalogue[row.profileId]?.models.length ?? 0) > 0}
@@ -1057,8 +1069,9 @@
             <span class="sr-only">{row.label} API key</span>
             <input
               class="input"
-              type="password"
+              type={keyShown[row.profileId] ? "text" : "password"}
               autocomplete="new-password"
+              autocapitalize="off"
               spellcheck="false"
               placeholder={`${row.label} API key`}
               aria-label={`${row.label} API key`}
@@ -1072,6 +1085,12 @@
             />
           </label>
           <button
+            class="btn btn-ghost btn-sm"
+            type="button"
+            aria-label={`${keyShown[row.profileId] ? "Hide" : "Show"} ${row.label} key`}
+            onclick={() => (keyShown = { ...keyShown, [row.profileId]: !keyShown[row.profileId] })}
+          >{keyShown[row.profileId] ? "Hide" : "Show"}</button>
+          <button
             class="btn btn-sm btn-primary"
             type="button"
             disabled={busy[row.profileId] !== undefined || !(apiKey[row.profileId] ?? "").trim()}
@@ -1079,6 +1098,12 @@
           >
             {busy[row.profileId] === "saving" ? "Saving…" : "Save and list models"}
           </button>
+          {@const page = brand(row.provider)}
+          {#if page.loginUrl}
+            <a class="key-link" href={page.loginUrl} target="_blank" rel="noopener noreferrer"
+              >{page.loginLabel}<span class="sr-only"> (opens in your browser)</span></a
+            >
+          {/if}
         {/if}
       </div>
 
@@ -1122,8 +1147,9 @@
         {:else if note[row.profileId]}<span role="status">{note[row.profileId]}</span>
         {:else if catalogue[row.profileId]}<span>{catalogueNote(row, catalogue[row.profileId])}</span>
         {:else if !isConnected(row)}<span>Key from {row.source}.</span>{/if}
+        {#if !isConnected(row) && providerNote(row.provider)}<span>{providerNote(row.provider)}</span>{/if}
       </p>
-    </article>
+    </div>
   {/each}
 </div>
 
@@ -1136,7 +1162,8 @@
        `position: fixed` into "fixed to that ancestor", so the picker opened in
        the middle of a long page, often off screen. The top layer ignores it. -->
   <dialog
-    class="picker-dialog"
+    class="picker-dialog modal-card"
+    out:leaveDialog
     aria-labelledby="matrix-picker-title"
     {@attach (node: HTMLDialogElement) => {
       if (node.open) return;
@@ -1152,6 +1179,7 @@
       <button type="button" class="close" aria-label="Close model picker" onclick={() => (pickerFor = null)}><Icon name="x" size="sm" /></button>
     </header>
     <AvailableModels
+      provider={picked.provider}
       profileId={picked.profileId}
       catalogue={catalogue[picked.profileId]?.models ?? []}
       chosen={availableFor(picked.profileId)}
@@ -1290,6 +1318,11 @@
   .key-field {
     flex: 1 1 15rem;
   }
+  /* Where the key comes from, on its own line under the field it fills. */
+  .key-link {
+    flex: 1 0 100%;
+    font-size: var(--text-sm);
+  }
   /* BUG-274 — the same shape as the key row it follows, so a row that gains
      this field does not change layout beyond one extra line. It wraps rather
      than shrinking the input on a narrow window. */
@@ -1300,21 +1333,6 @@
     gap: 0.5rem;
     margin-top: 0.5rem;
     min-width: 0;
-  }
-  /* Narrower than the picker it filters: the list is the answer, the filter is
-     how you reach it. */
-  .stored {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.15rem 0.5rem;
-    border: 1px solid var(--ok-border);
-    border-radius: var(--r-pill);
-    background: var(--ok-soft);
-    color: var(--ok);
-    font-size: var(--text-2xs);
-    font-weight: 700;
-    white-space: nowrap;
   }
   .state {
     grid-column: 1 / -1;

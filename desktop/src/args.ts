@@ -2,7 +2,7 @@
 /**
  * How the shell was asked to start.
  *
- * Two ways in, and they are the only two:
+ * Three ways in, and they are the only three:
  *
  * * **Attach** — `raiker-app` already started (or joined) the host and passes
  *   `--raiker-url http://127.0.0.1:PORT/`. This is the source-checkout path and
@@ -11,6 +11,9 @@
  *   ready file. This is the packaged-application path; the command comes from
  *   `RAIKER_HOST_COMMAND` (a JSON array, for development) or the host bundled
  *   next to the shell.
+ * * **Set up** — `setup-raiker` passes `--raiker-setup-command`, a JSON array
+ *   that installs this checkout. An argument, not an environment variable: the
+ *   host this window starts must not inherit it and open Setup again.
  */
 import { loopbackOrigin } from "./origin";
 
@@ -23,9 +26,20 @@ export interface ShellArgs {
   hostCommand: string[] | null;
   /** `--repair`: run the Setup window again, as the installer's Repair does. */
   repair: boolean;
+  /** The installer to run in the Setup window, for a source checkout. */
+  setupCommand: string[] | null;
+  /** Where to say that the Setup window opened. */
+  setupOpened: string | null;
 }
 
 const URL_FLAG = "--raiker-url";
+const SETUP_COMMAND_FLAG = "--raiker-setup-command";
+const SETUP_OPENED_FLAG = "--raiker-setup-opened";
+
+function valueAfter(argv: readonly string[], flag: string): string | undefined {
+  const index = argv.indexOf(flag);
+  return index === -1 ? undefined : argv[index + 1];
+}
 
 export function parseShellArgs(argv: readonly string[], env: Record<string, string | undefined>): ShellArgs {
   let requested: string | null = null;
@@ -46,7 +60,11 @@ export function parseShellArgs(argv: readonly string[], env: Record<string, stri
     if (origin === null) rejectedUrl = requested;
     else url = `${origin}/`;
   }
-  return { url, rejectedUrl, hostCommand: parseHostCommand(env.RAIKER_HOST_COMMAND), repair };
+  return {
+    url, rejectedUrl, hostCommand: parseHostCommand(env.RAIKER_HOST_COMMAND), repair,
+    setupCommand: parseHostCommand(valueAfter(argv, SETUP_COMMAND_FLAG)),
+    setupOpened: valueAfter(argv, SETUP_OPENED_FLAG) ?? null,
+  };
 }
 
 /** `RAIKER_HOST_COMMAND` as an argv, or `null` when absent or malformed. */

@@ -18,7 +18,7 @@ import { capabilityLabel } from "./capabilityModel";
 
 export interface SafetyRow {
   /** Stable key, also the row's test id. */
-  key: "what" | "why" | "affects" | "data" | "undo" | "alternative";
+  key: "what" | "why" | "affects" | "folder" | "data" | "undo" | "alternative";
   label: string;
   value: string;
 }
@@ -95,6 +95,9 @@ export interface SafetyInput {
   arguments: Record<string, unknown> | null | undefined;
   /** The decision can be narrowed or edited in Approvals (a patch or file change). */
   changeable: boolean;
+  /** Files this edit changes outside the turn's repository, and that repository's folder. */
+  outsideRepository?: readonly string[];
+  repositoryFolder?: string | null;
 }
 
 /** Who asked for this decision: the conversation, a hook, or the owner's permissions. */
@@ -139,6 +142,15 @@ export function safetyRows(input: SafetyInput): SafetyRow[] {
       key: "affects",
       label: "Affects",
       value: affects.map((fact) => fact.value).join(" · "),
+    });
+  }
+  if (input.outsideRepository && input.outsideRepository.length > 0) {
+    rows.push({
+      key: "folder",
+      label: "Different folder",
+      value:
+        `${input.outsideRepository.join(", ")} is outside ${input.repositoryFolder ?? "the selected repository"}, ` +
+        "the repository this turn started in. Check that this is the file you meant.",
     });
   }
   const data = dataInvolved(input.arguments);

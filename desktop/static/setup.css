@@ -111,7 +111,8 @@
 .stage[data-state="failed"] {
   opacity: 1;
 }
-.stage[data-state="done"] {
+.stage[data-state="done"],
+.stage[data-state="skipped"] {
   opacity: 0.85;
 }
 .stage-row {
@@ -128,6 +129,16 @@
   margin-top: 2px;
   color: var(--text-3);
   font-size: 0.85rem;
+}
+/* The live line stays one line, however long the tool's output is. */
+.stage[data-state="running"] .stage-detail {
+  overflow: hidden;
+  font: 500 0.78rem/1.6 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-row > * {
+  min-width: 0;
 }
 .stage-time {
   color: var(--text-3);
@@ -152,6 +163,9 @@
 }
 .icon.done svg {
   color: var(--text-2);
+}
+.icon.skipped svg {
+  color: var(--warn);
 }
 .icon.failed svg {
   color: var(--danger);
@@ -291,6 +305,12 @@
 }
 .notes strong {
   color: var(--text-1);
+}
+
+.said {
+  min-height: 1.5em;
+  margin: 14px 0 0;
+  color: var(--text-2);
 }
 
 /* ── Failed ──────────────────────────────────────────────── */

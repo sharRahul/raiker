@@ -1,5 +1,5 @@
 // BUG-340 — a model is described by where it runs, not by where its runtime runs.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { composerDataLabel, inferenceLocation, inferenceSentence, remoteDestinations } from "./inferenceLocation";
 
 const ollama = {
@@ -24,6 +24,17 @@ describe("where a model's requests are processed", () => {
     const silent = { provider: "ollama", local_only: true };
     expect(inferenceLocation(silent, "deepseek-v4-pro:cloud").kind).toBe("remote");
     expect(inferenceLocation(silent, "gemma4:31b-cloud").kind).toBe("remote");
+  });
+
+  it("names the owner's own server on this machine without promising what it does next", () => {
+    const own = { provider: "openai-compatible", local_only: false, endpoint_kind: "local_machine" };
+    const where = inferenceLocation(own, "qwen3:8b");
+    expect(where).toEqual({ kind: "own-server" });
+    expect(composerDataLabel(where, 0)).toBe("Goes to your server on this computer");
+    expect(composerDataLabel(where, 2)).toBe("Goes to your server on this computer, with 2 files");
+    expect(inferenceSentence(where)).toContain("cannot see whether that server sends them on");
+    // The same provider somewhere else is still a remote service.
+    expect(inferenceLocation({ ...own, endpoint_kind: "remote_hosted" }, "qwen3:8b").kind).toBe("remote");
   });
 
   it("says a model the service did not describe is unverified, not local", () => {
@@ -58,5 +69,17 @@ describe("QUI-F17 composer data label with attachments", () => {
     expect(composerDataLabel({ kind: "remote", destination: "Anthropic" }, 2)).toBe("Goes to Anthropic, with 2 files");
     expect(composerDataLabel({ kind: "device" }, 1)).toBe("Stays on this computer, with 1 file");
     expect(composerDataLabel({ kind: "unknown" }, 1)).toBe("Where it runs is not confirmed, with 1 file");
+  });
+});
+
+describe("read from another device", () => {
+  it("names Raiker's computer, not the phone in your hand", () => {
+    vi.stubGlobal("window", { location: { hostname: "raiker.example.test" } });
+    try {
+      expect(composerDataLabel({ kind: "device" }, 0)).toBe("Stays on Raiker's computer");
+      expect(inferenceSentence({ kind: "device" })).toBe("It runs on Raiker's computer; its requests do not leave it.");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

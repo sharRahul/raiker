@@ -10,17 +10,38 @@ Raiker is designed for desktops and laptops. The browser workspace supports view
 
 ## Install
 
-Download the installer for your platform from [GitHub Releases](https://github.com/sharRahul/raiker/releases), then follow the setup wizard. The desktop installer includes the Raiker engine.
+**No installer has been published yet.** For now, install Raiker from source. You need Git, and `curl` on macOS and Linux; [Run from source](docs/guide/getting-started.md#run-from-source) lists what else your system may ask for.
+
+On macOS, Linux or WSL2:
+
+```bash
+git clone https://github.com/sharRahul/Raiker.git
+cd Raiker
+./setup-raiker.sh
+```
+
+On Windows, run `powershell -ExecutionPolicy Bypass -File .\setup-raiker.ps1` instead of the last line.
+
+Setup installs pinned versions of everything Raiker needs, including Python and Node.js, and ends in a window: press **Open Raiker**. Press **Add to applications** there to start it from your applications menu from then on. From a terminal, start it with:
+
+```bash
+source .tools/activate
+raiker-app
+```
+
+In PowerShell, use `. .\.tools\activate.ps1` for the first line. If an installation is damaged, run setup again: it puts back what is missing.
+
+Installers for Windows, macOS and Linux will appear on [GitHub Releases](https://github.com/sharRahul/raiker/releases) with the first release.
 
 | Platform | Minimum |
 | --- | --- |
 | Windows | Windows 10 1809 or later, or Windows 11. Windows 11 on Arm uses x86-64 emulation. |
-| macOS | macOS 12 or later |
+| macOS | macOS 26 or later |
 | Linux | 64-bit distribution with glibc 2.35 or later |
 
 Allow at least 4 GB of RAM and 2 GB of free storage. For local models, 16 GB of RAM and 20 GB of free storage are recommended. Hosted models and network services require internet access.
 
-See [Getting started](docs/guide/getting-started.md) for installer selection, checksums, and first-run setup. For headless installs, see [WSL2 and VPS hosting](docs/guide/wsl-and-vps.md).
+See [Getting started](docs/guide/getting-started.md) for first-run setup, and for choosing and checking an installer once one is published. For headless installs, see [WSL2 and VPS hosting](docs/guide/wsl-and-vps.md).
 
 ## Guides
 
@@ -34,6 +55,6 @@ Browse the [user guides](docs/guide/README.md) and [architecture](docs/architect
 
 ## Development and license
 
-Building from source requires Python 3.11+, Node.js 24+, and Git. The `raiker-app` command launches the desktop app. See [Contributing](CONTRIBUTING.md) and the [local validation guide](docs/architecture/LOCAL_VALIDATION_GATE.md).
+See [Contributing](CONTRIBUTING.md) and the [local validation guide](docs/architecture/LOCAL_VALIDATION_GATE.md).
 
 Raiker is licensed under [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for third-party notices and [SECURITY.md](SECURITY.md) to report a vulnerability.

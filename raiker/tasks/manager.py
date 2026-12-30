@@ -132,6 +132,7 @@ class TaskManager:
         schedule_anchor: str | None = None,
         schedule_until: str | None = None,
         missed_run_policy: str | None = None,
+        persona_id: str | None = None,
     ) -> TaskRecord:
         now = utc_now()
         task = TaskRecord(
@@ -158,6 +159,7 @@ class TaskManager:
             schedule_anchor=schedule_anchor,
             schedule_until=schedule_until,
             missed_run_policy=missed_run_policy,
+            persona_id=persona_id,
         )
         self.store.insert_task(task)
         event = make_event(

@@ -165,3 +165,56 @@ def test_no_speed_without_a_long_enough_timed_request() -> None:
     brief = {"event_type": "model_request_completed", "payload": {"usage": {"output_tokens": 3}, "generation_ms": 40}}
     assert build_turn_receipt("turn_b", [brief], local_providers=LOCAL)["tokens_per_second"] is None
     assert build_turn_receipt("turn_n", _model(output_tokens=10), local_providers=LOCAL)["tokens_per_second"] is None
+
+
+def _at(second: float, event: dict[str, Any]) -> dict[str, Any]:
+    return {**event, "timestamp": f"2026-12-29T10:00:{second:06.3f}Z"}
+
+
+def _failed(action_id: str, reason: str, status: str = "failed") -> dict[str, Any]:
+    return {"event_type": "tool_failed", "payload": {"action_id": action_id, "status": status, "error": {"type": reason}}}
+
+
+def test_time_is_split_so_a_slow_model_and_a_failing_read_look_different() -> None:
+    started = {"event_type": "tool_started", "payload": {"action_id": "r1"}}
+    events = [
+        {"event_type": "model_request_completed", "payload": {
+            "model_load_ms": 4000, "prompt_ms": 9000, "first_output_ms": 13_500, "generation_ms": 2000}},
+        _at(1, _proposed("r1", "read_file", path="app/README.md")),
+        _at(1, started),
+        _at(1.25, {"event_type": "tool_completed", "payload": {
+            "action_id": "r1", "status": "success", "output": {"status": "success", "path": "app/README.md"}}}),
+    ]
+    receipt = build_turn_receipt("turn_s", events, local_providers=LOCAL)
+    assert receipt["stages"] == [
+        {"stage": "model_load", "ms": 4000, "reported": True},
+        {"stage": "prompt", "ms": 9000, "reported": True},
+        {"stage": "waiting", "ms": 500, "reported": False},
+        {"stage": "file_read", "ms": 250, "reported": False},
+        {"stage": "writing", "ms": 2000, "reported": False},
+    ]
+    assert receipt["files"] == ["app/README.md"]
+
+
+def test_a_provider_that_times_nothing_is_not_given_invented_stages() -> None:
+    events = [{"event_type": "model_request_completed", "payload": {"first_output_ms": 800, "generation_ms": 100}}]
+    receipt = build_turn_receipt("turn_w", events, local_providers=LOCAL)
+    assert [row["stage"] for row in receipt["stages"]] == ["waiting", "writing"]
+
+
+def test_a_failed_read_stays_failed_and_is_counted() -> None:
+    """A result with a valid shape is still a failure when its status says so."""
+    events = [
+        _proposed("r1", "read_file", path="READM.md"), _failed("r1", "not_found"),
+        _proposed("r2", "read_file", path="READM.md"),
+        {"event_type": "tool_completed", "payload": {
+            "action_id": "r2", "status": "failed", "output": {"status": "failed", "error": {"type": "not_found"}}}},
+        _proposed("r3", "read_file", path=".env"), _failed("r3", "protected_path", "denied"),
+    ]
+    receipt = build_turn_receipt("turn_f", events, local_providers=LOCAL)
+    assert receipt["reads"] == {}
+    assert receipt["files"] == []
+    assert receipt["failed_reads"] == [
+        {"path": "READM.md", "reason": "not_found", "times": 2, "suggestions": []},
+        {"path": ".env", "reason": "denied", "times": 1, "suggestions": []},
+    ]

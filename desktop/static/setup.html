@@ -30,7 +30,10 @@
         <img class="mark small" src="raiker-mark.png" alt="" width="40" height="40" />
         <div>
           <h1 id="progress-title">Setting up</h1>
-          <p class="sub" id="progress-count" aria-live="polite">Starting…</p>
+          <p class="sub">
+            <span id="progress-count" aria-live="polite">Starting…</span>
+            <span id="progress-time"></span>
+          </p>
         </div>
       </header>
       <div class="bar" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100">
@@ -57,7 +60,10 @@
       <ul class="notes" id="ready-notes" aria-label="Worth knowing" hidden></ul>
       <div class="actions">
         <button class="primary" id="open" type="button">Open Raiker</button>
+        <button class="ghost" id="shortcut" type="button" hidden>Add to applications</button>
+        <button class="link" id="ready-logs" type="button">Installation details</button>
       </div>
+      <p class="said" id="shortcut-result" role="status"></p>
     </main>
 
     <main class="screen" id="failed" aria-labelledby="failed-title" hidden>

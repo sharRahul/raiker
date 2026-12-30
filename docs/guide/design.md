@@ -16,8 +16,8 @@ This guide describes what ships today.
 
 Everything up to [Documents](#documents) is about **Images**.
 
-Until you select something it is a small page: a prompt, a model, a size, a
-count, and everything you have asked for. Open a picture and it becomes a canvas
+Until you select something it is a small page: a prompt, a model, and everything
+you have asked for. Open a picture and it becomes a canvas
 — the picture in the middle, everything else down the left, and what is known
 about it on the right. What it does not do is hide the path underneath it.
 
@@ -36,19 +36,28 @@ Design uses the same composer as Chat and Build, so the shape is one you already
 know:
 
 ```text
-[ + ] [ Tools ]  1024x1024  1 image        OpenAI · GPT Image  [ Generate ]
+  +   Tools   Context   GPT Image 1                    wave   Generate
 ```
 
+It rests as one line and opens when you click it or type.
+
 `+` adds to this turn and is where you choose the project it runs in; **Tools**
-holds the reads; the size and the count stay on the bar because they are the
-visual parameters changed often enough to earn the room; the model that will draw
-is on the right, next to the one action.
+holds the reads; and the model menu is the one Chat and Build have, listing the
+models that draw. **+ → Start from a template** fills in a prompt for you to edit.
+
+**Say the shape and the number in the prompt.** *A wide poster of a harbour* makes a
+landscape picture, *a tall film poster* or *9:16* a portrait one, and *three versions
+of a red kite* makes three. With neither said, you get one square picture. Raiker
+sends both to the provider as settings and leaves words like *three versions of* out of
+the prompt itself, so each picture is not drawn as a sheet of three. Up to four are
+made at a time. *A wide river* or *three cats* describe the picture, and change
+neither.
 
 **The button says what pressing it will do.** With nothing selected it is
-**Generate**, or **Generate 4** when you have asked for four pictures. Select a
+**Generate**, or **Generate 3** when the prompt asks for three pictures. Select a
 picture and it becomes **Edit**, because your next instruction is now about that
-picture rather than about nothing. The count greys out while something is
-selected: an edit makes one new version of one picture.
+picture rather than about nothing. An edit makes one new
+version of one picture, in the shape it already has unless you name another.
 
 **Tools** holds Design's research reads — search the web, read a URL, extract a
 page, check the weather — the same four Chat and Build offer, phrased for finding
@@ -80,8 +89,8 @@ What is *not* there is still not there: no mask, no outpaint, no upscale. Those
 need provider capabilities behind the governed endpoint that this build does not
 have, and a control that named them anyway would be a promise the runtime cannot
 keep. Raiker reads what each provider's path really does — generate, edit,
-several at once, a size — and draws only those controls: the count is greyed
-out for a provider that cannot return several. Cropping and fitting a picture
+several at once, a size. One that cannot return several makes one, and the button
+says **Generate**. Cropping and fitting a picture
 are not provider operations at all; they are done, without changing the
 picture, where it is placed in a design under **Documents**.
 
@@ -176,8 +185,9 @@ A model that cannot draw is never offered, and one Raiker's profiles do not
 declare is refused rather than sent — a chosen model is a string this machine
 posts to a provider, so it is bounded like the size is.
 
-With nothing connected the control says so and links to Models, rather than
-disappearing.
+With nothing connected the composer says *No model that can create images is connected.*, and
+**Set up image model** opens Models. A model with vision reads pictures you attach in Chat; it does not
+create them, so it is not listed here.
 
 ## What is stored, and where
 

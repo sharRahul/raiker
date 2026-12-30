@@ -1,8 +1,8 @@
 /**
- * MCP-HOST — a local MCP server as Claude Desktop, Cursor and Codex describe one.
+ * MCP-HOST — a local MCP server as other apps describe one.
  *
- * Claude Desktop and Cursor keep `{"mcpServers": {"name": {"command", "args",
- * "env"}}}`; Codex keeps the same three fields under `[mcp_servers.name]`. An
+ * Many apps keep `{"mcpServers": {"name": {"command", "args",
+ * "env"}}}`; others keep the same three fields under `[mcp_servers.name]`. An
  * owner who already runs a server there pastes that block, and each server is
  * added as they had it. The form takes the same three fields typed by hand.
  */
@@ -41,7 +41,7 @@ export function envFromLines(text: string): { env: Record<string, string>; refus
 }
 
 /**
- * Every stdio server in a pasted Claude Desktop / Cursor block (or a bare map of
+ * Every stdio server in a pasted block (or a bare map of
  * servers). A remote entry (`url`) is skipped and named, because a remote server
  * is added by its address, not by a command.
  */

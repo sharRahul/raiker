@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
   import { menuKeys } from "../menuKeys";
   import { onMount, tick } from "svelte";
   import { api } from "../api";
@@ -37,7 +38,9 @@
     await tick();
     if (!open || !menuEl) return;
     menuShift = 0;
-    const box = menuEl.getBoundingClientRect();
+    // Its layout size: the entrance scales what is drawn, not what is laid out.
+    const start = menuEl.getBoundingClientRect().left;
+    const box = { left: start, right: start + menuEl.offsetWidth };
     menuShift = box.right > window.innerWidth - gap ? window.innerWidth - gap - box.right : box.left < gap ? gap - box.left : 0;
   }
 
@@ -117,7 +120,7 @@
   </button>
 
   {#if open}
-    <div class="approval-menu menu-surface" class:down={direction === "down"} bind:this={menuEl} style={`max-height:${menuHeight ?? 448}px; transform:translateX(${menuShift}px)`} role="menu" use:menuKeys aria-label="Approval mode" tabindex="-1" onkeydown={closeOnEscape}>
+    <div class="approval-menu menu-surface" out:leaveSurface class:down={direction === "down"} bind:this={menuEl} style={`max-height:${menuHeight ?? 448}px; transform:translateX(${menuShift}px)`} role="menu" use:menuKeys aria-label="Approval mode" tabindex="-1" onkeydown={closeOnEscape}>
       {#each APPROVAL_MODES as option (option.mode)}
         <button
           type="button"
@@ -129,9 +132,9 @@
         >
           <Icon name={option.icon} size="md" />
           <span class="choice-copy">
-            <span class="choice-label">{option.menuLabel ?? option.label}</span>
+            <span class="choice-label">{option.label}</span>
             <!-- Four postures is one more than a label alone can carry: "Skip"
-                 and "Decline, don't ask" both mean "stop asking me", and they do
+                 and "Unattended" both mean "stop asking me", and they do
                  opposite things. The line under each says which. -->
             <span class="choice-detail">{option.detail}</span>
           </span>
@@ -157,7 +160,7 @@
      viewport at 390px, where the trigger sits near the left edge and a
      right-anchored menu ran off the other side. */
   .approval-menu { position: absolute; z-index: var(--z-popover); bottom: calc(100% + .3rem); left: 0; min-width: 17rem; max-width: min(22rem, calc(100vw - 2rem)); padding: .25rem; border: 1px solid var(--neutral-border); border-radius: var(--r-md); background: var(--surface); box-shadow: 0 -.4rem 1.2rem color-mix(in srgb, var(--text-1) 14%, transparent); }
-  .approval-menu.down { bottom: auto; top: calc(100% + .3rem); box-shadow: var(--shadow-2); }
+  .approval-menu.down { --menu-origin: top left; bottom: auto; top: calc(100% + .3rem); box-shadow: var(--shadow-2); }
   .approval-choice { width: 100%; display: grid; grid-template-columns: 1rem 1fr 1rem; align-items: start; gap: .45rem; padding: .4rem .45rem; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); text-align: left; cursor: pointer; }
   .choice-copy { display: grid; gap: .1rem; min-width: 0; }
   .choice-label { font-weight: 600; }

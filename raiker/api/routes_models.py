@@ -51,7 +51,7 @@ from raiker.api.wire.models import (
     SurfaceModels,
     SurfaceModelSet,
 )
-from raiker.models import local_presence
+from raiker.models import local_picks, local_presence
 from raiker.models.conversion import (
     ConversionCancelled,
     ConversionRefused,
@@ -372,6 +372,21 @@ def list_local_runtimes(
             for result in sorted(local_presence.cached(store).values(), key=lambda r: r.runtime)
         ]
     }
+    return serialize_dto(answer)
+
+
+@router.get("/api/local-model-pick")
+def get_local_model_pick(
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """The one local model recommended for this machine, and what is left to do.
+
+    Reads memory, disk and the Ollama on this machine. It downloads and selects
+    nothing; ``POST /api/ollama/pull`` does the first, on the owner's press.
+    """
+    _session, principal = auth_data
+    _require_human(principal)
+    answer: local_picks.LocalPickView = local_picks.current()
     return serialize_dto(answer)
 
 

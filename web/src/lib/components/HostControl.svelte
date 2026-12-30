@@ -17,7 +17,10 @@
   // artifact, so the panel cannot claim provenance the installation does not
   // have. Applying an update is deliberately not offered here: replacing the
   // tree this process runs from, from this process, is the wrong place for it.
+  import { leaveSurface } from "../dialogMotion";
+  import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
+  import { explain } from "../explain";
   import { api, ApiError } from "../api";
   import type { HostStatusView, UpdateStatusView } from "../apiTypes";
 
@@ -38,6 +41,10 @@
     return `This computer, and other devices through ${how}.`;
   }
   let build = $state<UpdateStatusView | null>(null);
+  // Until a read has come back there is nothing to report. Saying "not
+  // answering" or "nothing is in flight" before then states a fact nobody has.
+  let hostRead = $state(false);
+  let buildRead = $state(false);
   let checking = $state(false);
   let open = $state(false);
   let busy = $state(false);
@@ -54,8 +61,28 @@
     stopped: "danger",
   };
   const tone = $derived(TONES[host?.state ?? ""] ?? "neutral");
+  /** Said in words on the bar only when the host is not simply running. */
+  const trouble = $derived(host !== null ? (tone === "ok" ? "" : host.state) : hostRead ? "Not answering" : "");
 
-  async function load() {
+  // The dot on the bar has to be true before anyone opens the panel, so the
+  // state is read at the start and once a minute while this page is in view.
+  // One that is not answering is asked every few seconds: it is usually only
+  // restarting, and the bar should not go on saying so once it is back.
+  const STATE_POLL_MS = 60_000;
+  const RETRY_POLL_MS = 5_000;
+  onMount(() => {
+    void readHost();
+    let readAt = Date.now();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || open) return;
+      if (host !== null && Date.now() - readAt < STATE_POLL_MS) return;
+      readAt = Date.now();
+      void readHost();
+    }, RETRY_POLL_MS);
+    return () => window.clearInterval(timer);
+  });
+
+  async function readHost() {
     try {
       host = await api.host();
     } catch {
@@ -63,23 +90,30 @@
       // control is concerned — but the page is still up, so say the honest
       // thing rather than blanking the control.
       host = null;
+    } finally {
+      hostRead = true;
     }
+  }
+
+  async function load() {
+    await readHost();
     try {
       // A local read: provenance, the pinned channel, and retained recovery
       // points. It makes no outbound request, which is why it can run on open.
       build = await api.hostUpdate();
     } catch {
       build = null;
+    } finally {
+      buildRead = true;
     }
   }
 
-  // What the build line says, and how loudly. "Unsigned" is a warning because a
-  // build nobody signed is a build nobody can vouch for; a source checkout is
-  // neutral because that is simply what development looks like.
+  // What the build line says, and how loudly. A release needs no platform
+  // certificate, so "unsigned" is a fact and not a warning.
   const BUILD_TONES: Record<string, string> = {
     source_checkout: "neutral",
     no_channel: "neutral",
-    unsigned_build: "warn",
+    unsigned_build: "neutral",
     // REM-SET-UPDATES — an installation nobody has checked is unknown, not
     // current. It reached this map as `up_to_date` and was drawn in the same
     // tone as a host that had asked and been told there was nothing newer.
@@ -198,24 +232,27 @@
 <div class="host-wrap">
   <button
     type="button"
-    class="btn btn-ghost host-btn"
+    class="btn btn-ghost icon-only host-btn"
+    class:worded={trouble !== ""}
+    title={host ? `Host: ${host.state}` : "Host status"}
     aria-label={host ? `Host: ${host.state}` : "Host status"}
     aria-expanded={open}
     onclick={toggle}
     bind:this={trigger}
   >
-    <span class={`dot tone-${tone}`} aria-hidden="true"></span>
-    <span class="host-state">{host?.state ?? "Host"}</span>
+    <!-- Words only when the host is not simply running. -->
+    <span class="host-mark" aria-hidden="true"><Icon name="host" size="md" /><span class={`dot tone-${tone}`}></span></span>
+    {#if trouble}<span class="host-state">{trouble}</span>{/if}
   </button>
 
   {#if open}
-    <button type="button" class="panel-backdrop" aria-label="Close host control" tabindex="-1" onclick={close}></button>
-    <section class="panel" aria-label="Host control">
+    <button type="button" class="panel-backdrop" out:leaveSurface aria-label="Close host control" tabindex="-1" onclick={close}></button>
+    <section class="panel popover-enter" out:leaveSurface aria-label="Host control">
       <div class="panel-head">
         <strong>Raiker host</strong>
-        <span class={`state-pill tone-${tone}`}>{host?.state ?? "unknown"}</span>
+        <span class={`badge state tone-${tone}`}>{host?.state ?? (hostRead ? "not answering" : "reading…")}</span>
       </div>
-      <p class="detail">{host?.detail ?? "The host is not answering. It may be starting or already stopped."}</p>
+      <p class="detail" role="status">{host?.detail ?? (hostRead ? "The host is not answering. It may be starting or already stopped." : "Reading the host…")}</p>
 
       {#if host}
         <dl class="property-list">
@@ -255,7 +292,9 @@
 
       <div class="work" aria-label="Background work">
         <h4>Background work</h4>
-        {#if !host || host.waiting.length === 0}
+        {#if !host}
+          <p class="quiet">{hostRead ? "What is running could not be read." : "Reading what is running…"}</p>
+        {:else if host.waiting.length === 0}
           <p class="quiet">Nothing is in flight. Quitting interrupts no work.</p>
         {:else}
           <ul>
@@ -271,12 +310,12 @@
       <div class="build" aria-label="Install and updates">
         <h4>Install &amp; updates</h4>
         {#if build === null}
-          <p class="quiet">This build could not be identified.</p>
+          <p class="quiet">{buildRead ? "This build could not be identified." : "Reading this build…"}</p>
         {:else}
           <dl class="property-list">
             <dt>This build</dt>
             <dd>
-              <span class={`state-pill tone-${buildTone}`}>{buildLabel}</span>
+              <span class={`badge state tone-${buildTone}`}>{buildLabel}</span>
               <span class="mono build-version">
                 {build.installation.version}{build.installation.target ? ` · ${build.installation.target}` : ""}
               </span>
@@ -285,21 +324,25 @@
             <dd>
               {build.channel
                 ? `${build.channel.channel} · ${build.channel.url}`
-                : "Not configured — Raiker contacts no update service."}
+                : "None. You install new versions yourself."}
             </dd>
             {#if build.recovery_points.length > 0}
               <dt>Roll back to</dt>
               <dd>{build.recovery_points.map((point) => point.version).join(", ")}</dd>
             {/if}
           </dl>
-          <p class="quiet build-message">{build.message}</p>
-          {#if build.available}
+          {#if build.state === "source_checkout"}
+            <p class="quiet build-message" use:explain>{build.message}</p>
+          {:else}
+            <p class="quiet build-message">{build.message}</p>
+          {/if}
+          {#if build.available || build.download}
             <!-- Settings now applies a verified update through the external
                  helper, so this panel points at that rather than at a command
                  line the owner would otherwise have to leave the app to run. -->
             <p class="confirm" role="status">
-              Version {build.available.version} is available.
-              <a href="#/settings?tab=updates">Install it in Settings</a>.
+              Version {(build.available ?? build.download)?.version} is available.
+              <a href="#/settings?tab=updates">Update in Settings</a>.
             </p>
           {/if}
           <button
@@ -327,7 +370,7 @@
             <Icon name="play" size="sm" /> Resume
           </button>
         {:else}
-          <button type="button" class="btn btn-sm" disabled={busy} onclick={() => act("pause")}>
+          <button type="button" class="btn btn-sm" disabled={busy || !host} onclick={() => act("pause")}>
             <Icon name="hand" size="sm" /> Pause
           </button>
         {/if}
@@ -340,7 +383,7 @@
         >
           <Icon name="refresh" size="sm" /> Restart
         </button>
-        <button type="button" class="btn btn-danger btn-sm" disabled={busy} onclick={() => act("quit", confirming === "quit")}>
+        <button type="button" class="btn btn-danger btn-sm" disabled={busy || !host} onclick={() => act("quit", confirming === "quit")}>
           <Icon name="stop" size="sm" /> Quit
         </button>
       </div>
@@ -355,29 +398,25 @@
     margin-top: var(--space-2, 0.5rem);
   }
   .host-wrap { position: relative; }
-  .host-btn { padding: 0.35rem 0.55rem; gap: 0.35rem; font-size: var(--text-xs); }
-  .host-state { text-transform: capitalize; }
+  .host-btn { position: relative; font-size: var(--text-xs); }
+  .host-wrap .host-btn.icon-only.worded { width: auto; padding: 0 0.6rem; gap: 0.45rem; }
+  .host-mark { position: relative; display: inline-flex; }
+  .host-mark .dot { position: absolute; right: -0.2rem; bottom: -0.15rem; box-shadow: 0 0 0 2px var(--surface); }
+  .host-state { display: inline-block; }
+  .host-state::first-letter { text-transform: uppercase; }
   .dot { width: 0.5rem; height: 0.5rem; border-radius: var(--r-pill); background: var(--text-3); }
   .dot.tone-ok { background: var(--ok); }
   .dot.tone-warn { background: var(--warn); }
   .dot.tone-danger { background: var(--danger); }
   .panel-backdrop { position: fixed; inset: 0; z-index: var(--z-popover); border: 0; background: transparent; cursor: default; }
   .panel {
-    position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-popover-panel);
+    position: absolute; right: 0; top: calc(50% + var(--topbar-h) / 2 + 4px); z-index: var(--z-popover-panel); --menu-origin: top right;
     width: min(23rem, 88vw);
     border: 1px solid var(--border); border-radius: var(--r-md);
     background: var(--raised); box-shadow: var(--shadow-2);
     padding: var(--space-3); display: grid; gap: var(--space-3);
   }
   .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-  .state-pill {
-    font-size: var(--text-2xs); font-weight: 700; text-transform: capitalize;
-    padding: 0.1rem 0.5rem; border-radius: var(--r-pill);
-    background: var(--neutral-soft); border: 1px solid var(--neutral-border); color: var(--text-2);
-  }
-  .state-pill.tone-ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
-  .state-pill.tone-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
-  .state-pill.tone-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
   .detail, .quiet, .foot { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
   .foot { color: var(--text-3); font-size: var(--text-xs); }
   .work h4, .build h4 { margin: 0 0 0.35rem; font-size: var(--text-xs); color: var(--text-3); }
@@ -396,4 +435,9 @@
   }
   .notice { margin: 0; font-size: var(--text-sm); color: var(--text-2); }
   .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .state { display: inline-block; }
+  .state::first-letter { text-transform: uppercase; }
+  @media (max-width: 40rem) { .panel { position: fixed; left: var(--space-3); right: var(--space-3); top: calc(var(--topbar-h) + 4px); width: auto; } }
+  /* Never taller than the window under the bar: a phone on its side is short. */
+  .panel { max-height: calc(100dvh - var(--topbar-h) - 1rem); overflow-y: auto; overscroll-behavior: contain; }
 </style>

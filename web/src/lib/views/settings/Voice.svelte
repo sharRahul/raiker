@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import { failure } from "../../errorCopy";
   /**
    * Settings › Voice — voice spec §6.2.
@@ -22,6 +23,8 @@
 
   let status = $state<VoiceStatus | null>(null);
   let loadError = $state<string | null>(null);
+  /** Read from another device: nothing is wrong, it is just not set up here. */
+  let elsewhere = $state(false);
   let busy = $state<string | null>(null);
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
   let operation = $state<ModelOperationView | null>(null);
@@ -71,7 +74,10 @@
       status = await api.voiceStatus();
       loadError = null;
     } catch (e) {
-      loadError = failure("Voice settings could not be read", "Nothing was changed.", "Reload the page.", e);
+      elsewhere = e instanceof ApiError && e.reasonCode === "voice_local_only";
+      loadError = elsewhere
+        ? "Voice is set up on the computer Raiker runs on. Open Raiker there to change it."
+        : failure("Voice settings could not be read", "Nothing was changed.", "Reload the page.", e);
     }
   }
 
@@ -177,13 +183,13 @@
 <header class="section-heading"><h2>Voice</h2></header>
 
 {#if loadError}
-  <p class="notice error" role="alert">{loadError}</p>
+  <p class="notice" class:error={!elsewhere} role={elsewhere ? "status" : "alert"}>{loadError}</p>
 {:else if status === null || settings === null}
   <p class="description">Loading voice settings…</p>
 {:else}
   <section class="settings-card" aria-labelledby="voice-profile-heading">
     <div class="card-heading"><h3 id="voice-profile-heading">Talk to Raiker</h3></div>
-    <p class="description">
+    <p use:explain class="description">
       Raiker can listen and answer aloud, entirely on this computer. Audio never leaves it. The model that
       thinks is still the one you choose for each conversation.
     </p>
@@ -203,7 +209,7 @@
             <!-- FIXED-1391 — the name and its tag share a line; as a row of the
                  grid the tag stretched into a full-width bar. -->
             <span class="title"><strong>{profile.name}</strong>
-              {#if profile.recommended}<span class="tag">Recommended for this computer</span>{/if}</span>
+              {#if profile.recommended}<span class="badge tone-accent">Recommended for this computer</span>{/if}</span>
             <span class="meta">
               {formatBytes(profile.download_bytes)} · {profile.audience}
               {#if !profile.listening_available || !profile.speaking_available}
@@ -328,7 +334,7 @@
       <label class="row check">
         <input type="checkbox" checked={settings.conversation.labs_hands_free} disabled={busy !== null}
           onchange={(e) => save({ conversation: { labs_hands_free: (e.currentTarget as HTMLInputElement).checked } })} />
-        <span>Hands-free conversation <span class="tag">Preview</span><span class="meta">Raiker listens for the end of your sentence instead of waiting for you to release the button.</span></span>
+        <span>Hands-free conversation <span class="badge">Preview</span><span class="meta">Raiker listens for the end of your sentence instead of waiting for you to release the button.</span></span>
       </label>
       <label class="row">
         <span>End of speech after</span>
@@ -392,7 +398,6 @@
   .profile > span { display: grid; gap: .15rem; }
   .meta { color: var(--text-3); font-size: var(--text-sm); }
   .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-  .tag { display: inline-block; justify-self: start; font-size: var(--text-2xs); font-weight: 600; padding: .05rem .45rem; border-radius: var(--r-pill); border: 1px solid var(--border); color: var(--text-2); }
   .engines { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
   .engine { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3); }
   .engine h4 { margin: 0 0 var(--space-2); display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--text-base); }

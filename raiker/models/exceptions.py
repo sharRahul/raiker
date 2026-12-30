@@ -620,6 +620,12 @@ def provider_error_sentence(code: str) -> str:
             "This is a policy refusal, not a network fault — report it, and reconnect the "
             "provider on Models."
         )
+    if code.startswith("provider_stream_failed:Connect"):
+        # Never connected, so nothing "ended": usually a local app that is closed.
+        return (
+            "Raiker could not reach the model. If it runs on this computer, open its app, "
+            "then send again."
+        )
     for prefix, sentence in _PROVIDER_ERROR_SENTENCES:
         if base == prefix:
             return sentence

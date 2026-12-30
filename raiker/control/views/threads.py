@@ -10,6 +10,18 @@ from raiker.contracts.views import View
 
 
 @dataclass(frozen=True)
+class LiveTurnView(View):
+    """The turn running in a thread at the moment it was read."""
+
+    turn_id: str
+    #: When the owner's message (or the routine's cycle) began this turn.
+    started_at: str
+    #: Who is answering, as the turn was sent. Empty when it named none.
+    persona: str = ""
+    model: str = ""
+
+
+@dataclass(frozen=True)
 class WorkThreadView(View):
     """One thread of the owner's work, whatever started it (GAP-CHAT C18).
 
@@ -65,6 +77,12 @@ class WorkThreadView(View):
     pinned: bool = False
     archived: bool = False
     tags: tuple[str, ...] = ()
+    #: An Incognito conversation. Carried so a list that stays on screen can
+    #: leave it out; the library still lists it, since it is the owner's.
+    incognito: bool = False
+    #: The turn running in it now, or None. A turn parked for a decision is not
+    #: running: what it waits on is the approval itself.
+    live_turn: LiveTurnView | None = None
 
 
 # ── The work index (NEW-THREAD-01) ───────────────────────────────────────────

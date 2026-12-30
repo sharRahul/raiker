@@ -31,6 +31,8 @@ function status(partial: Partial<UpdateStatusView> = {}): UpdateStatusView {
     targets: [],
     last_check: null,
     workspace_schema_generation: 199,
+    download: null,
+    notify: true,
     ...partial,
   };
 }
@@ -255,4 +257,32 @@ it("retains a failed check when the initial status arrives late", async () => {
   const { tick } = await import("svelte");
   await tick();
   await waitFor(() => expect(screen.getByText(/The update check did not finish/)).toBeVisible());
+});
+
+const byHand = status({
+  state: "available",
+  message: "Raiker 2.0.0 is out.",
+  installation: { ...signedPackage.installation, signed: false },
+  download: { version: "2.0.0", url: "https://github.com/sharRahul/Raiker/releases/download/v2.0.0/x.dmg", size: 1024, notes: "Faster start.", released_at: null },
+});
+
+it("offers the download on a copy that cannot update itself", async () => {
+  vi.spyOn(api, "hostUpdate").mockResolvedValue(byHand);
+  render(Updates);
+  expect(await screen.findByRole("link", { name: "Update" })).toHaveAttribute("href", byHand.download?.url);
+  expect(screen.getByText("Faster start.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Update and restart/ })).not.toBeInTheDocument();
+});
+
+it("turns the daily look on and off, and puts the switch back if that fails", async () => {
+  vi.spyOn(api, "hostUpdate").mockResolvedValue(byHand);
+  const set = vi.spyOn(api, "setUpdateNotice").mockResolvedValueOnce({} as never).mockRejectedValueOnce(new Error("x"));
+  render(Updates);
+  const toggle = await screen.findByRole("switch", { name: "Tell me about new versions" });
+  await fireEvent.click(toggle);
+  expect(set).toHaveBeenCalledWith({ enabled: false });
+  expect(toggle).not.toBeChecked();
+  await fireEvent.click(toggle);
+  await screen.findByText(/The setting was not saved/);
+  expect(toggle).not.toBeChecked();
 });

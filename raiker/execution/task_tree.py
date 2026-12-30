@@ -121,9 +121,16 @@ class TaskTreeAuthority(PathAuthority):
         # path the model *reads* that is absent there but present in the
         # project is read from the project; writes keep their old target.
         self.read_root: Path | None = None
+        self.repository_subpath: Path | None = None
 
     def _resolve(self, requested: str | Path, *, for_write: bool) -> ResolvedPath:
         candidate = Path(requested)
+        # Build advertises repository-prefixed paths relative to the workspace.
+        # An attached project's root must not shadow that explicit read address.
+        repo = self.repository_subpath
+        if (not for_write and repo and repo.parts and not candidate.is_absolute()
+                and ".." not in candidate.parts and candidate.is_relative_to(repo)):
+            candidate = self.workspace_root / candidate
         if not for_write and not candidate.is_absolute() and self.read_root is not None:
             in_project = (self.read_root / candidate).resolve()
             in_workspace = (self.workspace_root / candidate).resolve()

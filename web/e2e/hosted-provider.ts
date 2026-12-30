@@ -150,7 +150,7 @@ export async function setPermission(
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const acknowledgement = dialog.getByLabel(/reviewed the threat model/);
   if (await acknowledgement.isVisible().catch(() => false)) await acknowledgement.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 60_000 });
 }
 
@@ -175,7 +175,7 @@ export async function enableCapability(
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const acknowledgement = dialog.getByLabel(/reviewed the threat model/);
   if (await acknowledgement.isVisible().catch(() => false)) await acknowledgement.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 60_000 });
 }
 
@@ -210,13 +210,12 @@ export async function enableCapability(
  */
 export async function dismissFirstRunModelSetup(page: Page): Promise<boolean> {
   const title = page.locator("#setup-title");
-  // Waited for rather than sampled: the wizard mounts only once the bootstrap
-  // reads resolve, which is after the navigation that showed this page
-  // returned. A run that was never on it says so by the wait expiring.
-  const onWizard = await title
-    .waitFor({ state: "visible", timeout: 20_000 })
-    .then(() => true)
-    .catch(() => false);
+  // Waited for rather than sampled: neither mounts until the bootstrap reads
+  // resolve, after the navigation that showed this page returned. The app decides
+  // on the wizard before it draws its shell, so the shell means there is none.
+  // Waiting for the wizard alone cost every later sign-in the full 20 seconds.
+  await title.or(page.locator(".app-shell")).first().waitFor({ state: "visible", timeout: 20_000 }).catch(() => undefined);
+  const onWizard = await title.isVisible().catch(() => false);
   if (!onWizard) return false;
 
   // Preparation is asynchronous and is not an owner step. Wait for it once;
@@ -303,12 +302,12 @@ export async function openHostedProviders(
   base: string,
   source: "account" | "custom" = "account",
 ): Promise<void> {
-  // QUI-L08 — Add model is a dialog whose second step shows one source; a
-  // router such as OpenRouter is under Custom endpoint, everything else an
-  // owner signs in to under An account I have.
-  const hosted = page.getByRole("heading", {
-    name: source === "account" ? "Choose a provider" : "Choose a connection",
-  });
+  // Add model lists every provider by name; `account` opens that list filtered
+  // to accounts, and `custom` opens the owner's own servers.
+  const add = page.getByRole("dialog", { name: "Add model" });
+  const hosted = source === "account"
+    ? add.getByRole("searchbox", { name: "Search providers" })
+    : add.getByRole("heading", { name: "Your own server" });
   const wizard = page.locator("#setup-title");
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await page.goto(`${base}/#/models?tab=add&source=${source}`);
@@ -319,20 +318,27 @@ export async function openHostedProviders(
   // Open the same source through the visible Add flow in that case.
   if (!(await hosted.isVisible())) {
     await page.getByRole("button", { name: "Add model", exact: true }).click();
-    await page.getByRole("button", { name: source === "account" ? /An account I have/ : /Custom endpoint/ }).click();
+    if (source === "custom") await add.getByRole("button", { name: /^Your own server/ }).click();
   }
   await expect(hosted).toBeVisible({ timeout: 30_000 });
 }
 
-/** One hosted provider's card, on the tab it lives on. */
+/** One hosted provider's step in Add model. */
 export async function hostedProviderCard(
   page: Page,
   base: string,
   provider: string,
 ): Promise<Locator> {
-  const router = /OpenRouter|Hugging Face|Ollama Cloud|OpenAI-compatible/i.test(provider);
-  await openHostedProviders(page, base, router ? "custom" : "account");
-  const card = page.locator("article.provider-card").filter({ hasText: provider }).first();
+  const add = page.getByRole("dialog", { name: "Add model" });
+  const own = /OpenAI-compatible/i.test(provider);
+  await openHostedProviders(page, base, own ? "custom" : "account");
+  if (!own) {
+    const name = provider.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    await add.getByRole("button", { name: new RegExp(`^${name}`) }).first().click();
+  }
+  // Its connect form until it has a connection, and its row afterwards: one
+  // article either way, so the locator follows the provider across Connect.
+  const card = own ? add.locator("article").first() : add.locator("article").filter({ hasText: provider }).first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   return card;
 }
@@ -379,9 +385,8 @@ export async function connectHostedProvider(
   // that had become a menu item, and the failure read as a provider that could
   // not be reconnected rather than as a helper looking in the wrong place.
   const connect = card.getByRole("button", { name: "Connect", exact: true });
-  if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
-  } else {
+  // A provider with no connection opens on its form, ready for the key.
+  if (!(await connect.isVisible().catch(() => false))) {
     await openProviderDetails(page, card);
     await page.getByRole("button", { name: "Reconnect", exact: true }).click();
   }
@@ -403,6 +408,9 @@ export async function connectHostedProvider(
   }
   await page.locator(".signin-connect").click();
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 60_000 });
+  // A new connection tests its models to find a first one. Let it finish, so a
+  // spec that names its own model is not racing the choice.
+  await expect(page.getByText(/^Connected\. /)).toHaveCount(0, { timeout: 180_000 });
   // The Reconnect path opens **Model details** to reach the control, and saving
   // a credential used to leave that modal sitting over the card it had just
   // changed. `saveConnection` closes both the sign-in dialog and Details itself

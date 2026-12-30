@@ -142,7 +142,7 @@ test.describe("FIXED-282 — Auto states the promise it keeps", () => {
     // The approval-mode control is in the composer. Open it and read what Auto
     // now claims — the whole defect was that the label promised a review the
     // runtime did not perform.
-    const modeButton = page.getByRole("button", { name: /approval|Manually approve|Automatic/i }).first();
+    const modeButton = page.getByRole("button", { name: /approval|Ask first|Automatic/i }).first();
     await expect(modeButton).toBeVisible({ timeout: 30_000 });
     await modeButton.click();
     await expect(page.getByText(/never looked at/i).first()).toBeVisible({ timeout: 15_000 });

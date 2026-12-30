@@ -161,6 +161,7 @@ EVENT_TYPES = {
     # boundary that stopped them (budget, approval, or policy).
     "model_tool_calls_dropped",
     "build_declared_checks_proposed",
+    "build_repository_read_proposed",
     # ADD-02 — tool calls held behind an approval boundary rather than dropped.
     # Counts and the parked call's place in its batch; the calls themselves are
     # parked with the turn and drained one decision at a time on resume.
@@ -365,6 +366,10 @@ EVENT_TYPES = {
     # ADR-0005 — a turn was sent as an owner-written `@persona` (name, id,
     # instructions hash prefix and tool ceiling; never the instructions).
     "persona_applied",
+    # The named toolset a turn was limited to: its id, name and tool names.
+    "toolset_applied",
+    "toolset_saved",
+    "toolset_deleted",
     "output_style_applied",
     # The Knowledge Map's access to one folder on this machine was granted or
     # withdrawn. The payload carries the path deliberately: what an owner opened
@@ -582,6 +587,8 @@ EVENT_TYPES = {
     "channel_message_routed",
     "channel_routing_changed",
     "channel_sender_routes_changed",
+    "channel_persona_changed",
+    "channel_toolset_changed",
     "restart_outcome_unknown",
     "turn_interrupted_by_restart",
     "channel_paused",
@@ -593,6 +600,8 @@ EVENT_TYPES = {
     "channel_reply_failed",
     "channel_reply_held",
     "mcp_server_secret_set",
+    "channel_secret_set",
+    "channel_secret_removed",
     "mcp_server_secret_removed",
     "mcp_remote_header_set",
     "mcp_remote_header_removed",
@@ -611,7 +620,9 @@ EVENT_TYPES = {
     "repository_delegation_used",
     "repository_delegation_refused",
     "repository_delegation_revoked",
+    "channel_message_kept",
     "channel_message_rejected",
+    "channel_message_settled",
     "approval_relay_requested",
     "approval_relay_approved",
     "approval_relay_denied",
@@ -1273,6 +1284,10 @@ class TaskRecord:
     #: DEC-12 step 6 — the most one run may cost, in US dollars, by the
     #: provider's token counts; ``None`` is no limit of its own.
     max_run_cost_usd: float | None = None
+    #: The persona every run answers as. It narrows the run and grants nothing.
+    persona_id: str | None = None
+    #: Finished runs the owner has not opened yet.
+    results_unseen: int = 0
     #: DEC-12 step 4 — the generation of the claim this run holds. Each claim
     #: takes the next one, and a run may settle only by swapping the generation
     #: it was claimed at for the next (``SQLiteStore.fence_task_claim``), so a

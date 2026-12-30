@@ -93,6 +93,7 @@
     gap: var(--space-3);
     align-self: start;
     position: sticky;
+    /* The scroller's padding already clears the top bar. */
     top: 0;
     max-height: calc(100vh - var(--topbar-h) - var(--space-6));
     background: var(--surface);

@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { failure } from "../errorCopy";
   import MemoryControls from "../components/MemoryControls.svelte";
+  import MemoryReview from "../components/MemoryReview.svelte";
   import MemorySummary from "../components/MemorySummary.svelte";
   import MemoryEngine from "./settings/MemoryEngine.svelte";
   import EmptyState from "../components/EmptyState.svelte";
@@ -14,6 +16,7 @@
   import type { CapabilityGate, MemoryControlView, MemoryHistoryEvent, MemoryImportBatch, MemoryImportPreview, MemoryProposal, MemoryRelationshipProposal, MemorySettingsView, ObservationsView, SourceExcerptView } from "../apiTypes";
   import { relativeTime } from "../format";
   import { memoryWritePosture } from "../memoryPosture";
+  import { isApplePlatform } from "../shortcutLabel";
   import { RECALL_MODE_OPTIONS, type MemoryRecallMode } from "../memoryRecallMode";
   import GuideLink from "../components/GuideLink.svelte";
   import MemoryRecordDrawer from "../components/MemoryRecordDrawer.svelte";
@@ -51,6 +54,8 @@
   type MemoryImport = Array<Partial<MemoryControlView> & { text: string }>;
   let memories = $state<MemoryControlView[] | null>(null);
   let settings = $state<MemorySettingsView | null>(null);
+  /** A folder written the way this computer writes one. */
+  const NOTES_EXAMPLE = isApplePlatform ? "/Users/you/Documents/Notes" : "C:\\Users\\you\\Documents\\Notes";
   let proposals = $state<MemoryProposal[]>([]);
   let relationshipProposals = $state<MemoryRelationshipProposal[]>([]);
   let loadError = $state<string | null>(null);
@@ -76,8 +81,6 @@
   // and the receipts of recent imports, each one an import that can be undone.
   let importExcluded = $state<Set<number>>(new Set());
   let importBatches = $state<MemoryImportBatch[]>([]);
-  let proposalEditingId = $state<string | null>(null);
-  let proposalDraft = $state("");
   let historyById = $state<Record<string, MemoryHistoryEvent[]>>({});
 
   // REM-MEM-01 — the record drawer holds an **id**, not a record. Scope,
@@ -96,6 +99,8 @@
   // the top of this page are only honest if this half is known: "0 observations
   // captured" and "everything was refused on sensitivity" are different facts.
   let observations = $state<ObservationsView | null>(null);
+  // Not asked yet is different from asked and refused.
+  let observationsRead = $state(false);
   let observationFilter = $state("all");
 
   // BUG-71 — the two facts that decide whether this page may promise proposals
@@ -105,7 +110,7 @@
   // distinct prevents a short normal request from being presented as a broken
   // permission system (BUG-302).
   let gates = $state<CapabilityGate[] | null | undefined>(undefined);
-  const posture = $derived(memoryWritePosture(gates));
+  const posture = $derived(memoryWritePosture(gates, settings?.ask_before_remembering));
 
   // MEM-03 — what recall is actually searching. Defaulted rather than assumed
   // present: a backend that predates the field would otherwise take the page
@@ -145,13 +150,21 @@
       const [listed, read] = await Promise.all([api.memories(undefined, true), api.memorySettings()]);
       if (!current()) return;
       [memories, settings] = [listed, read];
-      try { const value = await api.memoryProposals(); if (current()) proposals = value; } catch { if (current()) proposals = []; }
-      try { const value = await api.memoryRelationshipProposals(); if (current()) relationshipProposals = value; } catch { if (current()) relationshipProposals = []; }
-      try { const value = await api.capabilityGates(); if (current()) gates = value; } catch { if (current()) gates = null; }
-      // A failed read is null, never an empty list: "capture is not reporting"
-      // must not render as "capture found nothing".
-      try { const value = await api.observations(); if (current()) observations = value; } catch { if (current()) observations = null; }
-      try { const value = (await api.memoryImportBatches()).batches; if (current()) importBatches = value; } catch { if (current()) importBatches = []; }
+      // Asked together: each fills its own part of the page as it arrives, and
+      // one that fails or is slow holds up none of the others.
+      async function fill<T>(read: Promise<T>, show: (value: T) => void, failed: () => void) {
+        try { const value = await read; if (current()) show(value); }
+        catch { if (current()) failed(); }
+      }
+      await Promise.all([
+        fill(api.memoryProposals(), (value) => { proposals = value; }, () => { proposals = []; }),
+        fill(api.memoryRelationshipProposals(), (value) => { relationshipProposals = value; }, () => { relationshipProposals = []; }),
+        fill(api.capabilityGates(), (value) => { gates = value; }, () => { gates = null; }),
+        // A failed read is null, never an empty list: "capture is not reporting"
+        // must not render as "capture found nothing".
+        fill(api.observations(), (value) => { observations = value; observationsRead = true; }, () => { observations = null; observationsRead = true; }),
+        fill(api.memoryImportBatches(), (value) => { importBatches = value.batches; }, () => { importBatches = []; }),
+      ]);
     }
     catch (e) {
       if (!current()) return;
@@ -223,17 +236,6 @@
   async function setArchived(m: MemoryControlView, archived: boolean) {
     try { await api.setMemoryArchived(m.memory_id, archived); await load(); }
     catch { actionError = archived ? "Could not archive this memory. Refresh Memory to check its status before trying again." : "Could not restore this memory. Refresh Memory to check its status before trying again."; }
-  }
-  async function decideProposal(proposal: MemoryProposal, decision: "approved" | "rejected", editedText?: string) {
-    const reason = decision === "rejected"
-      ? await askText({ title: "Reject this proposal?", confirmLabel: "Reject", input: { label: "Why should it be rejected?", value: "Not useful as durable memory" } })
-      : "";
-    if (decision === "rejected" && reason === null) return;
-    try {
-      await api.decideMemoryProposal(proposal.candidate_id, { decision, edited_text: editedText, reason: reason ?? "", expected_decision: proposal.decision });
-      proposalEditingId = null;
-      await load();
-    } catch { actionError = "This proposal could not be decided. Refresh in case it changed elsewhere."; }
   }
   async function scanRelationships() {
     if (busy) return;
@@ -557,11 +559,16 @@
 <TabStrip {tabs} selected={tab} onselect={selectTab} label="Memory sections" />
 <!-- FIXED-1391 — section tabs first, then the page's own actions, the order
      Work, Connections and Diagnostics already use. -->
-<header class="page-intro"><GuideLink route="memory" /><button class="btn btn-ghost btn-sm" type="button" onclick={load}><Icon name="refresh" size="sm" /> Refresh</button></header>
+<header class="page-intro"><GuideLink route="memory" /><button class="btn btn-ghost btn-sm icon-only" type="button" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button></header>
 
 <section class="posture-card posture-{posture.kind}" role="note" aria-label="Memory permission posture">
   <Icon name={posture.kind === "proposes" ? "check" : "info"} size="md" />
-  <p>{posture.headline}</p>
+  {#if posture.kind === "proposes"}
+    {@const end = posture.headline.indexOf(". ") + 1}
+    <p>{posture.headline.slice(0, end)} <span use:explain>{posture.headline.slice(end + 1)}</span></p>
+  {:else}
+    <p>{posture.headline}</p>
+  {/if}
   {#if posture.action}<a class="posture-action" href="#/capabilities">{posture.action} →</a>{/if}
 </section>
 
@@ -569,9 +576,13 @@
      that failed may have been taken on a tab the owner has since left. -->
 {#if actionError}<p class="notice notice-danger" role="alert">{actionError}</p>{/if}
 
-{#if loadError}<PageState state="error" title="Couldn't load memories" detail={loadError} />
-  <button type="button" class="btn btn-sm" onclick={load}>Retry memory</button>
-{:else if memories === null}<PageState state="loading" title="Loading memories…" />
+<!-- The selected tab names its panel, so there is one while it loads too. -->
+{#if loadError || memories === null}
+  <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
+    {#if loadError}<PageState state="error" title="Couldn't load memories" detail={loadError} />
+      <button type="button" class="btn btn-sm" onclick={load}>Retry memory</button>
+    {:else}<PageState state="loading" title="Loading memories…" />{/if}
+  </div>
 {:else if tab === "overview"}
   <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
     <div class="section-head"><h2>What Raiker knows about you</h2>
@@ -657,7 +668,7 @@
         <li>
           <span class="review-text">{memory.text}</span>
           <span class="review-reasons">
-            {#each memory.review_reasons ?? [] as reason (reason)}<span class="reason-chip">{reviewReasonLabel(reason)}</span>{/each}
+            {#each memory.review_reasons ?? [] as reason (reason)}<span class="badge">{reviewReasonLabel(reason)}</span>{/each}
           </span>
         </li>
       {/each}
@@ -670,6 +681,7 @@
   </div>
 {:else if tab === "memories"}
   <div id="panel-memories" role="tabpanel" aria-labelledby="tab-memories">
+  <h2 class="sr-only">Memories</h2>
   <section class="filters" aria-label="Filter memories">
     <label class="search"><Icon name="search" size="md" /><input bind:value={query} aria-label="Search memories" placeholder="Search memories…" /></label>
     <select bind:value={statusFilter} aria-label="Memory status">{#each MEMORY_FILTERS as option (option)}<option value={option}>{MEMORY_FILTER_LABELS[option]}</option>{/each}</select>
@@ -691,7 +703,7 @@
       <div class="memory-title">{#if editingId === m.memory_id}<textarea rows="3" bind:value={editDraft} aria-label="Memory text"></textarea>{:else}<h4>{m.text}</h4>{/if}{#if m.pinned}<span class="pin-label"><Icon name="check" size="sm" /> Pinned</span>{/if}</div>
       <!-- UX-MEM-04 — who put it there, in words; UX-MEM-02 — its state, when
            it is anything but current. -->
-      <div class="meta">{#if memoryState(m) !== "current"}<span class="state-chip state-{memoryState(m)}">{MEMORY_STATE_LABELS[memoryState(m)]}</span>{/if}<span>{memoryEvidence(m).label}</span><span>{m.scope} scope</span><span>{m.sensitivity} sensitivity</span></div>
+      <div class="meta">{#if memoryState(m) !== "current"}<span class="badge" class:tone-warn={["expires_soon", "stale"].includes(memoryState(m))}>{MEMORY_STATE_LABELS[memoryState(m)]}</span>{/if}<span>{memoryEvidence(m).label}</span><span>{m.scope} scope</span><span>{m.sensitivity} sensitivity</span></div>
       <dl><div><dt>Source</dt><dd>{provenanceLabel(m)}</dd></div><div><dt>Approved</dt><dd>{relativeTime(m.created_at)}</dd></div><div><dt>Review or expiry</dt><dd>{m.expires_at ? relativeTime(m.expires_at) : "No date set"}</dd></div></dl>
       <!-- REM-MEM-01 — two everyday actions and one way in to the rest, so
            "edit the words" and "delete this permanently" never share a weight,
@@ -717,29 +729,9 @@
   </div>
 {:else if tab === "suggestions"}
   <div id="panel-suggestions" role="tabpanel" aria-labelledby="tab-suggestions">
+  <h2 class="sr-only">Suggestions</h2>
   <SkillDrafts />
-  {#if pending.length}
-    <section class="memory-section"><div class="section-head"><h3>Pending review</h3><span>{pending.length}</span></div>
-      {#each pending as proposal (proposal.candidate_id)}<article class="memory-card pending">
-        {#if proposalEditingId === proposal.candidate_id}<textarea rows="3" bind:value={proposalDraft} aria-label="Edit proposed memory"></textarea>{:else}<h4>{proposal.text}</h4>{/if}
-        <p>Proposed from event: {proposal.source_event_id}</p>
-        {#if proposal.similar_memory}
-          <!-- FIXED-1439 — the same fact said twice is two proposals; the card
-               names the approved memory it repeats, and the owner decides. -->
-          <p class="near-duplicate" role="note" data-testid="near-duplicate">
-            <Icon name="copy" size="sm" />
-            <span>{proposal.similar_memory.basis === "meaning" ? "Says the same as" : "Nearly the same as"} an approved memory: “{proposal.similar_memory.text}”. Approving keeps both.</span>
-          </p>
-        {/if}
-        <div class="meta"><span>{proposal.scope}</span><span>{proposal.sensitivity} sensitivity</span><span title={proposalEvidence(proposal.confidence).why}>{proposalEvidence(proposal.confidence).label}</span></div>
-        <details><summary>View source details</summary><p>Source event: {proposal.source_event_id}. The original event remains governed by its session access.</p></details>
-        <div class="card-actions">
-          {#if proposalEditingId === proposal.candidate_id}<button class="btn btn-primary btn-sm" onclick={() => void decideProposal(proposal, "approved", proposalDraft)}>Approve edited proposal</button><button class="btn btn-ghost btn-sm" onclick={() => proposalEditingId = null}>Cancel</button>
-          {:else}<button class="btn btn-primary btn-sm" onclick={() => void decideProposal(proposal, "approved")}>Approve</button><button class="btn btn-ghost btn-sm" onclick={() => { proposalEditingId = proposal.candidate_id; proposalDraft = proposal.text; }}>Edit &amp; approve</button><button class="btn btn-ghost btn-sm danger" onclick={() => void decideProposal(proposal, "rejected")}>Reject</button>{/if}
-        </div>
-      </article>{/each}
-    </section>
-  {/if}
+  <MemoryReview proposals={pending} onchanged={load} />
 
   <section class="memory-section relationship-review">
     <div class="section-head">
@@ -782,7 +774,9 @@
     {:else if sweepResult}
       <div class="due-row" role="status"><Icon name="check" size="sm" /><span>{sweepResult}</span></div>
     {/if}
-    {#if observations === null}
+    {#if observations === null && !observationsRead}
+      <PageState state="loading" title="Loading observations…" />
+    {:else if observations === null}
       <div class="empty"><Icon name="info" size="xl" /><h4>Observation capture is not reporting</h4><p>Raiker could not be asked what it captured. This is not the same as having captured nothing.</p></div>
     {:else}
       {#if observations.observations.length}
@@ -834,6 +828,7 @@
   </div>
 {:else if tab === "sources"}
   <div id="panel-sources" role="tabpanel" aria-labelledby="tab-sources">
+  <h2 class="sr-only">Sources</h2>
     <!-- The document library was always kept apart from the atomic records and
          outside their filters: an uploaded workbook and an approved remembered
          sentence are different kinds of thing, and mixing them into one list
@@ -857,7 +852,7 @@
          document is imported here, a folder is granted on the Map with its own
          picker. What they can no longer differ about is the inventory above,
          which lists both and stops either. -->
-    <p class="control-note">
+    <p use:explain class="control-note">
       To let Raiker read a folder where it already lives, grant it on the
       <a href="#/brain">Knowledge Map</a>.
     </p>
@@ -867,15 +862,16 @@
   <!-- QUI-L12 — Controls holds recall and indexing as well as what Raiker has
        learned and the approvals given. -->
   <div id="panel-controls" role="tabpanel" aria-labelledby="tab-controls">
+  <h2 class="sr-only">Controls</h2>
   <MemoryControls />
 {#if settings}
   <section class="control-card">
-    <div><h3>Use memory</h3><p>Use approved memories in conversations and tasks. Turning this off keeps stored memories and blocks recall and memory searches.</p></div>
+    <div><h3>Use memory</h3><p use:explain>Use approved memories in conversations and tasks. Turning this off keeps stored memories and blocks recall and memory searches.</p></div>
     <button class="switch" class:on={!settings.incognito} role="switch" aria-checked={!settings.incognito} aria-label="Use memory" disabled={busy} onclick={() => void toggleIncognito()}><span></span><b>{settings.incognito ? "Off" : "On"}</b></button>
   </section>
 
   <section class="control-card">
-    <div><h3>Ask before remembering</h3><p>Off: Raiker keeps what you tell it and lessons from its own work, shows each under the answer, and Undo forgets it. What Raiker wrote itself and personal details like an email or phone number always wait for you.</p></div>
+    <div><h3>Ask before remembering</h3><p use:explain>Off: Raiker keeps everyday facts and lessons from its own work, shows each under the answer, and Undo forgets it. Personal details like an email or phone number, and facts it is unsure of, wait for you.</p></div>
     <button class="switch" class:on={settings.ask_before_remembering} role="switch" aria-checked={settings.ask_before_remembering} aria-label="Ask before remembering" disabled={busy} onclick={() => void toggleAskFirst()}><span></span><b>{settings.ask_before_remembering ? "On" : "Off"}</b></button>
   </section>
 
@@ -886,7 +882,7 @@
   <section class="control-card vault-card">
     <div>
       <h3>Notes folder</h3>
-      <p>Choose the folder used by Notes and Raiker's linked Markdown memory, such as an Obsidian vault. With no folder chosen, Notes uses <code>Notes/</code> beside the workspace data. Edit a fact to correct it, delete its line to archive it, and add new memories to <code>Inbox.md</code>. Notes are plain files; secrets are masked when memory is exported.</p>
+      <p use:explain>Choose the folder used by Notes and Raiker's linked Markdown memory, such as an Obsidian vault. With no folder chosen, Notes uses <code>Notes/</code> beside the workspace data. Edit a fact to correct it, delete its line to archive it, and add new memories to <code>Inbox.md</code>. Notes are plain files; secrets are masked when memory is exported.</p>
       {#if settings.vault_path}
         <p class="vault-path">Kept in <code>{settings.vault_path}</code></p>
         <div class="vault-actions">
@@ -895,7 +891,7 @@
         </div>
       {:else}
         <form class="vault-actions" onsubmit={(event) => { event.preventDefault(); void saveVault(vaultDraft.trim()); }}>
-          <input type="text" aria-label="Notes folder" placeholder="C:\Users\you\Documents\Notes" bind:value={vaultDraft} disabled={busy} />
+          <input type="text" aria-label="Notes folder" placeholder={NOTES_EXAMPLE} bind:value={vaultDraft} disabled={busy} />
           <button type="submit" class="btn btn-soft btn-sm" disabled={busy || !vaultDraft.trim()}>Keep notes here</button>
         </form>
       {/if}
@@ -906,7 +902,7 @@
   <section class="control-card recall-mode-card">
     <div>
       <h3>Recall mode</h3>
-      <p>What Raiker adds to a turn on its own. Each answer says which mode it ran under.</p>
+      <p use:explain>What Raiker adds to a turn on its own. Each answer says which mode it ran under.</p>
       {#if settings.incognito}
         <p class="control-note">Incognito is on, so no mode recalls anything until you turn it off.</p>
       {/if}
@@ -954,7 +950,7 @@
       </p>
       <!-- RU-11: the engine below owns configuration; this sentence reads the
            same refreshed runtime settings rather than promising semantic recall. -->
-      <p class="control-note">
+      <p use:explain class="control-note">
         Configure meaning-based recall below. Your chosen recall mode is preserved when memory use is off.
       </p>
     </div>
@@ -996,7 +992,7 @@
                   />
                   <span class="import-text">{record.text}</span>
                 </label>
-                <span class="import-status status-{record.status}">{IMPORT_STATUS_LABELS[record.status] ?? record.status}</span>
+                <span class="badge" class:tone-warn={record.status === "similar"}>{IMPORT_STATUS_LABELS[record.status] ?? record.status}</span>
               </li>
             {/each}
           </ul>
@@ -1056,7 +1052,7 @@
 {/if}
 
 <style>
-  .back-link { display:inline-flex; align-items:center; gap:.3rem; margin-bottom:var(--space-3); font-size:var(--text-sm); font-weight:600; }
+  .back-link { display:inline-flex; align-items:center; gap:.3rem; min-height:var(--control-compact); margin-bottom:var(--space-3); font-size:var(--text-sm); font-weight:600; }
   .map-link { margin-left:auto; }
   .page-intro,.control-card,.section-head,.memory-title,.card-actions,.advanced summary { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-3); } .page-intro { margin-bottom:var(--space-4); } .control-card h3,.section-head h3,.memory-card h4,.empty h4 { margin:0; } .page-intro p,.control-card p { margin:.25rem 0 0; color:var(--text-2); }
   .control-card { padding:var(--space-4); border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); }
@@ -1127,8 +1123,6 @@
   .retention-count { flex:none; min-width:2.5rem; font-size:var(--text-lg); font-weight:650; text-align:right; }
   .retention-text { display:grid; gap:.1rem; flex:1; min-width:0; }
   .retention-text small { color:var(--text-3); font-size:var(--text-xs); }
-  .state-chip { font-weight:600; }
-  .meta span.state-expires_soon,.meta span.state-stale { background:var(--warn-soft); }
   /* UX-MEM-08 — one row per record in the file, its status beside it. */
   .import-class { width:100%; color:var(--text-2); font-size:var(--text-sm); }
   .import-records { width:100%; display:grid; gap:.35rem; max-height:22rem; overflow:auto; margin:0; padding:0; list-style:none; }
@@ -1136,8 +1130,6 @@
   .import-record label { display:flex; align-items:flex-start; gap:.5rem; min-width:0; }
   .import-record.skipped .import-text { color:var(--text-3); }
   .import-text { overflow-wrap:anywhere; font-size:var(--text-sm); }
-  .import-status { flex:none; padding:.15rem .45rem; border-radius:var(--r-pill); background:var(--sunken); color:var(--text-2); font-size:var(--text-2xs); }
-  .import-status.status-similar { background:var(--warn-soft); }
   .import-batches { width:100%; margin-top:var(--space-3); }
   .import-batches h4 { margin:0 0 var(--space-2); font-size:var(--text-sm); }
   .import-batches ul { display:grid; gap:.35rem; margin:0; padding:0; list-style:none; }
@@ -1178,12 +1170,4 @@
   .review-list li { display: grid; gap: 0.25rem; padding-top: var(--space-2); border-top: 1px solid var(--border); min-width: 0; }
   .review-text { overflow-wrap: anywhere; }
   .review-reasons { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .reason-chip {
-    display: inline-flex; align-items: center; font-size: var(--text-2xs); font-weight: 650;
-    padding: 0.05rem 0.5rem; border: 1px solid var(--border); border-radius: var(--r-pill);
-    background: var(--sunken); color: var(--text-2);
-  }
-  .near-duplicate { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.35rem 0 0; padding: 0.4rem 0.6rem;
-    border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft); color: var(--text-1); font-size: var(--text-sm); }
-  .near-duplicate :global(svg) { flex: none; align-self: center; color: var(--warn); }
 </style>

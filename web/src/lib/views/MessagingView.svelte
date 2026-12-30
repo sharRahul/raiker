@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { explain } from "../explain";
+  import ConnectorLogo from "../components/ConnectorLogo.svelte";
+  import ChannelPersona from "../components/ChannelPersona.svelte";
+  import ChannelToolset from "../components/ChannelToolset.svelte";
   import ChannelSenderRoutes from "../components/ChannelSenderRoutes.svelte";
   /**
    * Messaging — where Raiker meets you somewhere other than this browser.
@@ -19,6 +23,8 @@
   import { onMount } from "svelte";
   import GuideLink from "../components/GuideLink.svelte";
   import ListDetail from "../components/ListDetail.svelte";
+  import ChannelToken from "../components/ChannelToken.svelte";
+  import SignalSetup from "../components/SignalSetup.svelte";
   import AddDialog from "../components/AddDialog.svelte";
   import { api, ApiError } from "../api";
   import type { ChannelProfile, ChannelsView } from "../apiTypes";
@@ -32,6 +38,8 @@
     reviewAdvice,
     routeScopeFacts,
     channelCapabilityFacts,
+    listenerLine,
+    testReason,
   } from "../channelSetup";
   import { relativeTime } from "../format";
 
@@ -71,17 +79,21 @@
     channel_target_session_required: "Side questions and interrupts need a target conversation.",
     channel_target_session_unknown: "That conversation is unavailable to this account.",
     telegram_bot_token_missing:
-      "Telegram delivery needs RAIKER_TELEGRAM_BOT_TOKEN in the host environment. Raiker takes the variable name, never the token itself.",
+      "Telegram needs its bot token. Save it on the channel first.",
+    discord_bot_token_missing: "Discord needs its bot token. Save it on the channel first.",
+    slack_bot_token_missing: "Slack needs its bot token. Save it on the channel first.",
+    channel_secret_invalid: "That does not look like this service's bot token. Copy the whole token and paste it again.",
+    channel_secret_unknown: "There is no stored token to change.",
     telegram_chat_id_missing:
       "Choose which allowed sender is you before delivering to Telegram: a test goes to your chat.",
     signal_account_missing:
-      "Signal needs RAIKER_SIGNAL_ACCOUNT — the number signal-cli is linked as — in the host environment.",
+      "No Signal number is linked. Link Signal on the channel first.",
     signal_bridge_not_local:
       "RAIKER_SIGNAL_HTTP_URL must be an http:// address on this machine: signal-cli's HTTP daemon has no sign-in, so Raiker never talks to one elsewhere.",
     signal_recipient_missing:
       "Choose which allowed sender is you before delivering to Signal: a test goes to your chat.",
     signal_send_failed:
-      "signal-cli refused the send. Check that `signal-cli daemon --http` is running and the device is still linked.",
+      "signal-cli refused the send. Check that it is running and this computer is still linked on your phone.",
     channel_destination_missing: "Set where this channel delivers before sending a test.",
     channel_destination_invalid:
       "Use an https:// address, or http:// only to this machine or your own network, with no username or password in it.",
@@ -108,6 +120,9 @@
       return `The destination answered with an error (${code.split(":")[1] ?? "unknown"}).`;
     if (code.startsWith("fetch_failed"))
       return "The destination could not be reached.";
+    if (code.startsWith("channel_transport_unsupported"))
+      return "Raiker cannot carry messages over that channel yet.";
+    if (/^(discord|slack|telegram)_/.test(code)) return `It was refused: ${testReason(code)}.`;
     if (code.startsWith("unknown_connector")) return "That connector is not in the registry.";
     return "";
   }
@@ -124,6 +139,9 @@
       unpair: ["Unpairing the channel was not confirmed", "Refresh and check whether it is still paired before retrying."],
       test: ["The test delivery was not confirmed", "Check delivery receipts before sending another test."],
       send: ["Sending the held reply was not confirmed", "Check delivery receipts before sending the reply again."],
+      token: ["Saving the bot token was not confirmed", "Refresh and check whether the channel shows a token before pasting it again."],
+      retry: ["Raiker could not handle the message", "It is still kept here. Try again later, or discard it."],
+      discard: ["Discarding the message was not confirmed", "Refresh and check whether it is still listed before retrying."],
       review: ["Reviewing the receipt was not confirmed", "Refresh and check whether the receipt is reviewed before retrying."],
     };
     const [what, next] = actions[operation] ?? ["The channel action was not confirmed", "Refresh and check saved state before retrying."];
@@ -160,6 +178,32 @@
       channelBusy = null;
     }
   }
+
+  /** Signal linked in the page needs none of the settings for running signal-cli by hand. */
+  function neededHere(profile: ChannelProfile) {
+    return profile.channel_type === "signal"
+      ? profile.env_requirements.filter((need) => need.required || need.present)
+      : profile.env_requirements;
+  }
+
+  function saveToken(profile: ChannelProfile, name: string, value: string) {
+    return runChannelAction(
+      `token:${profile.connector_id}`,
+      () => api.setChannelSecret(profile.connector_id, name, value),
+      `Saved the ${profile.display_name} token.` + (profile.linked ? " Send a test to check it." : ""),
+    );
+  }
+
+  function removeToken(profile: ChannelProfile, name: string) {
+    return runChannelAction(
+      `token:${profile.connector_id}`,
+      () => api.removeChannelSecret(profile.connector_id, name),
+      `Removed the ${profile.display_name} token. It can no longer send or receive.`,
+    );
+  }
+
+  /** Channels this build can carry. A linked one stays on the page either way. */
+  const available = $derived((channels?.profiles ?? []).filter((profile) => profile.capabilities !== null));
 
   function pair(profile: ChannelProfile) {
     const senders = pairSenders
@@ -312,10 +356,10 @@
        two lifecycles. Channels is the user-facing name; the connector id stays
        internal, and the extension behind it is a link for diagnostics. -->
   <h2>Channels</h2>
-  <p class="note">
+  <p use:explain class="note">
     A channel message is <strong>untrusted content with a named sender who is not you</strong>,
-    and cannot raise a turn's authority. Linked, enabled, trusted and reachable are separate —
-    each channel says which of them it has. The extension behind one is in
+    and it can never give itself more permission than you have. Each channel shows whether it is
+    linked, turned on, trusted and reachable. The extension behind one is in
     <a href="#/connections?tab=services">Connections › Services</a>.
   </p>
   {#if channels === null}
@@ -349,16 +393,27 @@
                holds on this surface too. -->
           {#if profile.env_requirements?.length}
             <ul class="env">
-              {#each profile.env_requirements as need (need.name)}
+              {#each neededHere(profile) as need (need.name)}
                 <li class:env-missing={need.required && !need.present}>
                   <code>{need.name}</code>
-                  <span class="hook-tag" class:hook-tag-dead={!need.present}>
-                    {need.present ? "Set" : need.required ? "Missing" : "Not set"}
+                  <span class="badge" class:tone-warn={need.required && !need.present}>
+                    {need.source === "raiker" ? "Saved" : need.present ? "Set" : need.required ? "Missing" : "Not set"}
                   </span>
                   <span class="note">
                     {need.description}
                     {#if need.url}<a href={need.url} target="_blank" rel="noopener noreferrer">Where to get it</a>{/if}
                   </span>
+                  {#if need.storable && profile.channel_type === "signal"}
+                    <SignalSetup onchanged={loadChannels} />
+                  {:else if need.storable}
+                    <ChannelToken
+                      {need}
+                      label={profile.display_name}
+                      busy={channelBusy !== null}
+                      onsave={(value) => saveToken(profile, need.name, value)}
+                      onremove={() => removeToken(profile, need.name)}
+                    />
+                  {/if}
                 </li>
               {/each}
             </ul>
@@ -388,8 +443,9 @@
     >
       {#snippet row(profile)}
           <div class="channel-head">
+            <ConnectorLogo id={profile.connector_id} name={profile.display_name} />
             <strong>{profile.display_label ?? profile.display_name}</strong>
-            <span class="hook-tag" class:hook-tag-dead={!profile.linked}>
+            <span class="badge" class:tone-warn={profile.linked && profile.enabled && profile.paused}>
               {profile.linked
                 ? profile.enabled
                   ? profile.paused
@@ -399,22 +455,26 @@
                 : "Not linked"}
             </span>
             {#if profile.requires_sender_allowlist && profile.linked}
-              <span class="hook-tag" class:hook-tag-dead={profile.sender_count === 0}>
+              <span class="badge" class:tone-warn={profile.sender_count === 0}>
                 {profile.sender_count} sender{profile.sender_count === 1 ? "" : "s"}
               </span>
             {/if}
             {#if profile.linked}
-              <span class="hook-tag">{routeLabel(profile.routing_mode)}</span>
-              {#if profile.approval_relay_enabled}<span class="hook-tag">Approval relay</span>{/if}
+              <span class="badge">{routeLabel(profile.routing_mode)}</span>
+              {#if profile.approval_relay_enabled}<span class="badge">Approval relay</span>{/if}
             {/if}
           </div>
       {/snippet}
       {#snippet empty()}
-        <p class="note">No channel is linked. Add one to reach Raiker from Signal, Telegram, a webhook or another app.</p>
+        <p class="note">No channel is linked. Add one to reach Raiker from Telegram, Discord, Slack, Signal or a webhook.</p>
       {/snippet}
       {#snippet detail(profile)}
         <div class="channel-detail">
           <h3 class="channel-title">{profile.display_label ?? profile.display_name}</h3>
+          {#if listenerLine(profile)}
+            {@const line = listenerLine(profile)}
+            <p class="note" class:listening={line?.ok} data-testid="channel-listener">{line?.text}</p>
+          {/if}
           {@render channelFacts(profile)}
             <!-- UX-MSG-03 — the order is the contract. Connected → owner verified
                  → allowed senders → routing → test → on, each a fact the server
@@ -526,7 +586,7 @@
                   void runChannelAction(
                     `unpair:${profile.pairing_id}`,
                     () => api.unpairChannel(profile.pairing_id ?? "", profile.revision),
-                    `${profile.display_name} is unpaired. Nothing can reach it now.`,
+                    `${profile.display_name} is unpaired and any token saved for it is deleted. Nothing can reach it now.`,
                   )}
               >Unpair</button>
             </div>
@@ -685,6 +745,20 @@
             <!-- DEC-14 step 7 — the dead-letter list: deliveries that did not
                  arrive, or may not have. Marking one reviewed takes it off this
                  list and changes nothing else; nothing is ever sent again. -->
+            {#if profile.pairing_id}
+              <ChannelPersona
+                pairingId={profile.pairing_id}
+                personaId={profile.persona_id ?? null}
+                revision={profile.revision}
+                onsaved={loadChannels}
+              />
+              <ChannelToolset
+                pairingId={profile.pairing_id}
+                toolsetId={profile.toolset_id ?? null}
+                revision={profile.revision}
+                onsaved={loadChannels}
+              />
+            {/if}
             {#if profile.pairing_id && (profile.senders ?? []).length > 0}
               <ChannelSenderRoutes
                 pairingId={profile.pairing_id}
@@ -693,6 +767,50 @@
                 revision={profile.revision}
                 onsaved={loadChannels}
               />
+            {/if}
+            {#if (profile.failed_messages ?? []).length > 0}
+              <section
+                class="receipts review-list"
+                aria-label={`${profile.display_name} messages not handled`}
+              >
+                <h3>Messages not handled ({(profile.failed_messages ?? []).length})</h3>
+                <ul>
+                  {#each profile.failed_messages ?? [] as message (message.failed_id)}
+                    <li>
+                      <span class="receipt-head">
+                        <strong>{message.sender_label ?? senderName(profile, message.sender_id)}</strong>
+                        <span class="note">{relativeTime(message.created_at)}</span>
+                      </span>
+                      <span>{message.preview}</span>
+                      <span class="note">Raiker tried {message.attempts} times and could not handle it.</span>
+                      <span class="review-actions">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-primary"
+                          disabled={channelBusy !== null}
+                          onclick={() =>
+                            void runChannelAction(
+                              `retry:${message.failed_id}`,
+                              () => api.retryFailedChannelMessage(message.failed_id),
+                              "Received. What happened to it is under Recent activity.",
+                            )}
+                        >Try again</button>
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          disabled={channelBusy !== null}
+                          onclick={() =>
+                            void runChannelAction(
+                              `discard:${message.failed_id}`,
+                              () => api.discardFailedChannelMessage(message.failed_id),
+                              "Discarded. The message was deleted from Raiker.",
+                            )}
+                        >Discard</button>
+                      </span>
+                    </li>
+                  {/each}
+                </ul>
+              </section>
             {/if}
             {#if (profile.deliveries_to_review ?? []).length > 0}
               <section
@@ -779,8 +897,8 @@
                       <span class="receipt-stages">
                         {#each receiptStages(receipt) as stage (stage)}
                           <span
-                            class="hook-tag"
-                            class:hook-tag-failed={stage === "failed" || stage === "outcome unknown"}
+                            class="badge"
+                            class:tone-danger={stage === "failed" || stage === "outcome unknown"}
                           >{stage}</span>
                         {/each}
                       </span>
@@ -801,7 +919,7 @@
     {#if addingChannel}
       <AddDialog
         title="Add channel"
-        options={channels.profiles
+        options={available
           .filter((profile) => !profile.linked)
           .map((profile) => ({
             id: profile.connector_id,
@@ -812,6 +930,7 @@
         searchLabel="Search channels"
         onclose={() => (addingChannel = false)}
       >
+        {#snippet mark(option)}<ConnectorLogo id={option.id} name={option.name} size={24} />{/snippet}
         {#snippet steps(option)}
           {@const profile = channels?.profiles.find((row) => row.connector_id === option.id)}
           {#if profile}
@@ -835,6 +954,7 @@
                     placeholder="one id per line, or comma-separated"
                     autocomplete="off"
                   />
+                  {#if profile.sender_help}<p class="note">{profile.sender_help}</p>{/if}
                 {/if}
                 <button
                   class="btn btn-sm btn-primary"
@@ -862,7 +982,7 @@
 <details class="card advanced" data-testid="channel-posture">
   <summary>Delivery environment</summary>
   <p class="note">
-    Set outside this app, in the host process. Raiker reads whether each variable is set and
+    Set outside this app, in the host process. This page shows whether each variable is set,
     never its value.
     <GuideLink route="messaging" label="How a channel is governed" />
   </p>
@@ -870,7 +990,7 @@
     <ul class="event-list">
       <li class:event-dead={!channels.outbound.runtime_enabled}>
         <strong>Outbound</strong>
-        <span class="hook-tag" class:hook-tag-dead={!channels.outbound.runtime_enabled}>
+        <span class="badge">
           {channels.outbound.runtime_enabled ? "Capability on" : "Capability off"}
         </span>
         <span class="note">
@@ -881,18 +1001,19 @@
       </li>
       <li class:event-dead={!channels.outbound.egress_configured}>
         <strong>Egress</strong>
-        <span class="hook-tag" class:hook-tag-dead={!channels.outbound.egress_configured}>
+        <span class="badge">
           {channels.outbound.egress_configured
             ? `${channels.outbound.egress_host_count} host${channels.outbound.egress_host_count === 1 ? "" : "s"}`
             : "None allowlisted"}
         </span>
         <span class="note">
-          Set <code>RAIKER_CHANNEL_EGRESS_ALLOWLIST</code>; empty denies all hosts.
+          Saving a bot token opens that service's own host. Anything else needs
+          <code>RAIKER_CHANNEL_EGRESS_ALLOWLIST</code>, which replaces this list when set.
         </span>
       </li>
       <li class:event-dead={!channels.outbound.signing_configured}>
         <strong>Signing</strong>
-        <span class="hook-tag" class:hook-tag-dead={!channels.outbound.signing_configured}>
+        <span class="badge">
           {channels.outbound.signing_configured ? "Signed" : "Unsigned"}
         </span>
         <span class="note">
@@ -901,18 +1022,18 @@
       </li>
       <li class:event-dead={!channels.inbound.secret_configured}>
         <strong>Inbound</strong>
-        <span class="hook-tag" class:hook-tag-dead={!channels.inbound.secret_configured}>
+        <span class="badge">
           {channels.inbound.secret_configured ? "Secret set" : "Refusing everything"}
         </span>
         <span class="note">
-          Set <code>RAIKER_CHANNEL_INBOUND_SECRET</code>; unset refuses every message.
+          For webhooks: set <code>RAIKER_CHANNEL_INBOUND_SECRET</code>; unset refuses every one.
         </span>
       </li>
       <!-- DEC-14 step 5 — a webhook sender may sign each message instead of
            sending the secret; the owner can require it. -->
       <li>
         <strong>Signed messages</strong>
-        <span class="hook-tag">
+        <span class="badge">
           {channels.inbound.signature_required ? "Required" : "Accepted"}
         </span>
         <span class="note">
@@ -926,7 +1047,7 @@
       </li>
       <li>
         <strong>Rate limit</strong>
-        <span class="hook-tag">
+        <span class="badge">
           {channels.inbound.rate_limit_per_minute ?? 60}/min
         </span>
         <span class="note">
@@ -957,11 +1078,8 @@
   .hook-list, .event-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
    .event-list > li { display: grid; gap: 0.3rem; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); }
   .event-dead { opacity: 0.62; }
-  /* FIXED-1397 — a tag is as wide as its words; as a grid row it stretched
-     into a full-width bar. */
-  .hook-tag { justify-self: start; display: inline-flex; align-items: center; font-size: var(--text-2xs); font-weight: 650; padding: 0.05rem 0.5rem; border: 1px solid var(--accent-border); border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); }
-  .hook-tag-dead { border-color: var(--border); background: var(--sunken); color: var(--text-3); }
   .note { color: var(--text-3); font-size: var(--text-sm); }
+  .listening { color: var(--ok); }
   .channel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
   .channel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
   .channel-form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
@@ -1002,7 +1120,7 @@
   .receipts li { display: grid; gap: 0.15rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
   .receipt-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
   .receipt-stages { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .hook-tag-failed { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
   .advanced summary { cursor: pointer; color: var(--text-2); font-weight: 650; }
   .env code { font-size: var(--text-xs); }
+  .badge { justify-self: start; }
 </style>

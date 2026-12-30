@@ -72,6 +72,7 @@ from raiker.api.sessions import ApiSession
 from raiker.api.wire import Ok
 from raiker.api.wire.auth import IssuedSessionView
 from raiker.api.wire.code import (
+    BuildFileTarget,
     CodeMapRebuilt,
     CodeRepoDisconnected,
     CodeRepoSelected,
@@ -114,6 +115,7 @@ from raiker.api.wire.models import (
     CodexStatus,
     ConnectionSet,
     FallbackSet,
+    ModelCapabilityCheck,
     ModelCapacities,
     ModelSelectionSet,
     PriceSet,
@@ -141,6 +143,7 @@ from raiker.api.wire.projects import (
     RoutineDeliveries,
     RoutineDelivery,
     RoutineDeliveryStopped,
+    TaskResultsSeen,
     project_tree,
 )
 from raiker.api.wire.sessions import (
@@ -1111,7 +1114,7 @@ async def verify_security_credential(
     try:
         return serialize_dto(_service(request).verify_security_credential(auth_data[0].principal_id, provider))
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from None
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from None
 
 
 @router.get("/api/security/findings")
@@ -1146,7 +1149,7 @@ async def set_capability_containment(
         )
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from None
 
 
@@ -2113,6 +2116,26 @@ def get_build_boundary(
     return serialize_dto(boundary)
 
 
+@router.get("/api/build/file-target")
+def get_build_file_target(
+    path: str,
+    request: Request,
+    project_id: str | None = None,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Which file *path* means in the selected repository, and what else has that name."""
+    answer = cast(
+        BuildFileTarget,
+        _service(request).build_file_target(
+            auth_data[0].principal_id,
+            path=path[:500],
+            project_id=(project_id or "").strip() or None,
+            user_id=auth_data[1].delegated_by_user_id,
+        ),
+    )
+    return serialize_dto(answer)
+
+
 @router.put("/api/code/repos/selection")
 async def select_code_repo(
     body: SelectCodeRepoRequest,
@@ -2697,6 +2720,14 @@ async def _create_task(
             raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "routine_delivery_needs_consent")
         if store.get_channel_pairing_by_connector(deliver_to) is None:
             raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "routine_delivery_channel_unknown")
+    persona_id = (body.persona_id or "").strip() or None
+    if persona_id is not None:
+        from raiker import personas
+
+        try:
+            personas.for_unattended(store, session.principal_id, persona_id)
+        except personas.PersonaError:
+            raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown_persona") from None
     # Project-scoped schedules: an explicit project_id wins; otherwise the task
     # is stamped with the active project so project work stays project-scoped.
     try:
@@ -2719,6 +2750,7 @@ async def _create_task(
             run_until=body.run_until,
             missed_runs=body.missed_runs,
             max_run_minutes=body.max_run_minutes,
+            persona_id=persona_id,
         )
     except ValueError as exc:
         raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
@@ -2735,6 +2767,21 @@ async def _create_task(
             connector_id=deliver_to, consent=body.deliver_consent,
         )
     return view
+
+
+@router.post("/api/tasks/{task_id}/results-seen")
+async def mark_task_results_seen(
+    task_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """The owner opened this task's results; its count of new ones starts again."""
+    store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
+    if store.load_task_for_user(task_id, auth_data[1].delegated_by_user_id) is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "task_not_found")
+    store.mark_task_results_seen(task_id)
+    answer: TaskResultsSeen = {"ok": True, "task_id": task_id}
+    return serialize_dto(answer)
 
 
 @router.get("/api/routine-deliveries")
@@ -3794,6 +3841,62 @@ async def check_model_server(
         "context_tokens": context,
         "advice": server_check.advice(profile.provider, verdict, context, cpu_share),
     }
+    return serialize_dto(answer)
+
+
+@router.get("/api/models/{profile_id}/capability-check")
+async def read_model_capability_check(
+    profile_id: str,
+    model: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """The last test of this exact model. Reads the record; contacts no server."""
+    from raiker.models import capability_check
+
+    store = SQLiteStore(request.app.state.workspace_root)
+    seen = capability_check.load(store, auth_data[0].principal_id, profile_id, model.strip())
+    answer = cast(ModelCapabilityCheck, capability_check.view(profile_id, model.strip(), seen))
+    return serialize_dto(answer)
+
+
+@router.post("/api/models/{profile_id}/capability-check")
+async def run_model_capability_check(
+    profile_id: str,
+    body: ServerCheckRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Test what this model can do for Build, on a temporary file with a random value.
+
+    Goes through the same governed provider path a turn uses, so a provider the
+    owner has not allowed is refused here too. Touches no project or repository.
+    """
+    from raiker.models import capability_check
+    from raiker.models.connections import get_model_connection
+    from raiker.models.policy_state import provider_runtime_policy_from_gates
+    from raiker.models.router import ModelRouter
+
+    session, _principal = auth_data
+    store = SQLiteStore(request.app.state.workspace_root)
+    registry = ModelProfileRegistry.load()
+    try:
+        profile = registry.resolve_profile_id(profile_id)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=404, detail={"reason_code": "unknown_model_profile"}) from exc
+    model = body.model.strip()
+    if "<" in model:
+        raise HTTPException(status_code=400, detail={"reason_code": "server_check_model_required"})
+    router = ModelRouter(
+        registry,
+        gateway_scope=f"{store.paths.workspace_root}:{session.principal_id}",
+        runtime_policy=provider_runtime_policy_from_gates(store, session.principal_id),
+        connection_resolver=lambda pid: get_model_connection(store, session.principal_id, pid),
+    )
+    seen = await capability_check.run(router, registry.turn_token(profile), model)
+    capability_check.save(store, session.principal_id, profile.profile_id, model, seen)
+    kept = capability_check.load(store, session.principal_id, profile.profile_id, model)
+    answer = cast(ModelCapabilityCheck, capability_check.view(profile.profile_id, model, kept))
     return serialize_dto(answer)
 
 

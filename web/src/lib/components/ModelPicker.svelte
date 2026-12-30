@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   import { menuKeys } from "../menuKeys";
   import type { ModelDecision, ModelProfile } from "../apiTypes";
   import { profileLabel } from "../format";
@@ -22,6 +24,7 @@
     onchosen,
     onreset,
     onpicked,
+    loading = false,
     open = $bindable(false),
     efforts = [],
     effort = $bindable(""),
@@ -58,6 +61,8 @@
     onreset?: () => void;
     /** Every explicit choice, the Default row and the row already shown included. */
     onpicked?: () => void;
+    /** Models are still being read, so "none chosen" is not known yet. */
+    loading?: boolean;
     /**
      * B19 — bindable so `/model` in the composer can open the same menu the
      * trigger opens. The slash command is a shortcut to this control, not a
@@ -231,7 +236,7 @@
       ) ?? selectedProfile
     );
   });
-  const label = $derived(active ? profileModelName(active) : "Choose a model");
+  const label = $derived(active ? profileModelName(active) : loading ? "Reading models…" : "Choose a model");
 
   function select(profile: ModelProfile) {
     const selectsDefault =
@@ -305,7 +310,7 @@
          the same defect the rule's own comment records fixing once, alive again
          in the one state a fresh install is always in. The fallback is never
          `svg:last-child`, so it survives that rule by construction. -->
-    {#if active}<ProviderLogo provider={active.provider} />{:else}<Icon name="models" size="sm" />{/if}
+    {#if active}<ProviderLogo provider={active.provider} model={active.model} />{:else}<Icon name="models" size="sm" />{/if}
     <span>{label}</span>
     {#if effortLabel !== ""}<span class="model-effort">{effortLabel}</span>{/if}
     <Icon name="chevron-down" size="sm" />
@@ -313,9 +318,9 @@
 
   {#if open}
     <div
-      class="model-menu menu-surface"
+      class="model-menu menu-surface" out:leaveSurface
       role="menu"
-      use:menuKeys
+      use:menuKeys use:popoverFit
       aria-label="Models"
       tabindex="-1"
       onkeydown={closeOnEscape}
@@ -329,7 +334,7 @@
       <div class="default-note">
         <p class="default-line">
           <span>Default model</span>
-          <strong>{selectedProfile ? profileModelName(selectedProfile) : "None chosen"}</strong>
+          <strong>{selectedProfile ? profileModelName(selectedProfile) : loading ? "Reading your models…" : "None chosen"}</strong>
         </p>
         {#if overridden && active}
           <p class="default-line">
@@ -392,7 +397,7 @@
               {disabled}
               onclick={() => selectFound(choice)}
             >
-              <ProviderLogo provider={choice.provider} />
+              <ProviderLogo provider={choice.provider} model={choice.model} />
               <span>{modelName(choice.model)}</span>
               {#if choice.pinned}<span class="model-pinned">In your list</span>{/if}
             </button>
@@ -423,10 +428,10 @@
               {disabled}
               onclick={() => select(profile)}
             >
-              <ProviderLogo provider={profile.provider} />
+              <ProviderLogo provider={profile.provider} model={profile.model} />
               <!-- Inside the name's cell: the row is a three-column grid
                    (logo, name, check), and a fourth item clipped at the menu edge. -->
-              <span class="model-name">{profileModelName(profile)}{#if selectedProfile !== null && sameChoice(profile, selectedProfile)}<span class="model-default-tag">Default</span>{/if}</span>
+              <span class="model-name">{profileModelName(profile)}{#if selectedProfile !== null && sameChoice(profile, selectedProfile)}<span class="badge default-mark">Default</span>{/if}</span>
               {#if active?.profile_id === profile.profile_id && active?.model === profile.model}<Icon
                   name="check"
                   size="sm"
@@ -596,6 +601,7 @@
     white-space: nowrap;
   }
   .model-menu {
+    --menu-origin: bottom right;
     position: absolute;
     z-index: var(--z-popover);
     right: 0;
@@ -844,12 +850,6 @@
   }
   /* UX-MODEL-03 — the default and this work's model, one line each. */
   .model-name { min-width: 0; overflow-wrap: anywhere; }
-  .model-default-tag {
-    margin-left: 0.4rem;
-    color: var(--text-3);
-    font-size: var(--text-2xs);
-    white-space: nowrap;
-  }
   .default-note {
     display: grid;
     gap: 0.2rem;
@@ -887,4 +887,5 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .default-mark { margin-left: 0.4rem; }
 </style>

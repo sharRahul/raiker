@@ -198,7 +198,7 @@
           {view.reused ? "Reviewed" : "Reviewed just now"} · {view.fingerprint.slice(0, 8)}
         </span>
         {#if attestation && SIGNED[attestation.state]}
-          <span class="signed" data-state={attestation.state} title={signedTitle(attestation)}>
+          <span class="badge" class:tone-ok={!["invalid", "unknown_key"].includes(attestation.state)} class:tone-danger={["invalid", "unknown_key"].includes(attestation.state)} data-state={attestation.state} title={signedTitle(attestation)}>
             {SIGNED[attestation.state]}
           </span>
         {/if}
@@ -223,16 +223,16 @@
         <ul class="findings">
           {#each findings as finding (finding.finding_id)}
             <li data-severity={finding.severity}>
-              <span class="severity">{SEVERITY[finding.severity]}</span>
+              <span class="badge severity" class:tone-danger={finding.severity === "high"} class:tone-warn={finding.severity === "medium"}>{SEVERITY[finding.severity]}</span>
               <div class="body">
                 <p class="title">
                   {finding.title}
                   {#if finding.path}
                     <code>{finding.path}{finding.line ? `:${finding.line}` : ""}</code>
                   {/if}
-                  {#if finding.since === "new"}<span class="since">New</span>{/if}
+                  {#if finding.since === "new"}<span class="badge tone-accent beside">New</span>{/if}
                   {#if (finding.reviews_present ?? 1) > 1}
-                    <span class="persisting" title="Raised by this many reviews in a row, this one included">
+                    <span class="badge tone-warn beside" title="Raised by this many reviews in a row, this one included">
                       In {finding.reviews_present} reviews in a row
                     </span>
                   {/if}
@@ -285,7 +285,7 @@
             {modelName(modelReading.model)}{modelReused ? " · already read" : ""}
           </span>
           {#if modelAttestation && SIGNED[modelAttestation.state]}
-            <span class="signed" data-state={modelAttestation.state} title={signedTitle(modelAttestation)}>
+            <span class="badge" class:tone-ok={!["invalid", "unknown_key"].includes(modelAttestation.state)} class:tone-danger={["invalid", "unknown_key"].includes(modelAttestation.state)} data-state={modelAttestation.state} title={signedTitle(modelAttestation)}>
               {SIGNED[modelAttestation.state]}
             </span>
           {/if}
@@ -309,7 +309,7 @@
           <ul class="findings">
             {#each modelReading.findings as finding (finding.finding_id)}
               <li data-severity={finding.severity} data-source="model">
-                <span class="severity">{SEVERITY[finding.severity]}</span>
+                <span class="badge severity" class:tone-danger={finding.severity === "high"} class:tone-warn={finding.severity === "medium"}>{SEVERITY[finding.severity]}</span>
                 <div class="body">
                   <p class="title">
                     {#each spans(finding.title) as part, index (index)}{#if part.code}<code class="inline">{part.text}</code>{:else}{part.text}{/if}{/each}
@@ -371,20 +371,6 @@
     font-weight: 650;
     color: var(--text-1);
   }
-  .signed {
-    padding: 0 0.45rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--ok-border);
-    background: var(--ok-soft);
-    font-size: var(--text-xs);
-    color: var(--ok);
-  }
-  .signed[data-state="invalid"],
-  .signed[data-state="unknown_key"] {
-    border-color: var(--danger-border);
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
   .model-review {
     margin-top: var(--space-2);
     padding-top: var(--space-2);
@@ -425,26 +411,6 @@
     gap: var(--space-2);
     align-items: flex-start;
   }
-  .severity {
-    flex: none;
-    min-width: 4.5rem;
-    padding: 0.05rem 0.45rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--neutral-border);
-    font-size: var(--text-xs);
-    text-align: center;
-    color: var(--text-2);
-  }
-  li[data-severity="high"] .severity {
-    border-color: var(--danger-border);
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
-  li[data-severity="medium"] .severity {
-    border-color: var(--warn-border);
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
   .body {
     min-width: 0;
   }
@@ -477,26 +443,6 @@
   .next {
     color: var(--text-3);
   }
-  .since {
-    margin-left: 0.35rem;
-    padding: 0 0.4rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--accent-border);
-    background: var(--accent-soft);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--text-1);
-  }
-  .persisting {
-    margin-left: 0.35rem;
-    padding: 0 0.4rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--warn-border);
-    background: var(--warn-soft);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--warn);
-  }
   .repair {
     margin-top: 0.2rem;
     padding-inline: 0;
@@ -524,4 +470,6 @@
   .resolved-path {
     margin-left: 0.4rem;
   }
+  .severity { min-width: 4.5rem; justify-content: center; }
+  .beside { margin-left: 0.35rem; }
 </style>

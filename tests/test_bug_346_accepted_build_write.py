@@ -278,3 +278,47 @@ class TestRowsSettleOnEveryDecision:
         assert [row["status"] for row in _write_rows(workspace, str(parked["session_id"]))] == [
             "denied"
         ]
+
+
+def test_accepted_edit_captures_the_attached_project_file(
+    workspace: Path,
+    client: TestClient,
+    headers: dict[str, str],
+    scripted_model: ScriptedRouter,
+    offline_default_model: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from raiker.checkpoints.capture import CheckpointCaptureService
+
+    home = workspace.parent / "projects"
+    monkeypatch.setenv("RAIKER_PROJECTS_HOME", str(home))
+    project = client.post(
+        "/api/projects", json={"name": "Demo", "create_folder": True}, headers=headers
+    ).json()
+    source = home / "Demo" / "state.txt"
+    source.write_bytes(b"original")
+    (workspace / "state.txt").write_bytes(b"wrong folder")
+    for capability in (*BUILD_WRITE_GATES, RELAY):
+        _turn_on(client, headers, capability)
+    scripted_model.responses = [
+        ModelResponse("", [ToolCallProposal("edit", "edit_file", {
+            "path": "state.txt", "old_text": "original", "new_text": "updated",
+        })]),
+        ModelResponse("Done"),
+    ]
+    turn = client.post("/api/prompts", headers=headers, json={
+        "surface": "build", "project_id": project["project_id"], "text": "Edit state.txt",
+        "approval_mode": "manual", "capability_modes": {},
+    }).json()
+    approval = turn["approval"]["approval_id"]
+    resolved = client.post(
+        f"/api/approvals/{approval}/resolve", headers=headers,
+        json={"approve": True, "reason": "Review the test change"},
+    )
+    assert resolved.json()["executes_action"] is True
+    store = SQLiteStore(workspace)
+    entries = store.list_checkpoint_capture_entries(session_id=turn["session_id"])
+    assert len(entries) == 1
+    assert entries[0]["workspace_path"].endswith(":state.txt")
+    assert CheckpointCaptureService(store).blob_path(entries[0]["pre_image_sha256"]).read_bytes() == b"original"
+    assert source.read_bytes() == b"original"

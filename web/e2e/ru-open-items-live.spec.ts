@@ -34,7 +34,6 @@ test("RT-RU-OPEN-01 — real answer, preflight refusal without a phantom session
   const card = await hostedProviderCard(page, LIVE_BASE, "Anthropic");
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible()) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(ANTHROPIC_KEY);
     const workspace = process.env.RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID;
     if (workspace) {

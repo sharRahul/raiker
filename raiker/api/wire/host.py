@@ -169,6 +169,27 @@ UpdateState = Literal[
 ]
 
 
+class NewVersionView(TypedDict):
+    """A newer version the owner downloads; this copy cannot install it itself."""
+
+    version: str
+    url: str
+    size: int | None
+    notes: str | None
+    released_at: str | None
+
+
+class UpdateNotice(TypedDict):
+    """The new-version pop-up: whether to show it, and what **Update** does."""
+
+    enabled: bool
+    #: ``None`` when nothing newer is known.
+    version: str | None
+    show: bool
+    #: The installer to download; ``None`` when Raiker installs the update itself.
+    download: NewVersionView | None
+
+
 class UpdateStatusView(TypedDict):
     """Provenance, channel and recovery points; ``not_checked`` is not an assurance."""
 
@@ -183,6 +204,9 @@ class UpdateStatusView(TypedDict):
     last_check: LastUpdateCheck | None
     #: DEC-21 Updates — this workspace's database generation, ``None`` if unread.
     workspace_schema_generation: int | None
+    download: NewVersionView | None
+    #: Whether Raiker looks for new versions by itself.
+    notify: bool
 
 
 class UpdateCheckResult(UpdateStatusView):

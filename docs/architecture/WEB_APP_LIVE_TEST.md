@@ -1,5 +1,274 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-30 iPhone and iPad
+
+iPhone 18 Pro and iPad Air 11-inch simulators, opened from the Home Screen icon. The iPhone
+reached a second host through a reverse proxy with a password and a code; the iPad used a
+host on the same Mac. `qwen3.5:4b` answered. Browser checks: `phone-popups-live.spec.ts`,
+`phone-tablet-live.spec.ts`, `composer-voice-live.spec.ts`, `explain-live.spec.ts` and
+`stale-page-live.spec.ts`. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-1230-DEV-01 | Add Raiker to the Home Screen and open it, on both | Opens without browser bars | Pass. The iPhone icon is a letter: iOS does not load an icon over a certificate it does not trust. |
+| RT-1230-DEV-02 | Sign in from both devices through the remote route and send a message | Password, then code; the model answers | Pass on both |
+| RT-1230-DEV-03 | Open the main pages and Settings, upright and sideways | Nothing wider than the screen or under the clock | Pass for the pages opened: all main pages on one device or the other, not every page both ways on both |
+| RT-1230-DEV-04 | Type in the message box, upright, on both | The top bar stays and Send shows | Pass after a fix. Before, the bar slid away. |
+| RT-1230-DEV-05 | The same with the device on its side, in Chat and Build | The same; one line on the iPhone | Pass after a fix |
+| RT-1230-DEV-06 | Turn the iPhone while its keyboard is up | The bar is in place and the keyboard is gone | Pass after a fix |
+| RT-1230-DEV-07 | Send with the on-screen keyboard | The keyboard goes and the answer shows | Pass |
+| RT-1230-DEV-08 | Open search, help, notifications, host, More, **+**, the model menu and Add model | Each fits, scrolls and closes by touch | Pass after a fix. Before, search had no close button. |
+| RT-1230-DEV-09 | Attach a photo from the library and ask what it shows | The 4B model describes it | Pass: a waterfall between mossy cliffs, in about a minute and a half |
+| RT-1230-DEV-10 | Open **Models → Compare** on the iPad | Vision is stated for each local model | Pass after a fix: Yes for `qwen3.5:4b`, No for `qwen3:4b`. Before, both read *Unknown*. |
+| RT-1230-DEV-11 | Send with the iPhone on its side and watch the turn | One line with Pause and Stop; the answer has the rest | Pass |
+| RT-1230-TEXT-01 | Open an ⓘ on a phone, a tablet and a desktop window | The explanation opens and closes; warnings were never folded | Pass |
+| RT-1230-STALE-01 | Open Build on a page left open over an update | It says so and offers **Reload** | Pass |
+| RT-1230-VOICE-01 | Open the wave button's menu | Dictate and Talk to Raiker, each with what it still needs | Pass |
+
+Not run: a physical device, another computer on the network, a Windows or Linux host, and a
+spoken conversation, because the voice engines are not installed here.
+
+## Result — 2026-12-30 scrolling, setup and the first local model
+
+macOS 27 on Apple silicon, Chrome, disposable hosts. `qwen3.5:9b-mlx` in Ollama where a
+model answers; Ollama was made unreachable for Raiker alone, and nothing of the computer's
+own was stopped. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-SCROLL-01 | Open 38 pages at 1440 × 900, 900 × 700 and 640 × 800, with a long chat, a long Build session and pictures; scroll to the end | The message box is in the window at the start and the end; the page itself never scrolls behind it or sideways | Pass on all 114 |
+| RT-SCROLL-02 | Look at the top bar and the message box while text scrolls | Nothing shows through or behind either | Pass, light and dark |
+| RT-DESIGN-BAR-01 | Design with no image model, one and two (stand-in list), at 1440 and 640 | The bar of Chat and Build, no size or count; *No model that can create images is connected.* with **Set up image model** | Pass, light and dark |
+| RT-DESIGN-BAR-02 | Type *three versions of a wide poster of a harbour* | The button reads **Generate 3** | Pass; no picture was drawn |
+| RT-SETUP-MODEL-01 | `desktop/e2e/setup-model-step-live.spec.ts` ten times, each in a new workspace | The model chosen is saved and read back every time | Pass, 10 of 10 |
+| RT-LOCAL-01 | In setup, choose the model while Ollama cannot be reached | It is not accepted, and **Test … again** is offered | Pass |
+| RT-LOCAL-02 | Let Ollama answer, then press it | Setup accepts the model | Pass, 4 seconds |
+| RT-LOCAL-03 | Send the first message | A real answer | Pass, 48 seconds, most of it reading the model in |
+| RT-LOCAL-04 | Make Ollama unreachable and send another | *Raiker could not reach the model*, with **Send again** | Pass |
+| RT-LOCAL-05 | Let it answer, then press **Send again** | The same message is answered | Pass; before, it opened the setup window |
+| RT-LOCAL-06 | `scripts/live_build_fix_loop.py`: find a bug in Build, fix it and run the check in the sandbox | *Verified*, within three attempts | Pass, 170 seconds; the check failed, then passed after the fix |
+| RT-LOCAL-07 | Restart with the internet blocked, then ask a question | Raiker starts, does not ask for setup again, and answers | Pass, ready in 2 seconds |
+| RT-STOP-01 | Quit while a model that never answers is asked | Raiker stops within the 10 seconds allowed; the turn is marked interrupted at the next start | Pass, 10.5 seconds; before, still running after 60 |
+
+## Result — 2026-12-30 release readiness
+
+macOS 27 on Apple silicon. Every tracked and new file, and nothing else, was copied to an
+empty folder and set up with only the system's own tools on `PATH`; the package downloads
+were already cached. The app was then built from that copy. No model is involved. The
+screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-SETUP-CLEAN-01 | Run `./setup-raiker.sh` in the clean copy | Every step finishes and Raiker starts | Pass, 33 seconds |
+| RT-SETUP-CLEAN-02 | Run it again | Nothing is built again | Pass, 2 seconds |
+| RT-SETUP-REPAIR-01 | Empty a dashboard script, then remove a desktop preload, Electron's `path.txt` and one of its files, a web package's file and the Node.js program | `--check` names each one and exits 1; setup puts them back; `--check` then passes | Pass, 15 seconds |
+| RT-SETUP-REPAIR-02 | Remove a file of one Python package and empty a file of another | The same | Pass |
+| RT-SETUP-REPAIR-03 | Run `--repair` beside a folder and a Python package of my own | Everything is made again; both are still there | Pass, 25 seconds |
+| RT-SETUP-READY-01 | Finish in the Setup window, with a stand-in host, and press **Add to applications** | *Raiker is in your applications.* and the button goes | Pass |
+| RT-SETUP-READY-02 | `.venv/bin/raiker-app desktop install --no-activate` without activating, in an empty home folder | A Raiker app in its Applications folder | Pass |
+| RT-MAC-MIN-01 | Build the app and read its 201 programs and libraries | None needs more than macOS 26 | Pass: 11, 13 (Electron) and 14 (NumPy) |
+| RT-MAC-DMG-01 | Copy the app out of the `.dmg`; start, sign in, quit and start again with an empty profile | Every check of `desktop_smoke` passes | Pass, unsigned |
+| RT-MAC-SEAL-01 | Check the app copied out of the `.dmg` with `codesign --verify --deep --strict` | Its signature matches its contents | Pass; it failed before 2026-12-30's ad hoc signing |
+| RT-MAC-DMG-02 | Open the installed window and finish first run | Raiker opens on Home | Pass |
+| RT-HEALTH-04 | Observability → *Health, in detail* with a Telegram channel linked and turned off | **What Raiker can do here** lists the model, models on this computer, command sandbox, search by meaning, voice, image generation and messaging; **Open Messaging** opens that page | Pass, light and dark |
+
+A disposable host posing as an installed, unsigned 1.0.0, with a stand-in list of releases
+that holds 2.0.0:
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-UPD-NEW-01 | Sign in | The pop-up says *Raiker 2.0.0 is out*; it covers no message box on Home, Chat or Build, at 1440 or 640 px | Pass, light and dark |
+| RT-UPD-NEW-02 | Press **Update** | The browser opens the 2.0.0 `.dmg` address on GitHub, and the pop-up says to quit Raiker and open the file | Pass |
+| RT-UPD-NEW-03 | Press **Later** and reload | The pop-up stays away; Settings → About & updates still offers **Update** | Pass |
+| RT-UPD-NEW-04 | Turn off **Tell me about new versions** and reload | It stays off | Pass |
+| RT-UPD-NEW-05 | Count the requests for the list during all of this | Two: the first look, and **Check for updates** | Pass |
+
+Measured on the same computer, 30 requests each, with a 1,000-message chat stored:
+
+| What | Result |
+|---|---|
+| Dashboard requests, 95th percentile | 10 to 111 ms; Health's list 317, of which about 210 is starting the command sandbox to measure it |
+| Moving between Settings tabs, eight times | 25 to 204 ms to the last change on the page |
+| A 1,000-message chat | Opens in 0.2 seconds; with 900 messages on the page, 17 ms a frame while scrolling from top to bottom |
+
+Not run: Windows, Linux and macOS 26 itself; a signed or notarised app; an update over an
+older release; 24 hours of use.
+
+## Result — 2026-12-30 three older live tests
+
+macOS on Apple silicon, Chrome, disposable hosts; `qwen3.5:9b-mlx` in Ollama where a model
+answers. Run by `web/e2e/skills-live.spec.ts`, `web/e2e/quiet-ui-layout-live.spec.ts` and
+`web/e2e/bug-221-225-plugin-skills-mcp-channels-live.spec.ts`, one worker. The last needs
+`RAIKER_LIVE_WORKSPACE`, the folder the host was started with.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-1230-OLD-01 | Open the details of every shipped skill | Its files and their names | Pass after a fix. Before, *mcp-builder* did not open. |
+| RT-1230-OLD-02 | Upload, build, rename, download and delete a skill, with the next one switched off too | Each is confirmed and listed | Pass after a fix. Before, the menu opened under the next switched-off skill. |
+| RT-1230-OLD-03 | Import a skill from an unsupported address | *The skill was not added*, and why | Pass after a fix. Before, it said the skill may already be installed. |
+| RT-1230-OLD-04 | Send two chats to the 9B model | Both answer | Pass |
+| RT-1230-OLD-05 | In Build with no project, type, **Choose one**, then **Run** | The text stays and the 9B model answers | Pass after a fix. Before, Run gave no visible reason and choosing a project emptied the box. |
+| RT-1230-OLD-06 | Ask the 9B model to load a skill, turn the skill off, ask again | The skill's phrase, then an answer without it | Pass |
+| RT-QUI-17 to 20, 22 to 25 | Connections, Permissions, Models, Settings, Help and page heights | As in the 2026-10-21 round, on today's pages | Pass |
+| BUG-221 to 225 | Plugins, their skills and MCP servers, and Channels | Nine cases | Pass |
+
+Not run: RT-QUI-21, which connects Anthropic and needs `RAIKER_LIVE_ANTHROPIC_KEY`.
+
+## Result — 2026-12-30 adding a model and the page review
+
+macOS on Apple silicon, Chrome, disposable hosts; `qwen3.5:9b-mlx` in Ollama, connected through
+its OpenAI-compatible address, so no account or key was used. Run by
+`web/e2e/add-model-one-step-live.spec.ts` and `web/e2e/page-review-open-items-live.spec.ts`, one
+worker. Screens opened for the first time came from `web/e2e/surface-sweep-live.spec.ts`; the
+screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-1230-ADD-01 | Open Add model, search and choose Anthropic | The key field has focus, with a link to the key page, Show, and Connect off until filled | Pass |
+| RT-1230-ADD-02 | Connect a server on this computer in an empty workspace, with Enter | Ends with a tested model as the default, reading Ready | Pass after a fix. Before, the model that had just passed read *Unavailable*. |
+| RT-1230-ADD-03 | Disconnect it, then open the step again, dark at 1024 px | The form, nothing listed as ready; connecting checks the same model again | Pass after a fix. Before, it opened a card and listed the model as ready. |
+| RT-1230-OPEN-01 | Send a message to the 9B model and measure while it streams | The turn and the composer share both edges; the composer does not repeat *Working* | Pass: 456 to 1216 px each |
+| RT-1230-OPEN-02 | Open a skill's menu | Two buttons on the row; Rename and Download in the menu; Escape closes it | Pass |
+| RT-1230-OPEN-03 | Measure the toolbars of Models and the Audit log | Refresh on the left, Add model on the right | Pass |
+| RT-1230-OPEN-04 | Open the Audit log | No column runs over another and nothing scrolls sideways | Pass |
+| RT-1230-OPEN-05 | Models, Skills and Advanced settings, dark at 1024 px | Nothing wider than the window | Pass |
+| RT-1230-OPEN-06 | Open the screens the review had missed | Each opens and reads | Pass for model details, usage and setup, sharing and health in Diagnostics, setting history, backups, the feedback form, environment details, voice, adding a map source and Permissions. |
+
+Not run: a paid provider, a finished task's history, and comparing two models.
+
+## Result — 2026-12-30 one composer on every page
+
+macOS on Apple silicon, Chrome, a disposable host with twelve draft routines;
+`qwen3.5:9b-mlx` for RT-COMP-07. Run by `web/e2e/composers-live.spec.ts`; the screenshots were
+inspected. The 390 px run was made before the phone layout.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-COMP-01 | Open Home, Chat, Build, Design and Tasks at 1440, 1024, 760 and 390 px | One width, padding, text box, control height and distance from the page's edge | Pass. Before, Chat and Build had 24 px of padding and Tasks sat 24 px lower. |
+| RT-COMP-02 | Look for controls over each other | None | Pass |
+| RT-COMP-03 | Open every composer menu on every page | Inside its panel and the window; it takes focus, and Escape gives it back | Pass. Before, Chat's mode text ran outside its panel. |
+| RT-COMP-04 | Open Build's terminal at 1440 and 1024 px | The composer turns compact | Pass |
+| RT-COMP-05 | Type a task, press Shift + Enter, then Enter | A new line, then one task is sent | Pass; the save was held by the test. |
+| RT-COMP-06 | Open Tasks with drafts, then **Edit** and **Cancel** one | One row each, in the composer's column; the form opens and closes | Pass |
+| RT-COMP-07 | On Home attach a file, ask for its code word, press Enter | Chat opens and the answer has the word | Pass |
+| RT-COMP-08 | All five in dark | Nothing over anything else | Pass |
+| RT-COMP-09 | Every page at rest, at 1440, 1024, 760 and 390 px | One line: `+`, prompt and microphone level; model under the box; no Tools or Send | Pass |
+| RT-COMP-10 | Click it, leave it empty, then press the model under the line | It opens, rests again, and one press opens the model menu | Pass |
+| RT-COMP-11 | Focus the prompt and type; leave with a draft; press a button below Home's composer | It opens on the first letter, keeps the draft in view, and the button gets its press | Pass |
+| RT-COMP-12 | An answer finishes with the prompt empty | The composer rests | Pass, in the RT-COMP-07 run |
+| RT-COMP-13 | Every icon-only button on Chat, Build and Tasks at 1440 and 1024 px; turn on Incognito | Each has a name and a tooltip; the top bar's are one size; Incognito says *On* | Pass. The first run found no tooltip on the sidebar button; it has one now. |
+
+## Result — 2026-12-30 keeping suggestions together, and measurements
+
+macOS on Apple silicon, Chrome, a disposable host with its own web build and five
+suggestions, two of them alike and one holding a phone number; no model is involved. The
+screenshots were inspected, light, dark and at 640 px.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-MEM-BATCH-01 | Select all five and choose **Keep selected** | One request; three are kept, and the repeat and the personal one still wait | Pass |
+| RT-MEM-BATCH-02 | Read the page afterwards | *Kept 3. 1 still waiting.* and why | Pass |
+| RT-MEM-BATCH-03 | Choose **Undo** | All three wait again | Pass |
+| RT-MEM-BATCH-04 | The same page at 640 px | Nothing scrolls sideways | Pass |
+
+Measured on the same computer, with stand-ins for the services:
+
+| What | Result |
+|---|---|
+| 10,000 Slack messages, each claimed as accepted but not answered | 3.7 seconds, with no pause between questions; places written 10 times, not 10,000 |
+| 100 Discord senders | Each asked every 15 seconds, none more than another |
+| 50 suggestions kept with 2,000 memories | 0.34 seconds, from 4.0; by meaning, with made-up vectors, 1.5 from 13.4 |
+| 50,000 waiting deletions | Recorded in 0.2 seconds; longest database write 3 ms; no measurable rise in peak memory |
+| Starting an empty workspace | The host answers after 3.6 to 3.9 seconds the first time and 1.4 after that; the sign-in page then shows in 0.6 and signing in takes 0.8 |
+| An idle host for 30 minutes, no page open and no channel | 20 seconds of processor time, 1.1% of one core; memory did not grow (304 MB at the start, 136 at the end). Wakeups were not measured reliably |
+
+A quiet week on Telegram is covered by a test that moves the clock on eight days. Not run
+live: Telegram, Discord and Slack, which need the owner's bot tokens; the desktop window idle.
+
+## Result — 2026-12-30 restoring with unrecorded deletions
+
+macOS on Apple silicon, Chrome, two disposable hosts with their own web build; no model is
+involved. In each, a conversation was deleted after the backup while a folder stood in the
+place of the deletion record. The screenshots were inspected, light and dark.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-REC-DEL-01 | Restore from the lock screen when a newer Raiker shaped the database | The deleted conversation stays deleted, the other one is there, and there is no warning | Pass |
+| RT-REC-DEL-02 | Restore from the lock screen when the database is damaged | The page says something deleted after the backup may be back; here it was | Pass |
+| RT-REC-DEL-03 | Both pages at 640 px, then sign in | Nothing scrolls sideways, and the owner signs in | Pass |
+
+Not run live: Telegram, Discord and Slack, which need the owner's bot tokens. Tests cover
+long sender lists, restarts and a 10,000-message Slack backlog with stand-ins.
+
+## Result — 2026-12-30 kept messages and unrecorded deletions
+
+macOS on Apple silicon, Chrome, a disposable host with its own web build, one paired
+webhook channel and two kept messages; no model is involved. The deletion record was made
+unwritable by putting a folder in its place. The screenshots were inspected, light and dark.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-DEL-REC-01 | Delete a conversation while the record cannot be written, then open **Diagnostics** | "1 deletion could come back from a backup" is under **What needs attention** | Pass |
+| RT-DEL-REC-02 | Make the record writable and wait | The running host writes it by itself | Pass, in 2 to 14 seconds |
+| RT-MSG-KEPT-01 | Open the channel under **Messaging** | **Messages not handled (2)** shows who sent each and its words | Pass |
+| RT-MSG-KEPT-02 | **Try again** on one, **Discard** on the other | Both leave the list; the first is under **Recent activity** as accepted | Pass |
+| RT-SPLIT-640-01 | The same page at 640 px | The detail is under the list and nothing passes the card's edge | Pass; it ran 18 px past before |
+
+Not run live: Telegram, Discord and Slack, which need the owner's bot tokens, and a second
+computer over SSH. Tests cover both with stand-ins.
+
+## Result — 2026-12-29 Memory loading and undo
+
+macOS on Apple silicon, Chrome, a disposable host with its own web build and three
+suggestions; no model is involved. The screenshots were inspected, light and dark.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-MEM-LOAD-01 | Open **Memory → Suggestions** while the suggestions request is held | The other four parts are asked for and answered | Pass |
+| RT-MEM-UNDO-01 | Keep a suggestion, dismiss the next, then **Undo** twice by keyboard | All three wait again, and the one that was kept is shown | Pass |
+
+Not run live: channel retries and paging, which need the owner's bot tokens. Tests cover
+them with stand-ins for the services.
+
+## Result — 2026-12-29 how the interface answers the hand
+
+macOS on Apple silicon, Chrome, a disposable host; `qwen3.5:9b-mlx` for the last case. Run by
+`web/e2e/feel-live.spec.ts`; the screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-FEEL-01 | Press every visible control on Home, Work, Permissions and Connections, light and dark | Each one changes while held | Pass. Before, 80 of 124 presses showed nothing. |
+| RT-FEEL-02 | Open the Knowledge Map with over 100 records | Every record in view while it spreads and once settled; **Fit** on screen | Pass, after records without relationships were drawn in and the map was sized to the window. |
+| RT-FEEL-03 | Drag a record by its edge, scroll, pinch, then flick the empty map | It moves from where it was held; scroll moves, pinch zooms, a flick carries on | Pass. The first run found that a dragged record did not move until released. |
+| RT-FEEL-04 | Fold the sidebar | The words fade and the icons stay within 4 px | Pass |
+| RT-FEEL-05 | Open three composer menus and the command palette | Menus grow from their button; the palette does not animate | Pass |
+| RT-FEEL-06 | Scroll Permissions in light and dark | The page starts clear of the bar, passes under it, and the edge appears | Pass |
+| RT-FEEL-07 | Turn on more contrast in light and dark | Firmer text and edges, solid surfaces | Pass |
+| RT-FEEL-08 | Every page again: accessibility, 200% zoom and pop-ups | No violation, nothing clipped | Pass |
+| RT-FEEL-09 | Open Help at 1440 and 1000 px wide | It starts right below the top bar | Pass. The first run had its title hidden behind the bar. |
+| RT-FEEL-10 | Scroll a long 9B answer halfway, light and dark | The chat ends above the composer | Pass. Before, its last 32 px ran underneath. |
+| RT-FEEL-11 | The same chat: its list numbers, and where the model and context appear | Whole numbers; model and context only in the message box | Pass. Before, 12 read as 2, and a second line repeated both. |
+| RT-FEEL-12 | Chat text size with nothing chosen | 100%, 16 px | Pass |
+
+Image dragging, the list divider and the Notes canvas are covered by unit tests, not here.
+Trackpad gestures were sent as browser events, not made on a real trackpad.
+
+## Result — 2026-12-29 full end-to-end run
+
+macOS on Apple silicon, Chrome, disposable hosts. Real models from Ollama:
+`qwen3.5:9b-mlx`, with `llama3:latest` as the text-only one.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-E2E-01 | Start the host with only the system's PATH, generate a local MCP server, **Test** | It connects and lists its tools | Pass, 2 tools. Before, its program was not found. |
+| RT-E2E-02 | Offline recovery suite and browser smoke | Every test runs within the time limit | Pass, 21 and 1. |
+| RT-E2E-03 | Recovery suite with the real models | Same results from real models | Pass, 20; one is skipped because it would stop the owner's Ollama. Three timed out while the page sweep ran beside them and passed alone; they now get four minutes. |
+| RT-E2E-04 | A 9B chat, then half of the pages in light and dark with data | No accessibility violation | Pass, after three fixes. The other half and 200% zoom passed the first time. |
+| RT-E2E-05 | Open every pop-up and page | No failure | Pass. 84 of 96 pop-ups opened; the other 12 did not open on that host, which had no model or conversation yet. |
+| RT-E2E-06 | The Model step in three desktop windows on top of each other | All pass | Pass. Before, all three stalled. |
+
+Not run: Windows, Linux, and the live specs that need a paid provider's key.
+
 ## Result — 2026-12-23 late runs, throwaway goals and folder advice
 
 Windows 11, source checkout served by `python -m raiker.api.serve --port 8792`
@@ -490,8 +759,8 @@ how that bug was found. The capture `ru-08-this-machine-card.png` was inspected.
 
 | Case | Check | Result |
 |---|---|---|
-| RT-HEALTH-02 | (2026-11-26, FIXED-1566) Below the machine checks, **Set up by first run** lists Command sandbox, Backups, Search by meaning, Voice, Updates and Always-on host, none *not read*; on the fresh workspace the sandbox reads *needs a fix* with **Open Command sandbox** and Backups *No backup has been made.* with **Open Backups** | ✅ |
-| RT-HEALTH-03 | (2026-11-26, FIXED-1574) **Set up by first run** opens with **Model** and **Disk and memory**; on a fresh Linux workspace with no provider, Model reads *needs a fix* with **Open Models**, and Disk and memory reads *check* with the free-storage remedy and **Open This machine** (`web/e2e/ru-08-health-live.spec.ts`) | ✅ |
+| RT-HEALTH-02 | (2026-11-26, FIXED-1566) Below the machine checks, **What Raiker can do here** (then *Set up by first run*) lists Command sandbox, Backups, Search by meaning, Voice, Updates and Always-on host, none *not read*; on the fresh workspace the sandbox reads *needs a fix* with **Open Command sandbox** and Backups *No backup has been made.* with **Open Backups** | ✅ |
+| RT-HEALTH-03 | (2026-11-26, FIXED-1574) **What Raiker can do here** (then *Set up by first run*) opens with **Model** and **Disk and memory**; on a fresh Linux workspace with no provider, Model reads *needs a fix* with **Open Models**, and Disk and memory reads *check* with the free-storage remedy and **Open This machine** (`web/e2e/ru-08-health-live.spec.ts`) | ✅ |
 | RT-HEALTH-01 | Observability → *Health, in detail* opens on **This machine**: *Every mandatory requirement is met.*, then each check (graphics, credential protection, runtimes, installation, operating system, architecture, memory, processor, free storage, network) with its detail and, for anything not `ok`, its fix; the disclosure stays open | ✅ after FIXED-1565 |
 
 ## Result — 2026-11-25 (Permissions families, first-run model note, local and cloud Ollama)
@@ -3988,6 +4257,13 @@ disposable loopback workspace. No model provider was used.
 | # | Case | Expected | Result |
 |---|---|---|---|
 | RT-SMOKE-NOTES-03 | [Host smoke](../../web/e2e/host-smoke.spec.ts) through `scripts/live_browser_smoke.py` | Sign in as owner, create a note and see its editor, keep the text across reload, reconnect | Pass, 29.4 s. |
+| RT-BADGE-01 | [Tour](../../web/e2e/workspace-tour.spec.ts), offline | Badges on eleven pages share one shape and size and reach 4.5:1 contrast, in light and dark | Pass. |
+| RT-MARKS-01 | [Tour](../../web/e2e/workspace-tour.spec.ts), offline, MCP rows stubbed | Providers, local runtimes, channels and an MCP server show their own bundled marks, in light and dark; a server only named `github` does not | Pass, checked by screenshot. |
+| RT-SIGNAL-01 | [Signal setup](../../web/e2e/signal-setup.spec.ts), offline, stand-in signal-cli | A code is shown, withdrawn, asked for again and scanned; the number is linked, paired and removed, in light and dark | Pass. A decoder read the code back from both screenshots. |
+| RT-SIGNAL-02 | The real signal-cli 0.14.11 with a throwaway data folder, no phone | Its link becomes a code a decoder reads back exactly; Cancel ends the program; an unlinked number is refused as `signal_not_linked` | Pass. No account was linked. |
+| RT-LOCALPICK-01 | [Local model](../../web/e2e/local-model-pick.spec.ts), offline; memory, disk and download stubbed | The named model downloads, is tested and becomes the default, in light and dark; too little memory or disk is said; the new providers are listed | Pass, checked by screenshot. |
+| RT-TOOLSETS-01 | [Toolsets and memory review](../../web/e2e/toolsets-memory.spec.ts), offline, and on real `qwen3.5:9b-mlx` | A toolset chosen in the composer is sent with the turn and kept after a reload; the owner copies, edits and removes a set; suggestions are kept, dismissed and undone by keyboard | Pass, 3 of 3 offline; the two that use a model also pass on the real one. |
+| RT-SIDEBAR-01 | [Sidebar and Home](../../web/e2e/sidebar-live.spec.ts), offline; running rows come from stubbed lists | A chat is pinned, kept across a reload and unpinned; running and waiting work is named in the sidebar and on Home, in light and dark | Pass, checked by screenshot. |
 | RT-MOCKED-1677 | `npx playwright test --project=mocked` | Every mocked page flow still passes after the Notes, Design and Updates changes | Pass, 57 of 57. |
 | RT-NOTES-MOVE-01 | `NotesView.test.ts`: rename held in flight | The editor is read-only and **Move to trash** is disabled until the rename answers | Pass (component test; no live screenshot this round). |
 | RT-DESIGN-DUP-01 | `designDocument.test.ts`: duplicate a layer inside a group, then the group | Fresh ids for every copied layer, the copy stays in the group, the whole subtree is offset | Pass (unit test). |
@@ -4018,3 +4294,123 @@ disposable loopback workspace. No model provider was used.
 | # | Case | Expected | Result |
 |---|---|---|---|
 | RT-SMOKE-NOTES-01 | [Host smoke](../../web/e2e/host-smoke.spec.ts) through `scripts/live_browser_smoke.py` | Sign in as owner, create a note and see its editor, keep the text across reload, reconnect | Pass twice, 31.3 s and 29.9 s. Before the fix it failed twice at the editor step. |
+
+## Result — 2026-12-29 (build recovery and the new surfaces)
+
+Chrome on macOS, serving the source build from a disposable loopback workspace
+with its own owner. The offline runs use stand-in models that can stop or fail on
+cue. The real runs use `llama3:latest` and `qwen3.5:9b-mlx` through Ollama. Every
+expected value is random and is never in the prompt.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-EVIDENCE-01 | [Recovery](../../web/e2e/build-recovery.spec.ts), offline | A text-only model shows **Direct reads only**, a tool-calling one **Tools verified**; with the service stopped, **Not reachable** keeps the earlier results and links to the connection | Pass. |
+| RT-RECOVER-01 | [Recovery](../../web/e2e/build-recovery.spec.ts), offline | A missing file fails visibly; after it is added, the same conversation answers exactly, also with the other model and after a reload | Pass. |
+| RT-TARGET-01 | [Recovery](../../web/e2e/build-recovery.spec.ts), offline | With a README in both folders, the composer, receipt and answer name the repository's file, and the other one is pointed out | Pass. |
+| RT-DENIED-01 | [Recovery](../../web/e2e/build-recovery.spec.ts), offline | A link leading out of the workspace stays refused on every try, and the receipt says so | Pass. |
+| RT-RECOVER-02 | [Recovery](../../web/e2e/build-recovery.spec.ts), offline | A model failure is said plainly and the same conversation recovers | Pass. |
+| RT-ATTACH-01 | [Recovery](../../web/e2e/build-recovery.spec.ts), offline | An attached file shows with its turn, and again after a reload | Pass. |
+| RT-REAL-01 | The same file with `--real` | The cases above, except stopping the service, with Llama 3 and Qwen 3.5 9B | Pass, 5 of 5 in 3.3 min; one skipped because it would stop the owner's Ollama. Llama 3 showed **Direct reads only**, Qwen **Tools verified**. Each value was right; Llama 3 put a sentence around it twice, Qwen answered exactly. |
+| RT-PERSONA-01 | [Tour](../../web/e2e/workspace-tour.spec.ts), offline | A starter persona from **Discover** is saved, chosen in a routine, and the routine appears under **Planned** on the board | Pass. Screenshots showed the schedule fields out of line and the form over the toolbar; both were fixed and checked again. |
+| RT-ACCENT-01 | [Tour](../../web/e2e/workspace-tour.spec.ts), offline | An accent previews at once, stays after saving, and Discard puts it back | Pass. |
+| RT-PREVIEW-01 | [Tour](../../web/e2e/workspace-tour.spec.ts), offline | The owner's page opens only when asked, receives none of Raiker's cookies, and Raiker's own address is refused | Pass. |
+| RT-MOCKED-1677 | `npx playwright test --project=mocked` | Every mocked page flow still passes | Pass, 57 of 57. |
+
+Not run live: a real Telegram, Discord or Slack account, a second computer over
+SSH, and the desktop window.
+
+## Result — 2026-12-29 (interface review fixes)
+
+Chrome on macOS, serving the source build from a disposable loopback workspace.
+No model was used. All cases are in
+[the spec](../../web/e2e/ui-review-fixes-live.spec.ts).
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-UIREVIEW-01 | Mode chip on Home and Chat, then Permissions | Both agree with the host's measured sandbox | Pass, with the sandbox enforced. The missing state is covered by unit tests only. |
+| RT-UIREVIEW-02 | Turn **Ask before remembering** on and off | The banner changes with it | Pass. |
+| RT-UIREVIEW-03 | Tab to a Knowledge Map record, light and dark | A focus ring is drawn | Pass. |
+| RT-UIREVIEW-04 | Open **Import manifest**, Tab, Escape | Focus stays inside, then returns to the button | Pass. |
+
+## Result — 2026-12-29 (interface review with data)
+
+Chrome on macOS, serving the source build from a disposable loopback workspace with
+twelve linked notes, draft tasks and real conversations. The model was `qwen3.5:9b-mlx`
+on Ollama. RT-UIREVIEW2-01 to 05 are in
+[the spec](../../web/e2e/ui-review-followup-live.spec.ts).
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-UIREVIEW2-01 | Ask for a table and code | The answer streams and is formatted, with no accessibility violation during or after | Pass. |
+| RT-UIREVIEW2-02 | **Ask before changes**, then ask for a file write | The turn stops for a decision and announces it; Chat and Approvals have no violation | Pass after a contrast fix. The write was left undecided. |
+| RT-UIREVIEW2-03 | Every destination, light and dark | No accessibility violation | Pass after fixes to Memory, Models and usage. |
+| RT-UIREVIEW2-04 | Every destination at 720px and 640px (1,440px and 1,280px at 200% zoom) | Nothing scrolls sideways or spills from the top bar | Pass after fixes to Settings and the top bar. |
+| RT-UIREVIEW2-05 | Help on Chat and Permissions at 1,440px, then 1,100px | No control is covered; the overlay closes on a page change | Pass. |
+| RT-UIREVIEW2-06 | The desktop window on the same workspace, by a one-off script | Sign-in, Help, palette and 200% zoom work with no console error | Pass. The shell suite also passes on macOS. |
+
+Not covered: listening with a screen reader, and the desktop window on Windows or Linux.
+
+## Result — 2026-12-29 (thirteen review findings)
+
+Chrome on macOS, serving the source build from a new disposable loopback workspace on
+the owner's Ollama (`llama3`, `qwen2.5-coder:7b`, `qwen3.5:9b-mlx`). All but the last
+case are in [the spec](../../web/e2e/ui-review-thirteen-live.spec.ts), which needs a host
+with no account yet.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-UIREVIEW3-01 | Create the account, reach the model step, open **Choose from** | One **Recommended**; a model with tools is offered; one without comes last and says so | Pass. Qwen 2.5 Coder was offered, and Llama 3 said it only answers. |
+| RT-UIREVIEW3-02 | Reload while signed in, with the session read held back | **Checking Raiker…**, never the sign-in form | Pass. |
+| RT-UIREVIEW3-03 | Open Home and press Send in Chat with no model | Home leads with the missing model; Chat keeps the draft and opens no dialog | Pass. |
+| RT-UIREVIEW3-04 | Each accent in dark | Green, Violet and Rose colour main buttons; Blue keeps gold | Pass. |
+| RT-UIREVIEW3-05 | Settings with no time zone chosen | Names the zone the host reports | Pass. The first wording was cut off in its box and was shortened. |
+| RT-UIREVIEW3-06 | Diagnostics with a read held back | **Checking…**, not a failure | Pass. |
+| RT-UIREVIEW3-07 | Collapse the sidebar | The logo link has a name | Pass. |
+| RT-UIREVIEW3-08 | Mode menu in Chat, then Permissions | The same four names | Pass. |
+| RT-UIREVIEW3-09 | MCP servers and Execution profiles | Plain wording | Pass. |
+| RT-UIREVIEW3-10 | Choose German dates, then open Notes | Saved, nothing left unsaved, and dates read like `29.12.2026` | Pass after a fix to Settings. |
+| RT-UIREVIEW3-11 | Find Qwen 3.5 9B in Chat's model menu and send a message, by a one-off script | It answers | Pass, in about 80 seconds including loading the model. |
+
+## Result — 2026-12-29 (local MCP server on a uv Python)
+
+Chrome on macOS with the sandbox enforced, serving the source build from a disposable
+loopback workspace. The only `python` was a virtualenv made from a uv install.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-MCPPY-01 | [Generate the sample server and press **Test**](../../web/e2e/mcp-managed-python-live.spec.ts) | It connects and lists two tools | Pass. |
+
+Not run: pyenv, and the same check on Windows or Linux.
+
+## Result — 2026-12-29 (source setup in an empty folder)
+
+macOS on Apple silicon, in a new copy of the source with nothing installed in it and a
+PATH holding only the system folders. uv's package cache was already filled, so the time
+does not show a first download on another computer.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-SETUP-01 | `./setup-raiker.sh` | Installs and builds everything, then says how to start | Pass, in 17 seconds. It also said the sandbox runner needs Rust; see RT-SETUP-18. |
+| RT-SETUP-02 | Run it again, then `--check` | Every step is up to date | Pass, in under a second. |
+| RT-SETUP-03 | Add a file to `web/src`, then `--check` | Only the web build needs setup | Pass. |
+| RT-SETUP-04 | Change a pinned checksum | Refused, and nothing is installed | Pass. |
+| RT-SETUP-05 | `source .tools/activate`, then `deactivate` | This checkout's commands come first, then the shell is as it was | Pass. |
+| RT-SETUP-06 | Start `raiker-web` from it | The dashboard and `/api/health` answer | Pass. |
+| RT-SETUP-07 | Start a command in the macOS sandbox account, then Stop | Its process ends | Pass after a fix. |
+| RT-SETUP-08 | Run it in an 80-column and a 60-column terminal | One live line that never wraps; finished steps stay | Pass. |
+| RT-SETUP-09 | Press Ctrl-C during the Node.js download, then run it again | Says it was stopped, keeps no part of the download, then finishes | Pass. |
+| RT-SETUP-10 | Break the web build | The step is marked ✗, with the cause and the log's place | Pass. |
+| RT-SETUP-11 | Send downloads to a proxy that does not answer | Says it could not download | Pass after a fix: with `--retry`, the `curl` in macOS reported success. |
+| RT-SETUP-12 | Run it in a terminal on a computer with a display | The Raiker Setup window opens, the terminal is free, and the window installs the rest | Pass: 4 steps in the terminal, 9 in the window, 16 seconds in the window. |
+| RT-SETUP-13 | Watch the web build in the window, light and dark, and at its smallest size | Each step's time, the total and the latest output move; nothing overlaps | Pass, checked in screenshots. |
+| RT-SETUP-14 | Show details during the build | Opens at the newest line | Pass after a fix. |
+| RT-SETUP-15 | Press Cancel during the build | The window closes and no installer process is left | Pass. |
+| RT-SETUP-16 | Open Raiker when it is ready | Raiker opens in its ordinary window | Pass. |
+| RT-SETUP-17 | A step fails, then Try again | The reason is shown; the second run finishes | Pass, with a stand-in installer. |
+| RT-SETUP-18 | Set up without a runner or any Rust | Downloads the pinned Rust, builds the runner, leaves no `~/.cargo` or `~/.rustup` | Pass: 17 seconds for the step, 32 in all. |
+| RT-SETUP-19 | Run the runner's own tests on that build | The macOS confinement tests pass | Pass, 73 tests. |
+| RT-SETUP-20 | Point macOS at missing developer tools, then set up | Nothing is downloaded for it, setup finishes, and the command to run is shown | Pass. |
+| RT-SETUP-21 | Restore the compiler and run it again; then change the runner's source and `--check` | Builds; then says it needs setup | Pass. |
+
+Not run: Windows and Linux. The `source-setup` CI job runs both once this is pushed, in
+the terminal only; the window from setup has been opened on macOS alone.

@@ -16,7 +16,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { VISUAL_DESTINATIONS } from "./destinations";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE } from "./live";
+import { LIVE_BASE as BASE, openComposer } from "./live";
 
 const WIDTH = Number(process.env.SWEEP_WIDTH ?? 1440);
 if (!Number.isInteger(WIDTH) || WIDTH < 1024) throw new Error("SWEEP_WIDTH must be at least 1024 pixels.");
@@ -69,7 +69,7 @@ const SURFACES: Surface[] = [
   { name: "shell-shortcuts", route: "home", steps: [press("Shift+?")] },
   // Chat
   { name: "chat-add-menu", route: "new-chat", steps: [click("Add to this turn")] },
-  { name: "chat-tools-menu", route: "new-chat", steps: [click("Tools")] },
+  { name: "chat-tools-menu", route: "new-chat", steps: [openComposer, click("Tools")] },
   { name: "chat-approval-mode", route: "new-chat", steps: [click(/^How much Raiker does without asking/)] },
   { name: "chat-model-picker", route: "new-chat", steps: [click(/^Model for this turn/)] },
   { name: "chat-conversation-actions", route: "new-chat", steps: [click("Conversation actions")] },
@@ -81,6 +81,7 @@ const SURFACES: Surface[] = [
   { name: "chat-thread-context", route: "work?tab=threads", steps: [
     async (page) => page.locator("main a[href*='session']").first().click({ timeout: 8_000 }),
     async (page) => page.waitForTimeout(1500),
+    openComposer,
     click(/^Context for this turn/),
   ] },
   { name: "chat-thread-export", route: "work?tab=threads", steps: [
@@ -106,7 +107,7 @@ const SURFACES: Surface[] = [
   // Work
   { name: "tasks-schedule-menu", route: "work?tab=tasks", steps: [clickIn("main", /^Runs now/)] },
   { name: "tasks-details", route: "work?tab=tasks", steps: [clickIn("main", /^Runs now/), click(/Title, priority/)] },
-  { name: "tasks-history", route: "work?tab=tasks", steps: [clickIn("main", /History/)] },
+  { name: "tasks-history", route: "work?tab=tasks", steps: [click("History", "link")] },
   { name: "goals-new", route: "work?tab=goals", steps: [click("New goal")] },
   { name: "projects-name", route: "work?tab=projects", steps: [click(/Name your first project/)] },
   { name: "projects-attach", route: "work?tab=projects", steps: [click(/Attach existing folder/)] },
@@ -118,21 +119,21 @@ const SURFACES: Surface[] = [
   { name: "models-add-huggingface", route: "models?tab=add&source=huggingface", steps: [] },
   { name: "models-add-custom", route: "models?tab=add&source=custom", steps: [] },
   { name: "models-anthropic-connect", route: "models?tab=add&source=account", steps: [
-    async (page) => page.locator("article", { hasText: "OpenAI" }).getByRole("button", { name: "Connect", exact: true }).first().click({ timeout: 8_000 }),
+    click(/^Anthropic/),
   ] },
-  { name: "models-card-overflow", route: "models?tab=add&source=account", steps: [click(/^More actions for Anthropic/)] },
+  { name: "models-card-overflow", route: "models?tab=add&source=account", steps: [click(/^Anthropic/), click(/^More actions for Anthropic/)] },
   { name: "models-details", route: "models", steps: [click(/Details and connection/)] },
-  { name: "models-configure-provider", route: "models", steps: [click(/Configure provider/)] },
+  { name: "models-configure-provider", route: "models", steps: [async (page) => { await page.locator("details.model-options > summary").first().click(); }, click(/Configure provider/)] },
   { name: "models-choose-default", route: "models", steps: [click(/^Choose a model$/)] },
   { name: "models-change-default", route: "models", steps: [click(/^Change$/)] },
-  { name: "models-default-models", route: "models", steps: [click(/Default models/)] },
-  { name: "models-usage", route: "models", steps: [click(/Usage and spending/)] },
-  { name: "models-compare", route: "models", steps: [click("Compare")] },
+  { name: "models-default-models", route: "models", steps: [async (page) => { await page.locator("details.model-options > summary").first().click(); }] },
+  { name: "models-usage", route: "models", steps: [async (page) => { await page.locator("details.model-options > summary").first().click(); }] },
+  { name: "models-compare", route: "models", steps: [click(/^Compare/)] },
   // Memory
   { name: "memory-advanced", route: "memory?tab=controls", steps: [click(/Advanced memory management/)] },
   { name: "memory-add-files", route: "memory?tab=sources", steps: [click(/Add files/)] },
   { name: "memory-map-settings", route: "memory?tab=map", steps: [clickIn("main", /settings|Map settings|Display/i)] },
-  { name: "memory-map-add", route: "memory?tab=map", steps: [click(/Add source/)] },
+  { name: "memory-map-add", route: "memory?tab=map", steps: [click(/Add workspace source/)] },
   // Connections
   { name: "connections-add", route: "connections?tab=services", steps: [click(/Add connection/)] },
   { name: "connections-vault", route: "connections?tab=services", steps: [clickIn("main", /^Set up$/)] },
@@ -150,7 +151,7 @@ const SURFACES: Surface[] = [
   // Approvals
   { name: "approvals-history", route: "approvals", steps: [click("History", "tab")] },
   // Diagnostics
-  { name: "diagnostics-technical", route: "diagnostics?tab=overview", steps: [click(/Technical details/)] },
+  { name: "diagnostics-technical", route: "diagnostics?tab=overview", steps: [click("Check Raiker"), async (page) => { await page.getByText(/checks? pass/).first().waitFor({ timeout: 20_000 }); }] },
   { name: "diagnostics-working", route: "diagnostics?tab=overview", steps: [click(/What is working/)] },
   { name: "diagnostics-share", route: "diagnostics?tab=overview", steps: [click(/Share or export/)] },
   { name: "diagnostics-health", route: "diagnostics?tab=overview", steps: [click(/Health, in detail/)] },
@@ -172,7 +173,7 @@ const SURFACES: Surface[] = [
   { name: "settings-feedback-form", route: "settings?tab=general", steps: [click(/What the form includes/)] },
   { name: "settings-layout-type", route: "settings?tab=personalisation", steps: [click(/Layout & type/)] },
   { name: "settings-change-history", route: "settings?tab=advanced", steps: [click(/View change history/)] },
-  { name: "settings-add-profile", route: "settings?tab=advanced", steps: [click(/Add execution profile/)] },
+  { name: "settings-add-profile", route: "settings?tab=advanced", steps: [click(/Add environment/)] },
   { name: "settings-disable-runtime", route: "settings?tab=advanced", steps: [click(/Disable agent runtime/)] },
   { name: "settings-runtime-details", route: "settings?tab=advanced", steps: [clickIn("main", /^Details$/)] },
   { name: "settings-memory-engine", route: "settings?tab=advanced&kind=memory-engine", steps: [] },

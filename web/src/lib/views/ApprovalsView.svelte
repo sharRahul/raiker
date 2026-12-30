@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
   import { dialogKeyboard } from "../dialogKeyboard";
   import { announceNoticeSubjectViewed } from "../noticeDestination";
   import { itemFromHash } from "../listDetail";
@@ -717,7 +718,7 @@
         aria-selected={view === v.id}
         onclick={() => setView(v.id)}
       >
-        {v.label}{#if v.id === "pending" && pendingCount > 0}<span class="tab-count">{pendingCount}</span>{/if}
+        {v.label}{#if v.id === "pending" && pendingCount > 0}<span class="badge badge-count tone-warn beside">{pendingCount}</span>{/if}
       </button>
     {/each}
   </div>
@@ -744,10 +745,7 @@
        the same row. A separate toolbar above the filters made Approvals the
        only page with two control rows before its content. -->
   <span class="queue-page-actions">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh approvals">
-      <Icon name="refresh" size="sm" />
-      Refresh
-    </button>
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh approvals" title="Refresh approvals"><Icon name="refresh" size="sm" /></button>
     <GuideLink route="approvals" />
   </span>
 </div>
@@ -844,7 +842,7 @@
           {#if view === "history" || a.is_expired}
             <Badge variant={approvalBadge(a.is_expired ? "expired" : a.status)} label={statusWord(a)} />
           {:else if a.queue_total > 1}
-            <span class="queue-chip" title="This turn proposed {a.queue_total} tool calls; the rest are queued behind this decision.">
+            <span class="badge beside" title="This turn proposed {a.queue_total} tool calls; the rest are queued behind this decision.">
               Decision {a.queue_position} of {a.queue_total}
             </span>
           {/if}
@@ -1205,8 +1203,8 @@
 {/if}
 
 {#if criticalDecision !== null}
-  <div class="overlay">
-    <div class="step-up" role="dialog" aria-modal="true" aria-labelledby="critical-step-up-title" tabindex="-1" aria-busy={criticalBusy} use:dialogKeyboard={() => { if (!criticalBusy) criticalDecision = null; }}>
+  <div class="overlay modal-scrim" out:leaveSurface>
+    <div class="step-up modal-card" role="dialog" aria-modal="true" aria-labelledby="critical-step-up-title" tabindex="-1" aria-busy={criticalBusy} use:dialogKeyboard={() => { if (!criticalBusy) criticalDecision = null; }}>
       <h2 id="critical-step-up-title">Step up to {criticalDecision} this critical action</h2>
       <p>Raiker will obtain a short-lived elevated session, then ask the server to re-check this immutable intent.</p>
       <label class="field-label" for="critical-reason">Decision note</label>
@@ -1283,20 +1281,6 @@
     align-items: flex-start;
     padding: 0.25rem 0;
   }
-  /* ADD-02 — a batched turn's approvals sit next to unbatched ones in the same
-     list, so the position has to read at a glance without shouting: this is
-     context for the decision, not a second risk signal. */
-  .queue-chip {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: 1px 8px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    background: var(--sunken);
-    color: var(--text-2);
-    font-size: var(--text-2xs);
-    white-space: nowrap;
-  }
   .filters {
     display: inline-flex;
     gap: 2px;
@@ -1337,14 +1321,6 @@
     background: var(--surface);
     color: var(--accent);
     box-shadow: var(--shadow-1);
-  }
-  .tab-count {
-    margin-left: 0.35rem;
-    padding: 0 0.4rem;
-    border-radius: var(--r-pill);
-    background: var(--warn-soft);
-    color: var(--warn-text, var(--warn));
-    font-size: var(--text-2xs);
   }
   /* QUI-P07 — queue rows of one height: action and risk, target and time,
      the task it came from and where it stands. */
@@ -1528,4 +1504,5 @@
     margin-bottom: var(--space-3);
   }
   .read-recovery .btn { justify-self: start; }
+  .beside { margin-left: 0.35rem; }
 </style>

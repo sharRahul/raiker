@@ -8,7 +8,9 @@
    * the families it leaves out are withheld from the turn and denied, and
    * nothing here can give a turn more than Permissions already does.
    */
+  import { explain } from "../../explain";
   import FormDialog from "../../components/FormDialog.svelte";
+  import PersonaMark from "../../components/PersonaMark.svelte";
   import { ApiError, api } from "../../api";
   import { failure } from "../../errorCopy";
   import type { ModelProfileView, PersonaFamily, PersonaRequest, PersonaView } from "../../generated/apiContract";
@@ -23,6 +25,7 @@
     persona_instructions_required: "Write what the persona should do.",
     persona_instructions_too_long: `Instructions can be at most ${MAX_INSTRUCTIONS.toLocaleString()} characters.`,
     persona_model_needs_profile: "Choose the connection the model belongs to.",
+    persona_in_use: "A routine or a channel answers as this persona. Choose another there first, then remove it.",
     too_many_personas: "You have the most personas one account can keep. Remove one first.",
   };
 
@@ -36,6 +39,8 @@
   let name = $state("");
   let description = $state("");
   let instructions = $state("");
+  let color = $state("slate");
+  const COLORS = ["slate", "blue", "green", "amber", "rose", "violet"];
   let limitTools = $state(false);
   let kept = $state<string[]>([]);
   // The persona's default model, as `profile_id\u0000model`; "" follows the
@@ -77,6 +82,7 @@
     name = persona?.name ?? "";
     description = persona?.description ?? "";
     instructions = persona?.instructions ?? "";
+    color = persona?.color ?? "slate";
     limitTools = persona?.tool_ceiling != null;
     kept = persona?.tool_ceiling ?? families.map((family) => family.family);
     modelChoice = keyOf(persona?.model_profile ?? null, persona?.model ?? null);
@@ -100,6 +106,7 @@
       name: name.trim().replace(/^@/, ""),
       description: description.trim(),
       instructions,
+      color,
       model_profile: chosenProfile || null,
       model: chosenModel || null,
       tool_ceiling: limitTools ? families.map((family) => family.family).filter((family) => kept.includes(family)) : null,
@@ -126,7 +133,7 @@
       editing = null;
       await load();
     } catch (e) {
-      formError = failure("The persona was not removed", "It is still in the @ menu.", "Choose Remove to try again.", e);
+      formError = (e instanceof ApiError && REASONS[e.reasonCode ?? ""]) || failure("The persona was not removed", "It is still in the @ menu.", "Choose Remove to try again.", e);
     } finally {
       saving = false;
     }
@@ -140,7 +147,13 @@
     await load();
     if (handoff === null || loadError !== null) return;
     open(null);
-    instructions = handoff;
+    name = handoff.name ?? "";
+    description = handoff.description ?? "";
+    instructions = handoff.instructions;
+    if (handoff.tool_ceiling) {
+      limitTools = true;
+      kept = [...handoff.tool_ceiling];
+    }
     handoff = null;
   }
   void loadWithHandoff();
@@ -149,7 +162,7 @@
 <section class="settings-card" aria-labelledby="personas-h" data-testid="personas">
   <div class="card-heading">
     <h3 id="personas-h">Personas</h3>
-    <p>Type <kbd>@</kbd> in Chat to answer as one. A persona changes how Raiker answers, never what it is allowed to do.</p>
+    <p use:explain>Type <kbd>@</kbd> in Chat to answer as one. A persona changes how Raiker answers, never what it is allowed to do.</p>
   </div>
   {#if loadError}
     <p class="error" role="alert">{loadError}</p>
@@ -161,7 +174,7 @@
       <ul class="persona-list" aria-label="Your personas">
         {#each personas as persona (persona.persona_id)}
           <li class="persona-row">
-            <span class="persona-name">@{persona.name}</span>
+            <span class="persona-name"><PersonaMark name={persona.name} color={persona.color} /> @{persona.name}</span>
             <span class="persona-detail">
               {#if persona.description}<span>{persona.description}</span>{/if}
               <span class="persona-tools">{toolSummary(persona)}</span>
@@ -186,6 +199,14 @@
       <input class="settings-input" bind:value={name} placeholder="DataAnalyst" autocomplete="off" spellcheck="false" />
       <small>What you type after @. Letters and digits.</small>
     </label>
+    <fieldset class="tools">
+      <legend>Colour</legend>
+      <div class="colors">
+        {#each COLORS as option (option)}
+          <label class="check"><input type="radio" name="persona-color" value={option} bind:group={color} /><PersonaMark name={name || "P"} color={option} /><span class="sr-only">{option}</span></label>
+        {/each}
+      </div>
+    </fieldset>
     <label>
       Description <span class="optional">(optional)</span>
       <input class="settings-input" bind:value={description} maxlength="200" placeholder="Reads numbers carefully" />
@@ -262,7 +283,7 @@
     border-top: 1px solid var(--border);
   }
   .persona-row:first-child { border-top: none; }
-  .persona-name { font-weight: 650; font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .persona-name { display: flex; align-items: center; gap: var(--space-2); font-weight: 650; font-size: var(--text-sm); overflow-wrap: anywhere; }
   .persona-detail { display: grid; gap: 0.1rem; color: var(--text-2); font-size: var(--text-sm); min-width: 0; }
   .persona-detail > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .persona-tools { color: var(--text-3); font-size: var(--text-xs); }
@@ -281,9 +302,14 @@
   .tools { border: 0; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-2); }
   .tools legend { font-weight: 650; padding: 0; margin-bottom: var(--space-1); }
   .check { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 400; }
+  .colors { display: flex; flex-wrap: wrap; gap: var(--space-3); }
   .families { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-2); padding-left: var(--space-5); }
   .dialog-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-5); flex-wrap: wrap; }
   .spacer { flex: 1; }
   .error { color: var(--danger); font-size: var(--text-sm); margin: var(--space-3) 0 0; }
   kbd { font: inherit; font-size: var(--text-xs); padding: 0 0.3rem; border: 1px solid var(--border); border-radius: var(--r-sm); }
+  @media (max-width: 47.9rem) {
+    .persona-row { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-2) 0; row-gap: 2px; }
+    .persona-row > .persona-detail { grid-column: 1; grid-row: 2; }
+  }
 </style>

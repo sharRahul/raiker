@@ -240,7 +240,7 @@
   }
   const MACHINE_LABEL: Record<string, string> = { fail: "needs a fix", warn: "check", info: "info", pass: "ok", ok: "ok", unknown: "not read" };
 
-  /** RU-08 — what first run sets up, each with the page that fixes it. */
+  /** RU-08 — what works on this computer, each with the page that fixes it. */
   let facts = $state<HealthFact[] | null>(null);
   async function loadFacts() {
     // BUG-364 — the host computes the list, so Health and `raiker doctor` agree.
@@ -265,10 +265,7 @@
 </script>
 
 <div class="head-row">
-  <button type="button" class="btn btn-ghost btn-sm" onclick={() => { void load(); void loadMachine(); void loadFacts(); }} aria-label="Refresh health">
-    <Icon name="refresh" size="sm" />
-    Refresh
-  </button>
+  <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={() => { void load(); void loadMachine(); void loadFacts(); }} aria-label="Refresh health" title="Refresh health"><Icon name="refresh" size="sm" /></button>
 </div>
 
 {#if loadError}
@@ -288,14 +285,14 @@
         {/if}
       </div>
       <p class="sub">
-        What first run sets up, and the checks it makes — measured here, sent nowhere. Both lists
+        What works, what is not set up, and where to fix it — measured here, sent nowhere. Both lists
         also print with <code class="mono">raiker doctor</code>.
       </p>
       <div class="machine-cols">
         <div class="machine-col">
-          <h3 class="machine-sub">Set up by first run</h3>
+          <h3 class="machine-sub">What Raiker can do here</h3>
           {#if facts === null}
-            <p class="sub" role="status">Reading what first run set up…</p>
+            <p class="sub" role="status">Reading what works here…</p>
           {:else}
             <ul class="machine-list" data-testid="health-facts">
               {#each sortedFacts as fact (fact.id)}
@@ -671,9 +668,9 @@
   .machine-fix { color: var(--text-2); font-size: var(--text-xs); }
   .machine-link { white-space: nowrap; align-self: center; }
   .machine-passing { margin-top: 0.4rem; }
-  .machine-passing summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-2); padding: 0.3rem 0; }
+  .machine-passing summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-2); min-height: var(--control-compact); padding: 0.3rem 0; }
   .recovery details { border-top: 1px solid var(--border); padding: 0.4rem 0; }
-  .recovery summary { cursor: pointer; font-weight: 600; font-size: var(--text-sm); }
+  .recovery summary { cursor: pointer; font-weight: 600; font-size: var(--text-sm); min-height: var(--control-compact); padding: 0.3rem 0; }
   .recovery summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .recovery-terms { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: 0.25rem 0.75rem; margin: 0.4rem 0 0; font-size: var(--text-sm); }
   .recovery-terms dt { color: var(--text-3); }

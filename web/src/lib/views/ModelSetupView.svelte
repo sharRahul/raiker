@@ -14,7 +14,7 @@
   import { onMount, tick } from "svelte";
   import { api } from "../api";
   import { providerName } from "../format";
-  import { autoChooseOrder } from "../recommendedModels";
+  import { findStartingModel } from "../startingModel";
   import { listCatalogue } from "../providerConnections";
   import type {
     ModelProfile,
@@ -44,6 +44,7 @@
     ASK_LINE,
     FIRST_TASK_NO_MODEL,
     FIRST_TASK_READY,
+    FIRST_TASK_UNTESTED,
     HELLO_CHAT_TITLE,
     firstTaskTitle,
     HELLO_LINE,
@@ -58,6 +59,7 @@
   import type { CommandSandboxView } from "../generated/apiContract";
   import { STARTERS } from "../starters";
   import ProviderMatrix from "../components/ProviderMatrix.svelte";
+  import LocalModelPick from "../components/LocalModelPick.svelte";
   import Icon from "../components/Icon.svelte";
   import Logo from "../components/Logo.svelte";
 
@@ -160,12 +162,24 @@
     }
   }
 
-  async function save(update: Partial<SetupState>) {
+  let errorLine = $state<HTMLElement>();
+  /**
+   * Whether the choice was saved. Nothing leaves setup, or claims to be done,
+   * on a false: the screen stays as it was, with what was typed, to try again.
+   */
+  async function save(update: Partial<SetupState>): Promise<boolean> {
     busy = true;
     error = "";
-    try { setup = await api.updateSetup(body(update)); }
-    catch { error = "That setup choice could not be saved."; }
-    finally { busy = false; }
+    try {
+      setup = await api.updateSetup(body(update));
+      return true;
+    } catch {
+      error = "Raiker could not save that. Nothing is lost; try again.";
+      void tick().then(() => errorLine?.scrollIntoView?.({ block: "center" }));
+      return false;
+    } finally {
+      busy = false;
+    }
   }
 
   /*
@@ -182,22 +196,15 @@
   async function autoChoose(profileId: string, provider: string) {
     autoChoosing = providerName(provider);
     try {
-      const outcome = await listCatalogue(profileId);
-      if (!outcome.ok || outcome.list.status !== "available") return;
-      const candidates = autoChooseOrder(outcome.list.models);
-      for (const [index, candidate] of candidates.entries()) {
-        if (picked !== null) return;
-        autoTrying = { model: candidate, index: index + 1, total: candidates.length };
-        try {
-          const check = await api.checkModelReadiness(profileId, candidate);
-          if (!check?.ready) continue;
-          await api.selectModel(profileId, candidate);
-          await chooseModel(profileId, candidate);
-          return;
-        } catch {
-          // Try the next one.
-        }
-      }
+      const outcome = await findStartingModel(profileId, {
+        ontry: (attempt) => (autoTrying = attempt),
+        stopped: () => picked !== null,
+      });
+      if (outcome.status !== "found") return;
+      await api.selectModel(profileId, outcome.model);
+      await chooseModel(profileId, outcome.model);
+    } catch {
+      // The choice stays open; the provider's own list is on the screen.
     } finally {
       autoChoosing = null;
       autoTrying = null;
@@ -239,49 +246,106 @@
    * provider before moving on, and a screen that navigates itself out from under
    * a half-finished job is the reason the old one-shot list was frustrating.
    */
-  async function chooseModel(profileId: string, model: string) {
+  async function chooseModel(profileId: string, model: string): Promise<boolean> {
     picked = modelName(model);
     pickedRef = { profileId, model };
+    refusedRef = null;
+    modelAnswer = "checking";
+    // Not saved: the choice stays on screen, and Continue saves it again.
     await save({
       status: "in_progress",
       selected_profile_id: profileId,
       selected_model: model,
       model_deferred: false,
     });
-    // Choosing a model here is the owner's own act, so its first reachability
-    // check is taken now, as **Test** would take it. The server takes a first
-    // check by itself only for a provider with a saved connection, and a local
-    // runtime has none: without this, the first turn after setup was refused
-    // with "No readiness check exists for this exact model".
-    try {
-      const check = await api.checkModelReadiness(profileId, model);
-      if (check && check.ready === false) {
-        // Live finding: the top recommended model was one the key could not
-        // use, and the first message then opened a repair dialog. Say so here
-        // and leave the choice open, so the owner picks one that answers.
-        const why = check.remediation || check.summary || "";
-        picked = null;
-        pickedRef = null;
-        await save({ status: "in_progress", selected_profile_id: null, selected_model: null });
-        // After the save, which clears any earlier message.
-        error = `${modelName(model)} did not answer with this account.${why ? ` ${why}` : ""} Choose another model.`;
-      }
-    } catch {
-      // The outcome is on the model's own row; setup carries on either way.
-    }
+    const answered = await testChosenModel();
     await loadProfiles();
+    return answered;
+  }
+
+  /**
+   * What the chosen model said to one real request, taken on this visit.
+   * `null` is a choice made earlier and not asked again here; `unknown` is a
+   * request that failed on the way, which is not evidence either way.
+   */
+  let modelAnswer = $state<"checking" | "ready" | "unknown" | null>(null);
+  let modelTest = 0;
+  /** The model that just did not answer, kept so it can be asked again. */
+  let refusedRef = $state<{ profileId: string; model: string } | null>(null);
+  /**
+   * Choosing a model here is the owner's own act, so its first reachability
+   * check is taken now, as **Test** would take it. The server takes a first
+   * check by itself only for a provider with a saved connection, and a local
+   * runtime has none: without this, the first turn after setup was refused
+   * with "No readiness check exists for this exact model".
+   */
+  async function testChosenModel(): Promise<boolean> {
+    const ref = pickedRef;
+    if (ref === null) return false;
+    const mine = ++modelTest;
+    // Another model, or another step, has taken over since this one was asked.
+    const stale = () => mine !== modelTest;
+    modelAnswer = "checking";
+    try {
+      const check = await api.checkModelReadiness(ref.profileId, ref.model);
+      if (stale()) return false;
+      if (check.ready) {
+        modelAnswer = "ready";
+        return true;
+      }
+      // Live finding: the top recommended model was one the key could not
+      // use, and the first message then opened a repair dialog. Say so here
+      // and leave the choice open, so the owner picks one that answers.
+      const why = check.remediation || check.summary || "";
+      picked = null;
+      pickedRef = null;
+      modelAnswer = null;
+      await save({ status: "in_progress", selected_profile_id: null, selected_model: null });
+      // After the save, which clears any earlier message.
+      const local = profiles.find((item) => item.profile_id === ref.profileId)?.local_only === true;
+      // A model on this computer has no account; its app may only be closed.
+      error = local
+        ? `${modelName(ref.model)} did not answer.${why ? ` ${why}` : ""}`
+        : `${modelName(ref.model)} did not answer with this account.${why ? ` ${why}` : ""} Choose another model.`;
+      refusedRef = ref;
+    } catch {
+      if (!stale()) modelAnswer = "unknown";
+    }
+    return false;
+  }
+
+  /**
+   * Ask the model that did not answer once more: its app may be open by now.
+   * With its runtime down the quick list is gone from the step, so without
+   * this the owner had to find the same model again through the providers.
+   */
+  async function testRefusedModel() {
+    const ref = refusedRef;
+    if (ref === null) return;
+    try {
+      await api.selectModel(ref.profileId, ref.model);
+      await chooseModel(ref.profileId, ref.model);
+    } catch {
+      refusedRef = ref;
+      error = "That model could not be chosen. Choose it from the list instead.";
+    }
   }
 
   /** Save the chosen default and go on to the next step (RU-09: This machine). */
   async function continueWithModel() {
     if (picked === null) return;
     const ref = pickedRef;
-    await save({
+    const saved = await save({
       status: "in_progress",
       stage: after("model"),
       ...(ref ? { selected_profile_id: ref.profileId, selected_model: ref.model } : {}),
       model_deferred: false,
     });
+    // Going on without waiting: a late answer must not undo a later step.
+    if (saved && modelAnswer === "checking") {
+      modelTest += 1;
+      modelAnswer = "unknown";
+    }
   }
 
   async function deferModel() {
@@ -409,16 +473,17 @@
   let nameDraft = $state("");
   let ownerName = $state("");
   async function answerName(skip = false) {
-    error = "";
+    let nameProblem = "";
     if (!skip && nameDraft.trim() !== "") {
       try {
         await saveOwnerName(nameDraft);
         ownerName = nameDraft.trim();
       } catch {
-        error = "Your name was not saved. Setup carries on; you can set it in Settings › Account.";
+        nameProblem = "Your name was not saved. Setup carries on; you can set it in Settings › Account.";
       }
     }
-    await save({ status: "in_progress", stage: after("welcome") });
+    // After the save, which clears any earlier message.
+    if (await save({ status: "in_progress", stage: after("welcome") })) error = nameProblem;
   }
 
   /** QUI-W03 — the three answers to "Where should I think?". */
@@ -452,7 +517,7 @@
 
   /** QUI-W06 — Skip setup, always on screen: a plain new chat, nothing else decided. */
   async function skipSetup() {
-    await save({ status: "complete", stage: "finish", model_deferred: picked === null });
+    if (!(await save({ status: "complete", stage: "finish", model_deferred: picked === null }))) return;
     window.location.hash = "#/new-chat";
   }
 
@@ -463,11 +528,10 @@
   let firstTask = $state("");
   const HELLO_PROMPT = "Say hello in one sentence.";
   let firstTaskInput = $state<HTMLTextAreaElement>();
-  async function sendFirstTask(event?: Event) {
-    event?.preventDefault();
-    if (firstTask.trim() === "") return;
-    await save({ status: "complete", stage: "finish" });
-    handOffToChat(firstTask, [], firstTask === HELLO_PROMPT ? HELLO_CHAT_TITLE : firstTaskTitle(firstTask));
+  async function sendFirstTask(task = firstTask) {
+    if (busy || task.trim() === "") return;
+    if (!(await save({ status: "complete", stage: "finish" }))) return;
+    handOffToChat(task, [], task === HELLO_PROMPT ? HELLO_CHAT_TITLE : firstTaskTitle(task));
     window.location.hash = "#/new-chat";
   }
   function useStarter(prompt: string) {
@@ -522,8 +586,7 @@
    * rest of the product does not call by that name.
    */
   async function finish(route = "#/home") {
-    await save({ status: "complete", stage: "finish" });
-    window.location.hash = route;
+    if (await save({ status: "complete", stage: "finish" })) window.location.hash = route;
   }
 
   // A function rather than an inline `setup?.stage`: control-flow analysis
@@ -585,11 +648,13 @@
 
   /*
    * 2026-12-14 — zero-friction first run. When the recommendation is a
-   * runtime already serving models here, its models are listed at once and
-   * the first one is offered as a single "Use …" press that pins it and moves
-   * on. The full picker stays one press away.
+   * runtime already serving models here, its models are listed at once and one
+   * is offered as a single "Use …" press that pins it and moves on: the first
+   * that can use tools, because one that cannot is limited to plain answers.
+   * The rest are listed in place, and every provider stays one press away.
    */
-  let quickModels = $state<{ profileId: string; models: string[] } | null>(null);
+  let quickModels = $state<{ profileId: string; models: string[]; withoutTools: string[] } | null>(null);
+  let quickListOpen = $state(false);
   let quickFor: string | null = null;
   $effect(() => {
     const rec = recommended;
@@ -599,7 +664,11 @@
     quickFor = rec.profileId;
     void listCatalogue(rec.profileId).then((outcome) => {
       if (outcome.ok && outcome.list.status === "available" && outcome.list.models.length > 0) {
-        quickModels = { profileId: rec.profileId, models: outcome.list.models };
+        const withoutTools = outcome.list.without_tools ?? [];
+        const models = [...outcome.list.models].sort(
+          (a, b) => Number(withoutTools.includes(a)) - Number(withoutTools.includes(b)),
+        );
+        quickModels = { profileId: rec.profileId, models, withoutTools };
       }
     });
   });
@@ -611,19 +680,20 @@
       // Pin it as the default, exactly as the provider's own picker does;
       // the setup record alone does not make Chat use it.
       await api.selectModel(quickModels.profileId, model);
-      await chooseModel(quickModels.profileId, model);
-      if (pickedRef === null) return; // it did not answer; the error says so
+      const answered = await chooseModel(quickModels.profileId, model);
+      // It did not answer (the error says so), or could not be asked: the step
+      // stays, with Test again and Continue.
+      if (!answered) return;
       // The remaining steps (this machine, voice, the install check, how
       // Raiker asks) keep their safe defaults; each is in Settings, and Back
       // from the last step reaches them. Straight to the first task.
-      await save({
+      quickDefaults = await save({
         status: "in_progress",
         stage: stages[stages.length - 1],
         selected_profile_id: quickModels.profileId,
         selected_model: model,
         model_deferred: false,
       });
-      quickDefaults = true;
     } catch {
       error = "That model could not be chosen. Choose it from the list instead.";
       pickerRequest = quickModels?.profileId ?? null;
@@ -821,7 +891,7 @@
   </header>
 
   <div class="setup-content">
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if error}<p class="error" role="alert" bind:this={errorLine}>{error}</p>{/if}
     {#if setupReadFailed}<button type="button" class="btn btn-soft btn-sm" disabled={profilesLoading} onclick={() => void load()}>Retry setup</button>{/if}
     {#if exchanges.length > 0}
       <!-- QUI-W02 – W04 — the setup conversation so far. -->
@@ -857,8 +927,8 @@
         {@render checkList(system.checks, "Device checks")}
         <div class="recommended">
           <p class="eyebrow">Local models on this device</p>
-          <strong>About {system.recommended_local_model.parameters} parameters</strong>
-          <span>{system.recommended_local_model.note} A model this size is {system.recommended_local_model.download} to download. Nothing is downloaded unless you choose a model.</span>
+          <strong>{system.recommended_local_model.name || "None recommended"}</strong>
+          <span>{system.recommended_local_model.note} {#if system.recommended_local_model.model}It is {system.recommended_local_model.download} to download. Nothing is downloaded until you ask for it.{/if}</span>
         </div>
         <dl class="summary">
           <div><dt>Your data</dt><dd class="path">{system.locations.data}</dd></div>
@@ -953,15 +1023,12 @@
             <Icon name="system" size="md" />
             <strong>On this computer</strong>
             <span>
-              {#if system?.recommended_local_model}
-                About {system.recommended_local_model.parameters} parameters fits here · {system.recommended_local_model.download}
+              {#if system?.recommended_local_model?.model}
+                {system.recommended_local_model.name} fits here · {system.recommended_local_model.download} download
               {:else}
                 Private and free; runs on this device.
               {/if}
             </span>
-            {#if system?.ready && recommended?.action === "choose" && profiles.find((p) => p.profile_id === recommended?.profileId)?.local_only}
-              <em class="tag">Recommended</em>
-            {/if}
           </button>
           <button class="think" onclick={thinkWithAccount}>
             <Icon name="connections" size="md" />
@@ -993,7 +1060,7 @@
               : `Reading ${autoChoosing}'s models.`}</span>
           {:else if picked !== null}
             <strong>{picked} is your default model</strong>
-            <span>It answered a test request. You can change it any time in Models.</span>
+            <span>{modelAnswer === "ready" ? "It answered a test request. " : ""}You can change it any time in Models.</span>
           {:else}
             <strong>{recommended.label}</strong>
             <span>{recommended.detail}</span>
@@ -1007,13 +1074,31 @@
               <button class="primary choose" disabled={busy || quickStarting !== null} aria-busy={quickStarting !== null} onclick={() => void useQuickModel(quickModels!.models[0])}>
                 {quickStarting !== null ? `Starting ${modelName(quickStarting)}…` : `Use ${modelName(quickModels.models[0])}`}
               </button>
+              {#if quickModels.models.length > 1}
+                <button class="quiet" aria-expanded={quickListOpen} aria-controls="quick-models" onclick={() => (quickListOpen = !quickListOpen)}>
+                  Choose from {quickModels.models.length} models
+                </button>
+              {/if}
               <button
                 class="quiet"
                 onclick={() => {
-                  pickerRequest = recommended?.profileId ?? null;
+                  pickerRequest = null;
                   showAllProviders = true;
-                }}>{quickModels.models.length > 1 ? `Choose from ${quickModels.models.length} models` : "Other options"}</button>
+                }}>Other options</button>
             </div>
+            {#if quickListOpen && quickModels.models.length > 1}
+              <ul id="quick-models" class="quick-models" aria-label={`Models from ${providerName(recommended.provider)}`}>
+                {#each quickModels.models as model (model)}
+                  <li>
+                    <span class="quick-model-name">
+                      <strong>{modelName(model)}</strong>
+                      {#if quickModels.withoutTools.includes(model)}<span>Answers only; cannot use files, search or other tools</span>{/if}
+                    </span>
+                    <button class="quiet" disabled={busy || quickStarting !== null} aria-label={`Use ${modelName(model)}`} onclick={() => void useQuickModel(model)}>Use</button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
           {:else if !allProvidersOpen && picked === null}
             <!-- The recommendation asks for a model; the picker that answers it
                  is in the providers below, so it opens them — and, BUG-344, that
@@ -1039,22 +1124,10 @@
           For sums, tables and code, choose a larger model. Small, fast models answer quickly but can
           misread a table or a total; you can change the default any time in Models.
         </p>
-        {#if providerFocus === "local" && !profiles.some((p) => p.local_only && p.provider_running === true)}
-          <!-- A5 — no local server is running: one recommended model for this
-               machine, through the existing download and llama.cpp engine. -->
-          <div class="card imported" role="group" aria-label="Get a recommended model">
-            <p class="eyebrow">No local model server is running</p>
-            <p class="imported-row">
-              <span>
-                {#if system?.recommended_local_model}
-                  A model of about {system.recommended_local_model.parameters} parameters fits this computer ({system.recommended_local_model.download}).
-                {:else}
-                  Raiker can download a model and run it with its own engine.
-                {/if}
-              </span>
-              <a class="btn btn-primary btn-sm" href="#/models?tab=add&source=huggingface">Get a recommended model</a>
-            </p>
-          </div>
+        {#if providerFocus === "local"}
+          <!-- A5 — one named model for this machine, through the existing
+               Ollama pull. Raiker's own engine stays one press away. -->
+          <LocalModelPick onready={async (profileId, model) => { await chooseModel(profileId, model); }} />
         {/if}
         <ProviderMatrix
           {profiles}
@@ -1073,6 +1146,19 @@
         <p class="picked" role="status">
           {picked} is selected.{pickedLocation ? ` ${inferenceSentence(pickedLocation)}` : ""} Next, where model requests may travel.
         </p>
+        {#if modelAnswer === "checking"}
+          <p class="note" role="status" data-testid="model-answer">Asking {picked} for a first answer… A model on this computer can take a minute to load.</p>
+        {:else if modelAnswer === "unknown"}
+          <p class="note" role="status" data-testid="model-answer">
+            Raiker could not test {picked}, so it may not answer yet.
+            <button type="button" class="quiet" disabled={busy} onclick={() => void testChosenModel()}>Test again</button>
+          </p>
+        {/if}
+      {/if}
+      {#if picked === null && refusedRef !== null}
+        <div class="actions">
+          <button type="button" class="quiet" disabled={busy} data-testid="test-refused-model" onclick={() => void testRefusedModel()}>Test {modelName(refusedRef.model)} again</button>
+        </div>
       {/if}
       <div class="actions">
         <!-- FIRST-06 — this is not the way out of an incomplete flow. Everything
@@ -1085,12 +1171,13 @@
           {#if picked === null}
             <span class="continue-hint" id="model-continue-hint" role="status">Choose a default model to continue</span>
           {/if}
+          {@const untested = picked !== null && (modelAnswer === "checking" || modelAnswer === "unknown")}
           <button
-            class="primary"
+            class={untested ? "quiet" : "primary"}
             disabled={busy || picked === null}
             aria-describedby={picked === null ? "model-continue-hint" : undefined}
             onclick={continueWithModel}
-          >Continue</button>
+          >{untested ? "Continue without a test" : "Continue"}</button>
         {:else if allProvidersOpen}
           <button class="primary" disabled={busy} onclick={deferModel}>Decide later</button>
         {/if}
@@ -1173,7 +1260,10 @@
     {:else}
       <!-- QUI-W05 — the first task, in the same conversation. REM-LAUNCH-01:
            what it says is scoped to what was actually set up. -->
-      <h1 id="setup-title" class="raiker-line">{modelChosen ? FIRST_TASK_READY : FIRST_TASK_NO_MODEL}</h1>
+      <h1 id="setup-title" class="raiker-line">{!modelChosen ? FIRST_TASK_NO_MODEL : modelAnswer === "unknown" ? FIRST_TASK_UNTESTED : FIRST_TASK_READY}</h1>
+      {#if modelChosen && modelAnswer === "unknown"}
+        <p class="note" role="status">{picked ?? "Your model"} has not answered a test yet. Say hello to try it, or choose another in <a href="#/models">Models</a>.</p>
+      {/if}
       {#if modelChosen && quickDefaults}
         <p class="note" data-testid="setup-defaults">This machine, voice and approvals use safe defaults. Change them any time in <a href="#/settings">Settings</a>.</p>
       {/if}
@@ -1185,11 +1275,11 @@
              and the reply (or what to fix) is the first thing in Chat. -->
         <div class="actions hello">
           <button type="button" class="primary" data-testid="setup-say-hello" disabled={busy}
-            onclick={() => { firstTask = HELLO_PROMPT; void sendFirstTask(); }}>Say hello</button>
+            onclick={() => void sendFirstTask(HELLO_PROMPT)}>Say hello</button>
           <span class="note">Sends “{HELLO_PROMPT}” to check your model answers.</span>
         </div>
       {/if}
-      <form class="card first-task" onsubmit={(event) => void sendFirstTask(event)}>
+      <form class="card first-task" onsubmit={(event) => { event.preventDefault(); void sendFirstTask(); }}>
         <label class="sr-only" for="first-task">What should we do first?</label>
         <textarea
           id="first-task"
@@ -1198,7 +1288,9 @@
           rows="2"
           placeholder="What would you like Raiker to do?"
           onkeydown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) void sendFirstTask(event);
+            if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+            event.preventDefault();
+            void sendFirstTask();
           }}
         ></textarea>
         <div class="actions">
@@ -1244,14 +1336,20 @@
 </section>
 
 <style>
-  .quick-use { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .quick-use { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: var(--space-2); }
+  .quick-models { list-style: none; margin: var(--space-2) 0 0; padding: 0; max-width: 40rem; max-height: 18rem; overflow-y: auto; }
+  .quick-models li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--neutral-border); }
+  .quick-models li:first-child { border-top: 0; }
+  .quick-model-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
   /* One focused column. The Setup window before sign-in has the same shape
      (desktop/static/setup.css), so installing and setting up read as one flow. */
   .setup-shell { width: min(52rem, 100%); margin: 0 auto; display: grid; align-content: start; gap: clamp(1.5rem, 4vw, 2.5rem); padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) var(--space-6); }
   /* Where you are stays in view while the model list under it is scrolled. */
   /* An opaque band the full width of the window, so the model list scrolls
-     under it rather than through it. */
-  .setup-top { position: sticky; top: 0; z-index: 1; display: grid; gap: var(--space-4); padding: var(--space-3) 0 var(--space-4); background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); border-bottom: 1px solid transparent; }
+     under it rather than through it. It carries the sheet's own ground, glow
+     included, fixed to the window so the two line up and no edge shows. */
+  .setup-top { max-width: none; position: sticky; top: 0; z-index: 1; display: grid; gap: var(--space-4); padding: var(--space-3) 0 var(--space-4); border-bottom: 1px solid transparent; }
+  .setup-top::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--setup-ground, var(--bg)); background-attachment: fixed; }
   .setup-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .skip { padding: .35rem .75rem; }
   /* QUI-W02 – W05 — the setup conversation: Raiker's lines on the left, the
@@ -1271,7 +1369,6 @@
   .think-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
   .think { position: relative; display: grid; justify-items: start; align-content: start; gap: .3rem; padding: var(--space-4); border: 1px solid var(--neutral-border); border-radius: var(--r-lg); background: var(--surface); color: var(--text-2); text-align: left; font: inherit; cursor: pointer; }
   .think:hover:not(:disabled) { border-color: var(--accent-border); background: var(--accent-soft); }
-  .tag { font-style: normal; font-size: var(--text-2xs); font-weight: 700; color: var(--accent); }
   .first-task textarea { width: 100%; min-height: 3.5rem; resize: vertical; border: 0; background: transparent; color: var(--text-1); font: inherit; line-height: 1.5; }
   .first-task textarea:focus { outline: none; }
   .first-task .actions { justify-content: space-between; }
@@ -1300,6 +1397,7 @@
   /* Recommended is one sentence with a reason, not a card competing with the
      matrix below it: the point is that most owners need read no further. */
   .recommended .choose { justify-self: start; margin-top: var(--space-2); }
+  .recommended .quick-use .choose { margin-top: 0; }
   .setup-facts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   .setup-facts li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--neutral-border); }
   .setup-facts li:first-child { border-top: 0; }

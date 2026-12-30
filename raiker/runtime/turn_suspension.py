@@ -195,6 +195,11 @@ def queued_denial_outcome(*, tool_name: str, reasons: list[str]) -> dict[str, An
             "this turn. Do what you can without it, then tell the owner what is left."
             if reasons == ["capability_contained"]
             else
+            f"`{tool_name}` is outside the toolset the owner chose for this turn, so this call did not run. "
+            "Do not call it again in this turn. Do what you can without it, then tell the owner what is left "
+            "and that they can change the toolset under Tools."
+            if "tool_not_in_toolset" in reasons
+            else
             "Policy refused this call, so it did not run. The other calls in this "
             "batch were decided separately — do not assume they were refused too."
         ),

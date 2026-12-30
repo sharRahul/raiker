@@ -166,7 +166,7 @@
         onclick={() => (tab = "running")}
       >
         Running
-        {#if running.length > 0}<span class="count">{running.length}</span>{/if}
+        {#if running.length > 0}<span class="badge badge-count">{running.length}</span>{/if}
       </button>
       <button
         type="button"
@@ -429,13 +429,6 @@
   .tabs button:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
-  }
-  .count {
-    font-size: var(--text-2xs);
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-radius: var(--r-pill);
-    padding: 0 0.32rem;
   }
   .header-actions {
     display: flex;

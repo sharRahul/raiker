@@ -5215,6 +5215,96 @@ ALTER TABLE sessions ADD COLUMN preset_id TEXT;
 ALTER TABLE sessions ADD COLUMN preset_version INTEGER;
 """
 
+PERSONA_ASSIGNMENTS_MIGRATION_ID = "RAIKER-2146-persona-assignments"
+#: A persona carried by unattended work: a routine's runs or a channel's turns.
+#: It narrows them exactly as `@` narrows a typed turn. `results_unseen` counts
+#: finished runs the owner has not opened yet.
+PERSONA_ASSIGNMENTS_SQL = """
+ALTER TABLE personas ADD COLUMN color TEXT NOT NULL DEFAULT 'slate';
+ALTER TABLE tasks ADD COLUMN persona_id TEXT;
+ALTER TABLE tasks ADD COLUMN results_unseen INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE channel_pairings ADD COLUMN persona_id TEXT;
+"""
+
+TOOLSETS_MIGRATION_ID = "RAIKER-2147-toolsets"
+#: Named toolsets: a list of tool names a turn is offered at most. A set grants
+#: nothing. A conversation or a channel names the one it uses by id; NULL is no
+#: set, and an id with no row behind it offers no optional tools.
+TOOLSETS_SQL = """
+CREATE TABLE IF NOT EXISTS toolsets (
+  toolset_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  tools_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_toolsets_user_name ON toolsets (user_id, lower(name));
+ALTER TABLE sessions ADD COLUMN toolset_id TEXT;
+ALTER TABLE channel_pairings ADD COLUMN toolset_id TEXT;
+"""
+
+PENDING_DELETIONS_MIGRATION_ID = "RAIKER-2148-pending-deletions"
+#: Deletions not yet in ``.raiker/deletions.jsonl``, noted in the transaction
+#: that made them and removed once written there. Content-free, as the file is.
+PENDING_DELETIONS_SQL = """
+CREATE TABLE IF NOT EXISTS pending_deletions (
+  pending_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  object_id TEXT NOT NULL,
+  owner_principal_id TEXT NOT NULL,
+  at TEXT NOT NULL,
+  source_session_id TEXT
+);
+"""
+
+CHANNEL_FAILED_MESSAGES_MIGRATION_ID = "RAIKER-2149-channel-failed-messages"
+#: Messages from allowed senders that Raiker could not handle after several
+#: tries, kept with their words until the owner tries again or discards them.
+CHANNEL_FAILED_MESSAGES_SQL = """
+CREATE TABLE IF NOT EXISTS channel_failed_messages (
+  failed_id TEXT PRIMARY KEY,
+  connector_id TEXT NOT NULL,
+  event_key TEXT NOT NULL,
+  sender_id TEXT NOT NULL,
+  sender_label TEXT,
+  conversation_scope TEXT NOT NULL,
+  text TEXT NOT NULL,
+  error_class TEXT NOT NULL,
+  attempts INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (connector_id, event_key)
+);
+"""
+
+CHANNEL_READ_PLACES_MIGRATION_ID = "RAIKER-2150-channel-read-places"
+#: How far a listener has read in each chat, kept apart from the events it
+#: accepted: trying an old message again must not move it back.
+CHANNEL_READ_PLACES_SQL = """
+CREATE TABLE IF NOT EXISTS channel_read_places (
+  connector_id TEXT NOT NULL,
+  chat TEXT NOT NULL,
+  place TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (connector_id, chat)
+);
+"""
+
+MODEL_CAPABILITY_CHECKS_MIGRATION_ID = "RAIKER-2145-model-capability-checks"
+#: What a model proved it can do for Build, per account: an observation with its
+#: evidence, never a grant.
+MODEL_CAPABILITY_CHECKS_SQL = """
+CREATE TABLE IF NOT EXISTS model_capability_checks (
+  owner_principal_id TEXT NOT NULL,
+  profile_id TEXT NOT NULL,
+  model TEXT NOT NULL,
+  result_json TEXT NOT NULL,
+  checked_at TEXT NOT NULL,
+  PRIMARY KEY (owner_principal_id, profile_id, model)
+);
+"""
+
 MEMORY_AUTO_KEEP_MIGRATION_ID = "RAIKER-2137-memory-auto-keep"
 #: Raiker remembers on its own unless the owner asks it to ask first. 0 is the
 #: default: remember, show it under the answer, Undo in one click.
@@ -5708,6 +5798,12 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(AGENT_PRESETS_MIGRATION_ID, AGENT_PRESETS_SQL),
     Migration(LIVE_TOPIC_REVISIONS_MIGRATION_ID, LIVE_TOPIC_REVISIONS_SQL),
     Migration(CONNECTOR_INTENT_DIGEST_MIGRATION_ID, CONNECTOR_INTENT_DIGEST_SQL),
+    Migration(MODEL_CAPABILITY_CHECKS_MIGRATION_ID, MODEL_CAPABILITY_CHECKS_SQL),
+    Migration(PERSONA_ASSIGNMENTS_MIGRATION_ID, PERSONA_ASSIGNMENTS_SQL),
+    Migration(TOOLSETS_MIGRATION_ID, TOOLSETS_SQL),
+    Migration(PENDING_DELETIONS_MIGRATION_ID, PENDING_DELETIONS_SQL),
+    Migration(CHANNEL_FAILED_MESSAGES_MIGRATION_ID, CHANNEL_FAILED_MESSAGES_SQL),
+    Migration(CHANNEL_READ_PLACES_MIGRATION_ID, CHANNEL_READ_PLACES_SQL),
 )
 
 #: DEC-17 step 8 — how far along the registry this build is, as one number.

@@ -268,16 +268,23 @@ describe("first-run setup", () => {
         chat_profiles: [],
       },
       "GET /api/model-library": { roots: [], models: [] },
-      "GET /api/models/ollama-local/provider-models": { status: "available", models: ["llama3:latest", "qwen3:8b"], reason_code: null },
-      "PUT /api/model-selection": { profile_id: "ollama-local", model: "llama3:latest" },
+      "GET /api/models/ollama-local/provider-models": { status: "available", models: ["llama3:latest", "qwen3:8b"], without_tools: ["llama3:latest"], reason_code: null },
+      "PUT /api/model-selection": { profile_id: "ollama-local", model: "qwen3:8b" },
       "POST /api/models/ollama-local/readiness": { ready: true },
     });
     render(ModelSetupView);
-    const use = await screen.findByRole("button", { name: /^Use Llama 3/ });
-    expect(screen.getByRole("button", { name: "Choose from 2 models" })).toBeInTheDocument();
+    // The offered model is the first that can use tools, not the first listed.
+    const use = await screen.findByRole("button", { name: /^Use Qwen/ });
+    expect(screen.getAllByText("Recommended")).toHaveLength(1);
+    // The others are chosen in place, without opening every provider.
+    await fireEvent.click(screen.getByRole("button", { name: "Choose from 2 models" }));
+    const list = screen.getByRole("list", { name: /^Models from/ });
+    expect(within(list).getAllByRole("button")).toHaveLength(2);
+    expect(within(list).getAllByRole("listitem")[1]).toHaveTextContent(/Llama 3.*Answers only/);
+    expect(use).toBeInTheDocument();
     await fireEvent.click(use);
     await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes("/api/model-selection") && (init as RequestInit)?.method === "PUT")).toBe(true),
+      expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes("/api/model-selection") && (init as RequestInit)?.method === "PUT" && String((init as RequestInit).body).includes("qwen3:8b"))).toBe(true),
     );
   });
 
@@ -410,18 +417,24 @@ describe("first-run setup", () => {
     expect(screen.queryByLabelText("OpenRouter API key")).not.toBeInTheDocument();
   });
 
-  it("offers one recommended local model when no local server runs (A5)", async () => {
+  it("names one local model for this computer (A5)", async () => {
     stubFetch({
       "GET /api/setup": required,
       "GET /api/models": { profiles: REGISTRY, chat_profiles: [] },
       "GET /api/model-library": { roots: [], models: [] },
-      "GET /api/setup/system": { checks: [], blocking: [], ready: true, recommended_local_model: { parameters: "7B–14B", download: "about 4–9 GB", note: "" }, locations: { data: "", models: "", backups: "" } },
+      "GET /api/model-operations": { items: [] },
+      "GET /api/local-model-pick": {
+        state: "server_missing", profile_id: "ollama-local-openai-compatible", installed_model: null,
+        memory_bytes: 17179869184, free_bytes: 90e9, needed_bytes: 8.7e9,
+        pick: { model: "qwen3.5:9b-q4_K_M", name: "Qwen3.5 9B", parameters: "9B", download_bytes: 6550825550, min_memory_gb: 16, source: "https://ollama.com/library/qwen3.5/tags" },
+      },
     });
     render(ModelSetupView);
     await openLocal();
-    const card = await screen.findByRole("group", { name: "Get a recommended model" });
-    await waitFor(() => expect(card).toHaveTextContent("about 7B–14B parameters fits this computer"));
-    expect(within(card).getByRole("link", { name: "Get a recommended model" })).toHaveAttribute("href", "#/models?tab=add&source=huggingface");
+    const card = await screen.findByRole("region", { name: "Qwen3.5 9B" });
+    expect(card).toHaveTextContent("qwen3.5:9b-q4_K_M");
+    expect(within(card).getByRole("button", { name: "Get Ollama" })).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Use a model file without Ollama" })).toHaveAttribute("href", "#/models?tab=add&source=huggingface");
   });
 
   it("offers a model another agent uses and opens that provider's key box (A6)", async () => {
@@ -1085,5 +1098,112 @@ describe("the Model step with connected providers", () => {
     await waitFor(() => expect(screen.getByRole("radio", { name: /Work in the sandbox/ })).toBeChecked());
     await fireEvent.click(screen.getByRole("radio", { name: /Ask first/ }));
     expect(screen.getByRole("radio", { name: /Ask first/ })).toBeChecked();
+  });
+});
+
+describe("setup leaves only on a saved answer", () => {
+  const atFinish = {
+    ...required, status: "in_progress", stage: "finish",
+    selected_profile_id: "ollama-local", selected_model: "llama3:latest",
+  };
+  /** The save fails until `works()` is called, then echoes like the host. */
+  function flakySave(initial: Record<string, unknown>, check?: () => Promise<Response>) {
+    let ok = false;
+    const routed = stubFetch({
+      "GET /api/setup": initial,
+      "GET /api/models": {
+        profiles: [profile({ profile_id: "ollama-local", provider: "ollama", provider_detected: true, provider_running: true, configured: false })],
+        chat_profiles: [], current_profile_id: null, current_model: null,
+      },
+      "GET /api/models/ollama-local/provider-models": {
+        profile_id: "ollama-local", provider: "ollama", status: "available", reason_code: null, models: ["llama3:latest"],
+      },
+      "GET /api/model-library": { roots: [], models: [] },
+      "PUT /api/model-selection": { ok: true },
+    });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input).split("?")[0];
+      if (url.endsWith("/api/setup") && init?.method === "PUT") {
+        if (!ok) throw new TypeError("offline");
+        return { ok: true, status: 200, json: async () => ({ ...required, ...JSON.parse(String(init.body)) }) } as Response;
+      }
+      if (check && url.endsWith("/api/model-readiness/check")) return check();
+      return (routed as unknown as typeof fetch)(input, init);
+    }));
+    return { works: () => (ok = true) };
+  }
+  const answer = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
+
+  it("offers to test a local model again after it did not answer", async () => {
+    let up = false;
+    const save = flakySave({ ...required, status: "in_progress", stage: "model" }, async () =>
+      answer(up ? { state: "ready", ready: true, summary: "Ready", remediation: "" }
+        : { state: "blocked", ready: false, summary: "Ollama is not running.", remediation: "Open Ollama." }));
+    save.works();
+    render(ModelSetupView);
+    await fireEvent.click(await screen.findByRole("button", { name: /^Use Llama/i }));
+    const alert = await screen.findByText(/did not answer\. Open Ollama\./);
+    expect(alert).not.toHaveTextContent("account");
+    up = true;
+    await fireEvent.click(await screen.findByTestId("test-refused-model"));
+    expect(await screen.findByText(/It answered a test request/)).toBeInTheDocument();
+    expect(screen.queryByTestId("test-refused-model")).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+  });
+
+  it("keeps the first task and stays when the save fails, then sends it once", async () => {
+    window.location.hash = "#/setup";
+    const save = flakySave(atFinish);
+    render(ModelSetupView);
+    const box = await screen.findByPlaceholderText("What would you like Raiker to do?");
+    await fireEvent.input(box, { target: { value: "Plan my week" } });
+    for (const name of ["Send", "Say hello", "Go to Home", "Skip setup"]) {
+      await waitFor(() => expect(screen.getByRole("button", { name })).toBeEnabled());
+      await fireEvent.click(screen.getByRole("button", { name }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Raiker could not save that");
+      expect(window.location.hash).toBe("#/setup");
+    }
+    expect(box).toHaveValue("Plan my week");
+    expect(takeChatHandoff()).toBeNull();
+
+    save.works();
+    await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/new-chat"));
+    expect(takeChatHandoff()?.text).toBe("Plan my week");
+  });
+
+  it("does not call a model ready when its test could not run", async () => {
+    let reachable = false;
+    const save = flakySave(required, async () => {
+      if (!reachable) throw new TypeError("timed out");
+      return answer({ state: "ready", ready: true });
+    });
+    save.works();
+    render(ModelSetupView);
+    await fireEvent.click(await screen.findByRole("button", { name: /^Use / }));
+    expect(await screen.findByText(/could not test .* so it may not answer yet/)).toBeInTheDocument();
+    // Still on this step, with a way to ask again and an explicit way on.
+    expect(screen.getByRole("button", { name: "Continue without a test" })).toBeEnabled();
+    expect(screen.queryByText(/It answered a test request/)).not.toBeInTheDocument();
+    reachable = true;
+    await fireEvent.click(screen.getByRole("button", { name: "Test again" }));
+    expect(await screen.findByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(screen.getByText(/It answered a test request/)).toBeInTheDocument();
+  });
+
+  it("says a test is running, and a late refusal does not undo a later step", async () => {
+    let settle: (r: Response) => void = () => {};
+    const save = flakySave(required, () => new Promise((resolve) => (settle = resolve)));
+    save.works();
+    render(ModelSetupView);
+    await fireEvent.click(await screen.findByRole("button", { name: /^Use / }));
+    expect(await screen.findByText(/for a first answer/)).toBeInTheDocument();
+    const on = screen.getByRole("button", { name: "Continue without a test" });
+    await waitFor(() => expect(on).toBeEnabled());
+    await fireEvent.click(on);
+    expect(await screen.findByRole("checkbox", { name: /edit files in this project/ })).toBeInTheDocument();
+    settle(answer({ state: "blocked", ready: false, summary: "No." }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

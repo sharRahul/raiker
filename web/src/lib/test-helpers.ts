@@ -94,6 +94,7 @@ export const DIAGNOSTICS: Diagnostics = {
   background_workers: [],
   search_indexes: [],
   scheduler_queue: { due: 0, oldest_due_at: null, oldest_wait_seconds: null, host_paused: false },
+  deletions_not_recorded: 0,
   storage_space: { state: "ok", free_bytes: 500 * 1024 ** 3, total_bytes: 1000 * 1024 ** 3 },
   memory_pressure: { state: "ok", available_bytes: 16 * 1024 ** 3, total_bytes: 32 * 1024 ** 3 },
   model_profile_source: { kind: "packaged", location: "raiker.config/model-profiles.json" },
@@ -278,6 +279,8 @@ export function taskView(over: Partial<TaskView> = {}): TaskView {
     max_run_minutes: 60,
     max_tool_calls: null,
     max_run_cost_usd: null,
+    persona_id: null,
+    results_unseen: 0,
     // Empty, so `taskPhase` derives the phase from the status a test sets
     // rather than reading a default that disagrees with it.
     phase: "",

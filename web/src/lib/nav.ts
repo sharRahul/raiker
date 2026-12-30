@@ -214,7 +214,7 @@ export const HUB_TABS: Record<string, string[]> = {
   // QUI-L07 — three tabs: what is connected, the channels, and everything
   // technical as one segmented list. Overview is gone: with the catalogue in the
   // Add connection dialog, Services is short enough to be the overview.
-  connections: ["services", "channels", "advanced"],
+  connections: ["services", "channels", "discover", "advanced"],
   // QUI-L11 — Sessions moved to Work › Chats (`#/sessions?session=…` opens a
   // conversation's record there); `#/observe?tab=sessions` forwards with it.
   observe: ["overview", "activity", "checkpoints", "work", "notifications"],
@@ -451,6 +451,15 @@ export function tabFromHash(hash: string): string | null {
   if (aliased !== undefined && aliased.route === route) return aliased.tab;
   if (raw === "observe" && route === "work") return "threads";
   return tabs[0];
+}
+
+/** The four kinds of thing Connections › Discover offers, in its segment order. */
+export const DISCOVER_KINDS = ["connectors", "skills", "personas", "routines"] as const;
+export type DiscoverKind = (typeof DISCOVER_KINDS)[number];
+
+export function discoverKindFromHash(hash: string): DiscoverKind {
+  const asked = new URLSearchParams(hash.split("?", 2)[1] ?? "").get("kind");
+  return DISCOVER_KINDS.find((kind) => kind === asked) ?? "connectors";
 }
 
 /** The four kinds Connections › Advanced lists, in its segment order. */

@@ -111,9 +111,9 @@
 <svelte:window onclick={onWindowClick} />
 
 <div class="message-actions">
-  <button type="button" class="msg-action" onclick={() => void copy()} aria-label="Copy this message">
+  <button type="button" class="msg-action" onclick={() => void copy()} aria-label="Copy this message" title="Copy">
     <Icon name={copied === "copied" ? "check" : "copy"} size="sm" />
-    <span>{copied === "copied" ? "Copied" : copied === "failed" ? "Blocked" : "Copy"}</span>
+    {#if copied !== "idle"}<span>{copied === "copied" ? "Copied" : "Blocked"}</span>{/if}
   </button>
   <button
     type="button"
@@ -121,8 +121,9 @@
     {disabled}
     onclick={() => onedit(text)}
     aria-label="Edit this message and send it again"
+    title="Edit"
   >
-    <Icon name="file-edit" size="sm" /><span>Edit</span>
+    <Icon name="file-edit" size="sm" />
   </button>
   <button
     type="button"
@@ -130,8 +131,9 @@
     {disabled}
     onclick={() => onretry(text)}
     aria-label="Send this message again"
+    title="Retry"
   >
-    <Icon name="refresh" size="sm" /><span>Retry</span>
+    <Icon name="refresh" size="sm" />
   </button>
   {#if hasMore}
     <div class="more" bind:this={moreEl}>
@@ -142,9 +144,10 @@
         aria-haspopup="menu"
         aria-expanded={moreOpen}
         aria-label="More actions for this message"
+        title="More"
         onclick={() => (moreOpen = !moreOpen)}
       >
-        <Icon name="more" size="sm" /><span class="sr-only">More</span>
+        <Icon name="more" size="sm" />
       </button>
       {#if moreOpen}
         <!-- UX-CHAT-05 — these three are Continuity: where the conversation
@@ -286,7 +289,10 @@
   .msg-action {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.22rem;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
     padding: 0.14rem 0.34rem;
     border: 0;
     border-radius: var(--r-sm);

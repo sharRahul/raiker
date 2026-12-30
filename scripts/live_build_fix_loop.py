@@ -5,7 +5,7 @@ Drives a running ``raiker-web`` over loopback, as its owner, with whatever model
 the host serves for Build (the beta round serves a 7B GGUF on the owner's GPU):
 
 1. a disposable repository with one bug and the test that catches it;
-2. a project that declares ``python -m unittest discover -q`` as its check, the repository
+2. a project that declares ``python3 -m unittest discover -q`` (``python`` on Windows) as its check, the repository
    selected, and a session command grant for exactly that check;
 3. one Build turn asking for the fix. Every write and command the agent
    proposes is approved by the owner here, and every attempt is recorded;
@@ -34,7 +34,8 @@ from typing import Any
 
 # The standard library's runner: the command sandbox reaches only a system
 # Python, and pytest is often installed for the owner's account alone.
-CHECK = "python -m unittest discover -q"
+# macOS has no `python`, only `python3`; Windows has it the other way round.
+CHECK = f"{'python' if sys.platform == 'win32' else 'python3'} -m unittest discover -q"
 BUGGY = "def average(values):\n    return sum(values) / (len(values) + 1)\n"
 TEST = (
     "import unittest\n\nfrom stats import average\n\n\n"
@@ -112,7 +113,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     repo_id = host.call("POST", "/api/code/repos", {"kind": "local", "path": repo.name})["repo_id"]
     host.call("PUT", "/api/code/repos/selection", {"repo_id": repo_id})
     first = host.call("POST", "/api/prompts", {
-        "text": "Look at the repository.", "surface": "build", "project_id": project, "capability_modes": {},
+        "text": "Reply with the word ready. Use no tools.", "surface": "build", "project_id": project, "capability_modes": {},
         "model_profile": args.profile, "model": args.model,
     })
     session = str(first["session_id"])

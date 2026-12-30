@@ -130,6 +130,8 @@ class ModelMessage:
     #: block, retrieval) rather than the standing system prompt. A provider
     #: that caches a prefix keeps these out of it.
     turn_context: bool = False
+    # Local decoding hint for this request only. Never serialized as a tool grant.
+    build_text_tool: str | None = None
 
     def __post_init__(self) -> None:
         if self.role not in MODEL_ROLES:

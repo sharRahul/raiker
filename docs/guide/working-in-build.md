@@ -28,9 +28,9 @@ in Build, it would be refused in Chat too, and the control that opens it is on
    off. Nothing is broken — you have not opened anything yet. Open only what the
    work needs, on [Permissions](permissions-and-runtime-modes.md).
 4. **Choose a project.** Build reads and writes inside one project and refuses
-   to send without one. Pick one from `+` → **Work in a project**, or from the
-   **Choose one** offer in the line under the composer that says a project is
-   still needed. A turn run in a project may use **that project's files, that
+   to send without one. Pick one from `+` → **Work in a project**, or type your
+   request and use **Choose one** in the line that says a project is still
+   needed. With no projects yet, that line links to Projects. A turn run in a project may use **that project's files, that
    project's memory, and your account memory** — nothing from another project.
    The composer's context line names the project it will run in; this is what
    that name means. See [Tasks and projects](tasks-and-projects.md).
@@ -88,8 +88,8 @@ access and the shared default are managed in **Permissions**, not granted by a
 composer pill.
 
 **Permissions → Overview → Default mode** offers **Ask first**, **Work in the
-sandbox** and **Read-only**. Its **Advanced** section offers **Manually approve**,
-**Work in sandbox** and **Decline what needs asking**. The sandbox policy permits
+sandbox** and **Read-only**. Its **Advanced** section offers **Ask first**, **Accept
+edits**, **Work in the sandbox** and **Unattended**. The sandbox policy permits
 verified preparation in a disposable task copy while consequential effects
 still need their ordinary authority. Legacy Auto/Skip approval settings migrate
 conservatively; there is no Skip bypass.
@@ -104,8 +104,10 @@ Build uses the same composer as Chat and Design, with one control Chat does not
 have:
 
 ```text
-[ + ]  [ Tools ]  [ Run within limits ▾ ]  [ Context ]  [ Model ]  [ Run ]
+  +   Tools   Context   Run within limits   Model             wave   Run
 ```
+
+It rests as one line and opens when you click it or type, [as in Chat](working-in-chat.md#the-composer).
 
 The **mode** stays on the bar because it decides how much the next press is
 allowed to do and it changes from turn to turn. The repository and the project
@@ -139,14 +141,16 @@ model that cannot run — the line under the composer names that one link and
 offers the place that fixes it.
 
 `+` adds to this turn: **Upload a file**, **Choose from the project**, **Mention
-a file from the code map**, **Work in a project**, **Dictate**. Dictation also has its own microphone button beside **Run**, as in Chat and
+a file from the code map**, **Work in a project**, **Dictate**. Dictation also has its own wave button beside **Run**, as in Chat and
 Design.
 
 **Tools** carries what Build can be asked to do, including two Chat does not
 have — **Run a command** in the governed terminal, and the code-map mention
 above. A capability that is turned off is listed with the reason and a way to
 change it; nothing in the menu grants anything, and the runtime still judges
-each action when it is invoked.
+each action when it is invoked. The menu starts with
+[**Toolset**](working-in-chat.md#toolsets--which-tools-a-conversation-may-use),
+which limits this task to some of your tools.
 
 `/` opens the commands Build really has:
 
@@ -542,9 +546,32 @@ here** (no verifier on this machine). An unsigned commit shows nothing. Raiker
 never signs a commit itself — a signing key that asks for a passphrase would
 stall the approved commit — so this reports your signing, not its own.
 
+### What the chosen model can do
+
+Above the message box, Build shows the last result of testing that exact model:
+**Not tested**, **Chat only**, **Direct reads only**, **Tools verified** or **Not
+reachable**. Open it and choose **Test this model**: Raiker writes a random value
+to a temporary file and checks four things separately — the model answers, it
+chats, it can answer from a file Raiker read, and it can call a tool itself. None
+of your files are touched.
+
+- *Direct reads only* means it can answer about a file you name, but did not call
+  a tool, so edits and commands may not work.
+- *Not reachable* keeps the earlier results and says they are from the last time
+  the model answered.
+- The result informs you. It never blocks a model and never permits anything.
+
+### Which file a turn means
+
+Above the composer, Build names the folder that would receive edits and the
+project that holds the conversation. When your message names a file, it adds the
+file's full path in the workspace. If another folder in play has a file of the
+same name — two READMEs, say — it warns you before you run. An approval whose
+file is outside the selected repository says so on the card.
+
 ## Reading the repository
 
-**Files** on the Build header opens the connected repository beside the
+**Files** (the folder icon) on the Build header opens the connected repository beside the
 conversation: a tree you expand one folder at a time, and a read-only viewer with
 syntax highlighting for the file you open. Drag the divider to resize it, or use
 the keyboard on it — arrow keys move it, `Home` and `End` take it to its limits.
@@ -584,6 +611,14 @@ Where you left it is where it comes back. The view you were reading and whether
 the pane was open survive a reload, the same way the file explorer's width and
 open state do — and, like the explorer, neither is restored as a drawer over a
 narrow window you did not ask to open.
+
+**See your page while you build it.** In **Preview**, choose **Running page**,
+enter the address your own page runs at, such as `localhost:5173`, and press
+**Open**. It can reload after each turn, and **Phone width** narrows it. Only
+plain `http` pages on this computer can be shown, never Raiker itself. The page
+loads as another site, so it receives none of Raiker's cookies, and Raiker does
+not read it or show it to the model. A page that refuses to be shown inside
+another stays blank: open it in your browser.
 
 **An approval comes first.** On a narrow window the workbench and the file
 explorer open as drawers over the conversation, which is where an approval is
@@ -758,6 +793,16 @@ Two honest limits: a schedule only fires while Raiker is running, so a closed
 laptop is a missed cadence (recorded as skipped rather than owed); and a cycle
 that finishes while nobody is looking updates the Tasks view and the audit log
 without reaching you.
+
+## Why a turn was slow, or wrong
+
+The line under an answer opens its receipt. **Time** splits the turn into loading
+the model, reading the prompt, reading files and writing; loading and prompt
+times come from the model's server when it reports them. **Files opened** gives
+the paths Raiker opened. **Reads that failed** names each file that was not found
+or not permitted, however the answer was worded. When the same file was not found
+twice in a turn, Raiker offers a likely path, and choosing it corrects your
+message.
 
 ## When something is refused
 

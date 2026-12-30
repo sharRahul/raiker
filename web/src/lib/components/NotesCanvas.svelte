@@ -310,7 +310,7 @@
             aria-label={`${node.type === "file" ? "Note" : "Card"}: ${label(node)}${selected === node.id ? ", selected" : ""}`}
             style:left={`${node.x - frame.left}px`} style:top={`${node.y - frame.top}px`}
             style:width={`${node.width}px`} style:height={`${node.height}px`}
-            onpointerdown={(e) => down(e, node)} onpointermove={move} onpointerup={up}
+            onpointerdown={(e) => down(e, node)} onpointermove={move} onpointerup={up} onpointercancel={up}
             onkeydown={(e) => key(e, node)}
           >
             {#if node.type === "text"}

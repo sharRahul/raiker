@@ -10,7 +10,7 @@
    */
   import { api } from "../api";
   import { failure } from "../errorCopy";
-  import { filterGraph, noteHref, ringLayout, graphViewBox, type GraphEdge, type GraphNode } from "../notes";
+  import { filterGraph, graphLabel, labelsThatFit, noteHref, ringLayout, graphViewBox, type GraphEdge, type GraphNode } from "../notes";
 
   const LIMIT = 150;
   let nodes = $state<GraphNode[]>([]);
@@ -44,6 +44,14 @@
       ? null
       : new Set(view.edges.flatMap((edge) => (edge.source === focus ? [edge.target] : edge.target === focus ? [edge.source] : [])).concat(focus)),
   );
+  /** Pointing at a note names it in full, then as many of its neighbours as fit. */
+  const labelled = $derived(
+    labelsThatFit(
+      neighbours === null ? view.nodes : view.nodes.filter((node) => neighbours.has(node.path)).sort((a, b) => Number(b.path === focus) - Number(a.path === focus)),
+      layout,
+      focus,
+    ),
+  );
   const unlinked = $derived(nodes.length - filterGraph(nodes, edges, { limit: nodes.length || 1 }).nodes.length);
 </script>
 
@@ -71,7 +79,7 @@
       <!-- 2026-12-14 sweep — a group, not an image: an image hides its
            contents, and these are links you can tab to. Each names its note,
            since a label is drawn only for some nodes. -->
-      <svg viewBox={graphViewBox(layout)} role="group" aria-label={`Note graph: ${view.nodes.length} notes and ${view.edges.length} links`}>
+      <svg viewBox={graphViewBox(layout, 80)} role="group" aria-label={`Note graph: ${view.nodes.length} notes and ${view.edges.length} links`}>
         {#each view.edges as edge (`${edge.source}>${edge.target}`)}
           <line
             x1={layout[edge.source].x} y1={layout[edge.source].y} x2={layout[edge.target].x} y2={layout[edge.target].y}
@@ -81,8 +89,8 @@
         {#each view.nodes as node (node.path)}
           <a href={noteHref(node.path)} aria-label={`${node.name}, ${node.degree} ${node.degree === 1 ? "link" : "links"}`} onmouseenter={() => (focus = node.path)} onmouseleave={() => (focus = null)} onfocus={() => (focus = node.path)} onblur={() => (focus = null)}>
             <circle cx={layout[node.path].x} cy={layout[node.path].y} r={3 + Math.min(node.degree, 6)} class:dim={neighbours !== null && !neighbours.has(node.path)} />
-            {#if view.nodes.length <= 40 || node.degree >= 3 || focus === node.path}
-              <text x={layout[node.path].x} y={layout[node.path].y + 16} text-anchor="middle" class:dim={neighbours !== null && !neighbours.has(node.path)}>{node.name}</text>
+            {#if labelled.has(node.path)}
+              <text x={layout[node.path].x} y={layout[node.path].y + 16} text-anchor="middle">{focus === node.path ? node.name : graphLabel(node.name)}</text>
             {/if}
           </a>
         {/each}
@@ -109,7 +117,7 @@
   svg { width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
   line { stroke: var(--border-strong); stroke-width: 1; }
   circle { fill: var(--accent); }
-  text { fill: var(--text-2); font-size: 11px; }
+  text { fill: var(--text-2); font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
   .dim { opacity: 0.18; }
   a:focus-visible circle { stroke: var(--focus-ring); stroke-width: 3; }
   .ranked { margin: 0; padding: 0; list-style: none; max-height: 32rem; overflow: auto; font-size: var(--text-sm); }

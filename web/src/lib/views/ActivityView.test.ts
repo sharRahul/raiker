@@ -95,7 +95,8 @@ describe("ActivityView", () => {
 
     expect(await screen.findByText("Raiker agent · turn_1")).toBeInTheDocument();
     expect(screen.getByText("tool_broker")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Turn identity" })).toBeInTheDocument();
+    // The identity sits under the actor it belongs to, not in a column of dashes.
+    expect(screen.getByText("tool_broker").closest("td")).toContainElement(screen.getByText("Raiker agent · turn_1"));
   });
 
   it("loads the audit log scoped to a linked session", async () => {

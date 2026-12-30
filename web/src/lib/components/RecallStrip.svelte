@@ -18,6 +18,7 @@
    * nothing still says so in one quiet line, because "no memory was used"
    * and "memory is off" are different facts an owner may need to tell apart.
    */
+  import { localDate } from "../format";
   import Icon from "./Icon.svelte";
   import type { RecalledMemory, TurnMemoryDisclosure } from "../apiTypes";
   import { disclosureDetail, disclosureShort, quietDisclosure } from "../memoryRecallMode";
@@ -65,7 +66,7 @@
   function expiryLabel(expiresAt: string | null): string | null {
     if (!expiresAt) return null;
     const date = new Date(expiresAt);
-    return Number.isNaN(date.getTime()) ? null : `Expires ${date.toLocaleDateString()}`;
+    return Number.isNaN(date.getTime()) ? null : `Expires ${localDate(date)}`;
   }
 
   function startEdit(memory: RecalledMemory) {

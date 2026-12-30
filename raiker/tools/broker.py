@@ -94,6 +94,7 @@ from raiker.tools.search import glob, grep
 from raiker.tools.skill_tools import skill_load, skill_search
 from raiker.tools.vector_tools import vector_get
 from raiker.tools.web_tools import weather_lookup, web_extract, web_fetch, web_search
+from raiker.toolsets import permits, withheld_tools
 
 if TYPE_CHECKING:
     from raiker.runtime.authority.models import Principal
@@ -198,6 +199,10 @@ class ToolBroker:
         # ADR-0005 — the tools this turn's persona leaves out; `tool_search`
         # never offers them. Set by the orchestrator at the start of each turn.
         self.persona_withheld_tools: frozenset[str] = frozenset()
+        # The tools this turn's toolset permits; ``None`` is no toolset. Set by
+        # the orchestrator before a turn's first tool call, and enforced in
+        # `execute`, so a call that was never offered is refused as well.
+        self.turn_toolset: frozenset[str] | None = None
         self.writer = writer
         self.hook_dispatcher = hook_dispatcher
         self.principal_id = principal_id
@@ -270,9 +275,12 @@ class ToolBroker:
                 # This turn's projected MCP tools are searchable too, resolved
                 # from the same discovery the projection uses so a search can
                 # never return a tool the turn could not have been offered.
-                mcp_specs=mcp_tool_specs(self.workspace_root, self.store, self.principal_id),
+                mcp_specs=[
+                    spec for spec in mcp_tool_specs(self.workspace_root, self.store, self.principal_id)
+                    if permits(self.turn_toolset, spec.name)
+                ],
                 # ADR-0005 — what this turn's persona leaves out (set by the orchestrator).
-                withheld=self.persona_withheld_tools,
+                withheld=self.persona_withheld_tools | withheld_tools(self.turn_toolset),
             ),
             # TOOL-72 — a suggestion the conversation draws as a card; it
             # connects nothing.
@@ -687,6 +695,9 @@ class ToolBroker:
             parent_identity=context.verified_identity,
             session_id=context.session_id,
             turn_id=context.turn_id,
+            # A delegated step runs on a broker of its own, so what this turn
+            # leaves out has to travel with the delegation.
+            withheld=self.persona_withheld_tools | withheld_tools(self.turn_toolset),
         )
         self._dispatch_subagent_hook(
             "SubagentStop",
@@ -2677,6 +2688,17 @@ class ToolBroker:
             decision = self._mcp_decision(action, decision, session_id)
         elif decision.decision == "allow" and action.tool_name == "github_read":
             decision = self._github_read_decision(action, decision)
+        # The turn's toolset, applied after policy and only ever toward a refusal.
+        if not permits(self.turn_toolset, action.tool_name):
+            decision = PolicyDecision(
+                decision_id=new_id("pol_"),
+                action_id=action.action_id,
+                decision="deny",
+                reasons=["tool_not_in_toolset", *decision.reasons],
+                requires_user_approval=False,
+                risk_level="blocked",
+                timestamp=utc_now(),
+            )
         # QUI-F21 — the project this conversation is filed in may narrow what
         # it can reach. Applied after policy and only ever toward a refusal.
         if decision.decision != "deny":
@@ -2841,6 +2863,11 @@ class ToolBroker:
                                 "can change them on the project's page."
                             }
                             if any(reason.startswith("denied_by_project_limit") for reason in decision.reasons)
+                            else {
+                                "message": "The toolset the owner chose for this turn leaves this tool out. "
+                                "The owner can choose another under Tools."
+                            }
+                            if "tool_not_in_toolset" in decision.reasons
                             else {}
                         ),
                     },

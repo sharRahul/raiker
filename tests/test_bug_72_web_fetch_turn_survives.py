@@ -180,6 +180,17 @@ class TestAStreamFailureKeepsItsOwnReason:
         assert provider_error_code(wrapped) == "provider_stream_failed:RuntimeError"
         assert "socket went away" not in str(wrapped)
 
+    @pytest.mark.parametrize("cause", ["ConnectError", "ConnectTimeout"])
+    def test_a_model_that_was_never_reached_is_not_called_an_ended_connection(
+        self, cause: str
+    ) -> None:
+        from raiker.models.exceptions import provider_error_sentence
+
+        sentence = provider_error_sentence(f"provider_stream_failed:{cause}")
+        assert "could not reach the model" in sentence
+        assert "ended" not in sentence
+        assert "ended" in provider_error_sentence("provider_stream_failed:RemoteProtocolError")
+
     def test_both_streaming_adapters_use_the_same_rule(self) -> None:
         import inspect
 

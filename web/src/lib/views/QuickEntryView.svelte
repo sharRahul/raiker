@@ -20,6 +20,7 @@
   import type { SessionSummary } from "../apiTypes";
   import { desktopBridge } from "../desktopShell";
   import { newIdempotencyKey } from "../idempotency";
+  import SendButton from "../components/SendButton.svelte";
 
   let text = $state("");
   let target = $state("new");
@@ -113,14 +114,14 @@
         {/each}
       </select>
     </label>
-    {#if problem}<span class="problem" role="alert">{problem}</span>{:else}<span class="hint">Enter sends · Esc closes</span>{/if}
-    <button type="submit" class="btn btn-primary btn-sm" disabled={text.trim() === "" || sending}>Send</button>
+    {#if problem}<span class="problem" role="alert">{problem}</span>{:else}<span class="hint">Esc closes</span>{/if}
+    <SendButton keyHint="↵" disabled={text.trim() === "" || sending} />
   </div>
 </form>
 
 <style>
   .quick-entry{height:100vh;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;gap:var(--space-2);padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--border);-webkit-app-region:drag}
-  .message,.row select,.row button{-webkit-app-region:no-drag}
+  .message,.row select{-webkit-app-region:no-drag}
   .message{width:100%;border:0;background:transparent;color:var(--text-1);font:inherit;font-size:var(--text-md);outline:none}
   /* 2026-12-14 sweep — the row wraps: in a narrow window it held the form
      wider than the window and pushed Send out of reach. */
@@ -128,5 +129,8 @@
   .send-to{display:flex;align-items:center;white-space:nowrap;min-width:0;gap:var(--space-2);font-size:var(--text-xs);color:var(--text-3)}
   .send-to select{max-width:min(16rem,100%);min-width:0;font:inherit;font-size:var(--text-sm);color:var(--text-1);background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);padding:.15rem .4rem}
   .hint{margin-left:auto;font-size:var(--text-xs);color:var(--text-3)}
+  /* The same pill every composer has. */
+  .row :global(.send){min-width:0;height:2.25rem;padding:0 .95rem;border-radius:var(--r-pill);gap:.35rem;-webkit-app-region:no-drag}
+  .row :global(.send svg){display:none}
   .problem{margin-left:auto;font-size:var(--text-xs);color:var(--danger)}
 </style>

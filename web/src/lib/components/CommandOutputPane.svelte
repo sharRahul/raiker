@@ -152,7 +152,7 @@
   <button class="pane-toggle" type="button" onclick={toggle} aria-expanded={open}>
     <span class="terminal-mark" aria-hidden="true">&gt;_</span>
     <span class="pane-heading">
-      <strong id="command-pane-title">Governed terminal</strong>
+      <strong id="command-pane-title">Terminal</strong>
       <small>{environment?.name ?? "Environment unavailable"} · {statusLabel(selected)}</small>
     </span>
     {#if selected && !terminal}<span class="live-dot" aria-label="Command active"></span>{/if}

@@ -8,20 +8,21 @@
    * It answers "what is Raiker doing right now" in three groups that are three
    * different facts, not three names for the same one:
    *
-   *  - **Running now** — a governed cycle in flight this second, with the safe
-   *    boundary you can stop it at.
+   *  - **Running now** — every turn, task and subagent in flight or parked on
+   *    the owner this second, with the safe boundary you can stop it at.
    *  - **Standing agents** — work with a repeating cadence, which re-arms itself
    *    after every cycle and keeps going until stopped.
    *  - **Scheduled runs** — a single future run that has not fired yet.
    *
-   * Every row is a task the backend already owns, so the board never invents a
-   * state: it reads `GET /api/tasks` and classifies by the recurrence and the
-   * scheduled time the runtime itself honours.
+   * Every row is a record the backend already owns, so the board never invents a
+   * state: tasks are classified by the recurrence and the scheduled time the
+   * runtime itself honours, and turns come from the conversations running them.
    */
   import { onMount } from "svelte";
   import { api, ApiError } from "../api";
   import type {
     ApprovalView,
+    BrainView,
     Diagnostics,
     ProjectsList,
     TaskView,
@@ -34,6 +35,9 @@
   import Badge from "../components/Badge.svelte";
   import Icon from "../components/Icon.svelte";
   import HomeComposer from "../components/HomeComposer.svelte";
+  import LiveAgents from "../components/LiveAgents.svelte";
+  import { liveAgents, type LiveAgent } from "../liveAgents";
+  import { foregroundWork } from "../liveWork.svelte";
   import MorningBriefOffer from "../components/MorningBriefOffer.svelte";
   import { MORNING_BRIEF_OFFER_KEY, showBriefOffer } from "../morningBrief";
   import { homeFact, homeGreeting, weekOutcomes } from "../homeSummary";
@@ -48,7 +52,7 @@
   import { capabilityLabel } from "../capabilityModel";
   import { cadenceLabel } from "../agentCadence";
   import GuideLink from "../components/GuideLink.svelte";
-  import { stopRun } from "../taskLifecycle";
+  import { stopRun, stopTurn } from "../taskLifecycle";
   import { haltAction, taskActionLabel } from "../taskPhase";
   // REM-HOME-01 asked a deduplicated row to "link to the canonical Tasks
   // detail", and the dedupe landed without the link because there was no such
@@ -73,7 +77,6 @@
   let briefAnswered = $state<string | null>(
     typeof localStorage === "undefined" ? null : (() => { try { return localStorage.getItem(MORNING_BRIEF_OFFER_KEY); } catch { return null; } })(),
   );
-  const briefOffer = $derived(tasks !== null && showBriefOffer(briefAnswered, tasks.map((task) => task.title ?? "")));
   let approvals = $state<ApprovalView[] | null>(null);
   // DEC-02 — the server's attention feed. Approvals and blocked work keep their
   // own tiles below; the feed adds what has no tile — a proposed memory, a
@@ -133,6 +136,36 @@
    * heading has always meant to an owner reading it.
    */
   const runningIds = $derived(new Set(runningNow.map((task) => task.task_id)));
+  // Persona names and subagents are read only while a running task needs them.
+  let personaNames = $state<ReadonlyMap<string, string>>(new Map());
+  let brain = $state<BrainView | null>(null);
+  let stoppingTurns = $state<string[]>([]);
+  const liveRows = $derived(
+    liveAgents({
+      tasks: runningNow, threads: sessions ?? [], approvals: approvals ?? [],
+      foreground: foregroundWork, brain, personas: personaNames, taskStep: detail,
+    }),
+  );
+  async function loadLiveDetail(seq: number) {
+    if (runningNow.some((task) => task.persona_id && !personaNames.has(task.persona_id))) {
+      try {
+        const { personas } = await api.personas();
+        personaNames = new Map(personas.map((persona) => [persona.persona_id, persona.name]));
+      } catch {
+        // The row falls back to its model.
+      }
+    }
+    if (!runningNow.some((task) => ["running", "waiting_for_children"].includes(task.status))) {
+      brain = null;
+      return;
+    }
+    try {
+      const read = await api.brain();
+      if (seq === loadSeq) brain = read;
+    } catch {
+      // Kept as last read; a subagent is listed only while its task still runs.
+    }
+  }
   const agents = $derived(
     active.filter((task) => repeats(task) && !runningIds.has(task.task_id)),
   );
@@ -142,8 +175,6 @@
   const latestThread = $derived(
     [...named].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0] ?? null,
   );
-  // QUI-H01 — at most two in-progress cards on Home; the live board has the rest.
-  const IN_PROGRESS_ON_HOME = 2;
   const hasActivity = $derived(
     named.length > 0 || (tasks ?? []).length > 0 || (projects?.projects ?? []).length > 0,
   );
@@ -165,6 +196,9 @@
   // gap offers that model as the default; it is never set without the press.
   let chatModel = $state<SurfaceModel | null>(null);
   let reconnectProfile = $state<string | null>(null);
+  // It needs a working setup, so a setup problem is fixed first: the offer
+  // stood above "Needs your attention" and pushed the blocker off the screen.
+  const briefOffer = $derived(tasks !== null && healthIsCurrent && gaps.length === 0 && reconnectProfile === null && showBriefOffer(briefAnswered, tasks.map((task) => task.title ?? "")));
   let defaultBusy = $state(false);
   let defaultError = $state<string | null>(null);
   async function useChatModelAsDefault() {
@@ -277,6 +311,7 @@
       tasks = loadedTasks;
       approvals = loadedApprovals;
       projects = loadedProjects;
+      void loadLiveDetail(seq);
       try {
         // PA-D06 — goals are supplementary to the board, like readiness: a
         // failed read leaves the last answer in place rather than erasing it.
@@ -343,6 +378,20 @@
     busyTask = null;
   }
 
+  async function stopLiveTurn(row: LiveAgent) {
+    if (!row.turn || stoppingTurns.includes(row.turn.turnId)) return;
+    const { sessionId, turnId } = row.turn;
+    stoppingTurns = [...stoppingTurns, turnId];
+    notice = null;
+    noticeHref = null;
+    const outcome = await stopTurn({ sessionId, title: row.title }, "stopped from the Workbench board");
+    notice = outcome.notice;
+    // An accepted stop lands at the next safe boundary, so the row stays
+    // "Stopping…" until its turn is gone; only a refusal gives Stop back.
+    if (!outcome.ok) stoppingTurns = stoppingTurns.filter((id) => id !== turnId);
+    await load();
+  }
+
   /**
    * QUI-H01 — a thread's real next step, from what the runtime reports about
    * it: what it waits on, when a routine runs next, or when it last moved.
@@ -391,7 +440,14 @@
       if (!nameRead) void readOwnerName();
       void load();
     }, 15_000);
-    return () => window.clearInterval(timer);
+    // A turn starting or ending in this window says so; the board reads then
+    // rather than showing finished work until its next read.
+    const onChats = () => void load();
+    window.addEventListener("raiker:chats-changed", onChats);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("raiker:chats-changed", onChats);
+    };
   });
 </script>
 
@@ -503,7 +559,7 @@
         <p class="all-clear">
           No approvals are waiting and no work is blocked.
           {#if health.kind === "loading"}
-            Raiker is still reading its own readiness, so this is not an all-clear yet.
+            Still checking Raiker itself.
           {:else}
             Raiker could not read its own readiness, so this is not an all-clear.
           {/if}
@@ -672,52 +728,7 @@
           {/each}
         </section>
         {/if}
-        {#if runningNow.length > 0}
-        <section class="board card" aria-labelledby="running-h">
-          <div class="card-head">
-            <h3 id="running-h">Running now</h3>
-            <a href="#/observe?tab=work">{runningNow.length > IN_PROGRESS_ON_HOME ? `View all ${runningNow.length}` : "Live board"}</a>
-          </div>
-            <ul class="rows">
-              {#each runningNow.slice(0, IN_PROGRESS_ON_HOME) as task (task.task_id)}
-                <li>
-                  <div class="row-main">
-                    <a class="row-title" href={taskDetailHref(task.task_id)}>{task.title}</a>
-                    <span>{detail(task)}</span>
-                  </div>
-                  <!-- REM-HOME-01 — the schedule travels with the attempt.
-                       A repeating task is only in this section while a cycle is
-                       actually running, so its cadence and next slot have to be
-                       here or they would be the thing the dedupe lost. -->
-                  <div class="row-meta">
-                    <Badge variant={taskBadge(task.status)} label={taskStatusLabel(task.status)} />
-                    {#if task.recurrence}<span class="kind">{cadenceLabel(task.recurrence)}</span>{/if}
-                    <span class="since">this cycle started {relativeTime(task.created_at)}</span>
-                    {#if repeats(task) && task.scheduled_at}
-                      <span class="since">next cycle {relativeFuture(task.scheduled_at)}</span>
-                    {/if}
-                  </div>
-                  <div class="row-actions">
-                    {#if task.status === "waiting_for_approval"}
-                      <a class="btn btn-sm" href="#/approvals">Decide</a>
-                    {/if}
-                    {#if haltAction(task)}
-                    {@const halt = haltAction(task) ?? "stop"}
-                    <button
-                      class="btn btn-ghost btn-sm"
-                      type="button"
-                      disabled={busyTask === task.task_id}
-                      onclick={() => void stopTask(task)}
-                    >
-                      {busyTask === task.task_id ? (halt === "cancel" ? "Cancelling…" : "Stopping…") : taskActionLabel(halt)}
-                    </button>
-                    {/if}
-                  </div>
-                </li>
-              {/each}
-            </ul>
-        </section>
-        {/if}
+        <LiveAgents rows={liveRows} {busyTask} {stoppingTurns} onstoptask={(task) => void stopTask(task)} onstopturn={(row) => void stopLiveTurn(row)} />
 
         {#if agents.length > 0}
         <section class="board card" aria-labelledby="agents-h">
@@ -815,7 +826,7 @@
   .gap-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .gap-error { color: var(--danger); font-size: var(--text-sm); }
   .goal-group { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--text-2); }
-  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); max-width: 46rem; }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); width: 100%; max-width: 47.5rem; margin-inline: auto; }
   .intro { display: grid; gap: var(--space-2); }
   /* BUG-37 — the greeting is display type: Raiker speaking to the owner, not a
      control label. Size, face and tracking come from the shared `.display` rule
@@ -844,7 +855,8 @@
   .board { border-radius: var(--r-lg); }
   .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
   .card-head h3 { margin: 0; }
-  .card-head a { font-size: var(--text-sm); }
+  .card-head h3 { text-wrap: balance; }
+  .card-head a { font-size: var(--text-sm); white-space: nowrap; }
   /* A persistent normal state is neutral. Success colour is spent on
      something that just happened or on a decision that was just confirmed; used
      as the standing representation of "connected", "enabled", "verified" or

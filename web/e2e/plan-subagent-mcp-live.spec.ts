@@ -168,7 +168,7 @@ async function enableCapability(label: string) {
     if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
     const ack = dialog.getByRole("checkbox");
     if (await ack.isVisible().catch(() => false)) await ack.check();
-    await dialog.getByRole("button", { name: "Confirm change" }).click();
+    await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
     await expect(dialog).toBeHidden({ timeout: 30_000 });
   }
 }
@@ -208,7 +208,7 @@ test("B8 — MCP: a connected server says whether the agent can call it, then do
   // Loosening a decision mode is a step-up decision, recorded with a reason.
   const modeDialog = page.getByRole("dialog");
   await modeDialog.getByLabel("Reason (required)").fill("B8 live verification");
-  await modeDialog.getByRole("button", { name: "Confirm change" }).click();
+  await modeDialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(modeDialog).toBeHidden({ timeout: 30_000 });
 
   await page.goto(`${BASE}/#/extensions?tab=mcp`);

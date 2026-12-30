@@ -170,9 +170,11 @@ jobs:
       matrix:
         # Mirrors raiker.app.desktop_release.DESKTOP_TARGETS;
         # tests/test_desktop_release.py fails if the two disagree.
+        # macOS builds on the oldest version Raiker supports, so what is built,
+        # installed and tested there is what that version gets.
         include:
           - { target: windows-x86_64, runner: windows-2022, os: windows }
-          - { target: macos-arm64, runner: macos-15, os: macos }
+          - { target: macos-arm64, runner: macos-26, os: macos }
           - { target: linux-x86_64, runner: ubuntu-22.04, os: linux }
           - { target: linux-arm64, runner: ubuntu-22.04-arm, os: linux }
     defaults:

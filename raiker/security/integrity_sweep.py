@@ -47,7 +47,7 @@ class IntegritySweep:
             # model allowlist to drift.
             "egress_allowlists": {
                 "connector": sorted(connector_egress_allowlist()),
-                "channel": sorted(channel_egress_allowlist()),
+                "channel": sorted(channel_egress_allowlist(self._store)),
             },
         }
 

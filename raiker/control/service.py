@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Mapping
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from raiker.channels.adapters import OWNER_CHAT_CHANNEL_TYPES
+from raiker.channels import secrets as channel_secrets
+from raiker.channels.adapters import OWNER_CHAT_CHANNEL_TYPES, adapter_for, signal_is_managed
+from raiker.channels.qr import runs
 from raiker.channels.revision import CHANNEL_CONFLICT, pairing_revision
 from raiker.channels.revision import is_stale as channel_is_stale
+from raiker.channels.signal_host import signal_host
 from raiker.cli.principal_resolver import (
     check_acting_principal_available,
     check_owner_bootstrapped,
@@ -75,15 +79,21 @@ _MCP_CHECK_WORDS: dict[str, str] = {
     "mcp_initialize_failed": "the server did not complete its handshake",
     "mcp_list_tools_failed": "the server did not list its tools",
     "mcp_spawn_failed": "the server's program could not be started",
+    "mcp_program_not_found": (
+        "the server's program was not found on this computer; install it, or give its full path"
+    ),
     "mcp_command_not_found": (
         "the server's program was not found inside the sandbox, which does not see "
-        "your home folder; install it outside the home folder and point the server there"
+        "your home folder; install it outside the home folder, or with uv, pyenv or nvm"
     ),
     "mcp_command_not_allowlisted": "the server's command is not one Raiker runs",
     "mcp_session_timeout": "the server did not answer in time",
     "mcp_response_too_large": "the server answered with more than Raiker reads",
     "mcp_monitor_unavailable": "the connection monitor is not running",
 }
+#: The one connector Raiker can link for the owner.
+SIGNAL_CONNECTOR = "channel.signal"
+
 
 class RuntimeControlService:
     """Interface-agnostic control-plane facade.
@@ -1212,6 +1222,12 @@ class RuntimeControlService:
             return ControlResult(ok=False, reason_code=f"unknown_connector:{connector_id}")
         if self._store.get_channel_pairing_by_connector(connector_id) is not None:
             return ControlResult(ok=False, reason_code="channel_already_paired")
+        if adapter_for(profile.channel_type) is None:
+            # A pairing this build has no wire format for could be set up in
+            # full and would then refuse its first message.
+            return ControlResult(
+                ok=False, reason_code=f"channel_transport_unsupported:{profile.channel_type}"
+            )
         senders = [str(entry).strip() for entry in (sender_allowlist or []) if str(entry).strip()]
         if profile.requires_sender_allowlist and not senders:
             # The profile declares the requirement; refusing here is what turns
@@ -1453,6 +1469,91 @@ class RuntimeControlService:
             data={"pairing_id": pairing_id, "routes": stored_routes(updated), "revision": revision},
         )
 
+    def set_channel_persona(
+        self,
+        acting_principal_id: str | None,
+        pairing_id: str,
+        persona_id: str | None,
+        expected_revision: str | None = None,
+    ) -> ControlResult:
+        """The persona turns from this channel answer as. It narrows them and grants nothing."""
+        from raiker import personas
+        from raiker.channels.revision import pairing_revision
+
+        principal, err = resolve_local_principal(self._workspace_root, acting_principal_id)
+        if principal is None:
+            return ControlResult(ok=False, reason_code=err or "principal_not_resolved")
+        if principal.principal_type != PrincipalType.HUMAN:
+            return ControlResult(ok=False, reason_code="not_authorized_human")
+        pairing = self._store.get_channel_pairing(pairing_id)
+        if pairing is None:
+            return ControlResult(ok=False, reason_code="unknown_channel_pairing")
+        if channel_is_stale(pairing, expected_revision):
+            return ControlResult(ok=False, reason_code=CHANNEL_CONFLICT)
+        chosen = (persona_id or "").strip() or None
+        try:
+            # Read as the paired owner: that is who the channel's turns run as.
+            personas.for_unattended(self._store, str(pairing.get("paired_by") or ""), chosen)
+        except personas.PersonaError:
+            return ControlResult(ok=False, reason_code="unknown_persona")
+        self._store.set_channel_persona(pairing_id, chosen)
+        revision = pairing_revision(self._store.get_channel_pairing(pairing_id) or pairing)
+        self._writer.append(
+            make_event(
+                session_id="channels",
+                turn_id=None,
+                event_type="channel_persona_changed",
+                actor="control_service",
+                payload={"pairing_id": pairing_id, "persona_id": chosen, "revision": revision},
+            )
+        )
+        return ControlResult(
+            ok=True, data={"pairing_id": pairing_id, "persona_id": chosen, "revision": revision}
+        )
+
+    def set_channel_toolset(
+        self,
+        acting_principal_id: str | None,
+        pairing_id: str,
+        toolset_id: str | None,
+        expected_revision: str | None = None,
+    ) -> ControlResult:
+        """The toolset turns from this channel use. It narrows them and grants nothing."""
+        from raiker import toolsets
+        from raiker.channels.revision import pairing_revision
+
+        principal, err = resolve_local_principal(self._workspace_root, acting_principal_id)
+        if principal is None:
+            return ControlResult(ok=False, reason_code=err or "principal_not_resolved")
+        if principal.principal_type != PrincipalType.HUMAN:
+            return ControlResult(ok=False, reason_code="not_authorized_human")
+        pairing = self._store.get_channel_pairing(pairing_id)
+        if pairing is None:
+            return ControlResult(ok=False, reason_code="unknown_channel_pairing")
+        if channel_is_stale(pairing, expected_revision):
+            return ControlResult(ok=False, reason_code=CHANNEL_CONFLICT)
+        chosen = (toolset_id or "").strip() or None
+        if chosen == toolsets.ALL_TOOLS:
+            chosen = None
+        # Read as the paired owner: that is who the channel's turns run as.
+        paired_user = self._store.principal_user_id(str(pairing.get("paired_by") or ""))
+        if chosen is not None and toolsets.get_toolset(self._store, paired_user, chosen) is None:
+            return ControlResult(ok=False, reason_code="unknown_toolset")
+        self._store.set_channel_toolset(pairing_id, chosen)
+        revision = pairing_revision(self._store.get_channel_pairing(pairing_id) or pairing)
+        self._writer.append(
+            make_event(
+                session_id="channels",
+                turn_id=None,
+                event_type="channel_toolset_changed",
+                actor="control_service",
+                payload={"pairing_id": pairing_id, "toolset_id": chosen, "revision": revision},
+            )
+        )
+        return ControlResult(
+            ok=True, data={"pairing_id": pairing_id, "toolset_id": chosen, "revision": revision}
+        )
+
     def set_channel_routing(
         self,
         acting_principal_id: str | None,
@@ -1548,6 +1649,11 @@ class RuntimeControlService:
             return ControlResult(ok=False, reason_code=CHANNEL_CONFLICT)
         if pairing is None or not self._store.delete_channel_pairing(pairing_id):
             return ControlResult(ok=False, reason_code="unknown_channel_pairing")
+        # A token kept for a channel that no longer exists is a credential
+        # nobody is using, and it would keep the provider's host open.
+        channel_secrets.remove(self._store, str(pairing.get("channel_type") or ""))
+        if pairing.get("channel_type") == "signal":
+            signal_host().release(str(self._workspace_root))
         self._writer.append(
             make_event(
                 session_id="channels",
@@ -1562,6 +1668,137 @@ class RuntimeControlService:
             )
         )
         return ControlResult(ok=True, data={"pairing_id": pairing_id, "removed": True})
+
+    def _channel_type_for_owner(
+        self, acting_principal_id: str | None, connector_id: str
+    ) -> tuple[str, str | None]:
+        """The channel type an owner names, or the reason they may not change it."""
+        from raiker.channels.registry import ConnectorRegistry
+
+        principal, err = resolve_local_principal(self._workspace_root, acting_principal_id)
+        if principal is None:
+            return "", err or "principal_not_resolved"
+        if principal.principal_type != PrincipalType.HUMAN:
+            return "", "not_authorized_human"
+        try:
+            profiles = ConnectorRegistry.load().profiles
+        except Exception:  # noqa: BLE001 - a broken registry is a refusal, not a crash
+            return "", "connector_registry_unavailable"
+        for profile in profiles:
+            if profile.connector_id == connector_id:
+                return profile.channel_type, None
+        return "", f"unknown_connector:{connector_id}"
+
+    def _channel_secret_changed(
+        self, connector_id: str, channel_type: str, name: str, *, saved: bool
+    ) -> ControlResult:
+        pairing = self._store.get_channel_pairing_by_connector(connector_id)
+        if pairing is not None:
+            # The last test proved the bot that was replaced, not this one.
+            self._store.forget_channel_pairing_test(str(pairing["pairing_id"]))
+        self._writer.append(
+            make_event(
+                session_id="channels",
+                turn_id=None,
+                event_type="channel_secret_set" if saved else "channel_secret_removed",
+                actor="control_service",
+                # The name, never the value.
+                payload={"connector_id": connector_id, "name": name},
+            )
+        )
+        return ControlResult(
+            ok=True,
+            data={
+                "connector_id": connector_id,
+                "name": name,
+                "source": channel_secrets.source(self._store, channel_type),
+            },
+        )
+
+    def set_channel_secret(
+        self, acting_principal_id: str | None, connector_id: str, name: str, value: str
+    ) -> ControlResult:
+        """ADR-0007 — keep a channel's bot token in the vault, pasted by the owner."""
+        channel_type, reason = self._channel_type_for_owner(acting_principal_id, connector_id)
+        if reason:
+            return ControlResult(ok=False, reason_code=reason)
+        try:
+            refused = channel_secrets.save(self._store, channel_type, name, value)
+        except ValueError as exc:  # the vault could not be written
+            return ControlResult(ok=False, reason_code=str(exc))
+        if refused:
+            return ControlResult(ok=False, reason_code=refused)
+        if channel_type == "signal":
+            threading.Thread(
+                target=signal_host().ensure, args=(str(self._workspace_root), value.strip()),
+                name="signal-daemon", daemon=True,
+            ).start()
+        return self._channel_secret_changed(connector_id, channel_type, name, saved=True)
+
+    def remove_channel_secret(
+        self, acting_principal_id: str | None, connector_id: str, name: str
+    ) -> ControlResult:
+        """Delete a stored bot token. The channel stops listening and sending."""
+        channel_type, reason = self._channel_type_for_owner(acting_principal_id, connector_id)
+        if reason:
+            return ControlResult(ok=False, reason_code=reason)
+        secret = channel_secrets.secret_for(channel_type)
+        if secret is None or secret.name != name or not channel_secrets.remove(self._store, channel_type):
+            return ControlResult(ok=False, reason_code="channel_secret_unknown")
+        if channel_type == "signal":
+            signal_host().release(str(self._workspace_root))
+        return self._channel_secret_changed(connector_id, channel_type, name, saved=False)
+
+    # ── Signal: linking this computer to the owner's account ─────────────
+
+    def signal_setup(self, acting_principal_id: str | None) -> ControlResult:
+        """What stands between the owner and Signal: installed, linked, running."""
+        _, reason = self._channel_type_for_owner(acting_principal_id, SIGNAL_CONNECTOR)
+        if reason:
+            return ControlResult(ok=False, reason_code=reason)
+        root, host = str(self._workspace_root), signal_host()
+        number = channel_secrets.token(self._store, "signal")
+        state, link_reason, code = host.link_status(root)
+        version = host.version()
+        busy = state in ("starting", "scan")
+        return ControlResult(ok=True, data={
+            "installed": version is not None,
+            "version": version,
+            "number": number or None,
+            "source": channel_secrets.source(self._store, "signal"),
+            "running": host.running(number) if signal_is_managed(number) else None,
+            # Asked only while there is a choice to make: it starts a program.
+            "found_numbers": host.accounts() if version and not number and not busy else [],
+            "link_state": state,
+            "link_reason_code": link_reason,
+            "code": runs(code) if code else None,
+        })
+
+    def link_signal(self, acting_principal_id: str | None) -> ControlResult:
+        """Show a one-time code the owner's phone scans. The number is kept when it does."""
+        _, reason = self._channel_type_for_owner(acting_principal_id, SIGNAL_CONNECTOR)
+        if reason:
+            return ControlResult(ok=False, reason_code=reason)
+        if channel_secrets.token(self._store, "signal"):
+            return ControlResult(ok=False, reason_code="signal_already_linked")
+
+        def linked(number: str) -> str | None:
+            saved = self.set_channel_secret(
+                acting_principal_id, SIGNAL_CONNECTOR, channel_secrets.SIGNAL_NUMBER, number
+            )
+            return None if saved.ok else saved.reason_code
+
+        refused = signal_host().link(str(self._workspace_root), linked)
+        if refused:
+            return ControlResult(ok=False, reason_code=refused)
+        return self.signal_setup(acting_principal_id)
+
+    def cancel_signal_link(self, acting_principal_id: str | None) -> ControlResult:
+        _, reason = self._channel_type_for_owner(acting_principal_id, SIGNAL_CONNECTOR)
+        if reason:
+            return ControlResult(ok=False, reason_code=reason)
+        signal_host().cancel(str(self._workspace_root))
+        return self.signal_setup(acting_principal_id)
 
     def set_channel_destination(
         self,

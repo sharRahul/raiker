@@ -264,6 +264,7 @@
 
 <div class="head-row">
   <div class="head-actions">
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh chats" title="Refresh chats"><Icon name="refresh" size="sm" /></button>
     <label class="tag-filter">
       <span class="sr-only">Filter by tag</span>
       <input
@@ -277,10 +278,6 @@
       <input type="checkbox" bind:checked={showArchived} aria-label="Show archived sessions" />
       Show archived
     </label>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh chats">
-      <Icon name="refresh" size="sm" />
-      Refresh
-    </button>
   </div>
 </div>
 
@@ -498,10 +495,7 @@
               <Icon name="chat" size="sm" />
               Open in the conversation
             </a>
-            <button type="button" class="btn btn-ghost btn-sm" onclick={closeTurn}>
-              <Icon name="x" size="sm" />
-              Close
-            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={closeTurn} aria-label="Close" title="Close"><Icon name="x" size="sm" /></button>
           </div>
           {#if turnDetail.turn.prompt_text}
             <p class="prompt-text">{turnDetail.turn.prompt_text}</p>

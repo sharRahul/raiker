@@ -237,11 +237,11 @@ async def transcribe_clip(request: Request, cloud_profile: str = "") -> dict[str
     try:
         clip = await read_audio(request.stream())
     except SpeechRuntimeError as exc:
-        raise _refuse(exc.reason, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE) from exc
+        raise _refuse(exc.reason, status.HTTP_413_CONTENT_TOO_LARGE) from exc
     if not clip:
         raise _refuse("speech_audio_missing")
     if len(clip) > MAX_AUDIO_BYTES:
-        raise _refuse("speech_audio_too_large", status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        raise _refuse("speech_audio_too_large", status.HTTP_413_CONTENT_TOO_LARGE)
     language = request.query_params.get("language")
     content_type = request.headers.get("content-type") or "audio/wav"
     try:
@@ -276,7 +276,7 @@ async def _transcribe_in_cloud(
     try:
         clip = await read_audio(request.stream())
     except SpeechRuntimeError as exc:
-        raise _refuse(exc.reason, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE) from exc
+        raise _refuse(exc.reason, status.HTTP_413_CONTENT_TOO_LARGE) from exc
     if not clip:
         raise _refuse("speech_audio_missing")
     # The owner can turn off hosted transcription while a recording uploads.

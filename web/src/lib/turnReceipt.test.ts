@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TurnReceipt } from "./generated/apiContract";
-import { receiptLine, receiptRows, taskReceiptLine, turnSummaryParts } from "./turnReceipt";
+import { failedReadLines, receiptLine, receiptRows, stageLine, taskReceiptLine, turnSummaryParts } from "./turnReceipt";
 
 const base: TurnReceipt = {
   turn_id: "t1",
@@ -16,6 +16,10 @@ const base: TurnReceipt = {
   left_computer: [],
   output_tokens: 110,
   tokens_per_second: null,
+  stages: [],
+  files: [],
+  failed_reads: [],
+  toolset: null,
 };
 
 describe("QUI-F16 task receipt", () => {
@@ -118,5 +122,37 @@ describe("the one-line turn summary (no footer on a plain answer)", () => {
       fallback: { after_provider: "anthropic", reason: "provider_rate_limited" },
     });
     expect(parts[0]).toMatch(/answered \(fallback: Anthropic was rate-limited\)$/);
+  });
+});
+
+describe("slow turns and failed reads", () => {
+  it("separates a slow model from a read that keeps failing", () => {
+    const receipt: TurnReceipt = {
+      ...base,
+      reads: {},
+      stages: [
+        { stage: "model_load", ms: 4000, reported: true },
+        { stage: "file_read", ms: 12, reported: false },
+      ],
+      failed_reads: [{ path: "READM.md", reason: "not_found", times: 2, suggestions: ["app/README.md"] }],
+    };
+    expect(stageLine(receipt)).toContain("4.0 s loading the model, 12 ms reading files.");
+    expect(failedReadLines(receipt)).toEqual(["READM.md: not found, tried 2 times"]);
+    expect(turnSummaryParts(receipt)).toContain("2 file reads failed");
+  });
+
+  it("says nothing about time when nothing was timed", () => {
+    expect(stageLine(base)).toBeNull();
+    expect(receiptRows(base).map((row) => row.label)).not.toContain("Time");
+  });
+
+  it("names the toolset a turn was limited to, and explains one that failed", () => {
+    const limited = { ...base, toolset: { name: "Research", problem: null } };
+    expect(receiptRows(limited)).toContainEqual({ label: "Toolset", value: "Limited to Research" });
+    expect(turnSummaryParts(limited).join(" ")).not.toContain("tools");
+    const gone = { ...base, toolset: { name: "", problem: "missing" } };
+    expect(receiptRows(gone).find((row) => row.label === "Toolset")?.value).toContain("no optional tools were offered");
+    expect(turnSummaryParts(gone).join(" ")).toContain("no optional tools");
+    expect(receiptRows(base).some((row) => row.label === "Toolset")).toBe(false);
   });
 });

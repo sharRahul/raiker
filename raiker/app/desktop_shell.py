@@ -16,8 +16,7 @@ answer:
    (``resources/host/Raiker``), so the shell's own executable is found relative
    to the frozen host.
 3. A source checkout runs Electron from ``desktop/node_modules`` against
-   ``desktop/dist/main.js``, which ``npm --prefix desktop ci`` and
-   ``npm --prefix desktop run build`` produce.
+   ``desktop/dist/main.js``; ``setup-raiker`` provides both.
 
 When none of those exists the answer is ``None`` and the caller falls back to
 the browser, saying why — a missing window is never a failed start.
@@ -109,7 +108,8 @@ def unavailable_reason(*, environ: dict[str, str] | None = None) -> str:
         return f"{SHELL_ENV} does not name a file"
     if getattr(sys, "frozen", False):
         return "this build does not include the desktop window"
-    return "the desktop window is not built (npm --prefix desktop ci && npm --prefix desktop run build)"
+    setup = ".\\setup-raiker.ps1" if sys.platform == "win32" else "./setup-raiker.sh"
+    return f"the desktop window is not built ({setup} builds it)"
 
 
 def launch(command: ShellCommand) -> bool:

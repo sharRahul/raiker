@@ -357,6 +357,13 @@ class ProviderModelListView(View):
     models: tuple[str, ...]
     remembered: bool = False
     listed_at: str | None = None
+    #: The names come from the provider's documentation because it has no route
+    #: that lists them. Nobody was contacted, so the key is still unproved.
+    published: bool = False
+    #: Models a local runtime listed without tool support: they answer, but
+    #: cannot use files, search or anything else Raiker offers a turn. A model
+    #: whose abilities were not published is not named here.
+    without_tools: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

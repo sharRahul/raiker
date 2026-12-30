@@ -220,10 +220,10 @@ describe("Build's artifact zone", () => {
     await renderBuildWithProject();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Show the governed terminal" }),
+      await screen.findByRole("button", { name: "Show the terminal" }),
     );
 
-    const pane = (await screen.findByText("Governed terminal")).closest("section");
+    const pane = (await waitFor(() => { const found = document.querySelector(".command-pane"); expect(found).not.toBeNull(); return found; }));
     expect(pane).not.toBeNull();
     // It lives in the artifact column, which is a sibling of the conversation
     // rather than a block inside it.
@@ -235,14 +235,14 @@ describe("Build's artifact zone", () => {
     stubFetch(baseRoutes());
     await renderBuildWithProject();
 
-    const open = await screen.findByRole("button", { name: "Show the governed terminal" });
+    const open = await screen.findByRole("button", { name: "Show the terminal" });
     await fireEvent.click(open);
-    expect(screen.getByText("Governed terminal")).toBeInTheDocument();
+    expect(document.querySelector(".command-pane")).not.toBeNull();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Hide the governed terminal" }),
+      await screen.findByRole("button", { name: "Hide the terminal" }),
     );
-    expect(screen.queryByText("Governed terminal")).toBeNull();
+    expect(document.querySelector(".command-pane")).toBeNull();
   });
 
   it("is one pane over four views, not two panels sharing a column", async () => {
@@ -251,7 +251,7 @@ describe("Build's artifact zone", () => {
     await renderBuildWithProject();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Show the governed terminal" }),
+      await screen.findByRole("button", { name: "Show the terminal" }),
     );
 
     const tabs = await screen.findByRole("tablist", { name: "Workbench views" });
@@ -386,7 +386,7 @@ describe("Build's artifact zone", () => {
     await renderBuildWithProject();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Show the governed terminal" }),
+      await screen.findByRole("button", { name: "Show the terminal" }),
     );
     expect(
       screen.getByRole("button", { name: "Show background work" }),
@@ -401,7 +401,7 @@ describe("Build's artifact zone", () => {
       "true",
     );
     expect(
-      screen.getByRole("button", { name: "Show the governed terminal" }),
+      screen.getByRole("button", { name: "Show the terminal" }),
     ).toBeInTheDocument();
   });
 
@@ -894,9 +894,29 @@ describe("Build project requirement", () => {
     });
 
     expect(sendButton()).toBeDisabled();
-    expect(screen.queryByText(/select a project to start/i)).not.toBeInTheDocument();
     await openComposerProject();
     expect(await screen.findByLabelText("Project for this build")).toBeVisible();
+  });
+
+  it("says why Run waits once there is something to run, and offers the choice", async () => {
+    stubFetch(baseRoutes());
+    render(BuildView, { props: { projects: BUILD_PROJECTS } });
+    const prompt = await screen.findByLabelText("Describe the change");
+    expect(screen.queryByTestId("project-needed")).not.toBeInTheDocument();
+
+    await fireEvent.input(prompt, { target: { value: "Add a settings page" } });
+    expect(screen.getByTestId("project-needed")).toHaveTextContent("Build needs a project to run in.");
+    await fireEvent.click(screen.getByRole("button", { name: "Choose one" }));
+    await fireEvent.change(await screen.findByLabelText("Project for this build"), { target: { value: "proj_1" } });
+    expect(screen.queryByTestId("project-needed")).not.toBeInTheDocument();
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+  });
+
+  it("points to Projects when there is none to choose", async () => {
+    stubFetch(baseRoutes());
+    render(BuildView, { props: { projects: { ...BUILD_PROJECTS, projects: [] } as ProjectsList } });
+    await fireEvent.input(await screen.findByLabelText("Describe the change"), { target: { value: "Add a page" } });
+    expect(screen.getByRole("link", { name: /Create one in Projects/ })).toHaveAttribute("href", "#/projects");
   });
 
   it("names the boundary once a project is selected", async () => {

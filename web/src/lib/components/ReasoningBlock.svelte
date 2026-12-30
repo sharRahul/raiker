@@ -42,6 +42,9 @@
     notKeptChars?: number;
   } = $props();
 
+  // A conversation shows one of these per turn, so the button names its own.
+  const bodyId = $props.id();
+
   // Open while reasoning is the only thing happening; closed from the moment
   // the turn settles. The owner can still open it afterwards — it is their
   // record of how the answer was reached.
@@ -63,7 +66,7 @@
       type="button"
       class="reasoning-toggle"
       aria-expanded={expanded}
-      aria-controls="reasoning-body"
+      aria-controls={bodyId}
       onclick={() => (opened = !expanded)}
     >
       <Icon name={expanded ? "chevron-down" : "chevron-right"} size="sm" />
@@ -71,7 +74,9 @@
       {#if streaming}<span class="reasoning-live" aria-hidden="true"></span>{/if}
     </button>
     {#if expanded}
-      <p id="reasoning-body" class="reasoning-body">{text}</p>
+      <!-- Long working scrolls inside this box, so the keyboard must reach it. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div id={bodyId} class="reasoning-body" role="group" aria-label="Thinking" tabindex="0">{text}</div>
     {/if}
   </section>
 {/if}

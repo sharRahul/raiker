@@ -24,6 +24,14 @@ describe("Conversation Incognito", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/could not change/i);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   });
+  it("is an icon whose name and tooltip say what it is, and says On in words", async () => {
+    const { rerender } = render(ConversationIncognito, { sessionId: "sess_private" });
+    const control = screen.getByRole("switch", { name: "Incognito for this conversation" });
+    expect(control).toHaveTextContent(/^$/);
+    expect(control).toHaveAttribute("title", "Incognito for this conversation");
+    await rerender({ sessionId: "sess_private", incognito: true });
+    expect(control).toHaveTextContent("On");
+  });
   it("cannot change recall while a turn runs", () => {
     render(ConversationIncognito, { disabled: true });
     expect(screen.getByRole("switch")).toBeDisabled();

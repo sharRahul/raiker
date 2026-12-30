@@ -65,9 +65,9 @@ No channel is undefined future work. A later-phase channel is a fully specified 
 | Android Mobile | Phase 3 | disabled | connector profile | Android app with prompts, approvals, tasks, checkpoints, models, channels, memory, graph, diagnostics. Equal primary interface. |
 | Webhooks | Phase 3 | disabled | connector profile | Inbound automation with signed messages. Equal primary automation interface when scoped. |
 | Email | Phase 4 | disabled | connector profile | High injection risk; mailbox pairing required. Equal primary interface when trusted. |
-| Slack | Phase 4 | disabled | connector profile | Workspace authorization and sender allowlist. Equal primary interface when trusted. |
+| Slack | Phase 4 | disabled | connector profile | Direct messages with allowlisted senders, asked for over HTTPS (ADR-0007). |
 | Teams | Phase 4 | disabled | connector profile | Tenant authorization and sender policy. Equal primary interface when trusted. |
-| Discord | Phase 4 | disabled | connector profile | Server/channel allowlist and app policy. Equal primary interface when trusted. |
+| Discord | Phase 4 | disabled | connector profile | Direct messages with allowlisted senders, asked for over HTTPS (ADR-0007). |
 | Signal | Phase 4 | disabled | connector profile | Personal assistant mode with device pairing. Equal primary interface when trusted. |
 | Voice | Phase 4 | disabled | connector profile | Speech input/output pipeline with confirmation gates. Equal primary interface when enabled. |
 | Hotkeys | Phase 4 | disabled | connector profile | Local OS event source with scoped commands. Equal primary interface when enabled. |

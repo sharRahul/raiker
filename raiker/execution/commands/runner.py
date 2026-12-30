@@ -102,6 +102,19 @@ def pty_supported() -> bool:
     return os.name != "nt"
 
 
+def _reap(process: subprocess.Popen[bytes]) -> None:
+    """Collect a killed process's exit so that nothing still sees it as alive.
+
+    On macOS a governed command runs as another account, which this process
+    cannot signal: the account's side ends the command when its owner's process
+    is gone. Until its exit is collected a killed process is a zombie and still
+    answers for its pid, while the reader that would collect it waits for the
+    command to close its output. Neither moves, and Stop leaves it running.
+    """
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=5)
+
+
 class _PtyProcess:
     """A child with a controlling terminal, and one merged output stream.
 
@@ -178,6 +191,7 @@ class _PtyProcess:
             os.killpg(  # type: ignore[attr-defined]
                 os.getpgid(self._process.pid), signal.SIGKILL  # type: ignore[attr-defined]
             )
+        _reap(self._process)
 
     def write(self, data: bytes) -> None:
         os.write(self._master, data)
@@ -270,6 +284,7 @@ class _PopenProcess:
                     self._process.pid,
                     signal.SIGKILL,  # type: ignore[attr-defined]  # Unix-only branch
                 )
+            _reap(self._process)
 
     def write(self, data: bytes) -> None:
         if self._process.stdin is None:

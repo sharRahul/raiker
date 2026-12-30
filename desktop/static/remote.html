@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raiker on another computer</title>
+    <link rel="stylesheet" href="shell.css" />
+    <link rel="stylesheet" href="remote.css" />
+  </head>
+  <body>
+    <div class="drag" aria-hidden="true"></div>
+    <main>
+      <h1>Open Raiker on another computer</h1>
+      <p>Raiker connects through SSH, with the keys you already use. Nothing on the other computer is opened to the network.</p>
+      <form id="form">
+        <label>Computer <input id="target" autocomplete="off" spellcheck="false" placeholder="you@computer" required /></label>
+        <label>Raiker's port there <input id="port" inputmode="numeric" value="8765" required /></label>
+        <button id="connect" type="submit">Connect</button>
+      </form>
+      <p id="message" role="status" aria-live="polite"></p>
+    </main>
+    <script src="remote.js"></script>
+  </body>
+</html>

@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { keepInView } from "../keepInView";
   import { failure } from "../errorCopy";
   import { onMount } from "svelte";
+  import { applyAccent, loadAccent, saveAccent, type Accent } from "../accent";
   import { applyTheme, loadThemeChoice, saveThemeChoice, type ThemeChoice } from "../theme";
   import PageState from "../components/PageState.svelte";
   import { api, ApiError } from "../api";
@@ -91,7 +93,10 @@
   const initialTheme = loadThemeChoice();
   let confirmedTheme = $state<ThemeChoice>(initialTheme);
   let themeDraft = $state<ThemeChoice>(initialTheme);
-  const themeDirty = $derived(themeDraft !== confirmedTheme);
+  const initialAccent = loadAccent();
+  let confirmedAccent = $state<Accent>(initialAccent);
+  let accentDraft = $state<Accent>(initialAccent);
+  const themeDirty = $derived(themeDraft !== confirmedTheme || accentDraft !== confirmedAccent);
   /** Anything this page would lose by leaving: a server key or the theme. */
   const unsaved = $derived(dirty || themeDirty);
   const markedSections = $derived(
@@ -103,6 +108,12 @@
   function chooseTheme(value: ThemeChoice) {
     themeDraft = value;
     applyTheme(value);
+    saveState = "idle";
+  }
+
+  function chooseAccent(value: Accent) {
+    accentDraft = value;
+    applyAccent(value);
     saveState = "idle";
   }
 
@@ -130,6 +141,9 @@
       revision = s.revision;
       status = s.status;
       loaded = true;
+      // The value chosen early may be the one already stored, which is nothing
+      // to save: left marked, no Save could clear it and the page held the owner.
+      recomputeDirty();
     } catch (e) {
       loadError = failure("Settings could not be read", "No setting was changed.", "Reload the page.", e);
     }
@@ -231,6 +245,8 @@
       // Only the theme changed: it is this device's, so nothing goes to the server.
       saveThemeChoice(themeDraft);
       confirmedTheme = themeDraft;
+      saveAccent(accentDraft);
+      confirmedAccent = accentDraft;
       saveState = "saved";
       saveDetail = null;
       return;
@@ -268,6 +284,8 @@
       if (themeDirty) {
         saveThemeChoice(themeDraft);
         confirmedTheme = themeDraft;
+        saveAccent(accentDraft);
+        confirmedAccent = accentDraft;
       }
       // DEC-21a — quiet hours are evaluated on the server; tell the dock and
       // the approval card to re-read them now rather than at their next tick.
@@ -323,6 +341,8 @@
     settings = { ...serverSettings };
     themeDraft = confirmedTheme;
     applyTheme(confirmedTheme);
+    accentDraft = confirmedAccent;
+    applyAccent(confirmedAccent);
     keySection = {};
     dirty = false;
     dirtySections = [];
@@ -368,6 +388,7 @@
       // what is actually kept, not what was being tried.
       applyAppearance(serverSettings);
       applyTheme(confirmedTheme);
+      applyAccent(confirmedAccent);
     };
   });
 </script>
@@ -399,7 +420,7 @@
 </div>
 
 <div class="settings-layout">
-  <nav class="section-rail" aria-label="Settings sections">
+  <nav class="section-rail" aria-label="Settings sections" use:keepInView={active}>
     <!-- The group order is derived from the one list rather than
          restated here, so a new section joins its group without touching this
          file. Hard-coding the names is exactly the two-lists-that-can-disagree
@@ -432,7 +453,7 @@
     {:else if active === "notification"}
       <Notification {settings} {save} />
     {:else if active === "personalisation"}
-      <Personalisation {settings} {save} theme={themeDraft} {chooseTheme} />
+      <Personalisation {settings} {save} theme={themeDraft} {chooseTheme} accent={accentDraft} {chooseAccent} />
     {:else if active === "security"}
       <SecurityLogin />
     {:else if active === "privacy"}
@@ -498,7 +519,9 @@
     flex-direction: column;
     gap: 2px;
     position: sticky;
-    top: var(--space-4);
+    /* The page's own padding already clears the top bar; counting the bar
+       again moved the rail 60 px between short and long pages. */
+    top: 0;
   }
   .rail-section { display: grid; gap: 2px; }
   .rail-section + .rail-section { margin-top: var(--space-4); }
@@ -536,4 +559,20 @@
   .dirty-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--warning); }
   .save-bar { position: sticky; bottom: var(--space-3); z-index: var(--z-raised); width: 100%; margin-top: var(--space-5); padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); }
   .save-bar div { display: flex; gap: var(--space-2); }
+  /* At 200% zoom the rail and a card no longer fit side by side: the rail
+     becomes wrapping rows above the page, and the card gets the whole width. */
+  @media (max-width: 960px) {
+    .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .section-rail { position: static; gap: var(--space-2); }
+    .rail-section { display: flex; flex-wrap: wrap; align-items: center; }
+    .rail-section + .rail-section { margin-top: 0; }
+    .rail-group { width: 7.5rem; margin: 0; }
+  }
+  /* A phone: one row to swipe, so the page opens on the setting itself. */
+  @media (max-width: 47.9rem) {
+    .section-rail { flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-2)); }
+    .rail-section { flex-wrap: nowrap; flex: none; }
+    .rail-group { display: none; }
+    .rail-item { white-space: nowrap; }
+  }
 </style>

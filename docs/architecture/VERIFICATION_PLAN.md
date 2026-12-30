@@ -62,10 +62,11 @@ never acquired by a runner and no job that ran failed.
 
 Builds a reproducible payload per platform on that platform's own runner, proves
 it rebuilds to the same bytes, runs an encrypted-database packaging test there,
-builds the installer, and signs the channel index the updater verifies. It
-**refuses to build without code-signing identities**; `signing: skip` produces
-builds the product itself calls unsigned, which may be published only as a beta
-draft. A draft carries one installer per platform (see
+and builds the installer. **Platform certificates are optional**: the default,
+`signing: skip`, publishes a stable or beta draft whose builds the product
+itself calls unsigned, signed with the repository's GitHub identity. A run that
+signs also signs the channel index the updater verifies, and refuses a missing
+identity. A draft carries one installer per platform (see
 [Releasing](../guide/releasing.md)).
 
 ### `user-release-qualification.yml` — `workflow_dispatch` only

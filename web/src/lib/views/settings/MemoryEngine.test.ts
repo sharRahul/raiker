@@ -150,7 +150,7 @@ describe("Settings → Memory engine", () => {
     });
     render(MemoryEngine);
 
-    const select = await screen.findByLabelText("Recall backend");
+    const select = await screen.findByRole("combobox", { name: "Recall backend" });
     await fireEvent.change(select, { target: { value: "openai:text-embedding-3-small" } });
 
     await waitFor(() =>

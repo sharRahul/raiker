@@ -45,6 +45,55 @@ export function tokensPerSecond(receipt: Pick<TurnReceipt, "tokens_per_second">)
   return `${rate >= 100 ? Math.round(rate) : rate.toFixed(rate >= 10 ? 0 : 1)} tok/s`;
 }
 
+const STAGES: Record<TurnReceipt["stages"][number]["stage"], string> = {
+  model_load: "loading the model",
+  prompt: "reading the prompt",
+  waiting: "waiting for the first word",
+  file_read: "reading files",
+  tools: "other tools",
+  writing: "writing",
+};
+
+function duration(ms: number): string {
+  if (ms < 1000) return `${ms} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+}
+
+/** "4.0 s loading the model, 9.0 s reading the prompt, …", or null when nothing was timed. */
+export function stageLine(receipt: TurnReceipt): string | null {
+  if (receipt.stages.length === 0) return null;
+  const parts = receipt.stages.map((row) => `${duration(row.ms)} ${STAGES[row.stage]}`);
+  const reported = receipt.stages.some((row) => row.reported);
+  return `${parts.join(", ")}.${reported ? " The model's server reported its loading and prompt times; Raiker measured the rest." : ""}`;
+}
+
+const READ_FAILURES: Record<string, string> = {
+  not_found: "not found",
+  not_file: "is a folder",
+  binary_file: "is not text",
+  denied: "not permitted",
+};
+
+/** "READM.md: not found, tried 2 times" for each read that did not happen. */
+export function failedReadLines(receipt: TurnReceipt): string[] {
+  return receipt.failed_reads.map((read) => {
+    const why = READ_FAILURES[read.reason] ?? read.reason.replaceAll("_", " ");
+    return `${read.path || "A file"}: ${why}${read.times > 1 ? `, tried ${read.times} times` : ""}`;
+  });
+}
+
+function toolsetLine(toolset: NonNullable<TurnReceipt["toolset"]>): string {
+  return toolset.problem
+    ? `${toolset.name || "The chosen toolset"} could not be read, so no optional tools were offered.`
+    : `Limited to ${toolset.name}`;
+}
+
+function failedReadCount(receipt: TurnReceipt): string | null {
+  const count = receipt.failed_reads.reduce((sum, read) => sum + read.times, 0);
+  return count > 0 ? `${plural(count, "file read")} failed` : null;
+}
+
 export function receiptParts(receipt: TurnReceipt): string[] {
   const parts: string[] = [];
   if (receipt.model) {
@@ -62,6 +111,8 @@ export function receiptParts(receipt: TurnReceipt): string[] {
   }
   const reads = Object.entries(receipt.reads).map(([noun, count]) => `${plural(count, noun)} read`);
   parts.push(...reads);
+  const failed = failedReadCount(receipt);
+  if (failed) parts.push(failed);
   if (receipt.changes.length > 0) {
     const approved = receipt.changes.filter((change) => change.approved_at !== null);
     const last = approved.at(-1)?.approved_at;
@@ -84,6 +135,7 @@ export function receiptRows(receipt: TurnReceipt): { label: string; value: strin
   const rows: { label: string; value: string }[] = [];
   const provider = receipt.provider ? ` (${providerName(receipt.provider)})` : "";
   rows.push({ label: "Model", value: receipt.model ? `${modelName(receipt.model)}${provider}` : "Not recorded" });
+  if (receipt.toolset) rows.push({ label: "Toolset", value: toolsetLine(receipt.toolset) });
   const why = fallbackReason(receipt);
   if (why) rows.push({ label: "Fallback", value: `Answered by a fallback because ${why}.` });
   const speed = tokensPerSecond(receipt);
@@ -104,6 +156,11 @@ export function receiptRows(receipt: TurnReceipt): { label: string; value: strin
   });
   const reads = Object.entries(receipt.reads).map(([noun, count]) => plural(count, noun));
   rows.push({ label: "Read", value: reads.length > 0 ? reads.join(", ") : "Nothing" });
+  if (receipt.files.length > 0) rows.push({ label: "Files opened", value: receipt.files.join(", ") });
+  const failed = failedReadLines(receipt);
+  if (failed.length > 0) rows.push({ label: "Reads that failed", value: failed.join("; ") });
+  const time = stageLine(receipt);
+  if (time) rows.push({ label: "Time", value: time });
   rows.push({
     label: "Changed or sent",
     value:
@@ -140,6 +197,12 @@ function asTurn(receipt: TaskReceipt): TurnReceipt {
     output_tokens: 0,
     // Speed is per turn; a task's sum of turns has none.
     tokens_per_second: null,
+    // Timing and failed reads are read on the turn they belong to.
+    stages: [],
+    files: [],
+    failed_reads: [],
+    // A toolset belongs to one turn; a task's turns may have had several.
+    toolset: null,
   };
 }
 
@@ -160,14 +223,18 @@ export function taskReceiptRows(receipt: TaskReceipt): { label: string; value: s
 /**
  * The one-line turn summary, as Hermes Agent closes a turn: only what the turn
  * did. The model is named only when a fallback answered (it is otherwise in the
- * status bar, once); speed and cost are on /usage. Empty for a plain answer,
+ * message box, once); speed and cost are on /usage. Empty for a plain answer,
  * which then has no footer at all, as in Claude and Hermes.
  */
 export function turnSummaryParts(receipt: TurnReceipt): string[] {
   const parts: string[] = [];
   const why = fallbackReason(receipt);
   if (why && receipt.model) parts.push(`${modelName(receipt.model)} answered (fallback: ${why})`);
+  // An ordinary set is in the expanded rows; one that failed explains the answer.
+  if (receipt.toolset?.problem) parts.push("no optional tools: the toolset could not be read");
   parts.push(...Object.entries(receipt.reads).map(([noun, count]) => `${plural(count, noun)} read`));
+  const failed = failedReadCount(receipt);
+  if (failed) parts.push(failed);
   if (receipt.changes.length > 0) {
     const last = receipt.changes.filter((change) => change.approved_at !== null).at(-1)?.approved_at;
     const label = receipt.changes.length === 1 ? receipt.changes[0].label : plural(receipt.changes.length, "change");

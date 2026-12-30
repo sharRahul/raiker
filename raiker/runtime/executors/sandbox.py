@@ -5,11 +5,14 @@ import os
 import urllib.request
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from raiker.runtime.command_policy import (
     ALLOWED_SHELL_COMMANDS as _ALLOWED_SHELL_COMMANDS,
 )
+
+if TYPE_CHECKING:
+    from raiker.storage.sqlite import SQLiteStore
 
 ALLOWED_SHELL_COMMANDS = _ALLOWED_SHELL_COMMANDS
 
@@ -183,7 +186,7 @@ def run_command(
 # fails closed on an empty allowlist and refuses a non-HTTP(S) scheme.
 
 
-def channel_egress_allowlist() -> frozenset[str]:
+def channel_egress_allowlist(store: SQLiteStore | None = None) -> frozenset[str]:
     """Owner-controlled outbound host allowlist for channel delivery.
 
     Read from ``RAIKER_CHANNEL_EGRESS_ALLOWLIST`` (comma-separated host globs,
@@ -191,9 +194,18 @@ def channel_egress_allowlist() -> frozenset[str]:
     cannot reach the network until the owner explicitly allowlists a host —
     fail-closed by default even when the gate is on. Model-proposed URLs are
     untrusted and can only resolve to allowlisted hosts.
+
+    With ``store`` and no list set, a messaging provider whose bot token the
+    owner saved in Raiker is reachable at its one fixed host (ADR-0007). A list
+    the operator set is the whole list: nothing is added to it.
     """
     raw = os.environ.get("RAIKER_CHANNEL_EGRESS_ALLOWLIST", "")
-    return frozenset(part.strip() for part in raw.split(",") if part.strip())
+    stated = frozenset(part.strip() for part in raw.split(",") if part.strip())
+    if stated or store is None:
+        return stated
+    from raiker.channels.secrets import consented_hosts
+
+    return consented_hosts(store)
 
 
 def connector_egress_allowlist() -> frozenset[str]:

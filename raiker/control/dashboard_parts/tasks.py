@@ -155,6 +155,7 @@ class TaskService:
         run_until: str | None = None,
         missed_runs: str | None = None,
         max_run_minutes: int | None = None,
+        persona_id: str | None = None,
     ) -> TaskView:
         """Create a local planning task in the caller's server-owned Inbox session.
 
@@ -290,6 +291,7 @@ class TaskService:
         task = TaskManager(self.store, EventLogWriter(self.store)).create_task(
             session_id=inbox_session_id,
             thread_session_id=thread_session_id,
+            persona_id=persona_id,
             surface=surface,
             title=title,
             objective=objective,
@@ -474,5 +476,7 @@ class TaskService:
             max_run_minutes=effective_minutes(d.get("max_run_minutes")),
             max_tool_calls=tool_call_budget(d.get("max_tool_calls")),
             max_run_cost_usd=cost_limit(d.get("max_run_cost_usd")),
+            persona_id=d.get("persona_id"),
+            results_unseen=int(d.get("results_unseen") or 0),
             phase=task_phase(str(d.get("status", "")), d.get("scheduled_at")),
         )

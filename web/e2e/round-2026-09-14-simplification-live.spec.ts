@@ -150,7 +150,6 @@ test("BUG-289 — an unreachable hosted provider gets a remedy an owner has", as
   const card = await hostedProviderCard(page, BASE, "OpenRouter");
   const connect = card.getByRole("button", { name: /^(Connect|Reconnect)$/ });
   if (await connect.count()) {
-    await connect.first().click();
     const field = page.getByLabel(/OpenRouter API key/i);
     await expect(field).toBeVisible({ timeout: 30_000 });
     await field.fill("sk-or-v1-unreachable-host-probe");
@@ -193,7 +192,6 @@ test("BUG-286 — a fresh composer names nothing, then answers with a real key",
   const card = await hostedProviderCard(page, BASE, "Anthropic");
   const connect = card.getByRole("button", { name: /^(Connect|Reconnect)$/ });
   if (await connect.count()) {
-    await connect.first().click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     await page.locator(".signin-connect").click();
     await expect(page.getByRole("dialog", { name: "Connect to Anthropic" })).toBeHidden({

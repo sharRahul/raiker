@@ -77,7 +77,7 @@ def create_setup_backup(
         result = create_local_backup(request.app.state.workspace_root, body.target)  # type: ignore[attr-defined]
     except OSError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"reason_code": "backup_target_unwritable"},
         ) from exc
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]

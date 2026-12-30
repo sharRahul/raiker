@@ -8,6 +8,7 @@
    * a safe boundary until Resume rechecks them against it. Every field on this
    * page is enforced when a goal's step is filed and again when it runs.
    */
+  import { explain } from "../../explain";
   import { failure } from "../../errorCopy";
   import { onMount } from "svelte";
   import PageState from "../../components/PageState.svelte";
@@ -136,7 +137,7 @@
 
 <section class="settings-section" aria-labelledby="xprof-h">
   <h2 id="xprof-h">Execution profiles</h2>
-  <p class="muted">
+  <p use:explain class="muted">
     The boundary your work runs under: which models it may reach, whether your personal memory may go to a hosted
     model with it, and a goal's budget. Goals, Chat and Build use the active profile, or their project's: a turn whose
     model, or any fallback, the profile does not allow is not sent. A prompt, memory or agent can never choose or
@@ -160,7 +161,7 @@
           <div class="head">
             <strong>{profile.name}</strong>
             <span class="muted small">version {profile.version}</span>
-            {#if data.active_profile_id === profile.profile_id}<span class="pill">Active</span>{/if}
+            {#if data.active_profile_id === profile.profile_id}<span class="badge tone-accent">Active</span>{/if}
           </div>
           <p class="small">{profileSummary(profile)}</p>
           {#if editing === profile.profile_id}
@@ -216,7 +217,7 @@
         {/each}
       </ul>
     {/if}
-    <p class="muted small">
+    <p use:explain class="muted small">
       A model's placement comes from its profile. A custom OpenAI-compatible endpoint is on this machine when its saved
       address is (localhost or 127.0.0.1); any other address, a private-network one included, reads as hosted.
     </p>
@@ -232,7 +233,6 @@
   .templates > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
   .templates > li > p { flex: 1 1 auto; margin: 0; }
   .head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
-  .pill { border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: var(--r-pill); padding: 0 0.5rem; font-size: var(--text-xs); }
   .edit { display: grid; gap: 0.5rem; }
   .edit label { display: grid; gap: 0.2rem; }
   .edit label.inline { display: inline-flex; gap: 0.4rem; align-items: center; }

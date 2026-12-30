@@ -15,7 +15,6 @@ let page: Page;
 
 async function connectProvider(provider: string, keyLabel: string, key: string) {
   const card = await hostedProviderCard(page, BASE, provider);
-  await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
   await page.getByLabel(keyLabel).fill(key);
   await page.locator(".signin-connect").click();
   await expect(page.getByRole("dialog", { name: `Connect to ${provider}` })).toBeHidden({ timeout: 30_000 });
@@ -96,7 +95,7 @@ test("commands run in the local sandbox and no container environment is offered"
   await page.goto(`${BASE}/#/settings?tab=runtime`);
   const card = page.locator("article").filter({ hasText: "Local sandbox" });
   await expect(card).toBeVisible({ timeout: 60_000 });
-  await page.getByText("Add execution profile").click();
+  await page.getByText("Add environment").click();
   const kinds = await page.getByLabel("Environment type").locator("option").evaluateAll(
     (options) => options.map((option) => (option as HTMLOptionElement).value),
   );

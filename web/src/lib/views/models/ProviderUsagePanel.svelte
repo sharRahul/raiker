@@ -175,7 +175,7 @@
         <p class="spend-now">
           <strong>{dollars(spend.spent_usd)}</strong> spent
           {#if spend.limit_usd !== null}of <strong>{dollars(spend.limit_usd)}</strong>{/if}
-          {#if spend.reached}<span class="hook-tag hook-tag-dead">Reached — model calls are stopped</span>{/if}
+          {#if spend.reached}<span class="badge tone-danger">Reached — model calls are stopped</span>{/if}
         </p>
         {#if spend.unpriced_models.length > 0}
           <p class="quiet">
@@ -230,7 +230,7 @@
                    the foot of the card, for anyone correlating a row with a log
                    or an export. -->
             </div>
-            <span class="window-chip">7 days</span>
+            <span class="badge window">7 days</span>
           </header>
 
           <div class="source-pair">
@@ -309,7 +309,7 @@
               <button type="button" class="btn btn-primary btn-sm" onclick={() => void saveBudget(row)} disabled={savingBudget}>Save</button>
               <button type="button" class="btn btn-ghost btn-sm" onclick={() => (editingFor = null)}>Cancel</button>
             {:else}
-              <div class="budget-track" aria-label={row.owner_budget ? `${budgetPercent(row).toFixed(0)} percent of owner budget observed` : "No owner budget set"}>
+              <div class="budget-track" role="img" aria-label={row.owner_budget ? `${budgetPercent(row).toFixed(0)} percent of owner budget observed` : "No owner budget set"}>
                 <span style={`width:${budgetPercent(row)}%`}></span>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" onclick={() => editBudget(row)}>
@@ -353,7 +353,6 @@
   .usage-row > header { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--border); }
   .usage-row h3 { margin: 0; font-size: var(--text-md); }
   .provider-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--sunken); }
-  .window-chip { margin-left: auto; color: var(--text-2); font-size: var(--text-2xs); font-weight: 700; border: 1px solid var(--border); border-radius: 999px; padding: .18rem .48rem; }
   .source-pair { display: grid; grid-template-columns: 1fr 1fr; }
   .source { padding: var(--space-3); min-width: 0; }
   .source + .source { border-left: 1px solid var(--border); background: color-mix(in srgb, var(--sunken) 55%, transparent); }
@@ -377,4 +376,5 @@
   .usage-empty { display: flex; flex-direction: column; gap: .3rem; }
   .usage-empty strong { color: var(--text-1); }
   .usage-empty span { font-size: var(--text-sm); }
+  .window { margin-left: auto; }
 </style>

@@ -175,8 +175,13 @@ def spawn_subagent(
     parent_identity: TrustedTurnIdentity,
     session_id: str,
     turn_id: str,
+    withheld: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    """Run one bounded, read-only subagent and return its findings as data."""
+    """Run one bounded, read-only subagent and return its findings as data.
+
+    ``withheld`` is what the calling turn's toolset and persona leave out: a
+    turn cannot reach through a subagent for a tool it does not have itself.
+    """
     # The owner's switch over delegation itself (GEP-04). Read through the one
     # shared admission helper, so this cannot drift from the gate the
     # Capabilities page writes or the one chokepoint B reads.
@@ -221,6 +226,7 @@ def spawn_subagent(
         name = definition.name
         if definition.brief and not model_mode:
             objective = f"{objective}\n\nStanding brief ({definition.name}): {definition.brief}"
+    allowed -= withheld
     if model_mode:
         return _spawn_model_subagent(
             workspace_root,

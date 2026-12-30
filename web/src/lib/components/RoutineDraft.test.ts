@@ -24,6 +24,9 @@ describe("RoutineDraft", () => {
     const onChanged = vi.fn();
     render(RoutineDraft, { props: { task: draft(), onChanged } });
 
+    // At rest it is one row: no form until it is asked for.
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
     await fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Friday report" } });
     await fireEvent.change(screen.getByLabelText("Repeat"), { target: { value: "weekly" } });
@@ -32,6 +35,16 @@ describe("RoutineDraft", () => {
     expect(update).toHaveBeenCalledWith("task_1", expect.objectContaining({ title: "Friday report", recurrence: "weekly" }));
     expect(onChanged).toHaveBeenCalled();
     expect(await screen.findByText(/stays off until you turn it on/)).toBeInTheDocument();
+  });
+
+  it("drops unsaved edits when the form is cancelled", async () => {
+    render(RoutineDraft, { props: { task: draft({ recurrence: "weekly" }) } });
+    expect(screen.getByText("Off · Every week")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Something else" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Weekly report");
   });
 
   it("lists what blocks it when the host refuses to turn it on", async () => {

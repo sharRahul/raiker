@@ -52,6 +52,14 @@ behaviour, and nothing in it can act on your workspace.
   schemes are refused. Only notifications, clipboard writes and microphone
   input (for voice) can be granted, and only to Raiker itself.
 - **File → Open in browser** opens the same page in your default browser.
+- **File → Open Raiker on another computer…** connects to a Raiker that runs
+  elsewhere, through SSH. Enter the computer as SSH knows it (`you@computer`, or a
+  name from your SSH settings) and the port Raiker uses there. It uses the SSH
+  keys you already have and never asks for a password. Connect once with `ssh` in
+  a terminal first, so that computer's identity is known. The window signs in to
+  the other Raiker by itself and cannot change this computer's tray or quit its
+  app. One other computer can be open at a time; closing its window ends the
+  connection, and so does closing the page while it is still connecting.
 
 If the window is not available — the `desktop/` shell is not built in a source
 checkout, or `RAIKER_DESKTOP_SHELL` names a file that does not exist —
@@ -148,6 +156,9 @@ current host running until you quit it, and turns lingering off again only if
 registering was what turned it on. Inspect it with
 `systemctl --user status raiker.service` and `journalctl --user -u raiker.service`.
 
+**Quit** and **Restart** give an answer that is still being written 10 seconds to
+finish. One that is cut off says so when Raiker is open again, and can be sent again.
+
 The registration points to the current Raiker executable and workspace. If you
 move or delete the source checkout, virtual environment, or workspace later,
 remove the registration first and install it again from the new location.
@@ -208,7 +219,26 @@ something to be loud about — and it is in the same place either way.
 
 ### The desktop app
 
-A desktop installation reads the signed **desktop** channel
+#### When a new version is out
+
+An installed Raiker looks once a day, while it is open, for a newer version and
+says so in a small pop-up: **Update**, **Later** (hidden for a week) or **What's
+new**. **Settings → About & updates** offers the same **Update** and
+**Check for updates**. Nothing is installed until you choose it.
+
+- **A release without a platform certificate**, which is the usual one: **Update**
+  downloads the installer for this computer in your browser. Quit Raiker and open
+  the file. Your data is kept. A `.deb`, `.rpm` or `.msi` install opens the release
+  page instead.
+- **A signed copy with an update channel**: **Update** installs it, as below.
+
+The look reads the public list of releases on GitHub and sends nothing about you or
+your work. **Tell me about new versions** on the same page turns it off. A source
+checkout never looks; update it with Git.
+
+#### Updating a signed copy
+
+A signed desktop installation reads the signed **desktop** channel
 (`desktop-<channel>.json`, published with each release). Pin it once:
 
 ```bash
@@ -244,10 +274,8 @@ raiker-app update --rollback VERSION
 ```
 
 The first command identifies whether this instance came from a signed release,
-an unsigned build, or a source checkout. Checking for an update makes an
-outbound request only after an update channel has been configured. No signed
-Raiker artifact has been published yet, so source-checkout users normally
-update through Git and rebuild the dashboard.
+an unsigned build, or a source checkout. A source checkout makes no
+request: update it through Git and rebuild the dashboard.
 
 The same thing is in the app, at **Settings → About & updates**. It names this build's
 provenance, the pinned channel, the last explicit check and any recovery point,
@@ -264,7 +292,7 @@ from before an update — and the card says so when the two differ. A source
 checkout reads *Unreleased build* rather than a version number, because it has
 never been released and pretending otherwise is the failure mode this page
 exists to avoid.
-Opening the page contacts nothing; only **Check for updates** does. Applying
+Opening the page contacts nothing; **Check for updates** and the daily look do. Applying
 never happens inside the web server: a short-lived helper waits for the host to
 stop, verifies the release again, swaps the installation atomically, and
 restarts the registered service. A source checkout says so and offers no apply
@@ -393,6 +421,11 @@ the previous setting for the next start. If a saved setting cannot open at
 start, Raiker falls back to the previous one or to this device only, and says
 why in Settings and Diagnostics — an invalid setting never leaves Raiker more
 exposed.
+
+**On an iPhone or iPad**, open Raiker's address in Safari, then **Share → Add to
+Home Screen**. It opens in its own window. The Raiker icon needs a certificate the
+device trusts; without one iOS shows a letter instead. Models still run on the
+computer Raiker runs on, and voice engines are set up there.
 
 **Signed-in devices** lists every session: the browser as it describes itself
 (a label, not an identity), this computer or another device, whether it was

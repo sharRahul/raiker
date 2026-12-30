@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import { failure } from "../../errorCopy";
   import { onMount } from "svelte";
   import FormDialog from "../../components/FormDialog.svelte";
@@ -169,7 +170,7 @@
 <section class="settings-card">
   <div class="card-heading"><h3>Profile</h3><p>Signed in as <strong>{status.username}</strong>; the username is fixed.</p></div>
   <!-- Page-by-page review: the local account is not a provider sign-in. -->
-  <p class="scope-note">This is your account on this Raiker host only. Sign-ins to model providers and services are separate and kept under <a href="#/models">Models</a> and <a href="#/connections">Connections</a>. Deleting this account never closes your accounts with those providers; the deletion preview lists what it removes from this host.</p>
+  <p use:explain class="scope-note">This is your account on this Raiker host only. Sign-ins to model providers and services are separate and kept under <a href="#/models">Models</a> and <a href="#/connections">Connections</a>. Deleting this account never closes your accounts with those providers; the deletion preview lists what it removes from this host.</p>
   <label>
     <span>Display name</span>
     <small>Shown in greetings and account surfaces.</small>
@@ -329,4 +330,8 @@
   .impact { margin-top: var(--space-3); }
   .impact h4 { font-size: var(--text-sm); margin: var(--space-3) 0 .25rem; }
   .impact ul { color: var(--text-2); font-size: var(--text-sm); margin: 0; padding-left: 1.2rem; }
+  @media (max-width: 47.9rem) {
+    .settings-card label { grid-template-columns: minmax(0, 1fr); }
+    .settings-card label > input { grid-column: 1; grid-row: auto; margin-top: var(--space-1); }
+  }
 </style>

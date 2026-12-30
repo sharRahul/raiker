@@ -273,13 +273,14 @@ describe("ExtensionsView", () => {
     expect(screen.getByRole("button", { name: /add a skill/i })).toBeInTheDocument();
   });
 
-  it("has three tabs, Services, Channels and Advanced (QUI-L07)", async () => {
+  it("has Services, Channels, Discover and Advanced tabs", async () => {
     stubFetch(overview([]));
     render(ExtensionsView, { props: { tab: "services" } });
     const tablist = await screen.findByRole("tablist", { name: /connection categories/i });
     expect(within(tablist).getAllByRole("tab").map((tab) => tab.textContent?.trim())).toEqual([
       "Services",
       "Channels",
+      "Discover",
       "Advanced",
     ]);
     expect(screen.getByRole("tab", { name: "Services" })).toHaveAttribute("aria-selected", "true");

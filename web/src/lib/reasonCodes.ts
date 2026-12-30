@@ -134,6 +134,10 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "This capability is turned off.",
     remediation: "Enable it on the Capabilities page (if supported).",
   },
+  unknown_failed_message: {
+    plain: "That message is no longer kept.",
+    remediation: "It was tried again or discarded somewhere else. Reload Messaging to see what is left.",
+  },
   unknown_capability_gate: {
     plain: "This capability isn't recognised.",
     remediation: "No such gate; nothing to enable.",
@@ -221,6 +225,30 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     remediation: "Sign out and sign in again, then open it again.",
   },
   // ADR-0005 — composer personas.
+  tool_not_in_toolset: {
+    plain: "This tool is outside the toolset the conversation is limited to.",
+    remediation: "Choose All tools, or a set that includes it, from Tools beside the message box.",
+  },
+  unknown_toolset: {
+    plain: "That toolset no longer exists.",
+    remediation: "Choose another toolset, or All tools.",
+  },
+  toolset_user_unknown: {
+    plain: "Raiker could not tell whose toolsets to use.",
+    remediation: "Sign in again, then try once more.",
+  },
+  memory_proposal_needs_own_decision: {
+    plain: "This suggestion needs a decision of its own, so it was not kept with the others.",
+    remediation: "Read it, then keep, edit or dismiss it.",
+  },
+  memory_changed_since_decision: {
+    plain: "That memory was changed after you kept it, so undoing would lose the change.",
+    remediation: "Edit or forget it in Memories instead.",
+  },
+  memory_decision_not_reversible: {
+    plain: "Keeping it also changed the project's check, which undo cannot put back.",
+    remediation: "Forget the memory in Memories, and change the check in the project.",
+  },
   unknown_persona: {
     plain: "That persona no longer exists, so the message was not sent as it.",
     remediation: "Choose another persona with @, or send without one.",

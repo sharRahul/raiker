@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { explain } from "../explain";
+  import RowOverflow from "../components/RowOverflow.svelte";
   import { failure } from "../errorCopy";
   import { askConfirm } from "../confirm.svelte";
   /**
@@ -119,6 +121,15 @@
     return "";
   }
 
+  /**
+   * A refusal Raiker has words for came before anything was written, so it says
+   * that. Only a failure without one leaves the outcome in doubt.
+   */
+  function notAdded(e: unknown, unsure: string): string {
+    const why = reason(e);
+    return why ? `The skill was not added. ${why}` : unsure;
+  }
+
   function sourceLabel(skill: SkillView): string {
     switch (skill.source) {
       case "builtin":
@@ -174,7 +185,7 @@
       notice = `Installed “${result.skill?.name ?? file.name}”.`;
       await load();
     } catch (e) {
-      error = failure("Installing the uploaded skill was not confirmed", "The file may already be installed.", "Reopen Skills and check the list before uploading again.", e) + " " + reason(e);
+      error = notAdded(e, failure("Installing the uploaded skill was not confirmed", "The file may already be installed.", "Reopen Skills and check the list before uploading again.", e));
     } finally {
       busy = null;
       input.value = "";
@@ -194,7 +205,7 @@
       importUrl = "";
       await load();
     } catch (e) {
-      error = failure("Importing the skill was not confirmed", "The skill may already be installed.", "Copy the link, then reopen Skills and check the list before importing again.", e) + " " + reason(e);
+      error = notAdded(e, failure("Importing the skill was not confirmed", "The skill may already be installed.", "Copy the link, then reopen Skills and check the list before importing again.", e));
     } finally {
       busy = null;
     }
@@ -217,7 +228,7 @@
       buildOpen = false;
       await load();
     } catch (e) {
-      error = failure("Building the skill was not confirmed", "Your draft is kept here.", "Copy the draft, then reopen Skills and check the list before building again.", e) + " " + reason(e);
+      error = notAdded(e, failure("Building the skill was not confirmed", "Your draft is kept here.", "Copy the draft, then reopen Skills and check the list before building again.", e));
     } finally {
       busy = null;
     }
@@ -334,9 +345,7 @@
            rather than in a document they may never open. -->
       <h2 id="skills-h" class="sr-only">Skills</h2>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load}>
-      <Icon name="refresh" size="sm" /> Refresh
-    </button>
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
   </div>
 
   {#if error}<div class="notice notice-danger" role="alert">{error}</div>{/if}
@@ -525,7 +534,7 @@
                 >Save</button>
                 <button type="button" class="btn btn-sm" onclick={() => (renamingId = null)}>Cancel</button>
               {:else}
-                <span class="name">{skill.name}</span>
+                <span class="name" data-explain-host>{skill.name}</span>
                 <!-- The row carried three badges of equal weight: a
                      lifecycle state, a command trigger and a conformance
                      measurement. `rowTokens.ts` decides which of a row's facts
@@ -549,36 +558,26 @@
                   onclick={() => toggle(skill)}
                   disabled={busy === skill.skill_id}
                 >{skill.active ? "Deactivate" : "Activate"}</button>
-                {#if !isPluginSkill(skill)}
-                  <button type="button" class="btn btn-sm" onclick={() => startCommandEdit(skill)} disabled={busy !== null} aria-expanded={commandEditingId === skill.skill_id}>
-                    {skill.command_trigger ? "Edit command" : "Add command"}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm"
-                    onclick={() => startRename(skill)}
-                    disabled={busy === skill.skill_id}
-                  >Rename</button>
-                {/if}
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  onclick={() => download(skill)}
-                  disabled={busy === skill.skill_id}
-                >Download</button>
                 {#if isPluginSkill(skill)}
                   <!-- Deleting the row would not remove the skill: the plugin's
                        file is still on disk and the next sync restores it.
                        Revoking the plugin is the control that removes it. -->
                   <a class="btn btn-sm" href="#/connections?tab=advanced&kind=plugins">Manage plugin</a>
-                {:else}
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-danger"
-                    onclick={() => remove(skill)}
-                    disabled={busy === skill.skill_id}
-                  >Delete</button>
                 {/if}
+                <!-- One action a row; the rest are a press away. -->
+                <RowOverflow
+                  label={skill.name}
+                  items={[
+                    ...(isPluginSkill(skill) ? [] : [
+                      { label: skill.command_trigger ? "Edit command" : "Add command", run: () => startCommandEdit(skill), disabled: busy !== null },
+                      { label: "Rename", run: () => startRename(skill), disabled: busy === skill.skill_id },
+                    ]),
+                    { label: "Download", run: () => void download(skill), disabled: busy === skill.skill_id },
+                    ...(isPluginSkill(skill) ? [] : [
+                      { label: "Delete…", run: () => void remove(skill), disabled: busy === skill.skill_id },
+                    ]),
+                  ]}
+                />
               </div>
             {/if}
           </div>
@@ -599,7 +598,7 @@
             </form>
           {/if}
 
-          <p class="description">{skill.description}</p>
+          <p use:explain class="description">{skill.description}</p>
 
           <div class="facts">
             <span>{sourceLabel(skill)}</span>
@@ -643,7 +642,7 @@
                     {#each skill.conformance.findings as finding (finding.code + finding.field)}
                       <li class="finding" data-severity={finding.severity}>
                         <span class="finding-field mono">{finding.field}</span>
-                        <span class="finding-severity">{finding.severity}</span>
+                        <span class="badge" class:tone-danger={finding.severity === "error"}>{finding.severity}</span>
                         <span class="finding-message">{finding.message}</span>
                       </li>
                     {/each}
@@ -665,7 +664,8 @@
               <dt>Contents</dt>
               <dd>
                 <ul class="files">
-                  {#each skill.files as file (file)}<li class="mono">{file}</li>{/each}
+                  <!-- By place, not name: a redacted name can repeat. -->
+                  {#each skill.files as file, index (index)}<li class="mono">{file}</li>{/each}
                 </ul>
               </dd>
             </dl>
@@ -731,19 +731,6 @@
   }
   .finding-field {
     font-weight: 600;
-  }
-  .finding-severity {
-    font-size: var(--text-2xs);
-    font-weight: 700;
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    padding: 0.02rem 0.3rem;
-    color: var(--text-3);
-    white-space: nowrap;
-  }
-  .finding[data-severity="error"] .finding-severity {
-    color: var(--danger, var(--text-1));
-    border-color: var(--danger, var(--border));
   }
   .finding-message {
     color: var(--text-2);
@@ -820,7 +807,6 @@
     background: var(--surface);
     padding: var(--space-3) var(--space-4);
   }
-  .card.inactive { opacity: 0.72; }
   .top {
     display: flex;
     align-items: center;
@@ -835,6 +821,10 @@
      with the state beside them. */
   .row-fact { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
   .actions { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+  /* The text is dimmed, not the card: opacity on the card would dim its menu too
+     and hold it under the next switched-off card. */
+  .card.inactive .name { color: var(--text-2); }
+  .card.inactive .description { color: var(--text-3); }
   .rename { max-width: 16rem; }
   .command-editor {
     margin-top: var(--space-3);

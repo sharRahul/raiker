@@ -8,26 +8,43 @@ they live in **Work → Chats**, **Approvals**, and **Diagnostics**.
 
 ## The composer
 
-At rest the composer carries four things, and nothing else:
+At rest the composer is one line, with small text under it:
 
 ```text
-[ + ]  [ Tools ]        Project Raiker · 2 files · 8%   the Anthropic assistant Sonnet 4.5  [ Send ]
+( +   What would you like Raiker to do?                          wave )
+  Stays on this computer                        Qwen 3.5 9B   Ask first
 ```
 
-`+` brings something *into* this turn. **Tools** asks Raiker to do a kind of
-thing. Between them is one line saying what this turn will see. On the right is
-the model that will answer, then **Send**.
+Click it, or start typing, and it opens in full:
+
+```text
+  What would you like Raiker to do?
+
+  +   Tools   Context   Ask first   Qwen 3.5 9B             wave   Send
+  Stays on this computer
+```
+
+Tab opens it too. It closes to one line when you leave it empty, and when an answer
+finishes. It stays open while it holds a draft, a file or anything else you started.
+The model and the mode under the line are the same menus: click one to change it.
+
+`+` brings something *into* this turn. **Tools** (the wrench) asks Raiker to do a kind
+of thing. **Context** (the stacked sheets) says what this turn will see. **Send** is the
+arrow. Point at any icon to read its name.
 
 Everything Raiker can do is still there; what changed is that it is not all on
-screen at once. The same composer appears in Build and Design, so learning it
-once is enough.
+screen at once. The same composer appears on Home and in Build, Design and Tasks, so
+learning it once is enough.
 
-The composer floats as a glass capsule over the page: the conversation scrolls
-beneath its top edge, and the card is solid instead where your system asks for
-reduced transparency. It grows with what you write, up to five lines, then
+The composer stays at the foot of the window at every width, and the conversation
+scrolls above it. The composer and the top bar are solid, so nothing shows through
+them. It grows with what you write, up to five lines, then
 scrolls, so the conversation stays in view while you write a long instruction.
-In Chat, Build and Design the microphone beside **Send** (or **Run**) starts
-dictation.
+The wave button beside **Send** (or **Run**, **Generate** or **Create task**) starts
+dictation; **More ways to speak** beside it holds [Talk to Raiker](voice.md). In a narrow composer the mode and the model show their icons only.
+
+**On a phone or tablet** the top bar stays while you type, and sending puts the keyboard
+away. With a phone on its side the composer is one line with **Send**.
 
 **Context guardrail.** When the conversation plus what this prompt carries is
 estimated at more than 80% of the model's context window, the card's border
@@ -109,7 +126,7 @@ Outside the composer, on the page itself:
 | Control | `aria-label` | What it does |
 |---|---|---|
 | **Title** | — | The conversation's name, at the left of the header. The pen beside it (`Rename conversation`) renames it in place; Enter keeps the new name, Escape keeps the old one. The same name appears in Work → Chats and in the sidebar. |
-| **New chat** | — | Start a fresh conversation. Shown once there is a conversation to leave. |
+| **New chat** (+) | `New chat` | Start a fresh conversation. Shown once there is a conversation to leave. |
 | **⋯** | `Conversation actions` | Three groups. **Conversation**: **Export conversation…** and **Print / Save as PDF** (both also in Build). **Evidence**: **View activity** opens governed activity for this conversation; each answer's own evidence is under it. **Continuity**: **Background work**, and a pointer to the per-message actions below. |
 | **Background** | `Background work: 2 running, 1 failed today` | Opens the background-work rail. Shown only while work is running, waiting or failed in the last day; **⋯ → Background work** opens the rail at any time. Its label counts what is running and marks work that failed, read from the same list the rail shows. |
 | **Jump to latest** | — | Appears when you scroll up while reading. The conversation follows a streaming answer only while you are at the bottom; this takes you back down and resumes following. |
@@ -130,7 +147,7 @@ screen. An exported transcript always holds every turn.
 
 **While a turn runs**, the composer grows a row of its own. It says what the
 turn is doing now, such as *Read file · notes.txt…*, *Waiting for your
-decision* or *Writing the answer…*, and how long it has run since you pressed
+decision* or *Working…*, and how long it has run since you pressed
 Send. Both come from the turn's own events. Once the turn has made a call,
 **N steps** opens a list of its steps, each with its state in words: *Done*,
 *Running*, *Waiting for you*, *Failed*, *Declined* or *Refused*.
@@ -188,10 +205,11 @@ links to its row in Permissions instead.
 Under the prompt, the **mode chip** says how much Raiker does without asking.
 Its menu is the one place to choose it:
 
-- **Mode**, for every conversation: **Ask before changes**, **Accept edits**
+- **Mode**, for every conversation: **Ask first**, **Accept edits**
   (file changes in the project go ahead; commands and everything else ask),
   **Work in the sandbox**, or **Unattended** (anything that would ask is
-  declined instead, for scheduled and background runs).
+  declined instead, for scheduled and background runs). Without an enforced
+  command sandbox, the chip shows **Ask first** and the menu links to its setup.
 - **In this conversation**, folded under the modes: **Careful**, **Standard**
   or **Within limits**, below. A profile can only make Raiker ask more.
 
@@ -243,12 +261,12 @@ when you ask about the weather without naming one.
 Permissions define standing access and rules. An approval decides a specific
 proposed action. The shared approval policies are:
 
-- **Manually approve:** eligible actions that need a decision wait for you.
+- **Ask first:** eligible actions that need a decision wait for you.
 - **Accept edits:** file changes inside the project go ahead without asking
   and can be undone from the checkpoint; commands and everything else ask.
-- **Work in sandbox:** verified preparation proceeds in the owner-bound task
+- **Work in the sandbox:** verified preparation proceeds in the owner-bound task
   copy; consequential effects require their ordinary authority.
-- **Decline what needs asking:** eligible sandbox preparation may continue;
+- **Unattended:** eligible sandbox preparation may continue;
   actions that still need a decision are declined when nobody is there to ask.
 
 Explicit Ask/Deny restrictions and critical human confirmation still apply.
@@ -299,6 +317,30 @@ and the conversation's carefulness still apply exactly as before. The answer
 reads *Raiker as @DataAnalyst*; after you edit the persona, older answers say
 *ran with an earlier version* — the turn keeps a hash of the instructions it
 ran with. See [ADR-0005](../adr/ADR-0005-composer-personas.md).
+
+### Toolsets — which tools a conversation may use
+
+**Tools** beside the prompt starts with **Toolset**. **All tools** is the
+default: every tool your permissions allow. Choose a set and this conversation
+is offered only the tools in it:
+
+| Toolset | What it keeps |
+|---|---|
+| **Research** | Reading files, searching the web and your notes and memory; no commands and no sending, and the only thing it can make is a new document |
+| **Coding** | Files, commands, code search and Git |
+| **Messaging** | Messages, mail and calendars, with what is needed to look things up for them |
+
+A chip above the prompt says *Research tools only* while a set is chosen; its ×
+goes back to all tools. The choice stays with the conversation, in Chat and in
+**Build**, until you change it. An answer's receipt, when it has one, names the
+set in its **Toolset** row.
+
+A toolset can only take tools away. It turns no permission on and answers no
+approval, a persona's own limits still apply inside it, and a tool outside the
+set is refused if the model asks for it anyway, also in a subagent and after an
+approval you give later. If a set was removed or cannot be read, the
+conversation gets no optional tools rather than all of them, and the chip says
+so. Make your own sets in [Permissions](permissions-and-runtime-modes.md#toolsets).
 
 ### Slash commands
 
@@ -361,11 +403,10 @@ did, and a step that failed or was refused is not on it. The model is named on
 that line only when a fallback model answered. You can switch the line off in
 **Settings › Personalisation**.
 
-**The status bar** under the message box shows the conversation's model, how
-full its context is, and how much of the input the provider served from its
-cache. When a model does not report its context window, the bar shows the
-token count rather than a guessed percentage. You can switch it off in
-**Settings › Personalisation**. Cost and token counts are one command away:
+**The message box** names the model and shows how full its context is. When a
+model does not report its context window, it shows the token count rather than a
+guessed percentage. Choose that figure for the details, including how much of
+the input the provider served from its cache. Cost and token counts are one command away:
 `/usage` for this conversation, `/insights` for the last seven days.
 
 A completed reply also has **Read aloud**. It is manual: Raiker never starts
@@ -393,7 +434,7 @@ Keep, under the same rules as Memory › Suggestions, where the same proposal
 waits if you leave it; Not this turns it down.
 
 Conversation text has its own size, apart from the rest of Raiker: **Settings →
-Personalisation → Chat text size** (110% unless you choose 100%, 125% or 140%).
+Personalisation → Chat text size** (100% unless you choose 110%, 125% or 140%).
 
 Every code block in a reply carries:
 
@@ -639,11 +680,16 @@ earlier messages** above them; the turn you were reading stays where it was.
 Search, a Retry's original turn and a link to an exchange bring the turn they
 need into view on their own.
 
-**Chats is where your conversations are.** The sidebar lists your five most
-recent chats under **Chat**, newest first, so going back to one is a click from
-anywhere; a routine's thread is not listed there. The names come from the same
-thread list Work → Chats reads, and the list is hidden when the sidebar is
-collapsed to icons.
+**Chats is where your conversations are.** The sidebar lists your **Pinned
+chats** first and then your **Recent chats**, newest first and seven at most
+together, so going back to one is a click from anywhere. Each opens where it was
+done, in Chat or Build. Point at a row, or move to it with the keyboard, and
+choose the pin to pin or unpin it.
+
+A row says **Running** while its turn runs, and **Waiting for approval** or
+**Waiting for your answer** when it is your move. Archived and Incognito chats
+and a routine's thread are not listed there; **All chats** opens Work → Chats.
+The list is hidden when the sidebar is collapsed to icons.
 
 **Work → Chats** is the board: everything you have going, pinned first and then
 newest — the conversations you started **and** the threads your routines are
@@ -897,7 +943,7 @@ race says **Continued in another tab** rather than reporting an error.
 
 Whatever page you are on, the top bar shows **one line while something runs**:
 the turn being written or the task running, with its real current step (*New
-chat · Writing the answer*), or *2 tasks running* with a menu of each. Click it
+chat · Working*), or *2 tasks running* with a menu of each. Click it
 to open the work. It is not there when nothing runs.
 
 Chat shows the same inline **Background Work** panel as Build, behind the

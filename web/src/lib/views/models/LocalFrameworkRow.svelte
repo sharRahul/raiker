@@ -124,7 +124,7 @@
   $effect(() => { if (active) untrack(() => { void load(); }); });
 </script>
 
-<article class="local-row framework-row" role="group" aria-label={title} data-provider={provider}>
+<div class="local-row framework-row" role="group" aria-label={title} data-provider={provider}>
   <span class="row-logo"><ProviderLogo {provider} size={28} /></span>
   <div class="framework-main">
     <div class="framework-heading">
@@ -192,7 +192,7 @@
     {#if notice}<p class="notice" role="status">{notice}</p>{/if}
     {#if testResult}<p class="notice" role="status" data-test-result={profiles[0]?.profile_id}>{testResult}</p>{/if}
   </div>
-</article>
+</div>
 
 <style>
   .local-row {

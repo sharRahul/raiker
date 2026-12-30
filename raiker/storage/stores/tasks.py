@@ -30,8 +30,8 @@ class TaskStore:
         self._execute(
             """
             INSERT OR IGNORE INTO tasks
-            (task_id, session_id, thread_session_id, parent_turn_id, parent_task_id, title, objective, status, current_step, progress_percent, created_at, updated_at, completed_at, priority, scheduled_at, recurrence, reminder_at, project_id, model_profile, model, surface, attachments_json, schedule_timezone, schedule_anchor, schedule_until, missed_run_policy, max_run_minutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (task_id, session_id, thread_session_id, parent_turn_id, parent_task_id, title, objective, status, current_step, progress_percent, created_at, updated_at, completed_at, priority, scheduled_at, recurrence, reminder_at, project_id, model_profile, model, surface, attachments_json, schedule_timezone, schedule_anchor, schedule_until, missed_run_policy, max_run_minutes, persona_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 task.task_id,
@@ -61,6 +61,7 @@ class TaskStore:
                 task.schedule_until,
                 task.missed_run_policy,
                 task.max_run_minutes,
+                task.persona_id,
             ),
         )
 
@@ -90,6 +91,13 @@ class TaskStore:
                 (usd, utc_now(), task_id),
             )
         )
+
+    def add_task_result(self: SQLiteStore, task_id: str) -> None:
+        """One more finished run the owner has not opened."""
+        self._execute("UPDATE tasks SET results_unseen = results_unseen + 1 WHERE task_id = ?", (task_id,))
+
+    def mark_task_results_seen(self: SQLiteStore, task_id: str) -> None:
+        self._execute("UPDATE tasks SET results_unseen = 0 WHERE task_id = ?", (task_id,))
 
     @staticmethod
     def _task_from_row(row: Any) -> TaskRecord:

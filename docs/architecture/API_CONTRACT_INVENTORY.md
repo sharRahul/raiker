@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**619 operations: 596 verified, 0 eligible, 0 deferred, 23 special.**
+**641 operations: 618 verified, 0 eligible, 0 deferred, 23 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -75,6 +75,7 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/brain/sources/roots` |  | BrainSourceRoots | verified | DashboardService.brain_source_roots |
 | POST | `/api/brain/sources/upload` | BrainSourceUploadRequest | BrainSourceUploaded | verified | DashboardService.upload_brain_source_file |
 | GET | `/api/build/boundary` |  | ExecutionBoundaryView | verified | DashboardService.execution_boundary |
+| GET | `/api/build/file-target` |  | BuildFileTarget | verified | declared by cast |
 | GET | `/api/capability-gates` |  | CapabilityGateView[] | verified | RuntimeControlService.list_capability_gates |
 | GET | `/api/capability-gates/{capability}` |  | CapabilityGateView | verified | RuntimeControlService.get_capability_gate |
 | POST | `/api/capability-gates/{capability}/disable` | DisableCapabilityRequest | CapabilityDisabled | verified | declared CapabilityDisabled |
@@ -89,17 +90,26 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/channels/deliver-test` | ChannelTestDeliveryRequest | ChannelTestDelivered | verified | declared by cast |
 | POST | `/api/channels/deliveries/{receipt_id}/reviewed` |  | ChannelDeliveryReviewed | verified | declared by cast |
 | POST | `/api/channels/deliveries/{receipt_id}/send` |  | ChannelReplySent | verified | declared by cast |
+| DELETE | `/api/channels/failed-messages/{failed_id}` |  | ChannelFailedMessageSettled | verified | _failed_message_settled |
+| POST | `/api/channels/failed-messages/{failed_id}/retry` |  | ChannelFailedMessageSettled | verified | _failed_message_settled |
 | POST | `/api/channels/pairings` | PairChannelRequest | ChannelPaired | verified | declared by cast |
 | DELETE | `/api/channels/pairings/{pairing_id}` |  | ChannelUnpaired | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/destination` | ChannelDestinationRequest | ChannelDestinationSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/enabled` | ChannelEnabledRequest | ChannelEnabledSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/paused` | ChannelPausedRequest | ChannelPausedSet | verified | declared by cast |
+| PUT | `/api/channels/pairings/{pairing_id}/persona` | ChannelPersonaRequest | ChannelPersonaSet | verified | declared by cast |
 | GET | `/api/channels/pairings/{pairing_id}/route-preview` |  | ChannelRoutePreview | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/routing` | ChannelRoutingRequest | ChannelRoutingSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/sender-routes` | ChannelSenderRoutesRequest | ChannelSenderRoutesSet | verified | declared by cast |
 | PUT | `/api/channels/pairings/{pairing_id}/senders` | ChannelSendersRequest | ChannelSendersSet | verified | declared by cast |
+| PUT | `/api/channels/pairings/{pairing_id}/toolset` | ChannelToolsetRequest | ChannelToolsetSet | verified | declared by cast |
+| DELETE | `/api/channels/signal/link` |  | SignalSetup | verified | declared by cast |
+| POST | `/api/channels/signal/link` |  | SignalSetup | verified | declared by cast |
+| GET | `/api/channels/signal/setup` |  | SignalSetup | verified | declared by cast |
 | POST | `/api/channels/{connector_id}/approval-response` | ChannelApprovalResponse | ApprovalRelayAnswered | verified | _resolve_relay |
 | POST | `/api/channels/{connector_id}/inbound` | InboundChannelMessage | ChannelInboundAccepted | verified | _handle_inbound |
+| DELETE | `/api/channels/{connector_id}/secrets/{name}` |  | ChannelSecretChanged | verified | declared by cast |
+| PUT | `/api/channels/{connector_id}/secrets/{name}` | ChannelSecretRequest | ChannelSecretChanged | verified | declared by cast |
 | POST | `/api/channels/{connector_id}/telegram` | dict | ChannelInboundAccepted \| ChannelUpdateIgnored | verified | _handle_inbound \| declared ChannelUpdateIgnored \| declared ChannelUpdateIgnored |
 | GET | `/api/chat-search` |  | SessionView[] | verified | DashboardService.search_sessions |
 | GET | `/api/checkpoints` |  | CheckpointView[] | verified | DashboardService.list_checkpoints |
@@ -267,8 +277,10 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/host/resume` |  | HostActionResult | verified | declared by cast |
 | POST | `/api/host/service` | HostServiceRequest | HostView | verified | _payload |
 | GET | `/api/host/update` |  | UpdateStatusView | verified | declared by cast |
-| POST | `/api/host/update/apply` | ApplyUpdateRequest | UpdateApplyResult \| UpdateDeferred | verified | declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast |
+| POST | `/api/host/update/apply` | ApplyUpdateRequest | UpdateApplyResult \| UpdateDeferred | verified | declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast \| declared by cast |
 | POST | `/api/host/update/check` |  | UpdateCheckResult | verified | declared by cast |
+| POST | `/api/host/update/notice` |  | UpdateNotice | verified | declared UpdateNotice |
+| PUT | `/api/host/update/notice` | UpdateNoticeRequest | UpdateNotice | verified | declared UpdateNotice |
 | PUT | `/api/hugging-face/credential` | HuggingFaceCredentialRequest | HuggingFaceCredentialSaved | verified | declared HuggingFaceCredentialSaved |
 | POST | `/api/hugging-face/download` | HuggingFaceSelectionRequest | HuggingFaceDownloadResult | verified | declared HuggingFaceDownloadResult |
 | POST | `/api/hugging-face/download/preview` | HuggingFaceSelectionRequest | HfDownloadPreview | verified | HuggingFaceService.dry_run |
@@ -298,6 +310,7 @@ and types are available in the generated OpenAPI document.
 | PUT | `/api/library/pins/{pin_id}/project` | LibraryPinMoveRequest | LibraryPinned | verified | declared LibraryPinned |
 | GET | `/api/limit-rules/suggestions` |  | LimitRuleSuggestions | verified | declared LimitRuleSuggestions |
 | GET | `/api/live/changes` |  |  | special | special |
+| GET | `/api/local-model-pick` |  | LocalPickView | verified | declared LocalPickView |
 | GET | `/api/local-runtime/llama-cpp` |  | LlamaRuntimeOverview | verified | _overview |
 | POST | `/api/local-runtime/llama-cpp/install` | LlamaCppInstallRequest | ModelOperationView | verified | declared ModelOperationView |
 | DELETE | `/api/local-runtime/llama-cpp/installation` |  | LlamaRuntimeOverview | verified | _overview |
@@ -368,7 +381,9 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/memory/observations/delete` | dict | ObservationsDeleted | verified | declared by cast |
 | GET | `/api/memory/proposals` |  | MemoryProposal[] | verified | declared MemoryProposal[] |
 | POST | `/api/memory/proposals` | CorrectionMemoryRequest | CorrectionProposed | verified | declared by cast |
+| POST | `/api/memory/proposals/decisions` | MemoryDecisionsRequest | ProposalsDecided | verified | declared by cast |
 | POST | `/api/memory/proposals/{candidate_id}/decision` | dict | ProposalDecided | verified | declared by cast |
+| POST | `/api/memory/proposals/{candidate_id}/reopen` | MemoryReopenRequest | ProposalDecided | verified | declared by cast |
 | PUT | `/api/memory/recall-mode` | dict | RecallModeSet | verified | declared by cast |
 | POST | `/api/memory/reconcile` |  | MemoryReconciled | verified | declared by cast |
 | GET | `/api/memory/relationship-proposals` |  | MemoryRelationshipProposal[] | verified | declared MemoryRelationshipProposal[] |
@@ -428,6 +443,8 @@ and types are available in the generated OpenAPI document.
 | PUT | `/api/models/spend-limit` | SpendLimitRequest | SpendLimitView | verified | _spend_limit_view |
 | GET | `/api/models/weekly-usage` |  | WeeklyUsage | verified | declared WeeklyUsage |
 | PUT | `/api/models/{profile_id}/available-models` | AvailableModelsRequest | AvailableModelsSet | verified | declared AvailableModelsSet |
+| GET | `/api/models/{profile_id}/capability-check` |  | ModelCapabilityCheck | verified | declared by cast |
+| POST | `/api/models/{profile_id}/capability-check` | ServerCheckRequest | ModelCapabilityCheck | verified | declared by cast |
 | PUT | `/api/models/{profile_id}/capacity` | dict | CapacitySet | verified | declared CapacitySet |
 | PUT | `/api/models/{profile_id}/connection` | ModelConnectionRequest | ConnectionSet | verified | declared ConnectionSet |
 | PUT | `/api/models/{profile_id}/price` | ModelPriceRequest | PriceSet | verified | declared by cast |
@@ -605,6 +622,7 @@ and types are available in the generated OpenAPI document.
 | GET | `/api/tasks/{task_id}/doctor` |  | RoutineDoctor | verified | declared RoutineDoctor |
 | PUT | `/api/tasks/{task_id}/draft` | TaskDraftUpdateRequest | TaskView | verified | DashboardService._task_view |
 | GET | `/api/tasks/{task_id}/receipt` |  | TaskReceipt | verified | declared TaskReceipt |
+| POST | `/api/tasks/{task_id}/results-seen` |  | TaskResultsSeen | verified | declared TaskResultsSeen |
 | POST | `/api/tasks/{task_id}/resume` |  | TaskResumed | verified | declared TaskResumed |
 | POST | `/api/tasks/{task_id}/run` |  | TaskView | verified | DashboardService.run_task_now |
 | PUT | `/api/tasks/{task_id}/run-limit` | TaskRunLimitRequest | TaskView | verified | DashboardService.set_task_run_limit |
@@ -613,6 +631,10 @@ and types are available in the generated OpenAPI document.
 | DELETE | `/api/telemetry/destinations/{destination_id}` |  | TelemetryDestinationDeleted | verified | declared TelemetryDestinationDeleted |
 | PUT | `/api/telemetry/destinations/{destination_id}/cadence` | TelemetryCadenceRequest | TelemetryCadenceSet | verified | declared TelemetryCadenceSet |
 | POST | `/api/telemetry/destinations/{destination_id}/export` |  | TelemetryExportRun | verified | declared by cast |
+| GET | `/api/toolsets` |  | ToolsetList | verified | declared ToolsetList |
+| POST | `/api/toolsets` | ToolsetRequest | ToolsetView | verified | declared ToolsetView |
+| DELETE | `/api/toolsets/{toolset_id}` |  | ToolsetRemoved | verified | declared ToolsetRemoved |
+| PUT | `/api/toolsets/{toolset_id}` | ToolsetRequest | ToolsetView | verified | declared ToolsetView |
 | POST | `/api/tray/session` | TraySessionRequest | TraySession | verified | declared TraySession |
 | GET | `/api/turns/{turn_id}` |  | TurnDetailView | verified | DashboardService.get_turn |
 | DELETE | `/api/vault/key` |  | VaultStatus | verified | _status |

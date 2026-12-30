@@ -65,3 +65,16 @@ describe("Home drafts across a reload", () => {
     expect(sessionStorage.getItem("raiker.home.drafts")).toBeNull();
   });
 });
+
+it("carries the model and how the words were entered, only when Home says so", () => {
+  handOffToChat("Said aloud", [], undefined, undefined, {
+    model: { profileId: "ollama", model: "qwen3.5:9b" },
+    voice: { dictated: true, typedBefore: false, editedAfter: false },
+  });
+  expect(takeChatHandoff()).toEqual({
+    text: "Said aloud",
+    attachments: [],
+    model: { profileId: "ollama", model: "qwen3.5:9b" },
+    voice: { dictated: true, typedBefore: false, editedAfter: false },
+  });
+});

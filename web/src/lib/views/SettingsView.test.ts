@@ -172,7 +172,7 @@ describe("supported-preferences settings", () => {
     stubApi();
     render(SettingsView, { props: { principal: "alice", tab: "updates" } });
     expect(await screen.findByRole("heading", { name: "Updates" })).toBeInTheDocument();
-    expect(screen.getByText("Signed updates")).toBeInTheDocument();
+    expect(screen.getByText("This version")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check for updates" })).toBeInTheDocument();
   });
 
@@ -294,6 +294,21 @@ describe("supported-preferences settings", () => {
     const input = await screen.findByLabelText("Display name");
     expect(input).toHaveClass("settings-input");
     expect(screen.getByText(/shown in greetings and account surfaces/i)).toBeInTheDocument();
+  });
+
+  it("is not left unsaved by an early choice of the value already stored", async () => {
+    let resolveSettings: ((value: unknown) => void) | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith("/api/settings")
+        ? new Promise((resolve) => (resolveSettings = resolve))
+        : new Response("{}", { status: 404 })));
+    render(SettingsView, { props: { principal: "alice" } });
+    await fireEvent.change(await screen.findByLabelText("Dates and times"), { target: { value: "de-DE" } });
+    expect(screen.getByRole("region", { name: "Unsaved settings changes" })).toBeInTheDocument();
+    resolveSettings?.(new Response(JSON.stringify({
+      settings: { "general.language": "de-DE" }, status: { username: "alice" },
+    }), { status: 200 }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Unsaved settings changes" })).toBeNull());
   });
 
   // FIXED-85 — found while verifying BUG-37 live. The controls render before the

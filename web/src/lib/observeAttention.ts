@@ -68,10 +68,14 @@ const TONE_ORDER: Record<AttentionTone, number> = {
 };
 
 export interface AttentionInputs {
-  /** `null` when the read failed — which is unknown, not healthy. */
+  /**
+   * `null` when the read failed — which is unknown, not healthy. `undefined`
+   * while it has not answered yet, which is neither: nothing is reported, and
+   * nothing is called clear.
+   */
   diagnostics: Diagnostics | null;
-  approvals: ApprovalView[] | null;
-  security: SecurityHealth[] | null;
+  approvals: ApprovalView[] | null | undefined;
+  security: SecurityHealth[] | null | undefined;
   unreadNotifications: number | null;
   /**
    * FIXED-1426 follow-through — the background indexer's last pass, in the
@@ -287,6 +291,29 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         linkLabel: "See runtime health",
       });
     }
+    // A deletion the journal could not take: done, but a restore could undo it.
+    const unrecorded = inputs.diagnostics.deletions_not_recorded;
+    if (unrecorded === null) {
+      items.push({
+        id: "deletions-not-recorded",
+        tone: "waiting",
+        title: "Raiker could not check its record of deletions",
+        detail:
+          "Something you deleted could come back if you restore a backup. The workspace database could not be read for this check. If this stays, take a backup and restart Raiker.",
+        href: "#/observe?tab=overview",
+        linkLabel: "See runtime health",
+      });
+    } else if (unrecorded > 0) {
+      items.push({
+        id: "deletions-not-recorded",
+        tone: "waiting",
+        title: `${unrecorded} ${unrecorded === 1 ? "deletion" : "deletions"} could come back from a backup`,
+        detail:
+          "Raiker deleted what you asked, but could not write the record that keeps it deleted after a restore. It keeps trying. Check that the drive holding this workspace has free space.",
+        href: "#/observe?tab=overview",
+        linkLabel: "See runtime health",
+      });
+    }
     // DEC-24 step 1 — memory, the other pressure that fails work slowly and
     // without a reason. Only what the system says is *available* counts; memory
     // held by caches is given back on demand and is not pressure.
@@ -334,7 +361,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
       href: "#/approvals",
       linkLabel: "Open the decision queue",
     });
-  } else {
+  } else if (inputs.approvals !== undefined) {
     const expired = inputs.approvals.filter((approval) => approval.is_expired);
     const live = inputs.approvals.length - expired.length;
     if (expired.length > 0) {
@@ -397,10 +424,11 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
  */
 export function allClearSentence(inputs: AttentionInputs): string {
   const checked: string[] = [];
-  if (inputs.security !== null) checked.push("containment");
+  if (inputs.security) checked.push("containment");
   if (inputs.diagnostics !== null) checked.push("readiness and configuration");
-  if (inputs.approvals !== null) checked.push("pending decisions");
+  if (inputs.approvals) checked.push("pending decisions");
   if (inputs.unreadNotifications !== null) checked.push("notifications");
+  if (inputs.security === undefined || inputs.approvals === undefined) return "Still checking…";
   if (checked.length === 0) return "Nothing could be read, so nothing can be said about it yet.";
   const last = checked.pop() as string;
   const list = checked.length === 0 ? last : `${checked.join(", ")} and ${last}`;

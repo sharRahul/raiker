@@ -11,7 +11,7 @@ from collections import defaultdict, deque
 from contextlib import suppress
 from typing import Any, Literal, cast
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 
 from raiker.api.dependencies import authenticate as _auth
 from raiker.api.dependencies import refusal
@@ -21,10 +21,13 @@ from raiker.api.schemas import (
     ChannelDestinationRequest,
     ChannelEnabledRequest,
     ChannelPausedRequest,
+    ChannelPersonaRequest,
     ChannelRoutingRequest,
+    ChannelSecretRequest,
     ChannelSenderRoutesRequest,
     ChannelSendersRequest,
     ChannelTestDeliveryRequest,
+    ChannelToolsetRequest,
     InboundChannelMessage,
     PairChannelRequest,
     serialize_dto,
@@ -35,18 +38,23 @@ from raiker.api.wire.channels import (
     ChannelDeliveryReviewed,
     ChannelDestinationSet,
     ChannelEnabledSet,
+    ChannelFailedMessageSettled,
     ChannelInboundAccepted,
     ChannelPaired,
     ChannelPausedSet,
+    ChannelPersonaSet,
     ChannelReplySent,
     ChannelRoutePreview,
     ChannelRoutingSet,
+    ChannelSecretChanged,
     ChannelSenderRoutesSet,
     ChannelSendersSet,
     ChannelTestDelivered,
+    ChannelToolsetSet,
     ChannelUnpaired,
     ChannelUpdateIgnored,
     InboundRoute,
+    SignalSetup,
 )
 from raiker.channels.adapters import OWNER_CHAT_CHANNEL_TYPES, adapter_for
 from raiker.channels.revision import CHANNEL_CONFLICT
@@ -62,7 +70,7 @@ from raiker.contracts.models import (
 from raiker.control.views.extensions import ChannelsView
 from raiker.events.types import make_event
 from raiker.events.writer import EventLogWriter
-from raiker.runtime.authority.models import Principal
+from raiker.runtime.authority.models import Principal, PrincipalType
 from raiker.runtime.identity.presentation import owner_user_metadata
 from raiker.storage.sqlite import SQLiteStore
 
@@ -303,6 +311,9 @@ def _channel_result(result: Any) -> dict[str, Any]:
         reason.startswith("unknown_connector")
         or reason.startswith("unknown_channel_pairing")
         or reason.startswith("channel_route")
+        or reason.startswith("channel_secret_")
+        or reason.startswith("channel_transport_unsupported")
+        or reason.startswith("connector_vault")
         or reason
         in {
             "channel_already_paired",
@@ -459,6 +470,44 @@ async def set_channel_sender_routes(
     return serialize_dto(answer)
 
 
+@router.put("/api/channels/pairings/{pairing_id}/persona")
+async def set_channel_persona(
+    pairing_id: str,
+    body: ChannelPersonaRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Which persona turns from this channel answer as; ``null`` for none."""
+    answer = cast(
+        ChannelPersonaSet,
+        _channel_result(
+            _service(request).set_channel_persona(
+                auth_data[0].principal_id, pairing_id, body.persona_id, body.expected_revision
+            )
+        ),
+    )
+    return serialize_dto(answer)
+
+
+@router.put("/api/channels/pairings/{pairing_id}/toolset")
+async def set_channel_toolset(
+    pairing_id: str,
+    body: ChannelToolsetRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Which toolset turns from this channel use; ``null`` for all tools."""
+    answer = cast(
+        ChannelToolsetSet,
+        _channel_result(
+            _service(request).set_channel_toolset(
+                auth_data[0].principal_id, pairing_id, body.toolset_id, body.expected_revision
+            )
+        ),
+    )
+    return serialize_dto(answer)
+
+
 @router.get("/api/channels/pairings/{pairing_id}/route-preview")
 async def preview_channel_route(
     pairing_id: str,
@@ -468,8 +517,6 @@ async def preview_channel_route(
 ) -> dict[str, Any]:
     """06 §3 — where a message from ``sender_id`` would land, and which rule says so."""
     from raiker.channels.sender_routes import resolve
-    from raiker.runtime.authority.models import PrincipalType
-
     # Same gate as saving the rules: only the owner (a human principal) may see
     # where a sender's messages land; delegated agents are refused.
     if auth_data[1].principal_type != PrincipalType.HUMAN:
@@ -496,6 +543,74 @@ async def set_channel_destination(
             _service(request).set_channel_destination(
                 auth_data[0].principal_id, pairing_id, body.delivery_url, body.expected_revision
             )
+        ),
+    )
+    return serialize_dto(answer)
+
+
+@router.get("/api/channels/signal/setup")
+async def signal_setup(
+    request: Request, response: Response, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
+) -> dict[str, Any]:
+    """What is left before Signal works here, and the code to scan while linking."""
+    response.headers["Cache-Control"] = "no-store"
+    result = await asyncio.to_thread(_service(request).control.signal_setup, auth_data[0].principal_id)
+    return serialize_dto(cast(SignalSetup, _channel_result(result)))
+
+
+@router.post("/api/channels/signal/link")
+async def link_signal(
+    request: Request, response: Response, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
+) -> dict[str, Any]:
+    """Start linking this computer to the owner's Signal account as a device."""
+    response.headers["Cache-Control"] = "no-store"
+    result = await asyncio.to_thread(_service(request).control.link_signal, auth_data[0].principal_id)
+    return serialize_dto(cast(SignalSetup, _channel_result(result)))
+
+
+@router.delete("/api/channels/signal/link")
+async def cancel_signal_link(
+    request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
+) -> dict[str, Any]:
+    """Withdraw the code. A phone that scans it afterwards links nothing."""
+    result = await asyncio.to_thread(
+        _service(request).control.cancel_signal_link, auth_data[0].principal_id
+    )
+    return serialize_dto(cast(SignalSetup, _channel_result(result)))
+
+
+@router.put("/api/channels/{connector_id}/secrets/{name}")
+async def set_channel_secret(
+    connector_id: str,
+    name: str,
+    body: ChannelSecretRequest,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """ADR-0007 — keep a channel's bot token encrypted in Raiker. No read returns it."""
+    answer = cast(
+        ChannelSecretChanged,
+        _channel_result(
+            _service(request).set_channel_secret(
+                auth_data[0].principal_id, connector_id, name, body.value
+            )
+        ),
+    )
+    return serialize_dto(answer)
+
+
+@router.delete("/api/channels/{connector_id}/secrets/{name}")
+async def remove_channel_secret(
+    connector_id: str,
+    name: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Delete a stored bot token; the channel stops listening and sending with it."""
+    answer = cast(
+        ChannelSecretChanged,
+        _channel_result(
+            _service(request).remove_channel_secret(auth_data[0].principal_id, connector_id, name)
         ),
     )
     return serialize_dto(answer)
@@ -549,12 +664,80 @@ async def send_held_channel_reply(
     answer = cast(
         ChannelReplySent,
         _channel_result(
-            _service(request).control.send_held_channel_reply(
-                auth_data[0].principal_id, receipt_id
+            # Off the loop: a long reply is several paced messages.
+            await asyncio.to_thread(
+                _service(request).control.send_held_channel_reply,
+                auth_data[0].principal_id, receipt_id,
             )
         ),
     )
     return serialize_dto(answer)
+
+
+@router.post("/api/channels/failed-messages/{failed_id}/retry")
+async def retry_failed_channel_message(
+    failed_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Try a kept message again, on the path every channel message takes.
+
+    The sender, the budgets and the loop guard are checked as they stand now. A
+    refusal or another failure leaves the message kept. The provider's own id is
+    claimed as usual, so pressing twice does not start two turns.
+    """
+    if auth_data[1].principal_type != PrincipalType.HUMAN:
+        raise refusal(status.HTTP_403_FORBIDDEN, "not_authorized_human")
+    store = SQLiteStore(_ws(request))
+    kept = store.get_failed_channel_message(failed_id)
+    if kept is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "unknown_failed_message")
+    await _handle_inbound(
+        str(kept["connector_id"]),
+        sender_id=str(kept["sender_id"]),
+        text=str(kept["text"]),
+        request=request,
+        conversation_scope=str(kept["conversation_scope"]),
+        event_key=str(kept["event_key"]),
+        sender_label=kept["sender_label"],
+    )
+    return serialize_dto(_failed_message_settled(store, kept, "retried", auth_data[0].principal_id))
+
+
+@router.delete("/api/channels/failed-messages/{failed_id}")
+async def discard_failed_channel_message(
+    failed_id: str,
+    request: Request,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Delete a kept message and its words. Nothing runs."""
+    if auth_data[1].principal_type != PrincipalType.HUMAN:
+        raise refusal(status.HTTP_403_FORBIDDEN, "not_authorized_human")
+    store = SQLiteStore(_ws(request))
+    kept = store.get_failed_channel_message(failed_id)
+    if kept is None:
+        raise refusal(status.HTTP_404_NOT_FOUND, "unknown_failed_message")
+    return serialize_dto(_failed_message_settled(store, kept, "discarded", auth_data[0].principal_id))
+
+
+def _failed_message_settled(
+    store: SQLiteStore, kept: dict[str, Any], outcome: Literal["retried", "discarded"], principal_id: str
+) -> ChannelFailedMessageSettled:
+    failed_id = str(kept["failed_id"])
+    if store.remove_failed_channel_message(failed_id):
+        EventLogWriter(store).append(make_event(
+            session_id="channels",
+            turn_id=None,
+            event_type="channel_message_settled",
+            actor="channel_receiver",
+            payload={
+                "failed_id": failed_id,
+                "connector_id": kept["connector_id"],
+                "outcome": outcome,
+                "principal_id": principal_id,
+            },
+        ))
+    return {"ok": True, "failed_id": failed_id, "outcome": outcome}
 
 
 @router.post("/api/channels/deliver-test")
@@ -574,8 +757,9 @@ async def deliver_channel_test(
     answer = cast(
         ChannelTestDelivered,
         _channel_result(
-            _service(request).deliver_channel_test(
-                auth_data[0].principal_id, body.connector_id, body.text
+            await asyncio.to_thread(
+                _service(request).deliver_channel_test,
+                auth_data[0].principal_id, body.connector_id, body.text,
             )
         ),
     )
@@ -949,7 +1133,12 @@ async def _handle_inbound(
     # Allowlisted sender, within budget: content stays structurally untrusted.
     # The stored owner route — never a field in this request — decides whether
     # anything else happens.
-    _receipt({"accepted_at": utc_now()}, role="owner" if is_owner else "allowed")
+    try:
+        _receipt({"accepted_at": utc_now()}, role="owner" if is_owner else "allowed")
+    except Exception:
+        # Nothing has run and nothing is on the record, so a retry is a fresh try.
+        _release_event()
+        raise
     writer.append(make_event(
         session_id="channels",
         turn_id=None,
@@ -977,15 +1166,24 @@ async def _handle_inbound(
             approve=relay_answer[0], relay_id=relay_answer[1],
             channel_message_id=channel_message_id, sender_id=sender_id, connector_id=connector_id,
         )
-    routed = await _route_inbound_message(
-        request,
-        store,
-        pairing,
-        channel_message_id=channel_message_id,
-        sender_id=sender_id,
-        text=text,
-        is_owner=is_owner,
-    )
+    try:
+        routed = await _route_inbound_message(
+            request,
+            store,
+            pairing,
+            channel_message_id=channel_message_id,
+            sender_id=sender_id,
+            text=text,
+            is_owner=is_owner,
+        )
+    except Exception:
+        # Part of the work may have run, so a re-send stays a duplicate and is
+        # never run twice. The receipt says it failed instead of saying nothing.
+        with suppress(Exception):
+            store.advance_channel_receipt(
+                channel_message_id, stages={"failed_at": utc_now()}, reason_code="handling_failed"
+            )
+        raise
     _settle_receipt(store, channel_message_id, routed, channel_type=channel_type)
     if (
         channel_type in OWNER_CHAT_CHANNEL_TYPES
@@ -1014,7 +1212,8 @@ async def _handle_inbound(
         # chat (owner decision, 2026-10-13), held instead when it carries
         # sensitive information. Telegram ignores a webhook's response body,
         # so without this the owner read the answer only in Raiker.
-        reply = _service(request).control.deliver_channel_reply(
+        reply = await asyncio.to_thread(
+            _service(request).control.deliver_channel_reply,
             str(pairing.get("paired_by") or ""),
             connector_id=connector_id,
             text=str(routed["reply"]),
@@ -1112,7 +1311,7 @@ def _settle_receipt(
         pass
     elif status_value:
         stages["processed_at"] = now
-        if routed.get("reply") and channel_type != "telegram":
+        if routed.get("reply") and channel_type not in OWNER_CHAT_CHANNEL_TYPES:
             stages["reply_queued_at"] = now
             stages["delivered_at"] = now
     store.advance_channel_receipt(
@@ -1529,8 +1728,16 @@ async def _route_inbound_message(
         answer_5: InboundRoute = {"routed": False, "routing_mode": mode, "reason_code": "channel_target_session_required"}
         return answer_5
 
+    from raiker import personas, toolsets
     from raiker.gateway.agent_gateway import AgentGateway
 
+    try:
+        persona = personas.for_unattended(store, principal_id, str(pairing.get("persona_id") or ""))
+    except personas.PersonaError:
+        answer_persona: InboundRoute = {
+            "routed": False, "routing_mode": mode, "reason_code": "channel_persona_missing",
+        }
+        return answer_persona
     session_id = target or new_id("sess_")
     if target is None and route_rule["project_id"]:
         # A new conversation, opened inside the bound project.
@@ -1561,13 +1768,29 @@ async def _route_inbound_message(
                     "trust_level": "owner" if is_owner else "untrusted",
                     "routing_mode": mode,
                 },
+                **({"persona": personas.turn_record(persona)} if persona is not None else {}),
+                # The channel's own set and the target conversation's, both kept.
+                "toolset": toolsets.turn_record(
+                    store, store.principal_user_id(principal_id), pairing.get("toolset_id"),
+                    (store.load_session(session_id) or {}).get("toolset_id"),
+                ),
             },
         ),
         # A side question observes; it cannot turn an allowlisted external
         # sender into the owner of the active task.  Owner new turns use the
         # owner's ordinary standing controls and still pass every gate.
-        options=PromptOptions(max_tool_calls=0 if mode == "side_question" else 12),
+        options=PromptOptions(
+            max_tool_calls=0 if mode == "side_question" else 12,
+            capability_modes=(
+                personas.ceiling_capability_modes(persona.tool_ceiling) if persona is not None else {}
+            ),
+        ),
     )
+    if persona is not None:
+        store.record_turn_persona(
+            turn_id=envelope.turn_id, session_id=session_id, persona_id=persona.persona_id,
+            name=persona.name, instructions_sha256=persona.instructions_sha256,
+        )
     response = await AgentGateway(_ws(request), principal_id=principal_id).submit_prompt_async(envelope)
     EventLogWriter(store).append(make_event(
         session_id=session_id,

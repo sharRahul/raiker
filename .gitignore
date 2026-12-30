@@ -1,5 +1,7 @@
 node_modules/
 .venv
+# Pinned uv and Node.js, fetched by setup-raiker.
+/.tools/
 poetry.lock
 *.pid
 .ruff_cache

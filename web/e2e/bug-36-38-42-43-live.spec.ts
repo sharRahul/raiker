@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { OWNER_CREDENTIALS, hostedProviderCard, keepModelAvailable } from "./hosted-provider";
 
 import { roundName } from "./naming";
-import { LIVE_BASE as BASE, ANTHROPIC_KEY } from "./live";
+import { LIVE_BASE as BASE, ANTHROPIC_KEY, openAttachPanel } from "./live";
 
 // BUG-250 — named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
@@ -43,7 +43,6 @@ test("BUG-36, BUG-38, BUG-42, BUG-43 and cross-surface attachments", async ({ pa
     ["OpenRouter", "OpenRouter API key", OPENROUTER_KEY],
   ] as const) {
     const card = await hostedProviderCard(page, BASE, provider);
-    await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
     await page.getByLabel(label).fill(key);
     await page.locator(".signin-connect").click();
     await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 20_000 });
@@ -66,7 +65,7 @@ test("BUG-36, BUG-38, BUG-42, BUG-43 and cross-surface attachments", async ({ pa
     buffer: Buffer.from("Stored coordinates identify this exact passage inside its source turn."),
   };
   await page.goto(`${BASE}/#/new-chat`);
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload document").setInputFiles(attachment);
   await expect(page.locator(".attachment-row > .attachment-card").filter({ hasText: "passage-proof.txt" })).toBeVisible({ timeout: 20_000 });
   await page.getByPlaceholder("What would you like Raiker to do?").fill("Reply with exactly: COORDINATE LIVE");
@@ -92,6 +91,7 @@ test("BUG-36, BUG-38, BUG-42, BUG-43 and cross-surface attachments", async ({ pa
   await page.getByRole("button", { name: "Schedule once" }).click();
   await page.getByLabel("Task title").fill(TASK);
   await page.getByLabel("Instructions").fill("Use the attached source without embedding it in these instructions.");
+  await openAttachPanel(page);
   await page.getByLabel("Attachment path").fill("docs/plans/TO_BE_FIXED.md");
   await page.getByRole("button", { name: "Attach" }).click();
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);

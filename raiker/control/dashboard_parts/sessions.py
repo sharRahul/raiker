@@ -32,6 +32,7 @@ from raiker.control.views.threads import (
     WORK_THREAD_MAX_PAGE_LIMIT,
     WORK_THREAD_PAGE_LIMIT,
     WORK_THREAD_SCAN_LIMIT,
+    LiveTurnView,
     WorkThreadFacet,
     WorkThreadPage,
     WorkThreadView,
@@ -771,6 +772,7 @@ class SessionService:
         # One query for the page's tags, not one per row: the library controls
         # draw a tag editor on every thread (BUG-303).
         session_tags = self.store.list_session_tags_by_session(session_ids)
+        live_turns = self._live_turns()
         for session in owner_sessions:
             session_id = str(session.get("session_id", ""))
             project_id = session.get("project_id")
@@ -789,6 +791,8 @@ class SessionService:
                     pinned=bool(session.get("pinned")),
                     archived=bool(session.get("archived")),
                     tags=tuple(session_tags.get(session_id, ())),
+                    incognito=bool(session.get("incognito")),
+                    live_turn=live_turns.get(session_id),
                 )
             )
         # A routine thread's identity comes from its task, not from its session:
@@ -801,6 +805,13 @@ class SessionService:
         ]
         turns = self.store.count_turns_by_session(
             [str(task.thread_session_id) for task in tasks]
+        )
+        cycles = self.store.running_turns_by_session(
+            [
+                str(task.thread_session_id)
+                for task in tasks
+                if task.status in ("running", "continuing")
+            ]
         )
         for task in tasks:
             session_id = str(task.thread_session_id)
@@ -835,6 +846,11 @@ class SessionService:
                         if task.status == "waiting_for_approval"
                         else None
                     ),
+                    live_turn=(
+                        LiveTurnView(*cycles[session_id], model=task.model or "")
+                        if session_id in cycles
+                        else None
+                    ),
                 )
             )
         # Pinned first, then newest. BUG-303 — a pin that does not change where
@@ -849,6 +865,25 @@ class SessionService:
             reverse=True,
         )
         return threads, len(threads) >= WORK_THREAD_SCAN_LIMIT
+
+    def _live_turns(self: DashboardService) -> dict[str, LiveTurnView]:
+        """The turns this host is running in conversations, by session.
+
+        Read from the host's own running turns, not from a stored status: a row
+        left at ``running`` by a host that stopped is not a turn anyone can stop.
+        """
+        from raiker.gateway import turn_replay
+
+        views: dict[str, LiveTurnView] = {}
+        for session_id, live in turn_replay.running(workspace=self.workspace_root).items():
+            row = self.store.load_turn(live.turn_id)
+            views[session_id] = LiveTurnView(
+                turn_id=live.turn_id,
+                started_at=str(row["created_at"]) if row else "",
+                persona=live.persona,
+                model=live.model,
+            )
+        return views
 
     def work_thread_page(
         self: DashboardService,

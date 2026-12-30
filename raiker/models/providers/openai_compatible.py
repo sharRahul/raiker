@@ -267,6 +267,21 @@ def _streamed_text_tool_calls(
 _OPENAI_REASONING_MODEL = re.compile(r"^(?:gpt-5|o\d)(?:$|[-.])", re.IGNORECASE)
 
 
+#: Providers whose documentation asks for ``max_completion_tokens`` and calls
+#: ``max_tokens`` deprecated.
+_COMPLETION_TOKEN_PROVIDERS = frozenset({"openai", "moonshot", "minimax", "perplexity"})
+
+#: Providers sent no temperature. Moonshot refuses any value but its fixed one,
+#: MiniMax fixes it at 1, and Perplexity passes the request to other makers'
+#: models, some of which accept only their default.
+_DEFAULT_TEMPERATURE_PROVIDERS = frozenset({"moonshot", "minimax", "perplexity"})
+
+#: Providers that document ``stream_options.include_usage``.
+_STREAM_USAGE_PROVIDERS = frozenset(
+    {"openai", "ollama", "openrouter", "lm-studio", "moonshot", "qwen", "minimax", "perplexity"}
+)
+
+
 @dataclass
 class AsyncOpenAICompatibleProvider:
     profile_id: str
@@ -288,6 +303,10 @@ class AsyncOpenAICompatibleProvider:
     #: OpenRouter's ``provider`` routing preferences. Never overrides a field
     #: Raiker sets itself (model, messages, tools, …).
     extra_body: Mapping[str, Any] = field(default_factory=dict)
+    #: Model names from the provider's documentation, for one that documents no
+    #: route to list them. Listing then contacts nobody, so it proves neither the
+    #: key nor the model; the readiness check's real request does.
+    published_models: tuple[str, ...] = ()
     #: Ollama only: talk to its native ``/api/chat`` so the context Ollama
     #: loads is Raiker's choice, not the model's full trained window.
     ollama_native_chat: bool = True
@@ -323,6 +342,9 @@ class AsyncOpenAICompatibleProvider:
         return await self._http.request(method, _join(self.endpoint, path), **kwargs)
 
     async def health(self, *, timeout: float = 1.0) -> ProviderHealth:
+        if self.published_models:
+            # There is no route to ask, so nothing here may claim it was reached.
+            return ProviderHealth(self.provider, False, False, "model_listing_unsupported")
         try:
             path = self.health_path if self.provider == "llama.cpp" else self.models_path
             response = await self._request("GET", path, timeout=timeout)
@@ -338,6 +360,8 @@ class AsyncOpenAICompatibleProvider:
             return ProviderHealth(self.provider, False, False, type(exc).__name__)
 
     async def list_models(self) -> list[ProviderModelInfo]:
+        if self.published_models:
+            return [ProviderModelInfo(id=name) for name in self.published_models]
         response = await self._request("GET", self.models_path)
         models = self._parse_models(json_object(response))
         return await self._with_local_context(models)
@@ -461,13 +485,15 @@ class AsyncOpenAICompatibleProvider:
             "max_tokens": request.max_tokens,
             "stream": stream,
         }
-        if self.provider == "openai":
-            # OpenAI's own API: the GPT-5 and o-series models refuse
+        if self.provider in _COMPLETION_TOKEN_PROVIDERS:
+            # On OpenAI's own API the GPT-5 and o-series models refuse
             # `max_tokens` and any temperature but the default, and every
             # current chat model accepts `max_completion_tokens`.
             payload["max_completion_tokens"] = payload.pop("max_tokens")
-            if _OPENAI_REASONING_MODEL.match(model):
-                payload.pop("temperature")
+        if self.provider in _DEFAULT_TEMPERATURE_PROVIDERS or (
+            self.provider == "openai" and _OPENAI_REASONING_MODEL.match(model)
+        ):
+            payload.pop("temperature")
         if request.tools:
             if not self.capabilities.supports_tool_calls:
                 raise ProviderUnsupportedCapabilityError("tool_calls_unsupported")
@@ -496,7 +522,7 @@ class AsyncOpenAICompatibleProvider:
         # Without usage on a stream the ledger records nothing for the turn, and
         # every cost limit reads it as free. OpenRouter and LM Studio accept
         # OpenAI's switch.
-        if stream and self.provider in {"openai", "ollama", "openrouter", "lm-studio"}:
+        if stream and self.provider in _STREAM_USAGE_PROVIDERS:
             payload["stream_options"] = {"include_usage": True}
         reasoning = request.reasoning
         if reasoning and reasoning.enabled and self.capabilities.supports_reasoning:
@@ -659,7 +685,10 @@ class AsyncOpenAICompatibleProvider:
                     yield ModelStreamEvent(
                         event_type="finish",
                         finish_reason=ollama_native.finish_reason(decoded, has_tools=bool(calls)),
-                        metadata={"model_load_ms": ollama_native.load_duration_ms(decoded)},
+                        metadata={
+                            "model_load_ms": ollama_native.load_duration_ms(decoded),
+                            "prompt_ms": ollama_native.prompt_duration_ms(decoded),
+                        },
                     )
                     return
         # MD-5 — the connection closed in order before `done`: a lost answer.

@@ -21,7 +21,7 @@
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";
 import { hostedProviderCard, signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE, ANTHROPIC_KEY as KEY } from "./live";
+import { LIVE_BASE as BASE, ANTHROPIC_KEY as KEY, openComposer } from "./live";
 
 const SHOTS = "../../docs/plans/screenshots/working";
 
@@ -137,6 +137,7 @@ test("Chat's Tools menu offers the three reads and the weather", async ({ page }
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/new-chat`);
 
+  await openComposer(page);
   const tools = page.getByRole("button", { name: "Tools" }).first();
   await expect(tools).toBeVisible({ timeout: 60_000 });
   await tools.click();
@@ -160,6 +161,7 @@ test("Design offers the same reads, and says the image model gained nothing", as
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/design`);
 
+  await openComposer(page);
   const tools = page.getByRole("button", { name: "Tools" }).first();
   await expect(tools).toBeVisible({ timeout: 60_000 });
   await tools.click();
@@ -194,7 +196,7 @@ test("Build's workbench is one pane over four views, and focuses itself", async 
   // The column used to mean "whatever you last switched on". The
   // control that opens it names the view it opens on, and the other three are a
   // tab away rather than behind a second control in the header.
-  const terminal = page.getByRole("button", { name: "Show the governed terminal" });
+  const terminal = page.getByRole("button", { name: "Show the terminal" });
   await expect(terminal).toBeVisible({ timeout: 60_000 });
   await terminal.click();
 
@@ -266,7 +268,6 @@ test("connecting the supplied Anthropic key through the product's own flow", asy
   const card = await hostedProviderCard(page, BASE, "Anthropic");
   const connect = card.getByRole("button", { name: /^(Connect|Reconnect)$/ });
   if (await connect.count()) {
-    await connect.first().click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     await page.locator(".signin-connect").click();
     await expect(page.getByRole("dialog", { name: "Connect to Anthropic" })).toBeHidden({

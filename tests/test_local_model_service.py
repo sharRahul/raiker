@@ -386,3 +386,68 @@ def test_a_managed_loopback_slot_is_located_on_this_device() -> None:
     # A hosted profile never carries locations.
     hosted = SimpleNamespace(local_only=False, provider="anthropic", raw={})
     assert _model_locations(hosted, {}, "claude") == {}
+
+
+def test_the_model_list_names_the_models_that_cannot_use_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Setup offers one press on a listed model; it must know which are limited."""
+    from raiker.control.dashboard import DashboardService
+
+    async def listed(_self: ModelRouter, _profile: Any) -> list[ProviderModelInfo]:
+        return [ProviderModelInfo(id=name) for name in ("plain:latest", "tools:latest", "silent")]
+
+    monkeypatch.setattr(ModelRouter, "alist_models_for_profile", listed)
+    monkeypatch.setattr(
+        local_service,
+        "liveness",
+        lambda *_args, **_kwargs: local_service.ServiceLiveness(
+            runtime="ollama",
+            endpoint="http://127.0.0.1:11434",
+            running=True,
+            checked_at=utc_now(),
+            models=("plain:latest", "tools:latest", "silent"),
+            capabilities=(
+                ("plain:latest", frozenset({"completion"})),
+                ("tools:latest", frozenset({"completion", "tools"})),
+            ),
+        ),
+    )
+    service = DashboardService(tmp_path)
+    view = asyncio.run(service.list_provider_models("ollama-local-openai-compatible"))
+    assert view is not None and view.status == "available"
+    # A model whose abilities were not published is not called limited.
+    assert view.without_tools == ("plain:latest",)
+
+
+def test_the_model_list_says_what_each_local_model_can_do() -> None:
+    """Vision read Unknown for a model the running service lists with vision."""
+    from types import SimpleNamespace
+
+    from raiker.control.dashboard_parts.models import _model_ability
+
+    profile = SimpleNamespace(
+        provider="ollama", local_only=True, raw={"supports_tool_calls": True}
+    )
+    service = local_service.ServiceLiveness(
+        runtime="ollama",
+        endpoint="http://127.0.0.1:11434",
+        running=True,
+        models=("sees:4b", "text:4b"),
+        checked_at=utc_now(),
+        capabilities=(
+            ("sees:4b", frozenset({"completion", "vision", "tools"})),
+            ("text:4b", frozenset({"completion"})),
+        ),
+    )
+    services = {"ollama": service}
+
+    def ability(model: str, capability: str, key: str) -> bool | None:
+        return _model_ability(profile, services, model, capability, key)
+
+    assert ability("sees:4b", "vision", "supports_vision") is True
+    assert ability("text:4b", "vision", "supports_vision") is False
+    assert ability("text:4b", "tools", "supports_tool_calls") is False
+    # Not described: the profile's answer, and unknown stays unknown.
+    assert ability("other", "vision", "supports_vision") is None
+    assert ability("other", "tools", "supports_tool_calls") is True

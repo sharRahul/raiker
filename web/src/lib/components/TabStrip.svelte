@@ -130,7 +130,7 @@
     >
       {tab.label}
       {#if tab.badge !== undefined && tab.badge !== null && tab.badge > 0}
-        <span class="badge">{tab.badge}</span>
+        <span class="badge badge-count tone-accent">{tab.badge}</span>
       {/if}
     </button>
   {/each}
@@ -139,6 +139,10 @@
 <style>
   .tab-strip {
     display: flex;
+    /* As wide as its tabs: stretched, five tabs sat in a bar three times their size. */
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
     gap: 0.25rem;
     padding: 0.22rem;
     margin-bottom: var(--space-4);
@@ -151,6 +155,7 @@
   .tab-strip::-webkit-scrollbar { display: none; }
   .tab-strip.wrap {
     display: grid;
+    width: auto;
     grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
     overflow: visible;
     mask-image: none;
@@ -196,18 +201,6 @@
     background: var(--surface);
     color: var(--text-1);
     box-shadow: var(--shadow-1);
-  }
-  .badge {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.1rem;
-    height: 1.1rem;
-    padding: 0 0.25rem;
-    border-radius: var(--r-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: var(--text-2xs);
-    font-weight: 700;
   }
   @media (max-width: 1023px) {
     button { min-height: 44px; }

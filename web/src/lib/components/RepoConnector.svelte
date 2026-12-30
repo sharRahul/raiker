@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { NOT_ANSWERING, failure } from "../errorCopy";
   /**
    * Connect the Build workspace to a repository: a folder already inside this
@@ -114,7 +115,7 @@
       return "Code map indexing is off, so the agent searches this repository by pattern only.";
     }
     if (map.status === "not_indexed") {
-      return "Not indexed yet. Build the map so the agent can find a definition instead of grepping for it.";
+      return "Not indexed yet.";
     }
     if (map.status === "failed") {
       return `Could not be indexed (${humanize(map.reason_code || "unknown")}).`;
@@ -283,7 +284,7 @@
   <header>
     <div>
       <h2>Repositories</h2>
-      <p>
+      <p use:explain>
         Connecting a repository grants nothing. A local folder must sit inside this Raiker workspace, and GitHub
         content is read through the governed connector — never from this page.
       </p>
@@ -451,7 +452,7 @@
           </button>
         </span>
       </label>
-      <p class="hint">
+      <p use:explain class="hint">
         Paths are resolved inside the workspace root. For a folder elsewhere on this computer, use Projects → Attach existing folder.
       </p>
     {:else}

@@ -16,7 +16,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from raiker.contracts.ids import utc_now
-from raiker.storage.deletion_journal import PROJECT_DELETE, record_deletion
+from raiker.storage.deletion_journal import PROJECT_DELETE, flush_deletions, queue_deletion
 
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
@@ -598,8 +598,10 @@ class ProjectStore:
             conn.execute("DELETE FROM managed_files WHERE project_id = ?", (project_id,))
             # 3) Hard delete target (project_contexts cascades via ON DELETE CASCADE)
             conn.execute("DELETE FROM projects WHERE project_id = ?", (project_id,))
+            if journal:
+                queue_deletion(conn, PROJECT_DELETE, project_id, owner_principal_id)
         if journal:
-            record_deletion(self.paths.workspace_root, PROJECT_DELETE, project_id, owner_principal_id)
+            flush_deletions(self)
         return True
 
     def get_ancestor_contexts(

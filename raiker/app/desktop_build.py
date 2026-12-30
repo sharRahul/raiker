@@ -157,8 +157,15 @@ def host_executable(host_dir: Path, platform_name: str = sys.platform) -> Path:
 
 
 def builder_command(
-    *, target_id: str, version: str, npx: str = "npx"
+    *, target_id: str, version: str, signed: bool = False, npx: str = "npx"
 ) -> list[str]:
+    """electron-builder's argv.
+
+    A Mac app without an Apple certificate is signed ad hoc (identity ``-``),
+    which needs no account. Left unsigned, the seal Electron ships with no
+    longer matches, and macOS calls a downloaded copy damaged, with no way to
+    open it.
+    """
     from raiker.app.desktop_release import desktop_target
 
     target = desktop_target(target_id)
@@ -172,6 +179,7 @@ def builder_command(
         "--publish",
         "never",
         f"-c.extraMetadata.version={version}",
+        *(["-c.mac.identity=-"] if target_id.startswith("macos-") and not signed else []),
     ]
 
 
@@ -191,6 +199,23 @@ def builder_environment(*, target_id: str, signed: bool, environ: dict[str, str]
                      "APPLE_API_KEY", "APPLE_API_KEY_ID", "APPLE_API_ISSUER"):
             env.pop(name, None)
     return env
+
+
+def packaged_apps(release: Path) -> list[Path]:
+    """The unpacked application electron-builder made the installers from."""
+    apps = sorted(release.glob("mac*/*.app"))
+    return apps or [release / "mac-arm64" / "Raiker.app"]
+
+
+def seal_problem(app: Path) -> str:
+    """Why macOS would call this app damaged, or nothing."""
+    checked = subprocess.run(  # noqa: S603 - fixed argv
+        ["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)],
+        capture_output=True, text=True, check=False,
+    )
+    if checked.returncode == 0:
+        return ""
+    return checked.stderr.strip() or f"codesign exited {checked.returncode}"
 
 
 def build_app(argv: list[str] | None = None) -> int:
@@ -287,13 +312,25 @@ def build_app(argv: list[str] | None = None) -> int:
         return built.returncode
     npx = shutil.which("npx") or "npx"
     completed = subprocess.run(  # noqa: S603 - pinned tool, fixed argv
-        builder_command(target_id=target_id, version=args.version, npx=npx),
+        builder_command(target_id=target_id, version=args.version, signed=bool(args.signed), npx=npx),
         cwd=desktop,
         env=builder_environment(target_id=target_id, signed=bool(args.signed), environ=dict(os.environ)),
         check=False,
     )
     if completed.returncode != 0:
         return completed.returncode
+    if target_id.startswith("macos-"):
+        from raiker.app.macos_minimum import MACOS_MINIMUM, check_app, named
+
+        apps = packaged_apps(desktop / "release")
+        problems = [line for app in apps for line in check_app(app)]
+        problems += [problem for app in apps if (problem := seal_problem(app))]
+        for line in problems:
+            print(f"refused: {line}", file=sys.stderr)
+        if problems:
+            return 1
+        print(f"[macos] nothing in the app needs more than macOS {named(MACOS_MINIMUM)}", flush=True)
+        print("[macos] the app's signature matches its contents", flush=True)
 
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

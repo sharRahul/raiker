@@ -1276,7 +1276,7 @@
             body="A design is a document of frames and layers you can keep editing, ask the agent to change, check, export and hand to Build. Pictures you generate live under Images and can be placed into one."
           >
             {#snippet action()}
-              <button type="button" class="btn btn-primary" onclick={() => newTitleEl?.focus()}>Name your first design</button>
+              <button type="button" class="btn" onclick={() => newTitleEl?.focus()}>Name your first design</button>
             {/snippet}
           </EmptyState>
         </div>
@@ -1414,7 +1414,7 @@
                 >
                   <span class="kind">{row.node.component_id ? "instance" : row.node.type}</span>
                   <span class="name">{row.node.name}</span>
-                  {#if row.node.created_by === "agent"}<span class="badge">agent</span>{/if}
+                  {#if row.node.created_by === "agent"}<span class="badge tone-accent">agent</span>{/if}
                   {#if openNotes.some((note) => note.target === row.node.id)}<span class="badge">note</span>{/if}
                 </button>
                 <button type="button" class="icon-btn" aria-label={`${row.node.visible ? "Hide" : "Show"} ${row.node.name}`} aria-pressed={!row.node.visible} onclick={() => void apply([{ op: "update_node", node_id: row.node.id, set: { visible: !row.node.visible } }])}>
@@ -1969,7 +1969,6 @@
   .layer-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-1); align-items: center; }
   .layer-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kind { font-size: var(--text-2xs); color: var(--text-3); }
-  .badge { font-size: var(--text-2xs); color: var(--accent); border: 1px solid var(--accent-border); border-radius: var(--r-sm); padding: 0 4px; }
   .icon-btn { background: none; border: 0; padding: 2px; color: var(--text-2); cursor: pointer; border-radius: var(--r-sm); }
   .add-row, .row-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
   .variant { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: end; }

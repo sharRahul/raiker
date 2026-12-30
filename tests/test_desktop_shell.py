@@ -49,7 +49,7 @@ def test_an_unbuilt_checkout_has_no_window_and_says_how_to_build_it(tmp_path: Pa
     (tmp_path / "desktop" / "dist" / "main.js").unlink()
     assert find_shell(URL, environ={}, repository_root=tmp_path) is None
     assert binary.is_file()
-    assert "npm --prefix desktop" in unavailable_reason(environ={})
+    assert "setup-raiker" in unavailable_reason(environ={})
 
 
 def test_the_override_names_the_executable_and_must_exist(tmp_path: Path) -> None:

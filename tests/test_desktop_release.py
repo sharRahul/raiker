@@ -208,6 +208,10 @@ def test_the_builder_is_pinned_and_an_unsigned_build_cannot_pick_up_an_identity(
     assert any(part.startswith("electron-builder@") and part.count(".") == 2 for part in command)
     assert "--mac" in command and "--arm64" in command
     assert "-c.extraMetadata.version=1.2.3" in command
+    # Without a certificate a Mac app is signed ad hoc, or macOS calls it damaged.
+    assert "-c.mac.identity=-" in command
+    assert "-c.mac.identity=-" not in builder_command(target_id="macos-arm64", version="1.2.3", signed=True)
+    assert "-c.mac.identity=-" not in builder_command(target_id="linux-x86_64", version="1.2.3")
     env = builder_environment(
         target_id="macos-arm64", signed=False, environ={"CSC_LINK": "secret", "PATH": "/bin"}
     )

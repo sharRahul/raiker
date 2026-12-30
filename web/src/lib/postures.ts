@@ -68,7 +68,7 @@ export const POSTURES: readonly { id: PostureId; label: string; summary: string 
     id: "sandbox",
     label: "Work in the sandbox",
     summary:
-      "File changes in the disposable copy and commands in the sandbox go ahead; pushing, sending and anything that leaves this machine still ask. Memory keeps everyday facts and asks about sensitive ones.",
+      "Edits a disposable copy and runs commands in the sandbox. Anything that leaves this machine, and sensitive memories, still ask.",
   },
   {
     id: "read_only",
@@ -115,6 +115,8 @@ export function currentPosture(gates: CapabilityGate[]): PostureId | "custom" {
  */
 export function sandboxEnforced(view: CommandSandboxView | null): boolean {
   if (view === null || view.enforced !== true || typeof view.applies !== "boolean") return false;
-  if (!view.applies) return view.native_ready === true;
+  // `enforced` is the measured probe. `native_ready` only reports Linux's
+  // Bubblewrap and is null on macOS, where the system sandbox needs no install.
+  if (!view.applies) return view.native_ready !== false;
   return view.windows_backend === "wsl" && view.wsl_configured;
 }

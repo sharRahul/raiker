@@ -654,6 +654,10 @@ sits beside it and the transcript stays 720 px.
 
 ### 2026-11-07 — Composer control deck
 
+> **Superseded in part, 2026-12-30.** At the owner's request the composer now rests as one
+> line and opens on a click or typing. See
+> [VISUAL_DESIGN_SPEC.md](../architecture/VISUAL_DESIGN_SPEC.md#2026-11-06-icon-and-option-control-scale).
+
 **Owner decisions, 2026-11-07.** The owner supplied an AI-agent composer
 brief and decided four open questions:
 
@@ -683,9 +687,9 @@ request; 180 px before).
 
 The 15-item checklist:
 
-1. [x] Floating glass capsule in the shared composer frame (Chat, Build, Design).
+1. [x] Floating glass capsule in the shared composer frame (Chat, Build, Design). Changed on 2026-12-30 at the owner's request: the capsule and the top bar are solid, because text showed through them.
 2. [x] Solid fallback without backdrop-filter support or with reduced transparency.
-3. [x] Chat's transcript passes beneath the capsule, and the last turn stays readable.
+3. [x] Chat's transcript passes beneath the capsule, and the last turn stays readable. Changed on 2026-12-29 at the owner's request: the transcript now fades out above it.
 4. [x] The input grows to five lines before scrolling (revised from 432 px the same day).
 5. [x] Settings › Personalisation: **Send with** Enter (default) or Ctrl/⌘ + Enter.
 6. [x] The send key applies in Chat, Build, Design and Home, and the hint says which.

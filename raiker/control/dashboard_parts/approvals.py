@@ -431,7 +431,7 @@ class ApprovalService:
             if oversize is not None:
                 path, size_bytes = oversize
                 notice = (
-                    "Approving this performs the change shown above, once, in your "
+                    "Approving this performs the change shown below, once, in your "
                     "workspace — under a fresh capability, policy and posture check. "
                     f"This change cannot be rewound: {path} is "
                     f"{size_bytes // (1024 * 1024)} MiB, over the "
@@ -440,7 +440,7 @@ class ApprovalService:
                 )
             else:
                 notice = (
-                    "Approving this performs the change shown above, once, in your "
+                    "Approving this performs the change shown below, once, in your "
                     "workspace — under a fresh capability, policy and posture check. "
                     "The previous file contents are checkpointed first, so it can be "
                     "rewound."
@@ -467,7 +467,10 @@ class ApprovalService:
         withheld = self._alignment_withheld(view.approval_id, turn_id=view.turn_id)
         if withheld:
             notice = f"{withheld}\n\n{notice}"
+        repository_folder, outside = self._outside_repository(view, raw_args, diff_path, principal_id)
         return ApprovalDetailView(
+            outside_repository=outside,
+            repository_folder=repository_folder,
             approval=view,
             arguments=arguments,
             diff=diff,
@@ -573,6 +576,27 @@ class ApprovalService:
         "create_document": "path",
         "apply_patch": "path",
     }
+
+    def _outside_repository(
+        self: DashboardService, view: ApprovalView, args: dict[str, Any], diff_path: str | None, principal_id: str | None
+    ) -> tuple[str | None, list[str]]:
+        """The turn's repository folder and the files this edit names outside it.
+
+        Informs the decision and changes nothing about it: the path rules still
+        decide what may be written.
+        """
+        if view.tool_name not in self._REWIND_PROMISE_TOOLS or not view.turn_id or not principal_id:
+            return None, []
+        from raiker.control.build_target import load_turn_target
+        from raiker.control.file_target import outside_repository
+
+        target = load_turn_target(self.store, owner_principal_id=principal_id, turn_id=view.turn_id)
+        if not target or target.get("repo_kind") != "local" or target.get("state") != "ready":
+            return None, []
+        folder = str(target.get("folder") or ".")
+        named = str(args.get("path") or "")
+        paths = [item.strip() for item in (diff_path or named).split(", ") if item.strip()]
+        return folder, outside_repository(folder, paths)
 
     def _oversize_target(self: DashboardService, tool_name: str, args: dict[str, Any]) -> tuple[str, int] | None:
         """``(path, size)`` when the target is too large to checkpoint, else None.

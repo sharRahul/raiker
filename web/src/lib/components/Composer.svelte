@@ -23,6 +23,11 @@
    * Composer control deck): a translucent, blurred card with margins that the
    * work above can pass beneath, solid where blur is unavailable or reduced
    * transparency is asked for. The input grows to five lines first (`promptCapPx`).
+   *
+   * 2026-12-30 — it rests as one slim line (owner decision): `+`, the prompt and
+   * the microphone, with where the message goes, the mode and the model in small
+   * text underneath. A click, Tab or a first letter opens the whole composer, and
+   * it rests again when the owner leaves it with nothing in it.
    */
   import type { Snippet } from "svelte";
   import type { HTMLTextareaAttributes } from "svelte/elements";
@@ -70,22 +75,22 @@
      *  with a `role` and the hint is one right-aligned line of key names. */
     footer?: Snippet;
     hint?: Snippet;
-    /** Let the surface above pass beneath the capsule's top edge. Only for a
-     *  view whose scroller pads its end by `--composer-overlap`. */
-    overlap?: boolean;
     /** A context guardrail sentence; the card turns amber while it is set. */
     contextWarning?: string | null;
     /** What a drop adds, said inside the dashed drop zone. */
     dropLabel?: string;
-    /** Nothing written yet in an empty conversation: the card sits a little
-     *  larger, as the one thing on the page to do. */
-    empty?: boolean;
+    /** Placed in the page's column rather than docked under a thread. */
+    inPage?: boolean;
     /** Mark `/command` and `@mention` tokens behind the text as they are typed. */
     highlightReferences?: boolean;
     /** Where Enter sends what is written, shown only while there is a draft. */
     sendTarget?: string;
     /** Faint text after the draft that Tab (or → at the end) accepts. */
     suggestion?: string;
+    /** Something is in progress here (a file, an open panel, dictation), so the
+     *  composer must not rest and hide it. A draft and a running turn already
+     *  keep it open. */
+    keepOpen?: boolean;
   }
 
   let {
@@ -107,14 +112,89 @@
     right,
     footer,
     hint,
-    overlap = false,
     contextWarning = null,
     dropLabel = "Drop documents, data files or images here to add them as context",
-    empty = false,
+    inPage = false,
     highlightReferences = true,
     suggestion = "",
     sendTarget = "",
+    keepOpen = false,
   }: Props = $props();
+
+  // ── Resting and open ────────────────────────────────────────────────
+  let cardEl: HTMLDivElement | undefined = $state();
+  /** The owner is using the composer: they clicked in it or tabbed to it. */
+  let engaged = $state(false);
+  const resting = $derived(
+    !engaged && !keepOpen && !turnActive && !dropActive && contextWarning === null && (value ?? "") === "",
+  );
+  // Plain variables: they order events and never draw anything.
+  let pressing = false;
+  let tabbing = false;
+
+  /** Opening on the press would move the button from under the pointer before
+   *  its click lands, so a press opens on `click` and only Tab opens on focus. */
+  function onCardFocus() {
+    if (tabbing) engaged = true;
+  }
+
+  function restUnlessInside() {
+    if (!cardEl?.contains(document.activeElement)) engaged = false;
+  }
+
+  /** Focus went to something else by keyboard or script. A menu that closes
+   *  drops focus on the page itself, and that is not leaving. */
+  function onCardBlur() {
+    setTimeout(() => {
+      if (!pressing && document.activeElement !== document.body) restUnlessInside();
+    }, 0);
+  }
+
+  function onWindowPress(event: PointerEvent) {
+    tabbing = false;
+    pressing = !(event.target instanceof Node && cardEl?.contains(event.target));
+  }
+
+  /** The same care on the way out: what was pressed outside must get its click
+   *  before the page closes up around it. */
+  function onWindowRelease() {
+    if (!pressing) return;
+    setTimeout(() => {
+      pressing = false;
+      restUnlessInside();
+    }, 0);
+  }
+
+  function onCardClick(event: MouseEvent) {
+    const wasResting = resting;
+    engaged = true;
+    if (turnActive && event.target === inputEl) wantedWhileRunning = true;
+    // Anywhere on the resting line is the prompt, as it looks.
+    if (wasResting && event.target instanceof Element && !event.target.closest("button, a, input, select, label, summary")) inputEl?.focus();
+  }
+
+  // Opening makes the box taller. At the foot of a scrolled page that pushed
+  // its buttons, and the menu just opened from one, below the screen.
+  $effect(() => {
+    if (engaged && !resting) cardEl?.scrollIntoView?.({ block: "nearest" });
+  });
+
+  // A finished turn leaves an answer to read: rest, and keep the caret, so the
+  // next letter opens it again. A menu or panel being used here is left alone,
+  // and so is a box they clicked into while the answer was being written.
+  let wasRunning = false;
+  let wantedWhileRunning = false;
+  $effect(() => {
+    const running = turnActive;
+    untrack(() => {
+      if (wasRunning && !running) {
+        const at = document.activeElement;
+        if (!cardEl?.contains(at) || (at === inputEl && !wantedWhileRunning)) engaged = false;
+      }
+      if (running !== wasRunning) wantedWhileRunning = false;
+      wasRunning = running;
+    });
+  });
 
   let capped = $state(false);
   let backdropEl: HTMLDivElement | undefined = $state();
@@ -244,6 +324,8 @@
   // Re-measure on draft changes, including restored or programmatically populated drafts.
   $effect(() => {
     if (!inputEl || typeof value !== "string") return;
+    // At rest the prompt is one line, whatever it would measure.
+    if (resting) { capped = false; return; }
     const cap = promptCapPx(inputEl);
     inputEl.style.maxHeight = `${cap}px`;
     // Measure at natural height, then put the old height back before setting
@@ -260,25 +342,38 @@
   });
 </script>
 
+<svelte:window
+  onpointerdowncapture={onWindowPress}
+  onpointerupcapture={onWindowRelease}
+  onpointercancelcapture={onWindowRelease}
+  onkeydowncapture={(event) => (tabbing = event.key === "Tab")}
+/>
+
 <form
   class="composer"
-  class:overlap
+  class:in-page={inPage}
+  class:resting
+  class:working={turnActive}
   onsubmit={(event) => {
     event.preventDefault();
     onsubmit();
   }}
 >
+  <!-- The click only opens what focus and typing open too; it is not the way in. -->
   <div
     class="composer-card {cardClass}"
     role="group"
+    bind:this={cardEl}
+    onfocusin={onCardFocus}
+    onfocusout={onCardBlur}
+    onclick={onCardClick}
     aria-label={ariaLabel}
     class:drop-active={dropActive}
     class:context-warn={contextWarning !== null}
     class:running={turnActive}
-    class:empty
     {...dropHandlers}
   >
-    {@render above?.()}
+    <div class="composer-above">{@render above?.()}</div>
 
     {#if dropActive}
       <!-- A drop is a place, not an invisible listener: the zone says what it takes. -->
@@ -306,13 +401,13 @@
       ></textarea>
     </div>
 
-    {@render below?.()}
+    <div class="composer-below">{@render below?.()}</div>
 
     {#if turnActive && turn}
       <!-- While a turn is running the composer's job changes: it is no longer
            where the next question is written, it is where this one is stopped
            or corrected. -->
-      <div class="composer-bar">{@render turn()}</div>
+      <div class="composer-bar turn-bar">{@render turn()}</div>
     {/if}
 
     <div class="composer-bar">
@@ -341,18 +436,26 @@
 
 <style>
   .composer {
-    --composer-overlap: var(--space-6);
     position: relative;
     z-index: 2;
     padding-top: var(--space-3);
     /* The capsule floats: margin below and at the sides, never flush to the edge. */
     padding-bottom: var(--space-4);
-    width: min(calc(100% - 2 * var(--space-4)), 47.5rem);
+    /* The page already has side margins; adding more made this narrower than
+       Home's in a small window. */
+    width: min(100%, var(--conversation-measure));
     margin-inline: auto;
     background: transparent;
+    container: composer / inline-size;
   }
-  /* The transcript passes beneath the capsule's top edge. */
-  .composer.overlap { margin-top: calc(-1 * var(--composer-overlap)); padding-top: 0; }
+  /* In the page's own column (Home) rather than on the floor of a thread: the
+     column already has the margins, and the room for a pop-up is below. */
+  .composer.in-page { width: 100%; padding: 0; }
+  .in-page :global(.composer-bar :is(.menu, .panel, .inspector, .model-menu)) {
+    --menu-origin: top left;
+    top: calc(100% + 6px);
+    bottom: auto;
+  }
   .composer-card {
     position: relative;
     /* A stacking context for the glass layer below, without a containing
@@ -447,12 +550,6 @@
   @keyframes running-sweep {
     from { background-position: -40% 0; }
     to { background-position: 140% 0; }
-  }
-  .composer-card.empty {
-    padding: var(--space-5, 1.25rem);
-  }
-  .composer-card.empty .prompt-input {
-    min-height: 3.6rem;
   }
   /* The reference backdrop must lay text out exactly as the textarea does. */
   .composer-upper {
@@ -559,25 +656,25 @@
     padding-top: 0.25rem;
     flex-wrap: wrap;
   }
+  /* Nothing to show until the turn has steps, or a Stop to report: the row
+     then takes no room. */
+  .turn-bar:not(:has(:global(button), :global(.control-note))) { padding: 0; }
   .bar-left {
     display: flex;
     align-items: center;
     gap: 0.3rem;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-  /* 2026-11-15 — a bar that carries the context line keeps everything on one
-     row: the left group shrinks and the context line (the only flexible item,
-     ComposerContext) ends in an ellipsis, rather than the model picker or the
-     send action wrapping to a second row under a long project name. */
-  .bar-left:has(> :global(.context-line)) {
     flex: 1 1 0;
-    flex-wrap: nowrap;
+    min-width: 11rem;
   }
-  .bar-left:has(> :global(.context-line)) > :global(:not(.context-line)) {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
+  /* One row on every page: the context line and then the model name give way,
+     ending in an ellipsis, rather than the send action wrapping under a long
+     project name. If even that is not enough, the right group takes a second
+     row; controls never draw over each other. `nowrap` is for the triggers
+     only: a pop-up inside the bar inherited it and ran off its own panel. */
+  .bar-left > :global(*) { flex-shrink: 0; }
+  .bar-left > :global(.context-line) { flex-shrink: 4; min-width: 2.5rem; }
+  .bar-left > :global(.model-picker) { flex-shrink: 1; min-width: var(--control); }
+  .bar-left > :global(* > button) { white-space: nowrap; }
   /* Per-turn settings sit on the right of the bar, ending in the send action. */
   .bar-right {
     margin-left: auto;
@@ -626,92 +723,132 @@
     text-decoration: underline;
   }
 
-  /* Keep the controls on a common baseline and touch target across surfaces. */
-  :global(.composer-card .action-trigger),
-  :global(.composer-card .mode-trigger),
-  :global(.composer-card .profile .chip),
-  :global(.composer-card .model-trigger),
-  :global(.composer-card .voice-button) { min-height: 2.5rem; height: 2.5rem; box-sizing: border-box; }
-  :global(.composer-card .action-trigger:not(.is-tools)),
-  :global(.composer-card .voice-button) { width: 2.5rem; }
+  /* One size for every control, on every page. */
+  .composer-card { --control: 2.5rem; }
+  :global(.composer-card .composer-bar :is(.action-trigger, .mode-trigger, .profile > .chip, .model-trigger, .voice-button, .schedule-toggle)) {
+    min-height: var(--control);
+    height: var(--control);
+    box-sizing: border-box;
+  }
+  :global(.composer-card .composer-bar :is(.action-trigger, .voice-button)) { width: var(--control); }
 
-  :global(.design-composer .send), :global(.chat-composer .send), :global(.composer-build .send) { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; padding: 0; border-radius: 50%; }
-  :global(.design-composer .send-label), :global(.chat-composer .send-label), :global(.composer-build .send-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* 2026-12-13 — at rest on a wide screen, Send names itself and its key
-     ("Send ↵"), so no separate "Enter sends" line is needed under the bar.
-     Compact widths keep the circle (the media rules below hide the label). */
-  :global(.composer-card .send.has-key) { width: auto; padding: 0 0.95rem; border-radius: var(--r-pill); gap: 0.35rem; }
-  :global(.composer-card .send.has-key .send-label) { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  :global(.composer-card .send.has-key :is(svg, .icon)) { display: none; }
+  /* 2026-12-30 — every primary action is a circle with its icon, on every page
+     and at every width. Its word and its key are the name and the tooltip. */
+  :global(.composer-card .send) { width: var(--control); height: var(--control); min-width: var(--control); padding: 0; border-radius: 50%; }
+  :global(.composer-card .send-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :global(.composer-card .send .send-key) { display: none; }
 
-  /* Kept after the base rules so compact declarations win without changing a
-     single desktop selector. */
-  @media (max-width: 63.9rem) {
-    .composer { flex-shrink: 0; padding-top: var(--space-2); }
+  /* 2026-12-30 — compact follows the composer's own width, not the window's: a
+     side panel or the terminal narrows the composer while the window stays
+     wide, and the window rule left the model name under the microphone.
+     The labels go and the icons stay; every control keeps its accessible name. */
+  @container composer (max-width: 44.99rem) {
     .composer-card {
-      gap: .3rem;
-      padding: .55rem .6rem;
+      --control: 2.75rem;
+      gap: 0.3rem;
+      padding: 0.55rem 0.6rem;
       border-radius: 1rem;
       box-shadow: none;
     }
-    .prompt-input { min-height: 2.25rem; resize: none; }
-    /* Wraps rather than drops: a control that gates or steers a turn moves to a
-       second row instead of leaving the screen. */
-    .composer-bar { flex-wrap: wrap; gap: .25rem; padding-top: .4rem; }
-    .bar-left, .bar-right { flex-wrap: nowrap; gap: .2rem; }
-    .bar-right { margin-left: auto; width: auto; justify-content: flex-end; }
+    .prompt-input { min-height: 2.25rem; }
+    .composer-bar { gap: 0.25rem; padding-top: 0.4rem; }
+    .bar-left, .bar-right { gap: 0.2rem; }
     .shortcut-hint { display: none; }
-    :global(.composer-card .composer-scope),
-    :global(.composer-card .context-control) { display: none; }
-    :global(.design-composer .model-scope) { display: flex; }
-    :global(.design-composer .model-scope select) { max-width: 8rem; }
-    :global(.composer-card .send) {
-      width: 2.75rem;
-      height: 2.75rem;
-      min-width: 2.75rem;
-      margin-left: 0;
-      padding: 0;
-      border-radius: 50%;
-    }
     /* Visually hidden, never `display: none`: the label is the button's
-       accessible name, and hiding it that way left every composer's primary
-       action nameless at phone width — found by the 2026-10-03 live round,
-       where Build's Run could not be found by its name at 390 px. */
-    :global(.composer-card .send.has-key) { width: 2.5rem; padding: 0; border-radius: 50%; }
-    :global(.composer-card .send.has-key :is(svg, .icon)) { display: inline-block; }
-    :global(.composer-card .send.has-key .send-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    :global(.composer-card .send .send-key) { display: none; }
-    :global(.composer-card .send-label) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    :global(.composer-card .model-trigger) {
-      min-width: 2.75rem;
-      width: 2.75rem;
-      height: 2.75rem;
+       accessible name (2026-10-03 live round: Build's Run was nameless). */
+    :global(.composer-card .composer-bar :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle)) {
+      width: var(--control);
+      min-width: var(--control);
       padding: 0;
       justify-content: center;
     }
-    /* `> span` hid the provider logo along with the label, because the logo is
-       a span and not an svg — so below 1024px the model control was an empty
-       circle and no window narrower than a laptop said which model would
-       answer. The label and the effort chip go; the logo is the control. */
-    :global(.composer-card .model-trigger > span:not(.provider-logo)),
-    :global(.composer-card .model-trigger > svg:last-child),
-    :global(.composer-card .approval-trigger > span),
-    :global(.composer-card .approval-trigger > svg:last-child) { display: none; }
-    :global(.composer-card .approval-trigger) {
-      width: 2.75rem;
-      height: 2.75rem;
-      padding: 0;
-      justify-content: center;
-    }
+    /* The provider logo is a span too, and it is the control: it stays. */
+    :global(.composer-card .composer-bar :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle) > span:not(.provider-logo)),
+    :global(.composer-card .composer-bar :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle) > svg:last-child) { display: none; }
+  }
+  /* The wrappers only name their part; they add no box of their own. */
+  .composer-above, .composer-below { display: contents; }
+
+  /* ── At rest ──
+     One line in the box, one line of small text under it. The same controls
+     move, so nothing is drawn twice and each keeps its name and its menu. */
+  .resting .composer-card {
+    --control: 2.25rem;
+    --rest-line: 1.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0;
+    padding: 0.375rem 0.5rem 0;
+    border-color: transparent;
+    border-radius: var(--r-xl);
+    box-shadow: none;
+    cursor: text;
+  }
+  /* The box is drawn around the first line only; the small text is under it. */
+  .resting .composer-card::before {
+    inset: 0 0 var(--rest-line);
+    border: 1px solid var(--composer-edge);
+    box-shadow: var(--shadow-1);
+    transition: border-color 120ms ease;
+  }
+  .resting .composer-card:hover::before { border-color: var(--border-strong); }
+  .resting .composer-card:focus-within::before { border-color: var(--accent-border); }
+  /* Setup and problems still show at rest; the model's test badge does not. */
+  .resting .composer-above { display: block; grid-area: 1 / 1 / auto / -1; min-width: 0; }
+  .resting .composer-above > :global(*) { margin-bottom: 0.375rem; }
+  .resting .composer-above > :global(.evidence) { display: none; }
+  .resting .composer-below { display: none; }
+  .resting .composer-upper { grid-area: 2 / 1; padding-left: 2.75rem; align-items: center; min-height: 2.25rem; }
+  .resting .prompt-input {
+    height: 1.5rem !important;
+    min-height: 0;
+    line-height: 1.5rem;
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    transition: none;
+  }
+  .resting .prompt-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resting .composer-bar { display: contents; }
+  .resting .bar-right { grid-area: 2 / 2; flex-wrap: nowrap; }
+  .resting .bar-right > :global(.send) { display: none; }
+  /* The small text: where it goes on the left; model, then mode, on the right. */
+  .resting .bar-left,
+  .resting .composer-foot { grid-area: 3 / 1 / auto / -1; height: var(--rest-line); margin-top: 0.375rem; align-items: center; }
+  .resting .bar-left { --control: 1.5rem; justify-self: end; justify-content: flex-end; min-width: 0; max-width: 65%; gap: 0; }
+  .resting .composer-foot { justify-self: start; max-width: 35%; padding-left: 0.375rem; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .resting .composer-foot > :global(:not(:first-child)),
+  .resting .bar-left > :global(.context-line),
+  .resting .bar-left > :global(.action-menu:has(.is-tools)) { display: none; }
+  .resting .bar-left > :global(*) { order: 2; }
+  .resting .bar-left > :global(.model-picker) { order: 1; }
+  /* `+` is in the box: placed against the card, one step above the small text. */
+  .resting .bar-left > :global(.action-menu:not(:has(.is-tools))) {
+    --control: 2.25rem;
+    position: absolute;
+    left: 0.5rem;
+    bottom: calc(var(--rest-line) + 0.375rem);
+  }
+  :global(.composer.resting .composer-card .bar-left :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle)) {
+    width: auto;
+    min-width: 0;
+    padding: 0 0.375rem;
+    gap: 0.35rem;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--text-2);
+  }
+  :global(.composer.resting .composer-card .bar-left :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle) > :is(svg, .icon, .provider-logo)) { display: none; }
+  :global(.composer.resting .composer-card .bar-left :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle) > span:not(.provider-logo)) { display: inline; }
+  @container composer (max-width: 30rem) {
+    .resting .composer-foot { display: none; }
+    .resting .bar-left { max-width: 100%; }
+    :global(.composer-card .composer-bar .action-trigger.is-tools) { width: var(--control); padding: 0; }
+    :global(.composer-card .composer-bar .action-trigger .trigger-label) { display: none; }
+    /* Room for its icon, not for a word cut to one letter; its panel says the rest. */
+    .bar-left > :global(.context-line .summary-text) { display: none; }
+    /* While Raiker works, Pause and Stop join the bar. What cannot be changed
+       until it finishes steps aside, or the last two would share one place. */
+    .working .bar-left > :global(.action-menu:has(> button:disabled)) { display: none; }
   }
 </style>

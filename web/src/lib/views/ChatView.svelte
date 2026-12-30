@@ -1,5 +1,6 @@
 <script lang="ts">
   import { menuKeys } from "../menuKeys";
+  import { popoverFit } from "../popoverFit";
   import { requestPersonaDraft } from "../personaHandoff";
   import { ConversationLease } from "../conversationLease.svelte";
   import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
@@ -11,9 +12,9 @@
   import { uiPrefs } from "../prefs.svelte";
   import { askConfirm } from "../confirm.svelte";
   import { LARGE_PASTE_CHARS } from "../composerAttachments.svelte";
-  import { failure, NOT_ANSWERING } from "../errorCopy";
+  import { failure, NOT_ANSWERING, TURN_STOPPED } from "../errorCopy";
   import { pickableProjects } from "../projectLifecycle";
-  import { workDraft } from "../workDraft.svelte";
+  import { carryWorkDraft, workDraft } from "../workDraft.svelte";
   import { onMount, tick, untrack } from "svelte";
   import Icon from "../components/Icon.svelte";
   import ServerQuestionCard from "../components/ServerQuestionCard.svelte";
@@ -38,6 +39,7 @@
   import { densityGap, workSurface } from "../workSurface";
   import TurnStatusLine from "../components/TurnStatusLine.svelte";
   import { composerEscape } from "../composerEscape";
+  import { dropKeyboard } from "../keyboardRoom";
   import { PromptHistory } from "../composerHistory";
   import { ghostCompletion } from "../composerMarkup";
   import { api, ApiError, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
@@ -66,8 +68,10 @@
   } from "../apiTypes";
   import AttachmentCard from "../components/AttachmentCard.svelte";
   import Composer from "../components/Composer.svelte";
-  import ComposerAttach from "../components/ComposerAttach.svelte";
   import ComposerActionMenu from "../components/ComposerActionMenu.svelte";
+  import ToolsetChip from "../components/ToolsetChip.svelte";
+  import ToolsetOptions from "../components/ToolsetOptions.svelte";
+  import { ToolsetChoice } from "../toolsetChoice.svelte";
   import ComposerContext from "../components/ComposerContext.svelte";
   import ComposerAttachPanel from "../components/ComposerAttachPanel.svelte";
   import ComposerChips from "../components/ComposerChips.svelte";
@@ -79,7 +83,6 @@
   import SafetyCard from "../components/SafetyCard.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
-  import SessionStatusBar from "../components/SessionStatusBar.svelte";
   import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
   import { neededPermission } from "../neededPermission";
   import { capabilityLabel } from "../capabilityModel";
@@ -93,6 +96,7 @@
   import RecallStrip from "../components/RecallStrip.svelte";
   import TurnControl from "../components/TurnControl.svelte";
   import FollowUpPills from "../components/FollowUpPills.svelte";
+  import DataLocationLine from "../components/DataLocationLine.svelte";
   import RunSendButton from "../components/RunSendButton.svelte";
   import { RunningTurn, CONTINUE_PROMPT } from "../runningTurn.svelte";
   import { createAttachmentStore, wireAttachments, type ComposerAttachment } from "../composerAttachments.svelte";
@@ -120,7 +124,7 @@
     slashFragment,
     stripSlashToken,
   } from "../composerCommands";
-  import { composerMenu } from "../composerCapabilities";
+  import { COMPOSER_TOOL_ROUTES, composerMenu } from "../composerCapabilities";
   import { setWorkProject, workProject } from "../workProject.svelte";
   import { readReadiness, refreshReadCapabilities } from "../readCapabilities.svelte";
   import { collectText, replayGap, replayGapNote } from "../turnPhases";
@@ -147,23 +151,26 @@
   } from "../citations";
   import { allProfiles, chatProfiles, refreshModels, modelCatalogues, modelsKnown } from "../models.svelte";
   import { catalogueChoices } from "../modelCatalogue";
+  import { canTalk, talkRequest } from "../speech/talk.svelte";
   import { COMPOSE_EVENT, takeChatHandoff, keepHandoffOnHome, type ChatHandoff } from "../chatHandoff";
   import { conversationMatches, matchLabel } from "../conversationSearch";
   import { filesInUse, memoriesInUse } from "../contextPanel";
   import ChatContextPanel from "../components/ChatContextPanel.svelte";
   import { STARTERS } from "../starters";
-  import { composerDataLabel, inferenceLocation, inferenceSentence } from "../inferenceLocation";
+  import { inferenceLocation } from "../inferenceLocation";
   import { reportForegroundWork } from "../liveWork.svelte";
   import { requestTaskDraft, routineFromTurn, routineSteps } from "../taskDrafts";
   import { announceResponseReady } from "../desktopNotice";
   import { delivery } from "../deliveryPolicy.svelte";
   import {
     activeComposerProfile,
+    shownDefault,
     blocksSending,
     closeModelSetup,
     openModelSetup,
     setupDialog,
     readinessForSelection,
+    recheckStoppedModel,
   } from "../modelReadiness.svelte";
   import {
     audioSessionCoordinator,
@@ -268,6 +275,12 @@
   /** Voice spec V2 — whether Talk is offered, and how the conversation is set up. */
   let voiceTalk = $state<{ handsFree: boolean; bargeIn: boolean; endSilenceMs: number; engines: string } | null>(null);
   let talking = $state(false);
+  // Talk chosen on Home: it starts here once this chat is free to listen.
+  $effect(() => {
+    if (!talkRequest.wanted || voiceTalk === null || streaming) return;
+    talkRequest.take();
+    talking = true;
+  });
   /**
    * A spoken turn: the same governed path as a typed one, marked `spoken`, with
    * the answer handed to the conversation as it streams.
@@ -608,7 +621,7 @@
     }
     reportForegroundWork("chat", {
       label: conversationTitle || "New chat",
-      step: runningActivity || "Writing the answer",
+      step: runningActivity || "Working",
       href: sessionId === null ? "#/new-chat" : `#/new-chat?session=${encodeURIComponent(sessionId)}`,
       waiting: runningActivity.startsWith("Waiting for your"),
     });
@@ -680,6 +693,8 @@
   // moment one is, through the same `submit()`, and is dropped if the owner
   // edits the draft or cancels.
   let sendWhenReady = $state<string | null>(null);
+  /** Send again is asking a model that was closed whether it is back. */
+  let recheckingModel = $state(false);
   // Resolves once Chat has read the model it was last set to (or failed to).
   let surfaceModelRead: Promise<void> = Promise.resolve();
   $effect(() => {
@@ -758,7 +773,6 @@
         : targetDraft.text + text;
     }
   }
-  let attachControl = $state<ComposerAttach | undefined>();
   let attachOpen = $state(false);
 
   /**
@@ -804,32 +818,6 @@
     composerMenu("tools", "chat", composerGates, HANDLED, readiness),
   );
 
-  /**
-   * Where a Tools entry goes.
-   *
-   * Chat cannot itself invoke an MCP tool or a connector on demand — the model
-   * asks for one mid-turn and the gate judges it then. So the honest thing this
-   * menu can do is name the capability and take the owner to where it is
-   * configured or where the work happens. A menu item that silently did nothing
-   * would be the permanent-toolbar problem again, only harder to notice.
-   */
-  const TOOL_ROUTES: Record<string, string> = {
-    // The three reads and the weather lookup are model-invoked mid-turn: the
-    // owner asks for something and the model reaches for the tool the gate then
-    // judges. So the honest destination for the menu entry is where that
-    // capability is governed and where its readiness is explained.
-    "web-search": "#/capabilities",
-    "web-read": "#/capabilities",
-    "web-extract": "#/capabilities",
-    weather: "#/settings?tab=general",
-    "use-mcp": "#/connections?tab=advanced&kind=mcp",
-    "use-connector": "#/connections?tab=services",
-    "generate-image": "#/design",
-    "create-task": "#/tasks",
-    schedule: "#/tasks",
-    "use-memory": "#/memory",
-  };
-
   /** Open state for the project chooser the `+` menu reveals. */
   let projectPickerOpen = $state(false);
 
@@ -850,7 +838,7 @@
       void runInBackground();
       return;
     }
-    const route = TOOL_ROUTES[id];
+    const route = COMPOSER_TOOL_ROUTES[id];
     if (route !== undefined) window.location.hash = route;
   }
 
@@ -944,13 +932,13 @@
     return `${(count / 1_000_000).toFixed(1)}M`;
   }
 
-  // The status bar's context and cache figures follow each finished turn.
+  // The composer's context figure follows each finished turn.
   let lastStatusRead = "";
   $effect(() => {
     const key = `${sessionId ?? ""}:${turns.length}:${streaming}`;
     if (sessionId === null || streaming || key === lastStatusRead) return;
     lastStatusRead = key;
-    if (uiPrefs.statusBar) untrack(() => void refreshContextUsage());
+    untrack(() => void refreshContextUsage());
   });
 
   const contextPercent = $derived.by(() => {
@@ -1129,8 +1117,7 @@
     }).catch(() => {});
     // Voice spec V2 — Talk appears once listening and speaking are installed.
     void api.voiceStatus().then((view) => {
-      const installed = (state: string) => state === "installed" || state === "ready" || state === "paused";
-      voiceTalk = installed(view.listening.state) && installed(view.speaking.state)
+      voiceTalk = canTalk(view)
         ? {
             handsFree: view.settings.conversation.labs_hands_free,
             bargeIn: view.settings.conversation.barge_in,
@@ -1316,7 +1303,7 @@
             settled = true;
             turn.response = event.response;
           } else if (event.kind === "error") {
-            turn.error = event.text || "An error occurred.";
+            turn.error = event.text || TURN_STOPPED;
           } else {
             turn.events.push(event);
           }
@@ -1644,13 +1631,25 @@
     if (typed === "" || streaming || (fromComposer && attachStore.uploading) || incognitoBusy || !lease.held) return "not_sent";
     // Pinned answers ride as quoted context above what was typed (QUI-C04).
     const text = retry?.text ?? (fromComposer ? withPins(typed, promptPins) : typed);
-    // QUI-Q04 — Send is never a dead button. With no usable model the press
-    // opens the dialog that fixes it, and the draft stays where it is.
+    // QUI-Q04 — Send is never a dead button. With no usable model the message
+    // is kept, and the notice over the composer says what is missing and offers
+    // the fix. A dialog on top of it covered the model menu it pointed at, so
+    // it opens only where that notice is not on screen.
+    // Its app may have been opened again since: ask it before saying no.
+    if (modelBlocked && !fromComposer) {
+      recheckingModel = true;
+      await recheckStoppedModel(modelReadiness);
+      recheckingModel = false;
+      if (sessionId !== startingSession || streaming || !lease.held) return "not_sent";
+    }
     if (modelBlocked) {
       // QUI-C05 — and the message is sent once a model is ready, unless the
       // owner changes it or cancels. The line under the composer says so.
-      if (fromComposer) sendWhenReady = text;
-      openModelSetup(null, modelReadiness);
+      if (fromComposer) {
+        sendWhenReady = text;
+        void recheckStoppedModel(modelReadiness);
+      }
+      if (!fromComposer || !modelsKnown()) openModelSetup(null, modelReadiness);
       return "not_sent";
     }
     if (fromComposer) sendWhenReady = null;
@@ -1694,6 +1693,7 @@
     if (fromComposer) {
       draft.text = "";
       resetVoiceProvenance();
+      dropKeyboard();
     }
     // B19 — a box that grew to hold a long prompt has to shrink back when the
     // prompt leaves it, or the composer keeps the height of the longest thing
@@ -1722,7 +1722,9 @@
           ...(retryOf !== null && sessionId !== null ? { retry_of_turn_id: retryOf } : {}),
           model_profile: personaModel !== null ? undefined : modelProfile || undefined,
           model: personaModel !== null ? undefined : model || undefined,
+          ...(personaModel !== null ? {} : shownDefault(modelProfile, shownOnHome ?? activeProfile)),
           ...(sentPersona !== null ? { persona_id: sentPersona.persona_id } : {}),
+          ...toolset.wire(),
           ...(reasoningEfforts.includes(reasoningEffort) ? { reasoning_effort: reasoningEffort } : {}),
           attachments: wireAttachments(sentAttachments),
           ...(Object.keys(sentModes).length > 0 ? { capability_modes: sentModes } : {}),
@@ -1749,6 +1751,7 @@
             // A preflight final has no streamed session id. Its response id
             // is only correlation, not a conversation the gateway stored.
             turn.preflightRefused = event.session_id === null;
+            if (!turn.preflightRefused && inView) toolset.sent();
             if (!turn.preflightRefused && !inView) {
               owner = event.response.session_id;
             } else if (!turn.preflightRefused) {
@@ -1771,7 +1774,7 @@
               else if (conversationTitle === "") void refreshTitle(event.response.session_id);
             }
           } else if (event.kind === "error") {
-            turn.error = event.text || "An error occurred.";
+            turn.error = event.text || TURN_STOPPED;
             turn.events.push(event);
           } else {
             turn.events.push(event);
@@ -1916,6 +1919,12 @@
   );
   /** The persona the next turn is sent as; chosen once per turn. */
   let chosenPersona = $state<PersonaView | null>(null);
+  /** The toolset this conversation's turns are limited to. */
+  const toolset = new ToolsetChoice();
+  $effect(() => {
+    const id = sessionId;
+    untrack(() => toolset.follow(id, streaming));
+  });
 
   function caret(): number {
     return promptEl?.selectionStart ?? draft.text.length;
@@ -1942,7 +1951,9 @@
     });
   }
 
+  let voiceActive = $state(false);
   function onVoiceActive(active: boolean) {
+    voiceActive = active;
     if (!active) return;
     voiceProvenanceSnapshot = {
       dictated: voiceDictated,
@@ -2367,6 +2378,9 @@
     handoffNotice = "Send cancelled. Your message is kept on Home.";
   }
 
+  /** The default Home was showing when its message was handed over. */
+  let shownOnHome: ChatHandoff["shown"] | null = null;
+
   async function startHandedOffChat(handed: ChatHandoff) {
     if (streaming || historyLoading || incognitoBusy) {
       queuedHandoff = handed;
@@ -2376,7 +2390,7 @@
     handoffStarting = true;
     handoffNotice = null;
     try {
-      const { text, attachments, title, profile } = handed;
+      const { text, attachments, title, profile, model: chosen, voice } = handed;
       if (turns.length > 0 || sessionId !== null) {
         if (draft.text.trim() !== "" || attachStore.items.length > 0) {
           keepHandoffOnHome({ text: draft.text, attachments: attachStore.take(), profile: conversationProfile });
@@ -2385,15 +2399,31 @@
       }
       handoffTitle = title ?? null;
       conversationProfile = profile ?? "standard";
+      // Home names the shared Work project before it sends, so the new chat is
+      // filed there and never under the conversation Chat had open.
+      projectId = workProject();
+      pendingProjectId = projectId === "" ? null : projectId;
+      if (voice) {
+        voiceDictated = voice.dictated;
+        voiceTypedBefore = voice.typedBefore;
+        voiceEditedAfter = voice.editedAfter;
+      }
       draft.text = text;
       if (attachments.length > 0) attachStore.set([...attachments]);
       if (!modelsKnown()) await refreshModels();
       await surfaceModelRead;
+      if (chosen) {
+        modelPicked = true;
+        modelProfile = chosen.profileId;
+        model = chosen.model;
+      }
       await tick();
+      shownOnHome = handed.shown ?? null;
       await submit();
     } catch {
       handoffNotice = "The new chat did not start. Your message is kept in the composer.";
     } finally {
+      shownOnHome = null;
       handoffStarting = false;
     }
   }
@@ -2528,7 +2558,6 @@
     if (contextOpen && contextControlEl && !contextControlEl.contains(event.target as Node)) {
       contextOpen = false;
     }
-    attachControl?.handleOutsideClick(event);
     if (
       conversationMenuOpen &&
       !(event.target as HTMLElement | null)?.closest?.(".conversation-menu")
@@ -2538,6 +2567,7 @@
   }
 
   async function onProjectPicked(value: string) {
+    carryWorkDraft(projectId, value, "chat");
     projectId = value;
     // The owner chose a project for the work they are doing, so the next Build
     // turn and the next Design generation start there too.
@@ -2941,24 +2971,25 @@
       {#if turns.length > 0 || contextPanelOpen}
         <button
           type="button"
-          class="btn btn-ghost btn-sm"
+          class="btn btn-ghost btn-sm icon-only"
+          aria-label="Context"
           aria-expanded={contextPanelOpen}
           aria-controls={ids.context}
           title="What this conversation is using"
           onclick={() => (contextPanelOpen = !contextPanelOpen)}
-        >Context</button>
+        ><Icon name="layers" size="sm" /></button>
       {/if}
       <!-- QUI-Q05 — offered once there is a conversation to leave. A disabled
            "New chat" on an empty one read as a faded title, not an action. -->
       {#if turns.length > 0}
         <button
           type="button"
-          class="btn btn-ghost btn-sm"
+          class="btn btn-ghost btn-sm icon-only"
+          aria-label="New chat"
+          title="New chat"
           onclick={newConversation}
           disabled={streaming}
-        >
-          New chat
-        </button>
+        ><Icon name="plus" size="sm" /></button>
       {/if}
       <!-- BUG-22 — the conversation menu. Export lives here, beside the other
            whole-conversation actions, rather than inside a per-message row. -->
@@ -2980,7 +3011,7 @@
                three words head the per-message More menu's Continuity group
                and the turn's own Evidence disclosure, so an action is found
                under the same name wherever it is reached. -->
-          <div class="menu grouped-menu" role="menu" aria-label="Conversation actions" use:menuKeys={{ onEscape: closeConversationMenu }}>
+          <div class="menu grouped-menu" role="menu" aria-label="Conversation actions" use:popoverFit use:menuKeys={{ onEscape: closeConversationMenu }}>
             <div role="group" aria-label="Conversation">
               <p class="menu-group" aria-hidden="true">Conversation</p>
               <button
@@ -3026,7 +3057,7 @@
       {#if backgroundWorkOpen || hasBackgroundWork(background)}
       <button
         type="button"
-        class="btn btn-ghost btn-sm rail-toggle"
+        class="btn btn-ghost btn-sm icon-only rail-toggle"
         onclick={() => (backgroundWorkOpen = !backgroundWorkOpen)}
         aria-expanded={backgroundWorkOpen}
         aria-controls={ids.work}
@@ -3035,9 +3066,8 @@
         class:rail-failed={(background?.failed ?? 0) > 0}
       >
         <Icon name="panel" size="sm" />
-        <span class="rail-label">Background</span>
         {#if background && background.active > 0}
-          <span class="rail-count" aria-hidden="true">{background.active}</span>
+          <span class="badge badge-count tone-accent" aria-hidden="true">{background.active}</span>
         {/if}
         {#if background && background.failed > 0}
           <span class="rail-alert" aria-hidden="true">!</span>
@@ -3470,7 +3500,7 @@
                   <div class="artifact-copy">
                     <div class="artifact-heading">
                       <strong>{file.label}</strong>
-                      <span class="artifact-status">{file.attachmentId ? "Ready" : "Unavailable"}</span>
+                      <span class="badge">{file.attachmentId ? "Ready" : "Unavailable"}</span>
                     </div>
                     <p>Generated document from this response, preserved in this conversation.</p>
                     <p class="artifact-meta">
@@ -3526,7 +3556,7 @@
             {#if outcome !== null}
               <!-- QUI-C03 — how a turn that did something ended, in one line. -->
               <p class="outcome-line outcome-{outcome.tone}">
-                <strong>{outcome.label}</strong><span> · {outcome.detail}</span>
+                <strong>{outcome.label}</strong> <span>· {outcome.detail}</span>
               </p>
             {/if}
           {/if}
@@ -3571,7 +3601,7 @@
             {#if turn.prompt.trim() !== "" && turn.response?.status !== "needs_approval"}
               <div class="failure-actions">
                 <!-- 2026-12-14 — recovery is one press: the same message again. -->
-                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming} onclick={() => void retryPrompt(turn, toolRows)}><Icon name="refresh" size="sm" /> Send again</button>
+                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || recheckingModel} onclick={() => void retryPrompt(turn, toolRows)}><Icon name="refresh" size="sm" /> {recheckingModel ? "Checking the model…" : "Send again"}</button>
                 <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || draft.text.trim() !== ""} onclick={() => editPrompt(turn.prompt)}>Edit prompt</button>
               </div>
             {/if}
@@ -3675,7 +3705,7 @@
       // 03 execution states — the prompt stays open while a turn runs: what is
       // typed then is queued for it as a follow-up.
       placeholder: streaming
-        ? "Add an instruction — Raiker reads it at the next safe boundary"
+        ? "Add an instruction…"
         : "What would you like Raiker to do?",
       onpaste: onComposerPaste,
       oninput: onPromptInput,
@@ -3694,15 +3724,16 @@
     }}
     onsubmit={() => void submit()}
     turnActive={streaming}
-    empty={turns.length === 0 && !historyLoading && draft.text === ""}
     suggestion={streaming ? "" : ghostCompletion(draft.text, turns.map((turn) => turn.prompt))}
     sendTarget={streaming
       ? "Enter adds this to the running turn. Raiker reads it at the next safe boundary."
       : ""}
-    overlap
     contextWarning={composerWarning}
+    keepOpen={attachOpen || projectPickerOpen || contextOpen || modelPickerOpen || shortcutsOpen || insightsOpen || voiceActive
+      || attachStore.items.length > 0 || attachStore.uploading || promptPins.length > 0 || chosenPersona !== null || sendWhenReady !== null}
   >
     {#snippet above()}
+      <ToolsetChip choice={toolset} disabled={streaming} />
       {#if chosenPersona !== null}
         <div class="prompt-pins" aria-label="Persona for this message">
           <span class="prompt-pin persona-chip" title={chosenPersona.description || `Answer as @${chosenPersona.name}`}>
@@ -3766,7 +3797,7 @@
 
     {#snippet below()}
       {#if attachOpen}
-        <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix={beside ? "chat-beside" : "chat"} />
+        <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix={beside ? "chat-beside" : "chat"} onclose={() => { attachOpen = false; promptEl?.focus(); }} />
       {/if}
       <!-- COMPOSER-03 — the project select was a permanent control for a choice
            that changes every few days. It opens from `+`, in flow between the
@@ -3817,7 +3848,9 @@
             items={toolItems}
             disabled={streaming}
             onchoose={runComposerAction}
-          />
+          >
+            {#snippet header(close)}<ToolsetOptions choice={toolset} onchosen={close} />{/snippet}
+          </ComposerActionMenu>
 
           <!-- COMPOSER-06 — project, attachments and context in one
                inspectable line. -->
@@ -3855,6 +3888,7 @@
             efforts={reasoningEfforts}
             {profiles}
             catalogues={modelCatalogues()}
+            loading={!modelsKnown()}
             {selectedProfile}
             {decision}
             onchosen={(profileId, chosen) => void rememberSurfaceModel("chat", profileId, chosen)}
@@ -3865,16 +3899,6 @@
     {/snippet}
 
     {#snippet right()}
-          {#if voiceTalk !== null && !talking}
-            <button
-              type="button"
-              class="btn btn-ghost talk-button"
-              aria-label="Talk to Raiker (Preview)"
-              title="Talk to Raiker (Preview)"
-              disabled={streaming}
-              onclick={() => (talking = true)}
-            ><Icon name="volume" size="sm" /><span class="talk-label">Talk</span></button>
-          {/if}
           <VoiceDictationControl
             bind:this={voiceControl}
             showPrivacy={false}
@@ -3890,6 +3914,7 @@
             onfinalized={() => (voiceDictated = true)}
             onrestored={restoreVoiceProvenance}
             onactivechange={onVoiceActive}
+            ontalk={voiceTalk !== null && !talking ? () => (talking = true) : undefined}
           />
 
           <RunSendButton
@@ -3912,14 +3937,8 @@
            in Permissions › Advanced. One line with where the message goes. -->
       <div class="footer-facts">
 
-        {#if dataLocation !== null}
-          <!-- QUI-C04 — where the next message goes, said before it is sent. It
-               follows the model chosen for this turn. -->
-          <p class="data-label" title={inferenceSentence(dataLocation)}>
-            <Icon name={dataLocation.kind === "device" ? "lock" : "globe"} size="sm" />
-            <span>{composerDataLabel(dataLocation, attachStore.items.length)}</span>
-          </p>
-        {/if}
+        <!-- QUI-C04 — follows the model chosen for this turn. -->
+        <DataLocationLine location={dataLocation} attachments={attachStore.items.length} />
         {#if needed}
           <p class="needed-permission" role="status">
             This looks like it needs {capabilityLabel(needed)}, which is off.
@@ -3929,14 +3948,6 @@
       </div>
     {/snippet}
   </Composer>
-  {#if uiPrefs.statusBar && turns.length > 0}
-    <SessionStatusBar
-      model={model || decision?.selected?.model || ""}
-      {contextPercent}
-      usage={contextUsage}
-      usedTokens={contextUsage?.used_tokens ?? estimatedContextTokens}
-    />
-  {/if}
   {#if projectNotice}<p class="project-notice" role="status">{projectNotice}</p>{/if}
   {#if backgroundNotice}
     <p class="project-notice" role="status">
@@ -3946,6 +3957,7 @@
   {/if}
 </div>
   {#if backgroundWorkOpen}
+    <button type="button" class="rail-scrim" aria-label="Close background work" onclick={() => (backgroundWorkOpen = false)}></button>
     <div id={ids.work} class="rail-slot">
       <BuildSidePanel
         projectId={projectId || null}
@@ -4015,7 +4027,7 @@
     display: flex;
     flex-direction: column;
     height: var(--content-h);
-    min-height: 24rem;
+    min-height: 0;
     /* The conversation column must be allowed to shrink inside the grid, or an
        open inspector pushes the composer off the right edge instead of
        narrowing the transcript. */
@@ -4110,12 +4122,6 @@
   .conversation-menu .menu a[role="menuitem"]:hover { background: var(--accent-soft); }
   /* UX-CHAT-04 — a labelled toggle with a count, and a failure that shows. */
   .rail-toggle { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .rail-label { font-size: var(--text-xs); font-weight: 600; }
-  .rail-count {
-    min-width: 1.2rem; padding: 0 0.3rem; border-radius: var(--r-pill);
-    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border);
-    font-size: var(--text-2xs); font-weight: 700; text-align: center;
-  }
   .rail-alert {
     display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%;
     background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border);
@@ -4126,6 +4132,7 @@
     min-height: 0;
     display: flex;
   }
+  .rail-scrim { display: none; position: fixed; inset: 0; z-index: var(--z-scrim); border: 0; background: var(--overlay); }
   .rail-slot > :global(*) {
     flex: 1;
     min-height: 0;
@@ -4137,24 +4144,19 @@
     .chat-layout.with-rail.with-inspector {
       grid-template-columns: minmax(0, 1fr);
     }
-    .chat {
-      height: auto;
-      /* Stacked, the column still starts as tall as the room the shell gives it.
-         `height: auto` is what lets the transcript and the rail below it take
-         the space they need; without a floor to go with it, an empty or short
-         conversation collapsed to its content and left the composer floating in
-         the middle of a tall tablet screen with half the page blank under it.
-         A minimum, rather than a fixed height, keeps both: the composer sits at
-         the bottom when there is little to show, and the page still scrolls
-         normally once there is more. */
-      min-height: var(--content-h);
-    }
-    .thread {
-      overflow-y: visible;
-    }
+    /* The transcript scrolls and the composer stays, as on a wide window;
+       background work opens over the right edge, as in Build. */
     .rail-slot {
-      max-height: 32rem;
+      position: fixed;
+      inset: 0 0 0 auto;
+      z-index: var(--z-modal);
+      width: min(21rem, 90vw);
+      padding: var(--space-3);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-2);
     }
+    .rail-scrim { display: block; }
     .thread :global(.empty-body) { display: none; }
     .thread :global(.empty) { padding-block: var(--space-5); }
   }
@@ -4166,6 +4168,9 @@
   }
   .thread {
     flex: 1;
+    /* Hidden labels inside are placed against this, not against the page, which
+       they would otherwise make as tall as the whole transcript. */
+    position: relative;
     /* Without this the thread refuses to shrink below its content and never
        becomes a scroller. */
     min-height: 0;
@@ -4175,9 +4180,17 @@
     /* Density, from the Work contract rather than from this file. A
        transcript is read in order and wants air between its turns. */
     gap: var(--surface-gap, var(--space-4));
-    /* The composer capsule overlaps the thread's end by --space-6 (2026-11-07),
-       so the last turn ends clear of it. */
-    padding-bottom: calc(var(--space-4) + var(--space-6));
+  }
+  /* What is scrolled past fades out above the composer instead of being cut
+     mid-line. Its height is also the room after the last turn. */
+  .thread::after {
+    content: "";
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex: 0 0 var(--space-5);
+    background: linear-gradient(transparent, var(--bg));
+    pointer-events: none;
   }
   .prompt-pins { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .persona-line {
@@ -4275,10 +4288,6 @@
     font-size: var(--text-sm);
     color: var(--text-2);
   }
-  .artifact-status {
-    border-radius: 999px; padding: 0.1rem 0.45rem; color: var(--ok);
-    background: var(--ok-soft); font-size: var(--text-2xs); font-weight: 700;
-  }
   .artifact-meta { color: var(--text-3) !important; font-size: var(--text-xs) !important; }
   .artifact-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .artifact-error { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
@@ -4296,11 +4305,19 @@
     :global(.app-shell), :global(.app-main), :global(.content), :global(.responsive-page),
     .chat-layout, .chat { display: block !important; height: auto !important; max-width: none !important; }
     .thread { display: block; overflow: visible; }
+    .thread::after { display: none; }
     .turn { break-inside: avoid; margin-bottom: 1.5rem; }
     .message-group { max-width: none; }
     .message-bubble { box-shadow: none; border: 1px solid var(--border); }
     :global(.md-code) { break-inside: avoid; }
     @page { margin: 18mm 15mm; }
+  }
+  /* The transcript sits in the composer's column, so an answer starts where
+     the next question is written. */
+  .turn, .navigation-wait, .handoff-wait, .thread > .error-line {
+    box-sizing: border-box;
+    width: min(100%, var(--conversation-measure));
+    margin-inline: auto;
   }
   .turn {
     display: flex;
@@ -4356,8 +4373,8 @@
   .message-bubble {
     position: relative;
     /* QUI-F12 — conversation text follows its own size (Settings ›
-       Personalisation), 110% of the interface's unless the owner chose. */
-    font-size: calc(var(--text-base) * var(--chat-text-scale, 1.1));
+       Personalisation), 100% of the interface's unless the owner chose. */
+    font-size: calc(var(--text-base) * var(--chat-text-scale, 1));
     border-radius: 1.25rem;
     padding: 0.72rem 0.95rem;
     box-shadow: var(--shadow-1);
@@ -4449,7 +4466,6 @@
   .outcome-partial strong, .outcome-unknown strong { color: var(--warn-text); }
   .outcome-not-done strong { color: var(--danger); }
   .footer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-  .data-label { margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-3); }
   .send-when-ready { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-2); }
   /* QUI-C08 — floats just above the composer without moving the layout. */
   .jump-slot { position: relative; height: 0; display: flex; justify-content: center; z-index: 2; }
@@ -4461,6 +4477,9 @@
     gap: var(--space-1);
     box-shadow: var(--shadow-1);
   }
+  /* It lies over the answer, so its tint sits on a solid ground. */
+  .jump-slot .jump-latest,
+  .jump-slot .jump-latest:hover:not(:disabled) { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
   /* QUI-C10 — the four starters under an empty conversation. */
   .chat-starters {
     list-style: none;

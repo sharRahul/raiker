@@ -105,6 +105,14 @@ version*. Memory proposals from a persona turn are reviewed like any other.
 - Build and Design can adopt the same composer chip later; the first slice is
   Chat only.
 
+## Addendum — unattended work, 2026-12-29
+
+A task, a routine or a channel can name a persona. The id is stored on the task
+when it is created, or on the channel's pairing, so no run starts without its
+limits. The ceiling adds only denials, as in Chat. A persona that no longer
+exists stops the run instead of letting it run wider, and one in use cannot be
+deleted. A channel's turns and a routine's runs do not take the persona's model.
+
 ## Build slices
 
 1. Storage and API: the record, owner-scoped CRUD, validation of the ceiling

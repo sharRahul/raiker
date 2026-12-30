@@ -174,7 +174,7 @@ def _methods_call(request: Request, session: ApiSession, call: Any) -> GitHubCon
     try:
         call(methods)
     except CredentialMethodError as exc:
-        raise _fail(exc.reason, status.HTTP_422_UNPROCESSABLE_ENTITY) from None
+        raise _fail(exc.reason, status.HTTP_422_UNPROCESSABLE_CONTENT) from None
     return _connection(store, session.principal_id)
 
 
@@ -417,7 +417,7 @@ async def create_github_delegation(
             max_actions=body.max_actions, note=body.note,
         )
     except DelegationError as exc:
-        raise _fail(exc.reason, status.HTTP_422_UNPROCESSABLE_ENTITY) from None
+        raise _fail(exc.reason, status.HTTP_422_UNPROCESSABLE_CONTENT) from None
     delegation: GitHubDelegationView = delegation_view(row)
     return serialize_dto(delegation)
 
@@ -526,7 +526,7 @@ async def configure_github_app(
     require_human(principal)
     store = _store(request)
     if body.callback_url and not body.callback_url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
-        raise _fail("github_app_callback_invalid", status.HTTP_422_UNPROCESSABLE_ENTITY)
+        raise _fail("github_app_callback_invalid", status.HTTP_422_UNPROCESSABLE_CONTENT)
     try:
         refs = {
             "private_key_ref": _reference(store, "private_key", body.private_key),
@@ -534,7 +534,7 @@ async def configure_github_app(
             "webhook_secret_ref": _reference(store, "webhook_secret", body.webhook_secret),
         }
     except AppConfigError as exc:
-        raise _fail(exc.reason, status.HTTP_422_UNPROCESSABLE_ENTITY) from None
+        raise _fail(exc.reason, status.HTTP_422_UNPROCESSABLE_CONTENT) from None
     store.upsert_github_app(
         "byo", updated_by=session.principal_id, client_id=body.client_id, app_id=body.app_id,
         callback_url=body.callback_url, webhooks_enabled=1 if body.webhooks_enabled else 0,
@@ -659,7 +659,7 @@ async def receive_github_webhook(request: Request) -> dict[str, Any]:
 
     body = await request.body()
     if len(body) > MAX_BODY:
-        raise _fail("too_large", status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        raise _fail("too_large", status.HTTP_413_CONTENT_TOO_LARGE)
     outcome = receive(_store(request), dict(request.headers), body)
     if outcome.status >= 400:
         raise _fail(outcome.outcome, outcome.status)

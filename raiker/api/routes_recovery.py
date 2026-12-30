@@ -170,6 +170,7 @@ async def recovery_restore(body: RecoveryRestoreRequest, request: Request) -> di
             "quarantine": ".raiker/quarantine/" + Path(restored.quarantine).name,
             "counts": restored.counts,
             "deletions_applied": restored.deletions_applied,
+            "deletions_checked": restored.deletions_checked,
         },
     )
     return serialize_dto(answer)

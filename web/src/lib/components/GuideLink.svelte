@@ -42,7 +42,10 @@
   .guide-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    justify-content: center;
+    /* A 16px glyph is too small to hit; the target around it is not. */
+    min-width: 1.75rem;
+    min-height: 1.75rem;
     color: var(--text-3);
     font-size: var(--text-sm);
     text-decoration: none;

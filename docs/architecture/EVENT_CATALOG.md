@@ -85,9 +85,16 @@ human authorizer, runtime authority, or other literal actor.
 | `channel_routing_changed` | The owner replaced a pairing's stored inbound route, target, owner identity, or relay choice |
 | `restart_outcome_unknown` | Boot found an approved action still running after a restart; settled as failed with its outcome unknown, never retried (review item 8) |
 | `turn_interrupted_by_restart` | Boot found a turn still running after a restart; settled as failed so Retry can ask again (review item 8) |
+| `channel_persona_changed` | The owner chose the persona a channel's turns answer as, or none |
+| `channel_toolset_changed` | The owner chose the toolset a channel's turns use, or all tools |
+| `toolset_applied` | A turn was limited to a named toolset (its id, name, tool names, and `missing` or `damaged` when it could not be read and the turn had no optional tools) |
+| `toolset_saved` | The owner added or changed a toolset (id and tool names) |
+| `toolset_deleted` | The owner removed a toolset, with how many conversations had used it |
 | `channel_sender_routes_changed` | The owner replaced a pairing's exact sender bindings to a project and conversation (06 §3) |
 | `channel_paused` | The owner paused a channel (DEC-14 step 10): messages are still received and recorded, no work starts, nothing is delivered or relayed |
 | `channel_resumed` | The owner resumed a paused channel |
+| `channel_secret_set` | The owner saved a messaging channel's bot token in Raiker (ADR-0007); the payload names the channel and the variable, never its value |
+| `channel_secret_removed` | The owner removed a messaging channel's stored bot token; the payload names the channel and the variable |
 | `mcp_server_secret_set` | The owner gave one local MCP server a secret (DEC-15 step 2); the payload names the variable, never its value |
 | `mcp_server_secret_removed` | The owner took a secret away from one local MCP server |
 | `git_credential_stored` | The owner stored a GitHub token in the vault (Settings → GitHub); never the value |
@@ -102,6 +109,8 @@ human authorizer, runtime authority, or other literal actor.
 | `repository_delegation_used` | One push or GitHub write ran under a delegation: what the delegation allowed beside what ran |
 | `repository_delegation_refused` | A push or GitHub write that would otherwise have run unprompted was sent to the owner instead: no delegation covered it, or the one that did no longer held (credential, account, installation or repository changed) |
 | `repository_delegation_revoked` | The owner revoked a delegation, and every share narrowed from it |
+| `channel_message_kept` | A message from an allowed sender failed every try and is kept for the owner; the payload names the channel, the error class and the tries, never the words |
+| `channel_message_settled` | The owner tried a kept message again and it was accepted, or discarded it; the payload says which |
 | `channel_delivery_reviewed` | The owner marked a failed or outcome-unknown outbound delivery reviewed (DEC-14 step 7); what happened to it is unchanged and nothing is sent |
 | `channel_reply_delivered` | A routed Telegram turn's answer to the owner's own message was sent back to their chat through the governed channel executor (BUG-315); receipt id and the message it answers, never the text |
 | `channel_reply_failed` | That reply was refused on the way — a closed gate, a paused channel, the egress allowlist, the reply limit — with the reason; nothing is retried on its own |

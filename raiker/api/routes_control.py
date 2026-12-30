@@ -135,7 +135,7 @@ async def health(request: Request) -> dict[str, Any]:
     health_view = store_health(ws)
     answer = cast(
         HealthView,
-        {"status": "ok" if health_view["store"] == "ok" else "degraded", **health_view},
+        {"app": "raiker", "status": "ok" if health_view["store"] == "ok" else "degraded", **health_view},
     )
     return serialize_dto(answer)
 

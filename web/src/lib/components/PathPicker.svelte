@@ -19,6 +19,7 @@
    * why a picker that can reach outside the workspace is correct: these fields
    * exist precisely to name a folder that is not in it.
    */
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { onMount } from "svelte";
   import { NOT_ANSWERING } from "../errorCopy";
   import { api, ApiError } from "../api";
@@ -102,7 +103,8 @@
       if (typeof dialogElement.showModal === "function") dialogElement.showModal();
       else dialogElement.setAttribute("open", "");
     }
-    return () => returnFocus?.focus();
+    const dialog = dialogElement;
+    return () => returnFocusTo(returnFocus, dialog);
   });
 
   async function go(path: string) {
@@ -146,7 +148,8 @@
 </script>
 
 <dialog
-  class="dialog"
+  class="dialog modal-card"
+  out:leaveDialog
   bind:this={dialogElement}
   aria-labelledby="path-picker-title"
   oncancel={(event) => { event.preventDefault(); onclose(); }}

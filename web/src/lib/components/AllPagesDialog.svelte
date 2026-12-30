@@ -22,6 +22,7 @@
    * it, and More keeps what a list does better: stable groups and the places you
    * were a moment ago.
    */
+  import { leaveSurface } from "../dialogMotion";
   import Icon from "./Icon.svelte";
   import { HUB_TABS, MORE_GROUPS, navItem } from "../nav";
   import { recentPages } from "../recentPages";
@@ -129,8 +130,8 @@
 </script>
 
 {#if open}
-  <button type="button" class="scrim" aria-label="Close" onclick={close}></button>
-  <div class="panel" bind:this={panel} role="dialog" aria-modal="true" aria-labelledby="all-pages-h">
+  <button type="button" class="scrim modal-scrim" out:leaveSurface aria-label="Close" onclick={close}></button>
+  <div class="panel modal-card" out:leaveSurface bind:this={panel} role="dialog" aria-modal="true" aria-labelledby="all-pages-h">
     <header>
       <div class="title">
         <h2 id="all-pages-h">More</h2>
@@ -202,10 +203,11 @@
 {/if}
 
 <style>
-  .scrim { position:fixed; inset:0; z-index:var(--z-scrim); border:0; background:var(--overlay); }
+  /* Against the shell, not `fixed`: see Sidebar.svelte on the strip behind a phone's clock. */
+  .scrim { position:absolute; inset:0; z-index:var(--z-scrim); border:0; background:var(--overlay); }
   .panel {
     position:fixed; z-index:var(--z-modal); right:var(--space-4); top:calc(var(--topbar-h) + var(--space-2));
-    width:min(34rem, calc(100vw - 2 * var(--space-4))); max-height:calc(100vh - var(--topbar-h) - 2 * var(--space-4));
+    width:min(34rem, calc(100vw - 2 * var(--space-4))); max-height:calc(100dvh - var(--topbar-h) - 2 * var(--space-4));
     display:flex; flex-direction:column; gap:var(--space-3);
     padding:var(--space-4); border:1px solid var(--border-strong); border-radius:var(--r-lg);
     background:var(--raised); box-shadow:var(--shadow-2);
@@ -223,7 +225,7 @@
   .find:hover { border-color:var(--border-strong); color:var(--text-2); }
   .find span { flex:1 1 auto; min-width:0; }
   .find kbd { font-family:var(--font-mono, monospace); font-size:var(--text-2xs); color:var(--text-3); border:1px solid var(--border); border-radius:var(--r-xs, 4px); padding:0 .3rem; }
-  .groups { overflow-y:auto; overscroll-behavior:contain; display:grid; gap:var(--space-4); }
+  .groups { overflow-y:auto; overscroll-behavior:contain; display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--space-4); }
   h3 { margin:0 0 var(--space-2); color:var(--text-3); font-size:var(--text-2xs); font-weight:700; }
   ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap:2px; }
   a { display:flex; align-items:center; gap:.6rem; min-height:2.35rem; padding:.42rem .55rem; border-radius:var(--r-sm); color:var(--text-2); font-size:var(--text-sm); text-decoration:none; }
@@ -241,4 +243,8 @@
     flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     color:var(--text-3); font-size:var(--text-xs); font-weight:400; text-align:right;
   }
+  /* On a phone the name needs the room the description takes. */
+  @media (max-width: 30rem) { .direct-hint { display:none; } }
+  /* A touch screen has no keys to press. */
+  @media (pointer: coarse) { .find kbd { display:none; } }
 </style>

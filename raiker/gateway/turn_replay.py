@@ -45,6 +45,10 @@ def gap_event(dropped: int, *, final: bool) -> StreamEvent:
 class ReplayTurn:
     session_id: str
     turn_id: str
+    #: Who answers, as the turn was sent: the persona's name and the exact
+    #: model. Either is empty when the turn named none.
+    persona: str = ""
+    model: str = ""
     events: list[StreamEvent] = field(default_factory=list)
     done: bool = False
     finished_at: float | None = None
@@ -54,6 +58,11 @@ class ReplayTurn:
     #: Events dropped because the buffer was full. A follower is told.
     dropped: int = 0
     changed: asyncio.Event = field(default_factory=asyncio.Event)
+
+    @property
+    def running(self) -> bool:
+        """False from the moment the answer exists, though a rejoin may still read it."""
+        return not self.done and self.final is None
 
     def add(self, event: StreamEvent) -> None:
         if event.kind == FINAL:
@@ -122,9 +131,16 @@ def _prune() -> None:
             del _turns[key]
 
 
-def begin(session_id: str, turn_id: str, *, workspace: str | Path | None = None) -> ReplayTurn:
+def begin(
+    session_id: str,
+    turn_id: str,
+    *,
+    workspace: str | Path | None = None,
+    persona: str = "",
+    model: str = "",
+) -> ReplayTurn:
     _prune()
-    turn = ReplayTurn(session_id=session_id, turn_id=turn_id)
+    turn = ReplayTurn(session_id=session_id, turn_id=turn_id, persona=persona, model=model)
     _turns[_key(workspace, session_id)] = turn
     return turn
 
@@ -132,6 +148,17 @@ def begin(session_id: str, turn_id: str, *, workspace: str | Path | None = None)
 def current(session_id: str, *, workspace: str | Path | None = None) -> ReplayTurn | None:
     _prune()
     return _turns.get(_key(workspace, session_id))
+
+
+def running(*, workspace: str | Path | None = None) -> dict[str, ReplayTurn]:
+    """Every turn this process is running in ``workspace``, by session."""
+    _prune()
+    where, _ = _key(workspace, "")
+    return {
+        session_id: turn
+        for (place, session_id), turn in list(_turns.items())
+        if place == where and turn.running
+    }
 
 
 def reset() -> None:

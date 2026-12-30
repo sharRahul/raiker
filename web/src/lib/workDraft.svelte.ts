@@ -14,6 +14,21 @@ export function workDraft(projectId: string, surface: "chat" | "build" | "design
   return draft;
 }
 
+/**
+ * Take an unsent message along when its project is chosen from its own composer.
+ * The picker there says where *this* message goes; without this, choosing a
+ * project emptied the box. Text already waiting in the other project stays, and
+ * so does this one: neither overwrites the other.
+ */
+export function carryWorkDraft(from: string, to: string, surface: "chat" | "build" | "design"): void {
+  if (from === to) return;
+  const source = workDraft(from, surface);
+  const target = workDraft(to, surface);
+  if (source.text === "" || target.text !== "") return;
+  target.text = source.text;
+  source.text = "";
+}
+
 /** Clear browser-session drafts when the owning session/test boundary ends. */
 export function resetWorkDrafts(): void {
   drafts.clear();

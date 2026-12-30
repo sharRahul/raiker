@@ -146,7 +146,8 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 </script>
 
 <div class="head-row">
-  <div>
+  <div class="lead">
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} disabled={refreshing} aria-label="Refresh" title="Refresh" aria-busy={refreshing}><Icon name="refresh" size="sm" /></button>
     {#if view === "floor"}
       <!-- Only said where it is true. On the list there is no movement to
            mistake for work. -->
@@ -159,7 +160,6 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
       <button type="button" class="chip" class:on={view === "list"} aria-pressed={view === "list"} onclick={() => chooseView("list")}>List</button>
       <button type="button" class="chip" class:on={view === "floor"} aria-pressed={view === "floor"} onclick={() => chooseView("floor")}>Workstations</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} disabled={refreshing}><Icon name="refresh" size="sm" /> {refreshing ? "Refreshing…" : "Refresh"}</button>
   </div>
 </div>
 
@@ -260,7 +260,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
             <div class="desk-label">
               <h3>{agent.label}</h3>
               <p>{statusText(agent)}</p>
-              <span class="mood-tag" data-mood={m}>{moodLabel(m)}</span>
+              <span class="badge mood" class:tone-accent={m === "working"} class:tone-warn={m === "queued" || m === "paused"} data-mood={m}>{moodLabel(m)}</span>
             </div>
           </article>
         {/each}
@@ -320,7 +320,9 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 <style>
   /* Layout comes from the shared `.head-row` in app.css; only the spacing
      below it is this view's own. */
-  .head-row { margin-bottom:var(--space-4); }
+  .head-row { margin-bottom:var(--space-4); align-items:center; }
+  .lead { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); min-width:0; flex:1; }
+  .head-row > .head-actions { flex:none; }
   .head-actions { display:flex; align-items:center; gap:var(--space-3); }
   .views { display:flex; gap:.3rem; }
   .chip { padding:.25rem .7rem; border:1px solid var(--border); border-radius:var(--r-pill); background:var(--surface); color:var(--text-2); font-size:var(--text-sm); cursor:pointer; }
@@ -391,11 +393,6 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .desk-label { text-align:center; }
   .desk-label h3 { margin:0; font-size:var(--text-sm); }
   .desk-label p { margin:3px 0 0; color:var(--text-2); font-size:var(--text-sm); }
-  .mood-tag { display:inline-block; margin-top:5px; font-size:var(--text-2xs); font-weight:700; padding:2px 7px; border-radius:var(--r-pill); border:1px solid var(--border); color:var(--text-2); }
-  .mood-tag[data-mood="working"] { color:var(--accent); border-color:var(--accent-border); background:var(--accent-soft); }
-  .mood-tag[data-mood="idle"] { color:var(--text-3); }
-  .mood-tag[data-mood="queued"] { color:var(--warn); border-color:var(--warn-border); background:var(--warn-soft); }
-  .mood-tag[data-mood="paused"] { color:var(--danger); border-color:var(--danger-border); background:var(--danger-soft); }
 
   /* ── Tasks (conveyor) + schedules (waitlist) ── */
   .work-layout { display:grid; grid-template-columns:1.4fr 1fr; gap:var(--space-4); align-items:start; }
@@ -448,4 +445,5 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
       transition: none !important;
     }
   }
+  .mood { margin-top: 5px; }
 </style>

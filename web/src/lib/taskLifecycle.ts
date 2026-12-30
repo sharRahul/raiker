@@ -130,6 +130,40 @@ export async function stopRun(task: TaskView, reason: string): Promise<TaskLifec
 }
 
 /**
+ * Ask the turn running in a conversation to stop at its next safe boundary.
+ *
+ * The request is the one the composer's own Stop sends, so stopping a turn from
+ * another page is the same governed act and leaves the same record.
+ */
+export async function stopTurn(
+  turn: { sessionId: string; title: string },
+  reason: string,
+): Promise<TaskLifecycleOutcome> {
+  try {
+    await api.interrupt({ session_id: turn.sessionId, all: true, action_type: "cancel", reason });
+    return {
+      ok: true,
+      settlement: "requested",
+      notice: `Asked “${turn.title}” to stop at its next safe boundary.`,
+    };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return {
+        ok: false,
+        settlement: "completed",
+        reasonCode: error.reasonCode ?? undefined,
+        notice: `Raiker refused to stop “${turn.title}” (${error.reasonCode ?? error.status}). Nothing changed.`,
+      };
+    }
+    return {
+      ok: false,
+      settlement: "outcome_unknown",
+      notice: `Raiker did not answer the request to stop “${turn.title}”, so it may or may not have been applied. Open the conversation to see whether it is still running.`,
+    };
+  }
+}
+
+/**
  * Continue a run that parked on an approval the owner has since resolved.
  *
  * BUG-25/BUG-39 — granting the approval signals the host directly, so this is
@@ -189,6 +223,7 @@ export async function runAgain(task: TaskView): Promise<TaskLifecycleOutcome> {
       ...(task.model_profile && task.model
         ? { model_profile: task.model_profile, model: task.model }
         : {}),
+      ...(task.persona_id ? { persona_id: task.persona_id } : {}),
       ...((task.attachments ?? []).length > 0
         ? { attachments: task.attachments as unknown as Record<string, unknown>[] }
         : {}),

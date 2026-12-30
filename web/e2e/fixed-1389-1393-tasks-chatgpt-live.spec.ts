@@ -40,7 +40,6 @@ test("RT-1114-01 Anthropic connects with its workspace and Chat answers", async 
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   // A workspace that already holds the connection (a rerun) skips straight on.
   if (await connect.isVisible().catch(() => false)) {
-    await card.getByRole("button", { name: "Connect", exact: true }).click();
     await page.getByLabel("Anthropic API key").fill(ANTHROPIC_KEY);
     // BUG-274 — an identity-linked key names the workspace it acts in.
     const advanced = page.locator(".sso-toggle");
@@ -117,6 +116,7 @@ test("RT-1114-05/06 ChatGPT sign-in hands the owner a code and a page", async ({
   test.setTimeout(180_000);
   await signInAsOwner(page, BASE);
   await openAddModel(page, "account");
+  await page.getByRole("dialog", { name: "Add model" }).getByRole("button", { name: /^ChatGPT/ }).click();
   const row = page.locator("article", { has: page.getByRole("heading", { name: "ChatGPT subscription" }) });
   await expect(row).toBeVisible({ timeout: 30_000 });
   await capture(page, `${OUT}/05-chatgpt-row.png`);

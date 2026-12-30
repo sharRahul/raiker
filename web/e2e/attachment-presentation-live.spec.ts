@@ -17,7 +17,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { join } from "node:path";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE } from "./live";
+import { LIVE_BASE as BASE, openAttachPanel } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
@@ -56,15 +56,16 @@ test("a picture attaches as a picture and a document as a typed card", async () 
   await page.goto(`${BASE}/#/new-chat`);
   await expect(page.getByPlaceholder("What would you like Raiker to do?")).toBeVisible({ timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload image").setInputFiles(IMAGE);
   // The thumbnail is the local file shown back — no request, no placeholder.
   const row = page.getByLabel("Attached to this prompt");
   await expect(row.locator("img")).toBeVisible({ timeout: 30_000 });
   await expect(row.locator("img")).toHaveAttribute("src", /^blob:/);
 
-  // The panel stays open between picks, so a second file is a second choice
-  // rather than a second trip through the control.
+  // The panel closes once a file is in, so Send stays in reach on a phone. One
+  // picker takes several files; a second kind is a second trip.
+  await openAttachPanel(page);
   await page.getByLabel("Upload document").setInputFiles(PDF);
   // A document states what it is and how big, because those are the two facts
   // you check before sending something.

@@ -68,7 +68,6 @@ test("RT-MEM-01 — Anthropic connects through the UI and answers", async ({ pag
   const card = await hostedProviderCard(page, BASE, "Anthropic");
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).click();

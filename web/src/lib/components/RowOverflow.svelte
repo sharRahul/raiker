@@ -15,6 +15,7 @@
    * only the row knows which of them is the primary one that should *not* be in
    * here.
    */
+  import { leaveSurface } from "../dialogMotion";
   import { tick } from "svelte";
   import { menuItems, menuKeys } from "../menuKeys";
   import Icon from "./Icon.svelte";
@@ -77,7 +78,8 @@
     if (!open || menu === undefined || trigger === undefined) return;
     // Re-measure on every open: the row may have scrolled since the last one.
     const anchor = trigger.getBoundingClientRect();
-    const box = menu.getBoundingClientRect();
+    // Its layout size: the entrance scales what is drawn, not what is laid out.
+    const box = { width: menu.offsetWidth, height: menu.offsetHeight };
     // The edge that clips it: a dialog the row sits in, or the page.
     const limit =
       root?.closest<HTMLElement>('[role="dialog"], .content')?.getBoundingClientRect().left ?? 0;
@@ -89,11 +91,18 @@
       : below;
     place = { top, left: Math.max(8, left) };
     // A fixed menu would stay put while its row scrolls away: close instead.
+    // Only when the row moved: the browser reports a scroll a frame late, and
+    // one that ended before the menu opened used to close it at once.
+    const button = trigger;
     const close = () => (open = false);
-    window.addEventListener("scroll", close, true);
+    const onScroll = () => {
+      const now = button.getBoundingClientRect();
+      if (Math.abs(now.top - anchor.top) > 1 || Math.abs(now.left - anchor.left) > 1) close();
+    };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     return () => {
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
       place = null;
     };
@@ -160,10 +169,11 @@
 
     {#if open}
       <div
-        class="overflow-menu menu-surface"
+        class="overflow-menu menu-surface" out:leaveSurface
         data-align={align}
         style:top={place ? `${place.top}px` : undefined}
         style:left={place ? `${place.left}px` : undefined}
+        style:--menu-origin={place && trigger && place.top < trigger.getBoundingClientRect().top ? (align === "end" ? "bottom right" : "bottom left") : align === "end" ? "top right" : "top left"}
         style:visibility={place ? undefined : "hidden"}
         role="menu"
         aria-label={`${label} actions`}

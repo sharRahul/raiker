@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from fastapi.testclient import TestClient
 
@@ -139,6 +139,21 @@ def _proposal_decision(ws: Path, _client: TestClient, _h: dict[str, str]) -> Cal
     return (
         f"/api/memory/proposals/{_candidate(ws)}/decision",
         {"decision": "approved", "expected_decision": "deferred"},
+    )
+
+
+def _proposal_decisions(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    return "/api/memory/proposals/decisions", {
+        "decision": "approved", "items": [{"candidate_id": _candidate(ws)}],
+    }
+
+
+def _proposal_reopen(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    path, body = cast("tuple[str, dict[str, Any]]", _proposal_decision(ws, client, h))
+    decided = client.post(path, json=body, headers=h).json()
+    return (
+        path.replace("/decision", "/reopen"),
+        {"expected_decision": "approved", "memory_id": decided["memory_id"]},
     )
 
 
@@ -344,6 +359,8 @@ CASES: Cases = {
     ("GET", "/api/memory/maintenance"): _maintenance_preview,
     ("POST", "/api/memory/maintenance"): _maintenance_apply,
     ("POST", "/api/memory/proposals"): _correction,
+    ("POST", "/api/memory/proposals/decisions"): _proposal_decisions,
+    ("POST", "/api/memory/proposals/{candidate_id}/reopen"): _proposal_reopen,
     ("POST", "/api/memory/proposals/{candidate_id}/decision"): _proposal_decision,
     ("GET", "/api/memory/relationship-proposals"): _relationships("relationship-proposals"),
     ("GET", "/api/memory/entity-proposals"): _relationships("entity-proposals"),

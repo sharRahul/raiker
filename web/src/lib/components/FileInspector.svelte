@@ -275,7 +275,7 @@
           {#if source.title}<strong>{source.title}</strong>{/if}
         </div>
         {#if source.status === "resolved" && source.resolution_method}
-          <span class="resolution-badge" class:verified={source.resolution_method === "stored_coordinates"}>
+          <span class="badge">
             {RESOLUTION_TEXT[source.resolution_method] ?? "Located by matching text"}
           </span>
         {/if}
@@ -388,13 +388,6 @@
     font-size: var(--text-2xs);
     font-weight: 700;
   }
-  .resolution-badge { color:var(--text-3); font-size:var(--text-2xs); font-weight:650; }
-  /* A persistent normal state is neutral. Success colour is spent on
-     something that just happened or on a decision that was just confirmed; used
-     as the standing representation of "connected", "enabled", "verified" or
-     "ready" it is on screen constantly, which is the one condition under which
-     a colour stops carrying information. Exceptions keep their tone. */
-  .resolution-badge.verified { color:var(--text-2); }
   .source-note { margin: 0; font-size: var(--text-sm); }
   .source-excerpt {
     margin: 0;

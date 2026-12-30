@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { menuKeys } from "../menuKeys";
   import { askText } from "../confirm.svelte";
   import { failure } from "../errorCopy";
-  import { onMount } from "svelte";
-  import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, type Simulation, type SimulationNodeDatum } from "d3-force";
+  import { onMount, untrack } from "svelte";
+  import { Velocity, glide, wheelIntent } from "../gesture";
+  import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationNodeDatum } from "d3-force";
   import EmptyState from "../components/EmptyState.svelte";
   import GuideLink from "../components/GuideLink.svelte";
   import Icon from "../components/Icon.svelte";
@@ -142,6 +144,14 @@
   let preferencesLoaded = $state(false);
   let panning = false;
   let panOrigin = { x: 0, y: 0, tx: 0, ty: 0 };
+  let panMoved = false;
+  let panVelocity = new Velocity();
+  let stopGlide = () => {};
+  /** A press that travels less than this is a click. */
+  const DRAG_STARTS_AT = 4;
+  const MIN_ZOOM = 0.2;
+  /** True once the owner has moved the view; until then the map keeps itself in view. */
+  let ownerView = $state(false);
   let contextMenu = $state<{ x: number; y: number; node: GraphNode } | null>(null);
 
   /**
@@ -186,7 +196,9 @@
   async function loadPreferences() {
     try {
       const raw = (await api.brainPreferences()).settings as Record<string, unknown>;
-      if (raw.transform && typeof raw.transform === "object") transform = { ...transform, ...(raw.transform as typeof transform) };
+      // `view` is written only for a view the owner chose. Older settings kept
+      // the automatic one too, and reopened the map on a place it had outgrown.
+      if (raw.view && typeof raw.view === "object") { transform = { ...transform, ...(raw.view as typeof transform) }; ownerView = true; autoFitted = true; }
       if (raw.display && typeof raw.display === "object") {
         const display = raw.display as Partial<{ showOrphans: boolean; showLabels: boolean; showArrows: boolean; showParticles: boolean; nodeScale: number; linkThickness: number; labelThreshold: number }>;
         showOrphans = display.showOrphans ?? showOrphans; showLabels = display.showLabels ?? showLabels;
@@ -241,7 +253,12 @@
     const resize = new ResizeObserver(([entry]) => {
       graphWidth = Math.max(320, entry.contentRect.width);
       graphHeight = Math.max(420, entry.contentRect.height);
-      simulation?.force("center", forceCenter(graphWidth / 2, graphHeight / 2).strength(centerStrength)).alpha(0.2).restart();
+      simulation
+        ?.force("center", forceCenter(graphWidth / 2, graphHeight / 2).strength(centerStrength))
+        .force("inX", forceX<GraphNode>(graphWidth / 2).strength(centerStrength))
+        .force("inY", forceY<GraphNode>(graphHeight / 2).strength(centerStrength))
+        .alpha(0.2).restart();
+      if (!ownerView) untrack(placeGraph);
     });
     resize.observe(element);
     return () => resize.disconnect();
@@ -250,7 +267,7 @@
   $effect(() => {
     if (!preferencesLoaded) return;
     const settings = {
-      transform, display: { showOrphans, showLabels, showArrows, showParticles, nodeScale, linkThickness, labelThreshold },
+      view: ownerView ? transform : null, display: { showOrphans, showLabels, showArrows, showParticles, nodeScale, linkThickness, labelThreshold },
       forces: { centerStrength, chargeStrength, linkStrength, linkDistance, collisionPadding },
       // REM-MAP-04 - the list is a way of working, not a temporary escape,
       // so which view the owner chose survives a reload with the rest.
@@ -383,10 +400,14 @@
     simulation = forceSimulation<GraphNode>(nodes)
       .velocityDecay(0.32)
       .force("center", forceCenter(graphWidth / 2, graphHeight / 2).strength(centerStrength))
+      // `center` only moves the whole picture. This pulls each record in, so one
+      // with no relationships stays near the rest instead of drifting off.
+      .force("inX", forceX<GraphNode>(graphWidth / 2).strength(centerStrength))
+      .force("inY", forceY<GraphNode>(graphHeight / 2).strength(centerStrength))
       .force("charge", forceManyBody<GraphNode>().strength(chargeStrength))
       .force("link", forceLink<GraphNode, GraphLink>(links).id((node) => node.node_id).distance(linkDistance).strength(linkStrength))
       .force("collision", forceCollide<GraphNode>().radius((node) => radius(node) + collisionPadding))
-      .on("tick", () => { nodes.forEach((node) => positionCache.set(node.node_id, node)); renderedNodes = [...nodes]; renderedLinks = [...links]; })
+      .on("tick", () => { nodes.forEach((node) => positionCache.set(node.node_id, node)); renderedNodes = [...nodes]; renderedLinks = [...links]; if (!autoFitted) placeGraph(); })
       // The layout has stopped moving, which is the only moment a fit means
       // anything. `alive` motion never reaches it; the timer covers that.
       .on("end", () => autoFit());
@@ -397,6 +418,7 @@
     else if (effectiveMotion === "alive") simulation.alphaTarget(0.015).restart();
     else simulation.alphaTarget(0).restart();
     renderedNodes = nodes; renderedLinks = links;
+    if (!autoFitted) untrack(placeGraph);
     const currentSimulation = simulation;
     return () => currentSimulation.stop();
   });
@@ -421,6 +443,8 @@
     inspectorOpen = true;
   }
   function clearGraphSelection(event: MouseEvent) {
+    // The click that ends a pan keeps the selection.
+    if (panMoved) { panMoved = false; return; }
     const target = event.target;
     if (!(target instanceof Element) || target.closest(".graph-node, button, input, label, details, aside, .context-menu")) return;
     selectedIds = [];
@@ -431,7 +455,7 @@
     const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (typeof node.showModal === "function") node.showModal();
     else node.setAttribute("open", "");
-    return { destroy() { returnFocus?.focus(); } };
+    return { destroy() { returnFocusTo(returnFocus, node); } };
   }
   function closeSourceDialog(event?: Event) {
     event?.preventDefault();
@@ -441,11 +465,55 @@
   // 2026-12-14 audit — a click or a right-click is not a drag: only a press
   // that moves pins a node and saves its place. Every press used to.
   let dragMoved = false;
-  let dragWasPinned = false;
-  function dragStart(event: PointerEvent, node: GraphNode) { event.stopPropagation(); if (event.button !== 0) return; dragMoved = false; dragWasPinned = node.pinned === true; (event.currentTarget as Element).setPointerCapture(event.pointerId); node.fx = node.x; node.fy = node.y; simulation?.alphaTarget(0.1).restart(); }
-  function dragMove(event: PointerEvent, node: GraphNode) { if (!(event.currentTarget as Element).hasPointerCapture(event.pointerId)) return; dragMoved = true; node.fx = (event.offsetX - transform.x) / transform.k; node.fy = (event.offsetY - transform.y) / transform.k; }
-  function dragEnd(event: PointerEvent, node: GraphNode) { const target = event.currentTarget as Element; if (!target.hasPointerCapture?.(event.pointerId)) return; target.releasePointerCapture(event.pointerId); if (!dragMoved) { if (!dragWasPinned) { node.fx = null; node.fy = null; } simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); return; } node.pinned = true; savedPositions = { ...savedPositions, [node.node_id]: { x: node.fx ?? node.x ?? 0, y: node.fy ?? node.y ?? 0, pinned: true } }; simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); }
-  function unpin(node: GraphNode) { node.fx = null; node.fy = null; node.pinned = false; const next = { ...savedPositions }; delete next[node.node_id]; savedPositions = next; simulation?.alpha(0.25).restart(); contextMenu = null; }
+  let nodeDrag: { x: number; y: number; nodeX: number; nodeY: number; wasPinned: boolean } | null = null;
+  /** The record the layout moves. What is drawn is a reactive copy of it, so
+      a position written to that one never reached the simulation. */
+  const placed = (node: GraphNode) => simulation?.nodes().find((one) => one.node_id === node.node_id) ?? node;
+  function dragStart(event: PointerEvent, drawn: GraphNode) {
+    const node = placed(drawn);
+    event.stopPropagation();
+    dragMoved = false;
+    if (event.button !== 0) return;
+    stopGlide();
+    // Held where it was taken hold of, not by its centre.
+    nodeDrag = { x: event.clientX, y: event.clientY, nodeX: node.x ?? 0, nodeY: node.y ?? 0, wasPinned: node.pinned === true };
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    node.fx = node.x;
+    node.fy = node.y;
+    simulation?.alphaTarget(0.1).restart();
+  }
+  function dragMove(event: PointerEvent, drawn: GraphNode) {
+    if (nodeDrag === null) return;
+    const node = placed(drawn);
+    const dx = event.clientX - nodeDrag.x;
+    const dy = event.clientY - nodeDrag.y;
+    if (!dragMoved && Math.hypot(dx, dy) < DRAG_STARTS_AT) return;
+    dragMoved = true;
+    autoFitted = true;
+    node.fx = nodeDrag.nodeX + dx / transform.k;
+    node.fy = nodeDrag.nodeY + dy / transform.k;
+  }
+  function dragEnd(event: PointerEvent, drawn: GraphNode) {
+    if (nodeDrag === null) return;
+    const node = placed(drawn);
+    const { wasPinned } = nodeDrag;
+    nodeDrag = null;
+    const target = event.currentTarget as Element;
+    if (target.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+    simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0);
+    if (!dragMoved) {
+      if (!wasPinned) { node.fx = null; node.fy = null; }
+      return;
+    }
+    node.pinned = true;
+    savedPositions = { ...savedPositions, [node.node_id]: { x: node.fx ?? node.x ?? 0, y: node.fy ?? node.y ?? 0, pinned: true } };
+  }
+  /** The click that ends a drag is not a choice of record. */
+  function nodeClick(event: MouseEvent, node: GraphNode) {
+    if (dragMoved) { dragMoved = false; event.stopPropagation(); return; }
+    selectNode(event, node);
+  }
+  function unpin(drawn: GraphNode) { const node = placed(drawn); node.fx = null; node.fy = null; node.pinned = false; const next = { ...savedPositions }; delete next[node.node_id]; savedPositions = next; simulation?.alpha(0.25).restart(); contextMenu = null; }
   // REM-MAP-04 — takes a `BrainEdge` rather than a `GraphLink`, because the
   // list rejects the same relationship from the same record without the
   // simulation having turned it into a link first. One rejection path, two
@@ -465,24 +533,74 @@
     // fails says so where it was taken.
     catch { actionError = "This relationship could not be rejected. Refresh in case it changed elsewhere."; }
   }
-  function onWheel(event: WheelEvent) { event.preventDefault(); const next = Math.max(0.35, Math.min(3, transform.k * Math.exp(-event.deltaY * 0.001))); const rect = graphElement?.getBoundingClientRect(); if (!rect) return; const px = event.clientX - rect.left; const py = event.clientY - rect.top; transform = { k: next, x: px - ((px - transform.x) / transform.k) * next, y: py - ((py - transform.y) / transform.k) * next }; }
+  /** The owner moved the view: it is theirs now, and remembered. */
+  function moveView(next: typeof transform) {
+    autoFitted = true;
+    ownerView = true;
+    transform = next;
+  }
+  function zoomTo(k: number, px = graphWidth / 2, py = graphHeight / 2) {
+    const next = Math.max(MIN_ZOOM, Math.min(3, k));
+    moveView({ k: next, x: px - ((px - transform.x) / transform.k) * next, y: py - ((py - transform.y) / transform.k) * next });
+  }
+  // Two fingers move the map and a pinch zooms it, as maps do elsewhere.
+  function onWheel(event: WheelEvent) {
+    // A panel over the map scrolls its own content.
+    if ((event.target as Element).closest("aside, .summary-popover")) return;
+    event.preventDefault();
+    stopGlide();
+    const intent = wheelIntent(event);
+    if ("zoom" in intent) {
+      const rect = graphElement?.getBoundingClientRect();
+      if (rect) zoomTo(transform.k * intent.zoom, event.clientX - rect.left, event.clientY - rect.top);
+    } else moveView({ ...transform, x: transform.x + intent.dx, y: transform.y + intent.dy });
+  }
   // A press on a control laid over the map (the empty state's Add source, a
   // zoom button) must reach it: capturing the pointer here sent its click to
   // the map instead (2026-12-14 audit).
-  function panStart(event: PointerEvent) { if (event.target !== event.currentTarget && (event.target as Element).closest(".graph-stage, button, a, input, select, textarea, label, summary, [role='button'], [role='menu']")) return; panning = true; panOrigin = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y }; (event.currentTarget as Element).setPointerCapture(event.pointerId); }
-  function panMove(event: PointerEvent) { if (panning) transform = { ...transform, x: panOrigin.tx + event.clientX - panOrigin.x, y: panOrigin.ty + event.clientY - panOrigin.y }; }
-  function panEnd(event: PointerEvent) { panning = false; if ((event.currentTarget as Element).hasPointerCapture(event.pointerId)) (event.currentTarget as Element).releasePointerCapture(event.pointerId); }
+  function panStart(event: PointerEvent) {
+    if (event.button !== 0) return;
+    if ((event.target as Element).closest(".graph-node, aside, .summary-popover, button, a, input, select, textarea, label, summary, [role='button'], [role='menu']")) return;
+    stopGlide();
+    panning = true;
+    panMoved = false;
+    panVelocity = new Velocity();
+    panVelocity.add(event.clientX, event.clientY);
+    panOrigin = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y };
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+  }
+  function panMove(event: PointerEvent) {
+    if (!panning) return;
+    const dx = event.clientX - panOrigin.x;
+    const dy = event.clientY - panOrigin.y;
+    if (!panMoved && Math.hypot(dx, dy) < DRAG_STARTS_AT) return;
+    panMoved = true;
+    panVelocity.add(event.clientX, event.clientY);
+    moveView({ ...transform, x: panOrigin.tx + dx, y: panOrigin.ty + dy });
+  }
+  function panEnd(event: PointerEvent) {
+    if (!panning) return;
+    panning = false;
+    const target = event.currentTarget as Element;
+    if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
+    if (panMoved && event.type === "pointerup") {
+      stopGlide = glide(panVelocity.release(), (dx, dy) => { transform = { ...transform, x: transform.x + dx, y: transform.y + dy }; });
+    }
+  }
   function graphInteractions(node: HTMLDivElement) {
     node.addEventListener("wheel", onWheel);
     node.addEventListener("pointerdown", panStart);
     node.addEventListener("pointermove", panMove);
     node.addEventListener("pointerup", panEnd);
+    node.addEventListener("pointercancel", panEnd);
     node.addEventListener("click", clearGraphSelection);
     return { destroy() {
       node.removeEventListener("wheel", onWheel);
       node.removeEventListener("pointerdown", panStart);
       node.removeEventListener("pointermove", panMove);
       node.removeEventListener("pointerup", panEnd);
+      node.removeEventListener("pointercancel", panEnd);
+      stopGlide();
       node.removeEventListener("click", clearGraphSelection);
     } };
   }
@@ -497,6 +615,13 @@
    * like a different control on a sparse graph than on a dense one.
    */
   function fitGraph() {
+    stopGlide();
+    autoFitted = true;
+    ownerView = false;
+    placeGraph();
+  }
+
+  function placeGraph() {
     const placed = renderedNodes.filter(
       (node) => Number.isFinite(node.x) && Number.isFinite(node.y),
     );
@@ -513,7 +638,7 @@
     const width = Math.max(1, maxX - minX);
     const height = Math.max(1, maxY - minY);
     const k = Math.max(
-      0.35,
+      MIN_ZOOM,
       Math.min(1, (graphWidth - margin) / width, (graphHeight - margin) / height),
     );
     transform = {
@@ -527,31 +652,21 @@
   }
 
   /**
-   * Fit once, when the first layout settles, unless the owner has a saved view.
+   * Until the owner moves the view, the map keeps every record in it: while the
+   * first layout spreads, when it settles, and when the window changes size.
+   * Fitting only at the end left it off centre for the seconds before.
    *
-   * A stored transform is a choice; the identity transform on a first visit is
-   * not, and on a narrow window it put the graph off screen before the owner had
-   * any reason to look for a **Fit** button.
-   *
-   * Triggered by the simulation's own `end`, not by a timer: a graph fitted
-   * while it is still spreading is fitted to where it was, not to where it
-   * lands. The timer below is only the fallback for `alive` motion, which never
-   * ends by design.
+   * `alive` motion never settles by design, so there the timer stops the
+   * following and leaves the picture where it is.
    */
   let autoFitted = false;
   function autoFit() {
-    if (autoFitted || renderedNodes.length === 0) return;
     autoFitted = true;
-    fitGraph();
+    if (!ownerView && renderedNodes.length > 0) placeGraph();
   }
 
   $effect(() => {
     if (autoFitted || !preferencesLoaded) return;
-    // A stored view is the owner's; leave it exactly as they left it.
-    if (transform.x !== 0 || transform.y !== 0 || transform.k !== 1) {
-      autoFitted = true;
-      return;
-    }
     const timer = window.setTimeout(autoFit, 4_000);
     return () => window.clearTimeout(timer);
   });
@@ -894,7 +1009,7 @@
             {/if}
           {/each}
           {#each renderedNodes as node (node.node_id)}
-            <g class="graph-node" class:dimmed={highlighted.size > 0 && !highlighted.has(node.node_id)} class:selected={selectedIds.includes(node.node_id)} transform={`translate(${node.x ?? 0},${node.y ?? 0})`} role="button" tabindex="0" aria-label={`${node.label}, ${node.node_type} record, ${node.degree} connections`} onpointerenter={() => hoveredId = node.node_id} onpointerleave={() => hoveredId = null} onpointerdown={(event) => dragStart(event, node)} onpointermove={(event) => dragMove(event, node)} onpointerup={(event) => dragEnd(event, node)} onclick={(event) => selectNode(event, node)} ondblclick={(event) => { event.stopPropagation(); centreNode(node); }} oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); contextMenu = { x: event.clientX, y: event.clientY, node }; }} onkeydown={(event) => nodeKey(event, node)}>
+            <g class="graph-node" class:dimmed={highlighted.size > 0 && !highlighted.has(node.node_id)} class:selected={selectedIds.includes(node.node_id)} transform={`translate(${node.x ?? 0},${node.y ?? 0})`} role="button" tabindex="0" aria-label={`${node.label}, ${node.node_type} record, ${node.degree} connections`} onpointerenter={() => hoveredId = node.node_id} onpointerleave={() => hoveredId = null} onpointerdown={(event) => dragStart(event, node)} onpointermove={(event) => dragMove(event, node)} onpointerup={(event) => dragEnd(event, node)} onpointercancel={(event) => dragEnd(event, node)} onclick={(event) => nodeClick(event, node)} ondblclick={(event) => { event.stopPropagation(); centreNode(node); }} oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); contextMenu = { x: event.clientX, y: event.clientY, node }; }} onkeydown={(event) => nodeKey(event, node)}>
               <circle class="halo" r={radius(node) + 7} fill={node.color} />
               <!-- A cited source whose file is gone is drawn hollow with a dashed
                    outline, the way an unresolved link renders in a vault: the work
@@ -945,7 +1060,7 @@
       <button class="summary-pill" aria-expanded={summaryOpen} onclick={(event) => { event.stopPropagation(); summaryOpen = !summaryOpen; }}>{#if hasNoRecords}<span>Nothing recorded yet</span>{:else}<span>{renderedNodes.length} node{renderedNodes.length === 1 ? "" : "s"}</span><i></i><span>{renderedLinks.length} relationship{renderedLinks.length === 1 ? "" : "s"}</span>{/if}<span aria-hidden="true">{summaryOpen ? "⌃" : "⌄"}</span></button>
       {#if summaryOpen}<section class="summary-popover"><h3>Workspace summary</h3>{#each summary as item}<p><span>{item[0]}</span><b>{item[1]}</b></p>{/each}<small><Icon name="shield" size="sm" /> Governed workspace boundary</small></section>{/if}
 
-      <div class="viewport-controls"><button aria-label="Fit graph" onclick={fitGraph}>Fit</button><button aria-label="Zoom out" onclick={() => transform = { ...transform, k: Math.max(.35, transform.k - .15) }}>−</button><span>{Math.round(transform.k * 100)}%</span><button aria-label="Zoom in" onclick={() => transform = { ...transform, k: Math.min(3, transform.k + .15) }}>+</button></div>
+      <div class="viewport-controls"><button aria-label="Fit graph" onclick={fitGraph}>Fit</button><button aria-label="Zoom out" onclick={() => zoomTo(transform.k - .15)}>−</button><span>{Math.round(transform.k * 100)}%</span><button aria-label="Zoom in" onclick={() => zoomTo(transform.k + .15)}>+</button></div>
       <!-- NEW-MAP-01 — the dot and the word say what is true of the graph on
            screen now, not whether an update once happened. -->
       {#if actionError}<p class="action-error" role="alert">{actionError}<button onclick={() => (actionError = null)} aria-label="Dismiss"><Icon name="x" size="sm" /></button></p>{/if}
@@ -958,7 +1073,7 @@
                tuning and stay closed. Every control keeps its value. -->
           <div class="panel-title"><div><span>Graph settings</span><small>Personal workspace view</small></div><button aria-label="Close graph settings" onclick={() => settingsOpen = false}><Icon name="x" size="sm" /></button></div>
           <details open><summary>Filters</summary>{#each FILTER_TYPES as type}<label class="check-row"><input type="checkbox" checked={enabledTypes[type]} onchange={(event) => enabledTypes = { ...enabledTypes, [type]: event.currentTarget.checked }} /><span>{FILTER_LABELS[type] ?? type.charAt(0).toUpperCase() + type.slice(1) + "s"}</span></label>{/each}<label class="check-row"><input type="checkbox" bind:checked={showOrphans} /><span>Orphan records</span></label></details>
-          <details><summary>Groups</summary>{#each groups as group}<div class="group-row"><i style={`background:${group.color}`}></i><span><b>{group.name}</b><small>{group.query}</small></span></div>{/each}<button class="text-action" onclick={() => newGroupOpen = !newGroupOpen}>+ New group</button>{#if newGroupOpen}<div class="group-form"><input bind:value={groupName} placeholder="Group name" /><input bind:value={groupQuery} placeholder='type:memory status:approved' /><label>Colour <input type="color" bind:value={groupColor} /></label><button onclick={addGroup}>Add group</button></div>{/if}</details>
+          <details><summary>Groups</summary>{#each groups as group}<div class="group-row"><i style={`background:${group.color}`}></i><span><b>{group.name}</b><small>{group.query}</small></span></div>{/each}<button class="text-action" onclick={() => newGroupOpen = !newGroupOpen}>+ New group</button>{#if newGroupOpen}<div class="group-form"><input aria-label="Group name" bind:value={groupName} placeholder="Group name" /><input aria-label="Records in this group" bind:value={groupQuery} placeholder='type:memory status:approved' /><label>Colour <input type="color" bind:value={groupColor} /></label><button onclick={addGroup}>Add group</button></div>{/if}</details>
           <p class="panel-divider">Advanced display</p>
           <details><summary>Display</summary><label class="check-row"><input type="checkbox" bind:checked={showArrows} /><span>Direction arrows</span></label><label class="check-row"><input type="checkbox" bind:checked={showLabels} /><span>Node labels</span></label><label class="check-row"><input type="checkbox" bind:checked={showParticles} /><span>Relationship particles</span></label><label class="range-row"><span>Text fade threshold</span><input type="range" min="0.35" max="1.5" step="0.05" bind:value={labelThreshold} /></label><label class="range-row"><span>Node size</span><input type="range" min="0.7" max="1.7" step="0.1" bind:value={nodeScale} /></label><label class="range-row"><span>Link thickness</span><input type="range" min="0.5" max="2.5" step="0.1" bind:value={linkThickness} /></label></details>
           <details><summary>Forces</summary><label class="range-row"><span>Centre force</span><input type="range" min="0" max="0.3" step="0.01" bind:value={centerStrength} /></label><label class="range-row"><span>Repel force</span><input type="range" min="-500" max="-40" step="10" bind:value={chargeStrength} /></label><label class="range-row"><span>Link force</span><input type="range" min="0" max="1" step="0.05" bind:value={linkStrength} /></label><label class="range-row"><span>Link distance</span><input type="range" min="30" max="220" step="5" bind:value={linkDistance} /></label><label class="range-row"><span>Collision radius</span><input type="range" min="0" max="30" step="1" bind:value={collisionPadding} /></label></details>
@@ -985,7 +1100,7 @@
        the places Raiker holds an owner's work plus the folders they granted —
        it never lists the workspace root, which is what made it offer Raiker's
        whole installation as something to index. -->
-  {#if sourceOpen}<dialog use:modal class="source-modal" aria-labelledby="source-title" oncancel={closeSourceDialog} onclick={(event) => { if (event.target === event.currentTarget) closeSourceDialog(); }}><button class="close" aria-label="Close add source" onclick={() => closeSourceDialog()}><Icon name="x" size="sm" /></button><span class="eyebrow">Knowledge boundary</span><h2 id="source-title">Add a source</h2><p>Nothing else on this computer is visible here. Review what would be indexed, then confirm — sources never become approved memory automatically.</p>
+  {#if sourceOpen}<dialog use:modal out:leaveDialog class="source-modal modal-card" aria-labelledby="source-title" oncancel={closeSourceDialog} onclick={(event) => { if (event.target === event.currentTarget) closeSourceDialog(); }}><button class="close" aria-label="Close add source" onclick={() => closeSourceDialog()}><Icon name="x" size="sm" /></button><span class="eyebrow">Knowledge boundary</span><h2 id="source-title">Add a source</h2><p>Nothing else on this computer is visible here. Review what would be indexed, then confirm — sources never become approved memory automatically.</p>
     {#if sourceBrowse}
       <nav class="source-browser" aria-label="Knowledge source browser">
         {#if sourceBrowse.parent !== null || sourceBrowse.path}<button onclick={() => void browseSource(sourceBrowse!.parent ?? "")}>← {sourceBrowse.parent ? "Up one folder" : "All places"}</button>{/if}
@@ -1036,12 +1151,12 @@
 {/if}
 
 <style>
-  :global(.content:has(.knowledge-shell)) { padding:0 !important; overflow:hidden; }
+  :global(.content:has(.knowledge-shell)) { padding:var(--bar-overlap, 0px) 0 0 !important; overflow:hidden; }
 
   /* The graph keeps a note-taking app's interaction model, drawn in Raiker's own
      surface language. Painted in tokens only, so the base is right in both
      themes with no per-theme override block. */
-  .knowledge-shell { height:calc(100vh - 58px); min-height:650px; display:grid; grid-template-rows:64px 1fr; background:var(--bg); color:var(--text-1); }
+  .knowledge-shell { height:calc(100dvh - var(--topbar-h) - 2rem); min-height:560px; display:grid; grid-template-rows:64px 1fr; background:var(--bg); color:var(--text-1); }
   /* The map's own ladder (vignette, stage, pills, popover, panels)
      is local to the canvas and stays in single digits; the toolbar sits above
      all of it, and the two surfaces that leave the canvas name a shared layer. */
@@ -1056,7 +1171,10 @@
   .graph-stage { position:absolute; inset:0; z-index:2; overflow:visible; }
   line { stroke:color-mix(in srgb, var(--text-3) 55%, transparent); stroke-width:calc(var(--link-width) * 1px); transition:opacity .15s, stroke .15s; } line.highlighted { stroke:var(--accent); stroke-width:calc(var(--link-width) * 1.8px); } line.instruction { stroke-dasharray:3 7; stroke:color-mix(in srgb, var(--text-3) 70%, transparent); }
   .particle { filter:drop-shadow(0 0 3px currentColor); opacity:.8; }
-  .graph-node { cursor:pointer; outline:none; transition:opacity .15s; } .graph-node.dimmed { opacity:.12; } .node-circle { stroke-width:1.2px; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--text-1) 14%, transparent)); transition:r .15s, filter .15s, stroke-width .15s; } .halo { opacity:.06; transition:opacity .15s; } .graph-node:hover .halo,.graph-node.selected .halo { opacity:.24; } .graph-node:hover .node-circle,.graph-node.selected .node-circle { stroke:var(--accent-strong); stroke-width:2px; filter:drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 72%, transparent)); } .node-circle.unresolved { stroke-dasharray:2.5 2.5; stroke-width:1.6px; }
+  .graph-node { cursor:pointer; outline:none; transition:opacity .15s; } .graph-node.dimmed { opacity:.12; } .node-circle { stroke-width:1.2px; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--text-1) 14%, transparent)); transition:r .15s, filter .15s, stroke-width .15s; } .halo { opacity:.06; transition:opacity .15s; } .graph-node:hover .halo,.graph-node.selected .halo { opacity:.24; } .graph-node:hover .node-circle,.graph-node.selected .node-circle { stroke:var(--accent-strong); stroke-width:2px; filter:drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 72%, transparent)); }
+  /* Keyboard focus: a ring around the record, apart from the hover and selected look. */
+  .graph-node:focus-visible { opacity:1; } .graph-node:focus-visible .halo { opacity:1; fill:none; stroke:var(--focus-ring); stroke-width:2.5px; vector-effect:non-scaling-stroke; }
+  .node-circle.unresolved { stroke-dasharray:2.5 2.5; stroke-width:1.6px; }
   .node-label { fill:var(--text-1); paint-order:stroke; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round; font-size:11px; font-family:var(--font-sans); pointer-events:none; }
   /* REM-MAP-02 — the empty state sits in the middle of the canvas it replaces,
      rather than as a caption above a graph of things that are not there. It
@@ -1096,7 +1214,7 @@
     font-size: var(--text-xs);
   }
   .relationship-list small { color: var(--text-2); font-size: var(--text-xs); }
-  .view-switch { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+  .view-switch { flex: none; display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
   .view-switch button {
     display: inline-flex;
     align-items: center;
@@ -1160,4 +1278,13 @@
   .source-browser { display:grid; max-height:280px; overflow:auto; margin:0 0 12px; border:1px solid var(--border); border-radius:7px; } .source-browser button { display:flex; gap:8px; border:0; border-bottom:1px solid var(--border); padding:7px 9px; background:transparent; color:var(--text-2); text-align:left; cursor:pointer; } .source-browser button:hover,.source-browser button.selected { background:var(--accent-soft); } .source-browser button span { width:42px; color:var(--text-3); font-size:var(--text-2xs); } .source-browser button b { font-size:var(--text-2xs); } .source-browser small { padding:8px; color:var(--text-3); } .source-review { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:7px; background:var(--sunken); } .source-review h3 { margin:0 0 6px; } .source-review .reviewed-path { margin:0 0 6px; color:var(--text-3); font-size:var(--text-2xs); } .source-review .reviewed-path code { word-break:break-all; } .source-review p { font-size:var(--text-2xs); } .source-review .warning { color:var(--warn); }
   .context-menu { position:fixed; z-index:var(--z-popover); display:grid; min-width:160px; padding:5px; border:1px solid var(--border-strong); border-radius:7px; background:var(--raised); box-shadow:var(--shadow-2); } .context-menu button { border:0; border-radius:4px; padding:7px 9px; background:transparent; color:var(--text-1); text-align:left; cursor:pointer; font-size:var(--text-2xs); } .context-menu button:hover { background:var(--accent-soft); }
   @media (prefers-reduced-motion: reduce) { .particle { display:none; } }
+  /* A phone: the tools wrap under the title, and search takes its own line. */
+  @media (max-width: 47.9rem) {
+    .knowledge-shell { grid-template-rows: auto 1fr; }
+    .graph-toolbar { flex-wrap: wrap; padding: var(--space-2) var(--space-3); }
+    .title-block { min-width: 0; flex: 1 1 0; }
+    /* The zoom buttons keep the bottom right; how fresh the map is sits above. */
+    .graph-meta { bottom: 58px; }
+    .graph-toolbar .search { flex: 1 1 100%; width: auto; }
+  }
 </style>

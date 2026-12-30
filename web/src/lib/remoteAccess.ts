@@ -83,7 +83,7 @@ export function connectionLabel(status: RemoteAccessStatusView): string {
 
 export function mfaReadiness(status: RemoteAccessStatusView): { label: string; tone: "ok" | "warn" | "danger" } {
   if (status.mfa.reset_pending) return { label: "Verification needed", tone: "warn" };
-  if (status.mfa.ready) return { label: "Enrolled", tone: "ok" };
+  if (status.mfa.ready) return { label: "On", tone: "ok" };
   return { label: "Required", tone: "danger" };
 }
 

@@ -99,6 +99,12 @@ raiker-web = "raiker.api.serve:main"
 raiker-release = "raiker.app.release:main"
 raiker-command-supervisor = "raiker.execution.commands.remote_supervisor:main"
 
+[tool.uv]
+# A new release waits three days before it can enter uv.lock: a compromised one
+# is usually found and withdrawn in that time. It applies when the lock is
+# resolved (`uv lock`) and never on an installing computer, which uses --frozen.
+exclude-newer = "3 days"
+
 [tool.setuptools.packages.find]
 # `raiker` only. `apps*` used to be here, which installed a top-level `apps`
 # package into site-packages — a generic name for one project to occupy, and

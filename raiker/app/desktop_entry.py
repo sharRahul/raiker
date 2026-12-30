@@ -37,6 +37,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from raiker.app.macos_minimum import MACOS_MINIMUM
 from raiker.app.service import ServiceActionResult, detect_os, run_all
 from raiker.contracts.views import View
 
@@ -215,7 +216,7 @@ def _macos_plan(home: Path, command: list[str], icon: Path | None) -> DesktopEnt
     <key>CFBundleVersion</key>
     <string>1</string>
 {icon_line}    <key>LSMinimumSystemVersion</key>
-    <string>11.0</string>
+    <string>{MACOS_MINIMUM[0]}.{MACOS_MINIMUM[1]}</string>
     <!-- No dock icon and no menu bar for the launcher itself: what the owner
          wants is the browser page, and the tray is where the host lives. -->
     <key>LSUIElement</key>

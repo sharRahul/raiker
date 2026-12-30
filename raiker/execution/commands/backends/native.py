@@ -1065,10 +1065,9 @@ def command_executable(name: str, *, cwd: Path, search_path: str, project: Path)
 #: outside `/usr`: a hosted runner's Python, a pyenv or nvm install. Nothing
 #: else is: a tool's prefix in the owner's home can hold its credentials
 #: (`~/.cargo/credentials.toml`), so it needs a governed mount of its own.
-TOOLCHAIN_INTERPRETERS = frozenset({"python", "python3", "pip", "pip3", "node", "npm", "npx"})
-
-
-#: An interpreter's own file name, versioned or not (`python3.12`, `node`).
+#:
+#: By its own file name, versioned or not (`python3.12`, `node`). A name outside
+#: this starts without its libraries, so `python3.12` must count as `python3` does.
 _INTERPRETER_NAME = re.compile(r"(python|pip|node|npm|npx)(\d+(\.\d+)*)?")
 
 #: Never mounted, whatever links point there: every user's home, not only the
@@ -1104,7 +1103,7 @@ def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
     if not sys.platform.startswith(("linux", "darwin")):
         return []
     path = Path(executable)
-    if path.name not in TOOLCHAIN_INTERPRETERS:
+    if not _INTERPRETER_NAME.fullmatch(path.name):
         return []
     homes = (Path.home().resolve(), *_HOME_ROOTS)
     root = workspace_root.resolve()

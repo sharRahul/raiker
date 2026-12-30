@@ -39,6 +39,7 @@
 
   let {
     profiles,
+    notTurnedOn = [],
     decisions,
     busy = false,
     onuse,
@@ -49,6 +50,8 @@
     onchanged,
   }: {
     profiles: ModelProfile[];
+    /** Installed or published models the owner has not turned on yet. */
+    notTurnedOn?: ModelProfile[];
     /** Every surface's decision, so a row can say what it is the default for. */
     decisions: Record<string, ModelDecision> | null;
     busy?: boolean;
@@ -65,6 +68,7 @@
 
   let selectedId = $state<string | null>(null);
 
+  const off = $derived(new Set(notTurnedOn.map((profile) => key(profile))));
   const key = (profile: ModelProfile) => `${profile.profile_id}\u0000${profile.model}`;
 
   /**
@@ -82,6 +86,10 @@
       ? providerName(profile.provider)
       : profileModelName(profile);
   }
+
+  /** A local server can also list models that run in its cloud. */
+  const staysHere = (profile: ModelProfile) =>
+    !profile.off_machine && inferenceLocation(profile, profile.model).kind !== "remote";
 
   const SURFACE_LABEL: Record<string, string> = {
     chat: "Chat",
@@ -123,6 +131,7 @@
    * five and is what made the page impossible to reason about.
    */
   function rowStateOf(profile: ModelProfile): { label: string; tone: "plain" | "warn" } {
+    if (off.has(key(profile))) return { label: profile.local_only ? "Installed" : "Available", tone: "plain" };
     if (!profile.model || profile.model === UNPINNED_MODEL) {
       return { label: "Choose a model", tone: "warn" };
     }
@@ -143,6 +152,7 @@
   function primary(
     profile: ModelProfile,
   ): { label: string; run: () => void; kind: "use" | "start" | "fix" } | null {
+    if (off.has(key(profile))) return { label: "Use", kind: "use", run: () => onuse(profile) };
     const choosable = isChoosableModel(profile);
     if (!choosable || !profile.model || profile.model === UNPINNED_MODEL) {
       return {
@@ -166,8 +176,9 @@
   // Selected first, then what can serve, then what cannot. An inventory is
   // read top-down and the top is where the answer to "what is in force"
   // belongs.
-  const shown = $derived(
-    [...profiles].sort((left, right) => {
+  // Models not turned on follow, in the order their provider gave them.
+  const shown = $derived([
+    ...[...profiles].sort((left, right) => {
       const rank = (profile: ModelProfile) =>
         profile.selected ? 0 : isChoosableModel(profile) ? 1 : 2;
       return (
@@ -176,10 +187,11 @@
         left.model.localeCompare(right.model)
       );
     }),
-  );
+    ...notTurnedOn,
+  ]);
 </script>
 
-{#if profiles.length === 0}
+{#if shown.length === 0}
   <EmptyState
     icon="models"
     title="No models yet"
@@ -206,11 +218,11 @@
   >
     {#snippet row(profile)}
       {@const rowState = rowStateOf(profile)}
-      <ProviderLogo provider={profile.provider} />
+      <ProviderLogo provider={profile.provider} model={profile.model} />
       <span class="names">
         <span class="model">{rowName(profile)}</span>
         <span class="where">
-          {profile.off_machine ? "Hosted" : "Local"} · <span class="state" data-tone={rowState.tone}>{rowState.label}</span>{#if profile.selected} · Selected{/if}
+          {staysHere(profile) ? "Local" : "Hosted"} · <span class="state" data-tone={rowState.tone}>{rowState.label}</span>{profile.selected ? " · Selected" : ""}
         </span>
       </span>
     {/snippet}
@@ -220,7 +232,7 @@
       {@const defaults = defaultFor(profile)}
       <article class="model-detail" aria-label={rowName(profile)}>
         <header>
-          <ProviderLogo provider={profile.provider} size={32} />
+          <ProviderLogo provider={profile.provider} model={profile.model} size={32} />
           <div>
             <h3>{rowName(profile)}</h3>
             <p class="where">
@@ -233,9 +245,9 @@
         </header>
         <p class="marks">
           <span class="state" data-tone={rowState.tone}>{rowState.label}</span>
-          {#if profile.selected}<span class="mark">Selected</span>{/if}
+          {#if profile.selected}<span class="badge">Selected</span>{/if}
           {#each defaults as surface (surface)}
-            <span class="mark">{surface} default</span>
+            <span class="badge">{surface} default</span>
           {/each}
         </p>
         <div class="detail-actions">
@@ -344,14 +356,6 @@
   }
   .state[data-tone="warn"] {
     color: var(--warn);
-  }
-  .mark {
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    color: var(--text-3);
-    font-size: var(--text-2xs);
-    white-space: nowrap;
   }
 
 </style>

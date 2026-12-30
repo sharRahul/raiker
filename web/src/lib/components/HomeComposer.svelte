@@ -1,35 +1,47 @@
 <script lang="ts">
   /**
    * QUI-H01 — Home opens with a composer, so landing on Home feels like
-   * landing in Chat.
+   * landing in Chat. It is the same frame, the same controls in the same order
+   * and the same send button as Chat, Build, Design and Tasks.
    *
    * It does not send anything itself. The message is handed to Chat
    * (`chatHandoff.ts`), which starts a new conversation and sends it through
-   * the one governed send path; Home then opens Chat to show it.
+   * the one governed send path; Home then opens Chat to show it. The model,
+   * mode and project chosen here go with it.
    *
    * QUI-H02 — on a first day, with nothing in the workspace yet, the four
    * starters sit under it. A question starter fills the box for the owner to
    * edit; a place starter opens Build or Design.
-   *
-   * Attach uses the same panel and rules as Chat. Files are uploaded here and
-   * their references ride the hand-off, so Chat sends exactly what was picked.
    */
-  import { isSendKeystroke, sendHint } from "../sendKey";
+  import { onMount } from "svelte";
+  import { api } from "../api";
+  import type { CapabilityGate, ProjectsList } from "../apiTypes";
+  import { handOffToChat, takeHomeDraft, homeDraftCount } from "../chatHandoff";
+  import { createAttachmentStore } from "../composerAttachments.svelte";
+  import { COMPOSER_TOOL_ROUTES, composerMenu } from "../composerCapabilities";
+  import type { ConversationProfile } from "../conversationProfile";
+  import { inferenceLocation } from "../inferenceLocation";
+  import { allProfiles, chatProfiles, modelCatalogues, modelsKnown, refreshModels } from "../models.svelte";
+  import { activeComposerProfile } from "../modelReadiness.svelte";
   import { uiPrefs } from "../prefs.svelte";
-  import Icon from "./Icon.svelte";
-  import ComposerAttach from "./ComposerAttach.svelte";
+  import { pickableProjects } from "../projectLifecycle";
+  import { readReadiness } from "../readCapabilities.svelte";
+  import { isSendKeystroke, sendHint } from "../sendKey";
+  import { STARTERS } from "../starters";
+  import { forgetSurfaceModel, rememberSurfaceModel, surfaceModel } from "../surfaceModel.svelte";
+  import { setWorkProject, workProject } from "../workProject.svelte";
+  import Composer from "./Composer.svelte";
+  import ComposerActionMenu from "./ComposerActionMenu.svelte";
   import ComposerAttachPanel from "./ComposerAttachPanel.svelte";
   import ComposerChips from "./ComposerChips.svelte";
-  import { createAttachmentStore } from "../composerAttachments.svelte";
-  import { handOffToChat, takeHomeDraft, homeDraftCount } from "../chatHandoff";
-  import type { ConversationProfile } from "../conversationProfile";
+  import ComposerContext from "./ComposerContext.svelte";
+  import DataLocationLine from "./DataLocationLine.svelte";
+  import Icon from "./Icon.svelte";
+  import ModelPicker from "./ModelPicker.svelte";
+  import { canTalk, talkRequest } from "../speech/talk.svelte";
   import ProfileChip from "./ProfileChip.svelte";
-  import { STARTERS } from "../starters";
-  import { onMount } from "svelte";
-  import { allProfiles, chatProfiles, refreshModels } from "../models.svelte";
-  import { activeComposerProfile } from "../modelReadiness.svelte";
-  import { surfaceModel } from "../surfaceModel.svelte";
-  import { composerDataLabel, inferenceLocation, inferenceSentence } from "../inferenceLocation";
+  import SendButton from "./SendButton.svelte";
+  import VoiceDictationControl from "./VoiceDictationControl.svelte";
 
   let { showStarters = false }: { showStarters?: boolean } = $props();
 
@@ -43,29 +55,125 @@
   const attachStore = createAttachmentStore();
   if (restoredDraft !== null) attachStore.set(restoredDraft.attachments);
   let attachOpen = $state(false);
-  let attachControl = $state<ComposerAttach | undefined>();
+  let projectPickerOpen = $state(false);
 
-  // QUI-F17 — where the message will go, said here too. The message is sent
-  // by Chat, on the model Chat was last set to (or the default), so that is
-  // the model this label describes.
-  let chatChoice = $state<{ profileId: string; model: string } | null>(null);
+  // The model Chat was last set to (or the default) is where this starts; a
+  // choice made here goes with the message and becomes Chat's.
+  let modelProfile = $state("");
+  let model = $state("");
+  let modelPicked = $state(false);
+  let talkReady = $state(false);
+  function talk() {
+    talkRequest.ask();
+    window.location.hash = "#/new-chat";
+  }
+  let gates = $state<CapabilityGate[]>([]);
+  let projects = $state<ProjectsList | null>(null);
+
+  let selectionStart = $state(0);
+  let selectionEnd = $state(0);
+  let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
+  let speechCloudLabel = $state("");
+  let speechCloudProfile = $state("");
+  let voiceActive = $state(false);
+  // How the words got here, so the turn's record says "dictated" when they were.
+  let dictated = $state(false);
+  let typedBefore = false;
+  let editedAfter = false;
+
   onMount(() => {
     void refreshModels();
     void surfaceModel("chat")
-      .then((remembered) => (chatChoice = remembered))
+      .then((remembered) => {
+        if (remembered === null || modelPicked) return;
+        modelProfile = remembered.profileId;
+        model = remembered.model;
+      })
       .catch(() => {});
+    void api.capabilityGates().then((view) => (gates = view)).catch(() => {});
+    void api.voiceStatus().then((view) => (talkReady = canTalk(view))).catch(() => {});
+    void api
+      .speechRuntime()
+      .then(({ runtime }) => {
+        speechRuntime = runtime.effective;
+        speechCloudLabel = runtime.cloud_label ?? "";
+        speechCloudProfile = runtime.cloud_profile_id ?? "";
+      })
+      .catch(() => {});
+    if (workProject() !== "") void loadProjects();
   });
-  const chatProfile = $derived(
-    activeComposerProfile(chatProfiles(), chatChoice?.profileId ?? "", chatChoice?.model ?? "", allProfiles()),
-  );
-  const dataLocation = $derived(
-    chatProfile === null ? null : inferenceLocation(chatProfile, chatChoice?.model || chatProfile.model),
-  );
 
-  function send(event?: Event) {
-    event?.preventDefault();
-    if (text.trim() === "" || attachStore.uploading) return;
-    if (!handOffToChat(text, attachStore.take(), undefined, profile)) {
+  async function loadProjects() {
+    try {
+      projects = await api.projects();
+    } catch {
+      projects = null;
+    }
+  }
+
+  const profiles = $derived(chatProfiles());
+  const selectedProfile = $derived(profiles.find((entry) => entry.selected) ?? null);
+  const activeProfile = $derived(activeComposerProfile(profiles, modelProfile, model, allProfiles()));
+  // QUI-F17 — where the message will go, said here too.
+  const dataLocation = $derived(
+    activeProfile === null ? null : inferenceLocation(activeProfile, model || activeProfile.model),
+  );
+  const project = $derived(
+    (projects?.projects ?? []).find((entry) => entry.project_id === workProject()) ?? null,
+  );
+  const contextFacts = $derived([
+    ...(project !== null
+      ? [
+          {
+            label: "Project",
+            value: `The new chat is filed in ${project.name}. Its instructions and shared files apply.`,
+            short: `Filed in ${project.name}`,
+            href: `#/projects?project=${encodeURIComponent(project.project_id)}`,
+            action: "Open project work",
+          },
+        ]
+      : []),
+    ...(attachStore.items.length > 0
+      ? [
+          {
+            label: "Attached",
+            value: attachStore.items.map((item) => item.label).join(", "),
+            short: `${attachStore.items.length} file${attachStore.items.length === 1 ? "" : "s"}`,
+          },
+        ]
+      : []),
+  ]);
+
+  const HANDLED = new Set(["attach-file", "set-project", ...Object.keys(COMPOSER_TOOL_ROUTES)]);
+  const readiness = $derived(readReadiness());
+  const addItems = $derived(composerMenu("add", "chat", gates, HANDLED, readiness));
+  const toolItems = $derived(composerMenu("tools", "chat", gates, HANDLED, readiness));
+
+  function runComposerAction(id: string) {
+    if (id === "attach-file") {
+      attachOpen = true;
+      return;
+    }
+    if (id === "set-project") {
+      projectPickerOpen = !projectPickerOpen;
+      if (projectPickerOpen) void loadProjects();
+      return;
+    }
+    const route = COMPOSER_TOOL_ROUTES[id];
+    if (route !== undefined) window.location.hash = route;
+  }
+
+  function send() {
+    if (text.trim() === "" || attachStore.uploading || voiceActive) return;
+    const accepted = handOffToChat(text, attachStore.take(), undefined, profile, {
+      // What Home shows is what runs, even if it is changed on another device.
+      ...(modelPicked || modelProfile !== "" ? { model: { profileId: modelProfile, model } } : {}),
+      ...(modelProfile === "" && activeProfile?.model
+        ? { shown: { profile_id: activeProfile.profile_id, model: activeProfile.model } }
+        : {}),
+      ...(dictated ? { voice: { dictated, typedBefore, editedAfter } } : {}),
+    });
+    if (!accepted) {
       sendNotice = "One new chat is already waiting. Your message is kept here.";
       return;
     }
@@ -73,6 +181,7 @@
     attachStore.clear();
     attachOpen = false;
     text = "";
+    dictated = typedBefore = editedAfter = false;
     window.location.hash = "#/new-chat";
   }
 
@@ -88,7 +197,23 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
-    if (isSendKeystroke(event, uiPrefs.sendKey)) send(event);
+    if (!isSendKeystroke(event, uiPrefs.sendKey)) return;
+    event.preventDefault();
+    send();
+  }
+
+  function trackSelection() {
+    selectionStart = input?.selectionStart ?? text.length;
+    selectionEnd = input?.selectionEnd ?? selectionStart;
+  }
+
+  function onVoiceDraft(next: string, cursor: number) {
+    text = next;
+    selectionStart = selectionEnd = cursor;
+    queueMicrotask(() => {
+      input?.focus();
+      input?.setSelectionRange(cursor, cursor);
+    });
   }
 
   function useStarter(prompt: string) {
@@ -97,44 +222,100 @@
   }
 </script>
 
-<svelte:window onclick={(event) => attachControl?.handleOutsideClick(event)} />
-
-<form class="home-composer" onsubmit={send}>
-  {#if sendNotice !== null}<p class="hint" role="status">{sendNotice}</p>{/if}
-  {#if remainingDrafts > 0}<button type="button" class="btn btn-ghost btn-sm" disabled={text.trim() !== "" || attachStore.items.length > 0} onclick={restoreNextDraft}>Restore next saved draft ({remainingDrafts})</button>{/if}
-  {#if attachStore.items.length > 0}
+<Composer
+  ariaLabel="New chat composer"
+  keepOpen={attachOpen || projectPickerOpen || voiceActive || attachStore.items.length > 0 || attachStore.uploading || remainingDrafts > 0 || sendNotice !== null}
+  cardClass="home-composer"
+  inPage
+  inputId="home-prompt"
+  inputLabel="Ask Raiker"
+  bind:value={text}
+  bind:inputEl={input}
+  inputProps={{
+    placeholder: "Ask Raiker anything…",
+    title: sendHint(uiPrefs.sendKey),
+    onkeydown: onKeydown,
+    oninput: () => { if (dictated) editedAfter = true; trackSelection(); },
+    onselect: trackSelection,
+    onclick: trackSelection,
+    onkeyup: trackSelection,
+  }}
+  onsubmit={send}
+>
+  {#snippet above()}
+    {#if sendNotice !== null}<p class="note" role="status">{sendNotice}</p>{/if}
+    {#if remainingDrafts > 0}<button type="button" class="btn btn-ghost btn-sm restore" disabled={text.trim() !== "" || attachStore.items.length > 0} onclick={restoreNextDraft}>Restore next saved draft ({remainingDrafts})</button>{/if}
     <ComposerChips store={attachStore} />
-  {/if}
-  <label class="sr-only" for="home-prompt">Ask Raiker</label>
-  <textarea
-    id="home-prompt"
-    bind:this={input}
-    bind:value={text}
-    rows="2"
-    placeholder="Ask Raiker anything…"
-    title={sendHint(uiPrefs.sendKey)}
-    onkeydown={onKeydown}
-  ></textarea>
-  {#if attachOpen}
-    <ComposerAttachPanel store={attachStore} idPrefix="home" />
-  {/if}
-  <div class="home-composer-row">
-    <div class="home-composer-tools">
-      <ComposerAttach bind:this={attachControl} bind:open={attachOpen} disabled={attachStore.full} />
-      <ProfileChip bind:profile placement="down" />
-      {#if dataLocation !== null}
-        <span class="hint data-label" title={inferenceSentence(dataLocation)}>
-          <Icon name={dataLocation.kind === "device" ? "lock" : "globe"} size="sm" />
-          {composerDataLabel(dataLocation, attachStore.items.length)}
-        </span>
-      {/if}
-      <span class="hint">Opens a new chat</span>
-    </div>
-    <button type="submit" class="btn btn-primary btn-sm send" disabled={text.trim() === "" || attachStore.uploading} aria-label="Send">
-      <Icon name="send" size="sm" />
-    </button>
-  </div>
-</form>
+  {/snippet}
+
+  {#snippet below()}
+    {#if attachOpen}
+      <ComposerAttachPanel store={attachStore} idPrefix="home" onclose={() => { attachOpen = false; input?.focus(); }} />
+    {/if}
+    {#if projectPickerOpen}
+      <div class="project-choice" role="group" aria-label="Choose a project">
+        <label for="home-project-choice">Project for this chat</label>
+        <select
+          id="home-project-choice"
+          class="bar-select"
+          value={workProject()}
+          onchange={(event) => {
+            projectPickerOpen = false;
+            setWorkProject((event.currentTarget as HTMLSelectElement).value);
+          }}
+        >
+          <option value="">No project — this chat stands alone</option>
+          {#each pickableProjects(projects, workProject()) as entry (entry.project_id)}
+            <option value={entry.project_id}>{entry.name}</option>
+          {/each}
+        </select>
+        <button type="button" class="btn btn-ghost btn-sm" onclick={() => (projectPickerOpen = false)}>Done</button>
+      </div>
+    {/if}
+  {/snippet}
+
+  {#snippet left()}
+    <ComposerActionMenu kind="add" items={addItems} onchoose={runComposerAction} />
+    <ComposerActionMenu kind="tools" items={toolItems} onchoose={runComposerAction} />
+    <ComposerContext facts={contextFacts} />
+    <ProfileChip bind:profile />
+    <ModelPicker
+      {profiles}
+      catalogues={modelCatalogues()}
+      loading={!modelsKnown()}
+      {selectedProfile}
+      bind:profileId={modelProfile}
+      bind:model
+      onpicked={() => (modelPicked = true)}
+      onchosen={(profileId, chosen) => void rememberSurfaceModel("chat", profileId, chosen)}
+      onreset={() => void forgetSurfaceModel("chat")}
+    />
+  {/snippet}
+
+  {#snippet right()}
+    <VoiceDictationControl
+      showPrivacy={false}
+      draft={text}
+      {selectionStart}
+      {selectionEnd}
+      runtime={speechRuntime}
+      cloudLabel={speechCloudLabel}
+      cloudProfile={speechCloudProfile}
+      onchange={onVoiceDraft}
+      ontalk={talkReady ? talk : undefined}
+      onfinalized={() => (dictated = true)}
+      onactivechange={(active) => {
+        voiceActive = active;
+        if (active && !dictated) typedBefore = text.trim() !== "";
+      }}
+    />
+    <SendButton disabled={text.trim() === "" || attachStore.uploading || voiceActive} />
+  {/snippet}
+
+  {#snippet footer()}
+    <DataLocationLine location={dataLocation} attachments={attachStore.items.length} />
+  {/snippet}
+</Composer>
 
 {#if showStarters}
   <ul class="starters" aria-label="Ways to start">
@@ -155,39 +336,11 @@
 {/if}
 
 <style>
-  .home-composer {
-    display: grid;
-    min-width: 0;
-    gap: var(--space-2);
-    max-width: 46rem;
-    padding: var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-  }
-  .home-composer:focus-within { border-color: var(--accent-border); }
-  textarea {
-    width: 100%;
-    min-height: 3.5rem;
-    max-height: 11rem;
-    /* FIXED-1401 — no resize grip: Chat's composer grows with its text and
-       draws none; this one showed a corner handle the others do not have. */
-    resize: none;
-    border: 0;
-    background: transparent;
-    color: var(--text-1);
-    font: inherit;
-    font-size: var(--text-base);
-    line-height: 1.5;
-  }
-  textarea:focus { outline: none; }
-  .home-composer-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-  .home-composer-tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
-  .hint { font-size: var(--text-xs); color: var(--text-3); }
-  .data-label { display: inline-flex; align-items: center; gap: var(--space-1); }
-  /* FIXED-1401 — the round send Chat and Build draw; the global `.send`
-     min-width stretched this one into a wide bar. */
-  .send { flex-shrink: 0; min-width: 0; width: 2.25rem; height: 2.25rem; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
+  .note { margin: 0; font-size: var(--text-xs); color: var(--text-3); }
+  .restore { justify-self: start; align-self: flex-start; }
+  .project-choice { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .project-choice label { color: var(--text-2); font-size: var(--text-sm); }
+  .project-choice select { min-width: 12rem; }
   .starters {
     list-style: none;
     margin: 0;
@@ -197,7 +350,6 @@
        three and an orphan, and no label squeezed onto two lines. */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
-    max-width: 46rem;
   }
 
   .starter {

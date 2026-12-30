@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { askText } from "../confirm.svelte";
   import LibraryView from "./LibraryView.svelte";
   import ProjectLimits from "../components/ProjectLimits.svelte";
@@ -680,10 +681,7 @@
 
 <div class="head-row" bind:this={headerElement}>
   <GuideLink route="projects" />
-  <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh projects">
-    <Icon name="refresh" size="sm" />
-    Refresh
-  </button>
+  <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh projects" title="Refresh projects"><Icon name="refresh" size="sm" /></button>
 </div>
 
 <form
@@ -717,7 +715,7 @@
     <span class="error" role="alert">{createError}</span>
   {/if}
 </form>
-<p class="sub where-hint" data-testid="project-folder-hint">
+<p use:explain class="sub where-hint" data-testid="project-folder-hint">
   A new project gets its own folder in <code>Raiker Projects</code> in your home folder, so you can open it in
   your own editor too.
 </p>
@@ -791,7 +789,7 @@
       body="Keep the chats, tasks and files for one goal together."
     >
       {#snippet action()}
-        <button type="button" class="btn btn-primary" onclick={() => nameField?.focus()}>
+        <button type="button" class="btn" onclick={() => nameField?.focus()}>
           Name your first project
         </button>
       {/snippet}
@@ -1001,10 +999,7 @@
             <button type="button" class="btn btn-ghost btn-sm" onclick={() => void exportProject()} disabled={exporting}>
               {exporting ? "Exporting…" : "Export project"}
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick={closeDetail}>
-              <Icon name="x" size="sm" />
-              Close
-            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={closeDetail} aria-label="Close" title="Close"><Icon name="x" size="sm" /></button>
           </div>
         </div>
         {#if exportError}<p class="error" role="alert">{exportError}</p>{/if}

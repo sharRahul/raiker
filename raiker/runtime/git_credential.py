@@ -303,7 +303,7 @@ class GitCredentialBroker:
         """GH-16 — written outside the database, so restoring a backup cannot undo it."""
         from raiker.storage.deletion_journal import record_deletion
 
-        record_deletion(self._store.paths.workspace_root, kind, object_id, self._principal_id)
+        record_deletion(self._store, kind, object_id, self._principal_id)
 
     # ── storage ──────────────────────────────────────────────────────────
     def _vault(self) -> Any:

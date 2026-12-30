@@ -134,9 +134,9 @@ describe("ChatView composer parity", () => {
     render(ChatView, { projects });
 
     const line = await screen.findByRole("button", { name: /^Context for this turn/ });
-    // Nothing used yet: a quiet "Context", not "0% context". The token counts
-    // stay one click in.
-    expect(line).toHaveTextContent(/^Context$/);
+    // Nothing used yet: the icon alone, not "0% context". The token counts stay
+    // one click in.
+    expect(line).toHaveTextContent(/^$/);
     await fireEvent.click(line);
     expect(await screen.findByText(/of [\d,]+ available/)).toBeInTheDocument();
   });
@@ -301,7 +301,6 @@ describe("ChatView composer parity", () => {
     const toggle = await screen.findByRole("button", {
       name: "Background work: 2 running, 1 waiting for you, 1 failed today",
     });
-    expect(toggle).toHaveTextContent("Background");
     expect(toggle).toHaveTextContent("2");
     expect(toggle).toHaveClass("rail-failed");
   });
@@ -349,12 +348,13 @@ describe("ChatView composer parity", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Choose a model" }));
     await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Hello" } });
     expect(screen.getByText("No model is set up.")).toBeInTheDocument();
-    // QUI-Q04 — Send is not a dead button: pressing it opens model setup and
-    // the draft stays in the composer. Nothing is sent.
+    // QUI-Q04 — Send is not a dead button: pressing it keeps the message, and
+    // the notice with Set up model stays in reach. Nothing is sent.
     const send = screen.getByRole("button", { name: "Send" });
     expect(send).toBeEnabled();
     await fireEvent.click(send);
-    expect(setupDialog.open).toBe(true);
+    expect(setupDialog.open).toBe(false);
+    expect(screen.getByRole("button", { name: "Set up model" })).toBeInTheDocument();
     expect(screen.getByLabelText("Prompt")).toHaveValue("Hello");
     expect(streamPromptMock).not.toHaveBeenCalled();
   });

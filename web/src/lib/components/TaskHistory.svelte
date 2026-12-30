@@ -69,10 +69,7 @@
            It is here, on the page that answers it, rather than only as a
            browser reload, because the sentence says "refresh to see the run's
            current state" and this is that state. -->
-      <button type="button" class="btn btn-ghost btn-sm" onclick={onrefresh} disabled={loading}>
-        <Icon name="refresh" size="sm" />
-        {loading ? "Refreshing…" : "Refresh"}
-      </button>
+      <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={onrefresh} disabled={loading} aria-label="Refresh" title="Refresh" aria-busy={loading}><Icon name="refresh" size="sm" /></button>
       <a class="btn btn-ghost btn-sm" href="#/tasks" onclick={onclose}>Back to all tasks</a>
     </div>
   </header>

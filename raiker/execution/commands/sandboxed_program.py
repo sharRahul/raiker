@@ -103,6 +103,8 @@ def sandbox_interpreter(name: str, search_path: str, workspace: Path) -> Path:
     drive but the system drive on Windows, so those are passed over for a
     system install rather than tried and refused.
     """
+    from raiker.execution.commands.user_toolchains import real_install
+
     unreachable = [workspace, Path.home().resolve()]
     system_drive = os.environ.get("SYSTEMDRIVE", "C:").upper()
     directories = search_path.split(os.pathsep)
@@ -117,7 +119,7 @@ def sandbox_interpreter(name: str, search_path: str, workspace: Path) -> Path:
         candidate = Path(found).resolve()
         if sys.platform == "win32" and candidate.drive.upper() != system_drive:
             continue
-        found_path = Path(found).absolute()
+        found_path = real_install(Path(found).absolute())
         # Both the name as found and what it links to must be in reach: a
         # virtualenv in the owner's home links to a system interpreter, but
         # its own folder is still out of the sandbox.
@@ -129,6 +131,49 @@ def sandbox_interpreter(name: str, search_path: str, workspace: Path) -> Path:
             # As found, not resolved: a virtualenv finds itself from the name it
             # was started under, and the boundary mounts both prefixes.
             return found_path
+    raise FileNotFoundError(name)
+
+
+def _environment_base(name: str, search_path: str, workspace: Path) -> Path:
+    """The toolchain install behind the first virtualenv *name* on *search_path*.
+
+    A virtualenv in the home is passed over for a system install. Where the only
+    Python came from a toolchain manager there is no system install, so its base
+    is used instead: the same interpreter, without the virtualenv's packages,
+    and only when the sandbox may reach that install by itself.
+    """
+    directories = search_path.split(os.pathsep)
+    if Path(name).is_absolute():
+        directories.insert(0, str(Path(name).parent))
+        name = Path(name).name
+    for directory in directories:
+        found = shutil.which(name, path=directory) if directory else None
+        if found is None or not (Path(found).absolute().parent.parent / "pyvenv.cfg").is_file():
+            continue
+        base = Path(found).resolve()
+        if _in_user_toolchain(base, base, workspace):
+            return base
+    raise FileNotFoundError(name)
+
+
+def find_interpreter(name: str, search_path: str, workspace: Path) -> Path:
+    """The interpreter the sandbox runs for *name*.
+
+    macOS has no ``python``, and an app opened from the Dock does not see the one
+    in Raiker's own environment, so that environment is looked in last. A packaged
+    Raiker has none; there ``python`` falls back to the computer's ``python3``.
+    """
+    names = [name]
+    if name in {"python", "python3"}:
+        if getattr(sys, "frozen", False):
+            names = list(dict.fromkeys((name, "python3")))
+        else:
+            own = str(Path(sys.executable).parent)
+            search_path = os.pathsep.join(part for part in (search_path, own) if part)
+    for wanted in names:
+        for look in (sandbox_interpreter, _environment_base):
+            with contextlib.suppress(FileNotFoundError):
+                return look(wanted, search_path, workspace)
     raise FileNotFoundError(name)
 
 
@@ -217,7 +262,7 @@ def run_bounded(
             # Raiker's WSL2 distribution: its own interpreter, by name.
             interpreter: Path | str = linux_interpreter(command[0])
         else:
-            found = sandbox_interpreter(command[0], env.get("PATH", ""), root)
+            found = find_interpreter(command[0], env.get("PATH", ""), root)
             interpreter = _reachable_interpreter(found, run.folder.parent)
         folder, args = stage_program_folder(root, command[1:], run.folder / "program")
         argv = run.command([str(interpreter), *args], cwd=folder)

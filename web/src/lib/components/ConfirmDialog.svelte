@@ -5,6 +5,7 @@
    * activation; Enter in a valid text field submits. Destructive actions
    * initially focus Cancel.
    */
+  import { leaveDialog } from "../dialogMotion";
   import { onMount } from "svelte";
   import { answerConfirm, confirmState, hostConfirm } from "../confirm.svelte";
 
@@ -19,7 +20,9 @@
 
   $effect(() => {
     if (request === null || !dialogElement) return;
-    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // A second question can arrive while the first is still leaving; its opener
+    // is the page, not a button of the dialog on its way out.
+    if (document.activeElement instanceof HTMLElement && !dialogElement.contains(document.activeElement)) returnFocus = document.activeElement;
     if (!dialogElement.open) {
       if (typeof dialogElement.showModal === "function") dialogElement.showModal();
       else dialogElement.setAttribute("open", "");
@@ -52,7 +55,8 @@
 
 {#if request !== null}
   <dialog
-    class="confirm-dialog"
+    class="confirm-dialog modal-card"
+    out:leaveDialog
     bind:this={dialogElement}
     aria-labelledby="confirm-title"
     aria-describedby={request.body ? "confirm-body" : undefined}

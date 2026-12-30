@@ -27,7 +27,7 @@ password signs out other devices. Individual sessions can also be revoked under
 
 ### A forgotten password
 
-**Settings → Security → Enroll in MFA** adds an authenticator code to
+**Settings → Security → Set up two-step sign-in** adds an authenticator code to
 your sign-in and shows a set of one-time recovery codes once, beside the
 authenticator link. Save them somewhere other than this computer: Raiker keeps
 only their hashes, so they cannot be shown again. On the lock screen, **Forgot
@@ -200,6 +200,11 @@ permissions and printed in the same words **Permissions** uses, so the two pages
 cannot disagree; a permission list that has not been read says so rather than
 implying a smaller footprint.
 
+An installed Raiker also reads the public list of its own releases on GitHub, at
+most once a day while it is open, to say when a new version is out. GitHub sees
+your address, as with any visit, and nothing about you or your work. Turn it off
+with **Tell me about new versions** under **Settings → About & updates**.
+
 The same page is where you choose whether model reasoning is retained.
 Incognito conversations switch off ambient recall for that conversation.
 Voice dictation stores prompt provenance but not microphone audio.
@@ -259,7 +264,12 @@ deleting a conversation or a project, removing a Design picture for good and
 removing a managed file are also recorded in `.raiker/deletions.jsonl` —
 the kind, the id and the time, never the content. Either restore applies the
 deletions made after the backup was taken, so restoring an older backup does not
-bring back something you removed since.
+bring back something you removed since. If that record cannot be written, for
+example on a full disk, Raiker keeps trying, and **Diagnostics → Overview** says so.
+Restoring to a new folder is refused until it is written. Restoring from the lock
+screen reads what was not recorded yet from the database it replaces. If that
+database is too damaged to read, Raiker tells you that something you deleted after
+the backup may be back, so you can look for it.
 
 **An older Raiker will not open newer data.** The database records which
 version of its layout last shaped it. An older Raiker refuses to open a database

@@ -26,11 +26,14 @@ def test_lists_every_fact_unknown_when_nothing_was_read() -> None:
     facts = readiness_facts(NONE, NOW)
     assert [f["id"] for f in facts] == [
         "model",
+        "local-models",
         "disk-memory",
         "sandbox",
         "backups",
         "embedding",
         "voice",
+        "images",
+        "messaging",
         "updates",
         "always-on",
     ]
@@ -50,6 +53,12 @@ def test_sandbox_wsl_chosen_but_not_set_up_fails_and_set_up_passes() -> None:
     assert "python3" in _facts(sandbox=view)["sandbox"]["detail"]
     assert _facts(sandbox={**view, "wsl_configured": True})["sandbox"]["state"] == "ok"
     assert _facts(sandbox={**view, "windows_backend": "account"})["sandbox"]["state"] == "fail"
+
+
+def test_a_measured_system_sandbox_is_ready() -> None:
+    view = {"applies": False, "native_ready": None}
+    assert _facts(sandbox={**view, "enforced": True})["sandbox"]["state"] == "ok"
+    assert _facts(sandbox={**view, "enforced": False})["sandbox"]["state"] == "fail"
 
 
 def test_names_the_bubblewrap_package_on_linux() -> None:
@@ -110,6 +119,39 @@ def test_model_fails_without_a_choice_and_names_the_one_that_answers() -> None:
     )
 
 
+def test_local_models_say_what_was_found_and_what_is_left() -> None:
+    def fact(**profile: object) -> dict[str, str]:
+        view = {"profiles": [{"provider": "ollama", "endpoint_kind": "local_machine", **profile}]}
+        return _facts(models=view)["local-models"]
+
+    assert fact()["detail"] == "Not set up. Optional."
+    assert fact(provider_detected=True, ready=True)["state"] == "ok"
+    assert "not running" in fact(provider_detected=True, provider_running=False)["detail"]
+    assert "Choose and test" in fact(provider_detected=True, provider_running=True)["detail"]
+
+
+def test_images_need_a_provider_that_is_connected() -> None:
+    hosted = {"provider": "gemini", "image_models": ["m"], "off_machine": True, "configured": True}
+    assert _facts(models={"profiles": [hosted]})["images"]["state"] == "info"
+    assert _facts(models={"profiles": [{**hosted, "connection_configured": True}]})["images"]["state"] == "ok"
+
+
+def test_messaging_names_the_app_that_cannot_receive() -> None:
+    row = {"display_name": "Telegram", "linked": True, "enabled": True, "paused": False}
+
+    def fact(**changed: object) -> dict[str, str]:
+        return _facts(channels={"profiles": [{**row, **changed}]})["messaging"]
+
+    assert fact(linked=False)["detail"] == "No app is linked. Optional."
+    assert fact(enabled=False)["detail"] == "Telegram linked, but turned off."
+    assert fact(listener={"state": "listening"})["state"] == "ok"
+    # `raiker doctor` is another process, where no listener runs.
+    assert fact(listener={"state": "off"})["state"] == "ok"
+    stuck = fact(listener={"state": "waiting", "reason_code": "telegram_token_refused"})
+    assert stuck["state"] == "warn" and stuck["detail"].startswith("Telegram cannot receive")
+    assert _facts(channels={"profiles": [], "error": "x"})["messaging"]["state"] == "unknown"
+
+
 def test_disk_and_memory_takes_the_worst_with_the_remedy() -> None:
     def check(cid: str, state: str, detail: str, remedy: str = "") -> dict[str, str]:
         return {"id": cid, "label": cid, "state": state, "detail": detail, "remedy": remedy}
@@ -164,7 +206,7 @@ def test_doctor_prints_the_first_run_facts(tmp_path: Path, capsys) -> None:  # t
     doctor(["--workspace", str(tmp_path)])
     out = capsys.readouterr().out
     assert "This machine:" in out
-    assert "Set up by first run:" in out
+    assert "What Raiker can do here:" in out
     assert "[FAIL] Model: " in out
     assert "Fix in Raiker: Models (#/models)" in out
     assert "Backups: No backup has been made." in out

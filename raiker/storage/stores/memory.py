@@ -14,14 +14,19 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from sqlcipher3 import dbapi2 as sqlite3  # type: ignore[import-untyped]
 
 from raiker.contracts.ids import new_id, utc_now
 from raiker.contracts.models import SemanticMemoryWriteRecord, VectorRecord
-from raiker.storage.deletion_journal import MEMORY_FORGET, MEMORY_PURGE, record_deletion
+from raiker.storage.deletion_journal import (
+    MEMORY_FORGET,
+    MEMORY_PURGE,
+    flush_deletions,
+    queue_deletion,
+)
 
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
@@ -705,7 +710,7 @@ class MemoryStore:
         expected_decision: str,
         decision: str,
         reason: str | None,
-        resolved_at: str,
+        resolved_at: str | None,
     ) -> bool:
         """Resolve exactly one proposal without allowing stale double decisions."""
         changed = self._execute(
@@ -722,6 +727,88 @@ class MemoryStore:
             ),
         )
         return changed == 1
+
+    def reopen_memory_candidate(
+        self: SQLiteStore,
+        candidate_id: str,
+        *,
+        owner_principal_id: str,
+        expected_decision: str,
+        memory_id: str | None,
+        write_export: Callable[[str], None],
+    ) -> str | None:
+        """Undo one decision in a single transaction, or name why it was refused.
+
+        The checks run after the write lock is taken, so an edit either lands
+        first and stops the undo, or finds the memory already forgotten.
+        ``write_export`` turns the memory's Markdown file into a tombstone. It
+        runs last, before the commit: if it fails, nothing here is kept.
+        """
+        now = utc_now()
+        source = None
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            changed = connection.execute(
+                """UPDATE memory_candidates SET decision = 'deferred', reason = NULL, resolved_at = NULL
+                   WHERE candidate_id = ? AND owner_principal_id = ? AND decision = ?""",
+                (candidate_id, owner_principal_id, expected_decision),
+            )
+            if changed.rowcount != 1:
+                connection.rollback()
+                return "stale_memory_proposal"
+            if expected_decision == "approved":
+                source = connection.execute(
+                    """SELECT owner_principal_id, provenance_json FROM approved_memory
+                       WHERE memory_id = ? AND owner_principal_id = ? AND deleted_at IS NULL
+                         AND updated_at IS NULL AND archived_at IS NULL AND superseded_at IS NULL""",
+                    (memory_id, owner_principal_id),
+                ).fetchone()
+                # Being read is not being changed: recalling or exporting it is no bar.
+                events = connection.execute(
+                    """SELECT action, details_json FROM memory_lifecycle_audit
+                       WHERE memory_id = ? AND action NOT IN ('recall', 'export', 'backup_access')""",
+                    (memory_id,),
+                ).fetchall()
+                if (
+                    source is None
+                    or len(events) != 1
+                    or events[0]["action"] != "approve"
+                    or json.loads(events[0]["details_json"] or "{}").get("candidate_id") != candidate_id
+                ):
+                    connection.rollback()
+                    return "memory_changed_since_decision"
+                connection.execute(
+                    """UPDATE approved_memory SET approval_state = 'forgotten', deleted_at = ?, updated_at = ?
+                       WHERE memory_id = ?""",
+                    (now, now, memory_id),
+                )
+                self._sync_memory_fts(connection, str(memory_id))
+                self._sync_memory_projection_eligibility(connection, str(memory_id))
+                self._restore_auto_superseded(connection, str(memory_id), owner_principal_id)
+            connection.execute(
+                "INSERT INTO memory_lifecycle_audit VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    new_id("mla_"),
+                    memory_id if source is not None else candidate_id,
+                    "forget" if source is not None else "reopen",
+                    owner_principal_id,
+                    "{}",
+                    now,
+                ),
+            )
+            if source is not None:
+                # DEC-24 step 5 — also kept outside the database, so a restore honours it.
+                owner, session = self._memory_deletion_source(source)
+                queue_deletion(connection, MEMORY_FORGET, str(memory_id), owner, source_session_id=session)
+                write_export(now)
+        if source is not None:
+            flush_deletions(self)
+        return None
+
+    def memory_is_forgotten(self: SQLiteStore, memory_id: str) -> bool:
+        return self._row(
+            "SELECT 1 FROM approved_memory WHERE memory_id = ? AND deleted_at IS NOT NULL", (memory_id,)
+        ) is not None
 
     def insert_approved_memory(self: SQLiteStore, entry: Any) -> None:
         with self.connect() as connection:
@@ -811,29 +898,33 @@ class MemoryStore:
     ) -> str | None:
         """Bring back the memory a now-forgotten one replaced automatically."""
         with self.connect() as connection:
-            row = connection.execute(
-                """SELECT a.memory_id, json_extract(a.details_json, '$.prior_approval_state') AS prior
-                   FROM memory_lifecycle_audit a
-                   WHERE a.action = 'correct'
-                     AND json_extract(a.details_json, '$.replacement_id') = ?
-                     AND json_extract(a.details_json, '$.auto_update') = 1
-                   ORDER BY a.created_at DESC LIMIT 1""",
-                (replacement_id,),
-            ).fetchone()
-            if row is None:
-                return None
-            memory_id = str(row["memory_id"])
-            prior = str(row["prior"] or "approved")
-            cursor = connection.execute(
-                """UPDATE approved_memory SET approval_state = ?, valid_until = NULL, superseded_at = NULL,
-                updated_at = ? WHERE memory_id = ? AND deleted_at IS NULL AND superseded_at IS NOT NULL
-                AND (? IS NULL OR owner_principal_id = ?)""",
-                (prior, utc_now(), memory_id, owner_principal_id, owner_principal_id),
-            )
-            if cursor.rowcount == 0:
-                return None
-            self._sync_memory_fts(connection, memory_id)
-            self._sync_memory_projection_eligibility(connection, memory_id)
+            return self._restore_auto_superseded(connection, replacement_id, owner_principal_id)
+
+    def _restore_auto_superseded(
+        self: SQLiteStore, connection: sqlite3.Connection, replacement_id: str, owner_principal_id: str | None
+    ) -> str | None:
+        row = connection.execute(
+            """SELECT a.memory_id, json_extract(a.details_json, '$.prior_approval_state') AS prior
+               FROM memory_lifecycle_audit a
+               WHERE a.action = 'correct'
+                 AND json_extract(a.details_json, '$.replacement_id') = ?
+                 AND json_extract(a.details_json, '$.auto_update') = 1
+               ORDER BY a.created_at DESC LIMIT 1""",
+            (replacement_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        memory_id = str(row["memory_id"])
+        cursor = connection.execute(
+            """UPDATE approved_memory SET approval_state = ?, valid_until = NULL, superseded_at = NULL,
+            updated_at = ? WHERE memory_id = ? AND deleted_at IS NULL AND superseded_at IS NOT NULL
+            AND (? IS NULL OR owner_principal_id = ?)""",
+            (str(row["prior"] or "approved"), utc_now(), memory_id, owner_principal_id, owner_principal_id),
+        )
+        if cursor.rowcount == 0:
+            return None
+        self._sync_memory_fts(connection, memory_id)
+        self._sync_memory_projection_eligibility(connection, memory_id)
         return memory_id
 
     def supersede_approved_memory(
@@ -1078,7 +1169,7 @@ class MemoryStore:
                FROM memory_relationship_candidates c
                JOIN approved_memory m ON m.memory_id = c.evidence_memory_id
                WHERE c.owner_principal_id = ? AND c.decision = ?
-                 AND m.owner_principal_id = ?
+                 AND m.owner_principal_id = ? AND m.deleted_at IS NULL
                ORDER BY c.created_at, c.candidate_id""",
             (owner_principal_id, decision, owner_principal_id),
         )
@@ -1343,10 +1434,12 @@ class MemoryStore:
             )
             self._sync_memory_fts(connection, memory_id)
             self._sync_memory_projection_eligibility(connection, memory_id)
+            if journal and cursor.rowcount > 0:
+                # DEC-24 step 5 — also kept outside the database, so a restore honours it.
+                owner, source_session = self._memory_deletion_source(source)
+                queue_deletion(connection, MEMORY_FORGET, memory_id, owner, source_session_id=source_session)
         if journal and cursor.rowcount > 0:
-            # DEC-24 step 5 — outside the database, so a restore honours it.
-            owner, source_session = self._memory_deletion_source(source)
-            record_deletion(self.paths.workspace_root, MEMORY_FORGET, memory_id, owner, source_session_id=source_session)
+            flush_deletions(self)
         return cursor.rowcount > 0
 
     def set_approved_memory_archived(
@@ -1666,16 +1759,16 @@ class MemoryStore:
                 details: dict[str, Any] = {"memory_provenance_version": 1}
                 if source_session is not None:
                     details["source_session_id"] = source_session
-                # The external restore journal is best-effort. Retain the same
-                # content-free causal identity transactionally before its row
-                # disappears, so a failed journal append cannot revive copies.
+                if journal:
+                    queue_deletion(connection, MEMORY_PURGE, memory_id, owner, source_session_id=source_session)
+                # Retain the same content-free causal identity transactionally
+                # before its row disappears, so copies are never revived.
                 connection.execute(
                     "INSERT INTO memory_lifecycle_audit VALUES (?, ?, ?, ?, ?, ?)",
                     (new_id("mla_"), memory_id, "purge", owner or "", json.dumps(details, sort_keys=True), utc_now()),
                 )
         if journal and cursor.rowcount > 0:
-            owner, source_session = self._memory_deletion_source(source)
-            record_deletion(self.paths.workspace_root, MEMORY_PURGE, memory_id, owner, source_session_id=source_session)
+            flush_deletions(self)
 
     @staticmethod
     def _memory_deletion_source(row: Any) -> tuple[str | None, str | None]:
@@ -1845,6 +1938,7 @@ class MemoryStore:
             "recall",
             "approve",
             "reject",
+            "reopen",
             "edit",
             "pin",
             "unpin",

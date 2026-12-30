@@ -109,9 +109,20 @@ describe("the switch when work is running", () => {
     await waitFor(() => expect(stopButton().classList.contains("live")).toBe(true));
     await fireEvent.click(stopButton());
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Stop all" })).toBeTruthy());
-    expect(screen.getByRole("dialog").textContent).toContain("2 tasks");
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("2 tasks"));
+    expect(screen.getByRole("button", { name: "Stop all" })).toBeTruthy();
     expect(screen.getByRole("dialog").textContent).toContain("safe boundary");
+  });
+
+  it("can be left, or used, before the count has come back", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    render(StopSwitch);
+    await fireEvent.click(stopButton());
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("Reading what is running");
+    expect(screen.getByRole("button", { name: "Stop all" })).toBeEnabled();
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("names each task it would reach, linked to the task (FIXED-1428)", async () => {
@@ -189,7 +200,7 @@ describe("the switch reaches work that is not a task", () => {
     await waitFor(() => expect(stopButton().textContent).toContain("4"));
     await fireEvent.click(stopButton());
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Stop all" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("2 commands"));
     const text = screen.getByRole("dialog").textContent ?? "";
     expect(text).toContain("1 answer being written, 1 task and 2 commands");
     expect(text).toContain("whether or not it reaches outside this machine");

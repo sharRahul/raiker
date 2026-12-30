@@ -103,6 +103,10 @@ class TaskView(View):
     # DEC-12 step 6 — the routine's own cost limit for one run, in US dollars,
     # or null for none.
     max_run_cost_usd: float | None = None
+    # The persona every run answers as, or null.
+    persona_id: str | None = None
+    # Finished runs the owner has not opened yet.
+    results_unseen: int = 0
     # UX-TASK-05 — the published lifecycle phase (`raiker/tasks/lifecycle.py`),
     # served rather than re-derived so every surface offers the same actions
     # for the same task.

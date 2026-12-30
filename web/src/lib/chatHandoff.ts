@@ -19,6 +19,12 @@ export interface ChatHandoff {
   title?: string;
   /** QUI-P02 — the profile chosen on Home's composer, for the new conversation. */
   profile?: ConversationProfile;
+  /** The model picked on Home; both empty means the default was picked. */
+  model?: { profileId: string; model: string };
+  /** The default Home was showing, when the message follows it. */
+  shown?: { profile_id: string; model: string };
+  /** How the words were entered, when dictation was part of it. */
+  voice?: { dictated: boolean; typedBefore: boolean; editedAfter: boolean };
 }
 
 let pending: ChatHandoff | null = null;
@@ -86,6 +92,7 @@ export function handOffToChat(
   attachments: ComposerAttachment[] = [],
   title?: string,
   profile?: ConversationProfile,
+  chosen: Pick<ChatHandoff, "model" | "shown" | "voice"> = {},
 ): boolean {
   const message = text.trim();
   if (message === "") return false;
@@ -95,6 +102,7 @@ export function handOffToChat(
     attachments: [...attachments],
     ...(title ? { title } : {}),
     ...(profile && profile !== "standard" ? { profile } : {}),
+    ...chosen,
   };
   pending = handed;
   const accepted = window.dispatchEvent(

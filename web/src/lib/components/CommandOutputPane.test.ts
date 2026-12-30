@@ -59,7 +59,7 @@ it("shows the authoritative environment, redacted output, and immutable receipt"
   });
 
   render(CommandOutputPane, { sessionId: "sess_1" });
-  await fireEvent.click(screen.getByRole("button", { name: /Governed terminal/i }));
+  await fireEvent.click(screen.getByRole("button", { name: /^Terminal/ }));
 
   // The posture line names the boundary that was measured, not a reassurance
   // about the selection being authoritative.
@@ -91,7 +91,7 @@ it("refreshes when reopened after an approval ran while Build was hidden", async
 
   render(CommandOutputPane, { sessionId: "sess_1" });
   await waitFor(() => expect(runs).toHaveBeenCalledTimes(1));
-  await fireEvent.click(screen.getByRole("button", { name: /Governed terminal/i }));
+  await fireEvent.click(screen.getByRole("button", { name: /^Terminal/ }));
 
   await waitFor(() => expect(runs).toHaveBeenCalledTimes(2));
   expect(await screen.findByText("git status --short")).toBeInTheDocument();
@@ -117,7 +117,7 @@ it("refreshes an already-open terminal when Build becomes visible again", async 
 
   const view = render(CommandOutputPane, { sessionId: "sess_1", visible: true });
   await waitFor(() => expect(runs).toHaveBeenCalledTimes(1));
-  await fireEvent.click(screen.getByRole("button", { name: /Governed terminal/i }));
+  await fireEvent.click(screen.getByRole("button", { name: /^Terminal/ }));
   await view.rerender({ sessionId: "sess_1", visible: false });
   await view.rerender({ sessionId: "sess_1", visible: true });
 
@@ -149,7 +149,7 @@ it("selects the new session's run instead of retaining a stale run id", async ()
   }));
 
   const view = render(CommandOutputPane, { sessionId: "sess_1", visible: true });
-  await fireEvent.click(screen.getByRole("button", { name: /Governed terminal/i }));
+  await fireEvent.click(screen.getByRole("button", { name: /^Terminal/ }));
   expect(await screen.findByText("git status --short")).toBeInTheDocument();
 
   await view.rerender({ sessionId: "sess_2", visible: true });

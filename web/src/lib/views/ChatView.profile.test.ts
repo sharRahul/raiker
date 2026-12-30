@@ -1,6 +1,6 @@
 /**
  * QUI-P02 — the conversation profile follows the composer mode: under
- * "Ask before changes" every change asks (a per-turn override that only
+ * "Ask first" every change asks (a per-turn override that only
  * tightens); looser modes send no ask overrides.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
@@ -52,10 +52,10 @@ async function send(text: string) {
 }
 
 describe("ChatView — the mode decides the conversation's profile", () => {
-  it("asks before every change under Ask before changes, leaving reads alone", async () => {
+  it("asks before every change under Ask first, leaving reads alone", async () => {
     stubFetch(routes());
     render(ChatView, {});
-    expect(await screen.findByRole("button", { name: /without asking: Ask before changes/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /without asking: Ask first/ })).toBeInTheDocument();
     await waitFor(async () => {
       streamPromptMock.mockClear();
       await send("Tidy my notes");

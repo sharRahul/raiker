@@ -11,7 +11,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 const approval = (session: string): ApprovalView => ({ approval_id: "approval_" + session, action_id: "action_" + session, status: "pending", tool_name: "write_file", capability: "file_write", risk_level: "medium", session_id: session, turn_id: "turn_" + session, created_at: "2026-12-03T10:00:00Z", age_seconds: 0, requires_approval: true, expires_at: null, is_expired: false, proposed_by: { principal_id: "owner", principal_type: "human", display_name: "Owner", subject: null, turn_id: null, key_id: null, issued_at: null, expires_at: null, state: "active" }, approved_by: null, machine_identity: null, executes_action: true, critical: false, resolved_by: null, queue_position: 1, queue_total: 1, target: "file.txt", source_title: "" });
-const detail = (session: string): Awaited<ReturnType<typeof api.approval>> => ({ approval: approval(session), arguments: { path: "file.txt", text: session }, diff: session + " diff", diff_path: "file.txt", preview_kind: "file_diff", metadata_only_notice: "", executes_on_approval: true, execution_evidence: {} });
+const detail = (session: string): Awaited<ReturnType<typeof api.approval>> => ({ approval: approval(session), arguments: { path: "file.txt", text: session }, diff: session + " diff", diff_path: "file.txt", preview_kind: "file_diff", metadata_only_notice: "", executes_on_approval: true, execution_evidence: {}, outside_repository: [], repository_folder: null });
 afterEach(() => vi.restoreAllMocks());
 
 it.each(["success", "failure"])("ignores a late approval-list %s after switching conversation", async (outcome) => {

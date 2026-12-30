@@ -205,9 +205,9 @@
           <li class:stale={state.stale}>
             <span class="sync-provider" title={state.provider}>{providerName(state.provider)}</span>
             {#if state.stale}
-              <span class="badge badge-warn">Stale</span>
+              <span class="badge tone-warn">Stale</span>
             {:else}
-              <span class="badge badge-ok">Current</span>
+              <span class="badge tone-ok">Current</span>
             {/if}
             <span class="sync-fact">
               {state.last_success_at
@@ -389,13 +389,10 @@
   .sync-provider { font-weight: 700; }
   .sync-fact { color: var(--text-3); }
   .sync-error { color: var(--warn); width: 100%; }
-  .badge { border-radius: 999px; padding: .05rem .45rem; font-size: var(--text-2xs); font-weight: 700; }
-  .badge-ok { background: var(--ok-soft); color: var(--ok); }
-  .badge-warn { background: var(--warn-soft); color: var(--warn); }
 
   /* A wide table is allowed to scroll inside itself rather than widening the
      page — the rate components matter more than fitting on one screen. */
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { overflow-x: auto; position: relative; }
   table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
   th, td { border-bottom: 1px solid var(--border); padding: .45rem .6rem; text-align: left; vertical-align: top; }
   thead th { color: var(--text-3); font-size: var(--text-xs); }

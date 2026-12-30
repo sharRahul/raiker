@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import { askConfirm } from "../../confirm.svelte";
   /**
    * Runtime configuration.
@@ -291,11 +292,11 @@
   {:else if mode === null}
     <p class="description" role="status">Reading where work runs…</p>
   {:else}
-    <p class="description">
-      {running
-        ? "New executions run under this runtime. What each one may actually do is decided by Permissions, project boundaries, and your approvals."
-        : "New executions are refused. Work already running continues to its next safe boundary."}
-    </p>
+    {#if running}
+      <p use:explain class="description">New executions run under this runtime. What each one may actually do is decided by Permissions, project boundaries, and your approvals.</p>
+    {:else}
+      <p class="description">New executions are refused. Work already running continues to its next safe boundary.</p>
+    {/if}
     <!-- QUI-G01 — state, when and by whom, as one line: three labelled columns
          between two rules ran Advanced past its 1.5-screen budget at 1280×800. -->
     <p class="meta" data-testid="runtime-state-line">
@@ -419,7 +420,7 @@
     </div>
   {/if}
   <details>
-    <summary>Add execution profile</summary>
+    <summary>Add environment</summary>
     <form class="environment-form" onsubmit={(event) => { event.preventDefault(); void saveEnvironment(); }}>
       <label>Environment type<select bind:value={environmentKind} onchange={() => credentialEnv = environmentKind === "ssh" ? "RAIKER_SSH_IDENTITY_FILE" : "DAYTONA_API_KEY"}><option value="ssh">SSH remote host</option><option value="daytona">Daytona cloud sandbox</option></select></label>
       <label>Display name<input bind:value={environmentName} required placeholder="Build host" /></label>
@@ -493,6 +494,7 @@
 {#if pending}
   <StepUpDialog
     title={pending.kind === "enable" ? "Enable agent runtime" : "Disable agent runtime"}
+    confirmLabel={pending.kind === "enable" ? "Enable runtime" : "Disable runtime"}
     {principal}
     requireToken={false}
     requireThreatAck={false}
@@ -505,7 +507,11 @@
 
 <style>
   .env-details summary { cursor:pointer; color:var(--text-2); font-size:var(--text-xs); font-weight:600; width:fit-content; }
-  .env-details[open] { display:grid; gap:.2rem; margin-top:.2rem; }
+  .env-details[open] { margin-top:.2rem; }
+  /* One statement per line. A grid on <details> never reaches what it holds,
+     so the lines ran into each other. */
+  .env-details > :is(small, .boundary, .reprobe) { display:block; margin-top:.35rem; }
+  .env-details > small::first-letter { text-transform:uppercase; }
   .environment-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .section-heading { margin-bottom: var(--space-4); } .section-heading h2, h3, h4 { margin: 0; } .description, .danger-zone p { color: var(--text-2); }
   /* The readiness window is the one editable field in this section, so it needs

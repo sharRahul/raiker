@@ -277,6 +277,11 @@ class CheckpointService:
             title=fork_title,
             user_id=user_id,
         )
+        # A branch keeps the toolset its source had: starting without one would
+        # give the copied conversation more tools than the original.
+        source = self.store.load_session(str(seed["source_session_id"])) or {}
+        if source.get("toolset_id"):
+            self.store.set_session_toolset(session_id, str(source["toolset_id"]), user_id)
 
         copied = (
             self._copy_turns(str(seed["source_session_id"]), session_id, str(checkpoint["created_at"]))

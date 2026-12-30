@@ -10,11 +10,26 @@
  */
 import type { ModelProfile } from "./apiTypes";
 import { providerName } from "./format";
+import { isRemoteHost } from "./remoteAccess";
+
+/**
+ * What to call the computer Raiker runs on. Read on a phone or tablet through
+ * remote access, "this computer" named the wrong one.
+ */
+export function hostComputer(here: string): string {
+  const reading = typeof window === "undefined" ? "" : window.location.hostname;
+  return isRemoteHost(reading) ? "Raiker's computer" : here;
+}
 
 export type InferenceLocation =
   | { kind: "device" }
   | { kind: "remote"; destination: string }
+  /** The owner's own server on this machine; Raiker cannot see past it. */
+  | { kind: "own-server" }
   | { kind: "unknown" };
+
+/** What the host calls an endpoint on this machine, in every spelling it uses. */
+export const LOCAL_ENDPOINTS = new Set(["local_machine", "local_process", "loopback"]);
 
 /** True when a model's own name says it runs in a provider's cloud. */
 function namedCloud(model: string): boolean {
@@ -25,9 +40,10 @@ function namedCloud(model: string): boolean {
 /** Where `model`, served through `profile`, is processed. */
 export function inferenceLocation(
   profile: Pick<ModelProfile, "provider" | "local_only"> &
-    Partial<Pick<ModelProfile, "model_locations">>,
+    Partial<Pick<ModelProfile, "model_locations" | "endpoint_kind">>,
   model: string,
 ): InferenceLocation {
+  if (profile.provider === "openai-compatible" && LOCAL_ENDPOINTS.has(profile.endpoint_kind ?? "")) return { kind: "own-server" };
   if (!profile.local_only) return { kind: "remote", destination: providerName(profile.provider) };
   const located = profile.model_locations?.[model];
   if (located === "device") return { kind: "device" };
@@ -40,9 +56,10 @@ export function inferenceLocation(
 
 /** One sentence naming where a chosen model's requests go. */
 export function inferenceSentence(location: InferenceLocation): string {
-  if (location.kind === "device") return "It runs on this device; its requests do not leave it.";
-  if (location.kind === "remote") return `Its requests are sent to ${location.destination}, off this device.`;
-  return "Raiker cannot confirm where it runs, so treat its requests as leaving this device.";
+  if (location.kind === "device") return `It runs on ${hostComputer("this device")}; its requests do not leave it.`;
+  if (location.kind === "remote") return `Its requests are sent to ${location.destination}, off ${hostComputer("this device")}.`;
+  if (location.kind === "own-server") return `Its requests go to a server on ${hostComputer("this device")}. Raiker cannot see whether that server sends them on.`;
+  return `Raiker cannot confirm where it runs, so treat its requests as leaving ${hostComputer("this device")}.`;
 }
 
 /**
@@ -52,8 +69,9 @@ export function inferenceSentence(location: InferenceLocation): string {
  * beside a composer; the full sentence is its tooltip.
  */
 export function inferenceLabel(location: InferenceLocation): string {
-  if (location.kind === "device") return "Stays on this computer";
+  if (location.kind === "device") return `Stays on ${hostComputer("this computer")}`;
   if (location.kind === "remote") return `Goes to ${location.destination}`;
+  if (location.kind === "own-server") return `Goes to your server on ${hostComputer("this computer")}`;
   return "Where it runs is not confirmed";
 }
 
@@ -77,7 +95,8 @@ export function remoteDestinations(
 export function composerDataLabel(location: InferenceLocation, attachments: number): string {
   if (attachments <= 0) return inferenceLabel(location);
   const files = `${attachments} ${attachments === 1 ? "file" : "files"}`;
-  if (location.kind === "device") return `Stays on this computer, with ${files}`;
+  if (location.kind === "device") return `Stays on ${hostComputer("this computer")}, with ${files}`;
   if (location.kind === "remote") return `Goes to ${location.destination}, with ${files}`;
+  if (location.kind === "own-server") return `Goes to your server on ${hostComputer("this computer")}, with ${files}`;
   return `Where it runs is not confirmed, with ${files}`;
 }

@@ -52,9 +52,11 @@
   }: { tab?: string; sessionId?: string | null; projectId?: string | null } = $props();
 
   let diagnostics = $state<Diagnostics | null>(null);
-  let readiness = $state<RuntimeReadiness | null>(null);
-  let approvals = $state<ApprovalView[] | null>(null);
-  let tasks = $state<TaskView[] | null>(null);
+  /* `undefined` is not read yet and `null` is a read that failed, so a slow
+     answer is never reported as one that could not be read. */
+  let readiness = $state<RuntimeReadiness | null | undefined>();
+  let approvals = $state<ApprovalView[] | null | undefined>();
+  let tasks = $state<TaskView[] | null | undefined>();
   let events = $state<EventEntry[] | null>(null);
   let notifications = $state<RaikerNotification[] | null>(null);
   let notificationsError = $state<string | null>(null);
@@ -133,7 +135,7 @@
   // REM-OBSERVE — containment is the one signal on this page that must never
   // sit below a telemetry delivery error, so the overview reads it itself
   // rather than waiting for the specialist view below to be opened.
-  let security = $state<SecurityHealth[] | null>(null);
+  let security = $state<SecurityHealth[] | null | undefined>();
   let loadError = $state<string | null>(null);
   let auditError = $state<string | null>(null);
   let overviewErrors = $state<string[]>([]);
@@ -236,6 +238,7 @@
   const attention = $derived(attentionItems(attentionInputs));
 
   /** The resting state of a working install, folded under "What is working". */
+  const unreadLabel = (value: unknown) => (value === undefined ? "Checking…" : "Status unavailable");
   const healthyRows = $derived.by(() => {
     if (diagnostics === null) return [];
     const unread = (notifications ?? []).filter((n) => !n.read).length;
@@ -250,7 +253,7 @@
       {
         label: "Permissions",
         value:
-          readiness === null ? "Status unavailable" : openableGates.length === 0
+          !readiness ? unreadLabel(readiness) : openableGates.length === 0
             ? "Every capability you can turn on is on"
             : `${openableGates.length} turned off${gatesWithNoExecutor > 0 ? ` · ${gatesWithNoExecutor} with no executor` : ""}`,
         href: "#/capabilities",
@@ -262,14 +265,14 @@
         href: null,
         linkLabel: "",
       },
-      { label: "Decisions", value: approvals === null ? "Status unavailable" : live === 0 ? "None waiting" : `${live} waiting`, href: "#/approvals", linkLabel: "Approvals" },
+      { label: "Decisions", value: !approvals ? unreadLabel(approvals) : live === 0 ? "None waiting" : `${live} waiting`, href: "#/approvals", linkLabel: "Approvals" },
       {
         label: "Background work",
-        value: tasks === null ? "Status unavailable" : activeTasks.length === 0 ? "Nothing running" : `${activeTasks.length} running or waiting`,
+        value: !tasks ? unreadLabel(tasks) : activeTasks.length === 0 ? "Nothing running" : `${activeTasks.length} running or waiting`,
         href: "#/observe?tab=work",
         linkLabel: "Live board",
       },
-      { label: "Notifications", value: notifications === null ? "Status unavailable" : unread === 0 ? "All read" : `${unread} unread`, href: "#/observe?tab=notifications", linkLabel: "History" },
+      { label: "Notifications", value: notifications === null ? unreadLabel(notificationsError === null ? undefined : null) : unread === 0 ? "All read" : `${unread} unread`, href: "#/observe?tab=notifications", linkLabel: "History" },
       ...(backgroundIndex && backgroundIndex.tone !== "attention"
         ? [{ label: "Background indexing", value: backgroundIndex.text, href: "#/settings?tab=advanced&kind=memory-engine", linkLabel: "Memory engine" }]
         : []),
@@ -469,7 +472,7 @@
         <div class="attention-head">
           <h2 id="attention-h" class="section-h">What needs attention</h2>
           <span class="checked">
-            {#if checkedAt}Checked <time datetime={checkedAt}>{relativeTime(checkedAt)}</time>{/if}
+            {#if checkedAt && !overviewLoading}Checked <time datetime={checkedAt}>{relativeTime(checkedAt)}</time>{/if}
           </span>
           <button type="button" class="btn btn-ghost btn-sm" disabled={overviewLoading} onclick={load}>
             <Icon name="refresh" size="sm" /> {overviewLoading ? "Checking…" : "Check again"}

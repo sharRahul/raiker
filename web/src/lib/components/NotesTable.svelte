@@ -7,6 +7,7 @@
    * name, modified time or any property, and choose which properties show.
    * A view only reads: nothing here changes a note.
    */
+  import { localDate } from "../format";
   import { api } from "../api";
   import { failure } from "../errorCopy";
   import { noteHref, propertyText, propertyView, type PropertyRow } from "../notes";
@@ -90,7 +91,7 @@
             <tr>
               <td><a href={noteHref(row.path)}>{row.name}</a></td>
               {#each keys.filter((key) => shown.includes(key)) as key (key)}<td>{propertyText(row.properties[key])}</td>{/each}
-              <td>{new Date(row.mtime * 1000).toLocaleDateString()}</td>
+              <td>{localDate(new Date(row.mtime * 1000))}</td>
             </tr>
           {/each}
         </tbody>

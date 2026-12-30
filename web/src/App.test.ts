@@ -75,8 +75,8 @@ describe("App shell", () => {
     for (const label of ["Home", "Chat", "Build", "Work"]) {
       expect(within(nav).getByRole("link", { name: new RegExp(`^${label}$`, "i") })).toBeInTheDocument();
     }
-    // Item 14 — Design, Memory and Notes wait under More until opened once.
-    expect(within(nav).getByRole("button", { name: "More" })).toBeInTheDocument();
+    // The rail has no "More" of its own: the top bar's is the only one.
+    expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
     // Manage, Observe and Support left the rail for the gear's window. They are
     // still routes — `nav.ts` still holds them — but the sidebar no longer
     // carries a standing row for work that happens on a handful of days.
@@ -414,7 +414,8 @@ it("starts a new Build conversation from the palette", async () => {
   await waitFor(() => expect(screen.queryByText("Previous build answer")).not.toBeInTheDocument());
   expect(await screen.findByLabelText("Describe the change")).toHaveValue("");
   expect(window.location.hash).not.toContain("session=prior-build");
-});
+  // It loads the whole Build page, which is slow while other suites run.
+}, 20_000);
 
 
 function runningChatSetup() {

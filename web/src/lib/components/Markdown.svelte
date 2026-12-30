@@ -286,6 +286,13 @@
     margin: 0 0 0.6rem;
     padding-left: 1.35rem;
   }
+  /* Room for the number: a marker wider than this is cut off by the thread. */
+  .markdown :global(ol:is([start], :has(> li:nth-child(10)))) {
+    padding-left: 2.2em;
+  }
+  .markdown :global(ol:has(> li:nth-child(100))) {
+    padding-left: 2.9em;
+  }
   .markdown :global(li) {
     margin: 0.2rem 0;
   }

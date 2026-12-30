@@ -369,6 +369,16 @@ describe("LoginView", () => {
     );
   });
 
+  it("shows no form while a kept session is being looked for", async () => {
+    stubFetch({ ...HEALTH_OK });
+    const { rerender } = render(LoginView, { props: { onAuthenticated, restoring: true } });
+    expect(screen.getByRole("status")).toHaveTextContent("Checking Raiker…");
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Unlock Raiker" })).toBeNull();
+    await rerender({ onAuthenticated, restoring: false });
+    expect(screen.getByLabelText("Username")).toBeEnabled();
+  });
+
   it("disables the form and announces progress while verifying the runtime", async () => {
     stubFetch({ ...HEALTH_OK });
     const { rerender } = render(LoginView, { props: { onAuthenticated } });
@@ -467,6 +477,7 @@ describe("LoginView — restoring from the lock screen", () => {
           quarantine: ".raiker/quarantine/20261005T120000Z",
           counts: { sessions: 3, approved_memory: 2 },
           deletions_applied: { memory_forget: 1, memory_purge: 0, session_delete: 0 },
+          deletions_checked: false,
         });
       }
       if (url.endsWith("/api/auth/bootstrap-status")) return answer(200, { can_register: false });
@@ -493,6 +504,7 @@ describe("LoginView — restoring from the lock screen", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Restore this backup" }));
     const restored = await screen.findByTestId("lock-restored");
     expect(restored).toHaveTextContent(".raiker/quarantine/20261005T120000Z");
+    expect(screen.getByTestId("lock-restored-unchecked")).toHaveTextContent("Something you deleted after the backup may be back");
     // The store opens now: the panel and the error went with it, the form is live.
     expect(screen.queryByTestId("lock-recovery")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Username")).not.toBeDisabled());

@@ -3,6 +3,6 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/sharRahul/Raiker/blob/main/SECURITY.md
     about: Please do not open a public issue for security problems.
-  - name: Beta guide and known issues
-    url: https://github.com/sharRahul/Raiker/blob/main/docs/guide/beta.md
-    about: Check the known issues before reporting.
+  - name: Known limits
+    url: https://github.com/sharRahul/Raiker/blob/main/docs/architecture/KNOWN_LIMITS.md
+    about: Check these before reporting a problem.

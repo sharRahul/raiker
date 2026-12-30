@@ -182,7 +182,9 @@ def _checkout(root: Path) -> Path:
     """A directory shaped like an editable install of Raiker."""
     (root / ".git").mkdir(parents=True)
     (root / "pyproject.toml").write_text("[project]\nname='raiker'\n", encoding="utf-8")
-    for relative in ("web/dist", "web/node_modules", "build", "raiker.egg-info"):
+    for relative in (
+        "web/dist", "web/node_modules", "desktop/node_modules", ".tools", "build", "raiker.egg-info"
+    ):
         directory = root / relative
         directory.mkdir(parents=True)
         (directory / "payload").write_bytes(b"x" * 4096)
@@ -201,6 +203,8 @@ def test_a_checkout_install_names_what_pip_uninstall_would_leave(tmp_path: Path)
     assert {artefact.label for artefact in plan.build_artefacts} == {
         "the built dashboard",
         "the dashboard's downloaded packages",
+        "the desktop window's downloaded packages",
+        "the pinned setup tools",
         "the Python build tree",
         "the editable-install metadata",
     }

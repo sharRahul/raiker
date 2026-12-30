@@ -30,6 +30,8 @@ CONFIGURATION_FIELDS = (
     "delivery_url",
     "display_name",
     "sender_routes_json",
+    "persona_id",
+    "toolset_id",
 )
 
 CHANNEL_CONFLICT = "channel_conflict"

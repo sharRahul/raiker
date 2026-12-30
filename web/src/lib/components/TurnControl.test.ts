@@ -140,19 +140,19 @@ describe("TurnControl", () => {
     { actionId: "a2", toolName: "web_search", family: "web", label: "Search the web", action: "", state: "running", reasons: [] },
   ];
 
-  it("shows what the turn is doing now and how long it has run", () => {
-    vi.useFakeTimers();
+  it("says what the turn is doing to a screen reader only, since the conversation shows it", () => {
     const control = turnFor("sess_1");
     control.startedAt = Date.now() - 42_000;
     render(TurnControl, { control, activity: "Read file · proposal.pdf" });
     const line = screen.getByRole("status");
-    expect(line).toHaveTextContent("Read file · proposal.pdf…");
-    expect(line).toHaveTextContent("0:42");
+    expect(line).toHaveClass("sr-only");
+    expect(line).toHaveTextContent(/^Read file · proposal\.pdf…$/);
   });
 
-  it("says it is writing the answer when no step is in flight", () => {
+  it("says it is working when no step is in flight, and draws no line", () => {
     render(TurnControl, { control: turnFor("sess_1") });
-    expect(screen.getByRole("status")).toHaveTextContent("Writing the answer…");
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("status")).toHaveTextContent("Working…");
     expect(screen.queryByRole("button", { name: /step/ })).toBeNull();
   });
 

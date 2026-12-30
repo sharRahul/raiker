@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { showToast } from "../toast.svelte";
   /**
    * Raiker Notes — a linked-Markdown notebook, Obsidian's way of working
@@ -22,7 +23,7 @@
   import NotesGraph from "../components/NotesGraph.svelte";
   import NotesTable from "../components/NotesTable.svelte";
   import NotesCanvas from "../components/NotesCanvas.svelte";
-  import { noteHref, noteToMarkdown, openLinkQuery, radialLayout, suggestNotes } from "../notes";
+  import { graphLabel, noteHref, noteToMarkdown, openLinkQuery, radialLayout, suggestNotes } from "../notes";
 
   type Index = Awaited<ReturnType<typeof api.notes.list>>;
   type Note = Awaited<ReturnType<typeof api.notes.read>>;
@@ -689,8 +690,8 @@
     {:else if index}
       <div class="welcome">
         <h2>Your notes</h2>
-        <p>Write in Markdown and link ideas with <code>[[Note name]]</code>. Tag with <code>#tag</code>. Links work both ways, so every note shows what links to it.</p>
-        <p>Choose a <a href="#/memory?tab=controls">Notes folder in Memory Controls</a> to share this notebook with Raiker's linked memory. Ask in Chat about something you wrote, and Raiker can read your notes to answer.</p>
+        <p use:explain>Write in Markdown and link ideas with <code>[[Note name]]</code>. Tag with <code>#tag</code>. Links work both ways, so every note shows what links to it.</p>
+        <p use:explain>Choose a <a href="#/memory?tab=controls">Notes folder in Memory Controls</a> to share this notebook with Raiker's linked memory. Ask in Chat about something you wrote, and Raiker can read your notes to answer.</p>
       </div>
       {#if index.notes.length > 0}<NotesGraph /><NotesTable />{/if}
       <NotesCanvas notes={index.notes} onflush={(flush) => { flushBoard = flush; }} />
@@ -734,7 +735,7 @@
               {#if layout[node.path]}
                 <a href={noteHref(node.path)}>
                   <circle cx={layout[node.path].x} cy={layout[node.path].y} r={node.path === note.path ? 7 : 4 + Math.min(node.links_in, 4)} class:centre={node.path === note.path} />
-                  <text x={layout[node.path].x} y={layout[node.path].y + 18} text-anchor="middle">{node.name}</text>
+                  <text x={layout[node.path].x} y={layout[node.path].y + 18} text-anchor="middle">{graphLabel(node.name)}<title>{node.name}</title></text>
                 </a>
               {/if}
             {/each}
@@ -798,7 +799,7 @@
   svg line { stroke:var(--border-strong, var(--border)); stroke-width:1; }
   svg circle { fill:var(--text-2); }
   svg circle.centre { fill:var(--accent, var(--text-1)); }
-  svg text { fill:var(--text-2); font-size:9px; }
+  svg text { fill:var(--text-2); font-size:12px; }
   .welcome { max-width:40rem; }
   @media (max-width: 64rem) {
     .notes { grid-template-columns:minmax(0,1fr); }

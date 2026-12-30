@@ -108,11 +108,10 @@ test("RT-QUI-59 — Home offers the model Chat already uses as the default (BUG-
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -123,7 +122,7 @@ test("RT-QUI-59 — Home offers the model Chat already uses as the default (BUG-
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
   // Deliberately not made the default here: the default is what this case is about.
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   await review.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
 
@@ -154,8 +153,8 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
   await chip.click();
-  await page.getByRole("radio", { name: /Ask before changes/ }).click();
-  await expect(chip).toHaveAttribute("aria-label", /Ask before changes$/);
+  await page.getByRole("radio", { name: /Ask first/ }).click();
+  await expect(chip).toHaveAttribute("aria-label", /Ask first$/);
   await page.getByLabel("Prompt", { exact: true }).fill("Reply with the single word CAREFUL.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await finished(page);
@@ -170,7 +169,7 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await second.goto(`${BASE}/#/new-chat?session=${session}`);
   await settled(second);
   const otherChip = second.getByRole("button", { name: /^How much Raiker does without asking:/ });
-  await expect(otherChip).toHaveAttribute("aria-label", /Ask before changes$/, { timeout: 60_000 });
+  await expect(otherChip).toHaveAttribute("aria-label", /Ask first$/, { timeout: 60_000 });
   await capture(second, `${SHOTS}/60-careful-on-a-second-browser.png`, second.locator(".footer-facts"));
   await other.close();
 });

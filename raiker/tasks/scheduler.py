@@ -572,7 +572,10 @@ class TaskScheduler:
         # Landed only if the write did: a cancellation that came in while this
         # settled kept its status, and nothing is delivered for it.
         after = self.store.load_task(task_id)
-        return after is not None and after.status != "cancelled"
+        landed = after is not None and after.status != "cancelled"
+        if landed and outcome != "waiting_for_approval":
+            self.store.add_task_result(task_id)
+        return landed
 
     def _rearm(
         self,
@@ -881,6 +884,23 @@ class TaskScheduler:
         TaskManager(self.store, EventLogWriter(self.store)).mark_task_started(
             task.task_id, trigger="schedule", note=late
         )
+        from raiker import personas
+
+        try:
+            persona = personas.for_unattended(self.store, principal_id, task.persona_id)
+        except personas.PersonaError:
+            self._land_outcome(
+                TaskManager(self.store, EventLogWriter(self.store)), task.task_id, "failed",
+                "Not run: the persona this routine answers as is no longer available. "
+                "Create the routine again with one you have.",
+                claim=task.claim_generation,
+            )
+            return
+        if persona is not None:
+            self.store.record_turn_persona(
+                turn_id=turn_id, session_id=run_session_id, persona_id=persona.persona_id,
+                name=persona.name, instructions_sha256=persona.instructions_sha256,
+            )
         submission = AgentGateway(self.workspace_root, principal_id=principal_id).submit_prompt_async(
             PromptEnvelope(
                 request_id=new_id("req_"), session_id=run_session_id, turn_id=turn_id,
@@ -897,7 +917,11 @@ class TaskScheduler:
                     # the tests" was given the assistant's method for it.
                     # BR-02 — and which task it is, so a Build cycle can be
                     # held to the repository the task was scheduled for.
-                    metadata={"surface": task.surface, "task_id": task.task_id},
+                    metadata={
+                        "surface": task.surface,
+                        "task_id": task.task_id,
+                        **({"persona": personas.turn_record(persona)} if persona is not None else {}),
+                    },
                 ),
                 options=PromptOptions(
                     model_profile=task.model_profile or "",
@@ -908,6 +932,9 @@ class TaskScheduler:
                     # DEC-12 step 6 — and its own cost limit, read at the turn's
                     # safe boundary before each further model call.
                     max_cost_usd=cost_limit(task.max_run_cost_usd),
+                    capability_modes=(
+                        personas.ceiling_capability_modes(persona.tool_ceiling) if persona is not None else {}
+                    ),
                 ),
             )
         )

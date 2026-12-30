@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -71,7 +72,7 @@ def build(wsl: bool = False) -> Path:
             "cargo is not on PATH. The runner is Rust; install a toolchain or "
             "use a release artefact built on a machine that has one."
         )
-    command = ["cargo", "build", "--release", "-p", BINARY]
+    command = ["cargo", "build", "--locked", "--release", "-p", BINARY]
     if wsl:
         command += ["--target", WSL_TRIPLE]
     subprocess.run(command, cwd=CRATE, check=True)  # noqa: S603 - fixed argv, no shell
@@ -88,7 +89,11 @@ def install(built: Path, wsl: bool = False) -> Path:
     directory = installed_directory(wsl)
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / binary_name(wsl)
-    shutil.copy2(built, destination)
+    # A new file and not new contents: macOS can keep the signature of a program
+    # that has already run, and then refuses the one written over it.
+    staged = destination.with_name(f".{destination.name}.new")
+    shutil.copy2(built, staged)
+    os.replace(staged, destination)
     # RU-05 — the MXC probe's contained child, a selftest-only binary built
     # with the runner (the runner itself links MXC and cannot run contained).
     selftest = built.with_name("raiker-selftest.exe")

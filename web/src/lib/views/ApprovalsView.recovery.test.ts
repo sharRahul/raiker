@@ -30,7 +30,7 @@ const DETAIL = {
   diff: "--- a/notes.txt\n+++ b/notes.txt\n+hello\n",
   diff_path: "notes.txt",
   preview_kind: "file_diff",
-  metadata_only_notice: "Approving this performs the change shown above, once, in your workspace.",
+  metadata_only_notice: "Approving this performs the change shown below, once, in your workspace.",
   executes_on_approval: true,
 };
 

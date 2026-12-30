@@ -107,17 +107,28 @@ export function deviceTimezone(): string | null {
 /**
  * The zone in force for this owner, by the backend's own precedence.
  *
- * `host` is deliberately unreachable from the browser: a page cannot read the
- * server's operating-system zone, so when neither stored key holds a value the
- * page says `fallback` — which is the honest thing to say, because it does not
- * know whether the host will supply one.
+ * A page cannot read the server's operating-system zone, so when neither
+ * stored key holds a value it needs *host*: what the runtime itself answered
+ * (`GET /api/environment`). Without that answer it says `fallback`.
  */
-export function resolvedTimezone(settings: Record<string, unknown>): ResolvedTimezone {
+export function resolvedTimezone(
+  settings: Record<string, unknown>,
+  host: ResolvedTimezone | null = null,
+): ResolvedTimezone {
   const owner = asZone(settings[TIMEZONE_KEY]);
   if (owner) return { zone: owner, source: "owner_setting" };
   const device = asZone(settings[DEVICE_TIMEZONE_KEY]);
   if (device) return { zone: device, source: "device_preference" };
-  return { zone: "UTC", source: "fallback" };
+  return host ?? { zone: "UTC", source: "fallback" };
+}
+
+/**
+ * The runtime's own answer, kept only when it came from the machine it runs on:
+ * a stored key is read from the settings on the page, which may be newer.
+ */
+export function hostTimezone(context: { timezone: string; timezone_source: string }): ResolvedTimezone | null {
+  const zone = asZone(context.timezone);
+  return zone !== null && context.timezone_source === "host" ? { zone, source: "host" } : null;
 }
 
 /**
@@ -127,10 +138,13 @@ export function resolvedTimezone(settings: Record<string, unknown>): ResolvedTim
  * same zone, or when there is nothing new to propose. Offering a row that
  * changes nothing is noise the owner has to read and dismiss.
  */
-export function timezoneProposal(settings: Record<string, unknown>): string | null {
+export function timezoneProposal(
+  settings: Record<string, unknown>,
+  host: ResolvedTimezone | null = null,
+): string | null {
   const device = deviceTimezone();
   if (!device) return null;
-  const current = resolvedTimezone(settings);
+  const current = resolvedTimezone(settings, host);
   return current.zone === device ? null : device;
 }
 

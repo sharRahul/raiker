@@ -42,6 +42,10 @@ class MemoryProposal(TypedDict):
     source_turn_id: str
     #: ``user`` or ``assistant`` for a proposal from a turn; empty otherwise.
     source_role: str
+    #: Why this one may not be kept together with others: ``secret``,
+    #: ``personal``, ``reads_like_instruction``, ``changes_check`` or
+    #: ``repeats_memory``. ``None`` when it may.
+    own_decision: str | None
 
 
 class MemoryRelationshipProposal(TypedDict):
@@ -69,6 +73,20 @@ class ProposalDecided(TypedDict):
     decision: str
     memory_id: NotRequired[str]
     relationship_proposals: NotRequired[int]
+
+
+class ProposalResult(TypedDict):
+    """One of several decided together; no reason means it failed, not refused."""
+
+    candidate_id: str
+    ok: bool
+    reason_code: str | None
+    memory_id: str | None
+
+
+class ProposalsDecided(TypedDict):
+    ok: bool
+    results: list[ProposalResult]
 
 
 class MemoryVaultSynced(TypedDict):
@@ -444,6 +462,7 @@ def memory_proposal(row: dict[str, Any]) -> MemoryProposal:
         "source_session_id": str(row.get("source_session_id") or ""),
         "source_turn_id": str(row.get("source_turn_id") or ""),
         "source_role": str(row.get("source_role") or ""),
+        "own_decision": cast(str | None, row.get("own_decision")),
     }
 
 

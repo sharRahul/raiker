@@ -100,6 +100,26 @@ Models and first-run setup say **Running on this device** and offer **Choose a
 model**, listing exactly the models your Ollama is serving. Nothing is chosen
 for you.
 
+**One named model, if you want a suggestion.** Above that list, setup and
+**Models → Add model → On this computer** name one model that fits this
+computer, with its exact Ollama tag, download size and the memory it needs.
+**Download** is the only thing that starts it. The card shows progress and
+**Cancel**, then Raiker tests the model and makes it your default; a cancelled
+download or a failed test leaves your default alone. If the model is already
+here the button says **Use** instead.
+
+| Memory | Model | Download |
+|---|---|---|
+| 6 GB | `qwen3.5:2b-q4_K_M` | 1.9 GB |
+| 8 GB | `qwen3.5:4b-q4_K_M` | 3.3 GB |
+| 16 GB | `qwen3.5:9b-q4_K_M` | 6.6 GB |
+| 32 GB, with graphics acceleration | `qwen3.5:27b-q4_K_M` | 17.5 GB |
+
+Sizes come from Ollama's library; the memory figures are Raiker's own planning
+values. With less memory, or without room on the disk for the download and 2 GB
+to spare, the card says so and points to a smaller model file or an account.
+Without Ollama it opens Ollama's official download first.
+
 The model you choose is remembered, and it is checked as you choose it, so it
 reads **Ready** straight away. From then on Raiker checks it again on its own
 every fifteen seconds: stop Ollama and the row says it is not running and
@@ -136,7 +156,8 @@ that.
 ## Local discovery and acquisition
 
 - **Ollama:** open the official installer from Models and pull a model by exact
-  name — the box starts empty, so nothing is pulled that you did not type.
+  name — the box starts empty, so nothing is pulled that you did not type or
+  accept on the recommendation card.
   Raiker tracks progress and rechecks the catalogue when the pull ends.
 - **LM Studio:** Raiker opens LM Studio's official download; Raiker does not
   redistribute it. Start the local server, then select an exact catalogue model.
@@ -327,19 +348,23 @@ the foot of the card.
 
 ## Connect a hosted provider
 
-**Models → Add model** → **An account I have** → the provider → paste the key →
-**Connect** → choose a model → **Make default** if it should answer new chats.
-**Add model** is one dialog in three steps — where the model comes from, the
-details that source needs, then a review — so the page underneath does not
-change while you add one.
+**Models → Add model** → the provider → paste the key → **Connect**.
+
+That is all of it. **Get a key** beside the field opens the provider's own page
+in your browser, and **Show** lets you check what you pasted. Raiker then reads
+the provider's models and tests them, starting with its newest mid-size one,
+until one answers. The first model you connect becomes your default. After that
+your default is yours: another provider is added beside it and never replaces it.
+**Choose models…** changes the choice, and a provider whose models do not answer
+says so and lets you pick.
 
 The Models page is one page rather than tabs:
 
 | Part | What it answers |
 |---|---|
 | **Profile card** | What is powering Chat, Build and Design; **Change** picks another model |
-| **My models** | Every model you have set up, wherever it runs, as a list with the chosen model's detail beside it — its actions, which surfaces use it, and its usage and spend |
-| **Add model** | Run one on this computer, use an account you have, fetch from Hugging Face, or point at a custom endpoint |
+| **My models** | Every model Raiker can see, set up or only installed, each with its state, as a list with the chosen model's detail beside it — its actions, which surfaces use it, and its usage and spend |
+| **Add model** | Every provider by name, with a search: run one on this computer, use an account you have, fetch from Hugging Face, or point at your own server |
 
 What is serving, what a turn falls back to, and long jobs now live in
 **Settings → Advanced → Model serving**; spend across every provider, the
@@ -353,7 +378,8 @@ remain visible above them. The Library manages approved folders; Activity follow
 downloads and other jobs; Advanced holds GPU/context settings, fallback order,
 the advisor and side-task models.
 
-In Add model, search for a provider, then use its one main action. **Permissions
+In Add model, search for a provider or filter by **This computer**, **Accounts** or
+**Servers**, then use its one main action. **Permissions
 and network** holds the connection-wide policy facts; **Privacy and cost** holds
 each provider's details. On this computer keeps optional installation and pull
 tools under **Install a local server or download a model**. Hugging Face uses its
@@ -369,7 +395,7 @@ That is the whole flow. Behind it:
 | Add the host to `RAIKER_MODEL_EGRESS_ALLOWLIST` and restart | Nothing. Saving the connection authorises that connection's own address — its scheme, host and port — and no other. The variable is retired: if it is still set, Raiker says so once in its log and otherwise ignores it. You can remove it. |
 | Generate a vault key in Settings first | The key is generated on first use at `0600`. Settings still owns viewing, rotating, and clearing it. |
 
-Then press **Choose model…** — Raiker asks the provider for its current live
+To pick a model yourself, press **Choose models…** — Raiker asks the provider for its current live
 catalogue — pick a model, and **Use model**. Switching model takes effect on the
 next turn; the composer chip and provider card both name the chosen model. A card
 that has not got one says nothing on that line — **Select models…** is the offer,
@@ -391,13 +417,26 @@ OpenRouter offers some free models only to apps on its own list. Raiker says so
 repair is another model, not another key. OpenRouter requests name Raiker as the
 calling app.
 
+Some of these APIs need a word before you paste a key:
+
+- **Z.ai** (GLM) and **Qwen** (Alibaba Cloud Model Studio) document no way to
+  list models at the address Raiker uses, so Raiker offers the models their
+  documentation names. Storing the key does not check it; testing a model does.
+- **Z.ai** GLM Coding Plan keys use a different address and do not work here.
+- **Moonshot AI** (Kimi) keys must come from its international platform, and
+  **Qwen** keys from the Singapore region.
+- **Perplexity** is its Orchestrator API: your prompt goes to Perplexity, which
+  passes it to the model you choose, including models made by other companies.
+  Its own web-searching Sonar models are not offered.
+
 **How long an answer may be.** Anthropic allows 16,000 output tokens and
 OpenAI, OpenRouter, Ollama and LM Studio 16,384, each measured with a real key.
 Several hosted profiles allow 8,192, and Together,
 Fireworks, NVIDIA NIM and Hugging Face 4,096 — the limits each provider
 publishes, not yet measured with a key, which is part of why those cards say
 *Experimental*. An OpenAI-compatible server of your own keeps 1,024 until you
-know what it accepts.
+know what it accepts. Z.ai, Moonshot AI, Qwen, MiniMax and Perplexity are
+allowed 16,384, from their documentation and also not yet measured with a key.
 
 ### Is your own server set up for agent work?
 
@@ -813,7 +852,7 @@ keeping either side of it.
 
 ## Off-machine provider posture
 
-**Models → Add model → An account I have → Permissions and network** shows
+**Models → Add model →** a provider **→ Permissions and network** shows
 five read-only facts about everything that would leave this machine: the hosted model gate, the private-network gate, how
 many off-machine providers you have connected, how many off-machine profiles
 exist, and **Through your proxy** — whether hosted requests go through the

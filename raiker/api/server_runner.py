@@ -129,12 +129,24 @@ class CertificateReloader:
             self.check()
 
 
+#: How long a request still running may take to finish once the host is told to
+#: stop. Without a limit, quitting waited for as long as a model took to answer.
+#: The turn that is cut off is recorded as interrupted when the host next starts.
+STOP_GRACE_SECONDS = 10
+
+
 def _config(app: Any, **options: Any) -> uvicorn.Config:
     # BUG-347 — uvicorn's own proxy-header handling would rewrite the socket
     # peer from X-Forwarded-For whenever the peer is 127.0.0.1, so a header
     # would decide who the client is. Raiker reads the real peer and decides
     # what a forwarded request is itself (raiker/api/proxy_guard.py).
-    return uvicorn.Config(app, proxy_headers=False, forwarded_allow_ips="", **options)
+    return uvicorn.Config(
+        app,
+        proxy_headers=False,
+        forwarded_allow_ips="",
+        timeout_graceful_shutdown=STOP_GRACE_SECONDS,
+        **options,
+    )
 
 
 def companion_config(app: Any, remote: RemoteSocket) -> uvicorn.Config:

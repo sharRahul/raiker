@@ -68,6 +68,7 @@ from raiker.models.readiness import (
     ModelReadinessService,
     ProviderCatalogueProbe,
 )
+from raiker.models.registry import RegistryError
 from raiker.runtime import mcp_elicitation
 from raiker.runtime.attachments import (
     DOCX_MEDIA_TYPE,
@@ -81,6 +82,7 @@ from raiker.runtime.authority.models import Principal
 from raiker.runtime.identity.presentation import owner_user_metadata
 from raiker.runtime.interrupts import InterruptController
 from raiker.runtime.restart_recovery import UNFINISHED_TURN_SUMMARY, settle_unfinished_turn
+from raiker.sessions.manager import SessionManager
 from raiker.storage.sqlite import SQLiteStore
 from raiker.storage.stores.conversations import TURN_PAUSE_REASON
 from raiker.tasks.manager import TaskManager
@@ -122,13 +124,18 @@ async def _require_model_ready(
     asked to set it up again merely because the TTL passed.
     """
     store = SQLiteStore(_ws(request))
-    await ModelReadinessService(
-        store, probe=ProviderCatalogueProbe(store)
-    ).require_ready_async(
-        principal_id,
-        profile_id,
-        model,
-    )
+    try:
+        await ModelReadinessService(
+            store, probe=ProviderCatalogueProbe(store)
+        ).require_ready_async(
+            principal_id,
+            profile_id,
+            model,
+        )
+    except RegistryError as exc:
+        raise HTTPException(
+            status_code=404, detail={"reason_code": "unknown_model_profile"}
+        ) from exc
 
 
 _MAX_ATTACHMENTS = 8
@@ -187,11 +194,50 @@ def _turn_persona(workspace: str | Path, principal_id: str, body: PromptRequest)
     return persona
 
 
+def _turn_toolset(workspace: str | Path, principal_id: str, body: PromptRequest) -> dict[str, Any] | None:
+    """The toolset this turn runs under: the one it names, else its conversation's.
+
+    A set that cannot be found is not a refusal here: the turn runs with no
+    optional tools and says so, and never with all of them.
+    """
+    from raiker import toolsets
+
+    store = SQLiteStore(workspace)
+    chosen = (body.toolset_id or "").strip()
+    if not chosen:
+        return toolsets.session_record(store, body.session_id) if body.session_id else None
+    return toolsets.turn_record(store, store.principal_user_id(principal_id), chosen)
+
+
+def _keep_session_toolset(workspace: str | Path, envelope: PromptEnvelope, body: PromptRequest, user_id: str | None) -> None:
+    """A set chosen for this turn stays the conversation's until another is chosen."""
+    from raiker import toolsets
+
+    chosen = (body.toolset_id or "").strip()
+    if not chosen:
+        return
+    stored = None if chosen == toolsets.ALL_TOOLS else chosen
+    store = SQLiteStore(workspace)
+    if store.load_session(envelope.session_id) is None:
+        if stored is None:
+            return
+        # The gateway opens a new conversation the same way a moment later and
+        # finds this one; the choice has to be on it before the first turn runs.
+        surface = str(envelope.prompt.metadata.get("surface") or "chat")
+        project_id = envelope.prompt.metadata.get("project_id")
+        SessionManager(store, workspace).get_or_create(
+            envelope.session_id, user_id=user_id, origin=surface,
+            project_id=project_id if surface == "build" and isinstance(project_id, str) else None,
+        )
+    store.set_session_toolset(envelope.session_id, stored, user_id)
+
+
 def _build_envelope(
     body: PromptRequest,
     principal_id: str = "local_user",
     workspace: str | Path | None = None,
     persona: Any = None,
+    toolset: dict[str, Any] | None = None,
 ) -> PromptEnvelope:
     prompt_text = body.text
     command_trigger: str | None = None
@@ -237,6 +283,9 @@ def _build_envelope(
         # As Claude Code's output styles: how answers are shaped, never what a turn may do.
         "output_style": load_output_style(workspace, principal_id) if workspace is not None else "default",
     }
+    # Left out for all tools: the turn then reads its conversation's own choice.
+    if toolset is not None:
+        metadata["toolset"] = toolset
     if command_trigger is not None:
         metadata["skill_command"] = command_trigger
     if persona is not None:
@@ -571,8 +620,18 @@ async def _prepare_turn(
         # The persona's default model, held to readiness and the execution
         # profile below exactly like a model chosen in the composer.
         body = dataclasses.replace(body, model_profile=persona.model_profile, model=persona.model or "")
+    if (
+        not (body.model_profile or "").strip()
+        and (body.shown_model_profile or "").strip()
+        and (body.shown_model or "").strip()
+    ):
+        # Following the default means the one on screen: it may have been
+        # changed on another device since, and to one that is not local.
+        body = dataclasses.replace(body, model_profile=body.shown_model_profile, model=body.shown_model)
     try:
-        envelope = _build_envelope(body, session.principal_id, workspace, persona)
+        envelope = _build_envelope(
+            body, session.principal_id, workspace, persona, _turn_toolset(workspace, session.principal_id, body)
+        )
     except ContractValidationError as exc:
         return _TurnRefusal(kind="invalid", response=_invalid_response(exc))
     # DEC-22 step 3 — a Retry names the turn it asks again; the source must be
@@ -628,6 +687,7 @@ async def _prepare_turn(
             detail=instruction_refusal,
         )
     _record_attachment_refs(workspace, envelope, session.principal_id)
+    _keep_session_toolset(workspace, envelope, body, principal.delegated_by_user_id)
     if persona is not None:
         SQLiteStore(workspace).record_turn_persona(
             turn_id=envelope.turn_id, session_id=envelope.session_id, persona_id=persona.persona_id,

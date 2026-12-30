@@ -33,7 +33,7 @@ export type StageId = (typeof SETUP_STAGES)[number]["id"];
 export type SetupMode = "install" | "update" | "repair";
 
 /** The actions the Setup page may ask for; anything else is ignored. */
-export const SETUP_ACTIONS = ["start", "retry", "open", "logs", "quit"] as const;
+export const SETUP_ACTIONS = ["start", "retry", "open", "shortcut", "logs", "quit"] as const;
 export type SetupAction = (typeof SETUP_ACTIONS)[number];
 export const SETUP_CHANNELS = { event: "raiker-setup:event", action: "raiker-setup:action" } as const;
 

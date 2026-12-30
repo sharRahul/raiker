@@ -10,7 +10,8 @@ machine turn acted while account resources remain scoped to the human owner.
 **Tasks → Plan work.** The page reads top-down — the counts, the board, then
 finished work — and the composer is docked at the bottom, where Chat, Build and
 Design keep theirs, so it stays in reach however long the board grows. The
-templates sit just above it. The composer asks two questions, in this order: **when
+templates end the list. The send key in **Settings** creates the task, and Shift + Enter
+starts a new line. The composer asks two questions, in this order: **when
 to run**, and — only where there is a choice — **how it runs**.
 
 | When to run | How it runs | Extra fields | Button | Behaviour |
@@ -23,7 +24,7 @@ to run**, and — only where there is a choice — **how it runs**.
 A background agent starts now, so **How it runs** is asked under **Now** and
 nowhere else — there is no scheduled variant of it to compose.
 
-**Morning Brief on Home.** Choose a time and a weekday or daily schedule. A
+**Morning Brief on Home.** Home offers it once setup has nothing left to fix. Choose a time and a weekday or daily schedule. A
 brief uses the sources its tools can list or search. Outlook supports bounded
 calendar and inbox reads. Google Calendar and Gmail need an MCP server or
 plugin that can list events or search messages. If setup cannot confirm the
@@ -69,6 +70,9 @@ that is what the scheduler does: a machine that was asleep does not wake up
 running the same cycle twice. Build's side panel offers the same choice for a
 standing agent; leaving its **First run** empty starts the first cycle on the
 next scheduler tick.
+
+**Drafts.** A draft routine is one row with its schedule, and it stays off. **Edit** opens
+its form, **Check** says what would stop it, and **Turn on** starts it.
 
 **Custom schedules.** A routine draft's **Repeat** also offers **Custom…**,
 which takes either an interval or a cron line, as Claude Code's scheduled tasks
@@ -122,6 +126,20 @@ says why it could not finish. Raiker does not wait when a fallback model is read
 **When a run starts late.** A run that starts more than five minutes after its
 slot says so in its history, with the time it was due. A result sent to a
 channel starts with the same line.
+
+**Answer as.** A task or routine can use one of your
+[personas](working-in-chat.md). Every run then follows its instructions and has
+only the tools it keeps, still inside your permissions. If the persona is
+missing, the run stops and says so. A persona that work or a channel uses cannot
+be removed until you change that work.
+
+**New results.** A task shows **New result**, or a count such as **3 new**, when
+runs finished since you last opened it. Opening the task clears the mark. Your own
+replies never count.
+
+**List or board.** **Board** (the columns icon) in the Tasks toolbar shows the same tasks in four
+columns: Planned, Running, Waiting and Finished. It is another view, not another
+list: a task moves when its run does. The choice is kept on this device.
 
 ### The time a schedule is written in
 
@@ -443,10 +461,15 @@ record as Diagnostics › Audit log.
 **Home** is the first thing Raiker opens on. Under its composer, the board
 answers one question: what is Raiker doing right now. It has three boards.
 
-- **Running now** — a governed cycle in flight, two at most, with **View all**
-  opening the live board when there are more. Each one can be stopped at its
-  next safe boundary. A repeating task appears here *while its cycle runs*, and
-  carries its cadence and next slot with it.
+- **Running now** — everything running or waiting this moment: Chat and Build
+  turns, tasks, routines and the subagents of a running task. What waits for you
+  comes first. Each row names its persona or model, what it is doing and, when
+  that is recorded, for how long. **Stop** asks a turn or task to stop at its
+  next safe boundary; a subagent stops with its task. **Review** opens the
+  approval with its full detail, because nothing is approved from this list, and
+  **Answer** opens the conversation that asked. Five are shown, then **Show
+  all**. A repeating task appears here *while its cycle runs*, and carries its
+  cadence and next slot with it.
 - **Standing agents** — work with a repeating cadence that is waiting for its
   next cycle, one governed turn per cycle.
 - **Scheduled runs** — a single future run that has not fired yet.

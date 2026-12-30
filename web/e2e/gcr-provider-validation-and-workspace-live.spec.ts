@@ -44,7 +44,6 @@ test("the key saves, and the card says so", async ({ page }) => {
   const card = await hostedProviderCard(page, BASE, "Anthropic");
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     await page.locator(".signin-connect").click();
     await expect(page.locator(".signin-overlay")).toHaveCount(0, { timeout: 60_000 });

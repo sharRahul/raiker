@@ -297,7 +297,7 @@ describe("ApprovalsView", () => {
         ...DETAIL,
         executes_on_approval: true,
         metadata_only_notice:
-          "Approving this performs the change shown above, once, in your workspace.",
+          "Approving this performs the change shown below, once, in your workspace.",
       },
       "POST /api/approvals/appr_1/resolve": {
         approval_id: "appr_1",
@@ -312,7 +312,7 @@ describe("ApprovalsView", () => {
 
     await openFirst();
     expect(
-      await screen.findByText(/approving this performs the change shown above/i),
+      await screen.findByText(/approving this performs the change shown below/i),
     ).toBeInTheDocument();
     await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
 

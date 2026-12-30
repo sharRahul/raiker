@@ -5,7 +5,9 @@ import { AGENT_CADENCES } from "./agentCadence";
 
 describe("QUI-F06 schedule templates", () => {
   it("offers the three named templates, each a repeating cadence the runtime knows", () => {
-    expect(SCHEDULE_TEMPLATES.map((template) => template.label)).toEqual(["Morning brief", "Weekly inbox tidy", "Watch this page"]);
+    expect(SCHEDULE_TEMPLATES.map((template) => template.label)).toEqual([
+      "Morning brief", "Weekly inbox tidy", "Watch this page", "Week in review", "Topic digest", "Project check",
+    ]);
     const known = new Set(AGENT_CADENCES.map((cadence) => cadence.id));
     for (const template of SCHEDULE_TEMPLATES) expect(known.has(template.every)).toBe(true);
   });

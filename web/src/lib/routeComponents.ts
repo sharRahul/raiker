@@ -21,6 +21,7 @@ import type { Component } from "svelte";
  * emit one stable chunk per route.
  */
 export type LazyRouteId =
+  | "build"
   | "work"
   | "memory"
   | "notes"
@@ -46,6 +47,7 @@ export type RouteComponent = Component<any, any, any>;
 type Loader = () => Promise<{ default: RouteComponent }>;
 
 const LOADERS: Record<LazyRouteId, Loader> = {
+  build: () => import("./views/BuildView.svelte"),
   work: () => import("./views/WorkView.svelte"),
   memory: () => import("./views/MemoryView.svelte"),
   notes: () => import("./views/NotesView.svelte"),

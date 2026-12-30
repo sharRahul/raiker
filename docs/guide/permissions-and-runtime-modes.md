@@ -116,16 +116,6 @@ really disables: while it is off, no capability can reach a runtime state, and
 the refusal reads `activation_blocked: runtime_mode_not_active`, which now means
 *the agent runtime is disabled* and nothing else.
 
-**This replaced five modes** — Development preview, Local single user safe,
-Local single user runtime, Multi user local runtime, and Hosted or networked
-runtime. They were a fifth answer in front of four that already decided
-everything: the capability's own gate, its threat-model acknowledgement, its
-human confirmation token, and whether a real executor is registered for it.
-Every capability copy that used to send you to a runtime mode now points at
-**Permissions**, because that is where every runtime-level block resolves. If
-you have an older bookmark or a stored audit row naming one of the five, it
-still resolves to the single runtime rather than failing.
-
 ---
 
 ## Where work executes
@@ -215,6 +205,25 @@ reading a page — **Settings → Web access** and its deny list decide where it
 may read — so a site rule would have no prompt to remove. A command
 part your Permissions deny is still refused.
 
+### Toolsets
+
+**Permissions → Toolsets** lists named groups of tools a conversation or a
+channel can be limited to. **Research**, **Coding** and **Messaging** are built
+in and read-only; **Copy** starts your own from one, and **Add toolset** starts
+an empty one. Give it a name and tick its tools. Each set shows which channels
+and how many conversations use it.
+
+A toolset sits on top of your permissions and only narrows them. A tool that is
+off stays off inside every set, and one that asks still asks. All connected MCP
+servers are one entry, *Connected MCP servers*. The built-in sets leave out
+creating tasks, because a task runs later on its own, outside the conversation
+and its set; you can add it to a set of your own.
+
+A set a channel uses cannot be removed until that channel has another. Removing
+one that only conversations use names how many; those conversations then have no
+optional tools until you choose again. Choosing a set is described in
+[Working in Chat](working-in-chat.md#toolsets--which-tools-a-conversation-may-use).
+
 ### Commands that never ask
 
 Commands that only read — `ls`, `cat`, `head`, `grep`, `find` (without
@@ -256,7 +265,7 @@ Each catalogue connection's detail in **Connections** offers three presets:
 
 - **Read only**, where every new connection starts: reads go ahead under your
   permissions, and a change is refused for this connection whatever else allows it.
-- **Ask before changes**: every change waits for you.
+- **Ask first**: every change waits for you.
 - **Custom**: your permissions as set, opened at the connection's permission.
 
 A connection added before presets existed reads as **Custom**, so nothing it
@@ -462,7 +471,7 @@ MCP) require all three of:
   not a credential you have to obtain from anywhere;
 - a **threat-model acknowledgement** tick.
 
-**Confirm change** stays disabled until they are satisfied. The dialog names
+The confirm button, which names the change, stays disabled until they are satisfied. The dialog names
 you by your display name; who is acting is decided by your signed-in session,
 never by what the page shows.
 
@@ -612,7 +621,7 @@ asks*; it never turns a permission on.
 | **Work in the sandbox** | File writes, patches, checkpoint restore, shell commands, processes and task management to **Allow**. Only local task drafts qualify as internal preparation; scheduling or starting them is excluded. Everything else, including git push, memory, messages and anything that leaves this machine, to **Ask me**. Offered only after the command sandbox's probe measures every mandatory observation enforced; installation alone is insufficient. |
 | **Read-only** | Anything that changes files, memory or git, runs a program, sends a message, installs a plugin, generates an image or exports telemetry to **Never**; everything else to **Ask me**. |
 
-With the **Work in sandbox** approval policy, verified preparation runs in
+With the **Work in the sandbox** approval policy, verified preparation runs in
 the same owner-bound task copy across file tools and commands, including
 attached project folders outside the data workspace. The real project waits
 for Apply. Explicit Ask/Deny restrictions and critical confirmation still
@@ -655,7 +664,7 @@ particular action. Change anything it shows in the list below it.
 
 The **approval mode** is set in **Permissions → Advanced** under *When
 something needs your decision* (Build's composer also shows it while it is not
-*Manually approve*). Chat's and Home's composers carry a per-conversation
+*Ask first*). Chat's and Home's composers carry a per-conversation
 **profile chip** instead, **Careful** or **Standard**, which can only make
 Raiker ask more ([Working in Chat](working-in-chat.md#how-careful-raiker-is-in-this-conversation)).
 The approval mode is a per-account preference that persists across sessions. It decides
@@ -666,10 +675,10 @@ decides whether the user is paused for an ordinary eligible action.
 
 | Policy | Behaviour |
 |---|---|
-| **Work in sandbox** (default) | Prepares edits, patches and foreground tests in the authenticated task's disposable copy after checking measured enforcement. Asks before consequential effects. |
-| **Manually approve** | Pauses for each ordinary action that needs a decision. |
+| **Work in the sandbox** (default) | Prepares edits, patches and foreground tests in the authenticated task's disposable copy after checking measured enforcement. Asks before consequential effects. |
+| **Ask first** | Pauses for each ordinary action that needs a decision. |
 | **Accept edits** | As in Claude Code: file changes inside the project (`write_file`, `edit_file`, `apply_patch`) go ahead without asking; commands, git, memory and anything leaving the machine still ask. Only the prompt is skipped: `.git` and `.raiker` stay protected, nothing is written outside the workspace, critical changes still ask, the Permissions switch for file writing still applies, and a checkpoint is taken so the change can be undone. |
-| **Decline, don't ask** | Performs authorized preparation; refuses anything still needing a decision instead of leaving an unattended prompt. |
+| **Unattended** | Performs authorized preparation; refuses anything still needing a decision instead of leaving an unattended prompt. |
 
 The same policy applies to Chat, Build, Design and other tool-using workflows.
 An enabled capability is not permission to perform every effect. Applying a
@@ -678,8 +687,8 @@ memory, and new access or network destinations require their own authority.
 Explicit Ask or Deny restrictions still apply. A missing or failed sandbox
 never causes a command to run unrestricted.
 
-Older **Automatically approve** settings are read as **Work in sandbox**;
-older **Skip all approvals** settings become **Manually approve**. Neither
+Older **Automatically approve** settings are read as **Work in the
+sandbox**; older **Skip all approvals** settings become **Ask first**. Neither
 migration creates a grant. Saved manual and unattended choices are retained.
 
 The policy is remembered across composers. It does not enable capabilities

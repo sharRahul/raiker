@@ -65,7 +65,6 @@ test.afterAll(async () => await context?.close());
 test("the batching model is connected through the product UI", async () => {
   test.setTimeout(180_000);
   const card = await hostedProviderCard(page, BASE, "OpenAI-compatible");
-  await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
   await page.getByRole("button", { name: /Advanced: custom endpoint/ }).click();
   await page.getByPlaceholder("https://…").fill(STUB_ENDPOINT);
   await page.locator(".signin-connect").click();

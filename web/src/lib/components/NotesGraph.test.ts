@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NotesGraph from "./NotesGraph.svelte";
 import { stubFetch } from "../test-helpers";
-import { filterGraph, graphViewBox, ringLayout } from "../notes";
+import { filterGraph, graphLabel, graphViewBox, labelsThatFit, ringLayout } from "../notes";
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -18,6 +18,18 @@ const EDGES = [
   { source: "B.md", target: "Hub.md" },
   { source: "Hub.md", target: "B.md" },
 ];
+
+describe("graph labels", () => {
+  it("keeps the end of a long name, where similar names differ", () => {
+    expect(graphLabel("Hub")).toBe("Hub");
+    expect(graphLabel("Quarterly planning note number 12")).toBe("Quarterly p…number 12");
+  });
+  it("draws only labels that do not collide, most-linked first", () => {
+    const notes = [{ path: "a", name: "First long name" }, { path: "b", name: "Second long name" }, { path: "c", name: "Third" }];
+    const placed = { a: { x: 100, y: 100 }, b: { x: 130, y: 104 }, c: { x: 130, y: 160 } };
+    expect([...labelsThatFit(notes, placed)]).toEqual(["a", "c"]);
+  });
+});
 
 describe("filterGraph", () => {
   it("ranks by links, hides unlinked notes unless asked and caps what is drawn", () => {

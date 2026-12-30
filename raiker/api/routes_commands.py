@@ -271,7 +271,7 @@ def put_command_egress(
     try:
         settings = save_settings(request.app.state.workspace_root, body.enabled, body.domains)
     except ValueError as exc:
-        raise refusal(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
+        raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     _audit_workspace(
         request, owner, "", "command_egress_changed",
         {"enabled": settings.enabled, "domain_count": len(settings.domains)},

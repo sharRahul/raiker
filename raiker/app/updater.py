@@ -6,9 +6,9 @@ that moves bytes between them. It is separate so that every decision either side
 is testable without a network, and so the one function that does egress is one
 function.
 
-Two properties matter more than the code. **Raiker asks nobody by default** — a
-check needs a channel the owner pinned, and without one no request is made.
-And **the fetch is never trusted**: the index is verified against the pinned
+Two properties matter more than the code. **A copy that cannot update itself is
+only told** — without a platform signature or a channel, the check reads the list
+of published releases (:mod:`raiker.app.new_version`) and downloads nothing. And **the fetch is never trusted**: the index is verified against the pinned
 public key before its contents are read, the artifact is verified against a
 signed manifest before it is extracted, and download size is bounded so a
 channel cannot fill an owner's disk by answering a status check.
@@ -17,10 +17,12 @@ channel cannot fill an owner's disk by answering a status check.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from raiker.app.desktop_update import install_kind
 from raiker.app.installation import (
     ChannelConfig,
     Installation,
@@ -32,6 +34,7 @@ from raiker.app.installation import (
     update_status,
     workspace_schema_generation,
 )
+from raiker.app.new_version import RELEASES_URL, newest, recall, remember
 from raiker.app.update import UpdateError, UpdateResult, apply_signed_update
 
 #: A generous ceiling for a desktop application bundle. Its job is to stop an
@@ -73,16 +76,18 @@ def check_for_update(
 ) -> UpdateStatus:
     """Ask the configured channel once, and report what it said.
 
-    Every local refusal — a source checkout, an unsigned build, no channel —
-    is reached before any request, so the common case makes no request at all.
+    A source checkout is answered without a request. A copy with no platform
+    signature or no channel asks which versions are published, and nothing more.
     """
     install = installation or detect_installation()
     config = read_channel_config(workspace_root)
     local = update_status(workspace_root, installation=install)
-    if config is None or local.state in {"source_checkout", "unsigned_build"}:
+    if local.state == "source_checkout":
         return local
 
     fetcher = fetch or https_fetcher()
+    if config is None or not install.signed:
+        return _look_for_newer(workspace_root, install=install, fetcher=fetcher, local=local)
     try:
         index = fetcher(config.url, MAX_METADATA_BYTES)
         signature = fetcher(config.url + ".sig", MAX_METADATA_BYTES)
@@ -108,6 +113,33 @@ def check_for_update(
         fetched_index=(index, signature),
         checked_at=_now(),
     )
+
+
+def _look_for_newer(
+    workspace_root: str | Path, *, install: Installation, fetcher: Fetcher, local: UpdateStatus
+) -> UpdateStatus:
+    """Read the published releases, remember the answer, and say what it was."""
+    seen = replace(recall(workspace_root), checked_at=_now())
+    kind = install_kind() if install.distribution == "desktop" else None
+    try:
+        found = newest(
+            fetcher(RELEASES_URL, MAX_METADATA_BYTES),
+            current=install.version,
+            channel=install.channel,
+            target=install.target,
+            direct=kind is not None and kind.replaces_in_place,
+        )
+    except Exception:  # noqa: BLE001 - offline, refused or unreadable: one answer
+        # An earlier find still stands; only the moment of asking is new.
+        remember(workspace_root, replace(seen, reached=seen.found is not None))
+        return replace(
+            local,
+            state="unreachable",
+            message="Raiker could not check for a new version. Nothing changed. Try again when you are online.",
+            checked_at=seen.checked_at,
+        )
+    remember(workspace_root, replace(seen, reached=True, found=found))
+    return update_status(workspace_root, installation=install)
 
 
 def download_and_apply(

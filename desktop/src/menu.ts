@@ -14,6 +14,7 @@ import type { ShellCommand } from "./commands";
 export interface MenuHandlers {
   send: (command: ShellCommand) => void;
   openInBrowser: () => void;
+  openRemote: () => void;
 }
 
 export function menuTemplate(
@@ -58,6 +59,7 @@ export function menuTemplate(
         { type: "separator" },
         ...(mac ? [] : [go("Settings…", "open-settings", "CmdOrCtrl+,"), { type: "separator" } as const]),
         { label: "Open in browser", click: handlers.openInBrowser },
+        { label: "Open Raiker on another computer…", click: handlers.openRemote },
         { type: "separator" },
         mac ? { role: "close" } : { role: "quit", label: "Close Raiker window" },
       ],

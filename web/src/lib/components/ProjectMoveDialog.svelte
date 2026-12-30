@@ -8,6 +8,7 @@
    * reads as a missing folder. The server still refuses each of these by name;
    * this is the page saying so first, not the page deciding it.
    */
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
   import { api, ApiError } from "../api";
@@ -49,7 +50,7 @@
     const dialog = dialogElement;
     return () => {
       if (dialog?.open && typeof dialog.close === "function") dialog.close();
-      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocusTo(returnFocus, dialog);
     };
   });
 
@@ -74,7 +75,7 @@
   }
 </script>
 
-<dialog class="dialog" bind:this={dialogElement} aria-labelledby="move-title" oncancel={cancel}>
+<dialog class="dialog modal-card" out:leaveDialog bind:this={dialogElement} aria-labelledby="move-title" oncancel={cancel}>
   <header>
     <h2 id="move-title">Move “{project.name}”</h2>
     <button type="button" class="icon-btn" aria-label="Close" onclick={onclose} disabled={busy}

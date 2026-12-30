@@ -117,6 +117,8 @@
       reasons: approval.reasons ?? [],
       arguments: approval.arguments,
       changeable,
+      outsideRepository: detail?.outside_repository ?? [],
+      repositoryFolder: detail?.repository_folder ?? null,
     }),
   );
   /**
@@ -468,7 +470,7 @@
 
   <dl class="rows">
     {#each rows as row (row.key)}
-      <div data-testid={`safety-${row.key}`}>
+      <div class:mismatch={row.key === "folder"} data-testid={`safety-${row.key}`}>
         <dt>{row.label}</dt>
         <dd>
           {row.value}
@@ -589,6 +591,7 @@
 </section>
 
 <style>
+  .mismatch { padding: var(--space-2); border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft); }
   /* Not a message: no bubble, no avatar. Calm and minimal: a quiet card with
      one hairline edge; the attention colour is kept to the header, so the
      card says "needs you" without shouting it. */

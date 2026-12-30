@@ -18,5 +18,6 @@ from tests.contract_cases.projects import CASES as PROJECTS
 from tests.contract_cases.read_models import CASES as READ_MODELS
 from tests.contract_cases.remote_access import CASES as REMOTE_ACCESS
 from tests.contract_cases.sessions import CASES as SESSIONS
+from tests.contract_cases.toolsets import CASES as TOOLSETS
 
-CASES = merge(READ_MODELS, AUTH, SESSIONS, PROJECTS, MEMORY, MODELS, GOVERNANCE, EXTENSIONS, HOST, GITHUB, DESIGN, GOALS, LIBRARY, REMOTE_ACCESS, LOCAL_RUNTIME, PERSONAS, NOTES)
+CASES = merge(READ_MODELS, AUTH, SESSIONS, PROJECTS, MEMORY, MODELS, GOVERNANCE, EXTENSIONS, HOST, GITHUB, DESIGN, GOALS, LIBRARY, REMOTE_ACCESS, LOCAL_RUNTIME, PERSONAS, NOTES, TOOLSETS)

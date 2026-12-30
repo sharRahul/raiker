@@ -50,7 +50,7 @@ async function setCapability(page: Page, label: string, reason: string) {
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const acknowledgement = dialog.getByRole("checkbox");
   if (await acknowledgement.isVisible().catch(() => false)) await acknowledgement.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
 }
 

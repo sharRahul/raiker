@@ -75,6 +75,6 @@
     min-height: 0;
     overflow: auto;
     padding: var(--space-4) var(--space-3);
-    --content-h: calc(100dvh - var(--topbar-h) - var(--space-4) * 2 - 2.6rem);
+    --content-h: calc(var(--view-h) - var(--topbar-h) - var(--space-4) * 2 - 2.6rem);
   }
 </style>

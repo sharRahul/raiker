@@ -319,7 +319,7 @@
        second title. New goal is offered here only once the empty state, which
        carries its own New goal, has gone. -->
   <header class="head-row page-toolbar">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={() => { void load(); if (selected) void open(selected.goal_id, true); }}><Icon name="refresh" size="sm" /> Refresh</button>
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={() => { void load(); if (selected) void open(selected.goal_id, true); }} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
     {#if list !== null && (list.goals.length > 0 || composing)}
       <button type="button" class="btn btn-primary btn-sm" onclick={startNew} disabled={busy}><Icon name="plus" size="sm" /> New goal</button>
     {/if}
@@ -327,7 +327,9 @@
   </header>
 
   <p class="profile-line" data-testid="goal-profile-line">
-    {#if activeProfile}
+    {#if list === null && activeProfile === null}
+      <span role="status">{loadError ? "The execution profile could not be read." : "Reading the execution profile…"}</span>
+    {:else if activeProfile}
       <strong>Runs under {activeProfile.name}</strong> — {profileSummary(activeProfile)}
     {:else}
       <strong>No execution profile yet.</strong> A goal can be drafted now and accepted once one is chosen.

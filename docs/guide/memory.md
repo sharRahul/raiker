@@ -20,7 +20,7 @@ chose. This is the account's Incognito boundary; a conversation's own memory
 opt-out stays separate. Turning Use memory back on does not change an Off
 automatic-recall mode into an enabled one.
 
-In **Chat**, turn on **Incognito** before sending to withhold approved memory
+In **Chat**, turn on **Incognito** (the hat and glasses at the top right) before sending to withhold approved memory
 and cross-conversation recall from that conversation. It also withholds the
 assistant's explicit personal-memory lookups. The switch is saved on the
 conversation, survives reloads, and does not change other chats or the global
@@ -184,16 +184,36 @@ secret-like memories stay out of the vault.
 
 ## Reviewing what Raiker proposes
 
-The **Pending review** section shows the proposed text, scope, sensitivity, and
-why it was proposed. You can:
+**Suggestions to review** shows one proposal at a time, with where it applies
+and how strong its evidence is. Each decision moves on to the next, and the
+count says where you are and what you have decided. While focus is in the review,
+each button's key works too:
 
-- **Approve** the proposal as written;
-- **Edit & approve** to correct or narrow the durable fact before it enters
-  recall; or
-- **Reject** it so the proposal does not become memory.
+| Key | What it does |
+|---|---|
+| **K** | **Keep** the proposal as written |
+| **E** | **Edit** it, then **Keep this version**; Escape cancels |
+| **X** | **Dismiss** it, so it does not become memory |
+| **S** | **Select** it, to decide several together |
+| **↑** **↓** | Previous and next |
+| **U** | **Undo** the last decision; press again for the one before |
+
+The keys do nothing while you are typing in a field or when focus is elsewhere
+on the page.
+
+**Keep selected** and **Dismiss selected** act only on proposals you ticked, and
+you can tick only the one on screen, so nothing is kept unread. A proposal with
+personal details, one that looks like a password or reads like an instruction,
+one that repeats a memory you have, and one that would change a project's check
+are never kept with others: decide each by itself.
+
+**Undo** puts the proposal back. After a Keep it also forgets the memory that
+Keep made. It is refused if you have changed that memory since, or if keeping it
+also changed a project's check. Undo is offered until you leave the page; a
+memory you kept can always be forgotten under **Memories**.
 
 When a proposal says nearly the same thing as a memory you already approved,
-its card says so and quotes that memory. Approving keeps both; rejecting or
+its card says so and quotes that memory. Keeping it keeps both; dismissing or
 editing is usually what you want.
 
 A correction you make in Chat arrives here too: when a message starts *That's
@@ -291,6 +311,13 @@ remembers which you chose:
   the same **Reject link** control. Nothing is map-only: finding where something
   came from, or rejecting a link Raiker inferred, never requires reading the
   graph.
+
+The map keeps every record in view until you move it yourself:
+
+- **Move** it by scrolling with two fingers or dragging an empty part.
+- **Zoom** with a pinch, with Ctrl or ⌘ and the scroll wheel, or with **−** and **+**.
+- **Drag a record** to place it. It stays there until you choose **Unpin position**.
+- **Fit** brings everything back into view.
 
 If your device asks for reduced motion, the graph settles instead of staying in
 motion, whatever the Motion setting says — your setting is kept, and the device's

@@ -108,12 +108,12 @@ test.describe("configure", () => {
     await security(page);
     await page.locator(".setting-row").filter({ hasText: "Two-step sign-in" }).first().getByRole("button", { name: "Turn on" }).click();
     const dialog = page.getByRole("dialog", { name: "Two-step sign-in" });
-    await dialog.getByRole("button", { name: "Enroll in MFA" }).click();
+    await dialog.getByRole("button", { name: "Set up two-step sign-in" }).click();
     const uri = (await dialog.locator("code.uri").textContent()) ?? "";
     remember(secretFrom(uri));
     await dialog.getByLabel("Verification code").fill(totp(secret()));
     await dialog.getByRole("button", { name: "Activate" }).click();
-    await expect(dialog.getByText("MFA is now active.")).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText("Two-step sign-in is on.").first()).toBeVisible({ timeout: 30_000 });
   });
 
   test("RT-SEC-06 — a private-network setting is checked, reviewed and saved with fresh MFA", async ({ page }) => {
@@ -261,11 +261,11 @@ test.describe("remote", () => {
     await security(page);
     await page.locator(".setting-row").filter({ hasText: "Two-step sign-in" }).first().getByRole("button", { name: "Turn on" }).click();
     const again = page.getByRole("dialog", { name: "Two-step sign-in" });
-    await again.getByRole("button", { name: "Enroll in MFA" }).click();
+    await again.getByRole("button", { name: "Set up two-step sign-in" }).click();
     remember(secretFrom((await again.locator("code.uri").textContent()) ?? ""));
     await again.getByLabel("Verification code").fill(totp(secret()));
     await again.getByRole("button", { name: "Activate" }).click();
-    await expect(again.getByText("MFA is now active.")).toBeVisible({ timeout: 30_000 });
+    await expect(again.getByText("Two-step sign-in is on.").first()).toBeVisible({ timeout: 30_000 });
     await signIn(remote, REMOTE, () => totp(secret()));
     await expect(remote.getByLabel("Username")).toBeHidden({ timeout: 60_000 });
     await context.close();

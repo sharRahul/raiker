@@ -85,7 +85,6 @@ async function connectProvider(page: Page, leg: ProviderLeg): Promise<Locator> {
   const card = page
     .locator("article.provider-card")
     .filter({ hasText: leg.provider });
-  await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
   await page.getByLabel(leg.keyLabel).fill(leg.key);
   await page.locator(".signin-connect").click();
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 30_000 });

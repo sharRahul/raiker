@@ -433,3 +433,23 @@ class TestAnAuditExportManifestHashSurvives:
     def test_the_same_string_in_free_form_text_is_still_scanned_strictly(self) -> None:
         answer = {"answer": self.HASH}
         assert redact_response_body(answer) != answer
+
+
+class TestListsOfPathsStayReadable:
+    KEYS = ("files", "created", "modified", "deleted", "conflicts", "suggestions")
+    PATHS = [
+        "mcp-builder/assets/server-readme-template.md",
+        "mcp-builder/references/protocol-2026-07-28.md",
+    ]
+
+    def test_each_file_keeps_its_own_name(self) -> None:
+        for key in self.KEYS:
+            assert redact_response_body({key: self.PATHS}) == {key: self.PATHS}
+
+    def test_a_credential_in_a_file_name_is_still_redacted(self) -> None:
+        opaque = "Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6"
+        for key in self.KEYS:
+            for secret in (opaque, "ghp_" + "a1B2" * 9, "sk-ant-api03-AAAABBBBCCCCDDDDEEEE"):
+                body = redact_response_body({key: [f"notes/{secret}.md"]})
+                assert secret not in json.dumps(body)
+                assert_no_secrets_in_body(body)

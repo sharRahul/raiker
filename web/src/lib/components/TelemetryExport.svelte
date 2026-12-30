@@ -208,7 +208,7 @@
           <div class="row">
             <span class="name">{d.name}</span>
             <code>{d.endpoint_url}</code>
-            <span class="tag">{d.include_content ? "With redacted content" : "Metadata only"}</span>
+            <span class="badge">{d.include_content ? "With redacted content" : "Metadata only"}</span>
           </div>
           <div class="row muted">
             <span>{d.exported_count} delivered</span>
@@ -310,7 +310,6 @@
   .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .name { font-weight: 600; }
   .muted { color: var(--text-3); font-size: var(--text-sm); }
-  .tag { font-size: var(--text-xs); color: var(--text-3); border: 1px solid var(--border); border-radius: 999px; padding: 0.05rem 0.5rem; }
   .cadence select { font-size: var(--text-sm); padding: 0.2rem 0.4rem; }
   .notice { color: var(--text-2); }
   .notice a { margin-left: 0.35rem; }

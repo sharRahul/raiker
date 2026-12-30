@@ -1,13 +1,21 @@
+import { onDialogLeave, returnFocusTo } from "./dialogMotion";
+
 /** Keyboard behavior for custom dialogs that share the shell's overlay stack. */
 export function dialogKeyboard(node: HTMLElement, dismiss: () => void) {
   const opener = document.activeElement;
   let active = true;
+  const release = onDialogLeave(node, () => {
+    active = false;
+    document.removeEventListener("focusin", keepFocus);
+    document.removeEventListener("keydown", keydown, true);
+    returnFocusTo(opener, node);
+  });
   const controls = () => [...node.querySelectorAll<HTMLElement>(
     'button, input, select, textarea, a[href], [tabindex]',
   )].filter(element => element.tabIndex >= 0 && !element.matches(":disabled")
     && !element.closest("[hidden], [inert]") && element.getClientRects().length > 0);
   queueMicrotask(() => {
-    if (active) (controls().find(element => element.matches("input, textarea")) ?? node).focus();
+    if (active) (controls().find(element => element.matches("input, select, textarea")) ?? node).focus();
   });
   function isTopmost() {
     if (document.querySelector("dialog[open]")) return false;
@@ -37,10 +45,7 @@ export function dialogKeyboard(node: HTMLElement, dismiss: () => void) {
   document.addEventListener("keydown", keydown, true);
   return {
     destroy() {
-      active = false;
-      document.removeEventListener("focusin", keepFocus);
-      document.removeEventListener("keydown", keydown, true);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      release();
     },
   };
 }

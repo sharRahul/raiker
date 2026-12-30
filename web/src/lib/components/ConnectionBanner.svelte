@@ -5,6 +5,7 @@
    * so at once, keeps trying by itself, and says when it is back — instead of
    * the owner finding out only when a message fails.
    */
+  import { localTime } from "../format";
   import { onDestroy, onMount } from "svelte";
   import { health } from "../api";
   import Icon from "./Icon.svelte";
@@ -47,7 +48,7 @@
       if (misses >= 2 && !down) {
         down = true;
         back = false;
-        since = new Date().toLocaleTimeString();
+        since = localTime(new Date());
       }
       if (down) attempts += 1;
     } finally {

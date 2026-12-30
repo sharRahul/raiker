@@ -3,17 +3,17 @@
    * B17 / C13, 03 Composer execution states (2026-11-07) — the composer's row
    * for a turn that is *already running*.
    *
-   * It says what the turn is doing now (from its own events), how long it has
-   * run (counted from Send — the one figure a running turn can state
-   * truthfully), and opens the step drawer: the turn's own tool calls, each
-   * with its state in words. It no longer carries an input or a Stop button:
+   * It opens the step drawer: the turn's own tool calls, each with its state in
+   * words. What the turn is doing is written in the conversation, so the
+   * composer does not repeat it (the owner's request, 2026-12-30); a screen
+   * reader still hears it here, where focus is. It no longer carries an input or a Stop button:
    * the prompt queues follow-ups while a turn runs, and Send becomes Stop in
    * its own place (`RunSendButton`). Stop and steer are both governed by
    * `RunningTurn`; neither grants anything.
    */
   import Icon from "./Icon.svelte";
   import type { ToolCallRow, ToolCallState } from "../chatPresentation";
-  import { elapsedLabel, type RunningTurn } from "../runningTurn.svelte";
+  import type { RunningTurn } from "../runningTurn.svelte";
 
   let {
     control,
@@ -45,25 +45,12 @@
   };
 
   let drawerOpen = $state(false);
-  let now = $state(Date.now());
-
-  $effect(() => {
-    if (control.startedAt === null) return;
-    now = Date.now();
-    const timer = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(timer);
-  });
-
-  const elapsed = $derived(control.startedAt === null ? "" : elapsedLabel(now - control.startedAt));
   const stepCount = $derived(steps.length);
 </script>
 
 <div class="running">
 <div class="turn-control" data-testid="turn-control">
-  <p class="working-line" role="status" aria-live="polite">
-    <span class="activity">{activity !== "" ? `${activity}…` : "Writing the answer…"}</span>
-    {#if elapsed !== ""}<span class="elapsed" aria-label={`Running for ${elapsed}`}>{elapsed}</span>{/if}
-  </p>
+  <p class="sr-only" role="status" aria-live="polite">{activity !== "" ? `${activity}…` : "Working…"}</p>
   {#if stepCount > 0}
     <button
       type="button"
@@ -110,18 +97,6 @@
     width: 100%;
     min-width: 0;
   }
-  .working-line {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    font-size: var(--text-xs);
-    color: var(--text-2);
-  }
-  .activity { min-width: 0; overflow-wrap: anywhere; }
-  .elapsed { flex: 0 0 auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
   .steps-toggle { flex: 0 0 auto; gap: var(--space-1); }
   .step-drawer {
     list-style: none;

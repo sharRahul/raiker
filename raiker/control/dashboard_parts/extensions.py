@@ -19,11 +19,14 @@ from raiker.channels.adapters import (
     signal_http_url,
 )
 from raiker.channels.revision import pairing_revision
+from raiker.channels.secrets import secret_for
 from raiker.channels.sender_routes import stored_routes
 from raiker.control.dtos import ControlResult
 from raiker.control.views.extensions import (
     ChannelDestination,
+    ChannelFailedMessage,
     ChannelLastTest,
+    ChannelListener,
     ChannelProfile,
     ChannelReceipt,
     ChannelRouteScope,
@@ -52,6 +55,7 @@ from raiker.tools.mcp_schema import unsupported_feature_notes
 
 if TYPE_CHECKING:
     from raiker.control.dashboard import DashboardService
+    from raiker.storage.sqlite import SQLiteStore
 
 
 class ExtensionService:
@@ -712,7 +716,7 @@ class ExtensionService:
             }
         pairings = {str(row.get("connector_id")): row for row in self.store.list_channel_pairings()}
         gate = self.control.get_capability_gate("external_channel_runtime", principal_id)
-        allowlist = channel_egress_allowlist()
+        allowlist = channel_egress_allowlist(self.store)
         rows: list[ChannelProfile] = []
         for profile in profiles:
             pairing = pairings.get(profile.connector_id)
@@ -765,6 +769,8 @@ class ExtensionService:
                     "owner_sender_id": pairing.get("owner_sender_id") if pairing else None,
                     "approval_relay_enabled": bool(pairing.get("approval_relay_enabled")) if pairing else False,
                     "sender_routes": [{"sender_id": r["sender_id"], "project_id": r["project_id"], "session_id": r["session_id"]} for r in stored_routes(pairing)] if pairing else [],
+                    "persona_id": pairing.get("persona_id") if pairing else None,
+                    "toolset_id": pairing.get("toolset_id") if pairing else None,
                     "supports_side_questions": bool(profile.raw.get("supports_side_questions")),
                     "supports_interrupts": bool(profile.raw.get("supports_interrupts")),
                     "supports_approvals": bool(profile.raw.get("supports_approvals")),
@@ -774,7 +780,9 @@ class ExtensionService:
                     # owner hunting through prose. `present` is a boolean:
                     # Raiker takes variable names and never values, and that
                     # holds on the way out too.
-                    "env_requirements": _env_requirements(profile.raw),
+                    "env_requirements": _env_requirements(profile.raw, self.store),
+                    "sender_help": profile.raw.get("sender_help"),
+                    "listener": _channel_listener(self.store, profile.channel_type, pairing),
                     "target_session_title": self._channel_target_title(pairing),
                     "destination": _channel_destination(profile.channel_type, pairing, allowlist),
                     "last_test": _channel_last_test(pairing),
@@ -785,6 +793,10 @@ class ExtensionService:
                     ]
                     if pairing is not None
                     else [],
+                    "failed_messages": [
+                        _channel_failed_message(row)
+                        for row in self.store.list_failed_channel_messages(profile.connector_id, limit=20)
+                    ],
                     "deliveries_to_review": [
                         _channel_receipt(row)
                         for row in self.store.list_channel_deliveries_to_review(
@@ -896,6 +908,24 @@ class ExtensionService:
     ) -> ControlResult:
         return self.control.set_channel_sender_routes(acting_principal_id, pairing_id, routes, expected_revision)
 
+    def set_channel_persona(
+        self: DashboardService,
+        acting_principal_id: str | None,
+        pairing_id: str,
+        persona_id: str | None,
+        expected_revision: str | None = None,
+    ) -> ControlResult:
+        return self.control.set_channel_persona(acting_principal_id, pairing_id, persona_id, expected_revision)
+
+    def set_channel_toolset(
+        self: DashboardService,
+        acting_principal_id: str | None,
+        pairing_id: str,
+        toolset_id: str | None,
+        expected_revision: str | None = None,
+    ) -> ControlResult:
+        return self.control.set_channel_toolset(acting_principal_id, pairing_id, toolset_id, expected_revision)
+
     def unpair_channel(
         self: DashboardService,
         acting_principal_id: str | None,
@@ -903,6 +933,20 @@ class ExtensionService:
         expected_revision: str | None = None,
     ) -> ControlResult:
         return self.control.unpair_channel(acting_principal_id, pairing_id, expected_revision)
+
+    def set_channel_secret(
+        self: DashboardService,
+        acting_principal_id: str | None,
+        connector_id: str,
+        name: str,
+        value: str,
+    ) -> ControlResult:
+        return self.control.set_channel_secret(acting_principal_id, connector_id, name, value)
+
+    def remove_channel_secret(
+        self: DashboardService, acting_principal_id: str | None, connector_id: str, name: str
+    ) -> ControlResult:
+        return self.control.remove_channel_secret(acting_principal_id, connector_id, name)
 
     def set_channel_destination(
         self: DashboardService,
@@ -937,25 +981,24 @@ class ExtensionService:
 
 
 def _channel_destination(
-    channel_type: str, pairing: dict[str, Any] | None, allowlist: frozenset[str]
+    channel_type: str, pairing: dict[str, Any] | None, allowlist: frozenset[str], signal_number: str = ""
 ) -> ChannelDestination:
     """UX-MSG-04 — where a delivery on this channel goes, without the path."""
     import fnmatch
     from urllib.parse import urlsplit
 
-    if channel_type == "telegram":
+    secret = secret_for(channel_type)
+    if secret is not None and secret.host:
         return {
             "kind": "owner_chat",
             "configured": bool(pairing and pairing.get("owner_sender_id")),
             "host": None,
-            "allowlisted": any(
-                fnmatch.fnmatch("api.telegram.org", pattern) for pattern in allowlist
-            ),
+            "allowlisted": any(fnmatch.fnmatch(secret.host, pattern) for pattern in allowlist),
         }
     if channel_type == "signal":
         # Delivered to the owner's own chat through the signal-cli daemon on
         # this machine; the allowlist must name that daemon's address.
-        bridge = signal_http_url()
+        bridge = signal_http_url(signal_number)
         netloc = urlsplit(bridge).netloc if bridge else ""
         return {
             "kind": "owner_chat",
@@ -976,6 +1019,41 @@ def _channel_destination(
         "configured": True,
         "host": urlsplit(url).hostname,
         "allowlisted": any(fnmatch.fnmatch(netloc, pattern) for pattern in allowlist),
+    }
+
+
+def _channel_failed_message(row: dict[str, Any]) -> ChannelFailedMessage:
+    from raiker.context.redaction import redact_text
+
+    return {
+        "failed_id": str(row["failed_id"]),
+        "sender_id": str(row["sender_id"]),
+        "sender_label": row["sender_label"],
+        "preview": redact_text(str(row["text"])[:200])[0],
+        "attempts": int(row["attempts"]),
+        "created_at": str(row["created_at"]),
+    }
+
+
+def _channel_listener(
+    store: SQLiteStore, channel_type: str, pairing: dict[str, Any] | None
+) -> ChannelListener | None:
+    """Whether this host is receiving on a channel it has to ask, and why not."""
+    from raiker.channels import poll_bridge, signal_bridge
+
+    if pairing is None:
+        return None
+    root = store.paths.workspace_root
+    if channel_type == "signal":
+        status = signal_bridge.bridge_status(root)
+    elif channel_type in poll_bridge.POLLED_CHANNEL_TYPES:
+        status = poll_bridge.listener_status(root, channel_type)
+    else:
+        return None
+    return {
+        "state": cast(Any, status.state),
+        "reason_code": status.detail,
+        "since": status.since,
     }
 
 
@@ -1013,6 +1091,8 @@ def _channel_route_scope(channel_type: str, pairing: dict[str, Any] | None) -> C
     else:
         starts = "owner_only"
     telegram = channel_type in OWNER_CHAT_CHANNEL_TYPES
+    capabilities = channel_capabilities(channel_type)
+    direct_only = bool(capabilities and capabilities["direct_messages"] and not capabilities["group_chats"])
     reply: Literal["returned_to_caller", "sent_to_owner_chat", "kept_in_raiker", "none"]
     if mode in {"record_only", "interrupt"}:
         reply = "none"
@@ -1021,7 +1101,9 @@ def _channel_route_scope(channel_type: str, pairing: dict[str, Any] | None) -> C
         # to their chat; a reply carrying sensitive information waits for them.
         reply = "sent_to_owner_chat" if telegram else "returned_to_caller"
     return {
-        "conversation_scope": "direct_and_group" if telegram else "endpoint",
+        "conversation_scope": (
+            "direct" if direct_only else "direct_and_group" if telegram else "endpoint"
+        ),
         "mention_required": False,
         "thread_mapping": thread,
         "starts_work": starts,

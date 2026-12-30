@@ -273,7 +273,7 @@
           Open each to compare, then keep yours or overwrite it.
         </p>
         <ul>
-          {#each item.conflicts as path (path)}
+          {#each item.conflicts as path, index (index)}
             <li>
               <span class="mono">{path}</span>
               <label class="overwrite">
@@ -291,7 +291,7 @@
     {/if}
     <ul>
       {#each [["Added", item.created], ["Changed", item.modified], ["Removed", item.deleted]] as [label, paths] (label)}
-        {#each paths as path (path)}
+        {#each paths as path, index (index)}
           {@const key = `${item.workspace_id}:${path}`}
           <li>
             <button class="file" type="button" aria-expanded={open === key} onclick={() => void toggle(item, path as string)}><b>{label}</b> {path}</button>

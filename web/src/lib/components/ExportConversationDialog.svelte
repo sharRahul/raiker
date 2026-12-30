@@ -14,6 +14,7 @@
    * is what makes the browser's own Save as PDF produce a document instead of a
    * screenshot of the application chrome.
    */
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { onMount } from "svelte";
   import { NOT_ANSWERING } from "../errorCopy";
   import { api, ApiError } from "../api";
@@ -56,7 +57,7 @@
     return () => {
       manifestRequest++;
       if (dialog?.open && typeof dialog.close === "function") dialog.close();
-      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocusTo(returnFocus, dialog);
     };
   });
 
@@ -131,7 +132,8 @@
 </script>
 
 <dialog
-  class="dialog"
+  class="dialog modal-card"
+  out:leaveDialog
   bind:this={dialogElement}
   aria-labelledby="export-title"
   oncancel={cancel}

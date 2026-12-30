@@ -17,7 +17,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { capture, captureElement } from "./capture";
 import { horizontalBleed, settled } from "./destinations";
 import { chooseModelForTurn, dismissFirstRunModelSetup, signInAsOwner, openPermission } from "./hosted-provider";
-import { LIVE_BASE, useAnthropic, armConfirm } from "./live";
+import { LIVE_BASE, useAnthropic, armConfirm, openComposer } from "./live";
 
 const BASE = LIVE_BASE;
 const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright", "2026-10-03-models-build-design-round");
@@ -169,7 +169,7 @@ async function setCapability(page: Page, label: string, reason: string) {
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const acknowledgement = dialog.getByRole("checkbox");
   if (await acknowledgement.isVisible().catch(() => false)) await acknowledgement.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
 }
 
@@ -243,6 +243,7 @@ test("Build closes the loop: run the tests, read the failure, fix, re-run, green
   await chooseBuildProject(page);
 
   // UX-BUILD-02 — the boundary in order, model last.
+  await openComposer(page);
   await page.getByRole("button", { name: /^Context for this turn/ }).click();
   const inspector = page.getByRole("dialog", { name: "Context for this turn" });
   await expect(inspector).toBeVisible();
@@ -368,6 +369,7 @@ test("Design: filed or Unfiled before Generate, then export, delete, restore and
   await page.goto(`${BASE}/#/design`);
   await settled(page);
   // UX-DESIGN-02 — with no project chosen the destination is still stated.
+  await openComposer(page);
   const line = page.getByRole("button", { name: /^Context for this turn/ });
   if (!(await line.textContent())?.includes("Unfiled")) {
     // A project left current by the Build scenario: clear it the owner's way.

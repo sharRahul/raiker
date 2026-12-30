@@ -8,6 +8,7 @@
    * modal on mount, closes on Escape or the backdrop, and gives focus back to
    * the control that opened it.
    */
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { onMount, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
 
@@ -53,7 +54,7 @@
     return () => {
       dialog.removeEventListener("invalid", focusInvalid, true);
       if (dialog.open && typeof dialog.close === "function") dialog.close();
-      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocusTo(returnFocus, dialog);
     };
   });
 
@@ -71,7 +72,7 @@
   }
 </script>
 
-<dialog class="form-dialog" bind:this={dialogElement} aria-label={title} oncancel={cancel} onclick={backdrop}>
+<dialog class="form-dialog modal-card" out:leaveDialog bind:this={dialogElement} aria-label={title} oncancel={cancel} onclick={backdrop}>
   <header>
     <h2>{title}</h2>
     <button type="button" class="btn btn-ghost btn-sm" aria-label="Close" disabled={busy} onclick={dismiss}>

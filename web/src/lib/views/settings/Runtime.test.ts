@@ -91,7 +91,7 @@ describe("Runtime environments", () => {
     stubRuntime();
     render(Runtime);
 
-    await fireEvent.click(await screen.findByText("Add execution profile"));
+    await fireEvent.click(await screen.findByText("Add environment"));
     const options = [...(screen.getByLabelText("Environment type") as HTMLSelectElement).options];
     expect(options.map((option) => option.value)).toEqual(["ssh", "daytona"]);
   });
@@ -103,7 +103,7 @@ describe("Runtime environments", () => {
       .mockResolvedValue({ ok: true, profile_id: "ssh-new" });
     render(Runtime);
 
-    await fireEvent.click(await screen.findByText("Add execution profile"));
+    await fireEvent.click(await screen.findByText("Add environment"));
     await fireEvent.input(screen.getByLabelText("Display name"), { target: { value: "Build host" } });
     await fireEvent.input(screen.getByLabelText("Host"), { target: { value: "build.example.com" } });
     await fireEvent.input(screen.getByLabelText("Remote user"), { target: { value: "raiker" } });

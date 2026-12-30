@@ -167,7 +167,17 @@ pre:focus-visible {
   background: var(--accent-strong);
 }
 .primary:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
+}
+.ghost:active,
+.link:active {
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .primary:active {
+    transform: none;
+    opacity: 0.85;
+  }
 }
 .ghost {
   padding: 10px 18px;

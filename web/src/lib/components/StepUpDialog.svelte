@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
   import { dialogKeyboard } from "../dialogKeyboard";
   // Step-up window shown before a runtime mutation. It re-confirms the acting human principal
   // (resolved from the session — the UI cannot change who you are) and COLLECTS the backend-required
@@ -15,6 +16,7 @@
     principal,
     requireToken = false,
     requireThreatAck = false,
+    confirmLabel,
     busy = false,
     error = null,
     onConfirm,
@@ -24,6 +26,8 @@
     principal: string;
     requireToken?: boolean;
     requireThreatAck?: boolean;
+    /** The change this button makes, as a verb and its object. */
+    confirmLabel: string;
     busy?: boolean;
     error?: string | null;
     onConfirm: (values: StepUpValues) => void;
@@ -52,9 +56,9 @@
 
 </script>
 
-<div class="overlay">
+<div class="overlay modal-scrim" out:leaveSurface>
   <div
-    class="modal"
+    class="modal modal-card"
     role="dialog"
     aria-modal="true"
     aria-labelledby="stepup-title"
@@ -108,7 +112,7 @@
     <div class="actions">
       <button type="button" class="btn" onclick={onCancel} disabled={busy}>Cancel</button>
       <button type="button" class="btn btn-primary" onclick={confirm} disabled={blocked}>
-        {busy ? "Applying…" : "Confirm change"}
+        {busy ? "Applying…" : confirmLabel}
       </button>
     </div>
   </div>

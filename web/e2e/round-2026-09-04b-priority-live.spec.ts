@@ -87,9 +87,7 @@ test("an identity-linked key is answered with the repair, not the network (BUG-2
   const card = await hostedProviderCard(page, BASE, "Anthropic");
 
   const connect = card.getByRole("button", { name: "Connect", exact: true });
-  if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
-  } else {
+  if (!(await connect.isVisible().catch(() => false))) {
     await card.getByRole("button", { name: "Details", exact: true }).click();
     await page.getByRole("button", { name: "Reconnect", exact: true }).click();
   }

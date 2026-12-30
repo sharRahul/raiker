@@ -42,7 +42,7 @@ def doctor(argv: list[str]) -> int:
 
     The same local checks the first-run wizard reads (:func:`system_readiness`),
     printed one per line with the fix beside anything that is not passing, then
-    the facts Health lists under *Set up by first run* (BUG-364) with the page
+    the facts Health lists under *What Raiker can do here* (BUG-364) with the page
     that fixes each. It contacts nothing and changes nothing; it exits 1 when a
     mandatory machine requirement is not met, so a script can stop on it.
     """
@@ -78,7 +78,7 @@ def doctor(argv: list[str]) -> int:
             print(f"       Fix: {check['remedy']}")
     if facts:
         print("")
-        print("Set up by first run:")
+        print("What Raiker can do here:")
         for fact in facts:
             if fact["id"] == "disk-memory":
                 continue  # Already printed above as the memory and storage checks.

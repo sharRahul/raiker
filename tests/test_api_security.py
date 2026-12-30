@@ -166,6 +166,13 @@ class TestRedactionGuard:
         assert redacted["token"] != "48.2"
         assert redacted["rate_tokens"] != float("inf")
 
+    def test_redaction_keeps_the_notes_folder_readable(self) -> None:
+        # An ordinary folder read as one long random run and came back masked.
+        from raiker.api.redaction import redact_response_body
+        folder = "/Users/someone/Documents/Projects/notebook/work"
+        assert redact_response_body({"root": folder})["root"] == folder
+        assert SK_OPENAI not in redact_response_body({"root": f"/Users/someone/{SK_OPENAI}/x"})["root"]
+
     def test_no_secret_keys_in_response(self, client: TestClient, owner_token: str) -> None:
         resp = client.get(
             "/api/capability-gates",

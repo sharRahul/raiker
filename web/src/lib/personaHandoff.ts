@@ -12,15 +12,25 @@
 /** The form's own limit; a longer request is cut rather than refused. */
 export const PERSONA_INSTRUCTIONS_MAX = 4000;
 
-let pending: string | null = null;
-
-/** Ask the next Personas mount to open its form with these instructions. */
-export function requestPersonaDraft(instructions: string): void {
-  pending = instructions.trim().slice(0, PERSONA_INSTRUCTIONS_MAX);
+/** What the form opens filled with. Text only unless a starter gave the rest. */
+export interface PersonaDraft {
+  name?: string;
+  description?: string;
+  instructions: string;
+  /** The tool families it keeps; left out, it follows the turn. */
+  tool_ceiling?: readonly string[];
 }
 
-/** Take the waiting instructions, if any. Reading them clears them. */
-export function takePersonaDraft(): string | null {
+let pending: PersonaDraft | null = null;
+
+/** Ask the next Personas mount to open its form with this draft. */
+export function requestPersonaDraft(draft: string | PersonaDraft): void {
+  const given = typeof draft === "string" ? { instructions: draft } : draft;
+  pending = { ...given, instructions: given.instructions.trim().slice(0, PERSONA_INSTRUCTIONS_MAX) };
+}
+
+/** Take the waiting draft, if any. Reading it clears it. */
+export function takePersonaDraft(): PersonaDraft | null {
   const draft = pending;
   pending = null;
   return draft;

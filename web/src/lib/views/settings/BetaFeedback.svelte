@@ -7,6 +7,7 @@
    * bundle for the owner to paste if they want to. Raiker itself sends
    * nothing: the owner reads every field on GitHub before submitting.
    */
+  import { explain } from "../../explain";
   import { onMount } from "svelte";
   import { api, ApiError } from "../../api";
   import { clientBuild, describeBuild } from "../../buildIdentity";
@@ -48,7 +49,7 @@
 <section class="settings-card" aria-labelledby="beta-feedback">
   <div class="card-heading">
     <h3 id="beta-feedback">Beta feedback</h3>
-    <p>Tell us what broke or what could be better. Each link opens a short, prefilled form on GitHub.</p>
+    <p use:explain>Tell us what broke or what could be better. Each link opens a short, prefilled form on GitHub.</p>
   </div>
   <div class="actions">
     <a class="btn btn-primary btn-sm" href={bugUrl} target="_blank" rel="noopener noreferrer">Report a problem</a>

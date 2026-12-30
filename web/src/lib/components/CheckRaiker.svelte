@@ -12,6 +12,7 @@
    * and changes nothing; the only change is a fix the owner presses. The same
    * checks run on the command line as `raiker doctor`.
    */
+  import { explain } from "../explain";
   import { api } from "../api";
   import type { SetupCheck } from "../apiTypes";
   import { isAvailable } from "../capabilityModel";
@@ -159,7 +160,7 @@
     </button>
   </div>
   {#if rows === null && !running}
-    <p class="lead">Tests the installation, this computer, your default model, file editing and the sandbox in one go.</p>
+    <p use:explain class="lead">Tests the installation, this computer, your default model, file editing and the sandbox in one go.</p>
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}
   {#if rows !== null}

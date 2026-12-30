@@ -154,6 +154,7 @@
 
 <div class="head-row">
   <div class="head-actions">
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh events" title="Refresh events"><Icon name="refresh" size="sm" /></button>
     <button
       type="button"
       class="btn btn-ghost btn-sm"
@@ -163,10 +164,6 @@
     >
       <Icon name="search" size="sm" />
       Filters and export
-    </button>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh events">
-      <Icon name="refresh" size="sm" />
-      Refresh
     </button>
   </div>
 </div>
@@ -301,7 +298,6 @@
         <tr>
           <th>Type</th>
           <th>Actor</th>
-          <th>Turn identity</th>
           <th>Risk</th>
           <th>Summary</th>
           <th>Session / turn</th>
@@ -314,13 +310,7 @@
             <td class="type-cell" title={ev.event_type}>{ev.event_type === "principal_resolved" ? "Checked who is acting" : humanize(ev.event_type)}</td>
             <td class="actor">
               <span class="mono">{ev.actor}</span>
-            </td>
-            <td class="actor">
-              {#if ev.machine_identity}
-                <IdentityChip identity={ev.machine_identity} />
-              {:else}
-                <span aria-label="No turn identity">—</span>
-              {/if}
+              {#if ev.machine_identity}<IdentityChip identity={ev.machine_identity} />{/if}
             </td>
             <td>
               <span class={`risk ${riskTone(ev.risk_level)}`}>{ev.risk_level ?? "—"}</span>
@@ -393,12 +383,15 @@
     font-size: var(--text-sm);
     margin: 0;
   }
-  /* FIXED-1412 — short values on one line: the type ("Principal resolved") and
-     the time ("just now") wrapped into two lines while the empty identity
-     column took the width. The summary column is the one that takes the slack. */
-  .table td:first-child,
+  /* The summary is what a person reads, so it takes the slack. The type wraps
+     inside its own column instead of running over the actor beside it, and the
+     turn's identity sits under the actor it belongs to: a column of its own was
+     mostly dashes. */
   .table td:last-child { white-space: nowrap; }
-  .table .summary-cell { width: 40%; }
+  .table .summary-cell { width: 45%; min-width: 16rem; }
+  .actor { min-width: 7rem; }
+  /* Under the name on every row, so the chips line up down the page. */
+  .actor > .mono { display: block; }
   .filters {
     display: flex;
     align-items: flex-end;
@@ -424,9 +417,6 @@
   .list-card {
     padding: var(--space-2) var(--space-3);
     overflow-x: auto;
-  }
-  .summary-cell {
-    max-width: 26rem;
   }
   /* 2026-12-14 sweep — one long event name made this column as wide as a
      phone screen, so the six columns beyond it gave no sign they were there. */

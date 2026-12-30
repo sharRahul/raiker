@@ -127,7 +127,7 @@
 
 <section class="clarify" aria-labelledby={`${uid}-q`} data-testid="clarify-card" use:shownInline={approvalId}>
   <header>
-    <span class="tag" role="status">{sent === null ? "Waiting for your answer" : "Answered"}</span>
+    <span class={`badge ${sent === null ? "tone-warn" : "tone-muted"}`} role="status">{sent === null ? "Waiting for your answer" : "Answered"}</span>
     {#if questions.length > 1 && sent === null}<span class="count">{index + 1} of {questions.length}</span>{/if}
   </header>
   {#if sent !== null}
@@ -186,7 +186,6 @@
 <style>
   .clarify{padding:var(--space-3);border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);display:grid;gap:var(--space-2);max-width:36rem}
   header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
-  .tag{font-size:var(--text-xs);font-weight:650;color:var(--accent)}
   .count,.header{font-size:var(--text-xs);color:var(--text-3);margin:0}
   .question{margin:0;font-weight:600;color:var(--text-1)}
   .options{display:grid;gap:var(--space-1)}

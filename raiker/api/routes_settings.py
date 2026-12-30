@@ -48,8 +48,8 @@ PERSONALISATION_VALUES: dict[str, frozenset[str]] = {
     # QUI-C04 (2026-11-07) — which key sends a prompt: Enter, or Ctrl/⌘ + Enter.
     "personalisation.send_key": frozenset({"enter", "mod_enter"}),
     # The one-line summary under a turn that read, changed or sent something
-    # (as Hermes Agent's per-turn summary, which can be switched off), and the
-    # session status bar under the message box: model, context, cache.
+    # (which can be switched off). The
+    # status bar is gone; its key stays accepted for settings already saved.
     "personalisation.turn_summary": frozenset({"on", "off"}),
     "personalisation.status_bar": frozenset({"on", "off"}),
 }

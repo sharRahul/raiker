@@ -164,6 +164,32 @@ class ExecutionService:
             "refusal": refusal,
         }
 
+    def build_file_target(
+        self: DashboardService, owner_principal_id: str, *, path: str, project_id: str | None, user_id: str | None
+    ) -> dict[str, Any]:
+        """The file *path* names in the selected repository, resolved as a turn would."""
+        from raiker.control import file_target
+        from raiker.control.build_target import selected_repo
+
+        repo = selected_repo(self.store, owner_principal_id)
+        folder = str((repo or {}).get("local_subpath") or "") if (repo or {}).get("kind") == "local" else ""
+        project = self.store.load_project(project_id, user_id) if project_id else None
+        project_folder: Path | None = None
+        if project is not None:
+            try:
+                from raiker.control.project_roots import resolve_project_root
+
+                root = resolve_project_root(
+                    project, self.store.list_brain_source_grants(owner_principal_id), self.store.paths.workspace_root
+                )
+                project_folder = root.path if root.path is not None and not root.missing else None
+            except Exception:  # noqa: BLE001 — an unreadable folder has no file to name
+                project_folder = None
+        if not folder:
+            return {"requested": path, "path": None, "exists": False, "repository": None, "others": []}
+        answer = file_target.resolve(self.store.paths.workspace_root, folder, path, project_folder)
+        return {**answer, "repository": folder}
+
     def execution_environments(
         self: DashboardService, owner_principal_id: str
     ) -> ExecutionEnvironmentsView:

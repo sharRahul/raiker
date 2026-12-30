@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { localDateTime } from "../../format";
   import { failure } from "../../errorCopy";
   import { postGithubAppManifest } from "../../githubAppLink";
   /**
@@ -377,7 +378,7 @@
         <p class="selected">
           Using <strong>{connection.selected.label}</strong>
           {#if connection.selected.account_login}as <strong>@{connection.selected.account_login}</strong>{/if}
-          {#if connection.selected.expires_at}· expires {new Date(connection.selected.expires_at).toLocaleString()}{/if}
+          {#if connection.selected.expires_at}· expires {localDateTime(new Date(connection.selected.expires_at))}{/if}
         </p>
       {/if}
     </div>
@@ -478,7 +479,7 @@
             <li class="item">
               <div>
                 <strong>{METHOD_LABEL[row.method] ?? row.label}</strong>
-                {#if row.selected}<span class="badge">In use</span>{/if}
+                {#if row.selected}<span class="badge tone-accent">In use</span>{/if}
                 <span class="detail">
                   {row.account_login ? `@${row.account_login}` : "account not checked yet"} · {row.status}
                   {#if !row.usable}· not available on this machine{/if}
@@ -539,7 +540,7 @@
                 <strong>{row.repository.replace("github.com/", "")}</strong>
                 <span class="detail">
                   {row.operations.join(", ")}{row.branch_pattern ? ` on ${row.branch_pattern}` : ""} ·
-                  until {new Date(row.expires_at).toLocaleString()}
+                  until {localDateTime(new Date(row.expires_at))}
                   {#if row.max_actions !== null}· {row.actions_used}/{row.max_actions} used{/if}
                 </span>
               </div>
@@ -755,7 +756,6 @@
   .item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .item strong { margin-right: var(--space-2); }
   .detail { display: block; color: var(--text-2); font-size: var(--text-xs); }
-  .badge { font-size: var(--text-xs); padding: 0 0.4rem; border-radius: var(--r-sm); background: var(--sunken); color: var(--text-2); }
   .check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
   .row, .delegate, .app { display: grid; gap: var(--space-2); }
   .delegate { margin-top: var(--space-4); }

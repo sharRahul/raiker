@@ -11,6 +11,8 @@ class PersonaView(TypedDict):
     name: str
     description: str
     instructions: str
+    #: The colour its mark is shown in: slate, blue, green, amber, rose or violet.
+    color: str
     model_profile: str | None
     model: str | None
     #: `None` inherits the turn's tools; a list is the families it keeps.

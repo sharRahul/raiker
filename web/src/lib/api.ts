@@ -24,7 +24,7 @@ import { call, request, requestBlob } from "./api/core";
 // (scripts/api_contract.py); streams, downloads and the few calls that shape a
 // body stay written here.
 import { contract } from "./generated/apiContract";
-import type { MemoryMaintenanceRequest, PersonaRequest, VoiceSettingsRequest } from "./generated/apiContract";
+import type { MemoryMaintenanceRequest, PersonaRequest, ToolsetRequest, VoiceSettingsRequest } from "./generated/apiContract";
 import type {
   CreateStandingGrantRequest,
   SettingsView,
@@ -204,10 +204,12 @@ export const api = {
   setHostService: (action: "install" | "uninstall") => contract.setHostService({ action }),
   // ── Install provenance and the signed update channel (BUG-44) ──
   // The read is local only: opening the panel must never be a way to cause an
-  // outbound request. The check is the one that asks, and only when the owner
-  // has pinned a channel.
+  // outbound request. The check asks now; the notice asks at most once a day,
+  // and only while the owner leaves it on.
   hostUpdate: () => contract.getUpdateStatus(),
   checkHostUpdate: () => contract.checkUpdate(),
+  updateNotice: () => contract.updateNotice(),
+  setUpdateNotice: (change: { enabled?: boolean; later_version?: string }) => contract.setUpdateNotice(change),
   applyHostUpdate: (confirm = false) => contract.applyUpdate({ confirm }),
   runtimeReadiness: () => contract.getRuntimeReadiness(),
   diagnostics: () => contract.getDiagnostics(),
@@ -308,6 +310,8 @@ export const api = {
   modelOperations: () => contract.listModelOperations(),
   previewModelOperation: (kind: ModelOperation["kind"], target: string) =>
     contract.previewModelOperation({ kind, target, confirmed: false }),
+  // The one local model named for this machine, and whether it is already here.
+  localModelPick: () => contract.getLocalModelPick(),
   pullOllamaModel: (model: string) => contract.pullOllamaModel({ model, confirmed: true }),
   cancelModelOperation: (operationId: string) => contract.cancelModelOperation(operationId),
   retryModelOperation: (operationId: string) => contract.retryModelOperation(operationId),
@@ -415,10 +419,22 @@ export const api = {
   // DEC-14 step 7 — take a failed or unknown delivery off the review list.
   // Nothing is sent again; what happened to it is unchanged.
   markChannelDeliveryReviewed: (receiptId: string) => contract.markChannelDeliveryReviewed(receiptId),
+  // Messages Raiker could not handle, kept until the owner decides.
+  retryFailedChannelMessage: (failedId: string) => contract.retryFailedChannelMessage(failedId),
+  discardFailedChannelMessage: (failedId: string) => contract.discardFailedChannelMessage(failedId),
   // BUG-315 — the owner sends a reply held because it carries sensitive information.
   sendHeldChannelReply: (receiptId: string) => contract.sendHeldChannelReply(receiptId),
   setChannelDestination: (pairingId: string, delivery_url: string | null, revision?: string | null) =>
     contract.setChannelDestination(pairingId, { delivery_url, expected_revision: revision ?? null }),
+  // ADR-0007 — a channel's bot token. The value goes in; only where it is kept comes back.
+  setChannelSecret: (connectorId: string, name: string, value: string) =>
+    contract.setChannelSecret(connectorId, name, { value }),
+  // Linking Signal: what is left to do, and the one-time code while there is one.
+  signalSetup: () => contract.signalSetup(),
+  linkSignal: () => contract.linkSignal(),
+  cancelSignalLink: () => contract.cancelSignalLink(),
+  removeChannelSecret: (connectorId: string, name: string) =>
+    contract.removeChannelSecret(connectorId, name),
   // DEC-02 — everything waiting on the owner, read from each subsystem's record.
   attention: () => contract.getAttention(),
   mcpServers: () => contract.listMcpServers(),
@@ -599,6 +615,9 @@ export const api = {
   // Is this local or custom server set up for agent work? One tool-calling
   // probe and the context it is serving; nothing on the server changes.
   checkModelServer: (profileId: string, model: string) => contract.checkModelServer(profileId, { model }),
+  // What this exact model proved it can do for Build: the record, and a new test.
+  modelCapabilityCheck: (profileId: string, model: string) => contract.readModelCapabilityCheck(profileId, { model }),
+  runModelCapabilityCheck: (profileId: string, model: string) => contract.runModelCapabilityCheck(profileId, { model }),
   // One side task's ordered model chain (side-task models); [] clears it.
   setSideTaskModels: (task: "summarise" | "vision", chain: { profile_id: string; model: string }[]) =>
     contract.setSideTaskModels({ task, chain }),
@@ -892,6 +911,12 @@ export const api = {
   // 06 §3 — exact sender bindings, and where one sender's message would land.
   setChannelSenderRoutes: (pairingId: string, routes: { sender_id: string; project_id: string; session_id?: string | null }[], revision?: string | null) =>
     contract.setChannelSenderRoutes(pairingId, { routes, expected_revision: revision ?? null }),
+  // The persona a channel's turns answer as; null for none.
+  setChannelPersona: (pairingId: string, personaId: string | null, revision?: string | null) =>
+    contract.setChannelPersona(pairingId, { persona_id: personaId, expected_revision: revision ?? null }),
+  // The toolset a channel's turns are limited to; null for all tools.
+  setChannelToolset: (pairingId: string, toolsetId: string | null, revision?: string | null) =>
+    contract.setChannelToolset(pairingId, { toolset_id: toolsetId, expected_revision: revision ?? null }),
   previewChannelRoute: (pairingId: string, senderId: string) => contract.previewChannelRoute(pairingId, { sender_id: senderId }),
   setChannelRouting: (
     pairingId: string,
@@ -1028,6 +1053,16 @@ export const api = {
       expected_decision: string;
     },
   ) => contract.decideMemoryProposal(id, body),
+  // Several at once. Each is answered for: one that needs its own decision is refused.
+  decideMemoryProposals: (decision: "approved" | "rejected", items: { candidate_id: string; decision: string }[]) =>
+    contract.decideMemoryProposals({
+      decision,
+      reason: decision === "rejected" ? "Dismissed in review" : "",
+      items: items.map((item) => ({ candidate_id: item.candidate_id, expected_decision: item.decision })),
+    }),
+  // Undo of a decision just made; `memory_id` names what an approval kept.
+  reopenMemoryProposal: (id: string, body: { expected_decision: "approved" | "rejected"; memory_id?: string | null }) =>
+    contract.reopenMemoryProposal(id, body),
   // QUI-F20 — the owner's correction, filed as a memory proposal.
   proposeCorrectionMemory: (body: {
     text: string;
@@ -1151,6 +1186,9 @@ export const api = {
   // the same selections a turn reads. The project is the one proposal sent.
   buildBoundary: (projectId: string | null) =>
     contract.getBuildBoundary(projectId ? { project_id: projectId } : {}),
+  // Which file a path means in the selected repository, before a turn runs.
+  buildFileTarget: (path: string, projectId: string | null) =>
+    contract.getBuildFileTarget({ path, ...(projectId ? { project_id: projectId } : {}) }),
   // B13 — the connected repository, one directory at a time and one bounded
   // file at a time. Both are reads through the same path authority a turn
   // writes through, so the explorer can never reach further than the agent can.
@@ -1202,6 +1240,11 @@ export const api = {
   // B19 — completion behind an `@`-mention in the composer. Paths and languages
   // only, out of the index the owner built, behind the same capability gate.
   codeMapPaths: (fragment: string, limit = 12) => contract.getCodeMapPaths({ q: fragment, limit }),
+  // Named toolsets, and the one a conversation is limited to.
+  toolsets: (sessionId?: string) => contract.listToolsets(sessionId === undefined ? {} : { session_id: sessionId }),
+  createToolset: (body: ToolsetRequest) => contract.createToolset(body),
+  updateToolset: (toolsetId: string, body: ToolsetRequest) => contract.updateToolset(toolsetId, body),
+  deleteToolset: (toolsetId: string) => contract.deleteToolset(toolsetId),
   // ADR-0005 — composer personas.
   personas: () => contract.listPersonas(),
   // 06 §5 — project agent presets: versioned, project-bound, granting nothing.
@@ -1357,6 +1400,8 @@ export const api = {
   // BUG-64 — creation alone does not execute model-proposed work. This is the
   // owner's separate, explicit intent to make one parked task due now.
   runTask: (taskId: string) => contract.runTask(taskId),
+  // The owner opened a task's results, so none of them is new any more.
+  markTaskResultsSeen: (taskId: string) => contract.markTaskResultsSeen(taskId),
   // 06 §1 — a routine saved switched off: edited here, then activated only
   // after the host's checks (schedule, model, destination) pass.
   updateTaskDraft: (taskId: string, body: TaskDraftUpdateRequest) => contract.updateTaskDraft(taskId, body),

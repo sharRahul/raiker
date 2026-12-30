@@ -4,13 +4,19 @@
 One line at the end of a task: which model answered and roughly what it cost,
 what was read, what was changed or sent and when it was approved, and what
 left this computer. Every field is read from the turn's own audit events; none
-is assembled from what the model said it did. A call that did not succeed is
-not on the receipt, because it did not happen.
+is assembled from what the model said it did. A change or send that did not
+succeed is not on the receipt, because it did not happen. A file read that
+failed or was refused is, under its own heading: an answer written without the file it asked
+for has to say so.
+
+Time is split by stage, so a slow model and a repeated failing read do not look
+alike. A stage the provider timed itself says so; the rest is measured here.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from datetime import datetime
 from typing import Any
 
 from raiker.models.tool_registry import (
@@ -58,6 +64,59 @@ def _payload(event: Mapping[str, Any]) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
+def _ms(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def _between(start: str, end: str) -> int:
+    try:
+        elapsed = datetime.fromisoformat(end.replace("Z", "+00:00")) - datetime.fromisoformat(start.replace("Z", "+00:00"))
+    except ValueError:
+        return 0
+    return max(0, int(elapsed.total_seconds() * 1000))
+
+
+class _Stages:
+    """Milliseconds by stage, and whether the provider or Raiker timed them."""
+
+    ORDER = ("model_load", "prompt", "waiting", "file_read", "tools", "writing")
+
+    def __init__(self) -> None:
+        self.ms: dict[str, int] = {}
+        self.reported: dict[str, bool] = {}
+
+    def add(self, stage: str, ms: int | None, *, reported: bool) -> None:
+        if ms is None:
+            return
+        self.ms[stage] = self.ms.get(stage, 0) + ms
+        self.reported[stage] = self.reported.get(stage, True) and reported
+
+    def request(self, payload: Mapping[str, Any]) -> None:
+        load, prompt = _ms(payload.get("model_load_ms")), _ms(payload.get("prompt_ms"))
+        self.add("model_load", load, reported=True)
+        self.add("prompt", prompt, reported=True)
+        first = _ms(payload.get("first_output_ms"))
+        if first is not None:
+            # What the wait for the first word was not explained by. With no
+            # provider timings, that is the whole wait.
+            self.add("waiting", max(0, first - (load or 0) - (prompt or 0)), reported=False)
+        self.add("writing", _ms(payload.get("generation_ms")), reported=False)
+
+    def rows(self) -> list[dict[str, Any]]:
+        return [
+            {"stage": stage, "ms": self.ms[stage], "reported": self.reported[stage]}
+            for stage in self.ORDER
+            if self.ms.get(stage)
+        ]
+
+
+def _failure(payload: Mapping[str, Any]) -> str:
+    for source in (payload.get("error"), (payload.get("output") or {}).get("error") if isinstance(payload.get("output"), Mapping) else None):
+        if isinstance(source, Mapping) and source.get("type"):
+            return str(source["type"])
+    return "failed"
+
+
 def build_turn_receipt(
     turn_id: str,
     events: Iterable[Mapping[str, Any]],
@@ -75,6 +134,13 @@ def build_turn_receipt(
     usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
     timed_tokens = 0
     timed_ms = 0
+    stages = _Stages()
+    path_by_action: dict[str, str] = {}
+    started_at: dict[str, str] = {}
+    settled: set[str] = set()
+    failed_reads: dict[tuple[str, str], int] = {}
+    files: list[str] = []
+    toolset: dict[str, Any] | None = None
 
     for event in events:
         kind = str(event.get("event_type") or "")
@@ -85,10 +151,13 @@ def build_turn_receipt(
             after = str(payload.get("after_provider") or "")
             if after:
                 fallback = {"after_provider": after, "reason": str(payload.get("after_reason") or "")}
+        elif kind == "toolset_applied":
+            toolset = {"name": str(payload.get("name") or ""), "problem": payload.get("problem") or None}
         elif kind == "model_request_started":
             model = str(payload.get("model") or "") or model
             provider = str(payload.get("provider") or "") or provider
         elif kind == "model_request_completed":
+            stages.request(payload)
             counts = payload.get("usage")
             if isinstance(counts, Mapping):
                 for key in usage:
@@ -114,15 +183,46 @@ def build_turn_receipt(
                 arguments = action.get("arguments")
                 if isinstance(arguments, Mapping) and arguments.get("connector"):
                     connector_by_action[action_id] = str(arguments.get("connector"))
+                if isinstance(arguments, Mapping) and arguments.get("path"):
+                    path_by_action[action_id] = str(arguments.get("path"))
+        elif kind == "model_tool_call_refused":
+            # A refusal names the tool, not the call: it settles the last one proposed.
+            tool = str(payload.get("tool_name") or "")
+            refused = next(
+                (key for key in reversed(tool_by_action) if tool_by_action[key] == tool and key not in settled), ""
+            )
+            if refused and TOOL_FAMILY_BY_TOOL.get(tool, "") == "file-read":
+                settled.add(refused)
+                refused_read = (path_by_action.get(refused, ""), "denied")
+                failed_reads[refused_read] = failed_reads.get(refused_read, 0) + 1
+        elif kind == "tool_started":
+            started_at.setdefault(str(payload.get("action_id") or ""), str(event.get("timestamp") or ""))
         elif kind == "approval_received":
             action_id = str(payload.get("action_id") or "")
             if action_id:
                 approved_at[action_id] = str(event.get("timestamp") or "")
-        elif kind in ("tool_completed", "approval_executed"):
+        elif kind in ("tool_completed", "tool_failed", "approval_executed"):
             output = payload.get("output")
             status = payload.get("status") or (output.get("status") if isinstance(output, Mapping) else None)
             action_id = str(payload.get("action_id") or "")
-            if action_id and status in ("success", "executed", "completed") and action_id not in completed:
+            tool = tool_by_action.get(action_id, "")
+            reading = TOOL_FAMILY_BY_TOOL.get(tool, "") == "file-read"
+            if action_id and action_id not in settled:
+                settled.add(action_id)
+                begun = started_at.get(action_id)
+                if begun:
+                    stages.add(
+                        "file_read" if reading else "tools",
+                        _between(begun, str(event.get("timestamp") or "")), reported=False,
+                    )
+                if reading and status in ("failed", "denied"):
+                    failed_read = (path_by_action.get(action_id, ""), "denied" if status == "denied" else _failure(payload))
+                    failed_reads[failed_read] = failed_reads.get(failed_read, 0) + 1
+                elif tool == "read_file" and isinstance(output, Mapping) and output.get("path"):
+                    # The path Raiker opened, not the one the model asked for.
+                    if (opened := str(output["path"])) not in files:
+                        files.append(opened)
+            if kind != "tool_failed" and action_id and status in ("success", "executed", "completed") and action_id not in completed:
                 completed.append(action_id)
 
     reads: dict[str, int] = {}
@@ -163,5 +263,12 @@ def build_turn_receipt(
         "output_tokens": usage["output_tokens"],
         # Too short a window says nothing about speed; a quarter second is the floor.
         "tokens_per_second": round(timed_tokens * 1000 / timed_ms, 1) if timed_ms >= 250 else None,
+        "stages": stages.rows(),
+        "files": files,
+        "failed_reads": [
+            {"path": path, "reason": reason, "times": times, "suggestions": []}
+            for (path, reason), times in failed_reads.items()
+        ],
+        "toolset": toolset,
         "_usage": usage,
     }

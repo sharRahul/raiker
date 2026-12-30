@@ -115,7 +115,7 @@
             </form>
           {:else}
             <span class="name">{account.label}</span>
-            {#if account.is_default}<span class="pill">Default</span>{/if}
+            {#if account.is_default}<span class="badge">Default</span>{/if}
             <span class="status" data-status={account.auth_status}>
               {#if account.auth_status === "connected"}<Icon name="check" size="sm" /> Connected
               {:else if account.auth_status === "reauth_required"}<Icon name="warning" size="sm" /> Sign in again
@@ -203,13 +203,6 @@
     min-height: 2.25rem;
   }
   .name { font-weight: 600; color: var(--text-1); }
-  .pill {
-    font-size: var(--text-xs);
-    color: var(--text-2);
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    padding: 0.05rem 0.5rem;
-  }
   .status {
     display: inline-flex;
     align-items: center;

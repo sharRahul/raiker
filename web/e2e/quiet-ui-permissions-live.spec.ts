@@ -49,9 +49,9 @@ async function clearPending(page: Page): Promise<void> {
   }
 }
 
-/** Ask for one file to be written, in a new chat in Ask before changes (item 4: the mode is the one control). */
+/** Ask for one file to be written, in a new chat in Ask first (item 4: the mode is the one control). */
 async function askForAFile(page: Page, name: string): Promise<void> {
-  const profile = "Ask before changes";
+  const profile = "Ask first";
   await open(page, "#/new-chat");
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
@@ -95,11 +95,10 @@ test("RT-QUI-27 — Anthropic connects through Add model and becomes the default
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -109,7 +108,7 @@ test("RT-QUI-27 — Anthropic connects through Add model and becomes the default
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   const makeDefault = review.getByRole("button", { name: "Make default" }).first();
   await expect(makeDefault.or(review.getByText("Default", { exact: true })).first()).toBeVisible({ timeout: 60_000 });
   if (await makeDefault.isVisible().catch(() => false)) await makeDefault.click();
@@ -124,7 +123,7 @@ test("RT-QUI-28 — the mode chip: four modes, said in consequences, and no seco
   await signInAsOwner(page, BASE);
   await open(page, "#/new-chat");
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
-  await expect(chip).toHaveAttribute("aria-label", /Ask before changes$/, { timeout: 30_000 });
+  await expect(chip).toHaveAttribute("aria-label", /Ask first$/, { timeout: 30_000 });
   await chip.click();
   const menu = page.getByRole("dialog", { name: "How much Raiker does without asking" });
   // Item 4 — one menu: the four modes, and no profile fold.
@@ -286,13 +285,13 @@ test("RT-QUI-33 — Home's composer carries the profile into the chat it starts"
   await open(page, "#/workbench");
   const homeComposer = page.locator(".home-composer");
   await homeComposer.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
-  await page.getByRole("radio", { name: /Ask before changes/ }).click();
-  await expect(homeComposer.getByRole("button", { name: /without asking: Ask before changes/ })).toBeVisible();
+  await page.getByRole("radio", { name: /Ask first/ }).click();
+  await expect(homeComposer.getByRole("button", { name: /without asking: Ask first/ })).toBeVisible();
   await capture(page, `${SHOTS}/33-home-composer-careful.png`, homeComposer);
   await page.getByLabel("Ask Raiker").fill("Reply with exactly: CAREFUL HANDOFF");
   await homeComposer.getByRole("button", { name: "Send" }).click();
   await expect(page.locator(".message-group-raiker").last()).toContainText("CAREFUL HANDOFF", { timeout: 180_000 });
-  await expect(page.getByRole("button", { name: /without asking: Ask before changes/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /without asking: Ask first/ })).toBeVisible();
 });
 
 test("RT-QUI-34 — a connection says what Raiker may do with it, in words", async ({ page }) => {

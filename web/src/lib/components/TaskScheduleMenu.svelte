@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   /**
    * When planned work runs, and how — one composer control.
    *
@@ -9,6 +11,7 @@
    * the bar, drawn like the `+` and Tools menus beside it, and its label still
    * says what was chosen — a closed menu never hides the timing.
    */
+  import { popoverFocus } from "../popoverFocus";
   import Icon from "./Icon.svelte";
 
   interface Choice {
@@ -83,6 +86,7 @@
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-controls="task-schedule-menu"
+    aria-label={`When to run: ${summary}`}
     {disabled}
     bind:this={trigger}
     onclick={() => (open = !open)}
@@ -93,8 +97,8 @@
   </button>
 
   {#if open}
-    <div class="sheet-scrim" role="presentation" onclick={() => (open = false)}></div>
-    <div class="menu menu-surface" id="task-schedule-menu" role="dialog" aria-label="Schedule">
+    <div class="sheet-scrim" out:leaveSurface role="presentation" onclick={() => (open = false)}></div>
+    <div class="menu menu-surface" out:leaveSurface use:popoverFocus use:popoverFit id="task-schedule-menu" role="dialog" aria-label="Schedule">
       <div class="section" role="group" aria-label="When to run">
         <p class="menu-heading">When</p>
         <div class="segmented">

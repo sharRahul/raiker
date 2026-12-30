@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keepInView } from "../keepInView";
   import { failure } from "../errorCopy";
   import { onPermissionsChanged } from "../permissionSync";
   import ApprovalModeControl from "../components/ApprovalModeControl.svelte";
@@ -10,6 +11,7 @@
   import PageState from "../components/PageState.svelte";
   import PermissionDetail from "../components/PermissionDetail.svelte";
   import ListDetail from "../components/ListDetail.svelte";
+  import Toolsets from "../components/Toolsets.svelte";
   import RowOverflow from "../components/RowOverflow.svelte";
   import StepUpDialog from "../components/StepUpDialog.svelte";
   import type { StepUpValues } from "../components/StepUpDialog.svelte";
@@ -129,6 +131,7 @@
    */
   const OVERVIEW_ID = "overview";
   const ADVANCED_ID = "advanced";
+  const TOOLSETS_ID = "toolsets";
   // RU-06 — the ten families hold every permission; Advanced holds the
   // account-wide approval mode and the read-only notes, after them.
   function slug(group: string): string {
@@ -220,6 +223,7 @@
         attention.some((item) => item.capability === gate.capability),
       ).length,
     })),
+    { id: TOOLSETS_ID, label: "Toolsets", count: 0, review: 0 },
     ...(grouping === "task" ? [{ id: ADVANCED_ID, label: "Advanced", count: 0, review: 0 }] : []),
   ]);
   const categoryGroup = $derived(groups.find((group) => slug(group.domain) === category)?.domain ?? "");
@@ -686,18 +690,21 @@
       case "enable":
         return {
           title: `Enable ${capabilityLabel(pending.capability)}`,
+          confirmLabel: "Enable",
           requireToken: pending.requireToken,
           requireThreatAck: pending.requireThreatAck,
         };
       case "disable_cap":
         return {
           title: `Disable ${capabilityLabel(pending.capability)}`,
+          confirmLabel: "Disable",
           requireToken: false,
           requireThreatAck: false,
         };
       case "set_mode":
         return {
           title: `Set ${capabilityLabel(pending.capability)} to “${BEHAVIOUR_COPY[pending.mode].label}”`,
+          confirmLabel: "Change permission",
           requireToken: false,
           requireThreatAck: false,
         };
@@ -775,20 +782,16 @@
      permissions in them. The four-way choice is in the detail pane, one
      control at a time. -->
 <header class="perm-head">
-  <p class="lede" data-testid="permission-profile">
-    Choose what Raiker can access. Review individual actions in Approvals.
-  </p>
   <div class="head-actions">
     <button
       type="button"
-      class="btn btn-ghost btn-sm"
+      class="btn btn-ghost btn-sm icon-only"
       onclick={load}
       disabled={refreshing || mutationBusy}
       aria-label="Refresh permissions"
-    >
-      <Icon name="refresh" size="sm" />
-      {refreshing ? "Refreshing…" : "Refresh"}
-    </button>
+      title="Refresh permissions"
+      aria-busy={refreshing}
+    ><Icon name="refresh" size="sm" /></button>
     <GuideLink route="capabilities" />
     <RowOverflow
       label="permissions"
@@ -820,7 +823,7 @@
 {:else}
   <div class="perm-layout">
     <nav class="category-rail" aria-label="Permission categories">
-      <ul>
+      <ul use:keepInView={category}>
         {#each categories as item (item.id)}
           {#if item.id === ADVANCED_ID}<li class="rail-divider" aria-hidden="true"></li>{/if}
           <li>
@@ -955,7 +958,7 @@
                   disabled={mutationBusy}
                   onclick={() => void applyChatPreset()}
                 >
-                  {chatBusy ? "Turning on…" : `Turn on ${chatPending.length}`}
+                  {chatBusy ? "Turning on…" : `Turn on ${chatPending.length} permission${chatPending.length === 1 ? "" : "s"}`}
                 </button>
               </div>
             </div>
@@ -1000,7 +1003,7 @@
                   disabled={mutationBusy || (presetNeedsAck && !presetUnderstood)}
                   onclick={() => void applyBuildPreset()}
                 >
-                  {presetBusy ? "Turning on…" : `Turn on ${presetPending.length}`}
+                  {presetBusy ? "Turning on…" : `Turn on ${presetPending.length} permission${presetPending.length === 1 ? "" : "s"}`}
                 </button>
               </div>
             </div>
@@ -1033,6 +1036,8 @@
         {#if governedGates.length === 0}
           <PageState state="empty" title="No permissions available" detail="Raiker has not reported any permission you can change." />
         {/if}
+      {:else if category === TOOLSETS_ID}
+        <Toolsets />
       {:else if bulkMode}
         <!-- Select several: the category as a checklist, with the bulk bar. -->
         <section class="panel bulk" aria-label="Select several permissions">
@@ -1136,7 +1141,7 @@
           <details class="panel not-decided">
             <summary>
               Not decided here
-              <span class="not-decided-count">{notDecidedHere.length}</span>
+              <span class="badge badge-count beside">{notDecidedHere.length}</span>
             </summary>
             <p class="not-decided-lead">
               Raiker reports a gate for each of these, and this page does not decide them: the work runs
@@ -1171,6 +1176,7 @@
   {#if p}
     <StepUpDialog
       title={p.title}
+      confirmLabel={p.confirmLabel}
       {principal}
       requireToken={p.requireToken}
       requireThreatAck={p.requireThreatAck}
@@ -1294,13 +1300,9 @@
     margin-bottom: var(--space-4);
     flex-wrap: wrap;
   }
-  .lede {
-    margin: 0;
-    color: var(--text-2);
-    font-size: var(--text-md);
-  }
   .head-actions {
     display: flex;
+    margin-left: auto;
     align-items: center;
     gap: var(--space-2);
   }
@@ -1598,12 +1600,6 @@
     font-size: var(--text-md);
     font-weight: 650;
   }
-  .not-decided-count {
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    color: var(--text-3);
-    margin-left: var(--space-2);
-  }
   .not-decided-lead {
     margin: var(--space-3) 0 0;
     color: var(--text-2);
@@ -1644,5 +1640,14 @@
     border-radius: var(--r-sm);
     padding: 0.05rem 0.35rem;
     white-space: nowrap;
+  }
+  .beside { margin-left: var(--space-2); }
+  /* A phone: the categories become one row to swipe, above the permissions. */
+  @media (max-width: 47.9rem) {
+    .perm-layout { grid-template-columns: minmax(0, 1fr); }
+    .category-rail { min-width: 0; }
+    .category-rail ul { display: flex; overflow-x: auto; scrollbar-width: none; }
+    .category-rail li { flex: none; }
+    .category { white-space: nowrap; }
   }
 </style>

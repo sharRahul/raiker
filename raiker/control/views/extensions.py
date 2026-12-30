@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal, NotRequired
+from typing import TYPE_CHECKING, Any, Literal, NotRequired
 
 from typing_extensions import TypedDict
 
@@ -11,6 +11,9 @@ from raiker.channels.adapters import ChannelCapabilities
 from raiker.channels.sender_routes import SenderRoute as ChannelSenderRouteView
 from raiker.contracts.views import View
 from raiker.tools.mcp_review import PendingTool
+
+if TYPE_CHECKING:
+    from raiker.storage.sqlite import SQLiteStore
 
 
 def _handler_target(handler: Any) -> str:
@@ -253,19 +256,41 @@ class ChannelEnvRequirement(TypedDict):
     required: bool
     #: Whether it is set. Never what it is set to.
     present: bool
+    #: Where the value in use is kept: this host's environment, or Raiker's
+    #: encrypted vault. ``None`` when it is not set.
+    source: NotRequired[Literal["environment", "raiker"] | None]
+    #: The owner may paste the value into Raiker instead of setting a variable.
+    storable: NotRequired[bool]
 
 
-def _env_requirements(raw: dict[str, Any]) -> list[ChannelEnvRequirement]:
+class ChannelListener(TypedDict):
+    """What the host's own receiver is doing, for a channel nothing pushes to."""
+
+    state: Literal["off", "waiting", "connecting", "listening", "unreachable"]
+    reason_code: str | None
+    since: str
+
+
+def _env_requirements(raw: dict[str, Any], store: SQLiteStore | None = None) -> list[ChannelEnvRequirement]:
     """The environment variables a channel transport declares, and whether each
     is set — never what it is set to."""
     import os as _os
 
+    from raiker.channels import secrets as channel_secrets
+
+    channel_type = str(raw.get("channel_type") or "")
     out: list[ChannelEnvRequirement] = []
     for key, required in (("requires_env", True), ("optional_env", False)):
         for entry in raw.get(key) or []:
             if not isinstance(entry, dict) or not entry.get("name"):
                 continue
             name = str(entry["name"])
+            source: Literal["environment", "raiker"] | None = (
+                "environment" if _os.environ.get(name, "").strip() else None
+            )
+            storable = channel_secrets.storable(name)
+            if storable and store is not None:
+                source = channel_secrets.source(store, channel_type)
             out.append(
                 {
                     "name": name,
@@ -273,7 +298,9 @@ def _env_requirements(raw: dict[str, Any]) -> list[ChannelEnvRequirement]:
                     "url": entry.get("url"),
                     "secret": bool(entry.get("secret")),
                     "required": required,
-                    "present": bool(_os.environ.get(name, "").strip()),
+                    "present": source is not None,
+                    "source": source,
+                    "storable": storable,
                 }
             )
     return out
@@ -518,8 +545,9 @@ class ChannelRouteScope(TypedDict):
     """
 
     #: ``direct_and_group`` — Telegram accepts an allowed sender in a private
-    #: chat or a group alike; ``endpoint`` — one caller, no chats.
-    conversation_scope: Literal["direct_and_group", "endpoint"]
+    #: chat or a group alike; ``direct`` — only the bot's own chat with them;
+    #: ``endpoint`` — one caller, no chats.
+    conversation_scope: Literal["direct_and_group", "direct", "endpoint"]
     #: Raiker does not look for an @mention; an allowed sender is heard anywhere.
     mention_required: bool
     thread_mapping: Literal["none", "one_conversation", "new_conversation_each_message"]
@@ -566,6 +594,18 @@ class ChannelReceipt(TypedDict):
     turn_id: NotRequired[str | None]
 
 
+class ChannelFailedMessage(TypedDict):
+    """A message kept because Raiker could not handle it: who sent it, and its start."""
+
+    failed_id: str
+    sender_id: str
+    sender_label: str | None
+    #: The first 200 characters, redacted as every channel preview is.
+    preview: str
+    attempts: int
+    created_at: str
+
+
 class ChannelProfile(TypedDict):
     """One connector profile, and each separate fact about it (BUG-225)."""
 
@@ -603,10 +643,18 @@ class ChannelProfile(TypedDict):
     approval_relay_enabled: bool
     #: 06 §3 — exact sender → project (and conversation) bindings.
     sender_routes: NotRequired[list[ChannelSenderRouteView]]
+    #: The persona this channel's turns answer as, or null.
+    persona_id: NotRequired[str | None]
+    #: The toolset this channel's turns use, or null for all tools.
+    toolset_id: NotRequired[str | None]
     supports_side_questions: bool
     supports_interrupts: bool
     supports_approvals: bool
     env_requirements: list[ChannelEnvRequirement]
+    #: Where the owner finds the id this channel knows a person by.
+    sender_help: NotRequired[str | None]
+    #: Whether the host is receiving. ``None`` when senders call Raiker instead.
+    listener: NotRequired[ChannelListener | None]
     #: The target conversation's title, so routing never shows a raw id.
     target_session_title: str | None
     destination: ChannelDestination
@@ -617,6 +665,9 @@ class ChannelProfile(TypedDict):
     #: DEC-14 step 7 — the dead-letter list: outbound deliveries that failed or
     #: whose outcome is unknown, not yet marked reviewed. Most recent first.
     deliveries_to_review: NotRequired[list[ChannelReceipt]]
+    #: Messages Raiker could not handle, kept until the owner tries again or
+    #: discards them. Most recent first.
+    failed_messages: NotRequired[list[ChannelFailedMessage]]
     #: DEC-14 step 1 — what this channel can carry; ``None`` when this build has
     #: no adapter for its type.
     capabilities: ChannelCapabilities | None

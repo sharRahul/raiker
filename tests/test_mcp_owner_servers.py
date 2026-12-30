@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from raiker.api.app import create_app
 from raiker.runtime.executors import mcp as mcp_executor
-from raiker.runtime.executors.mcp import McpConnectorExecutor, run_host_stdio
+from raiker.runtime.executors.mcp import McpConnectorExecutor, host_executable, run_host_stdio
 
 SERVER = """
 import json, sys
@@ -219,3 +219,16 @@ def test_a_server_the_owner_allows_is_offered_while_others_still_ask(
     service = McpToolService(ws, store, principal_id=_OWNER)
     assert service.needs_owner_decision("mcp__trusted__look") is trusted_asks
     assert service.needs_owner_decision("mcp__other__look") is (mode == "ask")
+
+
+def test_raikers_own_python_runs_a_server_when_the_computer_has_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """macOS has no `python`, and an app opened from the Dock sees only the system's PATH."""
+    nowhere = {"PATH": str(tmp_path)}
+    assert host_executable("python", nowhere) == sys.executable
+    assert host_executable("python3", nowhere) == sys.executable
+    assert host_executable("node", nowhere) is None
+    # A packaged Raiker cannot stand in for Python: running it would open a second one.
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert host_executable("python", nowhere) is None

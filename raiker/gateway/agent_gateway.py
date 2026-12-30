@@ -74,6 +74,15 @@ TURN_SUMMARY_MAX_CHARS = 8000
 _BUILD_TURN_RUNNING_WINDOW = 15 * 60
 
 
+def _answered_by(envelope: PromptEnvelope) -> dict[str, str]:
+    """The persona and model a turn names, for a page that lists running turns."""
+    persona = envelope.prompt.metadata.get("persona")
+    return {
+        "persona": str(persona.get("name") or "") if isinstance(persona, dict) else "",
+        "model": envelope.options.model,
+    }
+
+
 class AgentGateway:
     def __init__(self, workspace_root: str | Path, principal_id: str = "local_user") -> None:
         self.workspace_root = Path(workspace_root).resolve()
@@ -1219,7 +1228,10 @@ class AgentGateway:
             # A reloaded page rejoins this turn through `turn_replay` (GET
             # /api/sessions/{id}/live-turn) instead of only seeing it once it ends.
             live = turn_replay.begin(
-                prompt_envelope.session_id, prompt_envelope.turn_id, workspace=self.workspace_root
+                prompt_envelope.session_id,
+                prompt_envelope.turn_id,
+                workspace=self.workspace_root,
+                **_answered_by(prompt_envelope),
             )
             handed_over = True
         finally:
@@ -1303,6 +1315,9 @@ class AgentGateway:
                         if isinstance(options_raw.get("persona"), dict)
                         else {}
                     ),
+                    # The toolset the turn started with. Carried whenever the parked
+                    # turn has one, readable or not: an unreadable one keeps nothing.
+                    **({"toolset": options_raw["toolset"]} if "toolset" in options_raw else {}),
                     # BUG-325 — the run's spend before it paused, so its cost
                     # limit meters the whole run and not each leg afresh.
                     **(
@@ -1468,7 +1483,12 @@ class AgentGateway:
 
         # A resumed turn is the continuation of work the owner already approved,
         # so it has even less business ending because a browser tab moved on.
-        live = turn_replay.begin(envelope.session_id, envelope.turn_id, workspace=self.workspace_root)
+        live = turn_replay.begin(
+            envelope.session_id,
+            envelope.turn_id,
+            workspace=self.workspace_root,
+            **_answered_by(envelope),
+        )
         async for event in self._astream_detached(source, finish, settle, live):
             yield event
 

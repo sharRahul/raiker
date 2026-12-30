@@ -1,6 +1,9 @@
 {
   "name": "Raiker",
   "short_name": "Raiker",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/icon-192.png",

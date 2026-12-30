@@ -11,6 +11,7 @@ import time
 from collections import OrderedDict
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -121,6 +122,8 @@ from raiker.storage.stores.conversations import PAUSE_ID_PREFIX, TURN_PAUSE_REAS
 from raiker.tools.broker import ToolBroker
 from raiker.tools.mcp_tools import is_mcp_tool, mcp_tool_specs
 from raiker.tools.presentation import tool_row
+from raiker.toolsets import allowed_by, permits, session_record
+from raiker.toolsets import system_message as toolset_message
 from raiker.verification.models import VerificationResult
 from raiker.verification.verifier import READ_ONLY_TOOLS, Verifier
 
@@ -674,6 +677,8 @@ class RuntimeOrchestrator:
         # model tried it first, was refused, and the turn recorded a failed
         # step; `shell`, which asks per command, is what can run).
         self._ungranted_tools: frozenset[str] = frozenset()
+        # The tools this turn's toolset permits; ``None`` is no toolset.
+        self._turn_toolset: frozenset[str] | None = None
 
     def _turn_tool_specs(self, provider: str | None = None, model: str | None = None) -> list[ToolSpec]:
         """The tools this turn may call: the built-ins plus projected MCP tools.
@@ -701,6 +706,9 @@ class RuntimeOrchestrator:
             revealed=tuple(name for name in self._revealed_tools if name not in hidden),
             mcp_specs=mcp_tool_specs(self.workspace_root, store, self.tool_broker.principal_id),
             compact=compact_for(window),
+            permitted=(
+                None if self._turn_toolset is None else partial(permits, self._turn_toolset)
+            ),
         )
         if not hidden:
             return specs
@@ -715,6 +723,49 @@ class RuntimeOrchestrator:
             )
         return action
 
+    def _bind_turn_tools(self, envelope: PromptEnvelope) -> None:
+        """Set what this turn's persona and toolset leave out, before any tool is offered.
+
+        Both only narrow. The broker holds the toolset too, so a call that did
+        not come from the offered list is refused where it would run.
+        """
+        metadata = envelope.prompt.metadata
+        persona = metadata.get("persona")
+        self._persona_excluded_tools = frozenset()
+        if isinstance(persona, dict):
+            from raiker.personas import excluded_tools
+
+            ceiling = persona.get("tool_ceiling")
+            self._persona_excluded_tools = excluded_tools(ceiling if isinstance(ceiling, list) else None)
+        store = getattr(self.tool_broker, "store", None)
+        if "toolset" not in metadata and store is not None:
+            # A turn sent from somewhere that names no set still has the one its
+            # conversation was given.
+            metadata["toolset"] = session_record(store, envelope.session_id)
+        self._turn_toolset = allowed_by(metadata.get("toolset"))
+        self.tool_broker.turn_toolset = self._turn_toolset
+
+    def _toolset_prompt(self, envelope: PromptEnvelope) -> str | None:
+        """The turn's toolset, said to the model and recorded for the turn's receipt."""
+        self._bind_turn_tools(envelope)
+        if self._turn_toolset is None:
+            return None
+        chosen = envelope.prompt.metadata.get("toolset")
+        record = chosen if isinstance(chosen, dict) and isinstance(chosen.get("tools"), list) else {
+            "toolset_id": "", "name": "", "problem": "damaged",
+        }
+        self._event(
+            envelope,
+            "toolset_applied",
+            {
+                "toolset_id": str(record.get("toolset_id") or ""),
+                "name": str(record.get("name") or ""),
+                "problem": record.get("problem"),
+                "tools": sorted(self._turn_toolset),
+            },
+        )
+        return toolset_message(record)
+
     def _preselect_turn_tools(self, envelope: PromptEnvelope) -> None:
         """Carry the deferred tools this turn's request names (once per turn)."""
         turn_id = str(envelope.turn_id or "")
@@ -726,13 +777,7 @@ class RuntimeOrchestrator:
         self._ungranted_tools = (
             frozenset({"run_command", "run_tests"}) if not self._has_command_grant(envelope) else frozenset()
         )
-        persona = envelope.prompt.metadata.get("persona")
-        self._persona_excluded_tools = frozenset()
-        if isinstance(persona, dict):
-            from raiker.personas import excluded_tools
-
-            ceiling = persona.get("tool_ceiling")
-            self._persona_excluded_tools = excluded_tools(ceiling if isinstance(ceiling, list) else None)
+        self._bind_turn_tools(envelope)
         # A search must not offer what the ceiling withholds either; reset for
         # every turn, so one persona's ceiling never outlives its turn.
         with contextlib.suppress(AttributeError):
@@ -740,7 +785,7 @@ class RuntimeOrchestrator:
         picked = tuple(
             name
             for name in preselect_for_prompt(str(envelope.prompt.text or "")[:4000])
-            if name not in self._persona_excluded_tools
+            if name not in self._persona_excluded_tools and permits(self._turn_toolset, name)
         )
         if picked:
             self._revealed_tools.update(dict.fromkeys(picked))
@@ -1194,6 +1239,9 @@ class RuntimeOrchestrator:
                 if isinstance(envelope.prompt.metadata.get("persona"), dict)
                 else None
             ),
+            # Kept as it was, even when unreadable: dropping a damaged record here
+            # would resume the turn with every tool.
+            "toolset": envelope.prompt.metadata.get("toolset"),
             "spent_before_pause": self._spend_snapshot(envelope),
             "capability_modes": dict(envelope.options.capability_modes),
             "answer_style": envelope.options.answer_style,
@@ -1740,6 +1788,13 @@ class RuntimeOrchestrator:
         authority = self._task_tree_authority(envelope, owner, authority, task_root)
         if read_root is not None and hasattr(authority, "read_root"):
             authority.read_root = read_root
+        if (envelope.prompt.metadata.get("surface") == "build" and store is not None
+                and hasattr(authority, "repository_subpath")):
+            from raiker.control.build_target import load_turn_target
+
+            target = load_turn_target(store, owner_principal_id=owner, turn_id=envelope.turn_id)
+            if target and target["repo_kind"] == "local" and target["state"] == "ready":
+                authority.repository_subpath = Path(target["folder"])
         self.tool_broker.path_authority = authority
         engine = getattr(self.tool_broker, "policy_engine", None)
         if engine is not None:
@@ -1862,6 +1917,30 @@ class RuntimeOrchestrator:
             _LOGGER.debug("kept lesson could not be read", exc_info=True)
             return payload
         return {**payload, "kept_lesson": note} if note else payload
+
+    def _explicit_repository_read(self, envelope: PromptEnvelope) -> ToolCallProposal | None:
+        """Propose a direct owner-requested read even on text-only local models."""
+        repo = getattr(self.tool_broker.path_authority, "repository_subpath", None)
+        if repo is None or envelope.prompt.metadata.get("surface") != "build":
+            return None
+        match = re.match(
+            r"^(?:please +)?(?:use +read_file +to +)?read +"
+            r"(`?)([\w.-]+(?:/[\w.-]+)*)\1 +(?:in|from) +the +"
+            r"(?:selected|active) +(?:repository|repo)(?:[.!?](?:\s|$)|$)",
+            envelope.prompt.text.strip(), re.IGNORECASE,
+        )
+        if not match:
+            return None
+        path = Path(match[2])
+        if not path.parts or ".." in path.parts:
+            return None
+        provider, model = self._turn_provider(envelope)
+        if provider != "ollama" or not any(
+            spec.name == "read_file" for spec in self._turn_tool_specs(provider, model)
+        ):
+            return None
+        location = path if path.is_relative_to(repo) else repo / path
+        return ToolCallProposal("raiker_repository_read", "read_file", {"path": location.as_posix()})
 
     def _declared_checks_due(self, envelope: PromptEnvelope) -> list[str]:
         """RU-22 — this Build turn's declared checks not yet run after its last change."""
@@ -3028,6 +3107,8 @@ class RuntimeOrchestrator:
             # When the first token arrived: generation speed is measured from
             # here to the finish, so prompt reading and model load are not in it.
             first_output_at: float | None = None
+            requested_at = time.monotonic()
+            prompt_ms: int | None = None
             try:
                 reasoning = self._turn_reasoning(envelope, provider, model)
                 stream = (
@@ -3079,6 +3160,8 @@ class RuntimeOrchestrator:
                             finish = provider_event.finish_reason
                             duration = provider_event.metadata.get("model_load_ms")
                             model_load_ms = duration if type(duration) is int and duration >= 0 else None
+                            reading = provider_event.metadata.get("prompt_ms")
+                            prompt_ms = reading if type(reading) is int and reading >= 0 else None
                         # B17/C13 — an owner who presses Stop during a long answer
                         # should not have to wait out the rest of it. The control row
                         # is only *peeked* at here (polled, not per-delta, so this
@@ -3196,10 +3279,14 @@ class RuntimeOrchestrator:
                     "usage": normalised_usage,
                     **_model_load_evidence(response.model_load_ms),
                     **(
-                        {"generation_ms": int((time.monotonic() - first_output_at) * 1000)}
+                        {
+                            "generation_ms": int((time.monotonic() - first_output_at) * 1000),
+                            "first_output_ms": int((first_output_at - requested_at) * 1000),
+                        }
                         if first_output_at is not None
                         else {}
                     ),
+                    **({"prompt_ms": prompt_ms} if prompt_ms is not None else {}),
                 },
             )
             self._record_usage(envelope, provider, model, normalised_usage, estimated=repeated)
@@ -3394,6 +3481,9 @@ class RuntimeOrchestrator:
             text, metadata = persona_prompt
             head.append(ModelMessage(role="system", content=text))
             self._event(envelope, "persona_applied", metadata)
+        toolset_prompt = self._toolset_prompt(envelope)
+        if toolset_prompt is not None:
+            head.append(ModelMessage(role="system", content=toolset_prompt))
         from raiker.runtime.output_styles import style_prompt
 
         output_style = style_prompt(
@@ -3531,7 +3621,31 @@ class RuntimeOrchestrator:
                 },
             )
         else:
-            messages.append(await self._user_message(envelope))
+            user_message = await self._user_message(envelope)
+            if (envelope.prompt.metadata.get("surface") == "build"
+                    and envelope.options.planning_mode != "always"
+                    and hasattr(self.model_router, "build_text_tool_hint")):
+                provider, model = self._turn_provider(envelope)
+                if provider == "ollama":
+                    offered = self._turn_tool_specs(provider, model)
+                    hint = self.model_router.build_text_tool_hint(
+                        provider, model, offered, envelope.prompt.text
+                    )
+                    if hint:
+                        user_message = replace(user_message, build_text_tool=hint)
+                    elif any(spec.name == "shell" for spec in offered) and re.match(
+                        r"^\s*(?:please +)?(?:run|execute) +`[^`\n]+`", envelope.prompt.text, re.I
+                    ):
+                        user_message = replace(
+                            user_message,
+                            content=user_message.content + (
+                                "\n\nFor an explicit command request use the shell tool with the "
+                                "requested command if permitted. Reading files cannot establish "
+                                "that a command ran. Report actual stdout and exit status, or "
+                                "explain why the command did not run."
+                            ),
+                        )
+            messages.append(user_message)
 
         async for event in self._arun_agent_loop(
             envelope, machine, messages, stream=stream, identity=identity
@@ -3895,6 +4009,9 @@ class RuntimeOrchestrator:
         empty_replies = 0
         paused_replies = 0
         declared_checks_started = False
+        initial_read = None
+        if not tool_calls_made and not resolved_call and not pending_calls and max_tool_calls > 0:
+            initial_read = self._explicit_repository_read(envelope)
 
         def answer_so_far() -> str:
             return "\n\n".join(part for part in (text.strip() for text in answer_segments) if part)
@@ -4156,8 +4273,13 @@ class RuntimeOrchestrator:
             for pending in self._drain_sink():
                 yield pending
 
-            if stream and hasattr(self.model_router, "astream"):
-                response: ModelResponse | None = None
+            requested_read, initial_read = initial_read, None
+            response: ModelResponse | None
+            if requested_read and not control["steer_texts"]:
+                self._event(envelope, "build_repository_read_proposed", {})
+                response = ModelResponse(text="", tool_calls=[requested_read], finish_reason="tool_calls")
+            elif stream and hasattr(self.model_router, "astream"):
+                response = None
                 async for item in self._astream_model_call(envelope, messages):
                     if isinstance(item, ModelResponse):
                         response = item
@@ -4491,8 +4613,9 @@ class RuntimeOrchestrator:
             if batch_results:
                 last_action, last_result = batch_results[-1][1], batch_results[-1][2]
             paused_only = bool(refusals) and all(
-                refused_result.error and refused_result.error.get("type") == "capability_contained"
-                for _p, _a, refused_result, _d in refusals
+                (refused_result.error and refused_result.error.get("type") == "capability_contained")
+                or "tool_not_in_toolset" in refused_decision.reasons
+                for _p, _a, refused_result, refused_decision in refusals
             )
             if boundary is None and not batch_results and paused_only and paused_replies < MAX_PAUSED_REPLIES:
                 # A paused tool is one tool, not the end of the work: the model

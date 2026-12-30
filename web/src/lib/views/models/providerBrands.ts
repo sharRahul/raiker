@@ -40,7 +40,24 @@ const HOSTED_API_KEYS: Record<string, { page: string; tint: string }> = {
   fireworks: { page: "https://fireworks.ai/account/api-keys", tint: "#6720ff" },
   "nvidia-nim": { page: "https://build.nvidia.com", tint: "#76b900" },
   cerebras: { page: "https://cloud.cerebras.ai", tint: "#f15a29" },
+  zai: { page: "https://z.ai/manage-apikey/apikey-list", tint: "#111111" },
+  moonshot: { page: "https://platform.kimi.ai/console/api-keys", tint: "#111111" },
+  qwen: { page: "https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key", tint: "#615ced" },
+  minimax: { page: "https://platform.minimax.io/user-center/basic-information/interface-key", tint: "#e2167e" },
+  perplexity: { page: "https://console.perplexity.ai/project/keys", tint: "#22b8cd" },
 };
+
+/** What an owner should know before pasting this provider's key. */
+const PROVIDER_NOTES: Record<string, string> = {
+  zai: "Z.ai documents no way to list its models, so Raiker offers the ones its documentation names. The key is checked when a model is tested. A GLM Coding Plan key uses a different address and will not work here.",
+  moonshot: "Kimi models from Moonshot AI's international platform. A key from its China platform will not work here.",
+  qwen: "Alibaba Cloud Model Studio, Singapore region; a key from another region will not work here. Raiker offers the Qwen models its documentation recommends, and the key is checked when a model is tested.",
+  perplexity: "Uses Perplexity's Orchestrator API: your prompt goes to Perplexity, which passes it to the model you choose, including models made by other companies. Perplexity's own web-searching Sonar models are not offered.",
+};
+
+export function providerNote(provider: string): string | null {
+  return PROVIDER_NOTES[provider] ?? null;
+}
 
 export function brand(provider: string): Brand {
   switch (provider) {
@@ -49,7 +66,7 @@ export function brand(provider: string): Brand {
         tint: "#d97757",
         headline: "Connect to Anthropic",
         credentialLabel: "Anthropic API key",
-        hint: "Create a key at console.anthropic.com. Anthropic uses API keys only — no email login.",
+        hint: "",
         authMethods: ["apikey"],
         loginUrl: "https://console.anthropic.com/settings/keys",
         loginLabel: "Get an Anthropic key",
@@ -65,27 +82,27 @@ export function brand(provider: string): Brand {
         tint: "#10a37f",
         headline: "Connect to OpenAI",
         credentialLabel: "OpenAI API key",
-        hint: "Sign in to platform.openai.com with Google, Microsoft, Apple, or email, then create an API key and paste it below. API usage is billed separately from a ChatGPT subscription — a Plus or Pro plan does not include API access.",
+        hint: "API usage is billed separately from ChatGPT. A Plus or Pro plan does not include it; to use a plan, choose ChatGPT subscription instead.",
         authMethods: ["login", "apikey"],
         loginUrl: "https://platform.openai.com/api-keys",
-        loginLabel: "Sign in with Google or email",
+        loginLabel: "Get an OpenAI key",
       };
     case "gemini":
       return {
         tint: "#4285f4",
         headline: "Connect to Google AI",
         credentialLabel: "Gemini API key",
-        hint: "Create a key in Google AI Studio. Google also supports sign-in with your Google account via Vertex AI.",
+        hint: "",
         authMethods: ["login", "apikey"],
         loginUrl: "https://aistudio.google.com/apikey",
-        loginLabel: "Sign in with Google",
+        loginLabel: "Get a Gemini key",
       };
     case "openrouter":
       return {
         tint: "#6b3fa0",
         headline: "Connect to OpenRouter",
         credentialLabel: "OpenRouter API key",
-        hint: "Create a key at openrouter.ai/keys. OpenRouter uses API keys only.",
+        hint: "",
         authMethods: ["apikey"],
         loginUrl: "https://openrouter.ai/keys",
         loginLabel: "Get an OpenRouter key",
@@ -95,17 +112,17 @@ export function brand(provider: string): Brand {
         tint: "#ff9d00",
         headline: "Connect to Hugging Face",
         credentialLabel: "Hugging Face access token",
-        hint: "Create a token at huggingface.co/settings/tokens. You can also sign in with your Hugging Face account.",
+        hint: "",
         authMethods: ["login", "apikey"],
         loginUrl: "https://huggingface.co/settings/tokens",
-        loginLabel: "Sign in to Hugging Face",
+        loginLabel: "Get a Hugging Face token",
       };
     case "ollama-cloud":
       return {
         tint: "#22c55e",
         headline: "Connect to Ollama Cloud",
         credentialLabel: "Ollama Cloud API key",
-        hint: "Managed Ollama endpoint key. Create one from your Ollama Cloud account.",
+        hint: "Create a key from your Ollama Cloud account.",
         authMethods: ["apikey"],
       };
     case "deepseek":
@@ -115,15 +132,21 @@ export function brand(provider: string): Brand {
     case "together":
     case "fireworks":
     case "nvidia-nim":
-    case "cerebras": {
+    case "cerebras":
+    case "zai":
+    case "moonshot":
+    case "qwen":
+    case "minimax":
+    case "perplexity": {
       // Provider breadth: each is an OpenAI-compatible hosted API that
       // authenticates with a bearer API key and nothing else.
       const hosted = HOSTED_API_KEYS[provider];
+      const note = providerNote(provider);
       return {
         tint: hosted.tint,
         headline: `Connect to ${providerName(provider)}`,
         credentialLabel: `${providerName(provider)} API key`,
-        hint: `Create a key at ${hosted.page.replace("https://", "")}. ${providerName(provider)} uses API keys only.`,
+        hint: note ?? "",
         authMethods: ["apikey"],
         loginUrl: hosted.page,
         loginLabel: `Get a ${providerName(provider)} key`,
@@ -142,7 +165,7 @@ export function brand(provider: string): Brand {
         tint: "#0f766e",
         headline: `Connect to ${providerName(provider)}`,
         credentialLabel: "API key",
-        hint: "Your provider key, stored encrypted in this Raiker instance.",
+        hint: "",
         authMethods: ["apikey"],
       };
   }
