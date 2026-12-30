@@ -795,10 +795,12 @@ def test_an_idle_telegram_bot_looks_for_its_place_once(
     ws, _service, _ = _linked(tmp_path, "telegram")
     looked: list[str] = []
     last_seen = poll_bridge._Host.last_seen
-    monkeypatch.setattr(
-        poll_bridge._Host, "last_seen",
-        lambda host, connector, prefix: (looked.append(prefix), last_seen(host, connector, prefix))[1],
-    )
+
+    def track_last_seen(host: poll_bridge._Host, connector: str, prefix: str) -> str | None:
+        looked.append(prefix)
+        return last_seen(host, connector, prefix)
+
+    monkeypatch.setattr(poll_bridge._Host, "last_seen", track_last_seen)
     asked = 0
 
     def serve(_request: httpx.Request) -> httpx.Response:
