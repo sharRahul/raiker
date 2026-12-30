@@ -4453,6 +4453,7 @@ real host with one goal, two projects and two tasks, one of them queued.
 | RT-PHONEFIT-10 | Choose the tenth of 18 goals at 360 and 402 px, in Chrome with sample answers | The chosen goal stays in sight above its details | Pass after a fix: it scrolled out of the list. |
 | RT-PHONEFIT-11 | Work in action with bars at 0, 45 and 100%, and a subagent with a long answer, same setup | Every bar is one length, and the subagent's answer is shown in full | Pass after a fix. |
 | RT-PHONEFIT-12 | Names with no spaces in Goals, Projects and Work in action at 360, 402, 650 and 770 px, same setup | They break onto the next line | Pass after a fix. |
+| RT-PHONEFIT-13 | Cases 10 to 12 upright on the iPhone, choosing the sixth goal | The same results in Safari | Pass. |
+| RT-PHONEFIT-14 | **Connections** with the iPhone on its side while a task is queued | The title is whole, and STOP is on screen with its count | Pass. |
 
-Not run: VoiceOver reading the Work in action table aloud. Cases 10 to 12 were not repeated on a
-simulator.
+Not run: VoiceOver reading the Work in action table aloud.
