@@ -1151,12 +1151,12 @@
 {/if}
 
 <style>
-  :global(.content:has(.knowledge-shell)) { padding:var(--bar-overlap, 0px) 0 0 !important; overflow:hidden; }
+  :global(.content:has(.knowledge-shell)) { padding:var(--bar-overlap, 0px) 0 0 !important; overflow:hidden auto; }
 
   /* The graph keeps a note-taking app's interaction model, drawn in Raiker's own
      surface language. Painted in tokens only, so the base is right in both
      themes with no per-theme override block. */
-  .knowledge-shell { height:calc(100dvh - var(--topbar-h) - 2rem); min-height:560px; display:grid; grid-template-rows:64px 1fr; background:var(--bg); color:var(--text-1); }
+  .knowledge-shell { min-width:0; min-height:0; display:grid; grid-template-rows:64px 1fr; background:var(--bg); color:var(--text-1); }
   /* The map's own ladder (vignette, stage, pills, popover, panels)
      is local to the canvas and stays in single digits; the toolbar sits above
      all of it, and the two surfaces that leave the canvas name a shared layer. */
@@ -1286,5 +1286,11 @@
     /* The zoom buttons keep the bottom right; how fresh the map is sits above. */
     .graph-meta { bottom: 58px; }
     .graph-toolbar .search { flex: 1 1 100%; width: auto; }
+  }
+  /* A phone on its side: one row of tools, and the map keeps the rest. */
+  @media (max-height: 30rem) and (min-width: 36rem) {
+    .graph-toolbar { flex-wrap: nowrap; padding-block: var(--space-1); }
+    .graph-toolbar .search { flex: 1 1 8rem; min-width: 0; }
+    .graph-meta { bottom: 16px; }
   }
 </style>

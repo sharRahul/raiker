@@ -500,6 +500,16 @@ describe("MemoryView", () => {
     expect(screen.queryByLabelText(/memory export json/i)).not.toBeInTheDocument();
   });
 
+  it("offers the Knowledge Map as the last tab, and keeps the tabs on it", async () => {
+    stubFetch({ "GET /api/memory": [], "GET /api/memory/settings": { incognito: false } });
+    render(MemoryView, { props: { tab: "map" } });
+
+    const names = screen.getAllByRole("tab").map((tab) => tab.textContent?.trim());
+    expect(names).toEqual(["Overview", "Memories", "Suggestions", "Sources", "Controls", "Map"]);
+    expect(screen.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Map" })).toBeInTheDocument();
+  });
+
   it("keeps import and export under Controls", async () => {
     stubFetch({
       "GET /api/memory": [],

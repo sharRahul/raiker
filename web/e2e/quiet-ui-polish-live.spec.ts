@@ -193,21 +193,21 @@ test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is nam
   await capture(page, `${SHOTS}/61-recovery.png`);
 });
 
-test("RT-QUI-62 — Memory: Recall is part of Controls and the map opens from a search (QUI-L12)", async ({ page }) => {
+test("RT-QUI-62 — Memory: Recall is part of Controls and the map is a tab (QUI-L12)", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
   await open(page, "#/memory");
   const tabs = page.getByRole("tablist", { name: "Memory sections" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Memories", "Suggestions", "Sources", "Controls"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Memories", "Suggestions", "Sources", "Controls", "Map"]);
   await open(page, "#/memory?tab=recall");
   await expect(page.getByRole("tab", { name: "Controls" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Incognito session")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Use memory" })).toBeVisible();
   await expect(page.getByText("What Raiker has learned to do")).toBeVisible();
   await capture(page, `${SHOTS}/62-memory-controls-with-recall.png`);
   await open(page, "#/memory?tab=memories");
   await page.getByRole("link", { name: "See on the map" }).click();
   await expect(page.getByRole("heading", { name: "Knowledge Map" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator("main a.back-link")).toHaveAttribute("href", "#/memory?tab=memories");
+  await expect(tabs.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
   await capture(page, `${SHOTS}/62-map-from-memories.png`);
 });
 

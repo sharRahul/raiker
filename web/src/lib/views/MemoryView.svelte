@@ -491,8 +491,7 @@
     if (isMemoryFilter(filter)) statusFilter = filter;
   });
 
-  // QUI-L12 — the map is reached from a search, not drawn as a tab.
-  const tabs = HUB_TABS.memory.filter((id) => id !== "map").map((id) => ({
+  const tabs = HUB_TABS.memory.map((id) => ({
     id,
     label: MEMORY_TAB_LABELS[id as MemoryTab] ?? id,
   }));
@@ -549,11 +548,13 @@
      on Extensions and Models: people arrive asking whether anything is waiting
      on them and what Raiker can recall, not to look at a category. -->
 {#if tab === "map"}
-  <!-- QUI-L12 — the Knowledge Map opens from a memory search, so it carries
-       its way back rather than a tab strip it is not on. -->
-  <a class="back-link" href="#/memory?tab=memories"><Icon name="chevron-left" size="sm" /> Memory</a>
-  <div id="panel-map">
-    <LazyRoute route="brain" />
+  <!-- Map is a tab again (owner decision, 2026-12-30): one link inside Memories
+       was too hard to find. The map fills what the strip leaves. -->
+  <div class="map-view">
+    <TabStrip {tabs} selected={tab} onselect={selectTab} label="Memory sections" />
+    <div id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+      <LazyRoute route="brain" />
+    </div>
   </div>
 {:else}
 <TabStrip {tabs} selected={tab} onselect={selectTab} label="Memory sections" />
@@ -1052,7 +1053,15 @@
 {/if}
 
 <style>
-  .back-link { display:inline-flex; align-items:center; gap:.3rem; min-height:var(--control-compact); margin-bottom:var(--space-3); font-size:var(--text-sm); font-weight:600; }
+  .map-view { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(22rem, 1fr); height:calc(var(--view-h) - var(--topbar-h)); }
+  .map-view > :global(.tab-strip) { max-width:calc(100% - 2 * var(--content-gutter)); margin:var(--space-3) var(--content-gutter); }
+  /* On a phone on its side the map fits the room, so the tabs never scroll away:
+     a drag on the map moves the map, not the page. */
+  @media (max-height: 30rem) {
+    .map-view { grid-template-rows:auto minmax(0, 1fr); }
+    .map-view > :global(.tab-strip) { margin-block:var(--space-1); }
+  }
+  #panel-map { display:grid; min-width:0; min-height:0; }
   .map-link { margin-left:auto; }
   .page-intro,.control-card,.section-head,.memory-title,.card-actions,.advanced summary { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-3); } .page-intro { margin-bottom:var(--space-4); } .control-card h3,.section-head h3,.memory-card h4,.empty h4 { margin:0; } .page-intro p,.control-card p { margin:.25rem 0 0; color:var(--text-2); }
   .control-card { padding:var(--space-4); border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); }

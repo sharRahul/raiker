@@ -58,14 +58,8 @@ need a published release with stable download URLs.
 These need the release commit, its runners or the owner's accounts, and stand between this
 code and a public release.
 
-- **New files are not committed.** Setup, the polled channels, the composer, the logos and
-  their tests are new. A clean copy of them installs, starts and builds the macOS app, but a
-  clone of the repository does not until they are committed. Leave out `CLAUDE.md` and
-  `skills-lock.json`, which belong to one developer's tools.
-- **The public page has no way to install Raiker in one step.** There is no release, and the
-  setup scripts the README now names are among the uncommitted files. The published README
-  still sends people to the empty releases page until this work is pushed. After the first
-  release, follow [the step in Releasing](../guide/releasing.md#after-the-first-release-is-published).
+- **The public page has no way to install Raiker in one step.** There is no release
+  yet. After the first release, follow [the step in Releasing](../guide/releasing.md#after-the-first-release-is-published).
 - **Installers are proven for macOS only, on macOS 27.** Windows x86-64, Windows on Arm,
   Linux x86-64, Linux Arm and macOS 26 itself need `desktop-package.yml` to pass on the
   release commit.

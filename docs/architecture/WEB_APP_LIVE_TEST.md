@@ -24,6 +24,7 @@ host on the same Mac. `qwen3.5:4b` answered. Browser checks: `phone-popups-live.
 | RT-1230-TEXT-01 | Open an ⓘ on a phone, a tablet and a desktop window | The explanation opens and closes; warnings were never folded | Pass |
 | RT-1230-STALE-01 | Open Build on a page left open over an update | It says so and offers **Reload** | Pass |
 | RT-1230-VOICE-01 | Open the wave button's menu | Dictate and Talk to Raiker, each with what it still needs | Pass |
+| RT-1230-MAP-01 | Open Memory → Map on the iPhone and iPad, and at 1440, 820, 402 and 750 px wide | Map is the last tab and stays selected; the map draws below the tabs; nothing is wider than the screen; on a phone on its side the tabs stay in view | Pass |
 
 Not run: a physical device, another computer on the network, a Windows or Linux host, and a
 spoken conversation, because the voice engines are not installed here.
@@ -1622,7 +1623,7 @@ RT-QUI-66 to 70 after the fix found in that run).
 | RT-QUI-59 | Anthropic connected without making it the default; Chat on Haiku 4.5 shows at most one readiness line and never *No readiness check exists*; Home's gap offers **Use Haiku 4.5, as in Chat**, and pressing it clears *No default model is chosen.* | ✅ |
 | RT-QUI-60 | A conversation set to Careful is Careful in a second browser with empty storage | ✅ |
 | RT-QUI-61 | Diagnostics opens on *What needs attention* with *Checked just now*, no tiles, and *What is working* folded with its rows; the **Recovery** tab says *Nothing to recover* | ✅ |
-| RT-QUI-62 | Memory's tabs are Overview, Memories, Suggestions, Sources, Controls; `#/memory?tab=recall` opens Controls with Incognito and *What Raiker has learned to do*; **See on the map** opens the Knowledge Map with a way back to Memories | ✅ after a spec fix (the first *Memory* link was the sidebar's) |
+| RT-QUI-62 | Memory's tabs are Overview, Memories, Suggestions, Sources, Controls, Map (Map since 2026-12-30); `#/memory?tab=recall` opens Controls with **Use memory** and *What Raiker has learned to do*; **See on the map** opens the Map tab | ✅ after a spec fix (the first *Memory* link was the sidebar's) |
 | RT-QUI-63 | At 1280×800 Settings › General, Privacy, Advanced and Diagnostics are within their size budgets | ✅ |
 | RT-QUI-64 | A turn asked for a `raiker:figures` block is sampled every 120 ms while it streams: no sample shows the fence or its JSON, and the key figures are drawn at the end | ✅ |
 | RT-QUI-65 | A file write waits on the Raiker Safety card with one unread *Approval needed*; **Decline** settles the card and the notice is read | ✅ after a spec fix (a decided card is replaced by the resumed turn, not relabelled) |

@@ -59,6 +59,10 @@
   (`dashboard_parts/models.py`).
 - **Refreshing models counted runtimes you never set up as failures** (*9 could not be
   refreshed*). It now counts only providers you use (`ModelsView.svelte`).
+- **The Knowledge Map was hard to find.** One link inside Memories led to it. **Map** is a tab
+  in Memory again, at the owner's request, and the tabs stay while you use it. On a phone on
+  its side the map fits the screen, so dragging it cannot strand you (`MemoryView.svelte`,
+  `BrainView.svelte`).
 
 ## The message box rests as one line, and common tools are icons — 2026-12-30
 
