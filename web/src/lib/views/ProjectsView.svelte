@@ -14,6 +14,7 @@
   import Icon from "../components/Icon.svelte";
   import TabStrip from "../components/TabStrip.svelte";
   import PageState from "../components/PageState.svelte";
+  import { onAnotherDevice } from "../phone.svelte";
   import PathPicker from "../components/PathPicker.svelte";
   import ProjectTreeNode from "../components/ProjectTreeNode.svelte";
   import SidePanel from "../components/SidePanel.svelte";
@@ -730,7 +731,7 @@
   >
     <h3 class="kicker">Attach an existing folder</h3>
     <p class="sub">
-      The folder is read where it lives on this machine. Nothing is copied into Raiker, and
+      The folder is read where it lives on {onAnotherDevice() ? "the computer Raiker runs on" : "this machine"}. Nothing is copied into Raiker, and
       deleting the project later will not delete the folder.
     </p>
     <input
@@ -749,9 +750,11 @@
         bind:value={attachPath}
         aria-label="Folder path"
       />
-      <button type="button" class="btn btn-sm" onclick={() => (browsing = true)}>
-        <Icon name="folder" size="sm" /> Browse
-      </button>
+      {#if !onAnotherDevice()}
+        <button type="button" class="btn btn-sm" onclick={() => (browsing = true)}>
+          <Icon name="folder" size="sm" /> Browse
+        </button>
+      {/if}
     </div>
     <label class="check-row">
       <input type="checkbox" bind:checked={attachWritable} />

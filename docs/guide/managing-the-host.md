@@ -121,6 +121,10 @@ raiker-app --workspace . status    # status for a project-local instance
 `status` reports whether the host is running, paused, waiting for attention, or
 stopped, and summarizes background work in flight.
 
+On a phone, open **More** (the three dots at the top), then **Raiker host**. From
+another device, that page offers **Pause**; quit and restart Raiker on the computer
+it runs on.
+
 ## Start automatically at sign-in
 
 In Raiker, open the **Host** panel from the top bar and choose **Keep Raiker

@@ -54,6 +54,7 @@
   import CodeExplorer from "../components/CodeExplorer.svelte";
   import EmptyState from "../components/EmptyState.svelte";
   import PageState from "../components/PageState.svelte";
+  import { isPhone } from "../phone.svelte";
   import Icon from "../components/Icon.svelte";
   import { goalTitle, requestGoalDraft } from "../goalHandoff";
   import AnswerParts from "../components/AnswerParts.svelte";
@@ -725,6 +726,7 @@
   // Only a local folder has files on this machine. A GitHub repository is a
   // coordinate, so the control is offered and says why it is empty rather than
   // being hidden — a missing button reads as a missing feature.
+  const phone = $derived(isPhone());
   let filesOpen = $state(false);
   let filesWidth = $state(DEFAULT_EXPLORER_WIDTH);
   let filesElement = $state<HTMLElement>();
@@ -2807,7 +2809,7 @@
         <!-- REM-GUIDE — Build shipped `working-in-build.md` and had no way to
              open it, so the one surface with the most to explain was the one
              that could only explain itself inline. -->
-        <GuideLink route="build" />
+        {#if !phone}<GuideLink route="build" />{/if}
         <button
           type="button"
           class="btn btn-ghost btn-sm icon-only"
@@ -2848,6 +2850,9 @@
              the first thing a narrow window drops. A button that loses its name
              below the split is unreachable by voice and unreadable by a screen
              reader on exactly the device that needs it most. -->
+        <!-- A phone is for asking, reviewing and approving: these three open
+             side panels it has no side for. One already open keeps its button. -->
+        {#if !phone || filesOpen}
         <button
           type="button"
           class="btn btn-ghost btn-sm icon-only files-toggle"
@@ -2864,6 +2869,8 @@
         >
           <Icon name="folder" size="sm" />
         </button>
+        {/if}
+        {#if !phone || runsShowing}
         <!-- Two toggles where there were three, because there is one
              pane now rather than two panels sharing a column. Each still opens
              the thing it names: the difference is that the pane it opens has
@@ -2880,6 +2887,8 @@
         >
           <Icon name="panel" size="sm" />
         </button>
+        {/if}
+        {#if !phone || terminalShowing}
         <button
           type="button"
           class="btn btn-ghost btn-sm icon-only rail-toggle"
@@ -2891,6 +2900,7 @@
         >
           <Icon name="terminal" size="sm" />
         </button>
+        {/if}
       </div>
     </header>
 
@@ -4202,6 +4212,14 @@
     .project-choice { max-width: 100%; }
     .standing-wide { display: none; }
     .standing-compact { display: inline; }
+  }
+  /* A phone held upright: with the side panels' buttons gone, the repository
+     and the conversation's actions share one row. */
+  @media (max-width: 40rem) {
+    .build-header { flex-wrap: nowrap; }
+    .repo-slot { flex: 1 1 auto; }
+    .header-actions { width: auto; flex: none; }
+    .header-actions .btn { min-width: 2.75rem; min-height: 2.75rem; }
   }
   .composer-status { width: min(100%, var(--conversation-measure)); margin: 0 auto; }
   .retry-of { margin: 0.2rem 0 0; font-size: var(--text-xs); color: var(--text-3); text-align: right; }

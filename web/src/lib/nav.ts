@@ -105,6 +105,19 @@ export const SIDEBAR_ITEM_IDS: string[] = [
 ];
 
 /**
+ * The rail on a phone: six places, in the order they are drawn.
+ *
+ * A phone away from the computer is for asking, approving, checking and
+ * stopping, so Approvals has a row there. Everything else in `NAV_ITEMS` is in
+ * More (`PHONE_MORE_ITEMS`), read from the same registry so none can be lost.
+ */
+export const PHONE_SIDEBAR_IDS: string[] = ["home", "new-chat", "build", "work", "approvals", "notes"];
+export const PHONE_SIDEBAR_ITEMS: NavItem[] = PHONE_SIDEBAR_IDS.flatMap((id) =>
+  NAV_ITEMS.filter((item) => item.id === id),
+);
+export const PHONE_MORE_ITEMS: NavItem[] = NAV_ITEMS.filter((item) => !PHONE_SIDEBAR_IDS.includes(item.id));
+
+/**
  * The three Work modes, in the order every surface must list them.
  *
  * the three Work modes. Chat, Build and Design are peers: you say what you want and Raiker

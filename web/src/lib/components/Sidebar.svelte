@@ -7,7 +7,7 @@
   import Icon from "./Icon.svelte";
   import { openPlaceInNewWindow } from "../desktopShell";
   import Logo from "./Logo.svelte";
-  import { SIDEBAR_GROUPS, type NavGroup, type NavGroupId } from "../nav";
+  import { PHONE_SIDEBAR_ITEMS, SIDEBAR_GROUPS, type NavGroup, type NavGroupId } from "../nav";
   import { activateModalDrawer, type DeactivateModalDrawer } from "../modalDrawer";
   import { api } from "../api";
   import { recentTurnStatus } from "../recentTurnStatus.svelte";
@@ -15,6 +15,17 @@
   import { pendingApprovals, pendingFor, waitingWords } from "../pendingApprovals.svelte";
   import { failure } from "../errorCopy";
   import { showToast } from "../toast.svelte";
+
+  import { isPhone } from "../phone.svelte";
+
+  const phone = $derived(isPhone());
+  const groups = $derived<NavGroup[]>(
+    phone ? [{ id: "core", label: "Work", collapsible: false, items: PHONE_SIDEBAR_ITEMS }] : SIDEBAR_GROUPS,
+  );
+  const waiting = $derived((pendingApprovals.items ?? []).filter((item) => !item.is_expired).length);
+  /** Approvals has a row on a phone, and says how many wait there. */
+  const rowName = (item: { id: string; label: string }) =>
+    item.id === "approvals" && waiting > 0 ? `${t(item.label)} (${waiting} waiting on you)` : t(item.label);
 
   const STORAGE_KEY = "raiker.navigation.groups";
   const COLLAPSIBLE_IDS = new Set<NavGroupId>(["knowledge"]);
@@ -61,6 +72,7 @@
   // Approvals is reached from the bell (item 13), so it has no row.
   const HIDDEN = new Set(["approvals"]);
   function shown(group: NavGroup) {
+    if (phone) return group.items;
     return group.items.filter((item) => !HIDDEN.has(item.id) || current === item.id);
   }
   // Recent conversations have their own selected-session state; Work has the full list.
@@ -176,7 +188,7 @@
   </button>
 
   <div class="navigation-sections">
-    {#each SIDEBAR_GROUPS as group (group.id)}
+    {#each groups as group (group.id)}
       <section class="group">
         {#if group.collapsible}
           <button type="button" class="group-toggle" aria-label={t(group.label)} aria-expanded={isOpen(group)} aria-controls={`navigation-group-${group.id}`} onclick={() => toggleGroup(group)}>
@@ -187,9 +199,9 @@
           <ul id={`navigation-group-${group.id}`}>
             {#each shown(group) as item (item.id)}
                 <li><a href={`#/${item.id}`} class="nav-link" class:active={current === item.id}
-                  aria-current={current === item.id ? "page" : undefined} aria-label={t(item.label)} title={t(item.hint)}
+                  aria-current={current === item.id ? "page" : undefined} aria-label={rowName(item)} title={t(item.hint)}
                   onclick={() => { if (compact) closeNavigation(false); }}>
-                  <Icon name={item.icon} size="lg" filled={current === item.id} /><span>{t(item.label)}</span>
+                  <Icon name={item.icon} size="lg" filled={current === item.id} /><span>{t(item.label)}</span>{#if item.id === "approvals" && waiting > 0}<b class="badge badge-count tone-solid row-count">{waiting}</b>{/if}
                 </a>
                 </li>
             {/each}
@@ -214,10 +226,12 @@
                   aria-label={`${chat.pinned ? "Unpin" : "Pin"} ${chat.title}`} title={chat.pinned ? "Unpin" : "Pin"}
                   onclick={() => void togglePin(chat)}><Icon name="pin" size="sm" filled={chat.pinned} /></button>
                 <!-- Open this conversation next to the one on screen. -->
+                {#if !phone}
                 <button type="button" class="row-tool" aria-label={`Open ${chat.title} beside`} title="Open beside"
                   onclick={() => { window.dispatchEvent(new CustomEvent("raiker:open-beside", { detail: { sessionId: chat.sessionId } })); if (compact) closeNavigation(false); }}><Icon name="panel" size="sm" /></button>
                 <button type="button" class="row-tool" aria-label={`Open ${chat.title} in a new window`} title="Open in new window"
                   onclick={() => openPlaceInNewWindow(chat.href)}><Icon name="fit" size="sm" /></button>
+                {/if}
               </span></li>
           {/each}
         </ul>
@@ -288,6 +302,7 @@
   .recent-chats li { position:relative; }
   .recent-chats + .recent-heading { padding-top:var(--space-3); }
   /* The tools take room from the title only while they are shown. */
+  .row-count { margin-left:auto; }
   .row-tools { position:absolute; right:.25rem; top:50%; transform:translateY(-50%); display:flex; opacity:0; }
   .row-tool { display:inline-flex; padding:.25rem; border:0; border-radius:var(--r-sm); background:none; color:var(--text-3); cursor:pointer; }
   .row-tool:hover { background:var(--sunken); color:var(--text-1); }

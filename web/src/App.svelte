@@ -5,6 +5,7 @@
   import { onMount, tick } from "svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import Topbar from "./lib/components/Topbar.svelte";
+  import { OPEN_HOST } from "./lib/hostSummary.svelte";
   import AllPagesDialog from "./lib/components/AllPagesDialog.svelte";
   import { rememberPage } from "./lib/recentPages";
   import CommandPalette from "./lib/components/CommandPalette.svelte";
@@ -527,6 +528,8 @@
           paletteTrigger = allPagesTrigger;
           paletteOpen = true;
         }}
+        onOpenHost={() => window.dispatchEvent(new CustomEvent(OPEN_HOST))}
+        onOpenHelp={() => openHelp(null)}
       />
       {#if besideShown}
         <div class="beside-tabs" role="tablist" aria-label="Conversations on screen">

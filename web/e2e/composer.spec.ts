@@ -2048,3 +2048,74 @@ test("Goals, Projects and Work in action fit a phone, and STOP leaves the title 
     await wholeTitle("Connections");
   }
 });
+
+test("a phone has four controls in its bar, and the rest within reach of a thumb", async ({ page }) => {
+  await readyHost(page);
+  for (const width of [320, 402]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto("http://127.0.0.1:8765/#/home");
+    const bar = page.getByRole("banner").getByRole("button");
+    await expect(bar).toHaveCount(4);
+    for (const button of await bar.all()) {
+      const box = await button.boundingBox();
+      expect.soft(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect.soft(box?.width ?? 0).toBeGreaterThanOrEqual(38);
+    }
+
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const menu = page.getByRole("navigation", { name: "All navigation" });
+    await expect(menu.locator(".nav-link")).toHaveText(["Home", "Chat", "Build", "Work", "Approvals", "Notes"]);
+    await page.keyboard.press("Escape");
+
+    // More, to the host's page, and back to More.
+    await page.getByRole("button", { name: /^More pages and settings/ }).click();
+    const more = page.getByRole("dialog", { name: "More" });
+    await more.getByRole("button", { name: /Raiker host/ }).click();
+    await expect(more).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Host control" })).toBeInViewport({ ratio: 1 });
+    // STOP is never behind it.
+    await page.getByRole("button", { name: /^Stop all work/ }).click({ trial: true });
+    await page.getByRole("button", { name: "Back to More" }).click();
+    await more.getByRole("link", { name: "Settings" }).click();
+
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Security", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "All settings" }).click();
+    await expect(page.getByRole("button", { name: "Security", exact: true })).toBeFocused();
+
+    await page.goto("http://127.0.0.1:8765/#/build");
+    await expect(page.locator(".page-title")).toHaveText("Build");
+    await expect(page.getByRole("button", { name: "Show the terminal" })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+
+  // Turned on its side with STOP's question open, the question stays.
+  await page.setViewportSize({ width: 402, height: 780 });
+  await page.getByRole("button", { name: /^Stop all work/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 874, height: 402 });
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("a waiting decision comes before an offer on a phone, and the message box stays below", async ({ page }) => {
+  await readyHost(page);
+  await page.route("http://127.0.0.1:8765/api/approvals*", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify([{
+      approval_id: "appr_1", tool_name: "send_email", capability: "email_send", risk_level: "medium",
+      status: "pending", created_at: new Date().toISOString(), expires_at: null, is_expired: false,
+      session_id: null, turn_id: null, target: "accounts@example.com", summary: "Send one email", reason: "",
+    }]),
+  }));
+  await page.setViewportSize({ width: 402, height: 780 });
+  await page.goto("http://127.0.0.1:8765/#/home");
+  const decision = page.getByTestId("home-decision");
+  await expect(decision).toBeInViewport({ ratio: 1 });
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  const at = (await decision.boundingBox())!.y;
+  await expect(page.locator(".brief-slot")).toBeAttached();
+  expect(await top(".brief-slot")).toBeGreaterThan(at);
+  await expect(page.locator(".workbench .start")).toBeInViewport({ ratio: 0.9 });
+  expect(await top(".workbench .start")).toBeGreaterThan(at);
+});

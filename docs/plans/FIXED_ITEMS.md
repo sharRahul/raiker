@@ -1,5 +1,30 @@
 # Fixed items
 
+## A phone gets its own top bar, menu, host page and Settings list — 2026-12-30
+
+- **The top bar had seven or more controls on a phone.** It now has four: the menu, STOP with its
+  word and count, notifications and **More**. More is marked, and says so aloud, when the host is
+  paused or has a problem (`Topbar.svelte`, `StopSwitch.svelte`).
+- **The menu holds the six everyday pages**, and Approvals shows how many are waiting. Every other
+  page, the host and Help are in **More** (`Sidebar.svelte`, `AllPagesDialog.svelte`, `nav.ts`).
+- **The host opens as a page under the bar**, with a way back to More, so STOP is never covered
+  (`HostControl.svelte`).
+- **Settings opens as a list on a phone**, and a section has **All settings** to go back
+  (`SettingsView.svelte`).
+- **Build has no side panel buttons on a phone.** A panel that is already open keeps its button
+  (`BuildView.svelte`).
+- **Home puts a waiting decision first on a phone**, with a full-width button, ahead of the morning
+  brief offer. The message box stays at the bottom (`WorkbenchView.svelte`).
+- **Another device was offered things the host refuses from there.** Quit, Restart, Keep Raiker
+  running, **Browse…** and the move file are no longer shown, and a line says to use the computer
+  Raiker runs on. Voice, Execution profiles and Advanced are left out of the Settings list, but
+  search and their addresses still open them. This follows the address in use, not the screen size
+  (`phone.svelte.ts`, `settingsSections.ts`).
+- **On a tablet, the running task's name cut the page title.** The task's name now shortens first
+  (`Topbar.svelte`).
+- Unit tests cover both layouts (`phoneScreens.test.ts`), and two browser tests cover the phone at
+  320 and 402 px (`composer.spec.ts`).
+
 ## Goals, Projects, Work in action and page titles fit a phone — 2026-12-30
 
 - **A goal's details ran off the right edge on a phone.** The list kept 14rem to itself, so the

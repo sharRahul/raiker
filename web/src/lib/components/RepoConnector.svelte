@@ -11,6 +11,7 @@
    * tool under the `connector_github_runtime` gate. This panel therefore states
    * the gate's real posture instead of implying that connecting granted reads.
    */
+  import { onAnotherDevice } from "../phone.svelte";
   import PathPicker from "./PathPicker.svelte";
   import Icon from "./Icon.svelte";
   import { api, ApiError } from "../api";
@@ -447,9 +448,11 @@
             disabled={busy}
             required
           />
-          <button type="button" class="btn btn-sm" disabled={busy} onclick={() => (browsing = true)}>
-            Browse…
-          </button>
+          {#if !onAnotherDevice()}
+            <button type="button" class="btn btn-sm" disabled={busy} onclick={() => (browsing = true)}>
+              Browse…
+            </button>
+          {/if}
         </span>
       </label>
       <p use:explain class="hint">

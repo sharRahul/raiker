@@ -339,10 +339,15 @@
   /* A phone, upright or a small one on its side: the word took the page title's
      room, so titles were cut, upright to a letter or two. STOP keeps its place, its red box and the
      count, worn on the corner like the bell's; its name still says it all. */
-  @media (max-width: 47.9rem) {
+  @media (min-width: 40.01rem) and (max-width: 47.9rem) {
     .stop-btn.live { position: relative; width: 2.5rem; height: 2.5rem; padding: 0; }
     .stop-label { display: none; }
     .stop-btn.live .badge { position: absolute; top: -2px; right: -2px; }
+  }
+  /* Held upright, the bar carries four controls, so the word fits again. */
+  @media (max-width: 40rem) {
+    .stop-btn { min-width: 2.75rem; height: 2.75rem; }
+    .stop-btn.live { height: 2.5rem; padding: 0 0.55rem; gap: 0.3rem; letter-spacing: 0; }
   }
   .reached { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: 0.25rem;
     font-size: var(--text-sm); }

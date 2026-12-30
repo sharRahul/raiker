@@ -4457,3 +4457,25 @@ real host with one goal, two projects and two tasks, one of them queued.
 | RT-PHONEFIT-14 | **Connections** with the iPhone on its side while a task is queued | The title is whole, and STOP is on screen with its count | Pass. |
 
 Not run: VoiceOver reading the Work in action table aloud.
+
+## Result — 2026-12-30 (phone top bar, menu, host page and Settings list)
+
+macOS on Apple silicon, Chrome at each width and Safari on an iPhone 18 Pro simulator, against a
+real host. The waiting email approval and the running task were sample answers put in front of it.
+"Another device" means an address on the same Mac that Raiker treats as remote.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-PHONEBAR-01 | Open **Home** upright on the iPhone with a decision waiting and the morning brief offered | The decision is on the first screen, with a full-width button | Pass after a fix: the offer pushed it off screen. |
+| RT-PHONEBAR-02 | Look at the top bar on the iPhone | Menu, title, STOP with its count, notifications and More | Pass after a fix: the More dots were too faint. |
+| RT-PHONEBAR-03 | Open the menu on the iPhone | Six pages, with a count beside Approvals | Pass. |
+| RT-PHONEBAR-04 | Open **More**, then **Raiker host**, then go back | The host page opens under the bar, STOP stays in view, and back returns to More | Pass. |
+| RT-PHONEBAR-05 | The host page as another device | Pause is offered; Quit, Restart and Keep Raiker running are not | Pass. |
+| RT-PHONEBAR-06 | Open **Settings**, then **Backups**, on the iPhone as another device | A list, then the section with **All settings**; no move file | Pass. |
+| RT-PHONEBAR-07 | Look at the Settings list just after tapping it open from More | No row is shaded | Fixed after it failed on the iPhone: a row kept the tap's shading. |
+| RT-PHONEBAR-08 | Open **Build** on the iPhone | One row of controls and no side panel buttons | Pass. |
+| RT-PHONEBAR-09 | All of these at 320 px in dark and 402 px in light, in Chrome | Nothing scrolls sideways, and titles are whole | Pass. |
+| RT-PHONEBAR-10 | Home, Settings and Build at 660, 1024 and 1440 px | Laid out as before | Pass. |
+| RT-PHONEBAR-11 | **Settings** on an iPad Pro 11-inch simulator, upright, as another device, with a task running | The tablet layout, the computer's own sections left out, and a whole title | Pass after a fix: the running task's name cut the title. |
+
+Not run: a real second device, and VoiceOver.

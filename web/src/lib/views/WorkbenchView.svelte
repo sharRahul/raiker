@@ -489,10 +489,10 @@
        repeated the sidebar and the Chat · Build · Design switch; the composer
        starts work in one step and opens it in Chat. QUI-H02 — on a first day
        the four starters sit under it, and nothing else does. -->
-  <HomeComposer showStarters={tasks !== null && !hasActivity} />
+  <div class="start"><HomeComposer showStarters={tasks !== null && !hasActivity} /></div>
 
   {#if briefOffer}
-    <MorningBriefOffer onsaved={() => (briefAnswered = "answered")} />
+    <div class="brief-slot"><MorningBriefOffer onsaved={() => (briefAnswered = "answered")} /></div>
   {/if}
 
   {#if notice}<p class="notice" role="status">
@@ -828,6 +828,7 @@
   .goal-group { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--text-2); }
   .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); width: 100%; max-width: 47.5rem; margin-inline: auto; }
   .intro { display: grid; gap: var(--space-2); }
+  .start { min-width: 0; }
   /* BUG-37 — the greeting is display type: Raiker speaking to the owner, not a
      control label. Size, face and tracking come from the shared `.display` rule
      so this page cannot drift from the spec. */
@@ -903,4 +904,19 @@
   .week-line { margin: 0; font-size: var(--text-sm); color: var(--text-2); line-height: 1.6; }
   /* FIXED-1401 — explicit room either side; the titles ran into the dot. */
   .week-line .sep { color: var(--text-3); margin: 0 0.35em; white-space: pre; }
+  /* A phone held upright: what is waiting comes first, and the composer sits
+     where a thumb is, as it does in Chat. A first day has starters instead and
+     keeps its order. */
+  @media (max-width: 40rem) {
+    .workbench:has([data-testid="home-decision"], .continue-card) { display: flex; flex-direction: column; min-height: var(--content-h); }
+    .workbench:has([data-testid="home-decision"], .continue-card) .start {
+      order: 2; margin-top: auto; position: sticky; bottom: calc(-1 * var(--space-5)); margin-bottom: calc(-1 * var(--space-5));
+      z-index: var(--z-raised); padding-block: var(--space-2) var(--space-4); background: var(--bg);
+    }
+    /* An offer waits behind a decision. */
+    .workbench:has([data-testid="home-decision"]) .brief-slot { order: 1; }
+    .side-column { order: -1; }
+    .decision-row { flex-direction: column; align-items: stretch; }
+    .decision-row .btn, .continue-row .btn { min-height: 2.75rem; }
+  }
 </style>

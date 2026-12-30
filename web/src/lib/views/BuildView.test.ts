@@ -24,6 +24,7 @@ vi.mock("../api", async (importOriginal) => {
   return { ...actual, streamPrompt: streamPromptMock, streamResumePausedTurn: streamResumePausedMock };
 });
 
+import { PHONE_QUERY } from "../phone.svelte";
 import BuildView from "./BuildView.svelte";
 
 afterEach(() => {
@@ -964,11 +965,12 @@ describe("Build project requirement", () => {
 
 describe("Build background work rail", () => {
   it("uses a modal right drawer on compact screens", async () => {
-    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
-      matches: true,
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+      // A tablet: narrow, but not a phone, whose bar has no side panel buttons.
+      matches: query !== PHONE_QUERY,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }));
+    })));
     stubFetch(baseRoutes());
     await renderBuildWithProject();
     const trigger = await screen.findByRole("button", { name: /background work/i });
@@ -1293,11 +1295,12 @@ describe("Build inline diff review", () => {
   it("puts a narrow window's workbench drawer away when an approval is raised", async () => {
     // UX-BUILD-03 — approval review overrides the normal inspector. Narrow, the
     // workbench is a modal drawer over the transcript where the approval is.
-    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
-      matches: true,
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+      // A tablet: narrow, but not a phone, whose bar has no side panel buttons.
+      matches: query !== PHONE_QUERY,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }));
+    })));
     stubFetch(
       baseRoutes({
         "GET /api/approvals": [PENDING],
