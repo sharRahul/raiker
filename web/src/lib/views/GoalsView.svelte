@@ -594,4 +594,14 @@
   .error, .notice { margin: 0; }
   .error { color: var(--danger); }
   .pick { margin: 0; }
+  /* A name or path with no spaces breaks instead of widening the page. */
+  .goal-card, .detail { min-width: 0; overflow-wrap: anywhere; }
+  /* Two columns need more room than a phone has: beside a 14rem list the
+     detail ran off the right edge. It goes under the list, which scrolls on
+     its own so the detail stays near. The list is that height before a goal is
+     chosen too: shrinking it on a press moved the chosen goal out of sight. */
+  @media (max-width: 47.9rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .goal-list { max-height: 40vh; overflow-y: auto; padding: 2px; }
+  }
 </style>

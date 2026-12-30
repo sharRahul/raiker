@@ -88,7 +88,10 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    margin: var(--space-3) 0;
+    /* The transcript's column, so the offer lines up with the answer above it. */
+    box-sizing: border-box;
+    width: min(100%, var(--conversation-measure));
+    margin: var(--space-3) auto;
     padding: var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--r-md);
@@ -118,5 +121,11 @@
   .actions {
     display: flex;
     gap: var(--space-1);
+  }
+  /* On a phone the buttons take their own line: beside the text they left it
+     a column two or three words wide. */
+  @media (max-width: 40rem) {
+    .goal-offer { grid-template-columns: auto minmax(0, 1fr); }
+    .actions { grid-column: 1 / -1; justify-self: end; }
   }
 </style>

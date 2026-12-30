@@ -398,6 +398,9 @@
   @media (max-width: 860px) { .mode-label { display: none; } .modes { margin-left: 0; } }
   /* 2026-12-30 — a touch screen has no hover to bring the button up. */
   @media (hover: none) { .navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle { opacity: 1; } }
+  /* A small phone on its side: STOP's count already says what is running, and
+     the line beside it cut the title. */
+  @media (max-width: 47.9rem) { .status { display: none; } .controls { margin-left: auto; } }
   /* A phone held upright: the work modes are in the sidebar, and STOP says how
      much is running, so those two give their room. STOP never leaves the bar. */
   @media (max-width: 40rem) {
@@ -407,6 +410,13 @@
     .modes, .status, .cluster-rule { display: none; }
     .controls { gap: 0; margin-left: auto; }
     .runtime-cluster { gap: 0; }
+  }
+  /* The narrowest phones: each icon gives 4px of width, not height, so the
+     longest titles (Connections, Permissions) are still whole at 360px. */
+  @media (max-width: 24.4rem) {
+    .topbar { gap: var(--space-1); }
+    .navigation-reveal-zone { width: 34px; }
+    .topbar :global(.btn.icon-only) { width: 2rem; }
   }
   /* On a phone the bell is mid-bar, so its panel is set by the window. */
   @media (max-width: 40rem) { .panel { position: fixed; left: var(--space-3); right: var(--space-3); top: calc(var(--topbar-h) + 4px); width: auto; } }

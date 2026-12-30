@@ -25,6 +25,9 @@ need a published release with stable download URLs.
   network, and Raiker running on Windows or Linux.
 - **Opening Raiker with the phone already on its side** can leave an empty band above the top
   bar until the phone is turned.
+- **With a phone on its side in Safari, a waiting task copy leaves no room for the chat.** The
+  row with **Review** and **Apply to project** fills the space between the top bar and the
+  message box. Turning the phone upright shows the conversation again.
 - **A photo from a phone is slow with a small model.** It is sent at full size, so a 1.4 MB
   photo became about 17,800 tokens and took `qwen3.5:4b` over a minute to read. Shrinking it
   first would help.

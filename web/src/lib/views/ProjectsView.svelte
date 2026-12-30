@@ -1549,6 +1549,12 @@
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+  /* On a phone the actions take their own line: beside them a project's name
+     had room for a few letters. */
+  @media (max-width: 40rem) {
+    .project { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-3); }
+    .project-head { flex-wrap: wrap; justify-content: flex-start; }
+  }
   .context-fields { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
   .context-field { display: grid; gap: 0.35rem; color: var(--text-2); font-size: var(--text-sm); }
   .context-field > span { font-weight: 650; }

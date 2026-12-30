@@ -243,24 +243,24 @@
 {/if}
 {#each mine as item (item.workspace_id)}
   <section class="task-workspace" aria-label="Sandbox changes">
-    <div class="bar">
+    <div class="review-bar">
       <span class="bar-text">Changed {count(item)} file{count(item) === 1 ? "" : "s"} in the task copy</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <button
-        class="btn btn-ghost btn-sm"
-        type="button"
-        aria-expanded={expanded(item)}
-        title="Nothing changes in your project until you apply"
-        onclick={() => (reviewing = { ...reviewing, [item.workspace_id]: !expanded(item) })}
-      >Review</button>
-      <span class="sep" aria-hidden="true">·</span>
-      <button
-        class="btn btn-primary btn-sm"
-        type="button"
-        disabled={busy || count(item) === 0 || undecided(item).length > 0}
-        title={undecided(item).length > 0 ? "Choose Overwrite for each file you also changed, or Discard the copy" : undefined}
-        onclick={() => void apply(item)}
-      >Apply to project</button>
+      <div class="bar-actions">
+        <button
+          class="btn btn-ghost btn-sm"
+          type="button"
+          aria-expanded={expanded(item)}
+          title="Nothing changes in your project until you apply"
+          onclick={() => (reviewing = { ...reviewing, [item.workspace_id]: !expanded(item) })}
+        >Review</button>
+        <button
+          class="btn btn-primary btn-sm"
+          type="button"
+          disabled={busy || count(item) === 0 || undecided(item).length > 0}
+          title={undecided(item).length > 0 ? "Choose Overwrite for each file you also changed, or Discard the copy" : undefined}
+          onclick={() => void apply(item)}
+        >Apply to project</button>
+      </div>
     </div>
     {#if expanded(item)}
     {#if (item.conflicts ?? []).length > 0}
@@ -322,12 +322,17 @@
 {/each}
 
 <style>
+  /* In the composer's column, like the transcript, so the row sits over the
+     message box instead of running past both its sides. */
+  .notice, .task-workspace { box-sizing:border-box; width:min(100%, var(--conversation-measure)); margin-inline:auto; }
   .notice { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .notice .undo { margin-left: auto; }
-  .task-workspace { display:grid; gap:var(--space-2); margin:var(--space-2) 0; padding:var(--space-2) var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); }
-  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+  .task-workspace { display:grid; gap:var(--space-2); margin-block:var(--space-2); padding:var(--space-2) var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); }
+  /* Not `.bar`: that is the progress meter in app.css, 0.5rem high with its
+     overflow hidden, and it cut this row down to a sliver of its buttons. */
+  .review-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
   .bar-text { color:var(--text-2); font-size:var(--text-sm); }
-  .sep { color:var(--text-3); }
+  .bar-actions { display:flex; align-items:center; gap:var(--space-1); margin-left:auto; }
   ul { display:grid; gap:.15rem; margin:0; padding:0; list-style:none; max-height:24rem; overflow:auto; font-family:var(--font-mono); font-size:var(--text-xs); }
   .file { all:unset; cursor:pointer; display:block; width:100%; }
   .file:hover, .file:focus-visible { color:var(--text-1); text-decoration:underline; }

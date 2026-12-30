@@ -180,26 +180,29 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
         Nothing is running, scheduled or recently finished, and no subagent has been recorded.
       </p>
     {:else}
-      <table class="table work-table" aria-label="Live work">
-        <thead>
-          <tr>
-            <th>What</th>
-            <th>Kind</th>
-            <th>Status</th>
-            <th>Progress</th>
-            <th></th>
+      <!-- The roles are written out because the phone layout below changes how
+           the table is displayed, and Safari then stops reading it as one. -->
+      <!-- svelte-ignore a11y_no_redundant_roles -->
+      <table class="table work-table" aria-label="Live work" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader">What</th>
+            <th role="columnheader">Kind</th>
+            <th role="columnheader">Status</th>
+            <th role="columnheader">Progress</th>
+            <th role="columnheader"><span class="sr-only">Link</span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {#each rows as row (row.group + row.node.node_id)}
-            <tr>
-              <td>
+            <tr role="row">
+              <td class="what" role="cell">
                 <span class="row-title">{row.node.label}</span>
-                {#if row.node.detail}<span class="row-detail">{row.node.detail}</span>{/if}
+                {#if row.node.detail}<span class="row-detail" class:row-note={taskHref(row.node)}>{row.node.detail}</span>{/if}
               </td>
-              <td>{row.group}</td>
-              <td>{statusLabel(row.node.status)}</td>
-              <td>
+              <td role="cell">{row.group}</td>
+              <td role="cell">{statusLabel(row.node.status)}</td>
+              <td role="cell">
                 <!-- Stored progress or nothing. A row with no recorded percent
                      says so rather than being drawn at zero, which would read
                      as "started and got nowhere". -->
@@ -219,7 +222,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
                   <span class="row-detail">Not recorded</span>
                 {/if}
               </td>
-              <td>
+              <td role="cell">
                 {#if taskHref(row.node)}
                   <a class="row-detail" href={taskHref(row.node)}>Open task</a>
                 {/if}
@@ -331,6 +334,8 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   /* REM-LIVE — the list. */
   .list-h { margin:0 0 var(--space-3); font-size:var(--text-base); }
   .work-table { width:100%; }
+  /* A name with no spaces breaks instead of widening the table. */
+  .work-table .what { overflow-wrap:anywhere; }
   .row-title { display:block; font-weight:650; }
   .row-detail { display:block; color:var(--text-2); font-size:var(--text-xs); }
   .truth-note { display:flex; align-items:center; gap:6px; margin:var(--space-2) 0 0; color:var(--text-2); font-size:var(--text-sm); }
@@ -429,6 +434,24 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   @keyframes clock-tick { 50% { transform:rotate(8deg); } }
   @keyframes wait-pulse { 50% { opacity:.5; } }
   @keyframes crate-glide { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+
+  /* Five columns do not fit a phone: Open task was past the right edge, and a
+     long answer became a column two words wide. Each row is a block there, with
+     the facts on one line. An answer is cut to three where Open task leads to
+     the rest of it. */
+  @media (max-width:40rem) {
+    .work-table, .work-table tbody { display:block; }
+    .work-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .work-table tr { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); padding:var(--space-3) 0; border-bottom:1px solid var(--border); }
+    .work-table tbody tr:last-child { border-bottom:0; }
+    .work-table td { padding:0; border:0; color:var(--text-2); font-size:var(--text-sm); }
+    .work-table .what { flex:1 0 100%; color:var(--text-1); font-size:inherit; }
+    /* One length for every bar, so two of them can be compared. */
+    .work-table .progress { width:4.5rem; }
+    .work-table td:last-child { margin-left:auto; }
+    .work-table a { padding-block:var(--space-2); }
+    .row-note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
+  }
 
   @media (max-width:900px) { .work-layout { grid-template-columns:1fr; } .desks { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
 

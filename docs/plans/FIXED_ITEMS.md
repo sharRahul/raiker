@@ -1,5 +1,37 @@
 # Fixed items
 
+## Goals, Projects, Work in action and page titles fit a phone — 2026-12-30
+
+- **A goal's details ran off the right edge on a phone.** The list kept 14rem to itself, so the
+  details got what was left. They now go under the list at the full width, and the list scrolls
+  on its own so the chosen goal stays in sight (`GoalsView.svelte`).
+- **A project's name had room for a few letters**, because its buttons sat beside it. On a phone
+  the buttons take their own line (`ProjectsView.svelte`).
+- **Work in action was a five-column table on a phone**, with **Open task** past the edge. Each
+  row is now a block: the name, the answer, then the facts and **Open task**. An answer is cut to
+  three lines only where **Open task** leads to the rest. Screen readers still read it as a table, and its last column has a name
+  (`WorkInActionView.svelte`).
+- **Page titles were cut to a letter or two while something was running.** On a phone, STOP keeps
+  its place, its red box and its count, and drops the word, so the title is whole down to 360 px,
+  and on a small phone held sideways.
+  Its spoken name has not changed (`StopSwitch.svelte`, `Topbar.svelte`).
+- **A long name with no spaces widened Goals and Work in action**, at any width. It now breaks
+  onto the next line.
+- One browser test covers all of these at 360, 402 and 660 px (`composer.spec.ts`).
+
+## Review and Apply to project are visible again — 2026-12-30
+
+- **The row that offers a task copy's changes was cut to a sliver**, above the message box in
+  Chat and Build. Its style name was also the progress meter's, which is 8 px high and hides
+  the rest, so **Review** and **Apply to project** could not be read or pressed. The row has
+  its own name now (`TaskWorkspaceReview.svelte`).
+- **That row and "This looks like an ongoing goal" ran wider than the conversation.** Both now
+  keep the message box's column. On a phone, each keeps its buttons together on their own line
+  (`GoalSuggestion.svelte`).
+- The browser test for Apply passed all along, because its click scrolls a clipped button into
+  view. It now also checks that the row is as tall as its button (`composer.spec.ts`,
+  `TaskWorkspaceReview.test.ts`).
+
 ## The install pages say what can be installed today — 2026-12-30
 
 - **The README sent people to an empty page.** It said to download an installer from GitHub

@@ -204,3 +204,13 @@ it("raises no review for a copy whose only difference is protected bookkeeping",
   await waitFor(() => expect(api.taskWorkspaces).toHaveBeenCalled());
   expect(screen.queryByText(/in the task copy/)).not.toBeInTheDocument();
 });
+
+it("keeps the review row out of the progress meter's style, so its buttons are not clipped", async () => {
+  vi.spyOn(api, "taskWorkspaces").mockResolvedValue({ workspaces: [copy] });
+  render(TaskWorkspaceReview, { sessionId: "sess_build" });
+
+  // `.bar` in app.css is the progress meter: 0.5rem high with its overflow
+  // hidden. Under that name the row showed only a sliver of Apply to project.
+  const apply = await screen.findByRole("button", { name: "Apply to project" });
+  expect(apply.closest(".bar")).toBeNull();
+});
