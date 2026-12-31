@@ -1,5 +1,16 @@
 # Raiker testing and real-user qualification
 
+## Current simplified UI checks
+
+Run `python scripts/live_browser_smoke.py --simplified-ui` after building the
+web app and installing Playwright Chromium. The Web UI job runs all 16 cases
+on disposable hosts. Run `python scripts/build_recovery.py` separately for the
+21 recovery and setup cases with controlled models. Both passed locally on
+PR #274. RT-QUI-22 also passed with a real Ollama `qwen3.5:4b` answer and a
+named conversation reopened after reload. The [case list and prerequisites](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+distinguish the local and hosted checks. These source runs leave the installed
+package journeys open.
+
 ## Open RU regression coverage — 2026-11-28
 
 [RT-RU-OPEN-01](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-28-open-ru-regressions)

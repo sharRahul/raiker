@@ -1,5 +1,13 @@
 # Design workspace
 
+**Implementation review for PR #274.** DW-D03 includes owner image import,
+linked components, versioned notes, token import and selectable text in PDF
+exports. Tests cover locked layers and conflicting edits as well as reverting
+a revision (`tests/test_design_workspace_round_two.py`,
+`tests/test_design_documents.py`, `tests/test_design_revert.py`).
+DW-D01 still needs a real image provider. The remaining DW-D03 provider
+operations need supported and unsupported cases.
+
 **Current shared UI and authority (2026-11-27):** Design uses the same standing
 permissions and action decisions as Chat and Build. Research can resume through
 the common approval authority; it does not grant image-generation access.

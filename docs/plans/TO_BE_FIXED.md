@@ -1,3 +1,15 @@
+## Qualification still open after PR #274
+
+- The [simplified UI checks](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+  cover the local cases. Complete the hosted account and provider rounds on
+  the candidate. Recheck the layout and Settings size assertions in RT-QUI-17
+  and RT-QUI-63 against the current interface before closing the wider suite.
+- Exercise the [remaining approval journeys](APPROVAL_REDESIGN.md#implementation-plan),
+  including a lost response and racing decisions. The local copy tests stop
+  before publishing a branch or opening a pull request.
+- Verify the final draft's installers and checksums. The runner manifest check
+  is implemented. An optional platform signature must precede fingerprinting.
+
 ## Raiker Notes as a source-grounded notebook — planned for later (2026-12-31)
 
 The owner wants Notes to work like a research notebook: you add your own sources, and Raiker answers
@@ -289,7 +301,10 @@ Still to confirm on real platforms:
 All three legs were green on `aa136746`, and clippy passed on Linux and macOS in
 the `native` job.
 [FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)
-then added an arm64 Bubblewrap leg. Its first CI run is still to come.
+then added an arm64 Bubblewrap leg. **Verified on PR #274.** The
+[Arm check](https://github.com/sharRahul/raiker/actions/runs/53015963780/job/164157100975)
+passed alongside x86-64 Bubblewrap and the Windows fallback. The branch rule
+below was confirmed through GitHub. Shipped Windows isolation remains open.
 
 - **Required check.** Decision (2026-12-15): a `main` ruleset requires only
   `All required checks pass (v2)` (every `ci.yml` job, Linux and Windows),

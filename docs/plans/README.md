@@ -1,5 +1,19 @@
 # Plans
 
+## Implementation review for PR #274
+
+The approval redesign has delivered its implementation. Voice V1 and the V2
+Preview are implemented. Quiet UI sections 02, 04 and 06 are closed, with
+deferred items in the defect ledger. Each of these still has separate
+qualification or follow-up work.
+
+Build, Design and the personal agent retain open requirements. The desktop
+and release plans track installation and release evidence. Testing, this
+index and both defect ledgers are maintained references. Dated results
+apply to the build and environment named in each entry.
+
+## Document index
+
 Raiker's plans, consolidated on 2026-11-16. Each document owns one question;
 where two used to overlap, one was merged into the other and the original file
 removed (the merged section says where it came from).
@@ -12,7 +26,7 @@ removed (the merged section says where it came from).
 | [Testing](TESTING.md) | How Raiker is tested as a real owner uses it, including the [regular-use journeys](TESTING.md#regular-use-journeys) and their prompts |
 | [Personal autonomous-agent architecture](PERSONAL_AUTONOMOUS_AGENT_SPEC.md) | Goals, the coordinator, execution profiles, and the personal-agent UI and UX |
 | [Build workspace](BUILD_WORKSPACE_SPEC.md) · [Design workspace](DESIGN_WORKSPACE_SPEC.md) · [Voice conversation](VOICE_CONVERSATION_SPEC.md) | Requirements for each work surface |
-| [Quiet UI](QUIET_UI_PLAN.md) | Active interface work; the delivered Permissions and work-page refinement is recorded in [architecture](../architecture/PERMISSIONS_UI_REFINEMENT.md) |
+| [Quiet UI](QUIET_UI_PLAN.md) | Delivered interface work, browser proposal and open quality checks. The delivered Permissions and work-page refinement is recorded in [architecture](../architecture/PERMISSIONS_UI_REFINEMENT.md) |
 | [Open defects](TO_BE_FIXED.md) · [Fixed items](FIXED_ITEMS.md) | The defect ledgers |
 
 Removed by consolidation on 2026-11-16: `PERSONAL_BETA_SCOPE.md`,

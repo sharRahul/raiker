@@ -1,5 +1,20 @@
 # Fixed items
 
+## Repository approval, runner manifests and simplified UI checks — PR #274
+
+- A delayed Build write could lose its original target evidence. Approval now
+  verifies the recorded target and binding before claiming the request.
+  Regression cases cover missing and altered records, rebinding, and Chat
+  writes that resume in an ordinary task copy.
+- A package with no runner manifest could pass the digest scan. Each packaged
+  host now requires the platform runner and Windows also requires the WSL2
+  runner. Missing, invalid and mismatched manifests fail verification.
+- A model card could move its action into More between detection and a
+  click. The browser harness checks for that transition and follows the menu.
+- The Web UI job runs [16 simplified UI cases](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+  on disposable hosts. The separate Ollama run verified a named chat and its
+  answer after reload. Hosted-provider qualification remains open.
+
 ## A stalled package download no longer holds a check — 2026-12-31
 
 - **One test job waited 45 minutes on an Ubuntu mirror and ran no tests.** The sandbox packages now get

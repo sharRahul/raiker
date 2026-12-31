@@ -2,23 +2,18 @@
 
 ## Status
 
-**Proposed, 2026-10-21. Nothing in this folder has shipped unless an item says
-so.** Shipped so far: the quick fixes and most quality checks in
-[07](#07-quick-fixes-and-quality), two rounds of
-[03](#status-2) (2026-10-21), and the layouts and the
-Permissions, Connections, Models, Settings and help-panel plans in
-[01](#status-1) (2026-10-21; L11 to L13 open), and
-the approvals round of 02 (2026-10-22) and its Allow-with-limits round
-(2026-11-08; 02 is closed and its open note is in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-permissions-and-approvals--open-items-document-closed-2026-11-08)), the visual answers
-of 04 (2026-10-23, Pin 2026-10-26, diagrams 2026-11-08; 04 is closed and its
-open notes are in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-visual-answers--open-items-document-closed-2026-11-08)), and the features and improvements of 06 in two rounds (2026-10-24 and
-2026-10-26; 06 is closed and its one remaining item, the desktop companion, is
-in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-features-and-improvements--open-items-document-closed-2026-10-26)), and on 2026-10-25 the brand of
-[08](#status-3) (open ring, palette, Inter; the
-companion open), Diagnostics as issue cards, Recovery, the pages that already
-fit and Build and Design in [01](#status-1), and the
-open items of earlier rounds (BUG-357, notices, expiry, streaming, the
-conversation's profile). These documents record the UI/UX direction agreed in the October 2026
+**Partly delivered.** Sections 02, 04 and 06 closed on the dates in the
+[document table](#documents). The remaining numbered sections include
+historical design decisions. The browser in section 05 is still a proposal.
+The companion artwork, parts of the page audit and the five-person usability
+check remain open.
+
+PR #274 adds a [repeatable live run](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+for setup, keyboard and zoom, mode controls, the pre-send hint, Diagnostics,
+task-copy review and approvals. RT-QUI-22 separately verified an Ollama
+`qwen3.5:4b` response and the named conversation after reload.
+
+These documents record the UI/UX direction agreed in the October 2026
 design review and turn it into numbered, testable work items. They extend
 [Personal-agent UI and UX](PERSONAL_AUTONOMOUS_AGENT_SPEC.md#personal-agent-ui-and-ux); where the two
 disagree on layout or presentation, this folder is the newer decision. Neither
@@ -460,7 +455,7 @@ live cases RT-QUI-10 to RT-QUI-13 and RT-QUI-16). Both in
 | QUI-C01 | **Done**: editable title, project chip, search in conversation, Context toggle. |
 | QUI-C02 | Already true before this round; unchanged. |
 | QUI-C03 | **Done**: the status line, follow-ups queued from the prompt and Stop safely in Send's place (2026-11-07, [execution states](#2026-11-07--composer-execution-states)), the outcome line, and the task receipt at the end of each turn (2026-10-24, [QUI-F16, FIXED-1153](FIXED_ITEMS.md#fixed-1153--a-tasks-end-did-not-say-what-it-used-read-changed-or-sent-qui-f16); per task in Tasks, [FIXED-1261](FIXED_ITEMS.md#fixed-1261--a-background-task-had-no-receipt-qui-f16-found-this-round)). |
-| QUI-C04 | **Partly done.** Done: the placeholder, the data label and the profile chip (QUI-P02, 2026-10-22); answer style is in Settings › General until *More* exists (04, closed; [FIXED-1145](FIXED_ITEMS.md#fixed-1145--there-was-no-way-to-ask-for-fewer-or-more-visuals-04-answer-style), 2026-10-23). *More* decided 2026-11-17: the composer's **Tools** menu is *More* (Schedule it and Run in background are there); research depth waits for a research mode with depths. |
+| QUI-C04 | **Partly done.** Done: the placeholder, the data label and the profile chip (QUI-P02, 2026-10-22); answer style is in Settings › General (04, closed; [FIXED-1145](FIXED_ITEMS.md#fixed-1145--there-was-no-way-to-ask-for-fewer-or-more-visuals-04-answer-style), 2026-10-23). *More* decided 2026-11-17: the composer's **Tools** menu is *More* (Schedule it and Run in background are there); research depth waits for a research mode with depths. |
 | QUI-C05 | **Done.** |
 | QUI-C06 | **Done.** |
 | QUI-C07 | **Done.** Tabs: Context (files in use), Memories (2026-11-17, [FIXED-1491](FIXED_ITEMS.md#fixed-1491--chats-context-panel-did-not-list-the-memories-a-turn-was-given-qui-c07)), Plan, Sources, Activity. |
@@ -740,7 +735,7 @@ so a continuation had nothing to continue
 ([FIXED-1307](FIXED_ITEMS.md#fixed-1307--a-stopped-turn-was-left-out-of-the-conversation-the-model-saw-found-this-round)).
 See the [Live Test docs](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-composer-execution-states).
 The editor layer (in-composer code blocks, ghost text, `{variable}` injectors),
-and *More* (QUI-C04) remain open; `@` personas are complete
+remains open. The Tools menu covers *More* (QUI-C04) and `@` personas are complete
 ([TO_BE_FIXED](TO_BE_FIXED.md#composer-editor-layer)).
 
 ## 05 Raiker Browser
@@ -938,7 +933,7 @@ safe next step. Completed implementation checklist:
 Evidence and limitations are recorded in
 [WEB_APP_LIVE_TEST.md](../architecture/WEB_APP_LIVE_TEST.md).
 QUI-G06 remains partial: other views still need their error audit. QUI-G01,
-QUI-G04 and QUI-G07 also remain open, so this document is retained.
+QUI-G04 is complete. QUI-G07 still needs five participants.
 
 ### 2026-11-06 — QUI-G06 Model recovery
 
@@ -1098,7 +1093,7 @@ queue now re-reads when that count changes
 
 Implementation and evidence: [FIXED-1302](FIXED_ITEMS.md#fixed-1302--approvals-library-and-sessions-errors-hid-uncertain-writes-qui-g06)
 and [Live Test docs](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-06-qui-g06-approvals-library-and-sessions-recovery).
-QUI-G01, QUI-G04, QUI-G07 and the remaining QUI-G06 views stay open, so this
+QUI-G01, QUI-G07 and the remaining QUI-G06 views stay open, so this
 document is retained.
 
 ### 2026-11-09 — QUI-G06 Skills, Goals, Rewind and GitHub recovery
