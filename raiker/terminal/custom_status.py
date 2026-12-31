@@ -1,11 +1,11 @@
-"""A status line from the owner's own command, as Claude Code's ``statusLine``.
+"""A status line from the owner's own command.
 
 Configured in ``.raiker/statusline.json`` in the workspace::
 
     {"statusLine": {"type": "command", "command": "~/.raiker/statusline.sh", "padding": 0}}
 
 The command receives the session's details as JSON on stdin and Raiker shows
-what it prints, as Claude Code does. The file lives in ``.raiker``, which the
+what it prints. The file lives in ``.raiker``, which the
 agent cannot write, and is not one that travels with a repository, so the
 command is always one the owner put there. It runs with a short timeout and its
 output is bounded; a command that fails, times out or prints nothing leaves
@@ -49,7 +49,7 @@ def configured_command(workspace_root: str | Path) -> tuple[str, int] | None:
 
 
 def session_json(ctx: StatusContext, workspace_root: str | Path) -> dict[str, Any]:
-    """What the command is given, named as Claude Code names it where Raiker has the fact."""
+    """What the command is given, using common status-line field names where Raiker has the fact."""
     percent = round(ctx.context_used * 100 / ctx.context_max) if ctx.context_max else None
     return {
         "hook_event_name": "Status",

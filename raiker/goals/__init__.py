@@ -1,4 +1,4 @@
-"""Durable goals and the execution profiles they run under (PA-D01, PA-D02).
+"""Durable goals and the execution profiles they run under.
 
 A goal is an outcome the owner can return to: success criteria, a plan of steps
 and a status the server owns. Its steps run as ordinary governed tasks, so the

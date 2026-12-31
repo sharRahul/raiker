@@ -7,7 +7,7 @@ exist: a deployment that sets the variable has decided, and a page must not
 quietly override it.
 
 Saving a token in Raiker is also the owner's consent to reach *that provider's
-one fixed host* (ADR-0007). Without it, a desktop owner who pasted a token would
+one fixed host*. Without it, a desktop owner who pasted a token would
 still be refused by an empty egress allowlist they have no way to edit. The host
 comes from the table below, never from the token, an argument or a message, and
 an operator who sets ``RAIKER_CHANNEL_EGRESS_ALLOWLIST`` keeps the whole list.

@@ -1,4 +1,4 @@
-"""Metadata-only ZT-4 integrity checks, run through scheduled routines."""
+"""Metadata-only integrity checks, run through scheduled routines."""
 
 from __future__ import annotations
 

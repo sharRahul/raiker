@@ -1,5 +1,5 @@
 /**
- * BUG-285 — what a turn says when it did not finish.
+ * What a turn says when it did not finish.
  *
  * Chat and Build each ended a failed turn the same two ways: an `ApiError`
  * became its HTTP status and nothing else, and anything else became

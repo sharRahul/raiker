@@ -1,9 +1,9 @@
 /**
- * The 2026-10-03 round: §3.8 Tasks (UX-TASK-02, 03, 05, 06), §3.6 the More
- * window (UX-SETPOP-02, 03, 04) and UX-PERM-01, driven against a running host.
+ * The 2026-10-03 round: Tasks, the More
+ * window and Permissions, driven against a running host.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, with
- * Anthropic connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
+ * the hosted provider connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
  * typed into the Connect dialog, never written here.
  */
 import { join } from "node:path";
@@ -96,7 +96,7 @@ test("a weekday routine is composed in two groups and keeps its terms", async ({
   await expect(card).toContainText("Runs on weekdays");
   await expect(card).toContainText("until");
   await expect(card).toContainText("skips missed runs");
-  // UX-TASK-05 — not run yet, so its control is Cancel and its badge says when.
+  // Not run yet, so its control is Cancel and its badge says when.
   await expect(card.getByText("scheduled", { exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Cancel" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Stop" })).toHaveCount(0);

@@ -23,7 +23,7 @@
   let typedUsername = $state("");
 
   /*
-   * DEC-10 step 8 — the confirmation said "sessions, settings and connector
+   * The confirmation said "sessions, settings and connector
    * credentials" whatever the account held, and nothing about what it would
    * not reach. It now shows the server's own count of what the delete removes
    * (the same selections the purge sweeps by), what it leaves where it is,
@@ -56,7 +56,7 @@
   }
 
   /*
-   * DEC-01 step 5 — the internal account ID, where support can ask for it.
+   * The internal account ID, where support can ask for it.
    * Every ordinary page names the owner by display name; this is the one place
    * the key behind it is shown, folded away and explained, so the ID that once
    * reached a model's answer as if it were a name is never mistaken for one.
@@ -83,7 +83,7 @@
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
 
   /*
-   * NEW-ACCOUNT-01 — a control labelled Cancel must not look like it cancelled
+   * A control labelled Cancel must not look like it cancelled
    * something irreversible.
    *
    * The confirmation's Cancel only ever hid the form. While a deletion was
@@ -98,7 +98,7 @@
    * irreversible operation finish is the honest version of this moment.
    */
   /*
-   * REM-SET-ACCOUNT — and the half of it that was still open: a lost response.
+   * And the half of it that was still open: a lost response.
    *
    * A request that never came back is not a request that failed. The delete had
    * one error path for both, so an owner whose connection dropped after the
@@ -199,7 +199,7 @@
       <p class="sub">The account ID could not be read just now.</p>
     {/if}
   </details>
-  <!-- QUI-L03 — one row of the account it removes; the confirmation opens in
+  <!-- One row of the account it removes; the confirmation opens in
        a dialog. A card of its own drew a red box around a choice an owner
        makes once. -->
   <div class="delete-row">
@@ -256,7 +256,7 @@
         disabled={busy}
       />
     </label>
-    <!-- FIXED-1405 — the order and alignment every other confirmation uses:
+    <!-- The order and alignment every other confirmation uses:
          Cancel, then the act, at the right. -->
     <div class="actions confirm-actions">
       {#if !busy}
@@ -307,7 +307,7 @@
   }
   .delete-row h3 { margin: 0; font-size: var(--text-base); }
   .delete-row small { color: var(--text-2); font-size: var(--text-sm); }
-  /* QUI-L03 — a field is a row: its name and help on the left, the control on
+  /* A field is a row: its name and help on the left, the control on
      the right. */
   .settings-card label {
     grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);

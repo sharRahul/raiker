@@ -1,5 +1,5 @@
 /**
- * Quiet UI 02 — Allow with limits, the Within limits profile, rule suggestions,
+ * Allow with limits, the Within limits profile, rule suggestions,
  * connection presets and permissions shown everywhere without a reload,
  * against a running host.
  *
@@ -12,9 +12,7 @@
  *      Parking needs a model turn otherwise; every decision after it is made
  *      through the product's own controls.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Allow with limits"):
- * RT-LIM-01 … RT-LIM-06.
- */
+ * */
 import { execFileSync } from "node:child_process";
 
 import { expect, test, type Page } from "@playwright/test";

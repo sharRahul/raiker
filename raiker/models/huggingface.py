@@ -295,7 +295,7 @@ class HuggingFaceService:
     def _verify_written(
         self, repo_id: str, variant: HfVariant, destination: Path, *, token: str | None
     ) -> None:
-        """MD-3 — every file written matches the digest the hub publishes for it.
+        """Every file written matches the digest the hub publishes for it.
 
         A pinned revision says *which* files were asked for; it does not prove
         that the bytes on disk are those files. Each one is hashed as written and

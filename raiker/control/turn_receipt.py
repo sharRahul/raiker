@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""QUI-F16 — a turn's receipt, from the records the runtime already wrote.
+"""A turn's receipt, from the records the runtime already wrote.
 
 One line at the end of a task: which model answered and roughly what it cost,
 what was read, what was changed or sent and when it was approved, and what
@@ -37,7 +37,7 @@ _READ_NOUNS: dict[str, str] = {
 }
 
 #: Read-shaped tools that are bookkeeping rather than reading the owner's things.
-#: `help_read` (TOOL-46) reads the help this install ships, not the owner's files.
+#: `help_read` reads the help this install ships, not the owner's files.
 _NOT_COUNTED: frozenset[str] = frozenset({"tool_search", "update_plan", "skill_load", "help_read"})
 
 #: Families whose successful calls reach a service off this computer.
@@ -148,7 +148,7 @@ def build_turn_receipt(
         kind = str(event.get("event_type") or "")
         payload = _payload(event)
         if kind == "model_fallback_engaged":
-            # MD-5 — a turn answered by a fallback says which candidate it
+            # A turn answered by a fallback says which candidate it
             # replaced and why, so it is never read as the owner's first choice.
             after = str(payload.get("after_provider") or "")
             if after:
@@ -259,7 +259,7 @@ def build_turn_receipt(
             })
 
     local = provider in local_providers if provider else False
-    # BUG-340 — a local runtime's cloud model runs off the device.
+    # A local runtime's cloud model runs off the device.
     if local and model and model.strip().lower().endswith(("-cloud", ":cloud")):
         local = False
     return {

@@ -48,7 +48,7 @@ class ExecutionProfile:
             # literal here would be a claim made before anything ran.
             return CommandFeatures(shell=False, process_tree_stop=False, concurrent_runs=False)
         if self.kind == "local":
-            # BUG-194 — read from the backend rather than restated here, so the
+            # Read from the backend rather than restated here, so the
             # card the owner reads describes the product that runs their
             # command. The import is local to keep backends off this import path.
             from raiker.execution.commands.backends.local import LocalStrictBackend

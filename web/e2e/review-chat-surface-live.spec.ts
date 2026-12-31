@@ -18,7 +18,7 @@ const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright");
 test("a single turn's transcript, mid-stream and settled", async ({ page }) => {
   test.setTimeout(600_000);
 
-  // BUG-248 — the shared sign-in. The copy this replaced clicked "Skip for now",
+  // The shared sign-in. The copy this replaced clicked "Skip for now",
   // a control that no longer exists anywhere in the app, and then assumed the
   // wizard's remaining stages arrived in a fixed order.
   await signInAsOwner(page, BASE);

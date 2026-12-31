@@ -4,7 +4,7 @@ import Notification from "./Notification.svelte";
 import { api } from "../../api";
 
 /**
- * REM-SET-NOTIFY. The page carried two switches under a heading that read
+ * The page carried two switches under a heading that read
  * **Alerts** and neither said what it reached: one governed a banner mounted on
  * a single destination, and the other claimed a scope narrower than it had.
  * These assert what each one is now allowed to say.

@@ -31,7 +31,7 @@ class ApiSession:
     revoked: bool = False
     scope: str = "control"
     absolute_expires_at: str | None = None
-    #: BUG-358 — how the session was established: ``password`` or ``mfa``.
+    #: How the session was established: ``password`` or ``mfa``.
     assurance: str = "password"
     #: Where: ``local`` (this computer's listener) or ``remote``.
     origin: str = "local"

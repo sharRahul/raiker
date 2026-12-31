@@ -125,7 +125,7 @@ class PromotionResult:
     created: tuple[str, ...]
     modified: tuple[str, ...]
     deleted: tuple[str, ...]
-    #: SB-5 — the journal this Apply can be undone from, when one was kept.
+    #: The journal this Apply can be undone from, when one was kept.
     promotion_id: str = ""
 
 
@@ -592,7 +592,7 @@ def _conflicts(
 
 
 def promotion_conflicts(workspace: TaskWorkspace, diff: WorkspaceDiff) -> tuple[str, ...]:
-    """Paths the owner changed in the project since the copy was taken (BD-4).
+    """Paths the owner changed in the project since the copy was taken.
 
     A created path that now exists in the project, or a modified or deleted one
     whose original no longer matches the snapshot. Promotion refuses each of
@@ -635,7 +635,7 @@ def promote(
     promotion, as before. An overwritten original is backed up like any other,
     so a failure part-way restores the owner's version too.
 
-    SB-5 — with ``journal_dir``, the originals and a journal are written to
+    With ``journal_dir``, the originals and a journal are written to
     durable storage *before* the project is touched. A host killed part-way
     leaves the journal in ``applying``, and :func:`recover_promotions` rolls
     the project back on the next start; a finished Apply stays ``applied`` and
@@ -767,7 +767,7 @@ def promote(
     return PromotionResult(diff.created, diff.modified, diff.deleted, promotion_id)
 
 
-# ── SB-5 — durable promotion journals: crash recovery and undo ─────────
+# ── Durable promotion journals: crash recovery and undo ─────────
 
 def promotion_journal_dir(workspace_root: str | Path) -> Path:
     """Where Apply journals live: Raiker's own state, never inside a project."""

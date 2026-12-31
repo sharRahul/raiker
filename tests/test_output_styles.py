@@ -1,4 +1,4 @@
-"""Output styles, as in Claude Code: built-in styles and the owner's own files."""
+"""Output styles: built-in styles and the owner's own files."""
 
 from __future__ import annotations
 

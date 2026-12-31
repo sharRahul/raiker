@@ -1,4 +1,4 @@
-/** QUI-C04 composer control deck (2026-11-07) against a running host.
+/** The composer control deck (2026-11-07) against a running host.
  *
  * Real UI writes: the send-key setting is saved through Settings, files are
  * uploaded to the host's governed store, and turns are answered by the hosted

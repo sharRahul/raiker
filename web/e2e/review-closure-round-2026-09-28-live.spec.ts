@@ -8,17 +8,17 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel, openPermission } fro
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * The second 2026-09-28 round, live: the items from `docs/plans/` this run
+ * The second 2026-09-28 round, live: the open items this run
  * closed that only a browser and a real host can prove.
  *
- * * **BUG-308 (CR-05, CR-09)** — Permissions names *Code with this machine's
+ * * **Permissions names *Code with this machine's
  *   network* and says, measured on this host, where scripts run; a real model
  *   asking to run `python` is governed under that capability rather than as an
  *   ordinary shell command; and a plugin's card says where its code would run.
- * * **GCR-13** — every JSON answer is now redacted as it is serialized. Only a
+ * * **Every JSON answer is now redacted as it is serialized. Only a
  *   browser signed in to a real host proves the product still reads every page
  *   through it, and that a stored key still never comes back.
- * * **GCR-11 / GCR-43** — the store and the dashboard service were split into
+ * * **The store and the dashboard service were split into
  *   domain parts. Every destination is walked at four widths, reading every
  *   page's own API, with no console error.
  *
@@ -63,7 +63,7 @@ test("the owner's provider is connected, and a model is ready to answer", async 
 });
 
 /**
- * GCR-13 — redaction happens where the value is serialized now. The saved key
+ * Redaction happens where the value is serialized now. The saved key
  * must still never come back in any answer a page reads.
  */
 test("GCR-13: a stored key never comes back through a redacted answer", async ({ page }) => {
@@ -88,7 +88,7 @@ test("GCR-13: a stored key never comes back through a redacted answer", async ({
 });
 
 /**
- * BUG-308 — Permissions names the capability, and says where code runs here.
+ * Permissions names the capability, and says where code runs here.
  * This host has no native sandbox runner, so the measured answer is the host.
  */
 test("BUG-308: Permissions names code with this machine's network, and says where it runs", async ({
@@ -109,7 +109,7 @@ test("BUG-308: Permissions names code with this machine's network, and says wher
 });
 
 /**
- * BUG-308 — a real model asks to run `python`. It is governed as code with
+ * A real model asks to run `python`. It is governed as code with
  * this machine's network: the approval waits, and approving it runs the script.
  */
 async function turnOn(page: Page, label: string, reason: string) {
@@ -200,7 +200,7 @@ test("BUG-308: a real turn asking to run python is governed as code with the hos
 });
 
 /**
- * BUG-308 — the plugin card says where the plugin's own code would run. With
+ * The plugin card says where the plugin's own code would run. With
  * the plugin allowlisted and no container set up, the honest answer is the host.
  */
 test("BUG-308: a plugin card says its code would run with this machine's network", async ({
@@ -230,7 +230,7 @@ test("BUG-308: a plugin card says its code would run with this machine's network
 });
 
 /**
- * GCR-11 / GCR-43 — every destination, at every width, reads its own API
+ * Every destination, at every width, reads its own API
  * through the split store and service, with no console error.
  */
 test("GCR-11/43: every destination reads through the split store and service", async ({ page }) => {

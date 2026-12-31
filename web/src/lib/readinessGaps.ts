@@ -1,5 +1,5 @@
 /**
- * QUI-Q01 — a readiness gap as a sentence and the one action that fixes it.
+ * A readiness gap as a sentence and the one action that fixes it.
  *
  * Home showed every gap as a tile reading "Runtime issues · 1": a large number
  * and a sentence about "readiness evidence" that named neither the problem nor
@@ -25,7 +25,7 @@ export interface ReadinessGap {
   readonly title: string;
   readonly action: GapAction;
   /**
-   * BUG-357 — the default-model gap can be settled from the model Chat
+   * The default-model gap can be settled from the model Chat
    * already uses, so Home needs to tell it from the others.
    */
   readonly kind: "default-model" | "other";
@@ -40,8 +40,7 @@ const DIAGNOSTICS: GapAction = { label: "Open diagnostics", href: "#/observe?tab
 export const KNOWN_GAPS: Readonly<Record<string, { title: string; action: GapAction }>> = {
   // The runtime's gap is the *default* model: the one tasks, goals and a chat
   // with no choice of its own run on. A Chat with its own model still answers,
-  // so "no model is set up" was untrue once one was connected (found live,
-  // RT-QUI-07). Models is where a default is connected and chosen.
+  // so "no model is set up" was untrue once one was connected. Models is where a default is connected and chosen.
   "No model profile is selected.": {
     title: "No default model is chosen.",
     action: { label: "Choose a model", href: "#/models?tab=add" },

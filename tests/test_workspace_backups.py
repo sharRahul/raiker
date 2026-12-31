@@ -1,4 +1,4 @@
-"""DEC-24 step 5 and DEC-17 step 8 — backups Raiker makes itself, and restoring one.
+"""Backups Raiker makes itself, and restoring one.
 
 The lock screen told an owner with a damaged database to "restore the database
 from a backup", and Raiker made none. Now: a consistent snapshot through
@@ -153,7 +153,7 @@ def test_the_routes_need_an_owner_and_say_what_they_did(tmp_path: Path, monkeypa
     # The owner's own folder, not `[REDACTED_SECRET]`: a backup id inside a path
     # reads as a token to the secret redactor.
     # Compared as a path: Windows answers with its own separators and the
-    # long-path prefix (BUG-330).
+    # long-path prefix.
     assert Path(restored["path"]).parts[-3:] == (".raiker", "restores", backup_id)
     assert "REDACTED" not in restored["command"]
     assert client.post(f"/api/backups/{backup_id}/restore", headers=headers).status_code == 409
@@ -173,7 +173,7 @@ def _seed_referenced_files(root: Path) -> tuple[Path, Path]:
 
 
 def test_a_backup_carries_the_files_its_rows_point_at(tmp_path: Path) -> None:
-    """DEC-24 step 5 — checkpoint pre-images and uploads travel with the database."""
+    """Checkpoint pre-images and uploads travel with the database."""
     store = _store_with_data(tmp_path)
     blob, upload = _seed_referenced_files(tmp_path)
     record = create_backup(store.connect(), tmp_path)

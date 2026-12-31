@@ -1,4 +1,4 @@
-// B17 / C13, 03 Composer execution states — the row over a turn that is
+// The row over a turn that is
 // already running, and the state behind Stop and follow-ups.
 //
 // What matters is honesty: Stop is a request applied at a safe boundary and
@@ -88,7 +88,7 @@ describe("RunningTurn", () => {
     expect(body).toMatchObject({ action_type: "steer", steer_text: "use the changelog instead" });
   });
 
-  // DEC-22 step 2 — the queue of waiting instructions is bounded.
+  // The queue of waiting instructions is bounded.
   it("says the waiting instructions are unread when the queue is full", async () => {
     stubFetch({
       "POST /api/interrupts": { __status: 429, detail: { ok: false, reason_code: "steer_queue_full" } },

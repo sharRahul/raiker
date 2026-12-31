@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Composer personas — `@DataAnalyst` narrows a turn and never widens it (ADR-0005).
+"""Composer personas — `@DataAnalyst` narrows a turn and never widens it.
 
 A persona is an owner-authored record: a **name** (the text after ``@``), a
 one-line **description**, **standing instructions**, an optional **default
 model** and an optional **tool ceiling** — a subset of :data:`FAMILIES`.
 
-The rule this module exists to keep is ADR-0005 §2: a persona is one more
+The rule this module exists to keep is this: a persona is one more
 *narrowing* override. Two things make that true here rather than in prose:
 
 * :func:`ceiling_capability_modes` turns the families a persona leaves out
@@ -359,7 +359,7 @@ def system_message(persona: Persona) -> str:
 
 
 def turn_record(persona: Persona) -> dict[str, Any]:
-    """What a turn stores about the persona it ran as (ADR-0005 §5)."""
+    """What a turn stores about the persona it ran as."""
     return {
         "persona_id": persona.persona_id,
         "name": persona.name,

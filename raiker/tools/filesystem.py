@@ -19,13 +19,13 @@ class FilesystemSafetyError(ValueError):
 # Top-level workspace directories a governed file mutation may never target.
 #
 # Confinement to the workspace is not sufficient once an approved write really
-# executes (BUG-06): the workspace *contains* the substrate that makes owner
+# executes: the workspace *contains* the substrate that makes owner
 # authority meaningful. `.raiker/` holds the encrypted store and its audit log,
 # the vault key, the hook definitions (which run commands), and the MCP server
 # scripts; `.git/` holds hooks that run on the next commit. A write to either is
 # not "the owner's legitimate choice" being blocked — it is the agent rewriting
 # the machinery that records and constrains it, so this is one of the last-resort
-# hard preventions HANDOFF reserves.
+# hard preventions the security posture reserves.
 #
 # Reads are untouched: the agent may still read anything inside the workspace.
 PROTECTED_WORKSPACE_DIRS: frozenset[str] = frozenset({".raiker", ".git"})
@@ -72,9 +72,9 @@ def _is_binary_bytes(data: bytes) -> bool:
     return b"\x00" in data
 
 
-#: TOOL-02 — the largest file `read_file` will open to serve a line range.
+#: The largest file `read_file` will open to serve a line range.
 MAX_LINE_RANGE_SOURCE_BYTES = 5_000_000
-#: TOOL-02 — the most PDF pages one `read_file` call extracts.
+#: The most PDF pages one `read_file` call extracts.
 MAX_READ_PDF_PAGES = 20
 #: The largest PDF `read_file` will open; the reader holds the whole file.
 MAX_READ_PDF_BYTES = 50_000_000
@@ -128,7 +128,7 @@ def _read_pdf(
     workspace_root: str | Path, resolved: Path, pages: str | None, *, max_bytes: int,
     authority: Any,
 ) -> dict[str, Any]:
-    """Text of a workspace PDF's pages, extracted locally (TOOL-02).
+    """Text of a workspace PDF's pages, extracted locally.
 
     Uses the same pypdf reader uploaded attachments use; nothing leaves the
     machine. At most :data:`MAX_READ_PDF_PAGES` pages per call, so a long PDF
@@ -180,7 +180,7 @@ def _read_pdf(
 
 
 def _notebook_cells_text(text: str) -> str | None:
-    """TOOL-03 — a notebook as its numbered cells, so an edit can name one.
+    """A notebook as its numbered cells, so an edit can name one.
 
     Outputs are summarised by type rather than shown: they are the bulk of most
     notebooks and nothing an edit changes. ``None`` when the file is not a
@@ -215,7 +215,7 @@ def read_file(
 ) -> dict[str, Any]:
     """Read a workspace file: UTF-8 text, a line range of one, a PDF's pages, or an image.
 
-    TOOL-02 added ``offset`` (first line, 1-based) and ``limit`` (number of
+    An earlier change added ``offset`` (first line, 1-based) and ``limit`` (number of
     lines) for reading a long file in parts, and PDF text by ``pages``
     (``"3"`` or ``"1-5"``). Without them a call returns what it always did.
     """
@@ -334,7 +334,7 @@ def is_text_file(path: Path, sample_size: int = 4096, *, authority: Any = None) 
     return True
 
 
-#: TOOL-02 — the most context lines either side of a match `grep` returns.
+#: The most context lines either side of a match `grep` returns.
 MAX_GREP_CONTEXT = 5
 #: A model-written pattern is bounded before it is compiled.
 MAX_GREP_PATTERN_CHARS = 500
@@ -379,7 +379,7 @@ def grep_files(
 ) -> dict[str, Any]:
     """Search file contents; literal by default, a regular expression on request.
 
-    TOOL-02 added `regex`, `ignore_case` and `context` (lines either side, at
+    An earlier change added `regex`, `ignore_case` and `context` (lines either side, at
     most :data:`MAX_GREP_CONTEXT`). A match carries `before` and `after` only
     when context was asked for, so a plain search returns exactly what it did.
     """
@@ -648,7 +648,7 @@ def _replace_candidate(
 def edit_options(arguments: Mapping[str, Any]) -> dict[str, Any]:
     """The `edit_file` modes a call asked for, read the same way at every site.
 
-    TOOL-02 added ``replace_all`` and TOOL-99 ``insert_line``. The preview, the
+    An earlier change added ``replace_all`` and ``insert_line``. The preview, the
     approval diff and the executor all read a call through this, so the change
     the owner approves is the change that runs.
     """
@@ -680,7 +680,7 @@ def _edit_candidate(
     * ``insert_line``: insert ``new_text`` after that line (0 is the top), with
       ``old_text`` left empty so a call cannot mean two edits at once.
 
-    TOOL-03 — ``cell`` makes it a notebook edit: the same three modes, applied
+    ``cell`` makes it a notebook edit: the same three modes, applied
     to one cell's source in a ``.ipynb`` rather than to the file's JSON.
     """
     if cell is not None:

@@ -1,4 +1,4 @@
-"""MEM-14 — the citation ledger, read as a graph a model can walk.
+"""The citation ledger, read as a graph a model can walk.
 
 Raiker recorded every source a turn used, with the passage that reached the
 model, and read that table exactly one way: forwards, for the chips under one

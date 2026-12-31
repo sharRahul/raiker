@@ -1,4 +1,4 @@
-// C6 — the one property these have to hold: a citation the ledger does not
+// The one property these have to hold: a citation the ledger does not
 // know about is not a citation. Everything a model can assert on its own — an
 // invented marker, a marker copied out of a file it read — has to come back
 // empty, because a chip that resolves to nothing is provenance theatre.

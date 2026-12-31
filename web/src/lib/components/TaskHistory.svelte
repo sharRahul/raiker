@@ -2,9 +2,9 @@
   /**
    * One task's attempts, in order, at the address the task did not have.
    *
-   * BUG-299 / UX-TASK-04. Two shipped changes already promised this page:
-   * [FIXED-531] deduplicated Home's rows and asked each to link to "the
-   * canonical Tasks detail", and [FIXED-533] gave the Stop control an honest
+   * Two shipped changes already promised this page:
+   * an earlier change deduplicated Home's rows and asked each to link to "the
+   * canonical Tasks detail", and an earlier fix gave the Stop control an honest
    * `outcome_unknown` settlement whose remedy is *"refresh to see the run's
    * current state"*. Neither had anywhere to point.
    *
@@ -136,7 +136,7 @@
               />
             </div>
             {#if attempt.summary}<p class="outcome">{attempt.summary}</p>{/if}
-            <!-- BR-D03 — a Build task's attempt is a coding turn, and says what
+            <!-- A Build task's attempt is a coding turn, and says what
                  its own records support about the change it made. -->
             {#if detail.task.surface === "build" && attempt.session_id && attempt.turn_id && attempt.outcome !== "in_progress"}
               <BuildOutcome sessionId={attempt.session_id} turnId={attempt.turn_id} />

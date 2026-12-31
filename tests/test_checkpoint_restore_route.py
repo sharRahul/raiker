@@ -1,7 +1,7 @@
-"""BUG-230 — the rewind has a caller, and the caller performs nothing.
+"""The rewind has a caller, and the caller performs nothing.
 
 `CheckpointRestoreExecutor` was implemented, registered, classified and tested
-for two workstreams, and no route, command or tool ever constructed a
+for a long time, and no route, command or tool ever constructed a
 `checkpoint_restore` action — so "recoverable" was a claim with no control behind
 it. These tests hold the three properties that closing it depended on:
 
@@ -73,7 +73,7 @@ def _checkpoint_with_one_captured_write(
 
 
 def test_the_restore_capability_is_relayed_on_approval() -> None:
-    """BUG-230's core: approving a restore has to actually rewind."""
+    """The core: approving a restore has to actually rewind."""
     from raiker.approvals.execution import EXECUTABLE_ON_APPROVAL, executable_capability
 
     assert "checkpoint_restore_execution" in EXECUTABLE_ON_APPROVAL
@@ -165,7 +165,7 @@ def test_a_cross_principal_restore_is_critical(tmp_path: Path) -> None:
 
 
 def test_the_restore_preflight_names_an_unrestorable_file(tmp_path: Path) -> None:
-    """BUG-233's other half: an `oversize` pre-image is not a file that comes back."""
+    """The other half: an `oversize` pre-image is not a file that comes back."""
     from raiker.checkpoints.capture import STATUS_OVERSIZE
     from raiker.checkpoints.service import RESTORE_OP_SKIP_OVERSIZE
 
@@ -174,14 +174,14 @@ def test_the_restore_preflight_names_an_unrestorable_file(tmp_path: Path) -> Non
 
 
 def test_a_relayed_write_is_captured_under_the_proposing_conversation(tmp_path: Path) -> None:
-    """BUG-235, found live while verifying BUG-230.
+    """A restore that needs approval can be approved from the page.
 
     A file write approved from the Approvals inbox executes under the *API*
     session that resolved it. The checkpoints it has to be restorable from belong
     to the *chat* that proposed it, and `compute_restore_plan` selects capture
     entries by the checkpoint's `session_id` — so a pre-image filed under the API
     session was invisible to every restore plan. The pre-image existed and
-    nothing could reach it, which is the same defect BUG-230 closed one layer up.
+    nothing could reach it, which is the same defect an earlier fix closed one layer up.
     """
     from raiker.events.writer import EventLogWriter
     from raiker.runtime.authority.models import Principal, RiskLevelValue

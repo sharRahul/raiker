@@ -1,7 +1,7 @@
 """Notice a model reply that has stopped going anywhere.
 
 Two failures of small reasoning models, both measured on Qwen 3.5 9B through LM
-Studio on 2026-12-29 (FIXED-1706):
+Studio on 2026-12-29:
 
 * **It repeats itself.** One reply wrote the same two sentences for 24,000
   characters of reasoning. Nothing but the output limit would have ended it, and

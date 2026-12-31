@@ -1,13 +1,13 @@
 """Raiker Design's structured documents: documents, versions, systems, proposals, exports, handoffs.
 
 The Asset layer's routes are :mod:`raiker.api.routes_images`. These are the
-Composition and Agent layers (DW-01 to DW-12), and they keep three rules:
+Composition and Agent layers, and they keep three rules:
 
 * **Owner-scoped, always.** Every id is resolved against the signed-in owner;
   another owner's id answers exactly as one that was never issued.
 * **A change names the version it was made against.** A change that touched
   nothing changed since is applied on top (``rebased``); one that meets a later
-  change is refused, so later work is never overwritten (DW-08).
+  change is refused, so later work is never overwritten.
 * **Nothing here grants anything.** An agent proposal is stored, not applied;
   an export writes a file to this workspace; a Build handoff is a context
   document Build's composer carries. The one network call — a proposal — goes
@@ -100,9 +100,9 @@ EXPORT_FORMATS = {
     "pdf": "application/pdf",
     "vector_pdf": "application/pdf",
     "json": "application/json",
-    # BUG-348 / DW-11 — the whole document as a deck, one slide per frame.
+    # The whole document as a deck, one slide per frame.
     "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    # BUG-348 / DW-11 — every frame as a Word document with its text editable.
+    # Every frame as a Word document with its text editable.
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
 #: The file extension a download is named with, where it is not the format's name.
@@ -185,7 +185,7 @@ async def list_design_documents(request: Request) -> dict[str, Any]:
 
 @router.post("/api/design/documents")
 async def create_design_document(body: CreateDesignDocumentRequest, request: Request) -> dict[str, Any]:
-    """DW-01 — a new document with one empty frame. Filing it is explicit and optional."""
+    """A new document with one empty frame. Filing it is explicit and optional."""
     owner, principal = _principal(request)
     store = _store(request)
     project_id = _check_project(store, principal, (body.project_id or "").strip())
@@ -270,7 +270,7 @@ def _commit(
 async def apply_design_operations(
     document_id: str, body: DesignOperationsRequest, request: Request
 ) -> dict[str, Any]:
-    """DW-02 / DW-08 — the owner's direct edits, as typed operations against ``base_version``."""
+    """The owner's direct edits, as typed operations against ``base_version``."""
     owner, _ = _principal(request)
     store = _store(request)
     row = _document(store, owner, document_id)
@@ -349,7 +349,7 @@ def _snapshot_change(
 
 @router.post("/api/design/documents/{document_id}/undo")
 async def undo_design_change(document_id: str, body: DesignBaseVersionRequest, request: Request) -> dict[str, Any]:
-    """DW-08 — structured undo: the state before the last change, written as a new version.
+    """Structured undo: the state before the last change, written as a new version.
 
     Nothing in the history is removed, so an undo can itself be redone.
     """
@@ -443,14 +443,14 @@ def _save_system(request: Request, system_id: str | None, body: DesignSystemRequ
 
 @router.post("/api/design/systems")
 async def create_design_system(body: DesignSystemRequest, request: Request) -> dict[str, Any]:
-    """DW-06 — a new system, version 1."""
+    """A new system, version 1."""
     answer = _save_system(request, None, body)
     return serialize_dto(answer)
 
 
 @router.put("/api/design/systems/{system_id}")
 async def update_design_system(system_id: str, body: DesignSystemRequest, request: Request) -> dict[str, Any]:
-    """DW-06 — the next version. No document using an earlier version changes."""
+    """The next version. No document using an earlier version changes."""
     answer = _save_system(request, system_id, body)
     return serialize_dto(answer)
 
@@ -470,7 +470,7 @@ def _system_plan(
 async def preview_design_system(
     document_id: str, body: DesignSystemChoiceRequest, request: Request
 ) -> dict[str, Any]:
-    """DW-06 — every layer the choice would change, from what to what. Writes nothing."""
+    """Every layer the choice would change, from what to what. Writes nothing."""
     owner, _ = _principal(request)
     store = _store(request)
     row = _document(store, owner, document_id)
@@ -488,7 +488,7 @@ async def preview_design_system(
 async def choose_design_system(
     document_id: str, body: DesignSystemChoiceRequest, request: Request
 ) -> dict[str, Any]:
-    """DW-06 — apply exactly the previewed plan to this one document, as one version."""
+    """Apply exactly the previewed plan to this one document, as one version."""
     owner, _ = _principal(request)
     store = _store(request)
     row = _document(store, owner, document_id)
@@ -550,7 +550,7 @@ def _asset_loader(store: SQLiteStore, owner: str) -> Any:
 
 @router.get("/api/design/assets/{asset_id}/usage")
 async def read_design_asset_usage(asset_id: str, request: Request) -> dict[str, Any]:
-    """DW-05 — the documents that place this image, asked before it is put away."""
+    """The documents that place this image, asked before it is put away."""
     owner, _ = _principal(request)
     answer: DesignAssetUsage = {
         "asset_id": asset_id,
@@ -561,7 +561,7 @@ async def read_design_asset_usage(asset_id: str, request: Request) -> dict[str, 
 
 @router.post("/api/design/assets/import")
 async def import_design_asset(body: DesignImportAssetRequest, request: Request) -> dict[str, Any]:
-    """DW-04 — the owner's own picture or logo, stored as an asset. No provider is involved.
+    """The owner's own picture or logo, stored as an asset. No provider is involved.
 
     The bytes pass the same validator as any image upload (allowlisted type,
     size cap, content sniff). The row is an ``import``: provider ``owner``, no
@@ -607,7 +607,7 @@ async def import_design_asset(body: DesignImportAssetRequest, request: Request) 
 
 @router.get("/api/design/assets/{asset_id}/palette")
 async def read_design_asset_palette(asset_id: str, request: Request) -> dict[str, Any]:
-    """DW-06 — the dominant colours of one of the owner's pictures, read here, sent nowhere."""
+    """The dominant colours of one of the owner's pictures, read here, sent nowhere."""
     from raiker.design.imports import extract_palette  # noqa: PLC0415
 
     owner, _ = _principal(request)
@@ -624,7 +624,7 @@ async def read_design_asset_palette(asset_id: str, request: Request) -> dict[str
 
 @router.post("/api/design/systems/tokens")
 async def read_design_tokens(body: DesignTokenImportRequest, request: Request) -> dict[str, Any]:
-    """DW-06 — the colours, fonts and spacing in a tokens file, and what was skipped. Writes nothing."""
+    """The colours, fonts and spacing in a tokens file, and what was skipped. Writes nothing."""
     from raiker.design.imports import parse_tokens  # noqa: PLC0415
 
     _principal(request)
@@ -639,7 +639,7 @@ async def read_design_tokens(body: DesignTokenImportRequest, request: Request) -
 
 @router.post("/api/design/systems/brand-guide")
 async def read_design_brand_guide(body: DesignBrandGuideRequest, request: Request) -> dict[str, Any]:
-    """BUG-348 DW-06 — the colours and fonts a brand guide PDF states. Writes nothing.
+    """The colours and fonts a brand guide PDF states. Writes nothing.
 
     The PDF is validated and its text extracted here, by the same local reader
     Chat attachments use; nothing is stored and no model or provider is called.
@@ -688,7 +688,7 @@ def _validation(store: SQLiteStore, owner: str, row: dict[str, Any]) -> DesignVa
 
 @router.get("/api/design/documents/{document_id}/validation")
 async def validate_design_document(document_id: str, request: Request) -> dict[str, Any]:
-    """DW-10 — the checks at the current version. Reads only."""
+    """The checks at the current version. Reads only."""
     owner, _ = _principal(request)
     store = _store(request)
     answer = _validation(store, owner, _document(store, owner, document_id))
@@ -717,14 +717,14 @@ def _render(row: dict[str, Any], frame_id: str, fmt: str, scale: float, load: An
         if fmt == "docx":
             return build_docx(ordered, slide, title=title), {"pages": min(len(ordered), 60)}
         def bare_slide(fid: str) -> tuple[bytes, int, int]:
-            # BUG-348 DW-11 — the words go in as editable text boxes, so the
+            # The words go in as editable text boxes, so the
             # picture under them is drawn without them.
             image = render_raster(document, fid, load, scale=scale, skip_text=True)
             return encode_raster(image, "png"), image.width, image.height
 
         from raiker.design.render import node_picture_png
 
-        # Every layer a native, editable slide object (BUG-348 DW-11).
+        # Every layer a native, editable slide object.
         data = build_pptx(
             ordered, bare_slide, title=title, editable_text=True,
             picture=lambda node: node_picture_png(node, load, scale=scale),
@@ -740,7 +740,7 @@ def _render(row: dict[str, Any], frame_id: str, fmt: str, scale: float, load: An
 
 @router.post("/api/design/documents/{document_id}/exports")
 async def export_design_frame(document_id: str, body: DesignExportRequest, request: Request) -> dict[str, Any]:
-    """DW-11 — write one frame out, recording version, settings, validation and the file's hash.
+    """Write one frame out, recording version, settings, validation and the file's hash.
 
     The stored document is never flattened; an export is a separate file. A
     failing validation does not stop the owner exporting — it is recorded with
@@ -833,7 +833,7 @@ def _model_for_proposal(router_: Any, default: tuple[str, str], body: DesignProp
 
 
 def _proposal_persona(store: SQLiteStore, owner: str, body: DesignProposalRequest) -> Any:
-    """ADR-0005 — the owner's persona this proposal names, or a 404 for one never issued."""
+    """The owner's persona this proposal names, or a 404 for one never issued."""
     persona_id = (body.persona_id or "").strip()
     if not persona_id:
         return None
@@ -856,7 +856,7 @@ def _persona_record(persona: Any) -> dict[str, Any] | None:
 
 @router.post("/api/design/documents/{document_id}/proposals")
 async def propose_design_change(document_id: str, body: DesignProposalRequest, request: Request) -> dict[str, Any]:
-    """DW-07 — ask the owner's chosen model for a plan and typed operations on one frame.
+    """Ask the owner's chosen model for a plan and typed operations on one frame.
 
     The answer is stored as a proposal and applied only when the owner accepts it.
     """
@@ -889,10 +889,10 @@ async def propose_design_change(document_id: str, body: DesignProposalRequest, r
     if persona is not None:
         from raiker import personas  # noqa: PLC0415
 
-        # Beneath Raiker's design rules, before the owner's brief (ADR-0005 §2).
+        # Beneath Raiker's design rules, before the owner's brief.
         raw.insert(1, {"role": "system", "content": personas.system_message(persona)})
     messages = [ModelMessage(role=item["role"], content=item["content"]) for item in raw]
-    # DW-12 — the receipt exists before the call does. If this host does not
+    # The receipt exists before the call does. If this host does not
     # survive the call, the row reads as outcome unknown, never as success.
     proposal_id = design_store.start_proposal(
         store, owner=owner, document_id=document_id, base_version=int(row["current_version"]),
@@ -952,7 +952,7 @@ async def list_design_proposals(document_id: str, request: Request) -> dict[str,
 async def decide_design_proposal(
     proposal_id: str, body: DesignProposalDecisionRequest, request: Request
 ) -> dict[str, Any]:
-    """DW-08 — accept all or some of a proposal, or reject it; never over later owner work.
+    """Accept all or some of a proposal, or reject it; never over later owner work.
 
     An accepted operation that touches a layer changed since the proposal was
     made is a conflict. With conflicts and no ``skip_conflicts`` nothing is
@@ -1100,7 +1100,7 @@ def _handoff_markdown(row: dict[str, Any], frame_ids: list[str], target: str, va
 
 @router.post("/api/design/documents/{document_id}/handoff")
 async def hand_design_to_build(document_id: str, body: DesignHandoffRequest, request: Request) -> dict[str, Any]:
-    """DW-11 — selected frames of this exact version, as a bounded Markdown document for Build.
+    """Selected frames of this exact version, as a bounded Markdown document for Build.
 
     It is stored as one of the owner's attachments, so Build's composer carries
     it through the governed attachment path, labelled untrusted. It grants

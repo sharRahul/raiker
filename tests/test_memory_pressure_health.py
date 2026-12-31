@@ -1,4 +1,4 @@
-"""DEC-24 step 1 — memory left on this machine is a health fact, beside the disk.
+"""Memory left on this machine is a health fact, beside the disk.
 
 Only what the operating system calls *available* counts — memory held by caches
 is given back on demand — and a machine whose memory cannot be read is

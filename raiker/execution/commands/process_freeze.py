@@ -1,4 +1,4 @@
-"""RU-14 — freeze and thaw a running command's whole process tree.
+"""Freeze and thaw a running command's whole process tree.
 
 Pause takes effect on a running command by stopping every process it started,
 not only the first one, so a build or test run makes no progress and writes no
@@ -9,8 +9,8 @@ where they stopped; nothing is restarted.
   ``start_new_session=True``, so it leads its own process group and
   ``SIGSTOP``/``SIGCONT`` go to that group. A descendant can leave the group —
   Bubblewrap's ``--new-session`` puts the sandboxed program in a session of its
-  own — so every descendant, found by parent id, is signalled as well
-  (FIXED-1611). (``cgroup.freeze`` on Linux is the stronger form; that waits
+  own — so every descendant, found by parent id, is signalled as well.
+  (``cgroup.freeze`` on Linux is the stronger form; that waits
   on the sandbox owning a cgroup per command.)
 * Windows: every process in the tree, found from a Toolhelp snapshot by parent
   id, is suspended with ``NtSuspendProcess`` and resumed with
@@ -31,7 +31,7 @@ import signal
 from ctypes import wintypes
 from typing import Any
 
-#: RU-14's default: a command frozen longer than this is stopped and reported,
+#: The default: a command frozen longer than this is stopped and reported,
 #: never left holding the sandbox.
 DEFAULT_FROZEN_LIMIT_SECONDS = 30 * 60
 

@@ -23,7 +23,7 @@ from typing import Literal
 
 from raiker.storage.internal_paths import internal_io_path
 
-#: RU-05 — "mxc" is Microsoft's ProcessContainer, offered only once Raiker's own
+#: "mxc" is Microsoft's ProcessContainer, offered only once Raiker's own
 #: probe has measured every observation enforced on this PC.
 WindowsBackend = Literal["account", "wsl", "mxc"]
 WINDOWS_BACKENDS: tuple[WindowsBackend, ...] = ("account", "wsl", "mxc")

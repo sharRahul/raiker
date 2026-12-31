@@ -1,4 +1,4 @@
-// BUG-37 — the icon set, held to the three things the audit fixed.
+// The icon set, held to the three things the audit fixed.
 //
 // The interesting one is uniqueness. `diagnostics` used to be byte-for-byte the
 // same clock-with-a-rewind-arrow as `checkpoints`, `capabilities` the same

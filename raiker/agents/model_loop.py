@@ -1,4 +1,4 @@
-"""A subagent that thinks for itself, as Claude Code's subagents do.
+"""A subagent that thinks for itself.
 
 The fixed-step subagent runs a list its parent wrote. This one is given an
 objective and its own instructions, and a model decides each step from what the
@@ -13,7 +13,7 @@ write it proposes (only when its definition lists the tool) is parked for the
 owner; the subagent is told it was parked and carries on without it. It cannot
 run commands, reach the network, use a connector or start another subagent.
 
-Memory, as Claude Code's ``memory:`` field: a definition that asks for it gets
+Memory: a definition that asks for it gets
 its own ``MEMORY.md``, read into its instructions at the start of each run (the
 first 200 lines, at most 25 KB) and rewritten only through the one
 ``update_agent_memory`` tool, which can touch nothing but that file.

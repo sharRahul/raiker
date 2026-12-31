@@ -1,4 +1,4 @@
-"""BUG-323, DEC-24 steps 5–6 and DEC-17 step 8 — getting back into a workspace that will not open.
+"""Getting back into a workspace that will not open.
 
 Four things, each held here:
 
@@ -94,7 +94,7 @@ def _make_newer(root: Path) -> None:
     invalidate_workspace_connections(root)
 
 
-# ── DEC-17 step 8 ────────────────────────────────────────────────────────────
+# ── Store generations ────────────────────────────────────────────────────────────
 
 
 def test_every_bootstrap_writes_this_builds_generation(tmp_path: Path) -> None:
@@ -130,7 +130,7 @@ def test_a_backup_records_its_generation_and_a_newer_one_is_not_restored(tmp_pat
         restore_backup(tmp_path, record.backup_id)
 
 
-# ── DEC-24 step 5: the deletion journal ─────────────────────────────────────
+# ── The deletion journal ─────────────────────────────────────
 
 
 def test_deletions_are_journalled_without_content(tmp_path: Path) -> None:
@@ -338,7 +338,7 @@ def test_a_purge_since_the_backup_is_purged_from_the_restore(tmp_path: Path) -> 
 
 
 def test_a_project_and_a_picture_deleted_since_the_backup_stay_deleted(tmp_path: Path) -> None:
-    # BUG-324 — the journal had three kinds; a project deleted, or a picture
+    # The journal had three kinds; a project deleted, or a picture
     # removed for good, after the backup came back with a restore.
     store = SQLiteStore(tmp_path)
     store.create_project("proj_gone", "Gone", "projects/gone")
@@ -393,7 +393,7 @@ def test_undoing_a_half_created_project_is_not_journalled(tmp_path: Path) -> Non
     assert read_deletions(tmp_path) == []
 
 
-# ── BUG-323 / DEC-24 step 6: restoring in place ─────────────────────────────
+# ── Restoring in place ─────────────────────────────
 
 
 def test_restore_in_place_quarantines_the_damaged_database_and_switches_the_copy_in(tmp_path: Path) -> None:

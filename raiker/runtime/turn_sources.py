@@ -1,4 +1,4 @@
-"""Where a turn's answer came from, and how to open it (C6, C4).
+"""Where a turn's answer came from, and how to open it.
 
 Chat could already read an email, a calendar entry, a web page, a memory or an
 attached document — and then answer as if it had simply known. The transcript
@@ -97,7 +97,7 @@ MAX_SOURCE_ANCHORS = 20
 
 @dataclass(frozen=True)
 class SourceAnchor:
-    """One exchange a cited call returned, as a coordinate that opens (BUG-245).
+    """One exchange a cited call returned, as a coordinate that opens.
 
     Deliberately four fields and no text. The passage already carries what was
     read; this carries only where it was read *from*, so a chip can offer the
@@ -207,7 +207,7 @@ class TurnSource:
     detail: str = ""
     attachment_id: str = ""
     passage: str = ""
-    #: BUG-245 — the exchanges this one call returned, as openable coordinates.
+    #: The exchanges this one call returned, as openable coordinates.
     #: Built from the tool result the runtime read, never from anything the model
     #: wrote. Empty for every source that is not a set of conversation hits.
     anchors: tuple[SourceAnchor, ...] = ()
@@ -368,8 +368,8 @@ def source_from_tool_result(
             detail=_count_detail(output.get("count", 0), "declarations"),
             passage=passage,
         )
-    # MEM-08 — the owner's own past conversations. `conversation_search` has
-    # declared `source_kind="conversation"` since RAIKER-2020 and produced no
+    # The owner's own past conversations. `conversation_search` has
+    # declared `source_kind="conversation"` since that was fixed and produced no
     # source at all, so an answer drawn from a chat three years old cited
     # nothing: the one class of material whose provenance the owner can check
     # for themselves was the one the ledger did not record. The locator is the
@@ -386,11 +386,11 @@ def source_from_tool_result(
             tool_name=tool_name,
             detail=_count_detail(output.get("count", len(results)), "exchanges"),
             passage=passage,
-            # BUG-245 — the passage names each exchange; these make each one
+            # The passage names each exchange; these make each one
             # openable at that exchange rather than only readable as a heading.
             anchors=anchors_from_tool_result(tool_name, output),
         )
-    # B10 — a language read cites the file it read, the same way `read_file`
+    # a language read cites the file it read, the same way `read_file`
     # does. An answer built on a file's outline is drawn from that file, and an
     # owner checking the answer should land on it.
     if tool_name == "document_symbols":
@@ -497,7 +497,7 @@ def source_from_tool_result(
     if tool_name == "github_read":
         repo, number = _text(args.get("repo"), 200), _text(args.get("number"), 20)
         resource = _text(args.get("resource"), 40)
-        # TOOL-20/22/23/24 — a read with no number names its resource instead.
+        # A read with no number names its resource instead.
         place = f"{repo}#{number}" if number else f"{repo} {resource.replace('_', ' ')}".strip()
         return SourceDraft(
             kind=kind,
@@ -598,7 +598,7 @@ def _passage_for(tool_name: str, output: dict[str, Any]) -> str:
     if tool_name == "list_directory":
         entries = [str(entry) for entry in (output.get("entries", []) or [])]
         return "\n".join(entries)[:MAX_PASSAGE_CHARS]
-    # MEM-08 — a recalled exchange without its conversation and its date is not
+    # A recalled exchange without its conversation and its date is not
     # something the owner can check. The heading is built from the ledger's own
     # result row, so it can only ever name a conversation the call really
     # returned.
@@ -659,7 +659,7 @@ def _passage_for(tool_name: str, output: dict[str, Any]) -> str:
 
 
 def attachment_sources(items: list[dict[str, Any]]) -> list[tuple[str, SourceDraft]]:
-    """Sources for the files the owner attached to this turn (C4).
+    """Sources for the files the owner attached to this turn.
 
     An attached document is material the turn read just as surely as a tool
     result is — it is simply read by the context gatherer rather than by a call.
@@ -859,7 +859,7 @@ def resolve_source_excerpt(
     owner_principal_id: str,
     quote: str = "",
 ) -> dict[str, Any]:
-    """Open one source at the passage the turn used (C4).
+    """Open one source at the passage the turn used.
 
     The four honest answers ``source_provenance`` established apply here too. An
     attachment is resolved through the attachment reader, so its authorisation
@@ -884,7 +884,7 @@ def resolve_source_excerpt(
             "attachment_id": source.attachment_id,
             "truncated": False,
             "resolution_method": "",
-            # BUG-245 — served with the passage rather than with the chip. The
+            # Served with the passage rather than with the chip. The
             # strip needs a label; only the open panel needs the coordinates,
             # and putting them in `to_view` would carry every search's hits into
             # every history load.

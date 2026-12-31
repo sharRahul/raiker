@@ -1,6 +1,6 @@
-"""RR-AUTHORITY-01 — a switch the owner cannot read is a switch they cannot use.
+"""A switch the owner cannot read is a switch they cannot use.
 
-DEC-16 step 8 asks for a mechanical check that every real side-effect capability
+The design asks for a mechanical check that every real side-effect capability
 carries, among other things, an owner-facing Permissions description. There was
 no such check, and four capabilities had no description at all: the connector
 runtimes are registered dynamically, so ``capabilityLabel`` humanised their

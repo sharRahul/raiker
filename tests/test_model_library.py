@@ -80,7 +80,7 @@ def test_scan_detects_complete_mlx_directory_without_loading_model_code(tmp_path
 
 
 def test_shards_with_the_same_name_in_two_folders_are_two_models(tmp_path: Path) -> None:
-    """GCR-27 — the group key was a base name, and `model` is the commonest one.
+    """The group key was a base name, and `model` is the commonest one.
 
     A split GGUF is named `model-00001-of-00002.gguf` by every tool that writes
     one, so two unrelated models one folder apart were grouped into a single

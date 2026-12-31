@@ -1,12 +1,12 @@
 /**
- * BR-D01 / BR-D02 / BR-D04 — where a Build turn runs, and the review of its patch, on a running host.
+ * Where a Build turn runs, and the review of its patch, on a running host.
  *
  * On a fresh `raiker-web` (`scripts/reset_live_workspace.py`), a git repository
  * is created inside the workspace and connected in Build. Then:
  *
  * 1. The header names the target — branch, commit and where code runs — from
  *    the server's own description.
- * 2. Anthropic is connected through Models with the round's key (and workspace
+ * 2. The hosted provider is connected through Models with the round's key (and workspace
  *    ID, for an identity-linked key), and a real Build turn creates a file in
  *    the repository. Accepting applies it, and the outcome says where the turn
  *    ran and that nothing verified the change.
@@ -93,7 +93,7 @@ async function connectAnthropic(page: Page): Promise<void> {
 
 async function setUpForBuild(page: Page): Promise<void> {
   await page.goto(`${BASE}/#/capabilities`);
-  // QUI-L06 — the page is ready once its category rail is (as in enableCapability).
+  // The page is ready once its category rail is (as in enableCapability).
   await page.getByRole("navigation", { name: "Permission categories" }).waitFor({ timeout: 60_000 });
   const preset = page.getByRole("region", { name: "Set up for Build" });
   if (!(await preset.isVisible().catch(() => false))) return;

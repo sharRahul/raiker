@@ -26,7 +26,7 @@ def store(workspace: Path) -> SQLiteStore:
     return SQLiteStore(workspace)
 
 
-# ── RAIKER-7401: Plugin Runtime Execution ──
+# ── Plugin Runtime Execution ──
 
 
 def test_plugin_execution_record_crud(store: SQLiteStore) -> None:
@@ -66,7 +66,7 @@ def test_plugin_execution_denied_by_default(store: SQLiteStore) -> None:
     assert records[0]["status"] == "denied"
 
 
-# ── RAIKER-7501: Graph/Codemap Runtime Indexing ──
+# ── Graph/Codemap Runtime Indexing ──
 
 
 def test_graph_index_record_crud(store: SQLiteStore, workspace: Path) -> None:
@@ -93,7 +93,7 @@ def test_graph_index_persists(workspace: Path) -> None:
     assert len(store2.list_graph_index_records()) == 1
 
 
-# ── RAIKER-7601: Semantic/Vector Memory Writes ──
+# ── Semantic/Vector Memory Writes ──
 
 
 def test_semantic_memory_write_crud(store: SQLiteStore) -> None:
@@ -126,7 +126,7 @@ def test_semantic_memory_write_requires_approval() -> None:
     assert r.approved_by is None  # not yet approved
 
 
-# ── RAIKER-7001: Desktop App ──
+# ── Desktop App ──
 
 
 def test_desktop_app_session_model() -> None:
@@ -136,7 +136,7 @@ def test_desktop_app_session_model() -> None:
     assert d.session_id.startswith("dsk_")
 
 
-# ── RAIKER-7101: Web API ──
+# ── Web API ──
 
 
 def test_web_api_session_model() -> None:
@@ -145,7 +145,7 @@ def test_web_api_session_model() -> None:
     assert s.token_id.startswith("web_")
 
 
-# ── RAIKER-7701: IDE Extension ──
+# ── IDE Extension ──
 
 
 def test_ide_extension_session_model() -> None:

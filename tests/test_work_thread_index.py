@@ -1,4 +1,4 @@
-"""NEW-THREAD-01 — the work index, and the three things a browser could not do.
+"""The work index, and the three things a browser could not do.
 
 Threads derived its Project choices *and* its results from one unpaginated read
 of a hundred rows. A project whose newest thread fell outside that page was not
@@ -222,7 +222,7 @@ class TestTheAnswerStatesItsOwnBounds:
         self, service: DashboardService, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """An index that reads everything is the defect with a larger number."""
-        # GCR-43 — read by the sessions part of the service, so patched there.
+        # Read by the sessions part of the service, so patched there.
         monkeypatch.setattr(sessions_part, "WORK_THREAD_SCAN_LIMIT", 3)
         for index in range(5):
             _chat(service, f"t{index}", when=f"2026-09-13T10:0{index}:00Z")
@@ -255,7 +255,7 @@ class TestTheUnfilteredListingIsUnchanged:
 
 
 class TestTheLibraryTheIndexHadToGrowToHold:
-    """BUG-303 — pin, archive and tags had to reach the index before the
+    """Pin, archive and tags had to reach the index before the
     controls could leave Sessions.
 
     Sessions is the evidence inspector, and it was the only page that could

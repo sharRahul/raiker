@@ -1,4 +1,4 @@
-"""RAIKER-2022 — the git credential is lent, not held.
+"""The git credential is lent, not held.
 
 The token used to live in the host's environment, which meant every child
 process inherited it and the only way to withdraw it was a restart. These cover
@@ -148,7 +148,7 @@ def test_revoking_withdraws_the_approval_but_keeps_the_token(
 
 
 def test_a_session_grant_has_to_name_its_session(broker: GitCredentialBroker) -> None:
-    """BUG-335 — Settings made session grants with no session, and they lent everywhere."""
+    """Settings made session grants with no session, and they lent everywhere."""
     broker.store_token(TOKEN)
     with pytest.raises(GitCredentialError) as caught:
         broker.grant("session")
@@ -189,7 +189,7 @@ def test_a_session_grant_made_before_the_fix_lends_to_nothing(broker: GitCredent
 def test_a_narrowed_grant_lends_only_for_what_it_names(
     broker: GitCredentialBroker, bound: str, granted: dict[str, str], asked: dict[str, str]
 ) -> None:
-    """GH-17 — a grant for one repository, operation or branch is not one for another."""
+    """A grant for one repository, operation or branch is not one for another."""
     broker.store_token(TOKEN)
     broker.grant("once", **granted)  # type: ignore[arg-type]
     with pytest.raises(GitCredentialError) as caught, broker.lend(**asked):  # type: ignore[arg-type]
@@ -224,7 +224,7 @@ def test_a_repository_that_cannot_be_read_covers_nothing(broker: GitCredentialBr
 def test_the_environment_token_is_lent_only_under_a_grant(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GH-13 — the legacy variable used to push with no grant at all."""
+    """The legacy variable used to push with no grant at all."""
     monkeypatch.setenv("RAIKER_GITHUB_TOKEN", TOKEN)
     legacy = GitCredentialBroker(SQLiteStore(tmp_path), "principal_owner")
     with pytest.raises(GitCredentialError) as caught, legacy.lend(operation="push"):
@@ -236,7 +236,7 @@ def test_the_environment_token_is_lent_only_under_a_grant(
 
 
 def test_every_decision_is_recorded_without_the_token(broker: GitCredentialBroker) -> None:
-    """GH-14 — stored, granted, lent, revoked and forgotten, as metadata only."""
+    """Stored, granted, lent, revoked and forgotten, as metadata only."""
     broker.store_token(TOKEN)
     broker.grant("once", operation="push", repository="github.com/acme/a")
     with broker.lend(operation="push", repository="github.com/acme/a"):
@@ -294,7 +294,7 @@ def test_a_one_shot_grant_is_spent_by_its_use(broker: GitCredentialBroker) -> No
 
 
 def test_the_status_says_when_the_credential_was_last_lent(broker: GitCredentialBroker) -> None:
-    """DEC-21 Git credential — last use outlives the one-shot grant it was lent under."""
+    """Last use outlives the one-shot grant it was lent under."""
     broker.store_token(TOKEN)
     assert broker.status()["last_used"] is None
     broker.grant("once")

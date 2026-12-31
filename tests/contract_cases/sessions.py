@@ -129,14 +129,14 @@ def _resume(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 GRANT = {"commands": [["ls"]], "timeout_seconds": 30, "ttl_minutes": 10}
 
 def _turn_outcome(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """BR-D01 — the outcome of the conversation's one turn."""
+    """The outcome of the conversation's one turn."""
     session_id = _session(client, h)
     turn_id = client.get(f"/api/sessions/{session_id}", headers=h).json()["turns"][0]["turn_id"]
     return f"/api/sessions/{session_id}/turns/{turn_id}/outcome"
 
 
 def _turn_receipt(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """QUI-F16 — the receipt of the conversation's one turn."""
+    """The receipt of the conversation's one turn."""
     session_id = _session(client, h)
     turn_id = client.get(f"/api/sessions/{session_id}", headers=h).json()["turns"][0]["turn_id"]
     return f"/api/sessions/{session_id}/turns/{turn_id}/receipt"

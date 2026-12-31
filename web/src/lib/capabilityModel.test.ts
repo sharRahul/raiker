@@ -198,7 +198,7 @@ describe("enableability for Security Settings", () => {
     expect(requiresStepUpToken("audit_export")).toBe(false);
   });
 
-  // BUG-11 — three shut states, three different actions. Telling an owner to
+  // Three shut states, three different actions. Telling an owner to
   // "enable it in Capabilities" when the capability is already enabled sends
   // them somewhere that cannot fix it.
   it("names why a runtime-gated surface is blocked, and where to fix it", () => {
@@ -241,7 +241,7 @@ describe("enableability for Security Settings", () => {
   });
 });
 
-// ── GEP-04: what the switch actually decides ────────────────────────────────
+// ── What the switch actually decides ────────────────────────────────
 // The page renders every gate as a switch. For fifteen capabilities, flipping it
 // changed nothing — either nothing reached the executor, or a different control
 // governed the work. These assert the card can tell the owner which it is.
@@ -285,7 +285,7 @@ describe("gate reality", () => {
   });
 });
 
-// BUG-239 — three capabilities read an empty gate table as something other than
+// Three capabilities read an empty gate table as something other than
 // "off", and on a fresh account the page said Off about one that would have run.
 describe("what an untouched switch means", () => {
   it("says a capability is on by default when the enforcing path says yes", () => {
@@ -337,7 +337,7 @@ describe("what an untouched switch means", () => {
       can_current_principal_change: true,
       allowed_transitions: ["enabled_runtime"],
     });
-    // FIXED-288 found the mirror image of this; offering "Turn on" beside "on
+    // An earlier change found the mirror image of this; offering "Turn on" beside "on
     // by default" is the same contradiction the other way round.
     expect(canEnable(g)).toBe(false);
     expect(canDisable(g)).toBe(true);

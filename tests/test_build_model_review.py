@@ -1,4 +1,4 @@
-"""BR-D04 — a selected model's review of the exact patch.
+"""A selected model's review of the exact patch.
 
 * What reaches the model is the patch, credential-redacted and framed as data.
 * The answer is read strictly: findings outside the patch are dropped, an
@@ -198,7 +198,7 @@ def test_an_unreadable_answer_is_a_refusal(
     assert client.get(f"/api/code/repos/{repo_id}/review", headers=headers).json()["model_review"] is None
 
 
-# ── BR-D05 — signed review evidence and commit signature read-back ──────────
+# ── Signed review evidence and commit signature read-back ──────────
 
 
 def test_a_stored_review_is_signed_and_a_changed_one_reads_invalid(

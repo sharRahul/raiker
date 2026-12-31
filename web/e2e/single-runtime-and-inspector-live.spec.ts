@@ -6,8 +6,8 @@
  * screenshots record is the shipped product answering its own endpoints.
  *
  * Covers: the single runtime (no mode picker in Settings), the unified
- * composers in Chat, Build and the Workbench, image inspection controls
- * (BUG-26), and the download surface on generated artifacts (BUG-28).
+ * composers in Chat, Build and the Workbench, image inspection controls,
+ * and the download surface on generated artifacts.
  *
  * Start the server first:
  *   python -m raiker.api.serve --workspace <ws> --port 8765 --no-browser
@@ -22,7 +22,7 @@ import { HOME_GREETING } from "./home";
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -98,7 +98,7 @@ test("Chat and Build offer the same composer affordances", async () => {
   await expect(
     page.getByRole("button", { name: /^How much Raiker may do this turn:/ }),
   ).toBeVisible({ timeout: 20_000 });
-  // BUG-35 — Build carries files too now, through the same control.
+  // Build carries files too now, through the same control.
   await openAttachPanel(page);
   await expect(page.getByLabel("Attachment path")).toBeVisible();
   await expect(page.getByLabel("Upload image")).toHaveCount(1);
@@ -142,7 +142,7 @@ test("Tasks presents the approval life of a scheduled run", async () => {
   // a screenshot taken in between records a loading state, not the behaviour.
   await expect(page.getByRole("heading", { name: "Open work" })).toBeVisible({ timeout: 20_000 });
 
-  // BUG-25 — the two states an approval puts a scheduled run through, and the
+  // The two states an approval puts a scheduled run through, and the
   // retry that exists when automatic continuation could not proceed.
   await expect(page.getByText("continuing after approval").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue now" }).first()).toBeVisible();

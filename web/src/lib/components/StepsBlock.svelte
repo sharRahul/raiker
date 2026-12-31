@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A07 — an ordered or dated sequence, on the path line.
+   * An ordered or dated sequence, on the path line.
    *
    * The path line (08, the companion layer) is a thin line through points:
    * only for sequences that exist, never decoration. An ordered list, so a

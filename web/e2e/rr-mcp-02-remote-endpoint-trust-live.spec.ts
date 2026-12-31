@@ -1,5 +1,5 @@
 /**
- * RR-MCP-02, live: where a remote MCP server may live, and what Raiker says
+ * Where a remote MCP server may live, and what Raiker says
  * about it.
  *
  * Adding a remote server used to be one scheme check. Five different

@@ -1,5 +1,5 @@
 /**
- * BUG-58 against a running `raiker-web` — the evidence behind the rewritten
+ * A live check against a running `raiker-web` — the evidence behind the rewritten
  * **Known limits** section of `README.md`.
  *
  * That section is the first thing a careful reader checks, and it had drifted:
@@ -25,7 +25,7 @@
  *     capability whose approvals execute, and `network`/`process` capabilities
  *     that stay metadata-only — the asymmetry the README now states.
  *
- * Not a mocked shell: the runtime holds a real Anthropic credential entered
+ * Not a mocked shell: the runtime holds a real hosted provider credential entered
  * through the product's own Models page, and every turn below reaches the
  * provider.
  *
@@ -56,7 +56,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -130,7 +130,7 @@ async function newChat() {
   // Disabled when the conversation is already empty, which is the state this
   // helper wants — clicking it then would hang rather than start anything.
   const reset = page.getByRole("button", { name: "New chat", exact: true });
-  // QUI-Q05 — the control exists only once there is a conversation to leave.
+  // The control exists only once there is a conversation to leave.
   if ((await reset.isVisible()) && (await reset.isEnabled())) await reset.click();
   await expect(page.getByPlaceholder("What would you like Raiker to do?")).toBeVisible({ timeout: 30_000 });
 }
@@ -141,7 +141,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     colorScheme: "light",
   });
   page = await context.newPage();
-  // BUG-250 — said before anything runs rather than discovered by an assertion
+  // Said before anything runs rather than discovered by an assertion
   // about a gate the previous spec's turns already moved. Two of the claims
   // below are about what a capability gate does *before* the owner has touched
   // it, and this run turns `web_fetch` on itself.
@@ -256,8 +256,8 @@ test("the web bullet — fetch withholds by default and search is not configured
 
 test("the shell/network/process bullet — Permissions carries all three, told apart", async () => {
   test.setTimeout(120_000);
-  // 2026-11-15 — Permissions is a category rail with a list and a detail
-  // (QUI-L06); each control is found by name through `openPermission`.
+  // 2026-11-15 — Permissions is a category rail with a list and a detail;
+  // each control is found by name through `openPermission`.
   // The README distinguishes shell (approvals execute) from network and process
   // (approvals stay metadata-only). All three have to exist as owner controls
   // for that sentence to be about anything the owner can see.

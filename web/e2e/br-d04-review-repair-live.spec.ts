@@ -1,5 +1,5 @@
 /**
- * BR-D04 / BR-D05 — the patch review's validator, history and bounded repair, on a running host.
+ * The patch review's validator, history and bounded repair, on a running host.
  *
  * On a fresh `raiker-web` (`scripts/reset_live_workspace.py`), a git repository
  * is connected in Build and a file in it is broken so it no longer parses.
@@ -7,7 +7,7 @@
  * 1. **Review this patch** names *File does not parse* at its line — the
  *    independent parse validator, not a model's opinion.
  * 2. **Ask Raiker to fix** writes a scoped repair request into the composer and
- *    sends nothing; the owner sends it, and a real Anthropic turn repairs the
+ *    sends nothing; the owner sends it, and a real hosted provider turn repairs the
  *    file (each write accepted by the owner).
  * 3. Changes now says the last review was of an earlier version; reviewing
  *    again lists *File does not parse* under **Fixed since the last review**.

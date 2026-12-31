@@ -1,4 +1,4 @@
-"""Workstream C / Slice C1 — subagent per-spawn budgets.
+"""Subagent per-spawn budgets.
 
 A subagent runs under a four-dimensional budget (steps, tool calls, wall-clock,
 estimated tokens). Every dimension is bounded, every dimension is enforced by
@@ -180,28 +180,28 @@ def test_subagent_has_its_own_principal_and_parks_mutation_for_parent(tmp_path: 
     # DELEGABLE_TOOLS: a subagent must never widen the parent's authority, so
     # adding a name here has to be a deliberate edit to a test that says what
     # the set is — not a constant the production code can quietly grow.
-    # `conversation_search` and `code_map_references` (RAIKER-2020) are both
+    # `conversation_search` and `code_map_references` are both
     # local, read-only and egress-free, which is the rule this list encodes.
-    # `knowledge_graph` (MEM-13) joins under that same rule and no other: it
+    # `knowledge_graph` joins under that same rule and no other: it
     # reads SQLite, mutates nothing, makes no network call, and inherits
     # memory's own scoping — an edge is visible only while the approved memory
     # evidencing it is active and non-sensitive. It widens what a subagent can
     # *see* by exactly the relationships whose evidence it could already read
     # through `memory_search`.
     assert json.loads(contract["allowed_tools_json"]) == sorted(
-        # B10 — `document_symbols`, `find_definition` and `diagnostics` join under
+        # `document_symbols`, `find_definition` and `diagnostics` join under
         # the same rule as the code map reads beside them: they parse a file the
         # subagent can already open with `read_file`, mutate nothing, and make no
         # network call. They widen what a subagent can *see* by nothing at all —
         # only by how quickly it can find it.
         ["code_map_references", "code_map_search", "conversation_search",
          "diagnostics", "diff_files", "document_symbols", "find_definition",
-         # TOOL-46 — `help_read` reads the guide this install ships: local,
+         # `help_read` reads the guide this install ships: local,
          # read-only, no store and no network, the same rule as the rest.
          "git_diff", "git_log", "git_status", "glob", "grep", "help_read", "knowledge_graph",
          # Notes reads stay in the owner's chosen folder and return untrusted
          # reference data, without network access or note-writing authority.
-         # `memory_reflect` (FIXED-1592) gathers what `memory_search` and
+         # `memory_reflect` gathers what `memory_search` and
          # `knowledge_graph` already return into one evidence set: no model
          # call, no write, no network.
          "list_directory", "memory_get", "memory_list", "memory_reflect", "memory_search", "note_read",

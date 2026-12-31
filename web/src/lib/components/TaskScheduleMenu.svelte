@@ -4,7 +4,7 @@
   /**
    * When planned work runs, and how — one composer control.
    *
-   * FIXED-1389 — the Tasks composer stacked three rows of pills above its
+   * The Tasks composer stacked three rows of pills above its
    * input (templates, timing, run mode), each pill a different shape from the
    * composer's own controls, and a fourth "Runs now" control in the bar that
    * opened a details panel. The two questions now live behind one control in

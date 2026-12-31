@@ -1,4 +1,4 @@
-"""DEC-14 step 7 — an outbound delivery has its record before it is sent.
+"""An outbound delivery has its record before it is sent.
 
 Only an owner's test delivery left a receipt, written after it had settled; a
 real delivery — a reply or a notice sent over a paired channel — left none, so

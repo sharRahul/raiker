@@ -4,13 +4,13 @@
  *
  * Two claims, each proved on the surface an owner actually uses:
  *
- * * **FIXED-237 (MEM-04)** — a governed tool result really does produce an
+ * * **A governed tool result really does produce an
  *   eidetic observation, and Memory really does show it. This is the exact
- *   thing MEM-04 said could not happen: the entry's reproduction was "run a
+ *   thing an earlier fix said could not happen: the entry's reproduction was "run a
  *   turn that reads a file, then count the rows — it is zero, on every
  *   workspace". Here the turn is real, the file is real, and the row is on
  *   screen with its retention, its expiry and its checksum.
- * * **FIXED-238 / FIXED-239 (BUG-194)** — Settings → Runtime states what each
+ * * **Settings → Runtime states what each
  *   execution boundary really does between commands, built from the backend's
  *   own capabilities rather than from configuration, and offers the reset
  *   control only where a boundary genuinely persists.
@@ -82,7 +82,7 @@ test("a governed read is recorded as an observation, and Memory shows it (MEM-04
     timeout: 30_000,
   });
 
-  // The exact thing MEM-04 said could not happen. Before this change the count
+  // The exact thing that must not happen. Before this change the count
   // was zero on every workspace, so an empty list here is the defect returning.
   const rows = observations.locator("article.observation");
   await expect(rows.first()).toBeVisible({ timeout: 30_000 });

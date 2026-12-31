@@ -1,4 +1,4 @@
-"""06 §2 — Save as a skill: a procedure drafted from one settled turn.
+"""Save as a skill: a procedure drafted from one settled turn.
 
 A draft is a ``skill_candidates`` row waiting in Memory › Suggestions. It is
 never offered to a turn: nothing is installed until the owner approves it, and

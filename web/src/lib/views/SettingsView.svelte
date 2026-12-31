@@ -101,7 +101,7 @@
   let dirty = $state(false);
   let dirtySections = $state<string[]>([]);
   /*
-   * NEW-SET-01 — which section each unsaved key was edited in.
+   * Which section each unsaved key was edited in.
    *
    * A save acknowledges *the revision it submitted*, so the marks are
    * recomputed from the keys still outstanding, which needs to know where each
@@ -110,7 +110,7 @@
   let keySection: Record<string, string> = {};
 
   /*
-   * DEC-21 Personalisation — appearance is a reversible preview.
+   * Appearance is a reversible preview.
    *
    * Density and typeface follow the draft as it changes, so the owner sees a
    * choice before keeping it; Discard, or leaving with the edit unsaved, puts
@@ -164,7 +164,7 @@
     loadError = null;
     try {
       const s = await api.settings();
-      // FIXED-85 — an edit made while this read was in flight must survive it.
+      // An edit made while this read was in flight must survive it.
       // The controls render before the read resolves, so a fast owner (or a
       // second load triggered by a re-mount) could choose a value, watch the
       // control show it, and then have the arriving snapshot overwrite it
@@ -229,7 +229,7 @@
   }
 
   /*
-   * NEW-SET-01 — a save acknowledges the revision it submitted, and only that.
+   * A save acknowledges the revision it submitted, and only that.
    *
    * `push` snapshotted the settings, awaited the request, and then cleared the
    * dirty state outright. Everything about that is fine until the owner edits
@@ -299,7 +299,7 @@
     inFlight = snapshot;
     try {
       const answer = await api.putSettings(snapshot, revision, base);
-      // FIXED-455's rule: an answer without the document is read as "what was sent".
+      // The rule: an answer without the document is read as "what was sent".
       const saved = {
         settings: answer && typeof answer.settings === "object" && answer.settings !== null ? answer.settings : snapshot,
         revision: typeof answer?.revision === "string" ? answer.revision : null,
@@ -328,7 +328,7 @@
         saveIconChoice(iconDraft);
         confirmedIcon = iconDraft;
       }
-      // DEC-21a — quiet hours are evaluated on the server; tell the dock and
+      // Quiet hours are evaluated on the server; tell the dock and
       // the approval card to re-read them now rather than at their next tick.
       announceDeliveryChanged();
       recomputeDirty();
@@ -402,7 +402,7 @@
   }
 
   /**
-   * DEC-09 step 5 — leaving Settings with edits that were never saved asks
+   * Leaving Settings with edits that were never saved asks
    * first. Moving between sections keeps the draft (this page stays mounted),
    * so only a route away from Settings is a question; a reload or a closed tab
    * gets the browser's own prompt.
@@ -445,7 +445,7 @@
      before showing anything — Models, Tasks and Extensions all open with a
      single guide link instead, and this now matches them. The heading stays for
      the landmark; the sentence's job belongs to the guide. -->
-<!-- QUI-L05 — the help panel behind ? opens on this page's article, so the
+<!-- The help panel behind ? opens on this page's article, so the
      page no longer spends a line on its own guide link. -->
 <h2 class="sr-only">Settings</h2>
 
@@ -522,8 +522,8 @@
     {:else if active === "updates"}
       <Updates />
     {:else if active === "advanced"}
-      <!-- QUI-L09 — the developer and runtime settings, one segment at a time.
-           FIXED-1391 — every other section opens with its own name; this one
+      <!-- The developer and runtime settings, one segment at a time.
+           Every other section opens with its own name; this one
            opened on its segment control and a sub-heading. -->
       <header class="page-heading"><h2>Advanced</h2></header>
       <div class="segmented advanced-segments" role="group" aria-label="Advanced settings">

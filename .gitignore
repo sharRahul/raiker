@@ -57,9 +57,9 @@ win1312-probe/
 .raiker-probe-inside.tmp
 .raiker-probe-inside.grandchild
 
-# DESK-12 — the frozen host and the packaged desktop application are build output.
+# The frozen host and the packaged desktop application are build output.
 /desktop-dist/
-# DIST-01 — the collected installers, manifests and checksums of a desktop build.
+# The collected installers, manifests and checksums of a desktop build.
 /desktop-release/
 
 # 2026-11-16 — screenshots and run evidence stay out of the repository;

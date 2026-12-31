@@ -9,7 +9,7 @@ REQUIRED_DOCS = [
     Path("docs/architecture/IMPLEMENTATION_STATUS.md"),
     Path("docs/architecture/EVENT_CATALOG.md"),
     Path("docs/architecture/COMMANDS_AND_INTERACTIVE_MODE_SPEC.md"),
-    # docs/UI_UX_DESIGN_SPEC.md was deliberately removed (superseded by web/README.md).
+    # The UI design spec was deliberately removed (superseded by the web README).
     Path("web/README.md"),
     Path("docs/architecture/API_AND_CONTRACT_SCHEMAS.md"),
     Path("docs/architecture/SECURITY_AND_POLICY.md"),
@@ -30,7 +30,7 @@ STALE_CLAIMS = [
     "default fallback when no server is reachable",
     "falls back to the deterministic",
     "binds to it automatically when",
-    # 2026-08-23 — `MODEL_RUNTIME_AND_LOCAL_INFERENCE.md` listed a fourth `mock`
+    # 2026-08-23 — the model runtime document listed a fourth `mock`
     # adapter for "deterministic offline testing". No such adapter exists, and
     # `AsyncProviderFactory.create` refuses `mock`/`test` providers with
     # `test_provider_not_available`. A provider that answers without a real model

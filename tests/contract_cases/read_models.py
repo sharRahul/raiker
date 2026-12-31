@@ -107,7 +107,7 @@ def _created_task(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _routine_draft(client: TestClient, h: dict[str, str]) -> str:
-    """06 §1 — a switched-off routine with a first run tomorrow."""
+    """a switched-off routine with a first run tomorrow."""
     from datetime import UTC, datetime, timedelta
 
     when = (datetime.now(UTC) + timedelta(days=1)).replace(microsecond=0).isoformat().replace("+00:00", "Z")

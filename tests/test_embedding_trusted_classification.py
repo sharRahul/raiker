@@ -1,4 +1,4 @@
-"""CR-04 — an embedding's sensitivity is read from its text, not from its caller.
+"""An embedding's sensitivity is read from its text, not from its caller.
 
 ``ModelProviderExecutor`` took ``sensitivity`` from the action and checked only
 that it was a string. A credential labelled ``public`` went to a hosted

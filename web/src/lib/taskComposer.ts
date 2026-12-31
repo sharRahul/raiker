@@ -1,6 +1,6 @@
 import { localDateTime } from "./format";
 /**
- * COMPOSER-10 — planning work reads as an instruction, not as a form.
+ * Planning work reads as an instruction, not as a form.
  *
  * Task creation was a card of eight controls, all of them present all of the
  * time: Title, Instructions, a when-row, a how-row, Parent work, Priority,
@@ -101,7 +101,7 @@ function readableTime(value: string): string {
 }
 
 /**
- * REM-TASK-01 — when work runs, and how it runs, asked as two questions.
+ * When work runs, and how it runs, asked as two questions.
  *
  * The composer offered one row of four chips — `Task`, `Once`, `Routine`,
  * `Background` — which is two questions wearing one control. Two of those
@@ -164,7 +164,7 @@ export const RECURRENCE_INTERVAL_MS: Record<string, number> = {
 };
 
 /**
- * UX-TASK-02 — cadences the scheduler steps in local calendar days, keeping the
+ * Cadences the scheduler steps in local calendar days, keeping the
  * local time of day, mirroring `CALENDAR_STEP_DAYS` in `raiker/tasks/schedule.py`.
  *
  * "Daily at 09:00" is 09:00 where the owner lives on both sides of a clock

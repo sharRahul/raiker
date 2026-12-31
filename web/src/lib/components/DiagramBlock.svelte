@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A08 — a flow or a structure a turn declared, drawn.
+   * A flow or a structure a turn declared, drawn.
    *
    * The model sends nodes and edges, never a picture or diagram markup; the
    * runtime validates them and ranks the layers, and `diagramLayout.ts` places

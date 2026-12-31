@@ -1,19 +1,19 @@
 /**
- * The 2026-09-16 round, driven against a running host with a real Anthropic key.
+ * The 2026-09-16 round, driven against a running host with a real hosted provider key.
  *
  * Four things landed in this round that a document can assert and a product can
  * fail to deliver, so each is driven here rather than reasoned about:
  *
- * 1. **BUG-300** — a turn that declared a table is *the same answer* wherever it
+ * 1. **A turn that declared a table is *the same answer* wherever it
  *    is read back. Exported, reopened from the record, and read aloud, it stops
  *    being the raw ` ```raiker:table ` fence with its JSON. Driven from a real
  *    turn, because the declaration has to come from a model for the export to
  *    have anything to export.
- * 2. **REM-MAP-02** — a Knowledge Map with nothing in it says so, instead of
+ * 2. **A Knowledge Map with nothing in it says so, instead of
  *    handing a new owner three placeholder nodes that behave like records.
- * 3. **REM-MAP-04** — the same records, the same rejection and the same
+ * 3. **The same records, the same rejection and the same
  *    evidence, as a list, with the simulation stopped.
- * 4. **REM-GUIDE** — Build and the Knowledge Map can reach the guide. Build
+ * 4. Build and the Knowledge Map can reach the guide. Build
  *    shipped `working-in-build.md` and had no way to open it.
  *
  * The key is entered through the product's own Connect dialog, because the
@@ -44,7 +44,7 @@ function watchConsole(page: Page): string[] {
  *
  * The prompt names the data and the destination rather than the encoding: the
  * point is that the model reaches for the declared channel because it was told
- * the channel exists (FIXED-545), not that it can copy a payload back.
+ * the channel exists, not that it can copy a payload back.
  */
 async function askForATable(page: Page): Promise<void> {
   await page.goto(`${BASE}/#/new-chat`);
@@ -73,7 +73,7 @@ test("a Knowledge Map with nothing in it says so, and offers the way to record s
     timeout: 60_000,
   });
 
-  // REM-MAP-02 is about a workspace that has recorded nothing, so it runs
+  // This is about a workspace that has recorded nothing, so it runs
   // before the turn below fills the map — and says so rather than failing when
   // a re-run finds a workspace that has been worked in. Same convention as
   // `requireFirstRunWorkspace`: a round that reuses an instance should be told
@@ -90,7 +90,7 @@ test("a Knowledge Map with nothing in it says so, and offers the way to record s
       "Reset it with scripts/reset_live_workspace.py to run this scenario.",
   );
 
-  // REM-MAP-02. The three placeholder nodes and two placeholder edges are gone:
+  // The three placeholder nodes and two placeholder edges are gone:
   // they were flagged `is_real: false` and labelled "Starter view", and they
   // were still selectable, centreable objects in the one surface whose job is
   // to show what the workspace actually knows.
@@ -108,7 +108,7 @@ test("a Knowledge Map with nothing in it says so, and offers the way to record s
     "#/memory",
   );
 
-  // REM-GUIDE — one contextual link, on a page that had none.
+  // One contextual link, on a page that had none.
   await expect(page.getByRole("link", { name: /How the Knowledge Map works/ })).toBeVisible();
 
   await capture(page, `${SHOTS}/knowledge-map-empty-state.png`);
@@ -145,7 +145,7 @@ test("a declared table is still a table when the conversation is exported", asyn
   await dialog.getByRole("button", { name: "Export", exact: true }).click();
   const exported = readFileSync(await (await download).path(), "utf-8");
 
-  // BUG-300's interface outcome, on the medium it names: a GFM table where the
+  // The interface outcome, on the medium it names: a GFM table where the
   // conversation showed a table, and not the fence the model wrote.
   expect(exported).not.toContain("raiker:table");
   expect(exported).toMatch(/\|[^\n|]*City[^\n|]*\|/i);
@@ -200,7 +200,7 @@ test("the Knowledge Map offers the same records as a list", async ({ page }) => 
     timeout: 60_000,
   });
 
-  // REM-MAP-04 — finding provenance should not require reading graph geometry
+  // Finding provenance should not require reading graph geometry
   // or waiting for a layout to settle.
   // The preference write is debounced, so the save is waited for rather than
   // assumed: a reload that outruns it would report a preference that was never
@@ -236,7 +236,7 @@ test("Build can open the chapter the product ships about it", async ({ page }) =
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/build`);
 
-  // REM-GUIDE. `working-in-build.md` shipped and nothing in the product could
+  // `working-in-build.md` shipped and nothing in the product could
   // open it, so the surface with the most to explain was the one that could
   // only explain itself inline.
   const link = page.getByRole("link", { name: /How Build works on a repository/ });

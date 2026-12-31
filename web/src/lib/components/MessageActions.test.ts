@@ -6,7 +6,7 @@
 // owner reads it as available and learns otherwise by clicking. So the absence
 // is asserted, not just the presence.
 //
-// B18 moved those three behind **More**, because six labelled buttons under
+// An earlier fix moved those three behind **More**, because six labelled buttons under
 // every message is the opposite of a transcript you can read. What must survive
 // that move is asserted here rather than left to the component's own comment:
 //
@@ -92,7 +92,7 @@ describe("MessageActions", () => {
     expect(screen.getByRole("button", { name: "More actions for this message" })).toBeDisabled();
   });
 
-  // B18 — the one action here that can change a file. It must read as a
+  // The one action here that can change a file. It must read as a
   // preview-then-ask, because that is what it is.
   it("offers Rewind as a preview that asks for approval, not as a restore", async () => {
     const onrewind = vi.fn();

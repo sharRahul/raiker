@@ -1,4 +1,4 @@
-"""Contract tests for the local Codex App Server boundary."""
+"""Contract tests for the local subscription app server boundary."""
 
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
@@ -77,7 +77,7 @@ def test_account_and_model_reads_expose_no_identity_or_token(tmp_path: Path) -> 
 
 
 def test_login_returns_the_sign_in_page_for_the_owners_browser(tmp_path: Path) -> None:
-    """FIXED-1390 — the server no longer opens a browser the owner cannot see."""
+    """The server no longer opens a browser the owner cannot see."""
 
     async def run() -> None:
         client = CodexAppServerClient(command=(sys.executable, str(_server_script(tmp_path))))
@@ -111,7 +111,7 @@ def test_device_code_login_returns_the_code_and_verification_page(tmp_path: Path
 
 
 def test_a_refused_browser_login_falls_back_to_a_device_code(tmp_path: Path) -> None:
-    """The callback port is taken (another Codex is signing in): use the code."""
+    """The callback port is taken (another subscription client is signing in): use the code."""
     script = _server_script(tmp_path)
     source = script.read_text(encoding="utf-8").replace(
         'elif method == \"account/login/start\":\n        result = {\"type\": \"chatgpt\"',
@@ -145,7 +145,7 @@ def test_a_failed_sign_in_is_reported_on_the_next_status_read() -> None:
 
 
 def test_the_launcher_is_found_outside_the_gui_path(tmp_path: Path, monkeypatch: Any) -> None:
-    """FIXED-1392 — a desktop app's PATH lacks the npm global bin."""
+    """A desktop app's PATH lacks the npm global bin."""
     from raiker.models import codex_app_server
 
     bin_dir = tmp_path / "npm-global" / "bin"
@@ -168,7 +168,7 @@ def test_chat_collects_only_agent_text_from_the_app_server(tmp_path: Path) -> No
         client = CodexAppServerClient(command=(sys.executable, str(_server_script(tmp_path))))
         try:
             assert await client.complete_chat(model="gpt-5.6", prompt="hello", effort="high") == "Hello"
-            # FIXED-1393 — the windows arrive in their own notification now.
+            # The windows arrive in their own notification now.
             assert [window.used_percent for window in client.last_limit_windows] == [42.0, 7.0]
             assert [window.label for window in client.last_limit_windows] == ["5-hour", "Weekly"]
         finally:
@@ -191,7 +191,7 @@ def test_provider_adapts_codex_models_and_text_only_chat(tmp_path: Path) -> None
             models = await provider.list_models()
             assert [model.id for model in models] == ["gpt-5.6"]
             assert models[0].metadata == {"display_name": "GPT 5.6"}
-            # FIXED-1393 — a read closes the Codex process it started.
+            # A read closes the subscription client process it started.
             assert provider._clients == []
             response = await provider.chat(
                 ModelRequest(
@@ -230,7 +230,7 @@ def test_passive_status_never_constructs_or_starts_an_unrequested_client() -> No
 
 
 def test_an_unreachable_sign_in_service_is_named_as_such(tmp_path: Path) -> None:
-    """Codex could not reach auth.openai.com: say so, not a raw request failure."""
+    """The subscription client could not reach auth.openai.com: say so, not a raw request failure."""
     from raiker.models.exceptions import ProviderConnectionError
 
     script = _server_script(tmp_path)

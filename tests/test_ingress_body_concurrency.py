@@ -1,4 +1,4 @@
-"""DEC-25 — how many large bodies may be in flight at once is bounded too.
+"""How many large bodies may be in flight at once is bounded too.
 
 The upload routes accept tens of megabytes each, and a route holds its body
 while it decodes it. A cap on one body bounded nothing about five of them, so

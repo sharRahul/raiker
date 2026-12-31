@@ -11,7 +11,7 @@ it("does not require a speech-language choice for automatic dictation", () => {
 });
 
 it("does not ask the owner to choose a speech runtime", () => {
-  // BUG-256 shipped a mode selector, and it was one decision too many: setting a
+  // An earlier change shipped a mode selector, and it was one decision too many: setting a
   // runtime up is the whole choice. Where the audio is transcribed is a fact the
   // microphone's own disclosure states, not a preference to be set here.
   render(General, { settings: {}, save: vi.fn() });
@@ -19,7 +19,7 @@ it("does not ask the owner to choose a speech runtime", () => {
   expect(screen.queryByLabelText(/speech runtime address/i)).not.toBeInTheDocument();
 });
 
-// DEC-21 General — three languages, each doing what it says.
+// Three languages, each doing what it says.
 it("sets the date format, says it is the format, and offers no region that does nothing", async () => {
   const save = vi.fn();
   render(General, { settings: { "general.language": "de-DE", "general.region": "US" }, save });
@@ -44,7 +44,7 @@ it("says which language setting reaches a model", async () => {
   expect(save).toHaveBeenCalledWith({ "general.answer_language": "fr" });
 });
 
-// QUI-W06 — setup can be run again, keeping every earlier choice.
+// Setup can be run again, keeping every earlier choice.
 it("reopens first-run setup on its model step, keeping what was chosen", async () => {
   const stored = {
     owner_principal_id: "prin_owner", status: "complete", stage: "finish",
@@ -69,7 +69,7 @@ it("reopens first-run setup on its model step, keeping what was chosen", async (
   expect(screen.getByRole("option", { name: "Home" })).toBeInTheDocument();
 });
 
-// Quiet UI 04 — Answer style, read by the runtime for every turn.
+// Answer style, read by the runtime for every turn.
 it("offers the three answer styles and reads an unknown one as Auto", async () => {
   const save = vi.fn();
   render(General, { settings: { "chat.answer_style": "loud" }, save });

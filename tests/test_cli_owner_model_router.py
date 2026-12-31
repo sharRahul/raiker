@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""BUG-351 — the terminal's /model commands read the owner's saved connections."""
+"""The terminal's /model commands read the owner's saved connections."""
 
 from __future__ import annotations
 

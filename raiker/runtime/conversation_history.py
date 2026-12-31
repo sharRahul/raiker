@@ -12,11 +12,11 @@ come from one source.
 Two things this module must never do quietly, because both look exactly like an
 ordinary first turn from inside the model:
 
-* **GCR-35** — return *no* history because the newest exchange alone is larger
+* **Return *no* history because the newest exchange alone is larger
   than the whole budget. The budget exists to drop the oldest context first; an
   exchange that cannot fit is elided to fit rather than taking every older
   exchange down with it.
-* **GCR-36** — return *no* history because the transcript could not be read. A
+* Return *no* history because the transcript could not be read. A
   storage failure is a different fact from an empty conversation, and it leaves
   here as :class:`ConversationHistoryUnavailable` so the caller can say so.
 """
@@ -57,7 +57,7 @@ STOPPED_NOTICE = "Stopped at your request, at a safe boundary."
 _REPLAYED_STATUSES = frozenset({"completed", "stopped"})
 
 
-#: What a paused turn's stored reply says until it is resumed (RU-14).
+#: What a paused turn's stored reply says until it is resumed.
 PAUSED_NOTICE = "Paused at your request, at a safe boundary. Resume to carry on from here."
 
 
@@ -74,7 +74,7 @@ def _steps_line(finished_steps: list[str]) -> str:
 
 
 def paused_reply(answer_so_far: str, finished_steps: list[str]) -> str:
-    """The stored reply of a turn the owner paused (RU-14).
+    """The stored reply of a turn the owner paused.
 
     Replaced when the turn is resumed: the same turn closes again with its
     finished answer.
@@ -179,10 +179,10 @@ def conversation_messages(
     When the budget cannot fit everything, the **oldest** exchanges are dropped:
     recent context is what a follow-up question depends on. When the newest
     exchange *alone* is over the budget it is elided down to it rather than
-    dropped, because dropping it drops everything (GCR-35).
+    dropped, because dropping it drops everything.
 
     Raises :class:`ConversationHistoryUnavailable` when the transcript cannot be
-    read at all (GCR-36).
+    read at all.
     """
     if store is None or not session_id:
         return []
@@ -221,7 +221,7 @@ def conversation_messages(
                 # Something newer already fits; stopping here is the oldest-first
                 # drop the budget is for, and it leaves no gap in the middle.
                 break
-            # GCR-35 — this is the newest exchange and it does not fit on its
+            # This is the newest exchange and it does not fit on its
             # own. Breaking would send the model a conversation it can see on
             # screen and cannot read, so it is cut down to the budget instead.
             prompt, reply = fit_exchange(prompt, reply, char_budget)

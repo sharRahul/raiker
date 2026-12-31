@@ -1,4 +1,4 @@
-"""Cron and interval cadences for repeating tasks, as Claude Code offers."""
+"""Cron and interval cadences for repeating tasks."""
 
 from __future__ import annotations
 

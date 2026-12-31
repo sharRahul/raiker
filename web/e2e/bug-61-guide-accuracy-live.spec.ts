@@ -1,15 +1,15 @@
 /**
- * BUG-61 against a running `raiker-web` — the evidence behind the re-derived
- * **Known limits** sections of `docs/guide/`.
+ * A live check against a running `raiker-web` — the evidence behind the re-derived
+ * **Known limits** sections of the user guide.
  *
- * FIXED-103 re-derived the README's Known limits. The user guide carried two
+ * An earlier change re-derived the README's Known limits. The user guide carried two
  * more of those sections, reached from the README's own Documentation list, and
  * not one entry in either was still true: it told a reader that Markdown is not
  * rendered, that there is no export, that an approved file write does not reach
  * the disk, that a background-agent failure has no user-visible reason, and that
  * task runs pollute RECENT CHATS. All five had shipped. Reading the rest of the
- * guide for the same drift found more: five runtime modes that FIXED-63 replaced
- * with one, and an MCP section still calling BUG-12 a current limit.
+ * guide for the same drift found more: five runtime modes that were replaced
+ * with one, and an MCP section still describing a limit that is gone.
  *
  * Re-deriving those sections from the tree is half the fix. This spec is the
  * other half: each test holds up a claim the guide now makes, against the
@@ -28,7 +28,7 @@ import { signInAsOwner } from "./hosted-provider";
 import { roundName } from "./naming";
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, useAnthropic } from "./live";
 
-// BUG-250 — named per run, so a round that has already worked in this
+// Named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
 // one workspace by design; this is what keeps a shared workspace honest.
 const TASK = roundName("Guide accuracy task");
@@ -41,7 +41,7 @@ const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshot
 // them on every host without one. `requiresModel` marks those two, so a round
 // without a provider skips them *with the reason* and still runs the rest —
 // the same shape `requireFirstRunWorkspace` uses for a spec that needs a fresh
-// workspace (BUG-250).
+// workspace.
 test.describe.configure({ mode: "serial" });
 
 /** Skip, with the reason, when no key was supplied for this round. */
@@ -57,7 +57,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -113,8 +113,8 @@ test("working-in-chat — a reply is rendered Markdown, not raw text", async () 
   requiresModel();
   test.setTimeout(300_000);
   await newChat();
-  // The guide used to say "Markdown is not rendered (BUG-03) — headings, tables,
-  // lists and fenced code appear as raw text". FIXED-06 shipped the renderer.
+  // The guide used to say "Markdown is not rendered — headings, tables,
+  // lists and fenced code appear as raw text". An earlier change shipped the renderer.
   const answer = await ask(
     "Reply with exactly this Markdown and nothing else: a level-2 heading reading " +
       "GUIDE CHECK, then a two-item bulleted list, then a fenced ts code block " +
@@ -135,8 +135,8 @@ test("working-in-chat — the transcript offers export, in three formats", async
   // until a turn has produced a conversation.
   requiresModel();
   test.setTimeout(120_000);
-  // "No export (BUG-08) — no download, PDF or print control" was the guide's
-  // second stale line. FIXED-12, superseded by FIXED-19 and FIXED-54, shipped it.
+  // "No export — no download, PDF or print control" was the guide's
+  // second stale line. It has shipped since.
   await page.getByRole("button", { name: /Conversation actions/i }).click();
   const exportItem = page.getByRole("menuitem", { name: /Export conversation/i });
   await expect(exportItem).toBeVisible({ timeout: 10_000 });
@@ -155,7 +155,7 @@ test("permissions — one runtime, not a five-mode picker", async () => {
   // The guide's "Runtime modes" table listed Development preview, Local single
   // user safe, Local single user runtime, Multi user local runtime and Hosted or
   // networked runtime, and told a reader to activate one in Settings → General
-  // before a gate could mean anything. FIXED-63 replaced all five with one.
+  // before a gate could mean anything. An earlier change replaced all five with one.
   await page.goto(`${BASE}/#/settings`);
   const runtime = page.getByText(/Runtime/).first();
   await expect(runtime).toBeVisible({ timeout: 30_000 });
@@ -179,16 +179,16 @@ test("getting-started — every destination is where the guide says it is", asyn
   // false since that change, and nobody saw it, because two model-dependent
   // tests sit above it in a `mode: "serial"` file and this host has no model
   // that can answer. A guard that cannot run is not a guard, which is the other
-  // half of what FIXED-416 found in the sweeps.
+  // half of what this work found in the sweeps.
   //
   // So it asserts the split rather than one flat list: what is on the rail, and
   // what is behind the gear. That is the fact an owner needs and the one
-  // `getting-started.md` now states (FIXED-417).
+  // `getting-started.md` now states.
   await page.goto(`${BASE}/#/workbench`);
   const nav = page.getByRole("navigation", { name: "All navigation" });
   await expect(nav).toBeVisible({ timeout: 30_000 });
 
-  // The rail: the work. "Threads" since C18 made this the board as well as the
+  // The rail: the work. "Threads" since this work made this the board as well as the
   // search; the guide once called it "Search Chat".
   for (const label of [
     "Workbench", "Chat", "Build", "Design", "Threads", "Tasks", "Projects",
@@ -208,7 +208,7 @@ test("getting-started — every destination is where the guide says it is", asyn
   // General. Writing this assertion the obvious way — expecting a "Settings"
   // link — is what found the defect underneath: those ten rows emitted
   // `?section=` while the router read `?tab=`, so every one of them opened
-  // General anyway (FIXED-418).
+  // General anyway.
   await page.getByRole("button", { name: "More pages and settings" }).click();
   const allPages = page.getByRole("dialog");
   await expect(allPages).toBeVisible({ timeout: 30_000 });
@@ -229,9 +229,9 @@ test("getting-started — every destination is where the guide says it is", asyn
 
 test("extensions-and-mcp — the page states whether the agent can call a server", async () => {
   test.setTimeout(120_000);
-  // "Current limit (BUG-12): a connected server's tools are not offered to the
-  // model in Chat" was the guide's claim. FIXED-17 made them callable and
-  // FIXED-96 made the page say so — including, as here with the gate still off,
+  // "Current limit: a connected server's tools are not offered to the
+  // model in Chat" was the guide's claim. An earlier change made them callable and
+  // an earlier change made the page say so — including, as here with the gate still off,
   // the reason it cannot and the control that changes it.
   //
   // **This assertion had gone stale too, and could not say so** — it wanted the
@@ -263,7 +263,7 @@ test("tasks-and-projects — a task run does not appear in RECENT CHATS", async 
   requiresModel();
   test.setTimeout(300_000);
   // "Task runs create sessions that appear in the sidebar's RECENT CHATS
-  // alongside real conversations (BUG-10)" — closed by FIXED-15.
+  // alongside real conversations".
   await page.goto(`${BASE}/#/tasks`);
   await expect(page.getByRole("heading", { name: "Plan work" })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Task title").fill(TASK);
@@ -285,7 +285,7 @@ test("tasks-and-projects — asking for a task in Chat raises a real decision", 
   test.setTimeout(300_000);
   // The one line the guide carried on trust: "Creating a task by asking for one
   // in Chat is specified but not shipped — the governed create_task tool exists,
-  // the conversational flow around it does not." FIXED-98 put `create_task` on
+  // the conversational flow around it does not." An earlier change put `create_task` on
   // the approval path it was built for, so the flow is the approval flow.
   await newChat();
   await ask(
@@ -302,9 +302,9 @@ test("tasks-and-projects — asking for a task in Chat raises a real decision", 
   await capture(page, join(SHOTS, "bug-61-chat-created-task.png"));
 
   // How far the flow actually goes is the part the guide has to state, so it is
-  // read off the product rather than assumed. When BUG-61 was written it stopped
+  // read off the product rather than assumed. When this spec was written it stopped
   // at the decision: `create_task` was not in `EXECUTABLE_ON_APPROVAL`, so
-  // approving it recorded a decision and created nothing. FIXED-106 closed that,
+  // approving it recorded a decision and created nothing. An earlier change closed that,
   // and the reachable end of the flow — with `task_management_runtime` still off,
   // as it is on a fresh instance — is the honest record-only answer, stated
   // before the owner decides.

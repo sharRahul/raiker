@@ -33,7 +33,7 @@ describe("turnPhases", () => {
     expect(collectText([delta("Hel"), lifecycle("intent_classified"), delta("lo")])).toBe("Hello");
   });
 
-  // BUG-53 — each model request is a distinct answer pass. The transcript
+  // Each model request is a distinct answer pass. The transcript
   // needs a visible paragraph seam without disturbing token-sized deltas from
   // one streamed response.
   it("separates answer text produced by successive model requests", () => {
@@ -70,7 +70,7 @@ describe("turnPhases", () => {
       .toMatch(/high.*approval required/i);
   });
 
-  // BUG-52 — a refused call no longer ends the turn, so the transcript has to
+  // A refused call no longer ends the turn, so the transcript has to
   // say the call was refused and say it narrowly. Without the second sentence a
   // reader takes one refusal as a verdict on everything the batch asked for.
   it("reports a per-call policy refusal as the act phase, scoped to that call", () => {
@@ -84,7 +84,7 @@ describe("turnPhases", () => {
     );
   });
 
-  // C6 — the Sources strip is the surface, but the governance record has to say
+  // The Sources strip is the surface, but the governance record has to say
   // the ledger was written too. An event the runtime streams and the timeline
   // silently drops is the invisible product surface this backlog exists to stop.
   it("reports the source ledger as the act phase, with counts and no content", () => {
@@ -101,7 +101,7 @@ describe("turnPhases", () => {
     );
   });
 
-  // DEC-08 step 6 — a turn a fallback answered says so, and why.
+  // A turn a fallback answered says so, and why.
   it("says which model a fallback switched to, and what the one before it said", () => {
     const engaged = lifecycle("model_fallback_engaged", {
       provider: "openrouter",

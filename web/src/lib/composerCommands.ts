@@ -1,5 +1,5 @@
 /**
- * Composer ergonomics shared by Chat and Build (GAP-BUILD B19, GAP-CHAT C14).
+ * Composer ergonomics shared by Chat and Build.
  *
  * Both composers were a textarea and a Send button. Everything a person does
  * dozens of times a day in a class-leading assistant — start a slash command,
@@ -86,7 +86,7 @@ const SHARED: readonly SlashCommand[] = [
   { name: "plan", summary: "Show the agent's current plan", action: "plan" },
   { name: "stop", summary: "Stop the running turn at its next safe boundary", action: "stop" },
   { name: "shortcuts", summary: "Show the keyboard shortcuts", action: "shortcuts" },
-  // TOOL-131 — the conversation's own upkeep. `/compress` summarises the turns
+  // The conversation's own upkeep. `/compress` summarises the turns
   // so far for the model (the transcript keeps every word); `/insights` shows
   // what this conversation used and cost. Neither sends anything to the model
   // on the owner's behalf beyond what the turn menu's Summarise already does.
@@ -96,7 +96,7 @@ const SHARED: readonly SlashCommand[] = [
     action: "compress",
     args: "[what to focus on]",
   },
-  // As Hermes Agent: /usage for this conversation, /insights over time. Cost
+  // /usage for this conversation, /insights over time. Cost
   // and token counts live here rather than under every answer.
   { name: "usage", summary: "Show what this conversation used and cost", action: "insights" },
   { name: "insights", summary: "Show usage and spending over the last 7 days", action: "usage-week" },
@@ -271,7 +271,7 @@ export function applyMention(
  * screen, so it stops at `maxPx` and scrolls from there.
  */
 /**
- * Five lines of prompt before the input scrolls (QUI-C04; owner decision
+ * Five lines of prompt before the input scrolls (owner decision
  * 2026-11-07, revised from about eighteen the same day). One cap for every
  * composer, measured from the input's own line height so it stays five lines
  * when the chat text size or density changes.

@@ -128,7 +128,7 @@ def test_untrusted_installed_version_cannot_escape_recovery_root(tmp_path: Path)
     assert not (tmp_path / "outside").exists()
 
 
-# ── BUG-44: the channel in front of the boundary above ───────────────────
+# ── The channel in front of the boundary above ───────────────────
 
 
 def _channel(
@@ -296,7 +296,7 @@ def test_a_missing_recovery_point_refuses_instead_of_emptying_the_installation(
     assert (install / "version.txt").read_text(encoding="utf-8") == "1.0.0"
 
 
-# ── DEC-17 step 7: room first, health after ──────────────────────────────────
+# ── Room first, health after ──────────────────────────────────
 
 
 def _installed(tmp_path: Path) -> Path:
@@ -469,7 +469,7 @@ def test_a_failed_migration_leaves_no_recovery_copy_to_block_a_retry(tmp_path: P
     assert not (recovery / "1.0.0").exists()
 
 
-# ── DEC-21 Updates: the index says how large the download is and what it changes ─
+# ── The index says how large the download is and what it changes ─
 
 
 def test_an_index_may_state_the_download_size_and_the_release_notes(tmp_path: Path) -> None:
@@ -582,7 +582,7 @@ def _bundle_with_generation(tmp_path: Path, generation: int) -> tuple[Path, Path
 def test_a_release_that_cannot_open_this_workspace_is_refused_before_anything_moves(
     tmp_path: Path,
 ) -> None:
-    """DEC-17 step 7 — compatibility is checked on the staged build, before the swap."""
+    """Compatibility is checked on the staged build, before the swap."""
     bundle, manifest, signature, public_key = _bundle_with_generation(tmp_path, 150)
     install = _installed(tmp_path)
     recovery = tmp_path / "recovery"

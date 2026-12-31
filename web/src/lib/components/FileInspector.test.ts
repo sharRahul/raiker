@@ -230,7 +230,7 @@ describe("FileInspector", () => {
     expect(document.querySelector("a[download]")).toBeNull();
   });
 
-  // ── BUG-26: looking at a picture, not just seeing it ─────────────────────
+  // ── Looking at a picture, not just seeing it ─────────────────────
 
   describe("image inspection", () => {
     function openImage(props: Record<string, unknown> = {}) {
@@ -290,7 +290,7 @@ describe("FileInspector", () => {
     });
   });
 
-  // ── BUG-27: opening a record at the passage it came from ─────────────────
+  // ── Opening a record at the passage it came from ─────────────────
 
   describe("source passage", () => {
     const source = (overrides: Record<string, unknown> = {}) => ({
@@ -351,7 +351,7 @@ describe("FileInspector", () => {
     });
   });
 
-  // ── BUG-28: taking the file away ─────────────────────────────────────────
+  // ── Taking the file away ─────────────────────────────────────────
 
   describe("download", () => {
     it("offers Download beside Close when a download is wired, and calls it", async () => {

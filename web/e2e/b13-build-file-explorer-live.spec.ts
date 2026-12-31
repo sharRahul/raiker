@@ -1,7 +1,7 @@
 /**
- * B13 — the repository is on screen in Build, and a file in it can be read.
+ * the repository is on screen in Build, and a file in it can be read.
  *
- * The claim under test is the one GAP-BUILD makes: an owner can see the
+ * The claim under test is this: an owner can see the
  * repository the agent is working in, open a file, and read the result of a
  * change without leaving the app. The three properties that make that true —
  * lazy expansion, an honest refusal for a file that cannot be shown, and the
@@ -29,7 +29,7 @@ test("Build shows the connected repository and reads a file from it", async ({ p
 
   // Connect the workspace-contained demo folder, unless a previous run did.
   // Written to be re-runnable against a workspace that already holds it: a live
-  // spec that only passes on an empty instance is BUG-229 all over again.
+  // spec that only passes on an empty instance proves nothing on a used one.
   const repoButton = page.locator("button.repo-button");
   await expect(repoButton).toBeVisible({ timeout: 30_000 });
   await repoButton.click();

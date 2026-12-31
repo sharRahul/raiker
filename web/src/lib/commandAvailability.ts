@@ -1,7 +1,7 @@
 import type { ExecutionEnvironment } from "./apiTypes";
 
 /**
- * Beta plan §1 — commands run only where the sandbox was measured, and an
+ * commands run only where the sandbox was measured, and an
  * owner can see that before pressing anything.
  *
  * Returns the one sentence a composer shows when the selected environment

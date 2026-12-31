@@ -1,6 +1,6 @@
 import { HELLO_CHAT_TITLE } from "./setupConversation";
 /**
- * QUI-C06 — the conversations the sidebar lists: pinned ones, then recent ones.
+ * The conversations the sidebar lists: pinned ones, then recent ones.
  *
  * The owner's own chats only: a routine's thread is work Raiker advances on its
  * own and lives in Work › Chats. Untitled, archived and Incognito conversations

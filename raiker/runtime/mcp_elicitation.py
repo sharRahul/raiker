@@ -56,7 +56,7 @@ _DATE_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|
 def safe_url(value: Any) -> str | None:
     """A URL-mode address the owner may be shown, or ``None``.
 
-    The rules recorded in docs/reviews/2026-12-14-reference-comparison.md:
+    The rules:
     a string of at most
     :data:`MAX_URL` characters with no surrounding or control whitespace,
     ``http`` or ``https`` only, and no user name or password in it.
@@ -254,7 +254,7 @@ class Question:
     url: str | None = None
     answer: dict[str, Any] | None = None
     #: Set once, under ``_lock``, by whichever comes first: the owner's answer
-    #: or the wait running out. The other then knows it lost (review 05 §8).
+    #: or the wait running out. The other then knows it lost.
     settled: bool = False
     done: threading.Event = field(default_factory=threading.Event)
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BR-D04 — the review of the exact patch in the working tree.
+   * The review of the exact patch in the working tree.
    *
    * Reads the stored review for the current patch (none until asked for) and
    * offers **Review this patch**, which reviews it once on the server. The
@@ -12,24 +12,24 @@
    * evidence and a next step. Nothing here changes a file; acting on a finding
    * is an ordinary governed change.
    *
-   * **Ask Raiker to fix** (BR-D04 bounded repair) only writes a scoped request
+   * **Ask Raiker to fix** (bounded repair) only writes a scoped request
    * into the composer — this finding, this file, nothing else, no merge — for
    * the owner to read and send. It never sends itself, so a repair is one more
    * ordinary turn under the same modes and approvals, never a loop.
    *
-   * **Ask the model to review** (BR-D04 selected model review) sends this same
+   * **Ask the model to review** (selected model review) sends this same
    * patch, credential-redacted, to the model chosen in the composer and shows
    * what it says under its own heading. Its findings are the model's reading —
    * nothing checked them, and they never decide whether a turn is verified.
    * The same model is never asked twice about the same patch.
    *
-   * BR-11 — after the owner asks for a repair, the next time the working tree
+   * After the owner asks for a repair, the next time the working tree
    * settles the patch is reviewed again, once: the repair is rereviewed
    * without anyone pressing a button, and nothing loops. A finding that has
    * survived several reviews in a row says how many, so a repair that is not
    * converging is visible before it is asked for again.
    *
-   * Each stored review is signed by this installation (BR-D05) and checked on
+   * Each stored review is signed by this installation and checked on
    * every read: **Signed here** when it is exactly what was taken, and a
    * warning when the stored review no longer matches its signature.
    */
@@ -56,7 +56,7 @@
   let modelBusy = $state(false);
   let modelError = $state<string | null>(null);
   let modelReused = $state(false);
-  // BR-11 — a repair was asked for; the next settled working tree is reviewed once.
+  // A repair was asked for; the next settled working tree is reviewed once.
   let rereviewPending = $state(false);
   let rereviewed = $state(false);
   let lastRevision = -1;

@@ -14,7 +14,7 @@ class ExecutionEnvironmentConfigured(TypedDict):
 
 
 class ExecutionEnvironmentEnabled(TypedDict):
-    """DEC-11 step 6 — an environment turned on or off, and the commands that stopped with it."""
+    """An environment turned on or off, and the commands that stopped with it."""
 
     ok: bool
     profile_id: str
@@ -24,7 +24,7 @@ class ExecutionEnvironmentEnabled(TypedDict):
 
 
 class ExecutionEnvironmentRemoved(TypedDict):
-    """DEC-11 step 6 — a configured environment removed; what ran there is kept."""
+    """A configured environment removed; what ran there is kept."""
 
     ok: bool
     profile_id: str

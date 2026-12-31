@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-# ── Text-search engine (RAIKER-2025) ─────────────────────────────────────────
+# ── Text-search engine ─────────────────────────────────────────
 #
 # Raiker's two full-text indexes — `approved_memory_fts` and `conversation_fts`
 # — are **rebuildable projections**, never a second source of truth. That is the
@@ -1062,7 +1062,7 @@ CREATE TABLE IF NOT EXISTS capability_decision_mode (
 );
 """
 
-# ── Threat Model Acks (Workstream C) ─────────────────────────────────────────
+# ── Threat Model Acks ─────────────────────────────────────────
 
 THREAT_MODEL_ACKS_MIGRATION_ID = "RAIKER-11002-threat-model-acks"
 
@@ -1075,7 +1075,7 @@ CREATE TABLE IF NOT EXISTS threat_model_acks (
 );
 """
 
-# ── API Sessions (Workstream B) ─────────────────────────────────────────────
+# ── API Sessions ─────────────────────────────────────────────
 
 API_SESSIONS_MIGRATION_ID = "RAIKER-11001-api-sessions"
 
@@ -1091,7 +1091,7 @@ CREATE TABLE IF NOT EXISTS api_sessions (
 );
 """
 
-# ── Phase 4 slice 2: local scheduled routines (on-demand, no daemon) ─────────
+# ── Local scheduled routines (on-demand, no daemon) ─────────
 
 PHASE_4_SCHEDULED_ROUTINES_MIGRATION_ID = "RAIKER-2002-phase4-scheduled-routines"
 
@@ -1480,7 +1480,7 @@ ALTER TABLE mcp_servers ADD COLUMN auth_ref TEXT;
 
 # Per-session MCP monitoring + anomaly detection (monitored MCP connections,
 # Phase B) plus the shared redacted-findings substrate (also used by Control
-# Deck Task 5 self-monitoring). Two additive tables:
+# Deck self-monitoring). Two additive tables:
 #
 # `mcp_session_log` — one row per governed MCP session, redacted metadata only:
 #   the tool-call count, the hosts contacted (netloc only, never a full URL or
@@ -1494,7 +1494,7 @@ ALTER TABLE mcp_servers ADD COLUMN auth_ref TEXT;
 #   counts, hostnames, added/removed tool names), never a raw value. `subject_id`
 #   is a generic reference to what the finding is about (the MCP `server_id` for
 #   `mcp_monitor` findings). `state` moves open → acknowledged → resolved. Shared
-#   with Task 5. Owner-scoped by `principal_id`.
+#   with self-monitoring. Owner-scoped by `principal_id`.
 MCP_MONITORING_MIGRATION_ID = "RAIKER-1019-mcp-monitoring"
 
 MCP_MONITORING_SQL = """
@@ -1547,7 +1547,7 @@ CREATE INDEX IF NOT EXISTS idx_security_findings_subject
 #    frictionless-by-default posture safe when the owner is away.
 #
 # 2. `notifications` — the shared owner-facing notification substrate (also used
-#    by Control Deck Task 5). One row per notification: `kind`, `title`, `body`
+#    by self-monitoring). One row per notification: `kind`, `title`, `body`
 #    (all redacted, human-readable copy), an optional `finding_id` / `subject_id`
 #    link back to what raised it, and a `read` flag. Owner-scoped by
 #    `principal_id`. Every finding and every containment transition raises one.
@@ -1573,7 +1573,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_owner
   ON notifications(principal_id, read, created_at DESC);
 """
 
-# Control Deck Task 5: owner-scoped credential lifecycle metadata and monitor
+# Self-monitoring: owner-scoped credential lifecycle metadata and monitor
 # transition state. These rows deliberately contain labels, timestamps, and
 # finding ids only; encrypted credential material remains in connector_credentials.
 CREDENTIAL_SECURITY_MIGRATION_ID = "RAIKER-1021-credential-security"
@@ -1604,12 +1604,12 @@ CREATE TABLE IF NOT EXISTS security_monitor_state (
 );
 """
 
-# Workstream B / Slice B1 — checkpoint capture manifest. Each mutation executed
+# Checkpoint capture manifest. Each mutation executed
 # through the broker/relay records the *pre-image* of the file it is about to
 # overwrite (or the absence of a not-yet-existing file) as a content-addressed
 # blob under `.raiker/checkpoints/objects/`; this table is the metadata-only
 # manifest that maps a governed mutation to the blob hash of its pre-image, so a
-# later restore (B2) can put the file back byte-for-byte. Only metadata lives
+# later restore can put the file back byte-for-byte. Only metadata lives
 # here and in the event log — never file content. `capture_status` is one of
 # `captured` (pre-image blob stored), `absent` (file did not exist; restore =
 # delete), or `oversize` (file exceeded the size cap and could not be snapshot,
@@ -1637,10 +1637,10 @@ CREATE INDEX IF NOT EXISTS idx_checkpoint_capture_action
   ON checkpoint_capture_manifest(action_id);
 """
 
-# Workstream F / Slice F3 (ZT-5) — scoped standing approvals engine. One grant
-# model shared by Workstreams A/C/E: `(principal, action shape, scope pattern,
+# Scoped standing approvals engine. One grant
+# model shared by every kind of grant: `(principal, action shape, scope pattern,
 # risk ceiling, expires_at)`. A grant is created from a critical, human-decided
-# action (F6 criterion (d)); it lets a *later*, identical-shape, sub-critical
+# action (its own critical criterion); it lets a *later*, identical-shape, sub-critical
 # AI-proposed action run without a fresh prompt — the actual "frictionless"
 # mechanism. Grants are user-owned, scope-bound, expiry-bound (default 7 days),
 # revocable, always listed in Security Settings, and can only ever *narrow* from
@@ -1674,7 +1674,7 @@ CREATE INDEX IF NOT EXISTS idx_standing_grants_owner
   ON standing_grants(granted_by, revoked, created_at DESC);
 """
 
-# Critical approval lifecycle (Workstream F / F7, ZT-7): a critical action is
+# Critical approval lifecycle: a critical action is
 # parked as an approval whose resting state is deny. The `critical` flag marks
 # such rows so the metadata-only inbox/relay never treat them as ordinary
 # approvals — a critical approval is resolvable *only* by the human-decision
@@ -1685,7 +1685,7 @@ CRITICAL_APPROVAL_LIFECYCLE_SQL = """
 ALTER TABLE approvals ADD COLUMN critical INTEGER NOT NULL DEFAULT 0;
 """
 
-# Subagent per-spawn budgets (Workstream C / C1): a subagent's enforced resource
+# Subagent per-spawn budgets: a subagent's enforced resource
 # envelope — step, tool-call, and (estimated) token caps — persists on its
 # contract so the bounded run is auditable after the fact. Wall-clock already
 # lived in `max_runtime_seconds`; these add the remaining three dimensions.
@@ -2134,7 +2134,7 @@ CREATE TABLE IF NOT EXISTS model_facts_cache (
 """
 
 
-# B2 — a turn parked for approval keeps its working state, so resolving the
+# a turn parked for approval keeps its working state, so resolving the
 # approval resumes the *same* turn instead of forcing the owner to re-prompt.
 #
 # `messages_json` is the model conversation as it stood when the loop suspended,
@@ -2173,9 +2173,9 @@ CREATE INDEX IF NOT EXISTS idx_suspended_turns_status
 """
 
 
-# ADD-02 — the rest of the model's batch, parked with the turn.
+# The rest of the model's batch, parked with the turn.
 #
-# B2 parked one call. A model that proposes three mutations in one batch has two
+# A parked turn held one call. A model that proposes three mutations in one batch has two
 # more waiting behind the first approval, and dropping them meant the owner
 # decided one action while the other two disappeared with an event and no way
 # back. These three columns are the queue:
@@ -2187,7 +2187,7 @@ CREATE INDEX IF NOT EXISTS idx_suspended_turns_status
 # batch it came from, which is what lets Approvals say "decision 2 of 3" instead
 # of presenting an isolated action.
 #
-# Defaults describe the pre-ADD-02 world exactly: a row written before this
+# Defaults describe the earlier world exactly: a row written before this
 # migration is a single call, at position 1 of 1, with nothing queued behind it.
 SUSPENDED_TURN_QUEUE_MIGRATION_ID = "RAIKER-1036-suspended-turn-queue"
 SUSPENDED_TURN_QUEUE_SQL = """
@@ -2197,7 +2197,7 @@ ALTER TABLE suspended_turns ADD COLUMN queue_total INTEGER NOT NULL DEFAULT 1;
 """
 
 
-# BUG-07 — the file inspector's authorization record.
+# The file inspector's authorization record.
 #
 # An uploaded attachment is owned by a principal, but "this account may read
 # these bytes" is not the same claim as "this conversation may show them". A
@@ -2240,7 +2240,7 @@ CREATE TABLE IF NOT EXISTS session_command_grants (
 """
 
 
-# BUG-10 — where a session came from.
+# Where a session came from.
 #
 # Every chat turn and every task run stores a session, and until now they were
 # indistinguishable: the server-owned Inbox session a scheduled task runs in
@@ -2305,7 +2305,7 @@ ALTER TABLE tasks ADD COLUMN model TEXT;
 """
 
 
-# BUG-21 — the historical price registry.
+# The historical price registry.
 #
 # Prices are facts with a date, not a current value: a bill produced last month
 # must stay reproducible after a provider changes its rates. Rows are therefore
@@ -2318,7 +2318,7 @@ ALTER TABLE tasks ADD COLUMN model TEXT;
 # state's timestamps, never the registry.
 #
 # Cache-write and cache-read rates are stored independently of the input rate
-# because providers charge them independently — Anthropic writes cache at 1.25x
+# because providers charge them independently — the hosted provider writes cache at 1.25x
 # input and reads it at 0.1x — and a registry that folds them into "input"
 # cannot answer what a cached turn actually cost.
 MODEL_PRICE_REGISTRY_MIGRATION_ID = "RAIKER-1032-model-price-registry"
@@ -2359,7 +2359,7 @@ CREATE TABLE IF NOT EXISTS model_price_sync_state (
 """
 
 
-# BUG-42 — cumulative cloud execution spend.
+# Cumulative cloud execution spend.
 #
 # These events are append-only. A reservation protects the budget before a
 # command starts; a reconciliation replaces that estimate with provider actual
@@ -2437,7 +2437,7 @@ CREATE TABLE IF NOT EXISTS skill_seeds (
 """
 
 
-# B6 — the agent's own plan for the work in front of it.
+# The agent's own plan for the work in front of it.
 #
 # `raiker/tasks` already stores tasks the owner scheduled; this is the sibling
 # that exists *inside* a conversation: an ordered list of short steps, each with
@@ -2465,7 +2465,7 @@ CREATE INDEX IF NOT EXISTS idx_agent_plans_owner
 """
 
 
-# B17 / C13 — the owner's two controls over a turn that is already running.
+# The owner's two controls over a turn that is already running.
 #
 # `POST /api/interrupts` has always been able to cancel a *task*; a live Chat or
 # Build turn also needs somewhere to leave an instruction the running loop will
@@ -2494,7 +2494,7 @@ CREATE TABLE IF NOT EXISTS turn_controls (
 """
 
 
-# C6 / C4 — where a turn's answer came from.
+# Where a turn's answer came from.
 #
 # A turn that reads an email, a calendar entry, a web page or an attached
 # document produced an answer with nothing in the transcript naming the material
@@ -2509,7 +2509,7 @@ CREATE TABLE IF NOT EXISTS turn_controls (
 # model wrote as `[s2]` resolve to the same row or to nothing at all.
 #
 # `passage` is the bounded text the source contributed. It is stored because
-# opening a source *at the passage that was used* (C4) needs the text that was
+# opening a source *at the passage that was used* needs the text that was
 # used, and re-running the tool later would answer a different question. It is
 # never written to the durable event log: the streamed record is counts and
 # tool names, and the passage is served only over the session-authorized read
@@ -2537,7 +2537,7 @@ CREATE INDEX IF NOT EXISTS idx_turn_sources_turn
 """
 
 
-# BUG-245 — the exchanges one cited call returned, as coordinates.
+# The exchanges one cited call returned, as coordinates.
 #
 # The ledger's rule is *one source per executed call*: a call is the unit the
 # runtime governed and audited, so it is the unit whose provenance can be stated
@@ -2561,7 +2561,7 @@ ALTER TABLE turn_sources ADD COLUMN anchors_json TEXT NOT NULL DEFAULT '';
 """
 
 
-# C17 — which approved memories a turn was actually given.
+# Which approved memories a turn was actually given.
 #
 # Recall is *ambient*: memories reach a turn through the context bundle, not
 # through a tool the transcript can cite, so until now the one place an owner
@@ -2590,7 +2590,7 @@ CREATE INDEX IF NOT EXISTS idx_turn_recalls_turn
 """
 
 
-# ADD-03 — a cryptographic identity for each agent turn.
+# A cryptographic identity for each agent turn.
 #
 # The issuer is one active Ed25519 key per workspace database. Its private seed
 # is encrypted with Raiker's internal application key; neither it nor a bearer
@@ -2629,7 +2629,7 @@ CREATE INDEX IF NOT EXISTS idx_turn_machine_identity_turn
 """
 
 
-# ADD-03 -- durable actor/owner attribution for every governed action. The
+# Durable actor/owner attribution for every governed action. The
 # signed bearer token is deliberately not stored; these immutable claims are
 # sufficient for approvals, audit views, and incident review after expiry.
 MACHINE_ACTION_ATTRIBUTION_MIGRATION_ID = "RAIKER-1040-machine-action-attribution"
@@ -2645,7 +2645,7 @@ CREATE INDEX IF NOT EXISTS idx_tool_actions_owner_time
 """
 
 
-# ADD-03 -- snapshot the public identity claims on the action itself. A resumed
+# Snapshot the public identity claims on the action itself. A resumed
 # turn rotates its bearer token, but an approval must continue to describe the
 # exact machine credential that proposed it.
 MACHINE_ACTION_IDENTITY_SNAPSHOT_MIGRATION_ID = "RAIKER-1041-machine-action-identity-snapshot"
@@ -2656,7 +2656,7 @@ ALTER TABLE tool_actions ADD COLUMN machine_expires_at TEXT;
 """
 
 
-# BUG-69 -- short-lived, exact model reachability observations. Configuration
+# Short-lived, exact model reachability observations. Configuration
 # and selection are durable intent; these rows are only evidence that the exact
 # owner/profile/model/endpoint tuple was reachable recently.
 MODEL_READINESS_MIGRATION_ID = "RAIKER-1042-model-readiness"
@@ -2682,7 +2682,7 @@ CREATE INDEX IF NOT EXISTS idx_model_readiness_expiry
 """
 
 
-# BUG-69 -- resumable first-owner model setup. Existing accounts are backfilled
+# Resumable first-owner model setup. Existing accounts are backfilled
 # complete when the migration lands; an account registered after migration has
 # no row and therefore starts in the required state.
 MODEL_SETUP_STATE_MIGRATION_ID = "RAIKER-1043-model-setup-state"
@@ -2902,7 +2902,7 @@ CREATE TABLE IF NOT EXISTS principal_surface_models (
 """
 
 
-# B9 — the repository code map.
+# The repository code map.
 #
 # A symbol index and a map of the tree, so the agent does not grep a large
 # repository blind. Each column exists for a stated reason.
@@ -2989,7 +2989,7 @@ CREATE INDEX IF NOT EXISTS idx_code_map_edges_target
   ON code_map_edges(owner_principal_id, repo_path, target);
 """
 
-# Capability-agnostic behaviour monitoring and containment (BUG-76, BUG-77).
+# Capability-agnostic behaviour monitoring and containment.
 #
 # Until this migration, anomaly detection, findings and containment existed for
 # exactly one capability family — monitored MCP connections. Every other family
@@ -3058,7 +3058,7 @@ CREATE INDEX IF NOT EXISTS idx_capability_containment_state
   ON capability_containment(principal_id, state, updated_at DESC);
 """
 
-# Resumable, cancellable, cleanable model operations (BUG-75).
+# Resumable, cancellable, cleanable model operations.
 #
 # Ollama pull, Hugging Face download, conversion and managed GGUF deployment all
 # start real background workers, but three of their controls were record-only:
@@ -3080,7 +3080,7 @@ ALTER TABLE model_operations ADD COLUMN payload_json TEXT NOT NULL DEFAULT '{}';
 """
 
 
-# ── Conversation recall (RAIKER-2020) ────────────────────────────────────────
+# ── Conversation recall ────────────────────────────────────────
 #
 # Answers "what exactly did we decide, and when" — which exchange matched, not
 # only which conversation — without scanning every turn.
@@ -3104,7 +3104,7 @@ def conversation_fts_sql(engine: str) -> str:
     return CONVERSATION_FTS_SQL_TEMPLATE.format(engine=require_text_search_engine(engine))
 
 
-# ── FTS4 → FTS5 (RAIKER-2025) ────────────────────────────────────────────────
+# ── FTS4 → FTS5 ────────────────────────────────────────────────
 #
 # Applied by `SQLiteStore._migrate_text_search_engine`, not `_apply_migration`,
 # because the decision is conditional on what the build supports and the rebuild
@@ -3114,7 +3114,7 @@ def conversation_fts_sql(engine: str) -> str:
 TEXT_SEARCH_FTS5_MIGRATION_ID = "RAIKER-2025-text-search-fts5"
 
 
-# ── Owner-managed web egress blocklist (RAIKER-2021) ─────────────────────────
+# ── Owner-managed web egress blocklist ─────────────────────────
 #
 # The owner edits their own policy about *public* destinations here. It is
 # safe to edit from a browser because it is not the last boundary: the address
@@ -3140,7 +3140,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_web_blocklist_rule
 """
 
 
-# ── Session-scoped git credential grants (RAIKER-2022) ───────────────────────
+# ── Session-scoped git credential grants ───────────────────────
 #
 # A push needs a credential, and the credential is the owner's. Holding it in the
 # process environment for the life of the host means every command the runtime
@@ -3169,7 +3169,7 @@ CREATE INDEX IF NOT EXISTS idx_git_grants_active
 """
 
 
-# ── Governed command runs (RAIKER-2030) ────────────────────────────────────
+# ── Governed command runs ────────────────────────────────────
 #
 # Commands are durable governed records, not ephemeral subprocess return
 # values. Executable material stays encrypted; query surfaces receive only the
@@ -3328,7 +3328,7 @@ ALTER TABLE command_runs ADD COLUMN authority_id TEXT NOT NULL DEFAULT '';
 """
 
 
-# BUG-194 — owner-approved filtered egress grants and metadata-only verdicts.
+# Owner-approved filtered egress grants and metadata-only verdicts.
 COMMAND_EGRESS_MIGRATION_ID = "RAIKER-2039-command-egress-grants"
 
 COMMAND_EGRESS_SQL = """
@@ -3367,7 +3367,7 @@ CREATE INDEX IF NOT EXISTS idx_command_egress_verdicts_owner_run
 """
 
 
-# BUG-215 — a turn's own reasoning, and whether it was kept.
+# A turn's own reasoning, and whether it was kept.
 #
 # Reasoning was a stream fact and only a stream fact: it filled a collapsed
 # block while the turn ran and was gone on reload, so a re-opened conversation
@@ -3390,9 +3390,9 @@ ALTER TABLE turns ADD COLUMN reasoning_chars INTEGER NOT NULL DEFAULT 0;
 """
 
 
-# ── Owner-selected embedding backend (RAIKER-2034) ───────────────────────────
+# ── Owner-selected embedding backend ───────────────────────────
 #
-# MEM-03 — the vector leg of hybrid retrieval embedded the query with the
+# The vector leg of hybrid retrieval embedded the query with the
 # hashing trick regardless of what produced the stored vectors, so a search
 # either compared two different vector spaces or compared a lexical signal with
 # itself. Which space to search is an owner decision with a real trade-off
@@ -3409,9 +3409,9 @@ ALTER TABLE memory_settings ADD COLUMN embedding_backend TEXT NOT NULL DEFAULT '
 """
 
 
-# ── Reference graph over the citation ledger (RAIKER-2035) ───────────────────
+# ── Reference graph over the citation ledger ───────────────────
 #
-# MEM-14 — `turn_sources` is Raiker's link table: one row per source a turn
+# `turn_sources` is Raiker's link table: one row per source a turn
 # actually used, carrying the target's `locator` and the bounded `passage` that
 # reached the model. Read the other way round it answers the two questions a
 # reference graph exists to answer — *which work cited this?* and *what was
@@ -3430,7 +3430,7 @@ CREATE INDEX IF NOT EXISTS idx_turn_sources_locator
 """
 
 
-# MEM-10 remainder — a vector index is only safe if it is rebuilt whenever the
+# A vector index is only safe if it is rebuilt whenever the
 # *eligible* corpus changes.  This durable monotonic revision lets a process-local
 # ANN cache answer the common read without re-decoding every embedding, while SQL
 # itself invalidates it on vector, projection or memory-state mutations.
@@ -3477,7 +3477,7 @@ END;
 """
 
 
-# BUG-216 — the last checkpoint-capture result is a durable readiness fact.
+# The last checkpoint-capture result is a durable readiness fact.
 CHECKPOINT_CAPTURE_HEALTH_MIGRATION_ID = "RAIKER-2036-checkpoint-capture-health"
 
 CHECKPOINT_CAPTURE_HEALTH_SQL = """
@@ -3493,7 +3493,7 @@ CREATE TABLE IF NOT EXISTS checkpoint_capture_health (
 """
 
 
-# MEM-06 — owner-scoped, idempotent relationship proposals.
+# Owner-scoped, idempotent relationship proposals.
 MEMORY_RELATIONSHIP_EXTRACTION_MIGRATION_ID = "RAIKER-2037-memory-relationship-extraction"
 
 MEMORY_RELATIONSHIP_EXTRACTION_SQL = """
@@ -3554,7 +3554,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_memory_candidates_turn_source
 """
 
 
-# BUG-234 — the Model Context Protocol revision a server actually negotiated.
+# The Model Context Protocol revision a server actually negotiated.
 # Raiker offered `2024-11-05` for five revisions and nothing in the product or
 # the documentation said so, which made "why will this server not connect" an
 # unanswerable question. The revision is recorded per server so Extensions → MCP
@@ -3566,7 +3566,7 @@ ALTER TABLE mcp_servers ADD COLUMN protocol_version TEXT;
 """
 
 
-# BUG-240 — semantic projections for managed knowledge-file chunks. The stored
+# Semantic projections for managed knowledge-file chunks. The stored
 # file bytes remain authoritative; this table only links a revision-bound text
 # chunk to a vector that can be deleted and rebuilt with the chunk projection.
 MANAGED_FILE_CHUNK_VECTORS_MIGRATION_ID = "RAIKER-2044-managed-file-chunk-vectors"
@@ -3585,7 +3585,7 @@ CREATE INDEX IF NOT EXISTS idx_managed_file_chunk_vectors_space
 """
 
 
-# BUG-225 — a pairing's inbound route is owner configuration, not a field an
+# A pairing's inbound route is owner configuration, not a field an
 # untrusted message may choose.  ``record_only`` preserves the historical
 # fail-closed behaviour for every existing pairing.  The owner sender and
 # target are separate facts so an allowlisted sender never becomes the owner by
@@ -3613,7 +3613,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_skills_owner_command
 """
 
 
-# ADD-22 — the owner's answer to a mid-turn question.
+# The owner's answer to a mid-turn question.
 #
 # A question rides the approval transport and is not an approval, so its result
 # is not `approved`/`rejected` but the option the owner picked. That does not fit
@@ -3627,7 +3627,7 @@ ALTER TABLE approvals ADD COLUMN answer_json TEXT;
 """
 
 
-# BUG-270 — a fresh install named an Ollama model nobody has.
+# A fresh install named an Ollama model nobody has.
 #
 # `ollama-local-openai-compatible` is the only shipped profile that both names a
 # concrete *third-party* model and carries `is_native_default`, so a brand-new
@@ -3638,7 +3638,7 @@ ALTER TABLE approvals ADD COLUMN answer_json TEXT;
 # provider, so the declaration was inert.
 #
 # This table is what makes the declaration enforceable *without* turning a
-# status read into a probe (FIXED-357).  Detection is a PATH lookup, never a
+# status read into a probe.  Detection is a PATH lookup, never a
 # connection, and its result is written here once so every later read is a row
 # read.  It is machine-scoped rather than owner-scoped: whether a binary exists
 # on this host is not a fact about a principal.
@@ -3654,7 +3654,7 @@ CREATE TABLE IF NOT EXISTS local_runtime_presence (
 """
 
 
-# C11 — a routine's cycles belong in a conversation, not in a shared inbox.
+# a routine's cycles belong in a conversation, not in a shared inbox.
 #
 # Every task for a principal ran in one `sess_inbox_<principal>` session, so the
 # overnight research routine and the hourly build check interleaved their turns
@@ -3675,7 +3675,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_thread_session
 """
 
 
-# B14 — the owner accepted part of a change set.
+# The owner accepted part of a change set.
 #
 # An approval governed the whole thing: Accept applied every hunk, Reject applied
 # none, and a reviewer who wanted two of five had to reject and ask again. That
@@ -3716,7 +3716,7 @@ ALTER TABLE mcp_servers ADD COLUMN tool_schemas TEXT;
 """
 
 
-# BUG-234 — a connected server could offer more than Raiker uses, silently.
+# A connected server could offer more than Raiker uses, silently.
 #
 # Raiker speaks the current MCP revision and uses one part of it: tools. A
 # server that also offers resources, prompts, logging or completions — or that
@@ -3772,7 +3772,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_telemetry_destinations_owner_name
 
 # Compatibility backlog #23 — a delegating parent could not say where a child runs.
 #
-# BUG-220 gave a parent ownership of its children's terminal states: it parks as
+# An earlier change gave a parent ownership of its children's terminal states: it parks as
 # `waiting_for_children` and settles when the last one lands. What it could not
 # do is say *how* a child should work. Every task cycle ran with Chat's standing
 # instructions, so a child whose job is "read this repository, make the change,
@@ -3789,7 +3789,7 @@ ALTER TABLE tasks ADD COLUMN surface TEXT NOT NULL DEFAULT 'chat';
 """
 
 
-# BUG-276 — governed events only left when somebody pressed a button.
+# Governed events only left when somebody pressed a button.
 #
 # The wire backlog #18 built delivers only on demand, so events accumulated
 # behind the cursor until an owner looked. A collector that receives while its
@@ -3847,7 +3847,7 @@ CREATE INDEX IF NOT EXISTS idx_image_generations_owner
 """
 
 
-# ── Background worker health (GCR-38) ────────────────────────────────────────
+# ── Background worker health ────────────────────────────────────────
 #
 # The host tick runs four passes every fifteen seconds and each was wrapped in
 # `with suppress(Exception)`. Isolating the passes from one another is right —
@@ -3876,7 +3876,7 @@ CREATE TABLE IF NOT EXISTS background_worker_health (
 """
 
 
-# ── Image lineage: what a generation was made from (BUG-277) ─────────────────
+# ── Image lineage: what a generation was made from ─────────────────
 #
 # The governed image endpoint took a prompt, a size and a model and returned one
 # picture. Nothing recorded what a picture was made *from*, so there was no
@@ -3895,7 +3895,7 @@ CREATE TABLE IF NOT EXISTS background_worker_health (
 # prompt alone, `edit` changed a named image, `variation` asked the same
 # question again. An owner reading a history needs to know which.
 #
-# `project_id` closes BUG-282. It was deferred once, on the grounds that filing
+# `project_id` files an image under a project. It was deferred once, on the grounds that filing
 # an image against a project shape that was about to be designed would be work
 # done twice; the shape is being designed now, so this is the time.
 IMAGE_LINEAGE_MIGRATION_ID = "RAIKER-2071-image-lineage"
@@ -3910,7 +3910,7 @@ CREATE INDEX IF NOT EXISTS idx_image_generations_project
   ON image_generations (owner_principal_id, project_id, created_at DESC);
 """
 
-# BUG-308 — code with this machine's network became its own permission. Before,
+# Code with this machine's network became its own permission. Before,
 # an owner who had turned *Shell commands* (or *Processes*) on could run a
 # script; after, an unset row for the new capability reads as off on an
 # account, and that script would have started refusing — which the owner's
@@ -3948,7 +3948,7 @@ WHERE capability IN ('shell_execution', 'process_execution')
 HAVING COUNT(*) > 0;
 """
 
-# UX-MEM-05 and UX-MEM-08. Two reads the Memory page now makes per listing.
+# Two reads the Memory page now makes per listing.
 #
 # `turn_recalls` was only ever read by conversation ("which memories did this
 # turn get"); the record drawer reads it the other way ("which turns got this
@@ -3979,7 +3979,7 @@ CREATE INDEX IF NOT EXISTS idx_memory_import_batches_owner
   ON memory_import_batches(owner_principal_id, created_at DESC);
 """
 
-# UX-TASK-02 — a schedule says which zone it was composed in, the slot it is
+# A schedule says which zone it was composed in, the slot it is
 # counted from, when it ends and what a missed slot does. All nullable: a row
 # written before this reads as UTC anchored to its current slot, which is what
 # it did, so no existing routine moves when the columns appear.
@@ -3992,7 +3992,7 @@ ALTER TABLE tasks ADD COLUMN missed_run_policy TEXT;
 """
 
 
-# UX-MSG-04 and UX-MSG-06 (release-readiness review §3.10). A test delivery went
+# A test delivery went
 # to whatever URL the owner typed into the test form, so it proved a URL could be
 # reached and nothing about the channel; the destination is now part of the
 # pairing, set once and used by every delivery. The last test's outcome is kept
@@ -4032,10 +4032,10 @@ CREATE INDEX IF NOT EXISTS idx_channel_receipts_connector
 """
 
 
-# UX-DESIGN-01 and UX-DESIGN-03 — a generated picture can be put away and
+# A generated picture can be put away and
 # brought back, and says what research it was sent with.
 #
-# DEC-07 step 4 asks for delete and restore as an asset lifecycle, and the row
+# The design asks for delete and restore as an asset lifecycle, and the row
 # had no state to hold either: the only way out of the gallery was never to
 # have made the picture. `deleted_at` is the recoverable half — the row and its
 # bytes stay, and Design lists it under Recently deleted. Removing it for good
@@ -4051,7 +4051,7 @@ ALTER TABLE image_generations ADD COLUMN deleted_at TEXT;
 ALTER TABLE image_generations ADD COLUMN references_json TEXT;
 """
 
-# DEC-07 step 4 — revert as a new version.
+# Revert as a new version.
 #
 # Going back to an earlier picture must not rewrite history: the versions made
 # since stay in the strip, and the return is itself a version, with the current
@@ -4065,7 +4065,7 @@ IMAGE_RESTORED_FROM_SQL = """
 ALTER TABLE image_generations ADD COLUMN restored_generation_id TEXT;
 """
 
-# DEC-15 step 10 — what the owner accepted of each MCP server's tools, as
+# What the owner accepted of each MCP server's tools, as
 # `{tool name: fingerprint of its declaration}` (`raiker.tools.mcp_review`).
 # Null for every existing row on purpose: a profile written before this keeps
 # offering what it offered, and its stored tools become the accepted set the
@@ -4076,7 +4076,7 @@ MCP_APPROVED_TOOLS_SQL = """
 ALTER TABLE mcp_servers ADD COLUMN approved_tools TEXT;
 """
 
-# DEC-12 step 6 — how many cycles of a routine in a row did not complete. A
+# How many cycles of a routine in a row did not complete. A
 # routine re-arms whatever one cycle did, so without a count it failed every
 # morning for as long as nobody looked; at the limit it is paused instead.
 TASK_FAILED_CYCLES_MIGRATION_ID = "RAIKER-2087-task-failed-cycles"
@@ -4085,7 +4085,7 @@ TASK_FAILED_CYCLES_SQL = """
 ALTER TABLE tasks ADD COLUMN failed_cycles INTEGER NOT NULL DEFAULT 0;
 """
 
-# DEC-12 step 5 — whether the owner was told a background task ended, kept
+# Whether the owner was told a background task ended, kept
 # apart from whether it worked. `delivered`, `failed` (with what failed in
 # `delivery_detail`), or null when no notice was owed — a foreground run, or a
 # task that has not ended. A completed task whose notice failed is still
@@ -4097,7 +4097,7 @@ ALTER TABLE tasks ADD COLUMN delivery_state TEXT;
 ALTER TABLE tasks ADD COLUMN delivery_detail TEXT;
 """
 
-# DEC-21a — whether a notice was put in front of the owner, per channel, kept
+# Whether a notice was put in front of the owner, per channel, kept
 # apart from whether they have read it. `interrupt`, `critical_exception`,
 # `quiet_hours` or `muted`, decided when the notice is written. Null for every
 # existing row on purpose: a notice written before quiet hours existed keeps
@@ -4113,7 +4113,7 @@ ALTER TABLE notifications ADD COLUMN quiet_until TEXT;
 ALTER TABLE notifications ADD COLUMN summarised_at TEXT;
 """
 
-# DEC-24 step 6 / BUG-322 — the last result of the host's search-index check,
+# The last result of the host's search-index check,
 # one row per index (the three text indexes and the vector store). The check is
 # read-only and runs on the host tick, so a damaged index is named on the
 # attention list without anyone opening Diagnostics first. `first_damaged_at`
@@ -4130,7 +4130,7 @@ CREATE TABLE IF NOT EXISTS search_index_health (
 );
 """
 
-# DEC-12 step 6 — the longest one run of a routine may take, in minutes. Null
+# The longest one run of a routine may take, in minutes. Null
 # reads as the default (`raiker.tasks.run_limit.DEFAULT_MAX_RUN_MINUTES`), so
 # every existing routine gets a bound without a value invented per row.
 TASK_RUN_LIMIT_MIGRATION_ID = "RAIKER-2091-task-run-limit"
@@ -4139,7 +4139,7 @@ TASK_RUN_LIMIT_SQL = """
 ALTER TABLE tasks ADD COLUMN max_run_minutes INTEGER;
 """
 
-# DEC-21 Notifications — deduplication. The same unread notice raised again
+# Deduplication. The same unread notice raised again
 # within ten minutes is counted on the first one rather than written again, so
 # a monitor that trips every pass does not bury the record or alert the owner
 # once per pass. `repeat_count` is how many times it was raised again.
@@ -4150,7 +4150,7 @@ ALTER TABLE notifications ADD COLUMN repeat_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE notifications ADD COLUMN last_repeated_at TEXT;
 """
 
-# DEC-12 step 6 — the most tool calls one run of a routine may make. Null is
+# The most tool calls one run of a routine may make. Null is
 # no limit of its own beyond the turn's runaway guard, which is how every
 # routine ran before this.
 TASK_TOOL_LIMIT_MIGRATION_ID = "RAIKER-2093-task-tool-limit"
@@ -4159,7 +4159,7 @@ TASK_TOOL_LIMIT_SQL = """
 ALTER TABLE tasks ADD COLUMN max_tool_calls INTEGER;
 """
 
-# §13.2 item 6 — an owner-scoped, payload-bound idempotency key per creating
+# An owner-scoped, payload-bound idempotency key per creating
 # request. `response_json` is NULL while the first request is still running, so
 # a second one with the same key waits its turn rather than creating twice.
 IDEMPOTENCY_KEYS_MIGRATION_ID = "RAIKER-2094-idempotency-keys"
@@ -4177,7 +4177,7 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 CREATE INDEX IF NOT EXISTS idx_idempotency_keys_created ON idempotency_keys(created_at);
 """
 
-# DEC-12 step 6 — a routine's own cost limit for one run, in US dollars. NULL
+# A routine's own cost limit for one run, in US dollars. NULL
 # means no limit of its own.
 TASK_COST_LIMIT_MIGRATION_ID = "RAIKER-2095-task-cost-limit"
 
@@ -4185,7 +4185,7 @@ TASK_COST_LIMIT_SQL = """
 ALTER TABLE tasks ADD COLUMN max_run_cost_usd REAL;
 """
 
-# DEC-14 step 10 — a paired channel the owner has paused. Paused is not off: an
+# A paired channel the owner has paused. Paused is not off: an
 # allowlisted message is still received and recorded with its receipt, but it
 # starts no work, and nothing is delivered to or relayed through the channel.
 CHANNEL_PAUSE_MIGRATION_ID = "RAIKER-2096-channel-pause"
@@ -4195,7 +4195,7 @@ ALTER TABLE channel_pairings ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE channel_pairings ADD COLUMN paused_at TEXT;
 """
 
-# DEC-21 Git credential — when the credential was last lent and for what, so
+# When the credential was last lent and for what, so
 # the page can say "last used" rather than only how many times. ``consumed_at``
 # is the *first* use and stays that.
 GIT_CREDENTIAL_LAST_USE_MIGRATION_ID = "RAIKER-2097-git-credential-last-use"
@@ -4205,7 +4205,7 @@ ALTER TABLE git_credential_grants ADD COLUMN last_used_at TEXT;
 ALTER TABLE git_credential_grants ADD COLUMN last_operation TEXT;
 """
 
-# DEC-12 step 4 / §13.2 item 7 — a claim on a task run is fenced. Each claim
+# A claim on a task run is fenced. Each claim
 # takes the next generation, and settling a run first swaps the generation it
 # was claimed at for the next one: whoever swaps first settles, and a worker
 # whose claim was taken from it — a host that settled a run it believed
@@ -4216,7 +4216,7 @@ TASK_CLAIM_GENERATION_SQL = """
 ALTER TABLE tasks ADD COLUMN claim_generation INTEGER NOT NULL DEFAULT 0;
 """
 
-# DEC-24 step 2 — the owner's one spending limit across every model and
+# The owner's one spending limit across every model and
 # surface, read at each turn's safe boundary (``raiker.runtime.spend_limit``).
 # Kept as text so the stored amount is exactly the one the owner typed.
 OWNER_SPEND_LIMIT_MIGRATION_ID = "RAIKER-2099-owner-spend-limit"
@@ -4229,7 +4229,7 @@ CREATE TABLE IF NOT EXISTS owner_spend_limits (
 );
 """
 
-# DEC-14 step 4 — a provider's own event id, kept for the message Raiker
+# A provider's own event id, kept for the message Raiker
 # accepted under it. Telegram re-sends an update it got no 2xx for, and a long
 # turn can outlast its patience; without the id the re-send was a second
 # message and started a second turn. The key is the provider's id (or a
@@ -4250,7 +4250,7 @@ CREATE INDEX IF NOT EXISTS idx_channel_inbound_events_created
   ON channel_inbound_events(created_at);
 """
 
-# DEC-12 step 4 — the lease half of a scheduled run's claim. The worker renews
+# The lease half of a scheduled run's claim. The worker renews
 # ``run_heartbeat_at`` while its run is going, under its claim generation; a
 # run whose heartbeat has lapsed has no worker left on it, and the host's next
 # pass settles it — the same settlement a restart gives, without waiting for
@@ -4261,7 +4261,7 @@ TASK_RUN_HEARTBEAT_SQL = """
 ALTER TABLE tasks ADD COLUMN run_heartbeat_at TEXT;
 """
 
-# DEC-14 step 3 — the name an allowed sender goes by on the channel, as the
+# The name an allowed sender goes by on the channel, as the
 # channel's own messages carry it. Raiker cannot list a Telegram bot's chats,
 # so it learns a label the first time an allowed sender writes, and Messaging
 # shows "@alex (4242)" where it showed "4242". Only for ids on the allowlist,
@@ -4272,7 +4272,7 @@ CHANNEL_SENDER_LABELS_SQL = """
 ALTER TABLE channel_pairings ADD COLUMN sender_labels_json TEXT;
 """
 
-# DEC-14 step 7 — what became of an outbound delivery after it was sent, and
+# What became of an outbound delivery after it was sent, and
 # whether the owner has looked at one that did not arrive. The provider's own
 # id for a delivered message (Telegram's ``message_id``) ties the receipt to
 # the platform's record; ``outcome_unknown_at`` is the stage a delivery the host
@@ -4288,7 +4288,7 @@ ALTER TABLE channel_receipts ADD COLUMN outcome_unknown_at TEXT;
 ALTER TABLE channel_receipts ADD COLUMN reviewed_at TEXT;
 """
 
-# DEC-22 step 3 — "Retry creates a new attempt linked to its source." A retry
+# "Retry creates a new attempt linked to its source." A retry
 # re-sent the same words as an unrelated new turn, so nothing recorded that
 # two turns were one request asked twice. The link is its own row, written when
 # the retry is accepted and before its turn exists; the source must be a turn
@@ -4305,7 +4305,7 @@ CREATE TABLE IF NOT EXISTS turn_retries (
 CREATE INDEX IF NOT EXISTS idx_turn_retries_source ON turn_retries(retry_of_turn_id);
 """
 
-# DEC-22 steps 1–2 — "serialize control decisions per session and reject stale
+# "serialize control decisions per session and reject stale
 # commands." Each client (a browser tab, the terminal) numbers the stop and
 # steer commands it sends for a conversation; the last number taken and what
 # that command was are kept here, so a command that arrives after a later one
@@ -4324,7 +4324,7 @@ CREATE TABLE IF NOT EXISTS session_control_sequences (
 );
 """
 
-# BUG-336 — what an approval of a push was shown. The approval row keeps the
+# What an approval of a push was shown. The approval row keeps the
 # model's arguments (a remote and a branch, both optional), and the push used to
 # send whatever the branch held when it ran. The remote, the URL git will
 # contact, the branch and the commit at its head are recorded here when the
@@ -4344,7 +4344,7 @@ CREATE TABLE IF NOT EXISTS git_push_bindings (
 );
 """
 
-# ADD-27 GH-17 — a grant names what it lends for. A grant was the owner, a
+# A grant names what it lends for. A grant was the owner, a
 # scope and (for a session grant) a session; it now also carries the operation,
 # the repository (``github.com/owner/name``), the branch, and the credential and
 # account it lends. A column left empty is a dimension the owner did not narrow,
@@ -4359,7 +4359,7 @@ ALTER TABLE git_credential_grants ADD COLUMN credential_id TEXT;
 ALTER TABLE git_credential_grants ADD COLUMN account_id TEXT;
 """
 
-# ADD-27 — the GitHub connection (DEC-21b as amended 2026-10-12). One place for
+# The GitHub connection. One place for
 # everything the connection knows, none of it a secret: secrets stay in the
 # vault (``connector_credentials``) and these rows name them by reference.
 #
@@ -4499,8 +4499,8 @@ CREATE TABLE IF NOT EXISTS repository_delegations (
 CREATE INDEX IF NOT EXISTS idx_repository_delegations_principal ON repository_delegations(principal_id);
 """
 
-# BUG-333 / DEC-24 step 2 — "separate estimated from settled usage". A stopped
-# stream from a provider that reports usage only in its final chunk (OpenAI,
+# "separate estimated from settled usage". A stopped
+# stream from a provider that reports usage only in its final chunk (the chat-completions provider,
 # OpenRouter, Ollama) has said nothing, yet the input was sent and billed. Such
 # a row is written as an estimate from the request and the text already shown,
 # and says so: every limit counts it, and nothing presents it as settled.
@@ -4510,7 +4510,7 @@ MODEL_USAGE_ESTIMATES_SQL = """
 ALTER TABLE model_usage_ledger ADD COLUMN estimated INTEGER NOT NULL DEFAULT 0;
 """
 
-# BUG-315 — a Telegram turn's answer goes back over Telegram (owner decision,
+# A Telegram turn's answer goes back over Telegram (owner decision,
 # 2026-10-13: a reply to the owner's own message is sent without asking, unless
 # it carries sensitive information, which is held for the owner to send). A
 # held reply is an outbound receipt that waits: ``held_at`` says so, and the
@@ -4524,7 +4524,7 @@ ALTER TABLE channel_receipts ADD COLUMN turn_id TEXT;
 ALTER TABLE channel_receipts ADD COLUMN reply_to_receipt_id TEXT;
 """
 
-# BUG-345 — first-run setup offered *Local only* and nothing ever enforced it:
+# First-run setup offered *Local only* and nothing ever enforced it:
 # a turn on a cloud model was sent exactly as under the other answer. The owner
 # chose to remove the choice rather than turn a first-run answer into a policy,
 # so a stored `local_first` is rewritten to the behaviour it always had.
@@ -4534,7 +4534,7 @@ SETUP_PRIVACY_MODE_SQL = """
 UPDATE setup_state SET privacy_mode = 'balanced' WHERE privacy_mode = 'local_first';
 """
 
-# BR-D01 — the checks an owner declares for a project. A Build turn that changed
+# The checks an owner declares for a project. A Build turn that changed
 # files is `completed_verified` only when each of these ran, exactly as written,
 # after its last change and passed; the commands are the owner's, the results are
 # the runtime's own records, so neither half is the model's say-so.
@@ -4544,7 +4544,7 @@ PROJECT_CHECKS_SQL = """
 ALTER TABLE project_contexts ADD COLUMN checks_json TEXT NOT NULL DEFAULT '[]';
 """
 
-# BR-D01 — where a command ran, in plain form. The working directory was only
+# Where a command ran, in plain form. The working directory was only
 # inside the encrypted execution material, so a Build outcome could not tell a
 # check that ran in the repository from the same command run somewhere else.
 # It is a workspace-relative locator (never absolute, never `..`), the same
@@ -4556,7 +4556,7 @@ COMMAND_RUN_CWD_SQL = """
 ALTER TABLE command_runs ADD COLUMN cwd TEXT NOT NULL DEFAULT '.';
 """
 
-# BR-D02 — the execution target a Build turn started against: which folder,
+# The execution target a Build turn started against: which folder,
 # repository, branch and commit, and its fingerprint. The outcome compares the
 # target now with this row, so a branch switched or a folder moved under a turn
 # is reported instead of verified across.
@@ -4577,7 +4577,7 @@ CREATE INDEX IF NOT EXISTS idx_build_turn_targets_session
   ON build_turn_targets(owner_principal_id, session_id, created_at);
 """
 
-# BR-D04 — an exact-patch review, stored by the fingerprint of the patch it
+# An exact-patch review, stored by the fingerprint of the patch it
 # read. Reviewing the same patch again returns the stored findings instead of a
 # second, duplicate set; a different patch is a different row.
 PATCH_REVIEWS_MIGRATION_ID = "RAIKER-2115-patch-reviews"
@@ -4595,7 +4595,7 @@ CREATE INDEX IF NOT EXISTS idx_patch_reviews_repo
   ON patch_reviews(owner_principal_id, repo_id, created_at DESC);
 """
 
-# BR-D04 — a selected model's review of an exact patch. Stored by the patch
+# A selected model's review of an exact patch. Stored by the patch
 # fingerprint *and* the model that read it, so asking the same model about the
 # same patch twice returns the stored reading instead of a second one, while a
 # different model, or a changed patch, is a new row.
@@ -4616,7 +4616,7 @@ CREATE INDEX IF NOT EXISTS idx_patch_model_reviews_patch
   ON patch_model_reviews(owner_principal_id, repo_id, fingerprint, created_at DESC);
 """
 
-# BR-12 — what GitHub confirmed about a pull request Raiker opened: the
+# What GitHub confirmed about a pull request Raiker opened: the
 # repository, branch, head commit, number and URL, read back from GitHub after
 # the create call rather than taken from its response alone.
 PULL_REQUEST_RECEIPTS_MIGRATION_ID = "RAIKER-2117-pull-request-receipts"
@@ -4644,7 +4644,7 @@ CREATE INDEX IF NOT EXISTS idx_pull_request_receipts_owner
   ON pull_request_receipts(owner_principal_id, created_at DESC);
 """
 
-# BR-02 / BR-D03 — the repository a scheduled Build task was set up for. A
+# The repository a scheduled Build task was set up for. A
 # cycle runs only against that repository; one that finds Build pointed at
 # another is refused rather than run in a checkout nobody scheduled it for.
 BUILD_TASK_TARGETS_MIGRATION_ID = "RAIKER-2118-build-task-targets"
@@ -4661,7 +4661,7 @@ CREATE TABLE IF NOT EXISTS build_task_targets (
 );
 """
 
-# MEM-MODE-02 — the owner's ambient-recall mode, and what each turn used.
+# The owner's ambient-recall mode, and what each turn used.
 #
 # ``recall_mode`` is ``off`` (no ambient recall), ``brief`` (the bounded Memory
 # Brief only) or ``search_when_relevant`` (the brief plus governed retrieval).
@@ -4696,7 +4696,7 @@ CREATE INDEX IF NOT EXISTS idx_turn_memory_disclosures_principal
 """
 
 
-# DW-01 to DW-11 — Raiker Design's structured documents. A document is an
+# Raiker Design's structured documents. A document is an
 # owner-scoped layer tree; every change is a numbered version holding its
 # snapshot, the actor, the ids it touched and the operations that made it, so
 # history is never rewritten and a stale change can be detected by scope. Design
@@ -4801,7 +4801,7 @@ CREATE INDEX IF NOT EXISTS idx_design_handoffs_document
   ON design_handoffs(owner_principal_id, document_id, created_at DESC);
 """
 
-# PA-D01 / PA-D02 — durable goals and Settings-owned execution profiles.
+# Durable goals and Settings-owned execution profiles.
 #
 # A goal is an owner-scoped outcome: success criteria, an ordered plan of steps
 # and a server-owned status. Its steps run as ordinary tasks (``task_id``), so a
@@ -4822,7 +4822,7 @@ CREATE INDEX IF NOT EXISTS idx_design_handoffs_document
 # reads it the way it reads Incognito.
 GOALS_AND_EXECUTION_PROFILES_MIGRATION_ID = "RAIKER-2121-goals-and-execution-profiles"
 
-# QUI-P02 — the conversation's profile (Careful or Standard) belongs to the
+# The conversation's profile (Careful or Standard) belongs to the
 # conversation, not to the browser it was chosen in, so another device opening
 # the same conversation sees the same choice (owner's decision, 2026-10-25). A
 # label the composer sends as a narrowing override; it grants nothing.
@@ -4831,7 +4831,7 @@ SESSION_PROFILE_SQL = """
 ALTER TABLE sessions ADD COLUMN conversation_profile TEXT NOT NULL DEFAULT 'standard';
 """
 
-# QUI-F15 — a block of an answer the owner pinned to the Library (and, from
+# A block of an answer the owner pinned to the Library (and, from
 # the block toolbar, to a project). The block is copied from the turn's stored
 # answer and re-validated by the runtime, never taken from the browser, so a
 # pin can only hold what the transcript already showed. ``part_index`` is the
@@ -4855,7 +4855,7 @@ CREATE INDEX IF NOT EXISTS idx_library_pins_owner
   ON library_pins(owner_principal_id, created_at DESC);
 """
 
-# QUI-F03 — an aim Raiker offered to track as a goal and the owner answered
+# An aim Raiker offered to track as a goal and the owner answered
 # *Not now*. Kept as the aim's keywords, so the same aim worded differently in
 # a later conversation is recognised and never offered again.
 GOAL_SUGGESTION_DISMISSALS_MIGRATION_ID = "RAIKER-2124-goal-suggestion-dismissals"
@@ -4869,7 +4869,7 @@ CREATE TABLE IF NOT EXISTS goal_suggestion_dismissals (
 );
 """
 
-# QUI-F07 — named accounts per service. Every installed connector has its
+# Named accounts per service. Every installed connector has its
 # ``default`` account, whose credential stays where it always was (keyed by the
 # connector id); a further account the owner adds ("Personal Gmail") has its own
 # credential slot keyed ``<connector_id>#<account_id>``. A write intent records
@@ -4887,7 +4887,7 @@ CREATE TABLE IF NOT EXISTS connector_accounts (
 ALTER TABLE connector_write_intents ADD COLUMN account_id TEXT;
 """
 
-# QUI-F19 — undo windows. An approved connector write is held for a few
+# Undo windows. An approved connector write is held for a few
 # seconds before it is sent (``status = 'held'`` until ``held_until``); Undo or
 # Stop inside that window sets ``status = 'undone'`` and nothing is sent. A
 # host that stops mid-hold leaves the intent ``held``, which is never sent
@@ -4898,7 +4898,7 @@ ALTER TABLE connector_write_intents ADD COLUMN held_until TEXT;
 ALTER TABLE connector_write_intents ADD COLUMN undone_at TEXT;
 """
 
-# QUI-F21 — a project's own permission limits ("may push to this one
+# A project's own permission limits ("may push to this one
 # repository only"). They only narrow: a limit refuses what the owner's
 # permissions would otherwise allow for a conversation filed in the project,
 # and never allows anything those permissions refuse. An empty list for a kind
@@ -4912,7 +4912,7 @@ CREATE TABLE IF NOT EXISTS project_limits (
 );
 """
 
-# QUI-F06 — a routine's results also sent to a connected channel. Only with
+# A routine's results also sent to a connected channel. Only with
 # the owner's consent given when the routine was set up (``consented_at``); each
 # send still passes the channel's own gate, decision mode, pairing and egress.
 ROUTINE_DELIVERIES_MIGRATION_ID = "RAIKER-2128-routine-deliveries"
@@ -4928,7 +4928,7 @@ CREATE TABLE IF NOT EXISTS routine_deliveries (
 );
 """
 
-# BUG-358 — remote access by MFA. A session records how it was established
+# Remote access by MFA. A session records how it was established
 # (``assurance``: password or mfa), where (``origin``: the local listener or a
 # remote one), and which enrolment it was verified against (``mfa_epoch``),
 # because a session must not outlive the factor that admitted it. The account
@@ -5060,7 +5060,7 @@ CREATE TABLE IF NOT EXISTS session_memory_withholds (
 );
 """
 
-# ── The migration registry (OPT-07) ─────────────────────────────────────────
+# ── The migration registry ─────────────────────────────────────────
 #
 # The order a fresh database is built in, as data. Before this, bootstrap wired
 # every migration by hand — two imports and one call each, about a thousand
@@ -5107,7 +5107,7 @@ MigrationStep = Migration | SearchMigration | RunnerStep
 # Models, and which model each managed slot was serving, so the servers the
 # owner deployed come back when Raiker starts again. A deployment row is deleted
 # when the owner stops that slot; a crash or a host restart leaves it in place.
-# QUI-P03 — Allow with limits: a standing grant that names its limits (where it
+# Allow with limits: a standing grant that names its limits (where it
 # applies, recipients or sites, account, uses, attachments, sensitive content).
 # An empty object is a grant made without limits, which behaves as before.
 GRANT_LIMITS_MIGRATION_ID = "RAIKER-2131-grant-limits"
@@ -5115,7 +5115,7 @@ GRANT_LIMITS_SQL = """
 ALTER TABLE standing_grants ADD COLUMN limits_json TEXT NOT NULL DEFAULT '{}';
 """
 
-# QUI-P04 — what Raiker may do with one connection: Read only, Ask before
+# What Raiker may do with one connection: Read only, Ask before
 # changes, or Custom. One row per owner and connection; none reads as Custom.
 CONNECTOR_POLICIES_MIGRATION_ID = "RAIKER-2132-connector-policies"
 CONNECTOR_POLICIES_SQL = """
@@ -5129,7 +5129,7 @@ CREATE TABLE IF NOT EXISTS connector_policies (
 """
 
 # RAIKER.md — reviewed global and project-root instruction files
-# (docs/architecture/RAIKER_MD_INSTRUCTIONS.md). A project uses its files only
+# A project uses its files only
 # after the owner turns them on (``instruction_file_settings``); a review binds
 # the owner, the scope, the project, its root identity, the file's SHA-256 and
 # the projection version. Disable keeps a row with ``disabled = 1`` and no
@@ -5158,9 +5158,8 @@ CREATE TABLE IF NOT EXISTS instruction_file_reviews (
 """
 
 MCP_CALL_MODE_MIGRATION_ID = "RAIKER-2135-mcp-server-call-mode"
-#: MCP-HOST — per server, whether its accepted tools may be called without a
-#: standing decision mode: ``ask`` (the default) or ``allow``, as Codex keeps an
-#: approval mode per server and Claude Code an allow rule per MCP server.
+#: Per server, whether its accepted tools may be called without a
+#: standing decision mode: ``ask`` (the default) or ``allow``.
 MCP_CALL_MODE_SQL = """
 ALTER TABLE mcp_servers ADD COLUMN call_mode TEXT NOT NULL DEFAULT 'ask';
 ALTER TABLE mcp_servers ADD COLUMN runs_as TEXT NOT NULL DEFAULT 'sandbox';
@@ -5172,7 +5171,7 @@ ALTER TABLE sessions ADD COLUMN incognito INTEGER NOT NULL DEFAULT 0 CHECK (inco
 """
 
 TURN_RECALL_REASON_MIGRATION_ID = "RAIKER-2138-turn-recall-reason"
-#: Review 07 §1 — why a memory reached a turn, and which revision it was.
+#: Why a memory reached a turn, and which revision it was.
 #: ``reason`` is ``brief`` (always given), ``search`` (matched the message) or
 #: ``inherited`` (carried from the conversation this one continues); empty on
 #: turns recorded before this, which the transcript says plainly. ``revision``
@@ -5184,7 +5183,7 @@ ALTER TABLE turn_recalls ADD COLUMN revision TEXT NOT NULL DEFAULT '';
 """
 
 CHANNEL_SENDER_ROUTES_MIGRATION_ID = "RAIKER-2139-channel-sender-routes"
-#: 06 §3 — exact bindings from one verified sender on a pairing to a project
+#: Exact bindings from one verified sender on a pairing to a project
 #: and, optionally, a conversation in it. Owner configuration, part of the
 #: pairing's revision; an inbound message cannot choose or change it.
 CHANNEL_SENDER_ROUTES_SQL = """
@@ -5192,7 +5191,7 @@ ALTER TABLE channel_pairings ADD COLUMN sender_routes_json TEXT NOT NULL DEFAULT
 """
 
 AGENT_PRESETS_MIGRATION_ID = "RAIKER-2140-agent-presets"
-#: 06 §5 — named, versioned project presets: a persona and a model to start a
+#: Named, versioned project presets: a persona and a model to start a
 #: conversation with. Every edit is a new version row; a conversation records
 #: the version it uses. A preset carries no tool, grant or data scope: what a
 #: turn may do is still decided by policy at the time of the turn.
@@ -5317,7 +5316,7 @@ ALTER TABLE memory_settings ADD COLUMN vault_path TEXT;
 """
 
 PERSONAS_MIGRATION_ID = "RAIKER-2134-personas"
-#: ADR-0005 — composer personas. Owner data under the account; the ceiling is
+#: Composer personas. Owner data under the account; the ceiling is
 #: a JSON list of tool families (NULL inherits the turn's tools).
 PERSONAS_SQL = """
 CREATE TABLE IF NOT EXISTS personas (
@@ -5806,7 +5805,7 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     Migration(CHANNEL_READ_PLACES_MIGRATION_ID, CHANNEL_READ_PLACES_SQL),
 )
 
-#: DEC-17 step 8 — how far along the registry this build is, as one number.
+#: How far along the registry this build is, as one number.
 #:
 #: Written into the database header (``PRAGMA user_version``) at the end of
 #: every bootstrap, so a database says which build last shaped it without a

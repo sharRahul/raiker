@@ -1,4 +1,4 @@
-"""BUG-299 — a task's attempts have an address, and the address is its own events.
+"""A task's attempts have an address, and the address is its own events.
 
 Three things had to become true. A cycle has to record that it *started*, or a
 history is a list of endings. A routine's cycle has to record how it *settled*,

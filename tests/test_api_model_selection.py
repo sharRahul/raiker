@@ -224,7 +224,7 @@ class TestSetModelSelection:
     def test_fresh_workspace_names_no_model_when_ollama_is_not_installed(
         self, client: TestClient, owner_token: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """BUG-270 — the native default is a claim about this machine.
+        """The native default is a claim about this machine.
 
         `ollama-local-openai-compatible` is the only shipped profile that both
         names a concrete third-party model and carries `is_native_default`, so a
@@ -475,7 +475,7 @@ def test_model_connection_survives_application_restart(
 
 
 class TestWorkspaceIdOnAConnection:
-    """BUG-274 — an identity-linked key acts inside one workspace.
+    """An identity-linked key acts inside one workspace.
 
     The route has to be able to *add* that workspace to a connection that
     already holds a key. A save otherwise replaces the whole stored payload, so

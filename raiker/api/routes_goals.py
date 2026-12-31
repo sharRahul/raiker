@@ -1,4 +1,4 @@
-"""Durable goals and Settings-owned execution profiles (PA-D01, PA-D02).
+"""Durable goals and Settings-owned execution profiles.
 
 Three rules hold for every route here:
 
@@ -150,7 +150,7 @@ def _meaning_embedder(store: SQLiteStore, owner: str, *, purpose: str = "goal-no
 
 @router.get("/api/goals/suggestion")
 async def goal_suggestion(request: Request, session_id: str) -> dict[str, Any]:
-    """QUI-F03 — whether this conversation's latest request is an aim worth tracking.
+    """Whether this conversation's latest request is an aim worth tracking.
 
     Read-only and local: the answer fills nothing and creates nothing. Chat
     offers it under the latest answer; *Track it* opens the Goals form filled
@@ -174,7 +174,7 @@ async def goal_suggestion(request: Request, session_id: str) -> dict[str, Any]:
 
 @router.post("/api/goals/suggestion/dismiss")
 async def dismiss_goal_suggestion(body: GoalSuggestionDismissRequest, request: Request) -> dict[str, Any]:
-    """QUI-F03 — *Not now*. The same aim is never offered again."""
+    """*Not now*. The same aim is never offered again."""
     owner, _principal = _owner(request, human=True)
     key = noticing.dismiss(SQLiteStore(_ws(request)), owner_principal_id=owner, words=body.keywords)
     answer: GoalSuggestionDismissed = {"ok": True, "aim_key": key}
@@ -197,7 +197,7 @@ async def list_goals(request: Request) -> dict[str, Any]:
 
 @router.post("/api/goals", status_code=status.HTTP_201_CREATED)
 async def create_goal(body: CreateGoalRequest, request: Request) -> dict[str, Any]:
-    """Intake: a draft goal. A draft has no permission to run (PA-D01)."""
+    """Intake: a draft goal. A draft has no permission to run."""
     owner, principal = _owner(request, human=True)
     coordinator = _coordinator(request)
     project_id = _check_project(coordinator.store, principal, (body.project_id or "").strip())
@@ -256,7 +256,7 @@ async def _act(request: Request, goal_id: str, action: str, base_revision: int) 
 
 @router.post("/api/goals/{goal_id}/accept")
 async def accept_goal(goal_id: str, body: GoalActionRequest, request: Request) -> dict[str, Any]:
-    """Draft → ready under the execution profile Settings binds (PA-D02)."""
+    """Draft → ready under the execution profile Settings binds."""
     answer = await _act(request, goal_id, "accept", body.base_revision)
     return serialize_dto(answer)
 
@@ -402,7 +402,7 @@ async def set_active_execution_profile(body: ExecutionProfileBindingRequest, req
 async def update_execution_profile(
     profile_id: str, body: UpdateExecutionProfileRequest, request: Request
 ) -> dict[str, Any]:
-    """Write the next version. Goals running under the old one pause at a safe boundary (PROF-03)."""
+    """Write the next version. Goals running under the old one pause at a safe boundary."""
     owner, _ = _owner(request, human=True)
     coordinator = _coordinator(request)
     fields = body.model_dump(include=body.model_fields_set - {"base_version"})

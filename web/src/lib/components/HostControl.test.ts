@@ -1,4 +1,4 @@
-// BUG-44 — the panel's account of what this Raiker is.
+// The panel's account of what this Raiker is.
 //
 // The property under test is not "does it render a version": it is that the
 // panel never claims provenance the installation cannot support. A checkout says
@@ -247,7 +247,7 @@ describe("HostControl install and updates", () => {
   });
 });
 
-// BUG-358 — the menu says how the running host is reached, as it reports it.
+// The menu says how the running host is reached, as it reports it.
 describe("HostControl reachability", () => {
   async function line(access: Record<string, unknown>) {
     stubFetch({ "GET /api/host": { ...HOST, access }, "GET /api/host/update": update() });

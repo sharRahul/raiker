@@ -1,7 +1,7 @@
 """The published credential formats Raiker looks for, in one place.
 
 Used by ``scripts/scan_secrets.py`` (CI fails a change that commits one) and by
-the push preview (TOOL-30: a push whose outgoing commits add one is refused
+the push preview (a push whose outgoing commits add one is refused
 before the owner is asked). High-precision shapes only: each is a real
 provider's key format, so a match is a key or a deliberate fixture, never a
 hash or an identifier. A match is reported by a fingerprint, never by value.

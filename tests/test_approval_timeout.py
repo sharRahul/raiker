@@ -1,4 +1,4 @@
-"""QUI-P06 — an unanswered approval expires after the owner's time limit."""
+"""An unanswered approval expires after the owner's time limit."""
 
 from __future__ import annotations
 

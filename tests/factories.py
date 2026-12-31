@@ -1,4 +1,4 @@
-"""Builders for the objects tests construct most (OPT-17).
+"""Builders for the objects tests construct most.
 
 A test that routes one action used to spell out the principal and the action
 field by field — eight lines each, a hundred times over — so the one field the

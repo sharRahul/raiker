@@ -1,4 +1,4 @@
-"""The repository code map (GAP-BUILD B9).
+"""The repository code map.
 
 The agent can `grep`, but not answer "where is this defined" without guessing a
 pattern first. This module is the scan that answers it: a bounded,

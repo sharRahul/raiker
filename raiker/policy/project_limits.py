@@ -1,4 +1,4 @@
-"""QUI-F21 — a project's own permission limits.
+"""A project's own permission limits.
 
 A project can say what work filed in it may reach, in three kinds:
 

@@ -1,7 +1,7 @@
-"""Workstream B / Slice B2 — checkpoint restore executor.
+"""Checkpoint restore executor.
 
 `checkpoint_restore` is an approval-required governed action (it is itself a
-mutation). The executor recomputes the metadata-only restore plan from the B1
+mutation). The executor recomputes the metadata-only restore plan from the earlier
 capture manifest at execution time (never trusting caller-supplied file lists),
 then rewinds only the files recorded in that manifest — refusing any path
 outside the workspace — and, crucially, captures its *own* pre-image of each
@@ -103,7 +103,7 @@ class CheckpointRestoreExecutor:
             capture.authority = authority
             pre = capture.snapshot_path(path, self.capability, session_id=session_id)
             if pre is not None:
-                # BUG-235 — file this restore's own pre-image under the
+                # File this restore's own pre-image under the
                 # *conversation* whose checkpoints a later restore plan selects
                 # on, not under the API session that resolved the approval.
                 # Otherwise "the restore is itself reversible" is true of the

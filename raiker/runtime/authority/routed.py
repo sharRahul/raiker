@@ -1,4 +1,4 @@
-"""Proof that the runtime authority is dispatching *this* action right now (CR-03).
+"""Proof that the runtime authority is dispatching *this* action right now.
 
 **Why this exists.** The governed services — the four connectors, web access
 and the advisor — enforce their own gate and decision mode, because a chat tool
@@ -22,7 +22,7 @@ though nothing had been passed.
 this finding is about. It is not a boundary against hostile code running in
 the same process, which could call :func:`routed_dispatch` itself; the release
 review says as much about handles in general. The type boundary that would
-make construction impossible from outside the authority is RR-AUTHORITY-01.
+make construction impossible from outside the authority is separate work.
 """
 from __future__ import annotations
 

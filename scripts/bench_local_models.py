@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compare candidate local models for running Raiker all day on one 16 GB GPU.
 
-Each model is served behind an OpenAI-compatible ``/v1/chat/completions``
+Each model is served behind a chat-completions ``/v1/chat/completions``
 endpoint (llama.cpp ``llama-server``, Ollama, LM Studio or vLLM) and given
 Raiker's real tool schemas (the default ``core`` projection). Three suites:
 

@@ -29,7 +29,7 @@ const DETAIL = {
   executes_on_approval: false,
 };
 
-// ADD-02 — the same approval as part of a three-call batch the turn parked on.
+// The same approval as part of a three-call batch the turn parked on.
 const BATCHED = {
   ...PENDING,
   approval_id: "appr_batched",
@@ -56,7 +56,7 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-/** QUI-P07 — the queue is a list; its first row's decision opens beside it. */
+/** The queue is a list; its first row's decision opens beside it. */
 async function openFirst() {
   const [first] = within(await screen.findByRole("listbox")).getAllByRole("option");
   await fireEvent.click(first);
@@ -214,7 +214,7 @@ describe("ApprovalsView", () => {
     await waitFor(() => {
       expect(screen.getByText(/metadata-only/i)).toBeInTheDocument();
     });
-    // B14 — the diff is read as a diff now: the added line is its own row,
+    // The diff is read as a diff now: the added line is its own row,
     // labelled for a screen reader rather than told apart by colour alone.
     expect(screen.getByText("hello")).toBeInTheDocument();
     expect(screen.getByText("Added:")).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe("ApprovalsView", () => {
     });
     render(ApprovalsView);
 
-    // QUI-P06 — past its time limit it is not waiting on anyone: History has it.
+    // Past its time limit it is not waiting on anyone: History has it.
     expect(await screen.findByText(/nothing waiting on you/i)).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("tab", { name: /history/i }));
     await openFirst();
@@ -287,7 +287,7 @@ describe("ApprovalsView", () => {
     ).not.toBeInTheDocument();
   });
 
-  // BUG-06 — a file write the owner approves is really performed. The view must
+  // A file write the owner approves is really performed. The view must
   // label the button and report the outcome from what the *server* says it will
   // do, never from a hardcoded assumption about metadata-only resolution.
   it("offers to execute, and names the written file, when the server says approving performs the write", async () => {
@@ -407,7 +407,7 @@ describe("ApprovalsView", () => {
     expect(screen.getByText(/15 B stdout/)).toBeInTheDocument();
   });
 
-  // B2 — resolving an approval closes the tool call the model was waiting on,
+  // Resolving an approval closes the tool call the model was waiting on,
   // so the turn it parked can continue instead of costing the owner a re-prompt.
   it("offers to continue the parked turn when the server says one is waiting", async () => {
     const fetchMock = stubFetch({
@@ -482,7 +482,7 @@ describe("ApprovalsView", () => {
     expect((await screen.findAllByText("Allowed · ran")).length).toBeGreaterThan(0);
   });
 
-  // QUI-P08 — every decision in History names the task it allowed and links to it.
+  // Every decision in History names the task it allowed and links to it.
   it("links each decision in History to the conversation it belongs to", async () => {
     const executed = {
       ...PENDING,
@@ -541,7 +541,7 @@ describe("ApprovalsView", () => {
     expect(await screen.findByText(/executed once: executed/i)).toBeInTheDocument();
   });
 
-  // QUI-P05 — Change on the Raiker Safety card opens this decision here.
+  // Change on the Raiker Safety card opens this decision here.
   it("opens the decision a link names", async () => {
     const second = { ...PENDING, approval_id: "appr_2", tool_name: "edit_file" };
     window.location.hash = "#/approvals?item=appr_2";
@@ -598,7 +598,7 @@ describe("ApprovalsView", () => {
     );
   });
 
-  // ADD-02 — a batched turn asks for several decisions on one turn. Without this
+  // A batched turn asks for several decisions on one turn. Without this
   // the inbox shows three near-identical rows and the owner cannot tell whether
   // the agent is proposing three things or proposing one thing three times.
   it("says which decision of a batch each approval is", async () => {
@@ -649,7 +649,7 @@ describe("ApprovalsView", () => {
     ).toBeInTheDocument();
   });
 
-  // BUG-24 / ADD-02 — walking a batch means resolving and continuing over and
+  // Walking a batch means resolving and continuing over and
   // over, so losing the race to the conversation's own watcher is routine. It is
   // still a success: the turn ran.
   it("reports a continuation that another tab already ran as a success", async () => {
@@ -724,7 +724,7 @@ describe("ApprovalsView", () => {
     expect(await screen.findByText(/critical action was denied/i)).toBeInTheDocument();
   });
 
-  // ADD-22 — a question rides the approval transport and must never look like an
+  // A question rides the approval transport and must never look like an
   // approval. These assert the two halves that keep them apart on screen: the
   // approve/deny controls are *absent*, and the card says what answering does.
   const QUESTION = {
@@ -810,7 +810,7 @@ describe("ApprovalsView", () => {
   });
 });
 
-// B14 remainder — accepting part of a change set.
+// Accepting part of a change set.
 //
 // An approval governed all of it. A reviewer who wanted two of five hunks had
 // to reject everything and ask again, which is the interaction a coding review
@@ -883,7 +883,7 @@ describe("ApprovalsView per-hunk acceptance", () => {
   });
 });
 
-// BUG-271 — a reviewer could narrow a change and could not correct one.
+// A reviewer could narrow a change and could not correct one.
 //
 // An edit is a *different action*, not a smaller one, so it must not appear as
 // a third state of the decision in front of the owner. It denies that proposal

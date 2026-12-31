@@ -5,7 +5,7 @@ browser lease (``web/src/lib/conversationLease.svelte.ts``). That is a hint: it
 is advisory, asynchronous, and absent for any client that is not this web app.
 Two sends that both reach the gateway would interleave two answers into one
 transcript, so the gateway admits one turn per conversation and refuses the
-other with ``turn_in_progress`` (review 05 §3).
+other with ``turn_in_progress``.
 
 A claim is held from admission until the turn settles — including a turn whose
 page went away and that finishes detached. Release is by the turn that holds

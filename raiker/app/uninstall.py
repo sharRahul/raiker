@@ -1,6 +1,6 @@
 """Removing Raiker without removing what the owner actually cares about.
 
-BUG-40. The distribution design's uninstall row reads: *"Remove application files
+The distribution design's uninstall row reads: *"Remove application files
 and service registration; offer to retain, export, or securely erase each local
 instance and backup configuration."* Two obligations sit inside that sentence,
 and only the first is obvious.
@@ -309,7 +309,7 @@ def apply_uninstall(
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copytree(instance.path, destination, dirs_exist_ok=True)
             done.append(f"Exported {instance.name} to {destination}")
-        # DIST-08 — a removed instance's vault key may live in the OS key store
+        # A removed instance's vault key may live in the OS key store
         # rather than in its files; it goes with the instance.
         from raiker.auth.os_keystore import forget_workspace
 

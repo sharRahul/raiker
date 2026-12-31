@@ -1,5 +1,5 @@
 /**
- * RT-1230-OPEN — the items the 2026-12-30 page and pop-up review left open.
+ * The items the 2026-12-30 page and pop-up review left open.
  *
  * Runs on any signed-in workspace; 01 needs a default model (a local 9B is
  * enough) and is skipped when there is none.

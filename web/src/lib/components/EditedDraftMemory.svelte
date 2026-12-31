@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F20 — a correction made by editing Raiker's draft.
+   * A correction made by editing Raiker's draft.
    *
    * When the owner rewrites a change Raiker proposed, the edit says *what* they
    * wanted but not *why*, and Raiker will not guess a lesson from a diff. So it

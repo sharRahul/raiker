@@ -1,4 +1,4 @@
-"""BUG-06 — approving a file mutation actually writes the file.
+"""Approving a file mutation actually writes the file.
 
 Before this change, every approval resolution was metadata-only: the Approvals
 inbox recorded a decision and `raiker/tools/broker.py` reported *"Approval
@@ -249,7 +249,7 @@ class TestOwnerGatesStillWin:
 
         detail = client.get("/api/approvals/appr_1", headers=headers).json()
         assert detail["executes_on_approval"] is False
-        # BUG-346 — the notice names the switch, not only that nothing runs.
+        # The notice names the switch, not only that nothing runs.
         assert "will not be carried out" in detail["metadata_only_notice"]
         assert "Approval execution relay" in detail["metadata_only_notice"]
 
@@ -390,7 +390,7 @@ def _park_turn(workspace: Path, approval_id: str = "appr_1") -> SQLiteStore:
 
 
 class TestAFailedExecutionStillReachesTheTurn:
-    """UX-BUILD-04 — an approved action that ran and failed is an outcome.
+    """An approved action that ran and failed is an outcome.
 
     The live round found the edit → test → fix loop dead at its first red test:
     the route raised its 409 *before* recording an outcome on the parked turn,

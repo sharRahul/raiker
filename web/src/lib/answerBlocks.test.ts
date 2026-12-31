@@ -1,5 +1,5 @@
 /*
- * Quiet UI 04 — every block's text and grid forms, which the toolbar's Show as
+ * Every block's text and grid forms, which the toolbar's Show as
  * text, Copy and CSV all use. The wording matches the runtime's `as_text`.
  */
 import { describe, expect, it } from "vitest";

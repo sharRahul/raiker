@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Notifications, security findings and health, credential checks and capability
-containment (GCR-43).
+containment.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -77,7 +77,7 @@ class SecurityService:
     def notification_delivery(
         self: DashboardService, principal_id: str, *, now: datetime | None = None
     ) -> NotificationDelivery:
-        """DEC-21a — the delivery policy as it stands now, and what it held."""
+        """The delivery policy as it stands now, and what it held."""
         moment = now or datetime.now(UTC)
         settings, zone = self.store.notification_settings(principal_id)
         quiet = QuietHours.from_settings(settings, zone)
@@ -110,7 +110,7 @@ class SecurityService:
             ],
         }
 
-    # ── Backups (DEC-24 step 5) ────────────────────────────────────────────
+    # ── Backups ────────────────────────────────────────────
 
     def list_backups(self: DashboardService) -> BackupsView:
         from raiker.storage.backup import key_fingerprint, list_backups
@@ -124,7 +124,7 @@ class SecurityService:
         }
 
     def rotate_workspace_key(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """BUG-354 — re-key the workspace in place, after a verified backup."""
+        """Re-key the workspace in place, after a verified backup."""
         from raiker.storage.key_rotation import KeyRotationError, rotate_workspace_key
 
         if not self._is_human(acting_principal_id):
@@ -196,7 +196,7 @@ class SecurityService:
         return self.store.acknowledge_held_notifications(principal_id, notification_ids)
 
     def send_test_notice(self: DashboardService, principal_id: str) -> NotificationView:
-        """DEC-21 — a notice written through exactly the path a real one takes.
+        """A notice written through exactly the path a real one takes.
 
         Same table, same policy, same OS command: a test that went around the
         policy would say alerts work during the quiet hours that hold them.
@@ -261,7 +261,7 @@ class SecurityService:
     ) -> CapabilityContainmentView:
         """Every monitored capability's containment state, in one owner-facing shape.
 
-        BUG-77 — monitored MCP connections keep their richer per-session view;
+        Monitored MCP connections keep their richer per-session view;
         this is the same three facts (state, reason, the control that clears
         it) for connectors, plugins, subagents, providers, tools and local
         execution, so nothing is contained without being visible.

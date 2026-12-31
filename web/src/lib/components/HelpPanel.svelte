@@ -1,12 +1,12 @@
 <script lang="ts">
   /**
-   * QUI-L05 — layout E, the help panel.
+   * Layout E, the help panel.
    *
    * 360 px beside the page, which gives it the room so nothing it explains is
    * covered. A window too narrow to share draws it over the page instead, and
    * the shell closes it when the page changes. Opened from **?**, starting on the article for the
    * page you are on, with search over every article. It replaces the Guide
-   * page: each chapter of `docs/guide/` is one article with its own address
+   * page: each chapter of the user guide is one article with its own address
    * (`#/guide?section=<slug>`), so an old link still lands on what it named.
    *
    * An article opens as its intro and a list of its parts, and a part opens on
@@ -16,7 +16,7 @@
    * the parts too, so a query lands on the heading that answers it.
    *
    * It renders with the same `Markdown` the transcript uses, and the same
-   * cross-reference rewriting the Guide page used (BUG-301), so a link in one
+   * cross-reference rewriting the Guide page used, so a link in one
    * article opens the other here rather than a page that no longer exists.
    */
   import { tick, untrack } from "svelte";
@@ -200,7 +200,7 @@
           <Icon name="chevron-left" size="sm" /> {article.title}
         </button>
         <article class="help-article" aria-label={`${article.title}: ${(article.parts ?? []).find((part) => part.id === article?.part)?.title ?? ""}`}>
-          <!-- BUG-301 — the text is the product's own and its targets were
+          <!-- The text is the product's own and its targets were
                resolved against the article list before they got here. -->
           <Markdown text={resolveGuideLinks(unwrapGuideProse(article.markdown), slugs, article.slug)} inAppLinks />
         </article>

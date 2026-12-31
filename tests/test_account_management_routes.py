@@ -64,7 +64,7 @@ def test_delete_account_requires_elevation_and_purges(client: TestClient) -> Non
     elevated = client.post(
         "/api/auth/elevate", json={"password": "right-pass-123"}, headers=_h(token)
     ).json()["token"]
-    # DEC-10 step 8 — the step-up is not enough on its own: the username has
+    # The step-up is not enough on its own: the username has
     # to be typed, and a different one is refused without deleting anything.
     unconfirmed = client.delete("/api/account", headers=_h(elevated))
     assert unconfirmed.status_code == 400
@@ -80,7 +80,7 @@ def test_delete_account_requires_elevation_and_purges(client: TestClient) -> Non
 
 
 def test_deletion_preview_counts_what_the_delete_removes(client: TestClient) -> None:
-    """DEC-10 step 8 — the confirmation shows the server's own counts and limits."""
+    """The confirmation shows the server's own counts and limits."""
     token = _register(client)
     preview = client.get("/api/account/deletion-preview", headers=_h(token))
     assert preview.status_code == 200, preview.text

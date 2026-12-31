@@ -1,5 +1,5 @@
 /**
- * QUI-G01 — size budgets for every destination.
+ * Size budgets for every destination.
  *
  * With an empty workspace a destination page fits in one screen at 1440×900
  * and 1.25 screens at 1280×800; a Settings sub-page fits in 1.5 screens; and

@@ -1,4 +1,4 @@
-"""Asynchronous approval notifications (Workstream D / D2, ZT policy).
+"""Asynchronous approval notifications.
 
 When an AI-proposed action is parked for human approval, the owner is notified
 asynchronously so the flow never blocks:
@@ -11,7 +11,7 @@ asynchronously so the flow never blocks:
    redacted, metadata-only copy.
 
 This is the single highest-impact friction reducer: the user approves from any
-surface, and Workstream A's relay resumes execution with execution-time
+surface, and the relay resumes execution with execution-time
 re-verification.
 """
 
@@ -32,12 +32,12 @@ OS_NOTIFY_ENV = "RAIKER_OS_NOTIFY_CMD"
 # Notification kind for the dashboard notification center.
 APPROVAL_PENDING_KIND = "approval_pending"
 
-# QUI-F05 — a turn parked on a question it cannot go on without. It travels
+# A turn parked on a question it cannot go on without. It travels
 # the approval transport but it is not an approval, so it is its own kind: the
 # owner switches *Input needed* and *Approval needed* separately.
 QUESTION_PENDING_KIND = "question_pending"
 
-# A parked critical action (Workstream F / F7). Its own kind so the dashboard can
+# A parked critical action. Its own kind so the dashboard can
 # surface it distinctly — critical approvals resolve *only* by a live human's
 # manual decision, so the owner should never miss one.
 CRITICAL_APPROVAL_PENDING_KIND = "critical_approval_pending"
@@ -91,10 +91,10 @@ def os_notification_outcome(
 
     ``off`` when ``RAIKER_OS_NOTIFY_CMD`` is unset, ``sent`` when the command
     ran and exited 0, ``failed`` when it could not be started, timed out or
-    exited non-zero. Never raises. DEC-12 step 5 reads the answer, so a
+    exited non-zero. Never raises. This reads the answer, so a
     routine's delivery state can say the desktop notice did not arrive.
 
-    DEC-21a — ``held`` when the notice it mirrors was decided not to interrupt
+    ``held`` when the notice it mirrors was decided not to interrupt
     on the desktop channel (quiet hours, or a category the owner muted). The
     command is a desktop alert like any other, so it obeys the same stored
     decision the browser's does; the notice itself is in Raiker regardless.
@@ -134,7 +134,7 @@ def fire_os_notification(
     """Best-effort OS-level notification via the owner-configured hook.
 
     Returns True only if the configured command was launched. Off (returns False)
-    when ``RAIKER_OS_NOTIFY_CMD`` is unset or the notice was held (DEC-21a).
+    when ``RAIKER_OS_NOTIFY_CMD`` is unset or the notice was held.
     Never raises — a hook failure must not affect the approval flow.
     """
     return os_notification_outcome(
@@ -203,7 +203,7 @@ def notify_critical_approval_pending(
     """Notify the owner that a **critical** action is parked awaiting their decision.
 
     A critical action's resting state is deny: it never executes until a live
-    human manually approves it (F7), so this notification is not merely a
+    human manually approves it, so this notification is not merely a
     convenience — it is the mechanism that puts the human in control. Same
     delivery surfaces as :func:`notify_approval_pending` (dashboard row + optional
     OS hook), a distinct kind, and copy that is metadata-only: the tool name,

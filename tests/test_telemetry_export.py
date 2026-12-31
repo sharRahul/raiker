@@ -379,7 +379,7 @@ class TestTheCursorMovesOnDeliveryOnly:
 
 
 class TestItLeavesWithoutSomebodyPressingAButton:
-    """BUG-276 — the wire delivered only on demand, so events accumulated
+    """The wire delivered only on demand, so events accumulated
     behind the cursor until an owner looked.
 
     What has to hold about a cadence:

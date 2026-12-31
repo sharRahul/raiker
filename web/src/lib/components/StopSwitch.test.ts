@@ -174,7 +174,7 @@ describe("the switch when work is running", () => {
   });
 });
 
-// GEP-02 — the owner's decision: Stop reaches everything being performed, not
+// The owner's decision: Stop reaches everything being performed, not
 // only the task list. A chat turn is not a task, and it is the thing an owner
 // watching an answer most wants to stop.
 describe("the switch reaches work that is not a task", () => {

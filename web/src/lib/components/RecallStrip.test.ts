@@ -1,4 +1,4 @@
-// C17 — recall is ambient, so it leaves no citation to click. The strip is the
+// Recall is ambient, so it leaves no citation to click. The strip is the
 // only place the transcript can say what Raiker remembered, and the only place
 // a wrong memory can be corrected at the moment it did damage.
 import { fireEvent, render, screen } from "@testing-library/svelte";
@@ -33,7 +33,7 @@ const DISCLOSURE = {
 };
 
 describe("RecallStrip", () => {
-  // MEM-MODE-02 — the turn says which recall mode and backend it ran under.
+  // The turn says which recall mode and backend it ran under.
   it("names the mode beside the count and the backend when opened", async () => {
     render(RecallStrip, {
       props: { memories: MEMORIES, disclosure: DISCLOSURE, onforget: vi.fn(), oncorrect: vi.fn() },
@@ -107,7 +107,7 @@ describe("RecallStrip", () => {
     expect(oncorrect).toHaveBeenCalledWith(MEMORIES[0], "Backups go to the offsite vault.");
   });
 
-  // Review 07 §1 — why it was used, where it came from, and whether it changed.
+  // Why it was used, where it came from, and whether it changed.
   it("says why a memory was used, its scope and source, and links to where it came from", async () => {
     render(RecallStrip, {
       props: {

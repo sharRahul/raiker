@@ -1,8 +1,8 @@
-"""DEC-25 — an encoded request body is refused, by name, before it is read.
+"""An encoded request body is refused, by name, before it is read.
 
 No route decompresses a request body. A gzip body would reach a JSON parser as
 bytes it cannot read, and the byte cap would be counting the compressed size of
-whatever a later decoder expanded. So the one remaining DEC-25 path — incoming
+whatever a later decoder expanded. So the one remaining path — incoming
 decompression — is closed at ingress rather than left for a route to inherit.
 """
 

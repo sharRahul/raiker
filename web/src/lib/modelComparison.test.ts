@@ -1,4 +1,4 @@
-// UX-MODEL-04 — one comparable table, where an unknown fact says Unknown.
+// One comparable table, where an unknown fact says Unknown.
 import { describe, expect, it } from "vitest";
 import { modelProfile } from "./test-helpers";
 import {

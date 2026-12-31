@@ -1,16 +1,16 @@
 /**
- * ADD-02 against a running `raiker-web` — the evidence behind that entry.
+ * A live check against a running `raiker-web` — the evidence behind that entry.
  *
  * The scenario is one turn in which the model proposes **three** file writes in a
- * single batch. Before ADD-02 the owner decided the first one and the other two
+ * single batch. Before this was fixed the owner decided the first one and the other two
  * were dropped with an event; the whole point of this run is to watch the same
  * turn walk all three, one decision at a time, through the shipped UI.
  *
  * **On the model backend.** This spec drives a real `raiker-web` — its own
  * orchestrator, broker, policy engine, approvals inbox, suspended-turn store and
- * resume endpoints — but the provider behind it is a local OpenAI-compatible
+ * resume endpoints — but the provider behind it is a local chat-completions
  * stub (`127.0.0.1:8811`) rather than a hosted model, and the spec says so
- * rather than implying otherwise. That is deliberate: what ADD-02 changes is how
+ * rather than implying otherwise. That is deliberate: what this work changes is how
  * the runtime handles a multi-mutation batch, and a hosted model does not
  * reliably emit the same batch twice. The stub guarantees the input; everything
  * downstream of it is the shipped product.
@@ -35,7 +35,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -103,9 +103,9 @@ test("a three-mutation batch parks as decision 1 of 3, not as one call and two l
  *
  * Deliberately not a race against a single button. Continuing a parked turn is
  * *already* the owner's from anywhere — this tab's **Continue the turn**, the
- * conversation's own cross-tab watcher (BUG-24), another window — and exactly
+ * conversation's own cross-tab watcher, another window — and exactly
  * one of them wins by design (`claim_suspended_turn`). Asserting the inbox
- * state rather than which button ran the continuation tests what ADD-02
+ * state rather than which button ran the continuation tests what the queue
  * actually promises: the batch advances to its next decision.
  */
 async function settlesOnDecision(target: Page, label: RegExp) {

@@ -127,7 +127,7 @@ describe("Runtime environments", () => {
   });
 });
 
-// BUG-194 — the environment card states what each boundary really does between
+// The environment card states what each boundary really does between
 // commands, and offers the reset only where there is something to reset. Both
 // halves matter: an absent control is the honest projection of an unbuilt
 // capability, where a disabled one implies it is a setting away.
@@ -186,7 +186,7 @@ describe("Runtime runner integrity", () => {
 });
 
 /**
- * REM-SET-RUNTIME — the page guides an execution target, and keeps the tuning
+ * The page guides an execution target, and keeps the tuning
  * that is an interval or a port number below the thing it tunes.
  */
 describe("Runtime configuration reading order", () => {
@@ -223,7 +223,7 @@ describe("Runtime configuration reading order", () => {
 
 });
 
-// DEC-11 step 6 — a configured target can be turned off, and off stops what runs there.
+// A configured target can be turned off, and off stops what runs there.
 describe("Runtime turning a target off", () => {
   it("offers Turn off only on a target the owner configured, and says what stopped", async () => {
     stubRuntime();
@@ -270,7 +270,7 @@ describe("Runtime last changed", () => {
   });
 });
 
-// DEC-11 step 6 — removing a target nothing depends on, or naming where work goes.
+// Removing a target nothing depends on, or naming where work goes.
 describe("Runtime removing a target", () => {
   it("removes a target that is not the default with no replacement", async () => {
     stubRuntime();

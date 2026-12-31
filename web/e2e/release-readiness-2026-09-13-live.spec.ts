@@ -5,12 +5,12 @@
  * the page said something the runtime did not — so a unit test can show the
  * rule and only a live round can show the page. What is asserted:
  *
- *   NEW-PERM-01   Overview's sentences reach the control (QUI-L06 layout).
- *   NEW-PERM-02   Every summary moves together when one mode is confirmed.
- *   NEW-PERM-03   An unavailable automatic gate is not described as running.
- *   RR-PROJECT-01 "New chat" on a project card starts the chat in that project.
- *   NEW-SET-01    A save acknowledges the revision it submitted.
- *   RR-IDENTITY-01 The owner is addressed by name, never by their principal id.
+ *   Overview's sentences reach the control (layout).
+ *   Every summary moves together when one mode is confirmed.
+ *   An unavailable automatic gate is not described as running.
+ *   "New chat" on a project card starts the chat in that project.
+ *   A save acknowledges the revision it submitted.
+ *   The owner is addressed by name, never by their principal id.
  *
  * Real server, real account, real governed mutations through the product's own
  * controls. Nothing here is stubbed.
@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   await signInAsOwner(page, BASE);
 });
 
-// QUI-L06 (2026-10-21) replaced *Common permissions* and the inline registry
+// A 2026-10-21 redesign replaced *Common permissions* and the inline registry
 // with Overview's *What Raiker can do for you*, a category rail and one detail
 // pane. The three checks below assert the same three defects on that layout.
 
@@ -44,7 +44,7 @@ test("Permissions offers a way to change what it puts at the top", async ({ page
   await expect(overview).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/permissions-top-sections.png`, overview);
 
-  // NEW-PERM-01 — the owner-reported symptom. Every sentence offers an action,
+  // The owner-reported symptom. Every sentence offers an action,
   // and the action reaches the one control that decides it.
   const sentences = overview.getByRole("listitem");
   const count = await sentences.count();
@@ -73,7 +73,7 @@ test("every Permissions summary moves when one decision is confirmed", async ({ 
   // A governed mutation through the product's own control, not through the API.
   await card.getByRole("button", { name: "Never", exact: true }).click();
 
-  // NEW-PERM-02 — every summary of the same decision moves with it, rather
+  // Every summary of the same decision moves with it, rather
   // than saying the old mode until a refresh nobody was told to make.
   await expect(row).toContainText("Never", { timeout: 60_000 });
   await expect(card.getByRole("button", { name: "Never", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -99,14 +99,14 @@ test("the authority summary says what it is a summary of", async ({ page }) => {
   await page.getByText("How your permissions apply", { exact: true }).click();
   const table = page.locator(".authority-matrix");
   await expect(table).toBeVisible({ timeout: 30_000 });
-  // NEW-PERM-03 — it reads account configuration, and says so, rather than
+  // It reads account configuration, and says so, rather than
   // claiming the authority a turn currently carries.
   await expect(table).toContainText(/read-only/i);
   await expect(table).toContainText(/can narrow it further/i);
   // Nothing in it may read "Direct": that word was one verdict for Allow,
   // Automatic, and any mode this build does not recognise.
   await expect(table.getByText("Direct", { exact: true })).toHaveCount(0);
-  // The element, not the page (BUG-241: two captures of one picture).
+  // The element, not the page (two captures of one picture).
   await captureElement(table, `${SHOTS}/authority-summary-read-only.png`);
 });
 
@@ -128,7 +128,7 @@ test("a new chat started from a project is filed in that project", async ({ page
   }, PROJECT);
   expect(projectId).not.toBe("");
 
-  // RR-PROJECT-01 — this navigated and established nothing, while "Start in
+  // This navigated and established nothing, while "Start in
   // Build" beside it established the project.
   const card = page.locator(".project-card, .project").filter({ hasText: PROJECT }).first();
   const newChat = (await card.count())
@@ -147,7 +147,7 @@ test("a new chat started from a project is filed in that project", async ({ page
 test("Settings acknowledges the revision it saved", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto(`${BASE}/#/settings?tab=personalisation`);
-  // Density moved into the *Layout & type* disclosure (QUI-L03).
+  // Density moved into the *Layout & type* disclosure.
   await page.getByText("Layout & type", { exact: true }).click({ timeout: 60_000 });
 
   const density = page.getByRole("radiogroup", { name: "Density" });
@@ -156,7 +156,7 @@ test("Settings acknowledges the revision it saved", async ({ page }) => {
   await expect(page.getByText(/you have unsaved changes/i)).toBeVisible();
 
   await page.getByRole("button", { name: /save changes/i }).click();
-  // NEW-SET-01 — the green line is a claim about now. With nothing edited
+  // The green line is a claim about now. With nothing edited
   // during the request it is true, and the save bar goes with it.
   await expect(page.getByText(/all changes saved/i)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/you have unsaved changes/i)).toBeHidden();
@@ -176,7 +176,7 @@ test("Raiker addresses the owner by name, not by their principal id", async ({ p
   // Set it only when the *server* says it is not set, so this round is
   // re-runnable against a workspace it has already been run against and does
   // not race its own fixture: the controls render before the settings read
-  // lands (FIXED-85 keeps an edit made in that window), so the field is the
+  // lands (keeps an edit made in that window), so the field is the
   // wrong thing to read the current value from.
   const stored = await page.evaluate(async () => {
     const response = await fetch("/api/settings", { credentials: "same-origin" });
@@ -196,7 +196,7 @@ test("Raiker addresses the owner by name, not by their principal id", async ({ p
   await expect(name).toHaveValue("Rahul S", { timeout: 30_000 });
   await capture(page, `${SHOTS}/account-display-name.png`);
 
-  // RR-IDENTITY-01, the server half: the name the owner chose reaches the turn,
+  // The server half of identity: the name the owner chose reaches the turn,
   // and the authorisation key is unchanged. Read through the product's own
   // route rather than out of the database.
   const status = await page.evaluate(async () => {

@@ -1,4 +1,4 @@
-"""BD-5 follow-up: a sandboxed check that cannot import the owner's per-user module says why."""
+"""A sandboxed check that cannot import the owner's per-user module says why."""
 
 from __future__ import annotations
 

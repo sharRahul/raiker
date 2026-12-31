@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-P09 — the same narrow action, allowed again and again, offered as a rule.
+   * The same narrow action, allowed again and again, offered as a rule.
    *
    * Following Muse's design write-up against approval fatigue: when the owner
    * keeps allowing one action to the same place, Raiker may *suggest* an

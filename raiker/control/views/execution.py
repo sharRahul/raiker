@@ -51,7 +51,7 @@ class ExecutionEnvironmentView(TypedDict):
     cost: CloudCost | None
     selected_for_commands: bool
     assigned_tools: list[str]
-    #: What this boundary was measured or built to do (BUG-194), as a flat map.
+    #: What this boundary was measured or built to do, as a flat map.
     features: dict[str, bool]
     probe_checked_at: str
     availability_reason: str | None
@@ -86,7 +86,7 @@ class BoundaryRefusal(TypedDict):
 
 
 class ExecutionBoundaryView(TypedDict):
-    """DEC-06 step 1 — where a Build turn would run, as the server resolves it.
+    """Where a Build turn would run, as the server resolves it.
 
     Build used to assemble this line from three independent reads and its own
     client state, so the sentence an owner read was the browser's opinion of
@@ -96,16 +96,16 @@ class ExecutionBoundaryView(TypedDict):
     """
 
     project_id: str | None
-    #: Where the conversation is *filed* (BUG-316). Not where work happens: a
+    #: Where the conversation is *filed*. Not where work happens: a
     #: project's folder is not the folder commands start in.
     project_name: str | None
-    #: BUG-316 — the folder a turn's relative reads, writes and commands resolve
+    #: The folder a turn's relative reads, writes and commands resolve
     #: against, by name: this workspace, whichever project the work is filed in.
     works_in: str
     repo_id: str | None
     repo_label: str | None
     repo_kind: Literal["local", "github"] | None
-    #: FIXED-1621 — with no repository picked, the project's own attached git
+    #: With no repository picked, the project's own attached git
     #: folder that Build's git tools use, by name; null when there is none.
     project_repo_label: str | None
     #: The workspace-relative folder a turn may write in; null for a GitHub

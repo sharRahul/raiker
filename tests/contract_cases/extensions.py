@@ -119,7 +119,7 @@ def _enable(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _account(client: TestClient, h: dict[str, str]) -> str:
-    """QUI-F07 — a second, named account on the installed connector."""
+    """A second, named account on the installed connector."""
     _installed(client, h)
     added = client.post("/api/connector-store/outlook/accounts", json={"label": "Personal"}, headers=h)
     assert added.status_code == 201, added.text
@@ -132,7 +132,7 @@ def _accounts(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _preset(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """QUI-P04 — a new connection starts Read only; the owner chooses Ask before changes."""
+    """A new connection starts Read only; the owner chooses Ask before changes."""
     _installed(client, h)
     return "/api/connector-store/outlook/preset", {"preset": "ask"}
 
@@ -161,7 +161,7 @@ def _account_credentials(_ws: Path, client: TestClient, h: dict[str, str]) -> Ca
 
 
 def _held_send(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """QUI-F19 — an approved connector write still inside its undo window."""
+    """An approved connector write still inside its undo window."""
     from raiker.runtime import held_sends
     from raiker.storage.sqlite import SQLiteStore
 
@@ -236,7 +236,7 @@ def _mcp_server(client: TestClient, h: dict[str, str]) -> str:
 
 
 def _mcp_secret(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """DEC-15 step 2 — a server holding one secret, to list or remove."""
+    """A server holding one secret, to list or remove."""
     server_id = _mcp_server(client, h)
     given = client.put(
         f"/api/mcp/servers/{server_id}/secrets/WEATHER_KEY", json={"value": "contract-value"}, headers=h
@@ -566,7 +566,7 @@ def _channels(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
 
 
 def _failed_delivery(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
-    """DEC-14 step 7 — a delivery the destination refused, waiting for review."""
+    """A delivery the destination refused, waiting for review."""
     from raiker.storage.sqlite import SQLiteStore
 
     SQLiteStore(ws).insert_channel_receipt(
@@ -601,7 +601,7 @@ def _discard_kept(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
 
 
 def _held_reply(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
-    """BUG-315 — a Telegram reply held for sensitive information, sent by the owner."""
+    """A Telegram reply held for sensitive information, sent by the owner."""
     from raiker.storage.sqlite import SQLiteStore
 
     _channel_gate_open(ws)
@@ -681,7 +681,7 @@ def _deliver_test(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
     from raiker.storage.sqlite import SQLiteStore
 
     _channel_gate_open(ws)
-    # UX-MSG-04 — the destination is bound on the pairing, never sent.
+    # The destination is bound on the pairing, never sent.
     SQLiteStore(ws).set_channel_pairing_destination(
         _channel_pairing(ws), "http://127.0.0.1:9/hook"
     )
@@ -858,7 +858,7 @@ def _vault_and_loopback(monkeypatch: Any) -> None:
 
 
 def _settled_turn(ws: Path) -> tuple[str, str]:
-    """06 §2 — one finished turn in the owner's own conversation."""
+    """One finished turn in the owner's own conversation."""
     from raiker.storage.sqlite import SQLiteStore
 
     store = SQLiteStore(ws)

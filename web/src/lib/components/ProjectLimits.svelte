@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F21 — a project's own permission limits, on the project's page.
+   * A project's own permission limits, on the project's page.
    *
    * "May push to this one repository only." Three kinds, each a short list:
    * repositories, sites and connections. Limits only narrow what Permissions

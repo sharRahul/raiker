@@ -1,4 +1,4 @@
-"""MEM-EVAL-06 — repeatable recall evaluation through the real context assembly.
+"""Repeatable recall evaluation through the real context assembly.
 
 ``memory-eval-v1`` (``evaluation_corpus``) measures the retrieval functions. This
 corpus measures what a *turn* is given: each case runs the production

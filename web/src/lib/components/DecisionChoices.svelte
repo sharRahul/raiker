@@ -129,7 +129,7 @@
     if (allowed) limiting = false;
   }
 
-  /** RU-07 — this exact command, for this conversation, as a rule the owner can turn off. */
+  /** This exact command, for this conversation, as a rule the owner can turn off. */
   async function inConversation() {
     if (grantWords === null) return;
     const words = grantWords.join(" ");

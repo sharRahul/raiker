@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * UX-MODEL-02 — one model decision, said as four steps and one next action.
+   * One model decision, said as four steps and one next action.
    *
    * "Provider connected", "models discovered", "model selected" and "runtime
    * available" were four facts the owner had to read off different tabs and put
@@ -43,7 +43,7 @@
     waiting: "waiting",
     unchecked: "not checked yet",
   } as const;
-  /* A4 — lead with the one step that stops the work; the rest fold away. */
+  /* Lead with the one step that stops the work; the rest fold away. */
   const blocked = $derived(steps.find((step) => step.state === "blocked") ?? null);
 </script>
 

@@ -17,7 +17,7 @@ def web_fetch(
     store: SQLiteStore | None = None,
     principal_id: str | None = None,
 ) -> dict[str, Any]:
-    """Read one web page, brokered as the ``web_fetch`` tool (B12 / C7).
+    """Read one web page, brokered as the ``web_fetch`` tool.
 
     Everything is enforced inside :class:`WebAccessService`: the ``web_fetch``
     capability gate (fail closed), the decision mode (default ``ask``
@@ -60,10 +60,10 @@ def web_search(
     store: SQLiteStore | None = None,
     principal_id: str | None = None,
 ) -> dict[str, Any]:
-    """Search the web (B12 / C7): DuckDuckGo unless the owner configured another endpoint.
+    """Search the web: DuckDuckGo unless the owner configured another endpoint.
 
     Same gate, decision mode and flagged-site alerts as :func:`web_fetch`.
-    ``depth="extended"`` (TOOL-11) also reads the top results.
+    ``depth="extended"`` also reads the top results.
     """
     from raiker.runtime.web_access import WebAccessService
     from raiker.storage.sqlite import SQLiteStore

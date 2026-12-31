@@ -14,7 +14,7 @@ import { LIVE_BASE as BASE, ANTHROPIC_KEY as KEY, ANTHROPIC_MODEL as MODEL } fro
  * The 2026-09-03 round against a real provider turn.
  *
  * The sweep in `priority-round-2026-09-03-live.spec.ts` proves the surfaces on a
- * host with no model, which is the state FIXED-365 is about. This one connects
+ * host with no model, which is the state this guards against. This one connects
  * a real key through the UI and drives the parts that need a model to answer:
  * the honest meter *after* a provider is connected, a task with a thread of its
  * own, and that thread appearing on the board beside the owner's chats.
@@ -31,12 +31,12 @@ test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is not set");
 const ROUTINE = `Overnight research ${Date.now().toString(36)}`;
 
 /**
- * BUG-272 — found by this spec, on its first run against the supplied key.
+ * Found by this spec, on its first run against the supplied key.
  *
  * The key is *identity-linked*: valid, with nothing to rotate, and refused with
- * HTTP 400 because Anthropic requires a workspace named on every request made
+ * HTTP 400 because the hosted provider requires a workspace named on every request made
  * with one. Raiker reported `provider_http_error:http_400` — a code with no
- * repair in it, which is the shape FIXED-355 removed from a rejected key.
+ * repair in it, which is the shape an earlier fix removed from a rejected key.
  *
  * This runs on any key. With an identity-linked one it asserts the new answer;
  * with an ordinary one the model becomes ready and the test below covers it.
@@ -61,7 +61,7 @@ test("a connected provider makes the meter say so, and a routine gets a thread",
   test.setTimeout(900_000);
   await signInAsOwner(page, BASE);
 
-  // FIXED-365 — the meter counts what is actually set up. With nothing
+  // The meter counts what is actually set up. With nothing
   // connected it said "No model ready"; connecting one is what should move it,
   // not a model string in a config file.
   await useHostedModel(page, BASE, {
@@ -75,30 +75,29 @@ test("a connected provider makes the meter say so, and a routine gets a thread",
   // And the undetected local runtime is still honest about itself.
   //
   // **Found live on 2026-09-15.** This looked for the sentence on whichever tab
-  // `#/models` opens, which is Overview. BUG-270's line lives in the **On this
+  // `#/models` opens, which is Overview. The line lives in the **On this
   // device** section, and that section is on **Add model** — so the assertion
   // waited out its timeout on a page that was never going to carry it, and read
   // as a product that had stopped being honest about a missing runtime. Same
-  // class as BUG-295 and FIXED-534: the drift is in the harness.
+  // class as other harness drift: the drift is in the harness.
   await page.goto(`${BASE}/#/models?tab=add`);
   await expect(page.getByText("Not installed on this machine").first()).toBeVisible({
     timeout: 60_000,
   });
   await capture(page, join(SHOTS, "fixed-365-meter-after-connecting-live.png"));
 
-  // FIXED-367 — a task owns a conversation, and every cycle runs in it.
+  // A task owns a conversation, and every cycle runs in it.
   //
   // **Found live on 2026-09-15.** This filled a **Task title** and an
-  // **Instructions** field, which is the form COMPOSER-10 replaced: planning
-  // work is one instruction now, and the title is derived from it
-  // ([FIXED-470](../../docs/plans/FIXED_ITEMS.md)). The spec sat on a label the
+  // **Instructions** field, which is the form an earlier fix replaced: planning
+  // work is one instruction now, and the title is derived from it. The spec sat on a label the
   // product had stopped printing until its ten-minute timeout — the same
-  // harness drift BUG-295 and FIXED-534 record, and the reason this scenario
+  // harness drift described here, and the reason this scenario
   // stayed unrun for one round longer than the key did.
   await page.goto(`${BASE}/#/tasks`);
   const instruction = page.getByLabel("What should Raiker do?");
   await expect(instruction).toBeVisible({ timeout: 60_000 });
-  // BUG-250 — a name this round owns. A shared workspace keeps what earlier
+  // A name this round owns. A shared workspace keeps what earlier
   // rounds made, and "Overnight research" resolved to three threads here on the
   // run that found this: two leftovers and the one under test. A spec that has
   // to disambiguate its own subject is a spec that can pass on somebody else's
@@ -124,7 +123,7 @@ test("a connected provider makes the meter say so, and a routine gets a thread",
     `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}T` +
       `${pad(due.getHours())}:${pad(due.getMinutes())}`,
   );
-  // BUG-292 — pinning a model and choosing the one that answers are two
+  // Pinning a model and choosing the one that answers are two
   // decisions, and the composer is right to refuse until the second is made.
   await chooseModelForTurn(page, /Haiku 4\.5/i, "Plan work");
   await page.getByRole("button", { name: /^Create (task|routine)$/ }).click();
@@ -151,7 +150,7 @@ test("a connected provider makes the meter say so, and a routine gets a thread",
   await expect(page.getByText(/ACKNOWLEDGED/i).first()).toBeVisible({ timeout: 60_000 });
   await capture(page, join(SHOTS, "fixed-367-routine-thread-in-chat-live.png"));
 
-  // FIXED-368 — and the same thread is on the board, beside the owner's chats.
+  // The same thread is on the board, beside the owner's chats.
   await page.goto(`${BASE}/#/search-chat`);
   await expect(page.getByRole("link", { name: new RegExp(ROUTINE) })).toBeVisible({
     timeout: 60_000,

@@ -1,4 +1,4 @@
-"""OPT-04 — request-scoped helpers are shared, not re-declared per route module.
+"""Request-scoped helpers are shared, not re-declared per route module.
 
 Twenty route modules each carried an ``_auth`` and a ``_ws`` with the same body.
 They import :mod:`raiker.api.dependencies` now; this test stops a new module

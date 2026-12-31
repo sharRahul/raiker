@@ -1,4 +1,4 @@
-"""How long one run of a routine may take (DEC-12 step 6).
+"""How long one run of a routine may take.
 
 A routine with no bound could hold the scheduler's attention — and a provider's
 meter — for as long as its turn kept going. Each run now has a limit. At the
@@ -7,7 +7,7 @@ control an owner's Stop uses, so a tool call in flight finishes and is recorded
 rather than being cut off; if the turn has not stopped after a short grace, the
 wait is abandoned. Either way the run is recorded as stopped by its limit, and
 it counts as a cycle that did not complete, so a routine that always overruns
-is paused by FIXED-757's rule rather than overrunning every morning.
+is paused by the rule rather than overrunning every morning.
 """
 
 from __future__ import annotations

@@ -1,21 +1,21 @@
 /**
- * FIXED-1487 to FIXED-1503 — the 2026-11-17 round, against a real host.
+ * The 2026-11-17 round, against a real host.
  *
- * RT-1117-01  Connecting Anthropic and choosing a model, the first Chat turn
+ * Connecting the hosted provider and choosing a model, the first Chat turn
  *             answers on its first attempt (no *must be checked again*).
- * RT-1117-02  Chat's Context panel lists the memories the turns were given,
+ * Chat's Context panel lists the memories the turns were given,
  *             with a way to Memory.
- * RT-1117-03  Design exports every frame as a Word document whose words are
+ * Design exports every frame as a Word document whose words are
  *             real, editable paragraphs.
- * RT-1117-04  A failed Designs read says what failed, what it affected and
- *             what to do (QUI-G06).
- * RT-1117-05  Settings › Account says which name is shown until one is chosen.
- * RT-1117-06  Work › Threads search answers by words, and a finished task
+ * A failed Designs read says what failed, what it affected and
+ *             what to do.
+ * Settings › Account says which name is shown until one is chosen.
+ * Work › Threads search answers by words, and a finished task
  *             offers Recovery for its own conversation.
- * RT-1117-07  OpenAI and OpenRouter connect through Add model and are ready.
+ * The chat-completions provider and OpenRouter connect through Add model and are ready.
  *
  * Needs `RAIKER_LIVE_ANTHROPIC_KEY` and `RAIKER_LIVE_ANTHROPIC_WORKSPACE` (and the
- * OpenAI and OpenRouter keys for RT-1117-07), read from the environment and
+ * chat-completions provider and OpenRouter keys for the last case), read from the environment and
  * typed into the product's own dialogs. No key is written here.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -62,7 +62,7 @@ test("RT-1117-01 the first Chat turn after connecting answers on its first attem
   test.setTimeout(420_000);
   expect(ANTHROPIC_KEY, "set RAIKER_LIVE_ANTHROPIC_KEY").not.toBe("");
   await signInAsOwner(page, BASE);
-  // RT-1114-01 connects Anthropic (with its workspace) first. Choosing the
+  // Another spec connects the hosted provider (with its workspace) first. Choosing the
   // model here invalidates readiness (`model_selection_changed`), and the turn
   // is sent at once, before any background check could land.
   await page.goto(`${BASE}/#/new-chat`);

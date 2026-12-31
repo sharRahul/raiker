@@ -1,4 +1,4 @@
-"""MEM-BRIEF-01 and MEM-MODE-02 — the bounded Memory Brief and the recall mode.
+"""The bounded Memory Brief and the recall mode.
 
 The brief is a projection of approved encrypted memory, never a second store,
 so these tests drive the real store, the real gatherer and the real routes.
@@ -96,7 +96,7 @@ def _item(bundle: Any, source_type: str) -> Any:
     )
 
 
-# --- MEM-BRIEF-01 -------------------------------------------------------------------
+# --- The Memory Brief -------------------------------------------------------------------
 
 
 def test_brief_requires_an_owner(workspace: Path) -> None:
@@ -233,7 +233,7 @@ def test_brief_reaches_the_turn_as_labelled_data_and_grants_nothing(
     assert after.content == before.content
 
 
-# --- MEM-MODE-02 --------------------------------------------------------------------
+# --- Recall modes --------------------------------------------------------------------
 
 
 def test_recall_mode_defaults_to_search_and_rejects_unknown(workspace: Path, owner: str) -> None:

@@ -1,5 +1,5 @@
 /*
- * BUG-288 — a turn answers with a table Raiker knows is a table.
+ * A turn answers with a table Raiker knows is a table.
  *
  * The interface outcome the entry asks for has three halves, and each is here:
  * the table is a real `<table>` that sorts and announces its order; the chart
@@ -142,7 +142,7 @@ describe("a block Raiker would not accept", () => {
   });
 });
 
-// ── Quiet UI 04: the visual answer vocabulary ──────────────────────────────
+// ── The visual answer vocabulary ──────────────────────────────
 
 const FIGURES: ContentPart = part({
   type: "figures",

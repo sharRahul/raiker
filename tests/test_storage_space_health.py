@@ -1,4 +1,4 @@
-"""DEC-24 step 1 — free space on the workspace's volume is a health fact.
+"""Free space on the workspace's volume is a health fact.
 
 A full disk fails the database, a backup and an update's staging at once, so the
 diagnostics read names it — ``low`` and ``critical`` by absolute and relative

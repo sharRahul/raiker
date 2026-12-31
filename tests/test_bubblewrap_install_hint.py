@@ -1,4 +1,4 @@
-"""RU-04 — Linux names the one package that installs its command sandbox."""
+"""Linux names the one package that installs its command sandbox."""
 
 from __future__ import annotations
 

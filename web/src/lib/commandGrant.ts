@@ -1,5 +1,5 @@
 /**
- * RU-07 — "don't ask again in this conversation" for one command.
+ * "don't ask again in this conversation" for one command.
  *
  * The answer makes a rule for exactly the command the approval shows, in its own
  * conversation (`POST /api/approvals/{id}/limit-rule`, `this_command`). It is

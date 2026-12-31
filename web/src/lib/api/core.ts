@@ -1,13 +1,13 @@
 // The transport every API call shares: the in-memory bearer token, the CSRF
 // echo, the instance path prefix, and one way a failed response becomes an
-// `ApiError`. Nothing here names an endpoint (OPT-02).
+// `ApiError`. Nothing here names an endpoint.
 
 // Bearer token held in memory only — never localStorage/sessionStorage (security requirement).
 import { resetListNavigation } from "../listNavigation";
 let token: string | null = null;
 
 /**
- * The CSRF token that pairs with the session cookie (BUG-253).
+ * The CSRF token that pairs with the session cookie.
  *
  * The cookie is what makes a reload keep the session; it is also what creates a
  * CSRF surface, because a browser attaches a cookie by itself and never
@@ -102,7 +102,7 @@ export class ApiError extends Error {
  * Every governed refusal answers with `{"detail": {"reason_code": …}}`, and that
  * code is the only part of a failure the interface can reason about — the status
  * number alone cannot tell a lost race from a broken turn. Shared by the plain
- * and the streaming paths, because BUG-196 was exactly the streaming path
+ * and the streaming paths, because the original defect was exactly the streaming path
  * throwing the code away and leaving the UI to guess from `409`.
  */
 export function reasonCodeFrom(body: unknown): string | null {

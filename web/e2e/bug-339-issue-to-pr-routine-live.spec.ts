@@ -1,12 +1,12 @@
 /**
- * BUG-339 — the issue-to-pull-request routine, previewed on a running host.
+ * The issue-to-pull-request routine, previewed on a running host.
  *
  * Settings → GitHub shows which steps of the routine would run before anything
  * is scheduled. This drives the preview with no delegation, which needs no
  * GitHub connection: every write step must say it asks, merge must be named as
  * never part of it, and the schedule button stays disabled until a project is
  * chosen (the component test proves the preview itself posts no task).
- * Scheduling it against a consented repository is RR-40's live round.
+ * Scheduling it against a consented repository is the live round.
  */
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";

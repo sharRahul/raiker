@@ -1,7 +1,7 @@
 """The multipart POST is the same boundary as the JSON one, differently encoded.
 
-`post_multipart` exists because OpenAI's `/v1/images/edits` takes the image as a
-file part rather than as base64 in a JSON body — without it, BUG-277's "edit
+`post_multipart` exists because the chat-completions provider's `/v1/images/edits` takes the image as a
+file part rather than as base64 in a JSON body — without it, the "edit
 this generation" could never reach that provider.
 
 A new way to send bytes off the machine is exactly the kind of change that
@@ -242,7 +242,7 @@ def test_a_real_http_server_parses_the_body_and_gets_the_bytes_back(
     parser read it back, because a body that this file agrees with itself about
     is not the same as a body a provider can parse. A missing CRLF, a
     mis-encoded header or a boundary off by one byte passes every assertion
-    above and fails at OpenAI.
+    above and fails at the chat-completions provider.
     """
     import email
     import threading

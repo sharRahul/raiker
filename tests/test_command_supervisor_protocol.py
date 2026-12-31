@@ -64,7 +64,7 @@ def test_payload_uses_canonical_json() -> None:
 #
 # Two codecs that each pass their own tests can still be unable to speak to each
 # other. That is not hypothetical here: `json.dumps` escapes non-ASCII by
-# default and Rust's `serde_json` does not, so before RAIKER-2033 every frame
+# default and Rust's `serde_json` does not, so before this was fixed every frame
 # carrying real program output authenticated on one side and failed on the
 # other. Only a vector file both implementations read can catch that, and only
 # if the vectors contain non-ASCII — so they do.
@@ -99,7 +99,7 @@ def test_shared_wire_vectors_encode_and_decode_byte_for_byte(
 def test_non_ascii_output_is_authenticated_over_utf8_not_escaped_ascii() -> None:
     """The frame carries the code point, not its escape.
 
-    Before RAIKER-2033 this side wrote \u00e9 while the Rust codec wrote the
+    Before this was fixed this side wrote \u00e9 while the Rust codec wrote the
     two UTF-8 bytes, so the two MACs disagreed on every frame carrying real
     program output and nothing authenticated.
     """

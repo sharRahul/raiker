@@ -1,13 +1,13 @@
-"""BUG-206 and BUG-207 — the two things a streamed turn could not say.
+"""The two things a streamed turn could not say.
 
-**BUG-206.** A turn that listed a directory, read a file or fetched a page
+A turn that listed a directory, read a file or fetched a page
 rendered exactly like a turn that used none of them. The broker emitted
 ``tool_started`` / ``tool_completed`` / ``tool_failed`` through its writer and
 nothing else, so the facts were readable afterwards on the Audit log and never
 during the turn. The ``TOOL`` stream kind was defined in
 ``raiker/contracts/streaming.py`` and constructed nowhere.
 
-**BUG-207.** Extended thinking was requested, refused by the provider for most
+Extended thinking was requested, refused by the provider for most
 of the catalogue, and — where it did arrive — dropped by a stream parser that
 handled ``text_delta`` and ``input_json_delta`` only.
 
@@ -71,7 +71,7 @@ def _client() -> ClientMetadata:
     return ClientMetadata(type="test_harness", name="tests", version="0.0.0")
 
 
-# ── BUG-206 slice A: the broker's stream sink ────────────────────────────────
+# ── The broker's stream sink ────────────────────────────────
 
 
 def test_a_successful_call_arrives_on_the_stream_started_then_completed(tmp_path: Any) -> None:
@@ -134,7 +134,7 @@ def test_without_a_sink_the_broker_behaves_exactly_as_before(tmp_path: Any) -> N
     assert result.status == "success"
 
 
-# ── BUG-206 slice B: what a row may say ──────────────────────────────────────
+# ── What a row may say ──────────────────────────────────────
 
 
 def test_a_row_names_the_object_in_the_owners_language() -> None:
@@ -198,7 +198,7 @@ def test_a_long_path_keeps_its_filename() -> None:
     assert row.action.endswith("the-file-that-matters.md")
 
 
-# ── BUG-207 slice B: the thinking spelling, and reading it back ──────────────
+# ── The thinking spelling, and reading it back ──────────────
 
 
 def run(coro: Any) -> Any:
@@ -239,9 +239,9 @@ def _reasoning_request(model: str = "claude-test") -> ModelRequest:
         messages=[ModelMessage(role="user", content="What is 17 * 23?")],
         reasoning=ReasoningOptions(enabled=True, summary="summarized"),
         # What the shipped `anthropic-hosted` profile declares, and what the
-        # router therefore puts on every real Anthropic request. The dataclass
+        # router therefore puts on every real hosted provider request. The dataclass
         # default is 1024, which is below the budgeted spelling's own floor plus
-        # the room an answer needs (GCR-31): a number no real turn runs with,
+        # the room an answer needs: a number no real turn runs with,
         # and the wrong one to negotiate a thinking spelling against.
         max_tokens=16000,
     )
@@ -326,9 +326,9 @@ def test_the_negotiated_spelling_is_remembered_so_it_is_paid_for_once() -> None:
 
 
 def test_a_refusal_from_one_endpoint_does_not_change_requests_to_another() -> None:
-    """GCR-32 — the observed spelling is a fact about an endpoint, not a name.
+    """The observed spelling is a fact about an endpoint, not a name.
 
-    `claude-...` can be asked of the Anthropic API, of a gateway, of a relay and
+    `claude-...` can be asked of the hosted provider's API, of a gateway, of a relay and
     of a self-hosted proxy, and they do not have to accept the same `thinking`
     block. Keyed by model id alone, one endpoint's refusal used to rewrite every
     other endpoint's next request — including endpoints that had never refused
@@ -612,7 +612,7 @@ def test_a_model_that_will_not_think_says_what_to_do_about_it() -> None:
 
     The default sentence sends the owner to run a readiness check, which will
     pass — the model is reachable, it just will not think in either spelling the
-    provider offers. Naming the wrong remedy is the defect FIXED-01 removed from
+    provider offers. Naming the wrong remedy is the defect an earlier fix removed from
     the connection card, applied to the other end of the turn.
     """
     from raiker.models.exceptions import provider_failure_message
@@ -625,7 +625,7 @@ def test_a_model_that_will_not_think_says_what_to_do_about_it() -> None:
 
 
 def test_a_thinking_budget_always_leaves_room_for_the_answer() -> None:
-    """GCR-31 — the clamp ended at `max(1024, …)`, which clamps *upward*.
+    """The clamp ended at `max(1024, …)`, which clamps *upward*.
 
     The comment beside it said the budget has to leave room for the answer and
     `max_tokens` counts both. With `max_tokens` at 1024 the expression returned

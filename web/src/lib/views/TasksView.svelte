@@ -94,7 +94,7 @@
     /** The owner's projects, so the composer can name and change the boundary. */
     projects = null,
     /**
-     * BUG-299 — the task this address is for. Tasks is still the board; with a
+     * The task this address is for. Tasks is still the board; with a
      * task named it opens that task's attempt history above it, so the link
      * Home and Build now carry lands somewhere rather than on a list the owner
      * has to search.
@@ -114,14 +114,14 @@
   }
   let loadError = $state<string | null>(null);
   let notice = $state<string | null>(null);
-  // BUG-299 — where to look when the runtime could not say what happened. Held
+  // Where to look when the runtime could not say what happened. Held
   // beside the notice rather than inside it, so the sentence stays a sentence
   // and the remedy stays a link.
   let noticeHref = $state<string | null>(null);
   let creating = $state(false);
   let busyTask = $state<string | null>(null);
   /**
-   * COMPOSER-10 — one instruction, and a title derived from it.
+   * One instruction, and a title derived from it.
    *
    * The form asked for a Title *and* Instructions, both required, at the top of
    * a card of eight controls. Asking Raiker to do something in Chat takes one
@@ -138,13 +138,13 @@
   const title = $derived(titleOverride.trim() || deriveTitle(objective));
   let priority = $state("normal");
   let parentTaskId = $state("");
-  // REM-TASK-01 — two questions, not one row of four chips. `cadence` is what
+  // Two questions, not one row of four chips. `cadence` is what
   // the runtime is asked for and is derived from both, so the four shapes it
   // accepts are unchanged and no combination it does not have can be composed.
   let timing = $state<TaskTiming>("now");
   let runMode = $state<TaskRunMode>("single");
   const cadence = $derived(cadenceFor(timing, runMode));
-  /** COMPOSER-10 — the timing details, opened only when asked for. */
+  /** The timing details, opened only when asked for. */
   let detailsOpen = $state(false);
   let composerGates = $state<CapabilityGate[]>([]);
   // Backlog #10 — the composer offered "Daily" and nothing else, so an owner who
@@ -156,14 +156,14 @@
   let instructionEl: HTMLTextAreaElement | undefined = $state();
   let scheduledAt = $state("");
   /**
-   * UX-TASK-02 — a routine's end and what it does about a slot Raiker slept
+   * A routine's end and what it does about a slot Raiker slept
    * through. Both are stored with the task and honoured by the scheduler; the
    * defaults are the behaviour every routine had before they were choices.
    */
   let endsOn = $state("");
   let missedRuns = $state<MissedRunPolicy>("run_once");
   /**
-   * UX-TASK-06 — hierarchy is there when asked for. Most work is not part of
+   * Hierarchy is there when asked for. Most work is not part of
    * other work, so the parent picker waits behind one control rather than
    * sitting in every composition as a field to read past.
    */
@@ -172,7 +172,7 @@
   let model = $state("");
   const attachStore = createAttachmentStore();
   // A file dropped on the task composer rides with the task, exactly as if it
-  // had been picked from the attach panel (BUG-252).
+  // had been picked from the attach panel.
   const composerDrop = createFileDrop({
     onFiles: (files) => void attachStore.acceptFiles(files),
     enabled: () => !creating && !attachStore.full,
@@ -200,7 +200,7 @@
     });
   });
   /**
-   * REM-TASK-01 — the runs this schedule would actually produce.
+   * The runs this schedule would actually produce.
    *
    * A cadence and a first run are two abstractions; three timestamps are the
    * thing the owner is choosing. It is computed the way the scheduler computes
@@ -235,7 +235,7 @@
     }),
   );
 
-  /** COMPOSER-10 — the same two menus every other Work composer carries. */
+  /** The same two menus every other Work composer carries. */
   const readiness = $derived(readReadiness());
   const HANDLED = new Set([
     "attach-file",
@@ -267,15 +267,15 @@
   }
 
   const selectedProfile = $derived(profiles.find((profile) => profile.selected) ?? null);
-  // BUG-314 — the bound pair as the picker reads it, so a searched model is
+  // The bound pair as the picker reads it, so a searched model is
   // described as itself and not as the default.
   const activeProfile = $derived(activeComposerProfile(profiles, modelProfile, model, allProfiles()));
-  // QUI-C04 — where this work is processed, for the model that will run it.
+  // Where this work is processed, for the model that will run it.
   const dataLocation = $derived(
     activeProfile === null ? null : inferenceLocation(activeProfile, model || activeProfile.model),
   );
   const modelReadiness = $derived(readinessForSelection(activeProfile, catalogueChoices(profiles, modelCatalogues()).length));
-  // BUG-238 — a stale observation never blocks: the server re-checks it
+  // A stale observation never blocks: the server re-checks it
   // before admitting the turn, so the only thing that stops a send is a
   // model problem the owner can actually fix.
   const modelBlocked = $derived(blocksSending(modelReadiness));
@@ -297,7 +297,7 @@
   // or stopped.
   const active = $derived((tasks ?? []).filter((task) => ACTIVE_TASK_STATES.includes(task.status)));
   const scheduled = $derived(active.filter((task) => task.scheduled_at));
-  // 06 §1 — routines saved switched off, waiting for the owner's review.
+  // Routines saved switched off, waiting for the owner's review.
   const drafts = $derived((tasks ?? []).filter((task) => task.status === "draft"));
   // A settled child of open work is listed under its parent, with the rest of
   // that parent's delegated work, rather than a second time down here.
@@ -311,7 +311,7 @@
     ),
   );
   /**
-   * UX-TASK-06 — delegated work folds under the task that delegated it. A
+   * Delegated work folds under the task that delegated it. A
    * parent says how much of it is done; its children are one press away rather
    * than a second tree an owner has to read past to find their own work.
    */
@@ -337,7 +337,7 @@
   }
 
   /**
-   * UX-TASK-05 — the badge says the phase where the status alone does not. A
+   * The badge says the phase where the status alone does not. A
    * `queued` row is three different things to an owner: work nobody has started,
    * work waiting for a time, and work about to be claimed.
    */
@@ -347,7 +347,7 @@
   }
 
   // A finished or blocked run always states why. The backend refuses to record a
-  // terminal task without a reason (BUG-09); this is the line that shows it, so
+  // terminal task without a reason; this is the line that shows it, so
   // "failed" is never the whole story the owner gets.
   function outcome(task: TaskView): string | null {
     if (["queued", "running", "continuing", "paused"].includes(task.status)) return null;
@@ -379,7 +379,7 @@
     return result;
   }
 
-  // BUG-220 — how many delegated tasks a parked parent is still waiting on.
+  // How many delegated tasks a parked parent is still waiting on.
   // Counted from the list the page already has rather than fetched: the parent
   // and its children are always loaded together, and a second request would
   // make the card's number and the tree below it able to disagree.
@@ -395,11 +395,11 @@
     if (task.recurrence === "background") return task.status === "running" ? "Background agent working" : "Background agent ready to start";
     // Backlog #10 — every repeating cadence reads as a routine, so an hourly or
     // weekly one never looks like a one-shot whose next slot is its only one.
-    // UX-TASK-02 — and the terms it runs on, so "which 09:00, until when, and
+    // The terms it runs on, so "which 09:00, until when, and
     // what happens if the machine was off" is on the card rather than in a
     // form that has since closed.
     if (task.recurrence) {
-      // DEC-12 step 6 — a paused routine has no next run until the owner
+      // A paused routine has no next run until the owner
       // continues it; its stored slot is the one that last ran, and printing it
       // as "next" put a date in the past on the card.
       const terms = [
@@ -421,8 +421,8 @@
       : `${attachment.type === "image" ? "Image" : "Document"} ${attachment.attachment_id}`;
   }
 
-  // BUG-299 — the named task's attempts. A generation guards it for the same
-  // reason NEW-PROJ-01 made Projects guard theirs: two reads can be in flight
+  // The named task's attempts. A generation guards it for the same
+  // reason an earlier fix made Projects guard theirs: two reads can be in flight
   // when the owner moves between tasks, and a header standing over another
   // task's history is the same untruth as a project header over another
   // project's files.
@@ -485,7 +485,7 @@
     }
   }
 
-  // QUI-F06 — routines whose results also go to a channel, and how the last send went.
+  // Routines whose results also go to a channel, and how the last send went.
   let deliveries = $state<Map<string, RoutineDelivery>>(new Map());
 
   async function stopDelivery(taskId: string) {
@@ -531,12 +531,12 @@
       : "Capacity unknown",
   );
 
-  /** COMPOSER-06 — the boundary this work will run inside, as one line. */
+  /** The boundary this work will run inside, as one line. */
   const contextFacts = $derived([
     ...(activeProject !== null
       ? [
           /*
-           * UX-BUILD-05 — the link goes to this project, not to the list of
+           * The link goes to this project, not to the list of
            * them. Naming the project and then opening a page where the owner
            * has to find it again is the weak return path the review names; the
            * id is already here, so the link can carry it.
@@ -553,7 +553,7 @@
     {
       label: "Method",
       value: workMethod === "build" ? "Build — reads the project's repository" : "Chat",
-      // FIXED-1389 — the ordinary case is not repeated on the bar; it stayed
+      // The ordinary case is not repeated on the bar; it stayed
       // there on every task and pushed Create onto a second row.
       ...(workMethod === "build" ? { short: "Build" } : {}),
     },
@@ -578,7 +578,7 @@
 
 
 
-  /** QUI-F06 — fill the form from a template or a handed-over draft. Saves nothing. */
+  /** Fill the form from a template or a handed-over draft. Saves nothing. */
   function applyDraft(draft: TaskDraft) {
     objective = draft.objective;
     titleOverride = draft.title;
@@ -597,10 +597,10 @@
     });
   }
 
-  // §13.2 item 6 — this draft's key, kept until the server accepts it.
+  // This draft's key, kept until the server accepts it.
   let draftKey = newIdempotencyKey();
 
-  // QUI-F06 — the paired channels a routine's results may also go to. Sending
+  // The paired channels a routine's results may also go to. Sending
   // there needs the owner's yes in this form; every send still passes the
   // channel's own gates.
   let pairedChannels = $state<{ connector_id: string; name: string }[]>([]);
@@ -715,12 +715,12 @@
     finally { creating = false; }
   }
 
-  // REM-TASK-02 — all three lifecycle controls below go through the shared
+  // All three lifecycle controls below go through the shared
   // controller, so one run has one Stop, one Resume and one Run-now meaning
   // wherever the owner presses it, and a refusal is reported apart from a lost
   // response, with the runtime's reason.
   //
-  // BUG-25/BUG-39 — the owner's retry. Granting the approval now signals the
+  // The owner's retry. Granting the approval now signals the
   // host directly, so a parked scheduled run starts continuing immediately and
   // this is purely the recovery path: what to press when that could not proceed
   // (another tab claimed it, the host was down when the decision landed, the
@@ -759,7 +759,7 @@
     busyTask = null;
   }
 
-  /** One dispatch for every control the lifecycle offers (UX-TASK-05). */
+  /** One dispatch for every control the lifecycle offers. */
   function act(task: TaskView, action: TaskAction) {
     if (action === "run_now") return runTask(task);
     if (action === "continue") return resumeTask(task);
@@ -789,7 +789,7 @@
 
   // Tasks run outside this page: a queued run is claimed, works, and finishes
   // while the list sits still, so the page polls rather than show "queued"
-  // after the run has ended (BUG-09).
+  // after the run has ended.
   onMount(() => {
     void api.personas().then((view) => { personas = view?.personas ?? []; }).catch(() => {});
     void api
@@ -806,7 +806,7 @@
       });
     // Chat's `/schedule` asks this surface to open on **Schedule once**. It
     // arranges the form and stops: nothing is created and nothing is scheduled.
-    // QUI-F06 / QUI-F18 — a draft handed over by Save as routine opens in the
+    // A draft handed over by Save as routine opens in the
     // form, for the owner to read and Create; nothing is saved by arriving.
     const handed = takeTaskDraft();
     if (handed !== null) applyDraft(handed);
@@ -834,7 +834,7 @@
         environment = null;
         environmentUnavailable = true;
       });
-    // BUG-299 — an open history is a live view of the same records the board
+    // An open history is a live view of the same records the board
     // shows, so it moves on the same signal rather than going stale behind a
     // board that is up to date.
     const refresh = () => {
@@ -867,14 +867,14 @@
 </script>
 
 <section class="tasks" class:board={boardView}>
-  <!-- FIXED-1391 — actions on the left and the guide on the right, the way
+  <!-- Actions on the left and the guide on the right, the way
        every other page's toolbar reads. -->
   <header class="head-row page-toolbar">
     <div class="toolbar-actions">
       <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
       <button type="button" class="btn btn-ghost btn-sm icon-only" aria-label="Board" title="Board" aria-pressed={boardView} onclick={toggleBoard}><Icon name="board" size="sm" /></button>
     </div>
-    <!-- QUI-G01 — the counts share the toolbar's line: a row of their own ran
+    <!-- The counts share the toolbar's line: a row of their own ran
          the empty Tasks page 9 px past one screen at 1440×900. -->
     {#if tasks !== null && !loadError}
       <div class="summary"><span><strong>{active.length}</strong> open</span><span><strong>{scheduled.length}</strong> scheduled</span><span><strong>{history.length}</strong> finished</span></div>
@@ -882,7 +882,7 @@
     <GuideLink route="tasks" />
   </header>
 
-  <!-- BUG-299 — the address Home's rows, Build's panel and the Stop control's
+  <!-- The address Home's rows, Build's panel and the Stop control's
        "refresh to see the run's current state" all needed. It opens above the
        board rather than replacing it, so following a link never costs the owner
        the page they were on. -->
@@ -939,7 +939,7 @@
               <Badge variant={taskBadge(task.status)} label={stateLabel(task)} />
             </div>
             {#if children.total > 0}
-              <!-- UX-TASK-06 — a parent settles only when its own run and every
+              <!-- A parent settles only when its own run and every
                    task it delegated have: completed if all of them did, failed
                    if any did not. The bar is that rule, counted. -->
               <div class="delegated">
@@ -972,7 +972,7 @@
               </div>
             {/if}
 
-            <!-- BUG-25 — the whole life of an approval, on the card that owns
+            <!-- The whole life of an approval, on the card that owns
                  it. Waiting names the decision and links to it; continuing says
                  the granted decision is being replayed right now; a parked run
                  whose automatic continuation could not proceed states why and
@@ -988,7 +988,7 @@
                 <a href={`#/approvals?session=${encodeURIComponent(task.session_id)}`}>Review {pending.length === 1 ? "it" : "them"}</a>
               </p>
             {:else if task.status === "waiting_for_children"}
-              <!-- BUG-220 — the row this replaces said "completed" while a
+              <!-- The row this replaces said "completed" while a
                    child was still parked. The count is the point: it is what
                    the owner would otherwise have to work out by reading the
                    tree themselves. -->
@@ -998,7 +998,7 @@
                 It completes when every one of them completes, and fails if any fails or is stopped.
               </p>
             {:else if task.status === "waiting_for_approval"}
-              <!-- BUG-39 — granting the decision starts the continuation on its
+              <!-- Granting the decision starts the continuation on its
                    own, so this button is the recovery path, not the fast one.
                    It is styled and labelled as one: quiet, and stated as what
                    to press when a granted run has not moved. -->
@@ -1013,7 +1013,7 @@
                 </span>
               </p>
             {:else if task.status === "paused" && task.summary?.trim()}
-              <!-- DEC-12 step 6 — why it stopped, beside the Continue that
+              <!-- Why it stopped, beside the Continue that
                    starts it again; "paused" alone sent the owner to History. -->
               <p class="blocked" role="status">
                 <Icon name="warning" size="sm" /> {task.summary.trim()}
@@ -1025,7 +1025,7 @@
               <p class="blocked">Due <time datetime={queuedDueAt.toISOString()}>{localDateTime(queuedDueAt)}</time> · Still queued. Open the task and choose <strong>Will it run?</strong> to check the scheduler and model.</p>
             {/if}
             {#if task.delivery_state === "failed"}
-              <!-- DEC-12 step 5 — whether the owner was told is a separate fact
+              <!-- Whether the owner was told is a separate fact
                    from whether the work worked. A completed run whose notice did
                    not arrive is still completed, and says so here. -->
               <p class="blocked delivery-failed" role="status" data-testid="task-delivery-failed">
@@ -1060,7 +1060,7 @@
                 activityAt={task.updated_at}
               />
               <span class="task-actions">
-                <!-- C11 — each task runs its cycles in a conversation of its
+                <!-- Each task runs its cycles in a conversation of its
                      own, so "what did the overnight run find?" is a thread the
                      owner opens and replies in, and the reply is context the
                      next cycle reads.
@@ -1078,13 +1078,13 @@
                 {#if task.persona_id}<span class="delivery-line">As @{personaName(task.persona_id) ?? "a persona"}</span>{/if}
                 {#if deliveries.has(task.task_id)}
                   {@const delivery = deliveries.get(task.task_id)}
-                  <!-- QUI-F06 — where else its results go, and whether the last one got there. -->
+                  <!-- Where else its results go, and whether the last one got there. -->
                   <span class="delivery-line" title={delivery?.last_reason ?? ""}>
                     Also to {delivery?.channel_name}{delivery?.last_status === "not_delivered" ? " · last one not sent" : ""}
                     <button type="button" class="btn btn-ghost btn-sm" onclick={() => void stopDelivery(task.task_id)}>Stop sending</button>
                   </span>
                 {/if}
-                <!-- QUI-L11 — Recovery reached from the affected task: a run
+                <!-- Recovery reached from the affected task: a run
                      that ended (failed, stopped or done) opens the checkpoints
                      its own conversation recorded, rather than Diagnostics'
                      whole list. A run still going has nothing to restore yet. -->
@@ -1095,19 +1095,19 @@
                     Recovery
                   </a>
                 {/if}
-                <!-- BUG-299 — every run's attempts, the decision each waited on
+                <!-- Every run's attempts, the decision each waited on
                      and the continuation that followed, at one address. -->
                 <a class="btn btn-ghost btn-sm thread-link" href={taskDetailHref(task.task_id)}>
                   <Icon name="activity" size="sm" />
                   History
                 </a>
-                <!-- DEC-12 steps 6 and 8 — will a routine run, and how long
+                <!-- Will a routine run, and how long
                      one run may take. Only work with a schedule has a next run
                      to ask about. -->
                 {#if task.recurrence || task.scheduled_at}
                   <RoutineCheck {task} onChanged={(updated) => replaceTask(updated)} />
                 {/if}
-                <!-- UX-TASK-05 — the controls this task's phase offers, from the
+                <!-- The controls this task's phase offers, from the
                      one module every surface asks. Continue for a parked
                      approval is already on the line above, beside its reason. -->
                 {#each taskActions(task).filter((action) => !(action === "continue" && task.status === "waiting_for_approval")) as action (action)}
@@ -1127,7 +1127,7 @@
               </span>
             </footer>
             {#if (task.thread_turns ?? 0) > 0}
-              <!-- QUI-F16 — what this task's own conversation used, read, changed and sent. -->
+              <!-- What this task's own conversation used, read, changed and sent. -->
               <TaskReceipt taskId={task.task_id} />
             {/if}
           </article>
@@ -1135,10 +1135,10 @@
         <ShowMore total={rows.length} shown={Math.min(shownRows, rows.length)} noun="tasks" onmore={() => (shownRows += PAGE_SIZE)} />
       </section>
     {/if}
-    {#if history.length > 0 && !boardView}<section class="history"><h2>Finished work</h2>{#each history as task (task.task_id)}<div class="history-row" use:flashOnChange={task.status}><div class="history-main"><a class="history-title" href={taskDetailHref(task.task_id)} onclick={() => openResults(task)}>{task.title}</a>{#if (task.results_unseen ?? 0) > 0}<span class="badge tone-accent beside">New result</span>{/if}<p class="outcome">{outcome(task)}</p>{#if task.delivery_state === "failed"}<!-- DEC-12 step 5 — the work's outcome, and separately whether the owner was told. --><p class="delivery-failed" role="status" data-testid="task-delivery-failed"><Icon name="warning" size="sm" /> <strong>Delivery failed.</strong> {task.delivery_detail ?? "The notice that this ended did not arrive."}</p>{/if}{#if deliveries.has(task.task_id)}<!-- QUI-F06 --><p class="delivery-line">Also sent to {deliveries.get(task.task_id)?.channel_name}{deliveries.get(task.task_id)?.last_status === "not_delivered" ? " · the last one was not sent" : ""}</p>{/if}{#if (task.thread_turns ?? 0) > 0}<!-- QUI-F16 --><TaskReceipt taskId={task.task_id} />{/if}</div><Badge variant={taskBadge(task.status)} label={stateLabel(task)} /><span class="when">{relativeTime(task.updated_at)}</span>{#if task.session_id}<!-- QUI-L11 — Recovery from the affected task. --><a class="btn btn-ghost btn-sm" href={`#/checkpoints?session=${encodeURIComponent(task.session_id)}`} title="Restore files this task changed, from its checkpoints">Recovery</a>{/if}{#if taskActions(task).includes("run_again")}<button type="button" class="btn btn-ghost btn-sm" onclick={() => again(task)} disabled={busyTask === task.task_id}>{busyTask === task.task_id ? "Filing…" : "Run again"}</button>{/if}</div>{/each}</section>{/if}
+    {#if history.length > 0 && !boardView}<section class="history"><h2>Finished work</h2>{#each history as task (task.task_id)}<div class="history-row" use:flashOnChange={task.status}><div class="history-main"><a class="history-title" href={taskDetailHref(task.task_id)} onclick={() => openResults(task)}>{task.title}</a>{#if (task.results_unseen ?? 0) > 0}<span class="badge tone-accent beside">New result</span>{/if}<p class="outcome">{outcome(task)}</p>{#if task.delivery_state === "failed"}<!-- The work's outcome, and separately whether the owner was told. --><p class="delivery-failed" role="status" data-testid="task-delivery-failed"><Icon name="warning" size="sm" /> <strong>Delivery failed.</strong> {task.delivery_detail ?? "The notice that this ended did not arrive."}</p>{/if}{#if deliveries.has(task.task_id)}<!-- Why a routine stopped --><p class="delivery-line">Also sent to {deliveries.get(task.task_id)?.channel_name}{deliveries.get(task.task_id)?.last_status === "not_delivered" ? " · the last one was not sent" : ""}</p>{/if}{#if (task.thread_turns ?? 0) > 0}<!-- What the task did --><TaskReceipt taskId={task.task_id} />{/if}</div><Badge variant={taskBadge(task.status)} label={stateLabel(task)} /><span class="when">{relativeTime(task.updated_at)}</span>{#if task.session_id}<!-- Recovery from the affected task. --><a class="btn btn-ghost btn-sm" href={`#/checkpoints?session=${encodeURIComponent(task.session_id)}`} title="Restore files this task changed, from its checkpoints">Recovery</a>{/if}{#if taskActions(task).includes("run_again")}<button type="button" class="btn btn-ghost btn-sm" onclick={() => again(task)} disabled={busyTask === task.task_id}>{busyTask === task.task_id ? "Filing…" : "Run again"}</button>{/if}</div>{/each}</section>{/if}
   {/if}
 
-  <!-- QUI-F06 — start from a template: it fills the form, the owner reads it
+  <!-- Start from a template: it fills the form, the owner reads it
        and presses Create. They end the list rather than ride
        in the dock, where two rows of them covered the work above. -->
   {#if objective.trim() === "" && (tasks !== null || loadError)}
@@ -1156,7 +1156,7 @@
        the way Chat, Build and Design keep theirs: the list reads top-down and
        the place to add to it stays in reach however long the list grows. -->
   <div class="task-dock" class:open={detailsOpen}>
-  <!-- COMPOSER-10 — the same shell Chat, Build and Design use. What differs is
+  <!-- The same shell Chat, Build and Design use. What differs is
        the primary action and the one control specific to planning work: when
        it should run. Title, parent, priority, repeat, start time and model are
        derived or behind Details. -->
@@ -1192,7 +1192,7 @@
     onsubmit={() => void createTask()}
   >
     {#snippet above()}
-      <!-- FIXED-1389 — readiness first, where Chat and Build put it, and
+      <!-- Readiness first, where Chat and Build put it, and
            nothing else above the input: the timing moved into the bar and the
            templates moved below the card. -->
       <ModelReadinessStrip
@@ -1231,10 +1231,10 @@
         <ComposerAttachPanel store={attachStore} disabled={creating} idPrefix="task" onclose={() => { attachOpen = false; instructionEl?.focus(); }} />
       {/if}
       {#if detailsOpen}
-        <!-- COMPOSER-10 — "scheduling details expand only after requested". The
+        <!-- "scheduling details expand only after requested". The
              summary above stays visible while they are open, so opening the
              details never becomes the only place the choice is legible. -->
-        <!-- UX-TASK-03 — two groups, because they answer two questions. When
+        <!-- Two groups, because they answer two questions. When
              the work runs comes first and is the one an owner checks before
              committing; how it is organised is detail most work never needs. -->
         <div class="task-details" id="task-details">
@@ -1260,7 +1260,7 @@
                   bind:value={scheduledAt}
                   required
                 />
-                <!-- REM-TASK-01 / UX-TASK-02 — the field reads this machine's
+                <!-- The field reads this machine's
                      zone, and the zone is now stored with the task, so a daily
                      09:00 stays 09:00 here when the clocks change. -->
                 <small class="zone">Times are {scheduleZone()}.</small>
@@ -1306,7 +1306,7 @@
               {/if}
             </fieldset>
           {/if}
-          <!-- QUI-F06 — where the results go, said as it is: every run's
+          <!-- Where the results go, said as it is: every run's
                result is on Home and in the task's own conversation. -->
           <p class="results-go" role="note">
             Results appear on Home and in this task's own conversation, where you can reply to steer the next run.
@@ -1382,7 +1382,7 @@
                 >
               </div>
             {/if}
-            <!-- UX-TASK-06 — hierarchy when asked for. A parent waits for
+            <!-- Hierarchy when asked for. A parent waits for
                  its children before it settles, which is worth choosing on
                  purpose rather than by reading past a select. -->
             {#if partOfOther || parentTaskId}
@@ -1479,10 +1479,10 @@
 <style>
   .toolbar-actions { display: flex; gap: var(--space-2); }
     .tasks{width:100%}.tasks header,.task-main,footer,.history-row{align-items:flex-start;display:flex;gap:var(--space-3);justify-content:space-between}.tasks header{margin-bottom:var(--space-4)}h2,h3{margin:0}h2{font-size:var(--text-lg)}.task p{color:var(--text-2);font-size:var(--text-sm);margin:.35rem 0 0}.summary{align-items:baseline;display:flex;gap:var(--space-4);margin:0 auto 0 var(--space-3);align-self:center}.summary span{color:var(--text-2);font-size:var(--text-sm)}.summary strong{color:var(--text-1);font-size:var(--text-base)}.work-list,.history{display:grid;gap:var(--space-2);margin-top:var(--space-4)}.task{margin-left:calc(var(--depth) * 1.15rem);max-width:calc(100% - var(--depth) * 1.15rem)}.task-title{display:flex;gap:.5rem}.branch{color:var(--accent);min-width:.8rem}.task h3{font-size:var(--text-base)}.task-attachments{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}.task-attachments span{align-items:center;background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-2);display:flex;font-size:var(--text-xs);gap:.3rem;max-width:100%;overflow-wrap:anywhere;padding:.35rem .5rem}.step{color:var(--accent)!important}.continuing{align-items:center;background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:var(--r-sm);color:var(--text-1)!important;display:flex;font-size:var(--text-sm);gap:.4rem;margin-top:.6rem!important;padding:.4rem .6rem}.blocked{align-items:center;background:var(--warn-soft);border:1px solid var(--warn-border);border-radius:var(--r-sm);color:var(--text-1)!important;display:flex;flex-wrap:wrap;font-size:var(--text-sm);gap:.4rem;margin-top:.6rem!important;padding:.4rem .6rem}.recovery{align-items:center;display:flex;flex-wrap:wrap;gap:.35rem;margin-left:auto}.recovery-note{color:var(--text-3);font-size:var(--text-xs)}.progress{background:var(--sunken);border-radius:var(--r-pill);height:6px;margin-top:.7rem;overflow:hidden}.progress div{background:var(--accent);height:100%}footer{align-items:center;color:var(--text-3);font-size:var(--text-xs);margin-top:.8rem}.task-actions{align-items:center;display:flex;flex-wrap:wrap;gap:.4rem}.thread-link{align-items:center;display:inline-flex;gap:.3rem;text-decoration:none}.history-row{align-items:center;border-bottom:1px solid var(--border);padding:.65rem 0}.history-row span:last-child{color:var(--text-3);font-size:var(--text-sm)}.history-main{display:grid;gap:.15rem;min-width:0;flex:1 1 auto}.when{color:var(--text-3);font-size:var(--text-sm);white-space:nowrap}.history-title{color:var(--text-1);text-decoration:none}.history-title:hover{text-decoration:underline}.outcome{color:var(--text-2);font-size:var(--text-sm);margin:.4rem 0 0}.history-main .outcome{margin:0}.delivery-failed{align-items:center;color:var(--warn-text,var(--text-1));display:flex;flex-wrap:wrap;font-size:var(--text-sm);gap:.35rem;margin:0}.notice{color:var(--success);margin:var(--space-3) 0}
-  /* COMPOSER-10 — the details, when asked for. A grid rather than a column so
+  /* The details, when asked for. A grid rather than a column so
      four short fields do not become four full-width rows. */
   .task-details{display:grid;gap:var(--space-3);margin:var(--space-2) 0}
-  /* UX-TASK-03 — Schedule and Organisation are two groups, each a grid of its
+  /* Schedule and Organisation are two groups, each a grid of its
      own short fields, so four of them do not become four full-width rows. */
   .detail-group{display:grid;gap:var(--space-3);grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);min-width:0}
   .detail-group legend{padding:0 .35rem;color:var(--text-3);font-size:var(--text-xs);font-weight:500;}
@@ -1503,7 +1503,7 @@
      reads as a composer control rather than as a form field, because that is
      what it is. */
   .tasks header.page-toolbar{align-items:center;margin-bottom:var(--space-2)}
-  /* QUI-G01 — the dock sits at the bottom of the room Work leaves under its
+  /* The dock sits at the bottom of the room Work leaves under its
      tab strip (about 4rem with its gap); the full content height pushed the
      page 9 px past one screen at 1440×900. */
   .tasks{display:flex;flex-direction:column;min-height:calc(var(--content-h,calc(100dvh - 9rem)) - 4.0625rem)}
@@ -1513,7 +1513,7 @@
   .task-dock{position:sticky;bottom:calc(-1 * var(--space-5));margin-bottom:calc(-1 * var(--space-5));z-index:2;margin-top:auto;margin-inline:calc(-1 * var(--space-1));padding:var(--space-5) var(--space-1);background:linear-gradient(to bottom,transparent,var(--bg) var(--space-5))}
   /* An open form can be taller than the room left, so it joins the page instead of covering it. */
   .task-dock.open{position:static}
-  /* FIXED-1389 — centred on the composer's width, in the same quiet bordered
+  /* Centred on the composer's width, in the same quiet bordered
      shape as Chat's starters. */
   .templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:var(--space-2);width:min(100%,34rem);margin:var(--space-5) auto 0}
   /* One column for the list and the composer under it, as in Chat and on Home.

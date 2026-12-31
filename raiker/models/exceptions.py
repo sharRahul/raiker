@@ -16,7 +16,7 @@ class ProviderPolicyError(ModelProviderError):
 
 
 class ProviderDialRefusedError(ProviderPolicyError):
-    """BUG-349 — the destination's *address* is not one its connection allows.
+    """The destination's *address* is not one its connection allows.
 
     A policy refusal, not a connection failure: the name resolved and nothing
     was dialled, because an answer was private for a hosted connection, public
@@ -26,7 +26,7 @@ class ProviderDialRefusedError(ProviderPolicyError):
 
 
 class ProviderWorkspaceRequiredError(ModelProviderError):
-    """BUG-272 — the key is valid and needs a workspace named alongside it.
+    """The key is valid and needs a workspace named alongside it.
 
     Its own class rather than a configuration error, because the two send the
     owner to different places: a misconfiguration is Raiker's settings, and this
@@ -54,7 +54,7 @@ class ProviderAuthenticationError(ModelProviderError):
 
 class ProviderRateLimitError(ModelProviderError):
     """Throttled: waiting fixes it. ``retry_after_seconds`` is the provider's own
-    ``Retry-After`` when it sent one (MD-5), so the wait can be stated, not guessed."""
+    ``Retry-After`` when it sent one, so the wait can be stated, not guessed."""
 
     retry_after_seconds: float | None = None
 
@@ -154,28 +154,28 @@ _QUOTA_MARKERS: tuple[str, ...] = (
 )
 
 
-# BUG-272 — an identity-linked key needs a workspace named on every request.
+# An identity-linked key needs a workspace named on every request.
 #
-# Anthropic answers a perfectly valid key with HTTP 400 and a body that says
+# The hosted provider answers a perfectly valid key with HTTP 400 and a body that says
 # exactly what is missing. Without this the owner met `provider_http_error:http_400`
-# on a key that is not broken and has nothing to rotate — the same shape as
-# FIXED-355, where a rejected key was reported as a network failure.
+# on a key that is not broken and has nothing to rotate — like a rejected key
+# reported as a network failure.
 #
 # Classified from the body for the same reason quota is: the status alone means
 # nothing (400 is also an ordinary bad request), and the fix is the owner's to
 # make rather than a retry's.
-# BUG-277 — the markers matched one wording, and the provider sends another.
+# The markers matched one wording, and the provider sends another.
 #
 # A live round on 2026-09-04 pasted an identity-linked key and met
-# `provider_http_error:http_400` → *"Anthropic could not be reached. Check that
+# `provider_http_error:http_400` → *"Provider A could not be reached. Check that
 # it is running and reachable from this device."* The provider had answered in
 # full, and precisely:
 #
 #     This API key is not scoped to a workspace, so this request must include
 #     the anthropic-workspace-id header with the ID of the workspace to use.
 #
-# Not one of the three literals below it matched, so every repair FIXED-370 and
-# FIXED-372 built — the classification, the Workspace ID field, the remediation
+# Not one of the three literals below it matched, so every repair
+# built on them — the classification, the Workspace ID field, the remediation
 # that names it — was unreachable for the message the provider actually sends.
 #
 # **So this is no longer a list of sentences.** A list of sentences is a bet that
@@ -212,7 +212,7 @@ _WORKSPACE_ABSENT_MARKERS: tuple[str, ...] = (
 )
 
 
-# BUG-274 — the owner named a workspace and the provider would not have it.
+# The owner named a workspace and the provider would not have it.
 #
 # The second half of the same conversation: once Raiker can send a workspace id,
 # it can send a wrong one, and that has to read as "fix this field" rather than
@@ -271,8 +271,8 @@ def tools_unsupported(status: int, body: str) -> bool:
     return any(marker in haystack for marker in _TOOLS_UNSUPPORTED_MARKERS)
 
 
-#: How OpenAI-compatible servers say the prompt is longer than the context the
-#: model was started with: llama-server's own wording, OpenAI's code, vLLM's.
+#: How chat-completions servers say the prompt is longer than the context the
+#: model was started with: llama-server's own wording, the chat-completions provider's code, vLLM's.
 _CONTEXT_EXCEEDED_MARKERS: tuple[str, ...] = (
     "exceeds the available context size",
     "context_length_exceeded",
@@ -305,7 +305,7 @@ def needs_workspace_id(status: int, body: str) -> bool:
         # bodies share vocabulary and only this one names a value the owner
         # already supplied.
         return False
-    # BUG-277 — both halves, not one sentence. A 400 that mentions a workspace
+    # Both halves, not one sentence. A 400 that mentions a workspace
     # but says nothing about one being absent is an ordinary bad request and
     # keeps its own classification; a 400 that says something is required but
     # never names a workspace is about some other field.
@@ -314,7 +314,7 @@ def needs_workspace_id(status: int, body: str) -> bool:
     )
 
 
-#: A well-formed workspace the key cannot use. Anthropic answers it with
+#: A well-formed workspace the key cannot use. The hosted provider answers it with
 #: HTTP 404 ``Workspace `<id>` not found.`` — verified against the live API on
 #: 2026-10-18 — and the id sits between the two words, so no literal matches.
 _WORKSPACE_NOT_FOUND = re.compile(r"\bworkspace\b.{0,200}\bnot found\b", re.DOTALL)
@@ -385,7 +385,7 @@ def provider_error_code(exc: BaseException) -> str:
 
 
 def stream_failure(exc: Exception) -> Exception:
-    """The exception a streaming adapter should raise for *exc* (BUG-72).
+    """The exception a streaming adapter should raise for *exc*.
 
     A failure the transport or the HTTP status already classified — an expired
     key, an exhausted balance, a rate limit, a closed connection — keeps its
@@ -406,8 +406,8 @@ def stream_failure(exc: Exception) -> Exception:
 
 
 # Owner-facing sentence per reason-code family, with the repair. A raw code as
-# the whole answer is the defect FIXED-01 removed from the Models page; a turn
-# that fails must not put one back in the transcript (BUG-72).
+# the whole answer is the defect an earlier fix removed from the Models page; a turn
+# that fails must not put one back in the transcript.
 _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
     ("provider_circuit_open", "this model connection is paused briefly after repeated connection failures. Try again in 30 seconds."),
     ("model_connection_changed", "the model connection changed during the request. Start a new request to use the current connection."),
@@ -430,7 +430,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "Add credit or raise the quota, then try again.",
     ),
     (
-        # MD-3, 2026-11-07 — a local model started with too short a context
+        # A local model started with too short a context
         # refused a plain turn with a bare HTTP 400.
         "provider_context_exceeded",
         "this conversation is longer than the context the model was started with. "
@@ -448,7 +448,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "the provider is rate limiting this account right now. Wait a moment and try again.",
     ),
     (
-        # BUG-274 — the workspace the owner named was refused. Its own entry
+        # The workspace the owner named was refused. Its own entry
         # rather than a shared one, because asking again for a value already
         # supplied is the answer that helps nobody.
         "provider_workspace_invalid",
@@ -456,15 +456,15 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "Check the workspace ID on the connection in Models.",
     ),
     (
-        # BUG-272 — the credential is fine and there is nothing to rotate.
-        # BUG-274 made it actionable: Raiker can send the workspace, so the
+        # The credential is fine and there is nothing to rotate.
+        # An earlier change made it actionable: Raiker can send the workspace, so the
         # remediation names the field rather than another key.
         "provider_workspace_required",
         "the provider needs a workspace named on every request for this kind of key. "
         "Add the workspace ID to the connection in Models; the key itself is fine.",
     ),
     (
-        # BUG-76 — the circuit breaker, not a provider answer. Saying so is the
+        # The circuit breaker, not a provider answer. Saying so is the
         # whole point: the owner is not waiting on a flaky network, they are
         # looking at a component Raiker has stopped calling until it recovers.
         "provider_contained",
@@ -503,7 +503,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "the request was cancelled before the provider answered.",
     ),
     (
-        # DEC-25 — Raiker stopped reading, so the owner is not told to retry a
+        # Raiker stopped reading, so the owner is not told to retry a
         # network that worked; the provider sent more than any answer is.
         "provider_response_too_large",
         "the provider sent back far more than any answer should be, so Raiker stopped "
@@ -524,7 +524,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "the connection to the provider ended before the answer did. Try again.",
     ),
     (
-        # MD-5 — the stream closed in order but never said the answer was done.
+        # The stream closed in order but never said the answer was done.
         "stream_ended_without_finish",
         "the provider stopped sending before the answer was finished, so what arrived "
         "is not a complete reply. Try again.",
@@ -542,7 +542,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "provider_http_error",
         "the provider refused the request. Run the readiness check on Models to see why.",
     ),
-    # BUG-207 — the remediation for this one is on the composer, not on Models.
+    # The remediation for this one is on the composer, not on Models.
     # The default sentence sends the owner to run a readiness check, which will
     # pass: the model is reachable, it just will not think in either spelling
     # this provider offers.
@@ -560,7 +560,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "no model is chosen for this provider. Choose one on Models — for Ollama, "
         "one of the models it is serving.",
     ),
-    # GCR-31 — the model and the provider are both fine; the turn's own output
+    # The model and the provider are both fine; the turn's own output
     # limit is too small to hold a minimum thinking budget and an answer. The
     # remediation is the number, so the sentence names it.
     (
@@ -572,7 +572,7 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
 )
 
 
-# BUG-349 — why a dial was refused, by detail. Each is a policy answer about
+# Why a dial was refused, by detail. Each is a policy answer about
 # the address a name resolved to, not a network fault, and says which.
 _DIAL_REFUSAL_SENTENCES: dict[str, str] = {
     "non_public_address": (

@@ -1,10 +1,10 @@
 /**
- * Live browser evidence for the 2026-08-10 round: FIXED-150 (the SQLCipher
- * lockout and the screen that contradicted itself), FIXED-151 (the empty audit
- * log), FIXED-152 (the Knowledge Map picker that browsed the whole
+ * Live browser evidence for the 2026-08-10 round: the SQLCipher
+ * lockout and the screen that contradicted itself, the empty audit
+ * log, the Knowledge Map picker that browsed the whole
  * installation), and the six skills Raiker now ships.
  *
- * Runs against a real `raiker-web` holding a real Anthropic credential entered
+ * Runs against a real `raiker-web` holding a real hosted provider credential entered
  * through the product's own dialog — not a route-mocked shell. Start it first:
  *
  *   npm --prefix web run build
@@ -34,7 +34,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —

@@ -1,5 +1,5 @@
 /**
- * RT-UIREVIEW — what a page says about safety and memory matches the runtime,
+ * What a page says about safety and memory matches the runtime,
  * and two surfaces work from the keyboard. Needs a disposable host with one
  * account, named by RAIKER_LIVE_USER and RAIKER_LIVE_PASSWORD. No model.
  */

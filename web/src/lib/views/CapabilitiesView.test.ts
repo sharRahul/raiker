@@ -55,7 +55,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The category rail, QUI-L06. */
+/** The category rail. */
 function rail() {
   return within(screen.getByRole("navigation", { name: "Permission categories" }));
 }
@@ -79,7 +79,7 @@ const SHELL_GATE = {
   decision_mode: "ask",
 };
 
-// GEP-04 — a switch beside a running feature that it does not govern tells the
+// A switch beside a running feature that it does not govern tells the
 // owner something untrue about their own control. The pane has to say so.
 describe("CapabilitiesView — what each switch actually decides", () => {
   it("asks two questions instead of showing two parallel systems", async () => {
@@ -228,7 +228,7 @@ describe("CapabilitiesView (QUI-L06)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  // §13.2 item 6 — a change carries the mode the page showed, and a page that
+  // A change carries the mode the page showed, and a page that
   // is out of date is told so and shows today's value rather than overwriting.
   it("sends the mode it showed, and on a conflict shows what is true now", async () => {
     const changedElsewhere = GATES.map((gate) =>
@@ -300,7 +300,7 @@ describe("CapabilitiesView (QUI-L06)", () => {
 });
 
 /*
- * NEW-PERM-01 / NEW-PERM-02 / NEW-PERM-03 — a summary that cannot act, a summary
+ * A summary that cannot act, a summary
  * that disagrees with the control, and an unrecognised mode read as permission.
  */
 describe("Permissions — summaries, shortcuts and review", () => {
@@ -461,7 +461,7 @@ describe("Permissions — Select several", () => {
   });
 });
 
-// BUG-308 — code that runs with this machine's network is its own permission,
+// Code that runs with this machine's network is its own permission,
 // and its detail says, measured, whether it has the network here.
 it("names the host-network capability and says where code runs on this machine", async () => {
   stubFetch({
@@ -486,7 +486,7 @@ it("names the host-network capability and says where code runs on this machine",
   );
 });
 
-// UX-PERM-05 — the owner's question is "can Raiker edit my files?", not what
+// The owner's question is "can Raiker edit my files?", not what
 // one registry row is set to. The page says it by goal, read-only, from the
 // same effective gates the rows render.
 describe("CapabilitiesView — posture by goal", () => {

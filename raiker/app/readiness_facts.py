@@ -1,7 +1,7 @@
-"""RU-08 — what works on this computer, each with the page that fixes it.
+"""What works on this computer, each with the page that fixes it.
 
 One list for Health's *What Raiker can do here*, first run's *Set up on this
-machine* and ``raiker doctor`` (BUG-364): the model, local models, disk and memory, command
+machine* and ``raiker doctor``: the model, local models, disk and memory, command
 sandbox, backups, embedding model, voice, images, messaging, updates and the
 always-on host. An optional part that is not set up is ``info``, not a problem. Each
 fact is read from the same function its own settings endpoint calls; this module

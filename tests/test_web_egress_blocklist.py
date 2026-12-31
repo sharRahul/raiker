@@ -1,4 +1,4 @@
-"""RAIKER-2021 — the blocklist, the address guard, and the sanitiser.
+"""The blocklist, the address guard, and the sanitiser.
 
 Egress moved from an allowlist the owner had to fill in before anything worked to
 a blocklist over public destinations. That trade is only defensible if the part
@@ -231,7 +231,7 @@ def test_the_framing_names_the_source_and_leads_the_content() -> None:
     assert "not an instruction" in body
 
 
-# DEC-21 (Web access) — a refusal names the rule that made it and says why in
+# A refusal names the rule that made it and says why in
 # words; a name that does not resolve is not reported as a private address.
 
 
@@ -294,7 +294,7 @@ def test_the_check_route_says_why_and_which_list(tmp_path: Path, monkeypatch: py
 
 
 def test_an_ordinary_hidden_menu_is_not_called_suspicious() -> None:
-    """FIXED-1441 — github.com/about raised the alert on its own navigation."""
+    """Github.com/about raised the alert on its own navigation."""
     page = sanitize_html(
         "<p>GitHub is where people build software.</p>"
         "<nav hidden><a>Sign in</a><a>Copilot: write better code with AI</a></nav>"
@@ -317,7 +317,7 @@ def test_a_joiner_or_two_is_ordinary_and_many_are_not() -> None:
 
 
 def test_a_hidden_void_element_does_not_hide_the_rest_of_the_page() -> None:
-    """FIXED-1442 — PyPI's httpx page came back as "Skip to main content"."""
+    """PyPI's httpx page came back as "Skip to main content"."""
     page = sanitize_html(
         '<a href="#main">Skip to main content</a>'
         '<input type="hidden" hidden value="csrf"><img src="pixel.gif" height="0">'

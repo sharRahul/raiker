@@ -21,8 +21,8 @@ export const MEMORY_TAB_LABELS: Record<MemoryTab, string> = {
   memories: "Memories",
   suggestions: "Suggestions",
   sources: "Sources",
-  // QUI-F09 — what Raiker learned to do and the approvals given, each with Undo;
-  // QUI-L12 — and recall and indexing, which were a tab of their own.
+  // What Raiker learned to do and the approvals given, each with Undo;
+  // And recall and indexing, which were a tab of their own.
   controls: "Controls",
   // The Knowledge Map, which was its own page (Quiet UI).
   map: "Map",

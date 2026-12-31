@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import WorkMeta from "./WorkMeta.svelte";
 
 /*
- * Found while implementing NEW-PERM-02: this file failed on 2026-09-13 with
+ * Found live: this file failed on 2026-09-13 with
  * `4 sessions created 9/6/2026`, and nothing in the component had changed.
  *
  * The fixture was the absolute instant `2026-09-06T10:00:00Z`, and

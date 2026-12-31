@@ -1,5 +1,5 @@
 /**
- * QUI-P04 — what a connection's activity does, in the owner's words.
+ * What a connection's activity does, in the owner's words.
  *
  * Read off the operation's own HTTP method, which is what the connector runtime
  * sends: a read method only reads; DELETE removes something the service will

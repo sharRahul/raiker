@@ -161,7 +161,7 @@ def test_a_path_the_owner_created_meanwhile_is_a_conflict_not_an_overwrite(tmp_p
 
 
 def test_conflicts_are_listed_and_only_a_chosen_overwrite_replaces_them(tmp_path: Path) -> None:
-    """BD-4 — Apply refuses a conflict unless the owner chose to overwrite it."""
+    """Apply refuses a conflict unless the owner chose to overwrite it."""
     project = _project(tmp_path)
     workspace = create_task_workspace(project, tmp_path / "sandboxes", "task")
     (workspace.root / "src" / "app.py").write_text("task version\n", encoding="utf-8")

@@ -1,5 +1,5 @@
 /**
- * REM-SET-NOTIFY against a running `raiker-web` — two switches that say what
+ * A live check against a running `raiker-web` — two switches that say what
  * they reach, and the record they sit on.
  *
  * The page offered *In-app popups* and *Desktop alerts* under a heading reading
@@ -87,7 +87,7 @@ test("a docked notice clears by being read", async ({ page }) => {
 });
 
 test("Storage is not a Settings destination, by any route", async ({ page }) => {
-  // REM-SET-STORAGE — `Storage.svelte` presented record counts as "Local usage"
+  // `Storage.svelte` presented record counts as "Local usage"
   // and claimed everything stays on one machine. Neither establishes storage
   // bytes nor global privacy, and the module was unreachable: not in the rail,
   // not imported, not routed. It is deleted; this is the check that nothing was

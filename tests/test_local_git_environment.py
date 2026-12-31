@@ -1,4 +1,4 @@
-"""ADD-27 GH-24 — a local git command inherits no credential and runs no fsmonitor."""
+"""A local git command inherits no credential and runs no fsmonitor."""
 
 from __future__ import annotations
 

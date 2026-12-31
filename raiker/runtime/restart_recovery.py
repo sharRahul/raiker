@@ -38,7 +38,7 @@ UNFINISHED_TURN_SUMMARY = (
 
 
 def settle_unfinished_turn(store: SQLiteStore, turn_id: str, reason: str) -> bool:
-    """Settle one turn an error cut off while the host stayed up (E2E-3).
+    """Settle one turn an error cut off while the host stayed up.
 
     The restart pass settles turns a dead host left ``running``; this does the
     same for a turn whose handler raised (out of memory, say) in a host that

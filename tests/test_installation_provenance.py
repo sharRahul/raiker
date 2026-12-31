@@ -1,4 +1,4 @@
-"""BUG-44 — what Raiker says about its own build, and when it asks a channel.
+"""What Raiker says about its own build, and when it asks a channel.
 
 The interesting cases are all the ones where evidence is absent or damaged. A
 source checkout, a record that will not parse, a record from a schema this code

@@ -141,7 +141,7 @@ class PolicyEngine:
                     timestamp=utc_now(),
                 )
         if is_mcp_tool(action.tool_name):
-            # A projected MCP tool call (BUG-12). Read-shaped at this layer for
+            # A projected MCP tool call. Read-shaped at this layer for
             # the same reason `connector_read` is: what actually governs it is
             # enforced inside the tool — the `mcp_connector_runtime` gate, the
             # decision mode (default `ask` withholds), containment, and the

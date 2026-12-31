@@ -1,4 +1,4 @@
-"""ADD-27 GH-40…GH-44 — a configured GitHub App: its key, its tokens, its webhooks.
+"""A configured GitHub App: its key, its tokens, its webhooks.
 
 Against a stand-in GitHub (``tests/github_fakes.py``) that checks the App JWT's
 signature with the public half of a key generated here.
@@ -221,7 +221,7 @@ def test_an_unhandled_event_is_acknowledged_and_ignored(ws: Path) -> None:
 
 
 def test_isolation_two_owners_never_share_a_credential(ws: Path, github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
-    """GH-44 — one owner's connection is invisible to and unusable by another."""
+    """One owner's connection is invisible to and unusable by another."""
     from raiker.github.auth import GitHubSignIn, SignInError
 
     monkeypatch.setenv("RAIKER_GITHUB_APP_CLIENT_ID", CLIENT_ID)

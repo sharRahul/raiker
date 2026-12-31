@@ -257,7 +257,7 @@ import type {
 // even though the web job does not run for one:
 //   - tests/test_api_contract_schemas.py asserts against live responses, so it covers the routes
 //     as well as the shapes — but its key sets are transcribed here by hand.
-//   - tests/test_api_contract_generated.py (GCR-42) derives the comparison instead: every
+//   - tests/test_api_contract_generated.py derives the comparison instead: every
 //     interface below is paired with the backend `<Name>View` dataclass and every field declared
 //     required here must be one that DTO sends. It covers the shapes nobody transcribed.
 // A required field added here without its backend field fails the second one.
@@ -401,7 +401,7 @@ export type { ModelsView };
 export type NativeUsageMetric = NativeUsageMetricView;
 
 /**
- * One limit window a subscription volunteered as part of a turn (BUG-254).
+ * One limit window a subscription volunteered as part of a turn.
  *
  * Never polled and never inferred: this is what the provider itself said, and a
  * provider that says nothing produces no window at all rather than a zero.
@@ -414,7 +414,7 @@ export type { ProviderWeeklyUsage };
 
 export type ProviderWeeklyUsageView = WeeklyUsage;
 
-/** DEC-24 step 2 — the owner's one spending limit across every model and surface. */
+/** The owner's one spending limit across every model and surface. */
 export type { SpendLimitView };
 
 /** Read-only status of one governed service connector (web-app task 4). Every
@@ -457,7 +457,7 @@ export type { CodeReposView };
 export type { CodeMapStatus };
 
 /**
- * GET /api/code/map/paths — completion for an `@`-mention (B19).
+ * GET /api/code/map/paths — completion for an `@`-mention.
  *
  * `status` is `"success"` with the matching paths, or a named refusal:
  * `code_map_not_built` when the owner has never indexed the repository, or a
@@ -489,11 +489,11 @@ export type { ConversationBranch };
  * an earlier boundary has nothing behind it to summarise, and the reason code
  * says which case it was.
  */
-/** One question the model asked the owner mid-turn (ADD-22). */
+/** One question the model asked the owner mid-turn. */
 export interface OwnerQuestion {
   question: string;
   header: string;
-  /** TOOL-08 — `recommended` is the model's suggestion, drawn as a tag, never pre-selected. */
+  /** `recommended` is the model's suggestion, drawn as a tag, never pre-selected. */
   options: { label: string; description: string; recommended?: boolean; preview?: string }[];
   multiSelect?: boolean;
 }
@@ -532,15 +532,15 @@ export type { ProjectFilesView };
 export type { DiagnosticsExport };
 
 /**
- * C18 — one thread of the owner's work, whatever started it.
+ * one thread of the owner's work, whatever started it.
  *
  * Chat search covers titles and message text, which answers "where did I say
  * that" and not "what am I working on". The second question spans conversations
- * the owner typed *and* the threads a routine is advancing on its own (C11),
+ * the owner typed *and* the threads a routine is advancing on its own,
  * wants the project each sits in, and wants to know which are blocked.
  */
 /**
- * NEW-THREAD-01 — one filtered, faceted, bounded page of the work index.
+ * One filtered, faceted, bounded page of the work index.
  *
  * The facets are computed on the server over everything that matched, with
  * each facet's own filter lifted, so every choice stays reachable from every
@@ -613,7 +613,7 @@ export interface StreamEvent {
   event_type: string;
   payload: Record<string, unknown>;
   response: AgentResponse | null;
-  // B17/C13 — the conversation and turn this chunk belongs to, present on every
+  // The conversation and turn this chunk belongs to, present on every
   // chunk of a prompt stream. A brand-new chat learns its own session id from
   // the first event, which is what lets Stop and steer reach the very first
   // turn instead of only later ones.
@@ -659,15 +659,15 @@ export interface PromptRequestBody {
   shown_model?: string;
   reasoning_effort?: string;
   max_tool_calls?: number;
-  // BUG-70 — a turn-scoped capability posture (Build's Plan / Edit chips). The
+  // A turn-scoped capability posture (Build's Plan / Edit chips). The
   // server accepts only the tightening modes `ask` and `deny`, and applies them
   // to this turn alone; the owner's standing decision modes are untouched.
   capability_modes?: Record<string, string>;
   attachments?: PromptAttachment[];
-  // DEC-22 step 3 — this turn is a Retry of that earlier turn of the same
+  // This turn is a Retry of that earlier turn of the same
   // conversation; the server records the link and refuses a source elsewhere.
   retry_of_turn_id?: string;
-  // ADR-0005 — answer as one of the owner's personas. It narrows the turn
+  // Answer as one of the owner's personas. It narrows the turn
   // (instructions, default model, tool ceiling) and never widens it.
   persona_id?: string;
   // Limit this conversation's turns to a named toolset, or "all" for none.
@@ -723,7 +723,7 @@ export interface InterruptRequestBody {
   action_type?: string;
   reason?: string;
   steer_text?: string;
-  // DEC-22 steps 1–2 — added by `api.interrupt`: this tab's id and its own
+  // Added by `api.interrupt`: this tab's id and its own
   // count of the commands it has sent, so a late, older one is refused.
   client_id?: string;
   client_sequence?: number;
@@ -845,7 +845,7 @@ export type { GitCredentialGrant };
 
 export type { GitCredentialStatus };
 
-// ADD-27 — Settings → Connections → GitHub.
+// Settings → Connections → GitHub.
 export type {
   GitHubAppValidation,
   GitHubAppView,
@@ -857,7 +857,7 @@ export type {
   GitHubSignInAttempt,
 };
 
-// ── BUG-305 — one answer to "what can Raiker read" ─────────────────────────
+// ── One answer to "what can Raiker read" ─────────────────────────
 // Two controllers, one inventory. `held` is the whole distinction and decides
 // what revoking does: a managed file is a copy Raiker made and takes with it, a
 // granted folder is the owner's own and is only stopped being read.

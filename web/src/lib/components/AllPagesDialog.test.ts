@@ -10,7 +10,7 @@ describe("the More window", () => {
     render(AllPagesDialog, { open: true, current: "home" });
     const dialog = screen.getByRole("dialog", { name: /^more$/i });
     const headings = within(dialog).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    // QUI-L10 — help is the panel behind ?, not a page listed here.
+    // Help is the panel behind ?, not a page listed here.
     expect(headings).toEqual(["Review", "Connect", "Settings", "Diagnostics"]);
     const connect = within(dialog).getByRole("heading", { name: "Connect" }).closest("section")!;
     for (const label of ["Models", "Connections"]) {

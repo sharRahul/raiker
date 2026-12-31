@@ -1,15 +1,15 @@
 /**
- * BUG-299 / UX-TASK-04 against a running `raiker-web` — a task has an address.
+ * A live check against a running `raiker-web` — a task has an address.
  *
  * Two shipped changes already promised this page and neither could point at it.
- * [FIXED-531] deduplicated Home's rows and its acceptance asked each to "link to
- * the canonical Tasks detail". [FIXED-533] gave one run one Stop, Resume and
+ * An earlier change deduplicated Home's rows and its acceptance asked each to "link to
+ * the canonical Tasks detail". An earlier change gave one run one Stop, Resume and
  * Run-now meaning and, with it, an honest third settlement — `outcome_unknown`,
  * whose remedy reads *"refresh to see the run's current state"*. There was
  * nowhere to refresh to: a task had a status and a current step, no attempt
  * list, no record of the approval it paused on and no route of its own.
  *
- * This drives the whole of it through the product against a real Anthropic
+ * This drives the whole of it through the product against a real hosted provider
  * model: plan a task, watch it run, open its history from the board, from Home
  * and by URL, and read the attempts the runtime recorded rather than a status
  * line standing in for them.
@@ -47,7 +47,7 @@ async function planATask(page: Page): Promise<void> {
   const instruction = page.getByLabel("What should Raiker do?");
   await expect(instruction).toBeVisible({ timeout: 30_000 });
   await instruction.fill(INSTRUCTION);
-  // BUG-292 — pinning a model on a provider card and choosing the one that
+  // Pinning a model on a provider card and choosing the one that
   // answers are two different decisions. The Tasks composer is right to refuse
   // until the second has been made.
   await chooseModelForTurn(page, MODEL_LABEL, "Plan work");
@@ -126,12 +126,12 @@ test("a task's attempts have an address, and every surface links to it", async (
   // Everything above is the ordinary path, and it ends with a clean console.
   // Asserted here rather than at the end of the test because the last step
   // deliberately asks for a task that does not exist, and a budget that is
-  // spent by the spec's own probe stops measuring anything (BUG-296).
+  // spent by the spec's own probe stops measuring anything.
   expect(consoleErrors).toEqual([]);
 
   // ── a task that is not this account's is said so, not shown empty ────────
   // The 404 is the right answer and the owner drove the request, so it keeps
-  // its status exactly as FIXED-527 says a driven route should. What matters is
+  // its status exactly as a driven route should. What matters is
   // that the page reports it rather than showing an empty history.
   await page.goto(`${BASE}/#/tasks?task=task_does_not_exist`);
   await expect(page.getByText("That task is not on this account's board.")).toBeVisible({

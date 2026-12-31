@@ -1,8 +1,8 @@
 """The user guide, resolved as a product asset rather than a repository path.
 
-`docs/guide/` has always held the material the interface was explaining on every
+The user guide has always held the material the interface was explaining on every
 screen — 23,236 characters of it, counted across 53 components — and the product
-could not reach a word of it (BUG-208). The only way in was the README's
+could not reach a word of it. The only way in was the README's
 documentation list, which is not something a person running the app is reading.
 
 This module is the read side of that fix. It finds the guide wherever this
@@ -74,7 +74,7 @@ def guide_root() -> Path | None:
     `RAIKER_GUIDE_DIR` is authoritative when set: an owner who points Raiker at
     a guide and gets a *different* one silently has been told something untrue,
     so a set-but-unusable override resolves to ``None`` rather than falling
-    through. Unset, the guide is `docs/guide` beside the package — which is both
+    through. Unset, the guide is the folder beside the package — which is both
     a source checkout and the layout the release bundle lays down.
 
     A build that shipped no guide returns ``None`` rather than an empty list, so

@@ -1,5 +1,5 @@
 /**
- * RFC 6238 codes for live specs that enrol two-step sign-in (BUG-358).
+ * RFC 6238 codes for live specs that enrol two-step sign-in.
  *
  * The secret comes from the enrolment URI the page shows the owner; nothing
  * here is stored or sent anywhere but the Raiker under test.

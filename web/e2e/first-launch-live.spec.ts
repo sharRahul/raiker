@@ -1,9 +1,9 @@
 /**
  * First launch, driven stage by stage on an empty workspace.
  *
- * FIRST-02 through FIRST-10. The secure opening boundary above this screen —
+ * First launch, after sign-in. The secure opening boundary above this screen —
  * runtime reachability, encrypted-store availability, owner registration versus
- * unlock, bootstrap verification — is FIRST-01 and is deliberately untouched;
+ * unlock, bootstrap verification — is deliberately untouched;
  * what this asserts is the part after it, which used to ask an owner to
  * understand infrastructure before they had used the product once.
  *
@@ -60,11 +60,11 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   // loading heading, which is not a stage and is not evidence of anything.
   await expect(title).not.toHaveText(/Preparing/, { timeout: 30_000 });
   const heading = ((await title.textContent()) ?? "").trim();
-  // QUI-W02 — first run is a setup conversation, and it opens on Hello.
+  // First run is a setup conversation, and it opens on Hello.
   test.skip(!heading.startsWith("Hi, I'm Raiker"), `Setup resumed on "${heading}", so this is not a first run.`);
-  // FIRST-02 — no Account stage after the account was created; no Welcome or
-  // Permissions stage either. QUI-W06 — the progress line names real steps.
-  // B3 — two steps: Account (the name), then Model.
+  // No Account stage after the account was created; no Welcome or
+  // Permissions stage either. The progress line names real steps.
+  // two steps: Account (the name), then Model.
   for (const gone of ["Backup", "Welcome", "Permissions", "Privacy"]) {
     await expect(page.locator(".stage-rail")).not.toContainText(gone);
   }
@@ -74,7 +74,7 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   await page.getByLabel("Your name").fill("Rahul");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-  // QUI-W03 — three answers to "Where should I think?".
+  // Three answers to "Where should I think?".
   await expect(title).toHaveText("Where should I think?", { timeout: 30_000 });
   const sofar = page.getByRole("list", { name: "Setup so far" });
   await expect(sofar).toContainText("Rahul");
@@ -85,16 +85,16 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   await capture(page, `${SHOTS}/17-setup-where-to-think.png`);
   await page.getByRole("button", { name: /^Decide later/ }).click();
 
-  // B3 — no device, voice or installation screen: Check Raiker covers them.
+  // No device, voice or installation screen: Check Raiker covers them.
 
-  // QUI-W04 — how Raiker will ask, and where data goes. No connection requests.
+  // How Raiker will ask, and where data goes. No connection requests.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   await expect(page.getByText(/I'll ask before I send, delete, pay or share anything/)).toBeVisible();
   await expect(sofar).toContainText("Decide later");
   await capture(page, `${SHOTS}/18-setup-how-i-ask.png`);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-  // QUI-W05 / REM-LAUNCH-01 — this run deferred the model, so the last step
+  // This run deferred the model, so the last step
   // says what it actually did, and offers the first task anyway.
   await expect(title).toHaveText(/^Setup is saved\./, { timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Choose a model" })).toBeVisible();
@@ -105,6 +105,6 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
 
   await page.getByRole("button", { name: "Go to Home" }).click();
   await expect(title).toBeHidden({ timeout: 30_000 });
-  // QUI-W02 — Home greets the owner by the name given in setup.
+  // Home greets the owner by the name given in setup.
   await expect(page.getByRole("heading", { name: /, Rahul$/ })).toBeVisible({ timeout: 30_000 });
 });

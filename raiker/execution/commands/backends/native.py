@@ -80,7 +80,7 @@ _ACCOUNT_BASE_TTL_SECONDS = 30.0
 #: The boundary the runner reports for Raiker's WSL2 distribution.
 WSL_BOUNDARY = "wsl_bubblewrap"
 MXC_BOUNDARY = "mxc_processcontainer"
-#: RU-05 — what the runner reports (as ``raiker_runner_error``) when a run in a
+#: What the runner reports (as ``raiker_runner_error``) when a run in a
 #: ProcessContainer cannot go ahead; passed through to the owner unchanged.
 MXC_RUNNER_REFUSALS: tuple[str, ...] = (
     "native_sandbox_mxc_pty_unsupported",
@@ -363,7 +363,7 @@ class NativeSandboxDriver:
         return self.wsl_base() is not None
 
     def uses_mxc(self) -> bool:
-        """Whether the owner chose Microsoft's ProcessContainer (Windows only, RU-05)."""
+        """Whether the owner chose Microsoft's ProcessContainer (Windows only)."""
         if not _on_windows():
             return False
         from raiker.execution.commands.sandbox_backend import (
@@ -408,7 +408,7 @@ class NativeSandboxDriver:
                 )["sha256"]
                 if hashlib.sha256(isolated_binary.read_bytes()).hexdigest() != recorded:
                     raise OSError("native_sandbox_runner_digest_mismatch")
-                # RU-05 — the MXC probe's contained child sits beside the runner.
+                # The MXC probe's contained child sits beside the runner.
                 selftest = binary.with_name("raiker-selftest.exe")
                 if boundary_flag == ["--boundary", "mxc"] and selftest.is_file():
                     shutil.copy2(selftest, scratch / selftest.name)
@@ -508,7 +508,7 @@ class NativeSandboxDriver:
             "readonly_paths": list(PROTECTED_READONLY_PATHS),
             "network": "none",
             "pty": request.interactive,
-            # RU-05 — the runner launches this run in a ProcessContainer.
+            # The runner launches this run in a ProcessContainer.
             **({"boundary": "mxc"} if self.uses_mxc() else {}),
             "deadline_seconds": max(1, int(request.timeout_seconds) + 5),
             "max_cpu_seconds": max(1, int(request.timeout_seconds) + 5),
@@ -611,7 +611,7 @@ class NativeSandboxDriver:
             return None
         return status if isinstance(status, dict) else None
 
-    # -- RU-05: Microsoft's MXC ProcessContainer, measured ------------------
+    # -- Microsoft's MXC ProcessContainer, measured ------------------
 
     def _mxc_probe_path(self) -> Path:
         return Path(self.workspace_root) / ".raiker" / "mxc-probe.json"
@@ -856,7 +856,7 @@ class NativeSandboxBackend:
             ]
         # Downloads stay off in WSL: the proxy's socket is on Windows.
         egress_settings = None if in_wsl else self._egress_settings(original)
-        # BUG-194 — a background run goes into a detached supervisor where the
+        # A background run goes into a detached supervisor where the
         # platform has one, so a restart of Raiker reattaches to it instead of
         # reconciling it to `lost`. The supervisor runs the runner, so the
         # boundary is the same one, and it holds the run's download proxy, so
@@ -975,7 +975,7 @@ class NativeSandboxBackend:
         owner, session = request.owner_principal_id, request.session_id
         bound = self.workspaces.bound_root(owner, session)
         if cwd == root and bound is not None:
-            # RU-21 — a command that names no folder in a project turn runs in
+            # A command that names no folder in a project turn runs in
             # the project, not the workspace root beside `.raiker`. Without
             # this a project's `python3 -m unittest` took a copy of the whole
             # workspace and could not see the files Build had just written.
@@ -1203,7 +1203,7 @@ class ScratchRun:
         #: Set when the program runs in Raiker's WSL2 distribution: the runner
         #: hands the run to the Linux runner whose digest this pins.
         self.wsl_pin = wsl_pin
-        #: RU-05 — set when the owner chose MXC: the runner launches the
+        #: Set when the owner chose MXC: the runner launches the
         #: program in a ProcessContainer, stdin relayed.
         self.mxc = False
 

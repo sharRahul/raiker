@@ -1,7 +1,7 @@
 /**
- * BUG-280, the weather half: a real model asks a real Open-Meteo.
+ * The weather: a real model asks a real Open-Meteo.
  *
- * The clock half closed as FIXED-539. The weather half stayed open for one
+ * The clock is covered by another spec. The weather stayed unproved for one
  * reason — every host the rounds ran on refused `api.open-meteo.com` at its
  * egress proxy — so the tool's `weather_provider_unavailable` was the correct
  * answer to an unreachable provider and no evidence that a reachable one is read
@@ -69,7 +69,7 @@ test("a real turn reads today's weather from Open-Meteo and says how old it is",
   const clock = await bundle(page);
   expect(clock.location).toBe("Edinburgh, United Kingdom");
 
-  // The cloud model the BUG-340 first-run round chose is the one that answers.
+  // The cloud model the earlier first-run round chose is the one that answers.
   await page.goto(`${BASE}/#/new-chat`);
   await expect(page.getByRole("button", { name: MODEL_TURN }).first()).toBeVisible({ timeout: 60_000 });
   const prompt = page.getByPlaceholder("What would you like Raiker to do?");

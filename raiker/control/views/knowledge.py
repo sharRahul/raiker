@@ -76,7 +76,7 @@ class BrainSourceBrowse(TypedDict):
 
 
 class BrainSourceReview(TypedDict):
-    """What adding a source would read, before anything is read (NEW-MAP-03)."""
+    """What adding a source would read, before anything is read."""
 
     path: str
     kind: Literal["folder", "file"]
@@ -127,7 +127,7 @@ class BrainPreferencesSaved(TypedDict):
 
 
 class KnowledgeSource(TypedDict):
-    """One thing Raiker may read: a file it holds, or a folder the owner granted (BUG-305)."""
+    """One thing Raiker may read: a file it holds, or a folder the owner granted."""
 
     source_id: str
     kind: Literal["managed_file", "granted_folder"]

@@ -14,7 +14,7 @@
  * 3. **Visibility is never authority.** All four are projected; all four still
  *    fail closed when the gate is off.
  *
- * This spec drives the real host with a real Anthropic key entered through the
+ * This spec drives the real host with a real hosted provider key entered through the
  * product's own Connect dialog, because that is the only way to be sure the
  * screen an owner sees is the screen these tests describe.
  */
@@ -48,7 +48,7 @@ test("Settings makes the time zone the visible owner-level source of truth", asy
 
   await capture(page, `${SHOTS}/env-01-timezone-and-weather-location.png`, resolved);
 
-  // A default weather place is held separately from the zone, and REM-SET-GENERAL
+  // A default weather place is held separately from the zone, and an earlier fix
   // moved it to Personalisation: the zone is what every turn is told, and a
   // default place is an optional preference about one kind of answer.
   await page.goto(`${BASE}/#/settings?tab=personalisation`);
@@ -243,7 +243,7 @@ test("planning work reads as an instruction, not as an admin form", async ({ pag
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/tasks`);
 
-  // COMPOSER-10 — asking Raiker to do something in Chat takes one field.
+  // Asking Raiker to do something in Chat takes one field.
   // Asking it to do the same thing later took ten.
   const instruction = page.getByLabel("What should Raiker do?");
   await expect(instruction).toBeVisible({ timeout: 60_000 });

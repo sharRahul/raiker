@@ -7,12 +7,12 @@ script is that baseline. It reads only files git tracks, so a build output, a
 virtualenv or ``node_modules`` can never inflate a number, and it writes one
 machine-readable JSON report that CI keeps as an artifact on every run.
 
-What it separates, because the review's rules (OR-01, OR-03) depend on it:
+What it separates, because the review's rules depend on it:
 
 * **production** and **test** code, per language — a line moved from one
   handwritten file to another scores nothing, and a test is not product;
 * **comment and docstring** lines within those, so compressing history out of
-  executable files (OPT-15) can be measured on its own;
+  executable files can be measured on its own;
 * **generated** files, counted apart and never as handwritten;
 * the **largest files**, and Python functions over a length threshold as a
   plain complexity signal that needs no extra dependency;
@@ -53,7 +53,7 @@ LANGUAGES = {
 }
 
 #: Files a tool writes. Counted apart so a generator replacing handwritten code
-#: shows as a reduction rather than a move (OR-01).
+#: shows as a reduction rather than a move.
 GENERATED_PREFIXES: tuple[str, ...] = ()
 
 #: A function longer than this is reported. A signal to look at, not a gate.

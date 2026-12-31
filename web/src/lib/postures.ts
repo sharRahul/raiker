@@ -1,5 +1,5 @@
 /**
- * RU-07 — three postures, each a documented bundle of decision modes.
+ * Three postures, each a documented bundle of decision modes.
  *
  * A posture changes only *whether Raiker asks*, never *what is turned on*: it
  * sets the decision mode of permissions that are already available, through

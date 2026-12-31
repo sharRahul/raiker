@@ -1,14 +1,14 @@
 /**
  * The 2026-10-05 (fifth) round, first phase: what a turn is told about language
- * and place (DEC-21 General), dates in the owner's format, a permission saved
+ * and place, dates in the owner's format, a permission saved
  * from a stale tab (13.2 #6), a task filed once however often it is sent
- * (13.2 #6), a routine's cost limit (DEC-12 step 6), and a backup with a
+ * (13.2 #6), a routine's cost limit, and a backup with a
  * conversation deleted after it — which the second phase restores from the
  * lock screen (`round-2026-10-05-lockscreen-live.spec.ts`).
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, served
  * with `RAIKER_LIVE_WORKSPACE` pointing at it. Harness:
- * `scripts/live_recovery_harness.py`. Anthropic is entered through the Connect
+ * `scripts/live_recovery_harness.py`. The hosted provider is entered through the Connect
  * dialog from `RAIKER_LIVE_ANTHROPIC_KEY` and never written anywhere.
  */
 import { execFileSync } from "node:child_process";

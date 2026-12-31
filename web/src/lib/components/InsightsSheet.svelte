@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * TOOL-131 — `/insights`: what this conversation used and cost.
+   * `/insights`: what this conversation used and cost.
    *
    * A sheet over the composer, like the shortcuts sheet: read-only, built from
    * the turns on screen and the conversation's usage ledger. It changes nothing.

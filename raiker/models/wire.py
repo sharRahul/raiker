@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""What the model read models put on the wire (OPT-01 Stage B).
+"""What the model read models put on the wire.
 
 Several model classes keep their own ``to_dict`` because the wire differs from
 their fields — a key renamed, a choice nested, a payload withheld. Each of those
@@ -108,7 +108,7 @@ class ModelDecisionView(TypedDict):
     running: bool | None
     problem: DecisionProblem | None
     revision: str
-    #: UX-MODEL-02 — the same answer as `ready` and `problem`, said as four
+    #: The same answer as `ready` and `problem`, said as four
     #: steps in the order an owner meets them, with one next action.
     steps: list[ReadinessStep]
     next_action: NextAction | None

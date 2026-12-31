@@ -104,7 +104,7 @@ if TYPE_CHECKING:
 #: The file-change tools Accept edits lets through without a prompt.
 _ACCEPT_EDITS_TOOLS = frozenset({"write_file", "edit_file", "apply_patch"})
 
-#: The tools whose work a repository delegation can cover (GH-50).
+#: The tools whose work a repository delegation can cover.
 _DELEGABLE_TOOLS = frozenset(
     {"git_fetch", "git_clone", "git_branch", "git_commit", "git_push", "github_write"}
 )
@@ -122,7 +122,7 @@ class ToolExecutionContext:
 
 
 # What the audit trail keeps of each built-in tool is part of the tool's own
-# definition (`ToolDefinition.audit`, OPT-13); these are read from it.
+# definition (`ToolDefinition.audit`); these are read from it.
 _METADATA_ONLY_TOOLS = ARGUMENTS_WITHHELD_TOOL_NAMES
 
 
@@ -133,12 +133,12 @@ def _drops_argument_values(tool_name: str) -> bool:
     outside program — they can carry anything the conversation contained, and
     unlike a connector's repo/number they name nothing governance-relevant. The
     MCP session log already records their *shape* rather than their value; the
-    broker events do the same (BUG-12).
+    broker events do the same.
     """
     return tool_name in _METADATA_ONLY_TOOLS or is_mcp_tool(tool_name)
 
 
-#: The ceiling a background run may occupy (BUG-194). Deliberately a hard cap
+#: The ceiling a background run may occupy. Deliberately a hard cap
 #: rather than "until it finishes": a run with no deadline is a run whose lease
 #: renews forever, and the reclaim path would never fire. Two hours is long
 #: enough for a real build or test suite and short enough that a wedged one is
@@ -147,7 +147,7 @@ _BACKGROUND_TIMEOUT_SECONDS = 7200.0
 
 #: Tools that read the owner's personal memory or past conversations back into
 #: a turn. A goal step whose execution profile withholds memory from a hosted
-#: model answers each of them ``withheld`` (PA-D02).
+#: model answers each of them ``withheld``.
 _PERSONAL_MEMORY_TOOLS = frozenset(
     {"memory_search", "memory_reflect", "memory_list", "memory_get", "conversation_search", "knowledge_graph", "note_read", "note_search"}
 )
@@ -167,7 +167,7 @@ def _drops_result_content(tool_name: str) -> bool:
 
     Projected MCP tools (``mcp__<server>__<tool>``) join the connector family:
     what an owner-registered server returned flows to the calling model as
-    untrusted data, while the audit trail keeps metadata only (BUG-12).
+    untrusted data, while the audit trail keeps metadata only.
     """
     return tool_name in _CONTENT_RESULT_TOOLS or is_mcp_tool(tool_name)
 
@@ -197,7 +197,7 @@ class ToolBroker:
         self.workspace_root = Path(workspace_root).resolve()
         self.policy_engine = policy_engine
         self.store = store
-        # ADR-0005 — the tools this turn's persona leaves out; `tool_search`
+        # The tools this turn's persona leaves out; `tool_search`
         # never offers them. Set by the orchestrator at the start of each turn.
         self.persona_withheld_tools: frozenset[str] = frozenset()
         # The tools this turn's toolset permits; ``None`` is no toolset. Set by
@@ -207,7 +207,7 @@ class ToolBroker:
         self.writer = writer
         self.hook_dispatcher = hook_dispatcher
         self.principal_id = principal_id
-        # BUG-206 slice A — the live half of a tool call. `self.writer` makes a
+        # The live half of a tool call. `self.writer` makes a
         # call readable *afterwards*, on the Audit log; without a sink the same
         # facts never reach the turn that is running, which is why a tool-using
         # conversation looked exactly like one that used no tools. The runtime
@@ -223,10 +223,10 @@ class ToolBroker:
         # the terminal client, a direct caller -- means workspace-only, which is
         # what confinement was before attached roots existed.
         self.path_authority: Any = None
-        # BUG-218 — actions Auto's alignment check withheld this turn, so the
+        # Actions Auto's alignment check withheld this turn, so the
         # approval raised in their place can say why. Keyed by action id.
         self._alignment_withheld: dict[str, AlignmentVerdict] = {}
-        # QUI-P03 — the Allow-with-limits rule a parked action ran under.
+        # The Allow-with-limits rule a parked action ran under.
         self._limit_rule_applied: dict[str, dict[str, Any]] = {}
         #: MCP calls the owner pre-approved with an Always allow for that tool.
         self._mcp_owner_approved: set[str] = set()
@@ -280,10 +280,10 @@ class ToolBroker:
                     spec for spec in mcp_tool_specs(self.workspace_root, self.store, self.principal_id)
                     if permits(self.turn_toolset, spec.name)
                 ],
-                # ADR-0005 — what this turn's persona leaves out (set by the orchestrator).
+                # What this turn's persona leaves out (set by the orchestrator).
                 withheld=self.persona_withheld_tools | withheld_tools(self.turn_toolset),
             ),
-            # TOOL-72 — a suggestion the conversation draws as a card; it
+            # A suggestion the conversation draws as a card; it
             # connects nothing.
             "suggest_connection": lambda args: suggest_connection(
                 str(args.get("service", "") or ""),
@@ -291,7 +291,7 @@ class ToolBroker:
                 store=self.store,
                 principal_id=self.principal_id,
             ),
-            # TOOL-46 — the guide this install ships, static and local.
+            # The guide this install ships, static and local.
             "help_read": lambda args: help_read(
                 str(args.get("slug", "") or ""),
                 str(args.get("query", "") or ""),
@@ -455,7 +455,7 @@ class ToolBroker:
                 store=self.store,
                 principal_id=self.principal_id,
             ),
-            # RAIKER-2020 — recall of the owner's own past conversations. Scoped
+            # Recall of the owner's own past conversations. Scoped
             # to the owner's user, bounded, and read-only: it returns transcript
             # text the owner already owns, so it opens nothing `get_session`
             # would not already have shown them.
@@ -474,7 +474,7 @@ class ToolBroker:
                 ),
                 owner_principal_id=self.owner_scope,
             ),
-            # B10 — the three language-intelligence reads. Governed inside the
+            # The three language-intelligence reads. Governed inside the
             # service by the `language_intelligence` gate, exactly as the code
             # map reads are governed by theirs.
             "document_symbols": lambda args: document_symbols(
@@ -601,7 +601,7 @@ class ToolBroker:
     def _record_lesson(
         self, args: dict[str, Any], context: ToolExecutionContext
     ) -> dict[str, Any]:
-        """RU-12 — file the model's lesson when this task's own records back it."""
+        """File the model's lesson when this task's own records back it."""
         from raiker.memory.lessons import record_lesson
 
         if self.store is None:
@@ -640,7 +640,7 @@ class ToolBroker:
     def _update_plan(
         self, args: dict[str, Any], context: ToolExecutionContext
     ) -> dict[str, Any]:
-        """Record this conversation's plan (B6).
+        """Record this conversation's plan.
 
         Owner-scoped and fail-closed: a malformed plan is refused with a named
         reason and the stored plan is left exactly as it was, because replacing
@@ -671,7 +671,7 @@ class ToolBroker:
     def _spawn_subagent(
         self, args: dict[str, Any], context: ToolExecutionContext
     ) -> dict[str, Any]:
-        """Run one bounded, read-only subagent for the model (B7).
+        """Run one bounded, read-only subagent for the model.
 
         The subagent's own steps are re-brokered individually, so nothing here
         widens authority; what this adds is the *digest*, which keeps a wide
@@ -681,7 +681,7 @@ class ToolBroker:
 
         if self.store is None:
             return {"status": "failed", "error": {"type": "subagent_store_unavailable"}}
-        # BUG-223 — a delegation is a lifecycle boundary of its own. The parent's
+        # A delegation is a lifecycle boundary of its own. The parent's
         # `PreToolUse` already fired for the `spawn_subagent` call, but a rule that
         # wants to know a *subagent* ran cannot tell that from a tool name alone:
         # it needs the objective going in and the outcome coming back, and the
@@ -781,7 +781,7 @@ class ToolBroker:
         if cwd_refusal is not None:
             return {"status": "denied", "error": {"type": cwd_refusal}}
         try:
-            # GCR-06 — the workspace this command will actually run in, stated
+            # The workspace this command will actually run in, stated
             # here rather than read from a module global. This call site never
             # set that global at all, so it validated every `run_command` against
             # whichever root the last caller happened to leave behind.
@@ -824,7 +824,7 @@ class ToolBroker:
             elif host_refusal is not None:
                 return {"status": "denied", "error": {"type": host_refusal}}
             if bool(args.get("background")):
-                # BUG-194 — the same grant, the same allowlist, the same argv
+                # The same grant, the same allowlist, the same argv
                 # policy. What differs is only that the turn does not wait: the
                 # deadline becomes the background ceiling rather than the grant's
                 # foreground one, and the run is observed through `process`.
@@ -899,7 +899,7 @@ class ToolBroker:
         }
 
     def _command_cwd(self, requested: Any) -> tuple[str, str | None]:
-        """BR-D01 — the folder a granted command runs in, confined to the workspace.
+        """The folder a granted command runs in, confined to the workspace.
 
         A Build check such as ``python -m pytest`` means something only in the
         repository it checks. Without a working directory every command ran at
@@ -937,7 +937,7 @@ class ToolBroker:
     ) -> str | None:
         """Whether a granted command that runs code may use the host's network.
 
-        BUG-308 — ``run_command`` runs under a session command grant, not through
+        ``run_command`` runs under a session command grant, not through
         the router, so the router's reclassification never sees it. The same
         placement is asked here. ``None`` means the command is not placed on the
         host (not code, or the sandbox will run it); ``""`` means it is, and
@@ -1050,7 +1050,7 @@ class ToolBroker:
         )
 
     def _mcp_call(self, action: ToolAction, session_id: str | None = None) -> dict[str, Any]:
-        """Run one projected MCP tool call (BUG-12).
+        """Run one projected MCP tool call.
 
         The broker has already applied hooks, the policy engine, and the
         approval flow by the time this runs; the MCP service adds the capability
@@ -1092,7 +1092,7 @@ class ToolBroker:
         surface = str(args.get("surface", "chat")).strip().lower() or "chat"
         # Backlog #23 — the parent is *derived* from the session this turn is
         # running in, never taken from the model's arguments. A task's cycles run
-        # in its own thread (C11), so "which task is running" is a fact the
+        # in its own thread, so "which task is running" is a fact the
         # broker already trusts; accepting a `parent_task_id` from a tool call
         # would let one turn attach work to somebody else's tree.
         parent = (
@@ -1164,7 +1164,7 @@ class ToolBroker:
             "session_id": context.session_id,
         }
 
-    # ── BUG-66: the repository the git tools work in ─────────────────────────
+    # ── The repository the git tools work in ─────────────────────────
 
     def git_root(self) -> Path:
         """The repository the owner selected in Build, or the workspace root.
@@ -1178,7 +1178,7 @@ class ToolBroker:
         # to it only once that principal names a real account.
         selected = selected_repository_subpath(self.store, self.owner_scope or self.principal_id)
         if not selected:
-            # RU-07 — with no repository picked, a turn in a project whose
+            # With no repository picked, a turn in a project whose
             # attached folder is a git repository works in that folder. The
             # folder comes from the owner's project grant via the turn's
             # authority, never from the model (git.attached_project_repository).
@@ -1269,7 +1269,7 @@ class ToolBroker:
     ) -> str:
         """Append one event and return its id, or ``""`` when there is no log.
 
-        The id is what MEM-04's observations point back at: an observation whose
+        The id is what the observations point back at: an observation whose
         `source_event_id` names a real event can be opened at the moment it came
         from, and one that names nothing is a claim nobody can check.
         """
@@ -1295,7 +1295,7 @@ class ToolBroker:
         reason: str = "",
         extra: dict[str, object] | None = None,
     ) -> None:
-        """Put one tool call on the live stream (BUG-206 slices A and B).
+        """Put one tool call on the live stream.
 
         Emitted beside — never instead of — the durable event, and carrying
         strictly less: the family, the owner-language label, and the one short
@@ -1348,7 +1348,7 @@ class ToolBroker:
         turn_id: str | None,
         owner_principal_id: str,
     ) -> None:
-        """MEM-04 — one eidetic observation per governed tool result.
+        """One eidetic observation per governed tool result.
 
         Best-effort by construction. An observation is a record *about* the
         work; a tool call that succeeded must not be reported as failed because
@@ -1396,7 +1396,7 @@ class ToolBroker:
                     if isinstance(a, dict)
                 ][:6]
             if action.tool_name == "suggest_connection" and output.get("connector_id"):
-                # TOOL-72 — what the card needs, from Raiker's own catalogue;
+                # What the card needs, from Raiker's own catalogue;
                 # the reason is model text the client renders as data.
                 extra["connection"] = {
                     key: output.get(key) for key in ("connector_id", "service", "connected", "reason", "href")
@@ -1494,7 +1494,7 @@ class ToolBroker:
         return result
 
     def _git_credential_method(self) -> str | None:
-        """BUG-334 — the owner's selected push credential's method, asked of the broker.
+        """The owner's selected push credential's method, asked of the broker.
 
         Only that answer: the secret itself is lent at execution, under a grant.
         ``None`` when nothing is selected or the vault cannot be read.
@@ -1509,7 +1509,7 @@ class ToolBroker:
             return None
 
     def _record_push_binding(self, approval_id: str, preview: Any) -> None:
-        """BUG-336 — keep what the owner is being shown, so the push is held to it."""
+        """Keep what the owner is being shown, so the push is held to it."""
         if self.store is None or not isinstance(preview, dict) or preview.get("status") != "success":
             return
         self.store.record_git_push_binding(
@@ -1594,7 +1594,7 @@ class ToolBroker:
                     credential_method=self._git_credential_method(),
                 )
             )
-        # ADD-27 GH-23 — where a fetch or clone would go, said before the owner decides.
+        # Where a fetch or clone would go, said before the owner decides.
         if action.tool_name == "git_fetch":
             from raiker.tools.git import proposed_fetch_snapshot
 
@@ -1623,7 +1623,7 @@ class ToolBroker:
                 )
             except FilesystemSafetyError as exc:
                 return {"status": "failed", "error": {"type": str(exc)}}
-        # BUG-71 — a memory decision is a decision about *text*. The owner has to
+        # A memory decision is a decision about *text*. The owner has to
         # read the exact sentence that would be kept (or the record that would
         # go) before approving, so the preview carries it rather than only the
         # tool's name.
@@ -1689,7 +1689,7 @@ class ToolBroker:
     def _expected_effect(self, action: ToolAction, connector_write: bool) -> str:
         """What approving this proposal will actually do, stated at proposal time.
 
-        BUG-06: derived from the same check the resolve endpoint makes, so the
+        Derived from the same check the resolve endpoint makes, so the
         model and the transcript are told the truth whether approving executes
         the action or only records a decision.
         """
@@ -1707,13 +1707,13 @@ class ToolBroker:
             ):
                 if action.tool_name == "shell":
                     return "Approving executes this exact bounded shell command once."
-                # BUG-62 — neither planning mutation has a path, and describing
+                # Neither planning mutation has a path, and describing
                 # one as a write to "the proposed path" was how this sentence
                 # would have started lying the moment they became executable.
                 if action.tool_name == "create_task":
                     from raiker.security.injection_scan import scan_untrusted_text
 
-                    # TOOL-124 — the owner reads a task's instructions before it
+                    # The owner reads a task's instructions before it
                     # can ever run unattended; say so when they look injected.
                     # The model wrote them, so the full scan applies.
                     signals = scan_untrusted_text(
@@ -1732,7 +1732,7 @@ class ToolBroker:
                     )
                 if action.tool_name == "assign_session_project":
                     return "Approving moves this conversation into the named project, once."
-                # BUG-71 — memory writes nothing to the filesystem, so the file
+                # Memory writes nothing to the filesystem, so the file
                 # sentence below would have named a path that does not exist.
                 if action.tool_name == "memory_write":
                     scope = str(action.arguments.get("scope", "project"))
@@ -1742,7 +1742,7 @@ class ToolBroker:
                     )
                 if action.tool_name == "memory_forget":
                     return "Approving deletes this exact memory record, once."
-                # B11 — none of the three writes a path, and the file sentence
+                # None of the three writes a path, and the file sentence
                 # below would have named one that does not exist. Each says the
                 # thing it actually changes.
                 if action.tool_name == "git_branch":
@@ -1757,7 +1757,7 @@ class ToolBroker:
                         "Approving records this exact change set as one commit on the "
                         "current branch, once."
                     )
-                # BUG-67 — a push is the one git write that leaves the machine,
+                # A push is the one git write that leaves the machine,
                 # so the sentence says where it goes rather than what it records.
                 if action.tool_name == "git_push":
                     snapshot = self._approval_preview(action) or {}
@@ -1849,11 +1849,11 @@ class ToolBroker:
         )
 
     def _edit_consequence(self, action: ToolAction, path: str) -> str:
-        """FIXED-1430 — an edit's sentence says how much it changes and where.
+        """An edit's sentence says how much it changes and where.
 
         A ``replace_all`` edit changes every match, so the card says how many
         there are; a notebook edit changes one cell, so the card names it.
-        RT-TOOL-04 found both left to the change view.
+        An earlier change found both left to the change view.
         """
         options = edit_options(action.arguments)
         cell = options["cell"]
@@ -2062,7 +2062,7 @@ class ToolBroker:
     def _unattended_deny_decision(
         self, action: ToolAction, base: PolicyDecision
     ) -> PolicyDecision:
-        """Resolve an approval-eligible action to a refusal under `dont_ask` (BUG-219).
+        """Resolve an approval-eligible action to a refusal under `dont_ask`.
 
         The posture for work with nobody watching: an interruption is worse than
         a refusal, so anything not already permitted by a standing rule is denied
@@ -2137,7 +2137,7 @@ class ToolBroker:
 
         *Ask me* used to withhold the read with nothing to answer, so a turn
         told to fix an issue could never read it and went looking for another
-        way (FIXED-1707). What the read returns goes to the waiting turn only.
+        way. What the read returns goes to the waiting turn only.
         """
         if self.store is None:
             return base
@@ -2216,7 +2216,7 @@ class ToolBroker:
     def _covering_limit_rule(
         self, action: ToolAction, session_id: str, *, exact_command_only: bool = False
     ) -> dict[str, Any] | None:
-        """QUI-P03 — the owner's Allow-with-limits rule that covers this action, if any.
+        """The owner's Allow-with-limits rule that covers this action, if any.
 
         Only rules the owner made (``granted_by``), active, for this exact tool,
         at or above the action's risk, and whose every limit holds for this
@@ -2385,7 +2385,7 @@ class ToolBroker:
             authority_kind=command_authority[0],
             authority_id=command_authority[1],
         )
-        # GH-50 — a push or GitHub write is not the composer mode's to wave
+        # A push or GitHub write is not the composer mode's to wave
         # through: without a delegation that covers it, it goes to the owner's
         # approval queue like any other turn's would.
         if approval_mode == "delegation":
@@ -2711,7 +2711,7 @@ class ToolBroker:
                 risk_level="blocked",
                 timestamp=utc_now(),
             )
-        # QUI-F21 — the project this conversation is filed in may narrow what
+        # The project this conversation is filed in may narrow what
         # it can reach. Applied after policy and only ever toward a refusal.
         if decision.decision != "deny":
             from raiker.policy.project_limits import refusal as project_limit_refusal
@@ -2734,7 +2734,7 @@ class ToolBroker:
                     risk_level="blocked",
                     timestamp=utc_now(),
                 )
-        # BUG-70 — the turn's own posture, applied after policy and only ever in
+        # The turn's own posture, applied after policy and only ever in
         # the tightening direction. This is what Build's Plan and Edit chips now
         # do instead of rewriting four standing permissions: Plan denies the
         # write capabilities for *this turn*, Edit forces each one to a decision,
@@ -2785,7 +2785,7 @@ class ToolBroker:
             and approval_mode in {"manual", "sandbox"}
             and (rule := self._covering_limit_rule(action, session_id)) is not None
         ):
-            # QUI-P03 — an Allow-with-limits rule the owner made covers this
+            # An Allow-with-limits rule the owner made covers this
             # exact action. It runs through the same owner-preauthorised path
             # as a standing allow: every gate, the critical floor and the
             # executor's own checks still apply, and the rule's use is counted.
@@ -2819,7 +2819,7 @@ class ToolBroker:
             held = self._memory_hold_reason(action, session_id=session_id, turn_id=turn_id)
             if held and held not in decision.reasons:
                 decision = dataclasses.replace(decision, reasons=[held, *decision.reasons])
-        # GH-50 — "letting the agent push without asking each time takes a
+        # "letting the agent push without asking each time takes a
         # delegation", in every mode the owner works in. A turn they told to ask
         # or to change nothing keeps asking: that is about this turn, and the
         # delegation is not.
@@ -2835,7 +2835,7 @@ class ToolBroker:
             )
             if delegated is not None:
                 return delegated
-        # BUG-219 — resolved before the decision is recorded, because this *is*
+        # Resolved before the decision is recorded, because this *is*
         # the decision. Recording `needs_approval` and then refusing would leave
         # the audit log describing a queue entry that never existed.
         if decision.decision == "needs_approval" and approval_mode == "dont_ask":
@@ -2879,7 +2879,7 @@ class ToolBroker:
                         "reasons": decision.reasons,
                         **(
                             {
-                                # QUI-F21 — say which limit, so the answer can name it.
+                                # Say which limit, so the answer can name it.
                                 "message": "This conversation's project does not allow this: its limits "
                                 "name the repositories, sites and connections its work may reach. The owner "
                                 "can change them on the project's page."
@@ -2913,7 +2913,7 @@ class ToolBroker:
                 return preapproved
             approval_id = new_id("appr_")
             proposal_preview = self._approval_preview(action)
-            # BUG-67 — a proposal whose own precondition check already failed is
+            # A proposal whose own precondition check already failed is
             # not a decision, it is a refusal. Raising an approval for it asks
             # the owner to weigh an action the runtime has already established it
             # will not perform, and only tells them after they approved. The
@@ -2950,7 +2950,7 @@ class ToolBroker:
                     "risk_level": action.risk_level,
                     "policy_reasons": decision.reasons,
                     "expected_effect": expected_effect,
-                    # BUG-218 — present only when Auto withheld this action. It
+                    # Present only when Auto withheld this action. It
                     # is evidence on the decision, so the owner is answering a
                     # stated question rather than a mood.
                     **(
@@ -2960,7 +2960,7 @@ class ToolBroker:
                     ),
                     "state_changes": {
                         "files": action.tool_name in {"write_file", "create_document", "edit_file", "apply_patch"},
-                        # B11 — the repository's own history, which no file-level
+                        # The repository's own history, which no file-level
                         # checkpoint rewinds.
                         "repository": action.tool_name in {"git_branch", "git_commit", "git_push", "git_clone", "github_write"},
                         "memory": action.tool_name in {"memory_write", "memory_forget"},
@@ -2983,7 +2983,7 @@ class ToolBroker:
                 self.store.insert_tool_action(
                     sanitized_action, session_id, turn_id, "approval_required"
                 )
-                # D2 — async approval notification. Parking a turn for approval
+                # Async approval notification. Parking a turn for approval
                 # never blocks silently: the owner gets a dashboard notification
                 # (and an optional OS-level push) so they can approve from any
                 # surface. Best-effort and metadata-only; a delivery failure never
@@ -3024,7 +3024,7 @@ class ToolBroker:
                             method = None
                         from raiker.runtime import connector_accounts
 
-                        # QUI-F07 — the account the model named, by the
+                        # The account the model named, by the
                         # owner's label; none named is the default. A name
                         # that matches no account files no intent, so the
                         # approval can execute nothing rather than guess.

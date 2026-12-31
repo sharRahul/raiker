@@ -8,7 +8,7 @@
    * One anonymous square for all of them would identify four different rows by
    * the same picture, which is no picture at all. These are drawn
    * from what the runtime *is*: stacked layers for MLX's arrays, and a plug for
-   * any OpenAI-compatible endpoint the owner points Raiker at.
+   * any chat-completions endpoint the owner points Raiker at.
    */
   const NEUTRAL_MARKS: Record<string, string> = {
     mlx: "M12 3 3 7.5 12 12l9-4.5zM3 12l9 4.5L21 12M3 16.5 12 21l9-4.5",

@@ -1,4 +1,4 @@
-"""DIST-08 — the connector vault key in the OS key store, and the fallback policy."""
+"""The connector vault key in the OS key store, and the fallback policy."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""RU-17 — moving Raiker to another machine with a passphrase-sealed file."""
+"""Moving Raiker to another machine with a passphrase-sealed file."""
 
 from __future__ import annotations
 

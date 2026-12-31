@@ -46,7 +46,7 @@ def test_glob_and_grep_bounded(tmp_path) -> None:  # type: ignore[no-untyped-def
 
 
 def test_writes_are_refused_inside_the_governance_directories(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """BUG-06 — workspace confinement is not enough once a write really runs.
+    """Workspace confinement is not enough once a write really runs.
 
     `.raiker/` holds the encrypted store, the audit log, the vault key and the
     hook definitions (which run commands); `.git/` holds hooks that run on the
@@ -241,7 +241,7 @@ def test_unified_patch_rejects_multi_file_change_before_any_write(tmp_path) -> N
 
 
 def test_grep_regex_case_and_context(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """TOOL-02 — regex, ignore_case and context lines, each opt-in."""
+    """Regex, ignore_case and context lines, each opt-in."""
     (tmp_path / "a.py").write_text("one\ndef Alpha():\n    pass\nfour\n", encoding="utf-8")
     plain = grep_files(tmp_path, "def alpha", ".")
     assert plain["matches"] == []
@@ -269,7 +269,7 @@ def test_grep_refuses_bad_and_catastrophic_patterns(tmp_path) -> None:  # type: 
 
 
 def test_edit_replace_all_and_insert_line(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """TOOL-02 replace_all and TOOL-99 insert_line, through preview and write."""
+    """replace_all and insert_line, through preview and write."""
     from raiker.tools.filesystem import edit_file_content, edit_options, proposed_edit_snapshot
 
     target = tmp_path / "a.txt"
@@ -291,7 +291,7 @@ def test_edit_replace_all_and_insert_line(tmp_path) -> None:  # type: ignore[no-
 
 
 def test_read_file_line_range(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """TOOL-02 — a long file read in parts."""
+    """A long file read in parts."""
     from raiker.tools.filesystem import read_file
 
     (tmp_path / "a.txt").write_text("".join(f"line {n}\n" for n in range(1, 11)), encoding="utf-8")
@@ -308,7 +308,7 @@ def test_read_file_line_range(tmp_path) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_read_file_pdf_pages(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """TOOL-02 — a PDF's pages come back as text, a bounded span per call."""
+    """A PDF's pages come back as text, a bounded span per call."""
     from pypdf import PdfWriter
 
     from raiker.tools.filesystem import read_file
@@ -371,7 +371,7 @@ def test_notebook_read_as_cells_and_edited_by_cell(tmp_path) -> None:  # type: i
 
 
 def test_a_patch_in_gits_own_format_applies(tmp_path: Any) -> None:
-    """FIXED-1706 — models write what `git diff` prints, with its extra header lines."""
+    """Models write what `git diff` prints, with its extra header lines."""
     from raiker.tools.filesystem import apply_patch_content
 
     (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")

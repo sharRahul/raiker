@@ -1073,7 +1073,7 @@ fn probe_destination() -> String {
 ///
 /// macOS has no `/proc/net/route`, and its hosted CI runners answered nothing
 /// at the fallback gateway address, which left egress indeterminate there.
-/// The route lookup then aims at a documentation address (TEST-NET-1), which
+/// The route lookup then aims at a documentation address, which
 /// still only consults the routing table. Seatbelt's `(deny network*)` refuses
 /// the inside arm whatever the address.
 pub(crate) fn local_listener() -> Option<(std::net::TcpListener, String)> {

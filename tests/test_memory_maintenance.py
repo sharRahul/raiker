@@ -1,4 +1,4 @@
-"""Review 07 §4 — memory maintenance: a preview first, then only reviewed changes."""
+"""Memory maintenance: a preview first, then only reviewed changes."""
 from __future__ import annotations
 
 import json

@@ -1,5 +1,5 @@
 /* global AudioWorkletProcessor, sampleRate, registerProcessor */
-// Voice spec §5.1 — microphone capture at 16 kHz mono, in 32 ms frames.
+// microphone capture at 16 kHz mono, in 32 ms frames.
 //
 // Runs on the audio thread. Each input block is mixed to mono and resampled
 // (linear) to 16 kHz, and every 512 samples are posted to the page as one

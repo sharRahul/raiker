@@ -1,4 +1,4 @@
-"""BR-D02 — a Build turn stopped mid-turn keeps its target binding and lets go of the folder.
+"""A Build turn stopped mid-turn keeps its target binding and lets go of the folder.
 
 Driven through the real routes with only the provider scripted: a Build turn on
 a selected repository starts, the model proposes a read, and the owner presses

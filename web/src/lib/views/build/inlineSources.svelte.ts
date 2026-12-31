@@ -1,5 +1,5 @@
 /**
- * UX-BUILD-01 — Build's turn source ledger, out of BuildView.
+ * Build's turn source ledger, out of BuildView.
  *
  * Build reads the same material Chat does and receives the same `cite_as`
  * markers, so it owes the same account of where an answer came from. Build has

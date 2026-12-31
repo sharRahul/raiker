@@ -1,5 +1,5 @@
 /**
- * Add to prompt (QUI-C04, 2026-11-07) — an earlier answer, pinned into the
+ * Add to prompt — an earlier answer, pinned into the
  * next prompt as a context chip instead of copied and pasted.
  *
  * A pin is carried as quoted text at the top of the prompt that is sent, so

@@ -227,7 +227,7 @@ describe("Connections › Advanced › Hooks", () => {
   });
 
   it("credits a plugin rule to the plugin that wrote it, not to its scope", async () => {
-    // BUG-221 — every installed plugin loads at scope "plugin", so the scope word
+    // Every installed plugin loads at scope "plugin", so the scope word
     // stopped identifying a file. Two plugins showing the same label would leave
     // the owner unable to tell which one wrote the rule that just denied them.
     stubFetch(
@@ -273,7 +273,7 @@ describe("Connections › Advanced › Hooks", () => {
     expect(within(section).getByText("Decides")).toBeInTheDocument();
     expect(within(section).getByText("Never fires")).toBeInTheDocument();
 
-    // REM-EXT-01 — handler types and the built-ins this build ships are one
+    // Handler types and the built-ins this build ships are one
     // disclosure now: the same four clauses on every visit, on a tab an owner
     // opens to check whether their rule ran. Collapsed, not removed — and the
     // summary carries the count, so "how many builtins" is readable without
@@ -367,7 +367,7 @@ describe("Connections › Advanced › Hooks", () => {
     expect(screen.getByText("record-tool-use")).toBeInTheDocument();
   });
 
-  // BUG-226 — an `http` rule whose destination the owner's egress grant does not
+  // An `http` rule whose destination the owner's egress grant does not
   // cover parses, matches, and refuses. Saying only "it will fail" leaves the
   // owner to guess; the host is the thing they have to add.
   it("says an http handler is refused because the host is not granted", async () => {

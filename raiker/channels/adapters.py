@@ -69,25 +69,25 @@ class InboundMessage:
 
     sender_id: str
     text: str
-    #: UX-MSG-05 — where the message was said: ``direct`` for a one-to-one
+    #: Where the message was said: ``direct`` for a one-to-one
     #: chat, ``group`` for a group or channel, ``endpoint`` for a transport
     #: that has no notion of either (the reference webhook).
     conversation_scope: str = "endpoint"
     #: Authored by another bot. Never routed: two automated parties answering
     #: each other is the loop the messaging contract names.
     from_bot: bool = False
-    #: DEC-14 step 4 — the provider's own id for this delivery, when it has
+    #: The provider's own id for this delivery, when it has
     #: one. A re-send of the same update carries the same id, which is how the
     #: receiver tells a retry from a second message.
     event_id: str | None = None
-    #: DEC-14 step 3 — what the sender calls themselves on the channel, when
+    #: What the sender calls themselves on the channel, when
     #: the transport says. Set by the sender, so it is a label to show beside
     #: the id, never something to authorise by.
     sender_label: str | None = None
 
 
 class ChannelCapabilities(TypedDict):
-    """DEC-14 step 1 — what one channel type can carry, declared by its adapter.
+    """What one channel type can carry, declared by its adapter.
 
     Declared rather than discovered so the Messaging page can say what a channel
     will and will not do before it is set up, and so the executor can refuse a
@@ -129,7 +129,7 @@ class ChannelAdapter(Protocol):
     ) -> OutboundRequest | AdapterRefusal: ...
 
     def provider_message_id(self, response_body: bytes) -> str | None:
-        """DEC-14 step 7 — the platform's own id for a delivered message, or ``None``.
+        """The platform's own id for a delivered message, or ``None``.
 
         Read from the response and kept on the receipt; nothing else of the
         response is kept.
@@ -317,7 +317,7 @@ class WebhookAdapter:
     ) -> OutboundRequest | AdapterRefusal:
         from raiker.runtime.executors.channels import sign_delivery
 
-        # UX-MSG-04 — the destination is part of the pairing, set by the owner
+        # The destination is part of the pairing, set by the owner
         # out of band, and never an argument. A delivery that could name its own
         # URL tested whatever was typed into a form rather than the channel, and
         # is the same exfiltration shape the Telegram comment above refuses.
@@ -335,7 +335,7 @@ class WebhookAdapter:
             sort_keys=True,
         ).encode("utf-8")
         signature, signed = sign_delivery(body)
-        # DEC-12 step 4 — the delivery's receipt id is its idempotency key, so a
+        # The delivery's receipt id is its idempotency key, so a
         # receiver that deduplicates can tell a second copy of one delivery from
         # a second message. Raiker never sends one again on its own; the key is
         # for a copy the network or a deliberate resend produces.

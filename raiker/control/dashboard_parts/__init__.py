@@ -1,4 +1,4 @@
-"""The domain parts :class:`raiker.control.dashboard.DashboardService` is assembled from (GCR-43).
+"""The domain parts :class:`raiker.control.dashboard.DashboardService` is assembled from.
 
 Each part imports the views and helpers in ``raiker.control.dashboard``, and
 that module imports the parts to build the service. Importing the facade here,

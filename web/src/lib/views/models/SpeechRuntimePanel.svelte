@@ -7,7 +7,7 @@
   let runtime = $state<SpeechRuntimeView | null>(null);
   let draft = $state("");
   /**
-   * FIXED-85's rule, applied here: an address typed while the read was in
+   * The rule, applied here: an address typed while the read was in
    * flight must survive it. The row renders before `load()` resolves — that is
    * what keeps the Local tab from flickering — so adopting the stored value
    * unconditionally would silently clear what the owner had already typed.

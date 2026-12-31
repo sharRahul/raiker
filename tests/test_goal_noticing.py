@@ -1,4 +1,4 @@
-"""Goals noticed in conversation (Quiet UI 06, QUI-F03).
+"""Goals noticed in conversation.
 
 An aim that comes up in two conversations is offered as a goal once; *Not now*
 is remembered as the aim, so the same aim worded differently is not offered
@@ -118,7 +118,7 @@ def test_keywords_ignore_short_and_filler_words() -> None:
 
 
 def test_the_same_aim_matches_across_word_forms() -> None:
-    """FIXED-1440 — inflections no longer hide a shared aim."""
+    """Inflections no longer hide a shared aim."""
     from raiker.goals.noticing import keywords, same_aim
 
     assert same_aim(

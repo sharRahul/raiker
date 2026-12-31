@@ -1,4 +1,4 @@
-// 06 §2 — a drafted skill is edited, then published or rejected; neither happens on its own.
+// a drafted skill is edited, then published or rejected; neither happens on its own.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../api";

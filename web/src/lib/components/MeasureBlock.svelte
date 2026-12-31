@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A06 — one value on a known scale: 4.2 of 5, 72% of budget, 31 of 40
+   * One value on a known scale: 4.2 of 5, 72% of budget, 31 of 40
    * checks.
    *
    * The runtime refused a value off its scale, so the bar is never drawn full

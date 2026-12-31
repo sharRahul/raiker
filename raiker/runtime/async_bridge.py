@@ -11,12 +11,12 @@ That difference is invisible at the call site and expensive when it is wrong: a
 executor that maps every exception to a reason code, as a provider fault. This
 module exists so the answer is written once and every caller gets the same one.
 
-**GCR-05 — the fallback is correct and is not where this should happen.** When a
+*The fallback is correct and is not where this should happen.** When a
 caller reaches here with a loop already running, the coroutine is moved to a
 worker thread so it cannot conflict with that loop — but the calling thread then
 blocks until it finishes, and the thread it blocks is the ASGI event loop. A
 provider call is not a fast operation; for the length of one, every other request
-on the server waits. The recommendation GCR-05 makes is the one this module now
+on the server waits. The rule is the one this module now
 holds a counter for: keep the sync bridge at a genuinely synchronous process
 boundary, and get off the loop *before* the synchronous work starts, rather than
 inside it.

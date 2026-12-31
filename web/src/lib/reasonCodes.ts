@@ -49,7 +49,7 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "That plugin is not installed here.",
     remediation: "Open Plugins to see what is installed.",
   },
-  // BUG-285 — the refusals a *turn* can meet before its stream opens, said as
+  // The refusals a *turn* can meet before its stream opens, said as
   // the scope decision that refused it — never as a status number or "could not
   // reach the runtime", which sends an owner to check a service that is up.
   chat_has_no_project_scope: {
@@ -157,9 +157,9 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "That folder is already attached to a project.",
     remediation: "Open the project that holds it, or choose another folder.",
   },
-  // UX-PROJ-05/06/07 — the project lifecycle's refusals, each naming the
+  // The project lifecycle's refusals, each naming the
   // destination or step that was wrong.
-  // RU-17 — opening a move file on first run.
+  // Opening a move file on first run.
   move_cross_origin: {
     plain: "A move file can only be opened from Raiker's own page.",
     remediation: "Open Raiker on this computer and choose I have a backup there.",
@@ -192,7 +192,7 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "Deleting a project's folder needs your password again.",
     remediation: "Enter your password (or authenticator code) to confirm it is you.",
   },
-  // BUG-354 — rotating or discarding a workspace key replaces its one secret.
+  // Rotating or discarding a workspace key replaces its one secret.
   key_rotation_requires_step_up: {
     plain: "Changing the workspace key needs your password again.",
     remediation: "Enter your password (and authenticator code, if you use one) to confirm it is you.",
@@ -229,7 +229,7 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "Raiker could not tell which account this RAIKER.md belongs to.",
     remediation: "Sign out and sign in again, then open it again.",
   },
-  // ADR-0005 — composer personas.
+  // Composer personas.
   tool_not_in_toolset: {
     plain: "This tool is outside the toolset the conversation is limited to.",
     remediation: "Choose All tools, or a set that includes it, from Tools beside the message box.",
@@ -353,7 +353,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
     plain: "Activation is blocked.",
     remediation: "Satisfy the activation requirement first.",
   },
-  // §13.2 item 6 — the page showed a value another tab or device has changed.
+  // The page showed a value another tab or device has changed.
   capability_conflict: {
     plain: "This permission was changed somewhere else since this page loaded, so nothing was changed.",
     remediation: "The page now shows the current setting; choose again if you still want to change it.",
@@ -375,7 +375,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
     remediation: "Read what the server says now, then accept again if you still want it offered.",
   },
 
-  // UX-4 (beta plan) — every literal refusal an API route sends has copy here
+  // Every literal refusal an API route sends has copy here
   // or beside the control that meets it; tests/test_route_reason_copy.py fails
   // when a route adds one without it.
   // Approvals and questions.

@@ -195,7 +195,7 @@ class TestRegistryWiring:
         executor = registry.get("file_write_execution")
         assert executor is not None
         action = _write(str(attached.root / "b.md"))
-        # CR-01 — a registry executor runs only under the authority's dispatch.
+        # A registry executor runs only under the authority's dispatch.
         with routed_dispatch("file_write_execution", action.action_id):
             result = executor.execute(action, _principal(attached.service))
 
@@ -219,7 +219,7 @@ class TestRegistryWiring:
 
 
 class TestAnApprovedWriteAfterItsTurn:
-    """RU-J4 — the approval relay runs an accepted write with no turn alive.
+    """The approval relay runs an accepted write with no turn alive.
 
     It used to confine to the workspace alone, so in a project attached to a
     folder outside it (every *Create project* folder under ``~/Raiker

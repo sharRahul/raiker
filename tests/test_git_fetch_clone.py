@@ -1,4 +1,4 @@
-"""ADD-27 GH-23 — governed fetch and clone: nothing fetched runs, nothing is borrowed unasked."""
+"""Governed fetch and clone: nothing fetched runs, nothing is borrowed unasked."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""QUI-P03, QUI-P05, QUI-P09 — Allow with limits.
+"""Allow with limits.
 
 A rule is a standing grant that names its limits. These hold the plan's rules:
 the limits are required and validated, every limit fails closed, a rule covers

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * UX-MODEL-01 — the Runtime tab's content, out of the Models page.
+   * The Runtime tab's content, out of the Models page.
    *
    * What is serving on this machine, what is on disk, what each surface starts
    * on, the advanced routing that decides what runs when that cannot, and what
@@ -125,7 +125,7 @@
       testResult={testResults[mlx[0].profile_id] ?? null}
     />
   {/if}
-  <!-- BUG-256 — dictation's runtime is a local runtime, and it
+  <!-- Dictation's runtime is a local runtime, and it
        belongs beside the others rather than in a category of
        its own. Nothing here is contacted until Save and test. -->
   <SpeechRuntimePanel />

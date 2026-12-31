@@ -41,7 +41,7 @@ class HookDispatcher:
         self._disabled = False
 
     def set_disabled(self, disabled: bool) -> None:
-        """Apply the owner's off switch (BUG-222), refreshed once per turn.
+        """Apply the owner's off switch, refreshed once per turn.
 
         Read per turn rather than per call: it is a setting the owner changes
         from a page, so it has to take effect without a restart, and a store read
@@ -95,7 +95,7 @@ class HookDispatcher:
         """
         event = str(payload.get("event") or "")
         handler = str(payload.get("handler_id") or "")
-        # DEC-23 step 4 — what a failed enforcing hook did instead of nothing.
+        # What a failed enforcing hook did instead of nothing.
         closed = "sent to you for a decision" if payload.get("failed_closed") else ""
         return " · ".join(part for part in (event, handler, closed) if part)
 
@@ -107,7 +107,7 @@ class HookDispatcher:
         reasons: list[str],
         what: str,
     ) -> bool:
-        """DEC-23 step 4 — an enforcing hook that could not answer does not wave the action through.
+        """An enforcing hook that could not answer does not wave the action through.
 
         A handler the owner gave decision authority (a built-in check, or a
         command or ``http`` handler with ``decision_authority``) is enforcement:

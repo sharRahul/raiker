@@ -50,7 +50,7 @@ describe("Settings → Personalisation", () => {
     expect(disclosure().open).toBe(true);
   });
 
-  // DEC-21 Personalisation — theme is a draft the page holds, not a write here.
+  // Theme is a draft the page holds, not a write here.
   it("hands a theme choice to the page's draft instead of storing it", async () => {
     const chooseTheme = vi.fn();
     render(Personalisation, { settings: {}, save: vi.fn(), theme: "light", chooseTheme });

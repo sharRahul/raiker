@@ -1,5 +1,5 @@
 /**
- * QUI-H01 — Home's composer hands its message to Chat.
+ * Home's composer hands its message to Chat.
  *
  * Chat listens for `raiker:compose` while it is mounted, but it mounts only on
  * its first visit. An event dispatched before that fires into an empty room, so
@@ -15,9 +15,9 @@ import type { ConversationProfile } from "./conversationProfile";
 export interface ChatHandoff {
   text: string;
   attachments: ComposerAttachment[];
-  /** QUI-W05 — the name the new conversation is kept under in Threads. */
+  /** The name the new conversation is kept under in Threads. */
   title?: string;
-  /** QUI-P02 — the profile chosen on Home's composer, for the new conversation. */
+  /** The profile chosen on Home's composer, for the new conversation. */
   profile?: ConversationProfile;
   /** The model picked on Home; both empty means the default was picked. */
   model?: { profileId: string; model: string };

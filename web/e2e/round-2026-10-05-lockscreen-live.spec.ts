@@ -1,6 +1,5 @@
 /**
- * The 2026-10-05 (fifth) round, lock-screen phases (BUG-323, DEC-24 steps 5–6,
- * DEC-17 step 8). Each phase starts with `raiker-web` stopped and the store put
+ * The 2026-10-05 (fifth) round, lock-screen phases. Each phase starts with `raiker-web` stopped and the store put
  * into the state under test by `scripts/live_recovery_harness.py`, then the host
  * started again:
  *

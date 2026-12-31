@@ -1,4 +1,4 @@
-// B6 — reading the agent's plan out of a live turn.
+// Reading the agent's plan out of a live turn.
 //
 // The runtime emits `agent_plan_updated` as a lifecycle event carrying the whole
 // plan, so a checklist can update while the turn runs rather than only when it
@@ -23,7 +23,7 @@ function toStep(raw: unknown): AgentPlanStep | null {
   if (title === "") return null;
   const status = STATUSES.find((candidate) => candidate === entry.status) ?? "pending";
   const note = typeof entry.note === "string" ? entry.note : undefined;
-  // TOOL-04 — the steps this one waits on, as 1-based numbers.
+  // The steps this one waits on, as 1-based numbers.
   const blockedBy = Array.isArray(entry.blocked_by)
     ? entry.blocked_by.filter((value): value is number => Number.isInteger(value) && (value as number) > 0)
     : [];
@@ -59,7 +59,7 @@ export function hasSteps(plan: AgentPlan | null): plan is AgentPlan {
   return plan !== null && Array.isArray(plan.steps) && plan.steps.length > 0;
 }
 
-/** "Waits on step 2" / "Waits on steps 2 and 3", for a step with dependencies (TOOL-04). */
+/** "Waits on step 2" / "Waits on steps 2 and 3", for a step with dependencies. */
 export function waitsOn(step: AgentPlanStep): string | null {
   const numbers = step.blocked_by ?? [];
   if (numbers.length === 0) return null;

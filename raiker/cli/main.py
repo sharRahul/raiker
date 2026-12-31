@@ -38,11 +38,11 @@ _FACT_MARK = {"ok": "ok  ", "warn": "warn", "fail": "FAIL", "info": "info", "unk
 
 
 def doctor(argv: list[str]) -> int:
-    """RU-08 — ``raiker doctor``: what this machine can do, and what to fix.
+    """``raiker doctor``: what this machine can do, and what to fix.
 
     The same local checks the first-run wizard reads (:func:`system_readiness`),
     printed one per line with the fix beside anything that is not passing, then
-    the facts Health lists under *What Raiker can do here* (BUG-364) with the page
+    the facts Health lists under *What Raiker can do here* with the page
     that fixes each. It contacts nothing and changes nothing; it exits 1 when a
     mandatory machine requirement is not met, so a script can stop on it.
     """
@@ -60,7 +60,7 @@ def doctor(argv: list[str]) -> int:
     from raiker.app.readiness_facts import gather_sources, readiness_facts
     from raiker.app.system_check import system_readiness
 
-    # BUG-363 — the default was the current folder, so "Free storage … where
+    # The default was the current folder, so "Free storage … where
     # Raiker keeps data" measured whichever folder the terminal was in.
     workspace = Path(args.workspace) if args.workspace else default_workspace()
     root = workspace.expanduser().resolve()
@@ -94,7 +94,7 @@ def doctor(argv: list[str]) -> int:
 
 
 def mcp_serve(argv: list[str]) -> int:
-    """RU-15 — ``raiker mcp-serve``: let another agent read Raiker over MCP (stdio)."""
+    """``raiker mcp-serve``: let another agent read Raiker over MCP (stdio)."""
     parser = argparse.ArgumentParser(
         prog="raiker mcp-serve",
         description="Serve Raiker's memory, notes, conversations, Library and tasks to another agent over MCP (stdio). Read-only.",

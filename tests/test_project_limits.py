@@ -1,4 +1,4 @@
-"""A project's own permission limits (Quiet UI 06, QUI-F21).
+"""A project's own permission limits.
 
 Limits only narrow: a conversation filed in a project cannot reach a
 repository, site or connection the project's limits leave out, even where the

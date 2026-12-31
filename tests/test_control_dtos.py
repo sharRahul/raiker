@@ -97,19 +97,19 @@ class TestCapabilityGateView:
             "requires_threat_model_ack": False,
             "requires_human_confirmation": False,
             "threat_model_ack_recorded": False,
-            # GEP-04 — what this gate actually decides. A DTO that carried the
+            # What this gate actually decides. A DTO that carried the
             # state and not this let the web app render every gate as a switch
             # that governs its capability, and for fifteen of them it did not.
             "gate_reality": "own_gate",
             "governance_note": "",
-            # BUG-239 — how the *enforcing* path reads an empty gate table, and
+            # How the *enforcing* path reads an empty gate table, and
             # what it would answer for this principal right now. Reported beside
             # `state` so a surface cannot describe a capability as off when the
             # runtime would run it.
             "unset_resolution": "off",
             "enforced_enabled": False,
             "enabled_by_connection": False,
-            # BUG-293 — what this would cost if it ran without the owner, and
+            # What this would cost if it ran without the owner, and
             # what stands in the way. Empty on the DTO's own defaults, because
             # the record is looked up by the service: a capability with no real
             # executor has no cost to state, and an empty cell is the honest
@@ -256,7 +256,7 @@ class TestRuntimeReadinessView:
                     "unset_resolution": "off",
                     "enforced_enabled": False,
                     "enabled_by_connection": False,
-                    # BUG-293 — empty on the DTO's own defaults, as above: the
+                    # Empty on the DTO's own defaults, as above: the
                     # record is looked up by the service, and a capability with
                     # no real executor has no cost to state.
                     "side_effect": "",

@@ -14,7 +14,7 @@ export interface ApplyOutcome {
 /**
  * Hand a verified update to the helper, from Settings or the pop-up.
  *
- * REM-SET-UPDATES — what the response establishes is that a detached helper was
+ * What the response establishes is that a detached helper was
  * started. The helper waits for this process to exit before it re-checks the
  * channel, verifies the bundle and replaces any files, so the message never
  * says the update is being installed.

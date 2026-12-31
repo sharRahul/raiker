@@ -58,7 +58,7 @@ def test_mlx_runtime_targets_declared_slot_and_loopback(tmp_path: Path) -> None:
 
 
 def test_two_simultaneous_mlx_deploys_take_two_different_slots(tmp_path: Path) -> None:
-    """GCR-28 — the MLX pool had the llama pool's race, for the same reason.
+    """The MLX pool had the llama pool's race, for the same reason.
 
     Slot selection read the process map and the launch that makes the answer
     true happened afterwards, so two deploys arriving together could both claim

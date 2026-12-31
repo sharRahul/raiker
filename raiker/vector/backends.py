@@ -1,6 +1,6 @@
 """Which embedding actually produced a vector, and which one may read it.
 
-MEM-03 — ``retrieve_hybrid_memory`` presented three legs as hybrid retrieval,
+``retrieve_hybrid_memory`` presented three legs as hybrid retrieval,
 but the vector leg called :func:`raiker.vector.embed_text`, the hashing trick
 over lowercased alphanumeric tokens. Two of the three legs were therefore the
 same signal at different weights, and a memory recorded as "the owner prefers
@@ -46,7 +46,7 @@ LOCAL_HASH_DIMENSIONS = 384
 #: configured", which on a default install is the lexical fallback.
 DEFAULT_SELECTION = "auto"
 
-#: Ceiling on one governed indexing run (MEM-10). A batch is one approval, so it
+#: Ceiling on one governed indexing run. A batch is one approval, so it
 #: has to be a bounded one: the owner is agreeing to this many provider calls,
 #: not to "as many as the workspace happens to hold".
 MAX_MEMORY_INDEX_BATCH = 500
@@ -210,7 +210,7 @@ def list_embedding_spaces(
 def embedding_capable_profiles() -> list[dict[str, Any]]:
     """The embedding models this install could actually call, named exactly.
 
-    MEM-10 - :func:`list_embedding_spaces` reads the vectors that exist, which
+    :func:`list_embedding_spaces` reads the vectors that exist, which
     is right for *choosing* a space and useless for *getting* one: a default
     install holds no semantic vectors, so the choice is between the fallback and
     the fallback. This reads the other direction, from the model profiles, and

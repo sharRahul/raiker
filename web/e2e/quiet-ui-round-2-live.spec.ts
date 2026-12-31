@@ -1,13 +1,11 @@
 /**
- * Quiet UI round 2 — Home and Chat (docs/plans/QUIET_UI_PLAN.md),
+ * Quiet UI round 2 — Home and Chat,
  * against a running host and a real hosted model.
  *
  * Runs after `quiet-ui-home-chat-live.spec.ts` on the same workspace: that
- * spec connects Anthropic through the product's own dialog and leaves
+ * spec connects the hosted provider through the product's own dialog and leaves
  * conversations behind, which is what Home's Continue card needs.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI round 2"):
- * RT-QUI-10 … RT-QUI-13.
  */
 import { writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
@@ -42,7 +40,7 @@ test("RT-QUI-10 — Home offers one thread to continue, with its next step, in o
   await expect(card.getByRole("link", { name: /^Continue / })).toHaveCount(1);
   await expect(card.getByText(/turns? · updated/)).toBeVisible();
   await expect(card.getByRole("link", { name: /^All chats \(\d+\)$/ })).toBeVisible();
-  // QUI-H01 — one 980 px column.
+  // One 980 px column.
   const width = await page.locator(".workbench").evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeLessThanOrEqual(981);
   await capture(page, `${SHOTS}/10-home-continue-card.png`);
@@ -84,12 +82,12 @@ test("RT-QUI-12 — search in the conversation, and the context panel over and b
   await capture(page, `${SHOTS}/12-chat-search.png`);
   await page.getByRole("searchbox", { name: "Search in conversation" }).press("Escape");
 
-  // QUI-C07 — closed by default; Context shows the file this chat used.
+  // Closed by default; Context shows the file this chat used.
   const panel = page.getByRole("complementary", { name: "Conversation context" });
   await expect(panel).toHaveCount(0);
   await page.getByRole("button", { name: "Context", exact: true }).click();
   await expect(panel.getByText("code-word.txt", { exact: true })).toBeVisible();
-  // QUI-C12 — at 1,280 px it opens over the transcript.
+  // At 1,280 px it opens over the transcript.
   const thread = page.locator(".thread");
   const over = await panel.evaluate((el) => getComputedStyle(el.parentElement as HTMLElement).position);
   expect(over).toBe("fixed");

@@ -202,7 +202,7 @@
     {/snippet}
   </EmptyState>
 {:else}
-  <!-- QUI-L08 — My models in layout B: one row per model with its state in
+  <!-- My models in layout B: one row per model with its state in
        words, and the chosen model's actions and usage beside the list. -->
   <ListDetail
     items={shown}

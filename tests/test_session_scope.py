@@ -17,7 +17,7 @@ def _principal(store: SQLiteStore, pid: str) -> None:
 
 
 def _req(token: str) -> SimpleNamespace:
-    # A request on the local listener, from this computer (BUG-358 decides
+    # A request on the local listener, from this computer (Raiker decides
     # local or remote from the connection, so the fake needs one).
     return SimpleNamespace(
         headers={"Authorization": f"Bearer {token}"},

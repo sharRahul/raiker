@@ -1,4 +1,4 @@
-"""When a notice may interrupt the owner, decided once, on the server (DEC-21a).
+"""When a notice may interrupt the owner, decided once, on the server.
 
 Quiet hours are an *attention* preference, not a permission decision. They
 decide whether a notice is put in front of the owner — the docked notice inside
@@ -16,7 +16,7 @@ once the interval is over, is one summary of the held notices that are still
 relevant (:func:`held_notifications`), acknowledged on the server so it is
 offered once.
 
-Three rules the owner accepted on 2026-10-05 (DEC-21a), and where they hold:
+Three rules the owner accepted on 2026-10-05, and where they hold:
 
 * **Opt-in.** Nothing is quiet until the owner turns quiet hours on; an
   existing account gets no invented schedule (:data:`DEFAULTS`).
@@ -27,7 +27,7 @@ Three rules the owner accepted on 2026-10-05 (DEC-21a), and where they hold:
   writes "URGENT" into a task title changes nothing here.
 * **Muting a category is not approving.** Decisions (approvals) cannot be
   muted outside quiet hours: they hold work up, and the switch that would hide
-  them is the switch that makes work stall unseen. QUI-F05 (2026-10-24) adds
+  them is the switch that makes work stall unseen. There are also
   *Approval needed* and *Input needed* switches, and they reach the desktop
   alert only (:data:`DESKTOP_ONLY_CATEGORIES`): inside Raiker the card and the
   notice still interrupt. A critical approval has no switch at all.
@@ -77,7 +77,7 @@ CRITICAL_KINDS: frozenset[str] = frozenset(
 #: mute has an entry in :data:`MUTABLE_CATEGORIES`; an unknown kind is
 #: ``other``, which interrupts outside quiet hours and is never critical.
 CATEGORIES: dict[str, str] = {
-    # QUI-F05 — an ordinary approval and a question have switches of their own.
+    # An ordinary approval and a question have switches of their own.
     # A critical approval stays in ``decisions``, which no switch mutes: it
     # resolves only by a live owner's decision, so it is never silenced.
     "approval_pending": "approvals",
@@ -103,7 +103,7 @@ CATEGORIES: dict[str, str] = {
 #: ``decisions`` (see the module docstring) and not ``test`` — a test notice
 #: that a preference silently swallowed would test nothing.
 MUTABLE_CATEGORIES: dict[str, str] = {
-    # QUI-F05 — notifications by event. Muting one is never approving: what it
+    # Notifications by event. Muting one is never approving: what it
     # announces still waits, is counted by the bell and is in the record.
     "approvals": "Approval needed",
     "input": "Input needed",
@@ -122,8 +122,8 @@ def instant(moment: datetime) -> str:
     return moment.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-#: QUI-F05 — categories whose switch reaches the desktop alert only. Their
-#: notices hold work up, so inside Raiker they always interrupt (DEC-21a);
+#: Categories whose switch reaches the desktop alert only. Their
+#: notices hold work up, so inside Raiker they always interrupt;
 #: what the owner may turn off is being reached outside it.
 DESKTOP_ONLY_CATEGORIES: frozenset[str] = frozenset({"approvals", "input"})
 
@@ -316,8 +316,8 @@ def decide(
     muted = not interrupts_enabled(settings, category)
     if muted and category not in DESKTOP_ONLY_CATEGORIES:
         return PresentationDecision("muted", "muted", None)
-    # QUI-F05 — *Approval needed* and *Input needed* switch the desktop alert
-    # only; inside Raiker they still interrupt (the rule above, DEC-21a).
+    # *Approval needed* and *Input needed* switch the desktop alert
+    # only; inside Raiker they still interrupt (the rule above).
     desktop_muted: Presentation | None = "muted" if muted else None
     quiet = QuietHours.from_settings(settings, fallback_zone)
     if not quiet.active(now):

@@ -1,4 +1,4 @@
-/** QUI-G06: Approvals, Library and Sessions recovery against a running host.
+/** Approvals, Library and Sessions recovery against a running host.
  *
  * The approval is real: a connected hosted model (connected beforehand through
  * Models, never seeded) proposes a file write, and the final decision is made

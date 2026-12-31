@@ -1,6 +1,6 @@
 """Which *address* a model request may reach, decided when the socket is opened.
 
-BUG-349. ADR-0004 binds every off-machine model request to the origin of the
+The design binds every off-machine model request to the origin of the
 owner's saved connection, and :func:`~raiker.models.endpoint_policy.classify_endpoint`
 labels that origin from its text. That decides which *name* a request may go
 to. It said nothing about where the name led: the HTTP client resolved it when
@@ -8,9 +8,7 @@ it opened a connection and dialled whatever came back, so a hosted name whose
 DNS answer became ``10.0.0.5`` or ``127.0.0.1`` was sent the owner's key, and a
 second lookup could answer differently from any first one (DNS rebinding).
 
-This module closes that gap for both model transports (the transport
-hardening plan's D1–D4, recorded as FIXED-1021 to FIXED-1030 in
-``docs/plans/FIXED_ITEMS.md``):
+This module closes that gap for both model transports :
 
 * :func:`resolve_for_dial` resolves the host **once** and classifies **every**
   answer against the connection's declared class. One answer the class does not
@@ -64,7 +62,7 @@ Address = ipaddress.IPv4Address | ipaddress.IPv6Address
 #: ``getaddrinfo``'s shape, so a test can answer differently on each call.
 Resolver = Callable[..., list[tuple[Any, ...]]]
 
-#: Cloud instance-metadata services (D3). Never a model destination, for any
+#: Cloud instance-metadata services. Never a model destination, for any
 #: class and with no opt-in: they hand out the machine's own cloud credentials.
 METADATA_ADDRESSES: frozenset[Address] = frozenset(
     {
@@ -250,7 +248,7 @@ class GuardedNetworkBackend(httpcore.AsyncNetworkBackend):
 def proxy_for(endpoint: str, declared_kind: str) -> str | None:
     """The proxy URL a request to *endpoint* goes through, or ``None`` for direct.
 
-    D4. Only a hosted origin is ever proxied, and only by the owner's own
+    Only a hosted origin is ever proxied, and only by the owner's own
     environment (``HTTPS_PROXY``/``HTTP_PROXY``/``ALL_PROXY``, minus
     ``NO_PROXY``). A loopback or private-network origin is dialled directly:
     a home-lab server is on the owner's network, and handing its traffic — and

@@ -287,7 +287,7 @@ def test_a_successful_generation_stores_the_bytes_and_records_the_attempt(
     # the request is held to the provider's one image host.
     assert seen["url"] == "https://api.openai.com/v1/images/generations"
     assert seen["allowlist"] == frozenset({"api.openai.com"})
-    # BUG-349 — the image call is dialled as a hosted destination: resolved once,
+    # The image call is dialled as a hosted destination: resolved once,
     # every answer public, and the address that passed is the one pinned.
     assert seen["dial_kind"] == "remote_hosted"
 

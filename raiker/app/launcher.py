@@ -32,7 +32,7 @@ same app, and cannot widen exposure. Reaching Raiker from another machine is
 still the deliberate ``raiker-web --allow-public`` path with its own token
 requirement, and this launcher deliberately offers no flag for it.
 
-BUG-40 adds the rest of an application's life around that start, as
+This adds the rest of an application's life around that start, as
 subcommands — ``raiker-app`` with no arguments still means "start Raiker":
 
 * ``raiker-app status`` — running, paused, needs attention, or stopped, and what
@@ -190,7 +190,7 @@ def choose_port(
     used; a Raiker answering there is joined only when no workspace was named;
     otherwise the next free port is taken.
 
-    BUG-342 — ``/api/health`` says *a* Raiker answers, never whose workspace it
+    ``/api/health`` says *a* Raiker answers, never whose workspace it
     serves, so a host for workspace A on the preferred port was joined by a
     launch for workspace B and showed B's owner A's sign-in page. The workspace's
     own host record (:class:`HostControl`, written by every host at start) is
@@ -354,7 +354,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Open Raiker in your default browser instead of the desktop window.",
     )
-    # DESK-03 — how the desktop shell learns the URL of a host it started: one
+    # How the desktop shell learns the URL of a host it started: one
     # JSON object written once /api/health answers (or straight away when an
     # already-running host is joined). A file, not stdout: the shell discards
     # the host's output so that closing the window cannot break its pipe.
@@ -410,7 +410,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the entry without asking the desktop to index it now.",
     )
 
-    # BUG-44 — updating from outside the running host. Applying an update
+    # Updating from outside the running host. Applying an update
     # replaces the tree the host is executing from, which is not something a
     # request that host is serving should do, so this lives here and the web
     # app's panel points at it.
@@ -434,7 +434,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     update.add_argument("--channel-name", default="stable", help="Channel name (default: stable).")
 
-    # DIST-05 — the installation-time system check. The desktop shell runs it
+    # The installation-time system check. The desktop shell runs it
     # before it starts the host for the first time, so a computer that cannot
     # run Raiker is told so while installing, not after an account exists. The
     # answer goes to a file: a Windows build has no console to print to.
@@ -503,7 +503,7 @@ def main(argv: list[str] | None = None) -> int:
 
         return handoff_main(raw_args[1:])
     if raw_args[:1] == ["--supervise"]:
-        # RU-13 — the Windows logon task runs this; it restarts the host on a
+        # The Windows logon task runs this; it restarts the host on a
         # Restart (exit 75) or a crash (raiker/app/supervisor.py).
         from raiker.app.supervisor import supervise
 
@@ -588,10 +588,10 @@ def main(argv: list[str] | None = None) -> int:
 
         start_native_tray(url, lambda: arm_tray_bootstrap(hosts[-1]))
 
-    # BUG-40 — the workspace is claimed for this process (HostControl) inside
+    # The workspace is claimed for this process (HostControl) inside
     # `start_host`, so `raiker-app status` in another terminal, the in-app Host
     # control, and the service manager are all talking about the same host.
-    # BUG-358 — the remote listener, when Settings has one, opens here too.
+    # The remote listener, when Settings has one, opens here too.
     try:
         return start_host(
             workspace,

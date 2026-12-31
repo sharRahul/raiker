@@ -1,4 +1,4 @@
-// QUI-L07 — Connections: Services, Channels, and Advanced (MCP servers, skills,
+// Connections: Services, Channels, and Advanced (MCP servers, skills,
 // hooks and plugins as one segmented list). The readiness facts of a connected
 // service are tested with Services, in ConnectionsView.test.ts.
 import { render, screen } from "@testing-library/svelte";
@@ -34,7 +34,7 @@ function overview(extensions: ExtensionView[], counts: Partial<Record<string, nu
 
 describe("ExtensionsView", () => {
   it("separates what a plugin may contribute from what it does not yet", async () => {
-    // BUG-221 — hooks are contributable now, panels are not. One list saying
+    // Hooks are contributable now, panels are not. One list saying
     // which is which beats a card that implies a plugin contributes nothing.
     stubFetch({
       "GET /api/plugins": {
@@ -101,7 +101,7 @@ describe("ExtensionsView", () => {
     ).toBeInTheDocument();
   });
 
-  // BUG-308 — never a claim of containment the machine cannot keep.
+  // Never a claim of containment the machine cannot keep.
   it("says where a plugin's own code would run on this machine", async () => {
     stubFetch({
       "GET /api/plugins": {
@@ -152,7 +152,7 @@ describe("ExtensionsView", () => {
     );
   });
 
-  // BUG-221 step 2 — a contributed skill is offered, not switched on. "Provides
+  // A contributed skill is offered, not switched on. "Provides
   // 2 skills" must not read as two skills already in every turn.
   it("names the skills a plugin provides, and says they are not on yet", async () => {
     stubFetch({
@@ -205,7 +205,7 @@ describe("ExtensionsView", () => {
   });
 
   it("states the signing posture rather than leaving it to be inferred", async () => {
-    // BUG-79 — on a default install a manifest signature is a presence marker,
+    // On a default install a manifest signature is a presence marker,
     // and the owner was never told which state they were in.
     stubFetch({
       "GET /api/plugins": {

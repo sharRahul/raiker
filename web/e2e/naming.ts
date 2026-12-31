@@ -2,8 +2,8 @@
  * Names for the records a live round creates, so a round cannot find its own
  * leftovers and mistake them for the thing under test.
  *
- * BUG-250. The live suite shares one workspace now — that was the point of
- * FIXED-327, FIXED-328 and the conversions after them — and the layer under
+ * The live suite shares one workspace now — that was the point of
+ * And the layer under
  * those was this: a spec that creates **Overnight research** and then asserts on
  * **Overnight research** is asserting on whatever the last three runs left
  * behind as well. On 2026-09-15 that resolved to three threads and Playwright's

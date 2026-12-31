@@ -1,4 +1,4 @@
-"""The Library and its pinned blocks (QUI-F15)."""
+"""The Library and its pinned blocks."""
 
 from __future__ import annotations
 

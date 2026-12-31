@@ -15,7 +15,7 @@ _SOURCES: tuple[tuple[str, str], ...] = (
     (".raiker/hooks.json", "local"),
 )
 
-#: Where an installed plugin's contributed hook rules are written (BUG-221).
+#: Where an installed plugin's contributed hook rules are written.
 #:
 #: A plugin contributes through a surface that is already governed rather than
 #: through a new one. Hooks were the first candidate for exactly that reason: a

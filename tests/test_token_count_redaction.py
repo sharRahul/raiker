@@ -62,7 +62,7 @@ class TestTokenCountRedaction:
         }
 
     def test_a_bool_under_a_credential_shaped_key_survives(self) -> None:
-        """Reversed on 2026-08-22, deliberately (FIXED-266).
+        """Reversed on 2026-08-22, deliberately.
 
         This asserted the opposite: that ``{"max_tokens": True}`` came back
         redacted. The rule it was defending is real and unchanged — the *count*
@@ -96,7 +96,7 @@ class TestTokenCountRedaction:
 
 
 class TestContextUsageContractSurvivesRedaction:
-    """BUG-68 — every count on the context contract must reach the browser.
+    """Every count on the context contract must reach the browser.
 
     The popover formats these fields with ``Intl.NumberFormat``. A field the
     redactor replaces with ``"***REDACTED***"`` therefore renders as ``NaN``,
@@ -145,7 +145,7 @@ class TestContextUsageContractSurvivesRedaction:
 
     def test_the_two_names_that_regressed_are_named_explicitly(self) -> None:
         # Kept as its own assertion so a future refactor of the fixture cannot
-        # quietly stop covering the pair BUG-68 was reported for.
+        # quietly stop covering the pair that was once redacted.
         body = self._populated_view().to_dict()
         redacted = redact_response_body(body)
         assert redacted["session_input_tokens"] == 624

@@ -1,4 +1,4 @@
-"""Model-facing reads over the governed memory knowledge graph (MEM-13).
+"""Model-facing reads over the governed memory knowledge graph.
 
 Raiker stored a knowledge graph — entities, typed relationships between them,
 and the approved memory that is each edge's evidence — and no model could reach

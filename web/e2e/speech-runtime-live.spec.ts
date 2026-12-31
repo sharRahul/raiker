@@ -1,5 +1,5 @@
 /**
- * BUG-256 — dictation that runs entirely on this machine, proved end to end.
+ * Dictation that runs entirely on this machine, proved end to end.
  *
  * The browser records with a fake capture device, the clip is converted in the
  * page and posted to Raiker, Raiker forwards it to a transcription server on

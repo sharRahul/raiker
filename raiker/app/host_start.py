@@ -1,6 +1,6 @@
 """Starting the host, the same way from ``raiker-web`` and ``raiker-app``.
 
-One sequence for both entry points (BUG-358), so the desktop app, a service
+One sequence for both entry points, so the desktop app, a service
 and a server started by hand open the same listeners and report them the same
 way:
 
@@ -89,7 +89,7 @@ def start_host(
     # (correctly) leave stopped.
     exit_code = getattr(app.state, "exit_code", 0)
     # Set by **Keep Raiker running** on Linux: the port is free now, so the
-    # service manager's own host can take this one's place (RU-13).
+    # service manager's own host can take this one's place.
     after_exit = getattr(app.state, "after_exit", None)
     if isinstance(after_exit, list) and after_exit:
         from raiker.app.service import run_all  # noqa: PLC0415

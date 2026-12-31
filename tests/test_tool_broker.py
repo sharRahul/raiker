@@ -232,7 +232,7 @@ def test_run_command_returns_feedback_only_for_exact_active_session_grant(
     broker.store.put_session_command_grant(  # type: ignore[union-attr]
         session_id=session_id,
         principal_id="principal_owner",
-        # RAIKER-2023: the grant names a command the policy will also allow;
+        # The grant names a command the policy will also allow;
         # `python -c` is an interpreter escape and is refused before any grant
         # is consulted.
         commands=[["git", "--version"]],
@@ -318,7 +318,7 @@ def test_broker_memory_write_denies_secret_without_approval_record(tmp_path) -> 
 
 
 def test_write_file_proposal_states_that_approving_writes_the_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """BUG-06 — the proposal must not promise metadata-only once it is not true.
+    """The proposal must not promise metadata-only once it is not true.
 
     The broker used to tell the model and the transcript "Approval resolution is
     metadata-only and does not execute the action" for every non-connector tool.
@@ -340,7 +340,7 @@ def test_write_file_proposal_states_that_approving_writes_the_file(tmp_path) -> 
 
 
 def test_edit_proposals_say_how_many_places_and_which_cell(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """FIXED-1430 — RT-TOOL-04: a replace-all edit counts its matches and a
+    """A replace-all edit counts its matches and a
     notebook edit names its cell, on the card itself."""
     broker = _broker(tmp_path)
     (tmp_path / "palette.py").write_text("RED = 1\nRED_2 = RED\nprint(RED)\n", encoding="utf-8")
@@ -398,7 +398,7 @@ def test_a_write_into_the_governance_directory_fails_instead_of_being_proposed(t
         session_id=new_id("sess_"),
         turn_id=new_id("turn_"),
     )
-    # BUG-67 — and it fails rather than being proposed. A snapshot that already
+    # It fails rather than being proposed. A snapshot that already
     # refused is not a decision the owner has anything to weigh: raising an
     # approval for it would ask them to approve something the runtime has
     # established it will not do, and tell them so only afterwards.

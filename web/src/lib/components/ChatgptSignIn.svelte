@@ -1,23 +1,23 @@
 <script lang="ts">
   /**
-   * Signing in to a ChatGPT subscription, start to finish, in one place.
+   * Signing in to a subscription, start to finish, in one place.
    *
-   * FIXED-1390/1392 — the old flow asked the *server* to open a browser and
+   * The old flow asked the *server* to open a browser and
    * then said "finish sign-in in the browser". On the desktop shell, a remote
    * browser or a headless host no browser appeared, the callback never came,
-   * and the row waited forever; with Codex installed where a desktop app's
-   * PATH does not reach, it said Codex was missing and stopped. This control
-   * follows the pattern a reference agent and the Codex CLI use:
+   * and the row waited forever; with the subscription client installed where a desktop app's
+   * PATH does not reach, it said the subscription client was missing and stopped. This control
+   * follows the pattern a reference agent and the subscription client use:
    *
-   *   1. Codex missing → the one install command, copyable, and Check again.
-   *   2. Browser sign-in → the ChatGPT page opens *here*, with a link in case
+   *   1. The subscription client missing → the one install command, copyable, and Check again.
+   *   2. Browser sign-in → the subscription service page opens *here*, with a link in case
    *      the window was blocked.
    *   3. Device code → for a browser on another device, or when the local
    *      callback port is taken: the code, copyable, and the page to type it.
    *   4. Raiker checks every two seconds and adopts the account only once the
-   *      owner's own sign-in finishes (BUG-259: a read never adopts).
+   *      owner's own sign-in finishes (a read never adopts).
    *
-   * Tokens never pass through Raiker; Codex holds them.
+   * Tokens never pass through Raiker; the subscription client holds them.
    */
   import { onDestroy } from "svelte";
   import { api, ApiError } from "../api";
@@ -38,7 +38,7 @@
 
   const INSTALL_COMMAND = "npm install -g @openai/codex";
   const POLL_MS = 2000;
-  // Ten minutes: ChatGPT's own device codes expire after fifteen.
+  // Ten minutes: the subscription service's own device codes expire after fifteen.
   const POLL_LIMIT = 300;
 
   type Phase = "idle" | "starting" | "pending" | "missing" | "connecting";

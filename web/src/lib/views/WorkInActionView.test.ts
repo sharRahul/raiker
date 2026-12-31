@@ -5,7 +5,7 @@ import { stubFetch, stubFetchPending } from "../test-helpers";
 import { formatTimestamp } from "../format";
 
 /**
- * REM-LIVE — the animated floor is a choice now, and the list is the default.
+ * The animated floor is a choice now, and the list is the default.
  *
  * It was the only way to read this page, it duplicated what Tasks and Chats
  * already show, and it honoured no reduced-motion preference. The records it
@@ -104,7 +104,7 @@ describe("WorkInActionView", () => {
     expect(within(table).queryByRole("progressbar")).toBeNull();
   });
 
-  // BUG-09 — a run that ended dropped off this page entirely, so the reason it
+  // A run that ended dropped off this page entirely, so the reason it
   // ended was visible nowhere. A blocked run is live work, not a finished one.
   it("says how the last runs ended and keeps approval-blocked work in the active list", async () => {
     stubFetch({
@@ -129,7 +129,7 @@ describe("WorkInActionView", () => {
     expect(screen.getByText(/Done · No reason was recorded for this outcome\./i)).toBeInTheDocument();
   });
 
-  // REM-LIVE — the choice is a viewing preference, so it is remembered in this
+  // The choice is a viewing preference, so it is remembered in this
   // browser and nowhere else. It never reaches the workspace or the record.
   it("remembers the chosen view for this browser only", async () => {
     stubFetch({

@@ -133,7 +133,7 @@ async function proveModelReady(page: Page): Promise<boolean> {
 test.describe.configure({ mode: "serial" });
 
 /**
- * BUG-250 — this file needs an instance nothing has signed into, and it needs
+ * This file needs an instance nothing has signed into, and it needs
  * that answered **once**, before the first test.
  *
  * Its three tests run in serial and share one owner: the first registers the
@@ -244,7 +244,7 @@ test("the first-run wizard answers the model question on its own screen", async 
     const catalogue = anthropic.getByLabel("Anthropic model", { exact: true });
     await expect(catalogue).toBeVisible({ timeout: 60_000 });
     const outcome = await modelsFor(anthropic, "Anthropic");
-    // A key that cannot reach Anthropic is a result, not a suite failure — but
+    // A key that cannot reach the hosted provider is a result, not a suite failure — but
     // pinning a model needs a real catalogue, so this states which happened.
     test.skip(!Array.isArray(outcome), `Anthropic did not list models: ${outcome}`);
     const options = outcome as string[];
@@ -275,7 +275,7 @@ test("the Workbench is a board over the running work, not a composer", async ({ 
 
   // The box is gone: it could not send anything, and it pushed the only live
   // information on the screen into a narrow rail.
-  // QUI-H01 — Home's composer, and no mode tabs or start cards.
+  // Home's composer, and no mode tabs or start cards.
   await expect(page.getByLabel("Ask Raiker")).toBeVisible();
   await expect(page.getByRole("tablist", { name: "Work mode" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Start work" })).toHaveCount(0);

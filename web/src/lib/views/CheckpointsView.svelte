@@ -46,7 +46,7 @@
   );
 
   // ── Rewind preflight ─────────────────────────────────────────────────
-  // B18 — the funnel itself now lives in `RewindPanel`, because the same ask is
+  // the funnel itself now lives in `RewindPanel`, because the same ask is
   // made from Chat and Build, at the turn that caused the change. This page
   // chooses the checkpoint; the panel states the impact and raises the
   // approval. Nothing here performs a restore.
@@ -145,7 +145,7 @@
               </div>
               {#if cp.summary}<p class="summary">{cp.summary}</p>{/if}
               <dl class="context">
-                <!-- MEM-08 — a snapshot names the turn that produced it, so
+                <!-- A snapshot names the turn that produced it, so
                      the turn is where it links. -->
                 {#if cp.turn_id}<div><dt>Turn</dt><dd><a class="mono" href={conversationLink("new-chat", cp.session_id, cp.turn_id)}>{shortId(cp.turn_id)}</a></dd></div>{/if}
                 {#if cp.task_id}<div><dt>Task</dt><dd class="mono">{shortId(cp.task_id)}</dd></div>{/if}

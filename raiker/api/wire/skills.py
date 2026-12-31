@@ -59,7 +59,7 @@ class SkillDeleted(TypedDict):
 
 
 class SkillDraft(TypedDict):
-    """06 §2 — a procedure drafted from one settled turn, waiting for review."""
+    """a procedure drafted from one settled turn, waiting for review."""
 
     candidate_id: str
     name: str

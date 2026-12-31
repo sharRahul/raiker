@@ -1,4 +1,4 @@
-"""ADD-27 GH-19 — the GitHub routes keep their promises over HTTP.
+"""The GitHub routes keep their promises over HTTP.
 
 Nothing secret comes back; sign-in attempts belong to the API session that
 started them; the webhook is the one unauthenticated route and its signature is
@@ -106,7 +106,7 @@ def test_a_delegation_refuses_merge_and_is_listed(api: tuple[TestClient, dict[st
 def test_the_issue_to_pr_routine_drafts_a_task_and_starts_nothing(
     api: tuple[TestClient, dict[str, str], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-339 — the template becomes a Build task's instructions; its authority stays with the router."""
+    """The template becomes a Build task's instructions; its authority stays with the router."""
     import raiker.api.routes_github as routes
 
     client, h, _ws = api
@@ -124,7 +124,7 @@ def test_the_issue_to_pr_routine_drafts_a_task_and_starts_nothing(
     unavailable = client.post("/api/github/routines/issue-to-pr", json=payload, headers=h).json()
     assert unavailable["blocked_needs_owner"] is True and unavailable["delegation_problems"]
     monkeypatch.setattr(routes, "_routine_http", lambda: None)
-    # On a fresh account Git and GitHub are off, and the plan says so (FIXED-1707).
+    # On a fresh account Git and GitHub are off, and the plan says so.
     fresh = client.post("/api/github/routines/issue-to-pr", json=payload, headers=h).json()
     assert {s["decision"] for s in fresh["steps"] if s["step"] != "report"} == {"off"}
     for capability in (

@@ -30,7 +30,7 @@
   }: { store: AttachmentStore; disabled?: boolean; idPrefix?: string; onclose: () => void } = $props();
 
   let pathDraft = $state("");
-  // BUG-251 — the workspace path can be browsed to. It is resolved inside the
+  // The workspace path can be browsed to. It is resolved inside the
   // workspace either way; the picker only removes the need to know how to spell it.
   let browsing = $state(false);
 
@@ -54,7 +54,7 @@
 
   async function pickImage(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
-    // QUI-C04 — several files at once; the store queues them and stops on the first refusal.
+    // Several files at once; the store queues them and stops on the first refusal.
     const files = Array.from(input.files ?? []);
     input.value = "";
     if (files.length > 0) await take(files, "image");
@@ -62,7 +62,7 @@
 
   async function pickDocument(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
-    // QUI-C04 — several files at once; the store queues them and stops on the first refusal.
+    // Several files at once; the store queues them and stops on the first refusal.
     const files = Array.from(input.files ?? []);
     input.value = "";
     if (files.length > 0) await take(files, "document");

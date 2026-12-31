@@ -1,4 +1,4 @@
-# DIST-11 — Raiker's desktop installers, built, installed and tested on each
+# Raiker's desktop installers, built, installed and tested on each
 # platform's own runner.
 #
 # A package built on one OS is not evidence about another, so every target runs
@@ -161,7 +161,7 @@ jobs:
     needs: [web, wsl-runner]
     runs-on: ${{ matrix.runner }}
     env:
-      # IN-3 — signing is decided per OS: a release may sign Windows and Linux
+      # Signing is decided per OS: a release may sign Windows and Linux
       # while macOS waits for an Apple Developer ID. The build record, smoke
       # test and verification all read this one value.
       SIGNED: ${{ inputs.signed && !contains(inputs.unsigned_os || '', matrix.os) && 'true' || 'false' }}
@@ -195,7 +195,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      # GCR-41 — the frozen host is built from the hash-locked set exported from
+      # The frozen host is built from the hash-locked set exported from
       # uv.lock, so two builds of one commit freeze the same dependency bytes.
       - name: Install the hash-locked build environment
         run: |
@@ -308,7 +308,7 @@ jobs:
           for package in desktop-release/*.deb desktop-release/*.rpm desktop-release/*.AppImage; do
             gpg --batch --yes --pinentry-mode loopback --passphrase "$KEY_PASSWORD" --detach-sign --armor "$package"
           done
-      # IN-3 — each signature is checked against the identity the repository
+      # Each signature is checked against the identity the repository
       # pins (desktop/signing/identities.json) before anything is installed.
       - name: Verify the Linux signatures against the pinned key
         if: matrix.os == 'linux' && env.SIGNED == 'true'

@@ -1,4 +1,4 @@
-"""Accepting part of a proposed change (GAP-BUILD B14).
+"""Accepting part of a proposed change.
 
 A reviewer who wants two of five hunks accepts those two: that is the one
 interaction a coding agent's review surface exists to support.
@@ -14,7 +14,7 @@ argument, and this module is written so it cannot be violated:
   cannot add a line, reorder a hunk, or reach a file the approved patch did not
   name, because it copies bytes out of that patch and copies nothing else in.
 
-So the immutable-intent hash the relay checks (A1) still covers the entire
+So the immutable-intent hash the relay checks still covers the entire
 approved change set, and what actually runs is a subset of it that the owner
 chose. Rejecting a hunk is not applying it — never applying an inverse of it.
 
@@ -119,7 +119,7 @@ def select_hunks(patch: str, selected: list[str]) -> str:
 def patch_target_paths(patch: str) -> list[str]:
     """The `+++` targets of every file section, in order, `b/` prefix removed.
 
-    Used by the edit-then-propose path (BUG-271) to answer one question about a
+    Used by the edit-then-propose path to answer one question about a
     patch the owner typed: does it change the same files the one they were
     reading did? An edit is a *different action* and gets its own approval, so
     this is not the authority boundary — it is the check that keeps a correction

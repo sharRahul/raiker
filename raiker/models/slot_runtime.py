@@ -1,12 +1,12 @@
 """Loopback model servers Raiker starts and stops itself, one per declared slot.
 
-OPT-10. The llama.cpp and MLX pools each kept a slot table, a process map, a
+The llama.cpp and MLX pools each kept a slot table, a process map, a
 reservation set, a lock, the terminate → wait → kill sequence and a status
-projection — the same lifecycle twice, including the GCR-28 race fix applied
+projection — the same lifecycle twice, including the earlier race fix applied
 separately to each. What differs is the command line and what counts as a
 model, and those stay in ``local_runtime.py`` and ``mlx_runtime.py``.
 
-OPT-20. Which slots exist is declared once, in ``model-profiles.json``: a profile
+Which slots exist is declared once, in ``model-profiles.json``: a profile
 marked ``managed_slot`` *is* a slot, its endpoint's port is the slot's port and
 its model is the name the server is asked to serve. A slot is an ordinary
 shipped profile, which is what makes a second local model selectable anywhere a
@@ -69,7 +69,7 @@ class ManagedSlotRuntime:
     """Starts, stops and reports loopback servers across a fixed slot table.
 
     Selecting a slot, reserving it and launching into it are one step under one
-    lock (GCR-28), so two deploys arriving together cannot both see a slot free,
+    lock, so two deploys arriving together cannot both see a slot free,
     both launch, and orphan one process contending for one port.
     """
 
@@ -93,7 +93,7 @@ class ManagedSlotRuntime:
         self._on_stopped = on_stopped
         self._processes: dict[str, Any] = {}
         self._model_paths: dict[str, str] = {}
-        # GCR-29 — the port a slot was actually launched on, which an explicit
+        # The port a slot was actually launched on, which an explicit
         # port can make differ from the declared one; status reports this one.
         self._bound_ports: dict[str, int] = {}
         self._lock = threading.RLock()

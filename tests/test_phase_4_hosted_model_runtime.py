@@ -144,7 +144,7 @@ def test_enable_requires_threat_model_ack(tmp_path: Path) -> None:
 
 
 def test_check_without_a_saved_connection_fails_closed(tmp_path: Path) -> None:
-    """EGR-04: a hosted profile with no connection is never contacted."""
+    """A hosted profile with no connection is never contacted."""
     ws = _ws(tmp_path)
     recorder = _Recorder()
     executor = HostedModelRuntimeExecutor(ws, SQLiteStore(ws), prober=recorder)
@@ -158,7 +158,7 @@ def test_check_without_a_saved_connection_fails_closed(tmp_path: Path) -> None:
 
 
 def test_check_resolves_the_destination_from_the_saved_connection(tmp_path: Path) -> None:
-    """EGR-01: a saved hosted connection is checked, with no allowlist anywhere."""
+    """A saved hosted connection is checked, with no allowlist anywhere."""
     ws = _ws(tmp_path)
     principal = _owner(ws)
     store = SQLiteStore(ws)
@@ -184,7 +184,7 @@ def test_check_resolves_the_destination_from_the_saved_connection(tmp_path: Path
     "argument", ["endpoint", "models_path", "url", "base_url", "path"]
 )
 def test_an_action_cannot_choose_the_destination(tmp_path: Path, argument: str) -> None:
-    """EGR-08 / EGR-09 / EGR-25: destination and probe route are not arguments."""
+    """Destination and probe route are not arguments."""
     ws = _ws(tmp_path)
     principal = _owner(ws)
     store = SQLiteStore(ws)
@@ -225,7 +225,7 @@ def test_hosted_check_refuses_a_private_connection(tmp_path: Path) -> None:
 
 
 def test_private_check_accepts_a_saved_home_lab_connection(tmp_path: Path) -> None:
-    """EGR-02 / EGR-15: a saved private-network HTTP server is checked."""
+    """A saved private-network HTTP server is checked."""
     ws = _ws(tmp_path)
     principal = _owner(ws)
     store = SQLiteStore(ws)
@@ -247,7 +247,7 @@ def test_private_check_accepts_a_saved_home_lab_connection(tmp_path: Path) -> No
 
 
 def test_another_principals_connection_is_not_reachable(tmp_path: Path) -> None:
-    """EGR-07: the lookup is keyed by the acting principal."""
+    """The lookup is keyed by the acting principal."""
     ws = _ws(tmp_path)
     principal = _owner(ws)
     store = SQLiteStore(ws)

@@ -5,12 +5,12 @@
  * Three claims, each proved on the surface an owner actually uses rather than
  * through an API the page does not call:
  *
- * * **FIXED-231 (MEM-05 / RAIKER-2025)** — chat search really is answered by the
+ * * **Chat search really is answered by the
  *   FTS5 index, and a hit comes back with a snippet quoting the matched term.
  *   The BM25 *ordering* claim is asserted in `tests/test_text_search_fts5.py`
  *   instead, because this page groups hits by conversation before rendering
  *   them and asserting order here would measure the grouping.
- * * **FIXED-230 (MEM-03)** — Memory names the embedding space recall searches,
+ * * **Memory names the embedding space recall searches,
  *   and says in one sentence whether a paraphrase can recall anything at all.
  * * The provider credential is entered through Raiker's own connect dialog, and
  *   a governed turn really answers from it.
@@ -32,7 +32,7 @@ test("Memory names the embedding space recall actually searches (MEM-03)", async
   });
 
   await signInAsOwner(page, BASE);
-  // REM-MEM-03 moved the engine's controls off the page for reading your own
+  // An earlier change moved the engine's controls off the page for reading your own
   // memories: *Recall & indexing* keeps whether recall matches meaning or words,
   // and links to Settings → Memory engine, where the space is chosen.
   await page.goto(`${BASE}/#/memory?tab=recall`);
@@ -58,7 +58,7 @@ test("Memory names the embedding space recall actually searches (MEM-03)", async
 
   // A default install holds no semantic vectors, so "Automatic" is the only
   // honest option — the picker offers what the workspace really has, not a
-  // catalogue of what Raiker could in principle call. MEM-11's account of what
+  // catalogue of what Raiker could in principle call. The account of what
   // the setting governs moved to the guide's *Recall backend and token budget*.
   await page.goto(`${BASE}/#/settings?tab=memory-engine`);
   const picker = page.getByLabel("Recall backend");
@@ -115,7 +115,7 @@ test("chat search is answered by the FTS5 index, with a marked snippet (MEM-05)"
   await expect(search).toBeVisible({ timeout: 30_000 });
   await search.fill("rotation");
   // Typing narrows the thread board; reading message text across every
-  // conversation is its own, explicit question since NEW-THREAD-01.
+  // conversation is its own, explicit question since that was fixed.
   await page.getByRole("button", { name: "Search message text" }).click();
 
   // What this proves live: the FTS5 index really is what answers chat search,
@@ -130,7 +130,7 @@ test("chat search is answered by the FTS5 index, with a marked snippet (MEM-05)"
   // is a conversation list, not the ranked turn list the index returned;
   // asserting order against the group would be measuring the grouping.
   // `tests/test_text_search_fts5.py` asserts the ranking directly, against the
-  // case MEM-05 describes.
+  // case described here.
   // The result line names the question it answered: "N conversations mention “…”".
   await expect(page.getByText(/conversations? mentions? “rotation”/i)).toBeVisible({
     timeout: 15_000,

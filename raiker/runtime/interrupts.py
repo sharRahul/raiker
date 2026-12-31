@@ -1,6 +1,6 @@
 """Owner interrupts applied at a safe boundary — and carried down delegation.
 
-DEC-12 step 7 — a task that delegated work is the owner's one handle on all of
+A task that delegated work is the owner's one handle on all of
 it. Pausing or stopping the parent used to settle the parent's row and leave
 every child it had delegated running on, so "stop this" stopped the part the
 owner could see. A pause, stop or resume now reaches every unfinished task

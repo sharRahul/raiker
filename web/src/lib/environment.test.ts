@@ -98,7 +98,7 @@ describe("timezoneOptions", () => {
     expect(timezoneOptions()).toContain("UTC");
   });
 
-  // BUG-321 — ICU's ids for renamed zones are the old names.
+  // ICU's ids for renamed zones are the old names.
   it("offers the current names for zones the engine lists by their old ones", () => {
     vi.stubGlobal("Intl", {
       ...Intl,
@@ -131,7 +131,7 @@ describe("localTimeIn", () => {
   });
 });
 
-// DEC-21 — the offset a schedule is computed from, as a number, for an instant.
+// The offset a schedule is computed from, as a number, for an instant.
 describe("utcOffset", () => {
   it("names a half-hour zone and a negative zone exactly", async () => {
     const { utcOffset } = await import("./environment");

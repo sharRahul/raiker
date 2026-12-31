@@ -1,4 +1,4 @@
-/** QUI-L04 — one choice in the Add dialog's catalogue. */
+/** One choice in the Add dialog's catalogue. */
 export interface AddOption {
   id: string;
   name: string;

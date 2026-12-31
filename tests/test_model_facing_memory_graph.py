@@ -1,14 +1,14 @@
-"""MEM-11/12/13 — what a model can actually reach, and whether it matches the runtime.
+"""What a model can actually reach, and whether it matches the runtime.
 
 Three defects that only show up when you compare two paths that should agree:
 
-* **MEM-11** — the model's `memory_search` ran the lexical index while the
+* **The model's `memory_search` ran the lexical index while the
   ambient recall injected into the *same turn* ran all of hybrid retrieval. Two
   answers to one question, and the weaker one was the half the model could
   steer.
-* **MEM-12** — the graph leg was gated on an `entity_id` no production caller
+* The graph leg was gated on an `entity_id` no production caller
   ever passed, so the third leg of "hybrid" retrieval never ran on a real turn.
-* **MEM-13** — the knowledge graph was drawn for a person and consumed
+* The knowledge graph was drawn for a person and consumed
   internally, and no tool could traverse it.
 """
 from __future__ import annotations
@@ -80,7 +80,7 @@ def _link(store: SQLiteStore, subject: str, predicate: str, obj: str, evidence: 
     return subject_id, object_id
 
 
-# ── MEM-11 ───────────────────────────────────────────────────────────────────
+# ── The tool and ambient recall agree ───────────────────────────────────────────────────────────────────
 
 
 def test_the_model_tool_and_ambient_recall_now_answer_the_same_way(tmp_path: Path) -> None:
@@ -133,13 +133,13 @@ def test_the_fields_the_lexical_tool_returned_are_not_lost(tmp_path: Path) -> No
     assert hit["created_at"], "a memory's age is how a reader judges whether it still holds"
 
 
-# ── MEM-12 ───────────────────────────────────────────────────────────────────
+# ── The graph is reached from the query ───────────────────────────────────────────────────────────────────
 
 
 def test_the_graph_leg_fires_from_the_query_without_an_explicit_entity_id(
     tmp_path: Path,
 ) -> None:
-    """The heart of MEM-12.
+    """The main case.
 
     The evidence memory shares **no token** with the query, so neither the
     lexical nor the hashing-vector leg can reach it. Only a graph traversal
@@ -206,7 +206,7 @@ def test_matching_is_on_whole_terms_not_substrings(tmp_path: Path) -> None:
     assert "encrypted NAS" in names
 
 
-# ── MEM-13 ───────────────────────────────────────────────────────────────────
+# ── Finding an entity, then its relationships ───────────────────────────────────────────────────────────────────
 
 
 def test_a_model_can_find_an_entity_and_then_walk_its_relationships(

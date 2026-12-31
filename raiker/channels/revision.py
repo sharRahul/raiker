@@ -1,4 +1,4 @@
-"""The revision of one channel pairing's configuration (§13.2 item 6).
+"""The revision of one channel pairing's configuration.
 
 Messaging can be open in two tabs. Without a revision, a tab still showing an
 old sender allowlist saved it back over a newer one — re-admitting a sender the

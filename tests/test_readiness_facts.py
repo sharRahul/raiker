@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""RU-08 / BUG-364 — first run's facts, computed once on the host.
+"""First run's facts, computed once on the host.
 
 Ported from the browser's ``healthFacts.test.ts`` when the rules moved to
 ``raiker/app/readiness_facts.py`` so Health, first run and ``raiker doctor``
@@ -213,7 +213,7 @@ def test_doctor_prints_the_first_run_facts(tmp_path: Path, capsys) -> None:  # t
 
 
 def test_bubblewrap_without_raikers_runner_is_not_done() -> None:
-    # Found live (RU-09, 2026-11-29): first run said Done while its Check said
+    # Found live: first run said Done while its Check said
     # the runner was missing. The fact now follows the view's `enforced`.
     view = {"applies": False, "native_ready": True, "enforced": False}
     fact = _facts(sandbox=view)["sandbox"]

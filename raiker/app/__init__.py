@@ -5,7 +5,7 @@ application. This package is the rest of what "an application" means on a
 desktop: it stays running after the terminal that launched it is gone, it can be
 paused and quit deliberately with its in-flight work stated first, and it can be
 removed without leaving a service registration behind or silently destroying the
-owner's data (BUG-40).
+owner's data.
 
 The modules match the things the distribution design asks for:
 
@@ -17,7 +17,7 @@ The modules match the things the distribution design asks for:
 * :mod:`raiker.app.uninstall` — what removal takes away, and the per-instance
   choice between retaining, exporting, and erasing.
 * :mod:`raiker.app.release` — what a release artifact contains, that it rebuilds
-  to the same bytes, and which signing identity each target requires (BUG-44).
+  to the same bytes, and which signing identity each target requires.
 * :mod:`raiker.app.installation` — what this installation is: released and
   signed, released and unsigned, or a source checkout that says so.
 * :mod:`raiker.app.update` and :mod:`raiker.app.updater` — the signed channel and

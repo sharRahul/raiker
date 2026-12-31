@@ -1,5 +1,5 @@
 /**
- * FIXED-1426 — what the background indexer last did, in the owner's words.
+ * What the background indexer last did, in the owner's words.
  *
  * The worker (`raiker/memory/background_index.py`) keeps semantic recall current
  * with the built-in embedding model and writes its last outcome to the

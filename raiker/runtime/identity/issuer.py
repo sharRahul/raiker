@@ -45,7 +45,7 @@ class WorkspaceIdentityIssuer:
         """This workspace's active issuer key record, created on first use.
 
         The record holds the public key and the encrypted private seed; callers
-        that sign other evidence with it (BR-D05 review attestations) decrypt
+        that sign other evidence with it (review attestations) decrypt
         the seed themselves and never store it.
         """
         return self._issuer_key()

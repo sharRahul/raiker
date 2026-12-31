@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""RU-11 live fixture: authorize an isolated account, or exercise real recall.
+"""Live fixture: authorize an isolated account, or exercise real recall.
 
 Use only with the disposable workspace supplied to the Playwright run. No
 provider response is scripted; searches use the configured embedding service.

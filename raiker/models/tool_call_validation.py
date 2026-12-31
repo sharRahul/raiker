@@ -31,7 +31,7 @@ _TOOL_DESCRIPTIONS = TOOL_DESCRIPTIONS
 
 # A projected MCP tool (``mcp__<server>__<tool>``) is deliberately *not* in the
 # registry: the tools a turn may call depend on which servers the owner
-# connected (BUG-12), so the set is dynamic and validation checks the *shape*
+# connected, so the set is dynamic and validation checks the *shape*
 # and stays store-free. Whether that server and tool actually exist is answered
 # at execution, where the capability gate, the decision mode, containment, and
 # the advertised tool list all apply. Reaching a registered server runs code
@@ -57,7 +57,7 @@ class ToolCallRejected(ValueError):
         self.tool_name = tool_name
 
 
-# ADD-22 — the shape a question has to have before it reaches the owner.
+# The shape a question has to have before it reaches the owner.
 #
 # The bounds match the reference contract (1-4 questions, 2-4 options each, a
 # short header) because they are good bounds and because a Raiker skill an owner
@@ -71,7 +71,7 @@ MIN_OWNER_QUESTION_OPTIONS = 2
 MAX_OWNER_QUESTION_CHARS = 400
 MAX_OWNER_HEADER_CHARS = 12
 MAX_OWNER_OPTION_CHARS = 200
-#: TOOL-08 — an option's preview (a snippet, a layout, a draft line) is shown
+#: An option's preview (a snippet, a layout, a draft line) is shown
 #: only when the owner looks at that option, so it may be longer than a label.
 MAX_OWNER_PREVIEW_CHARS = 1200
 
@@ -105,7 +105,7 @@ def _validate_owner_questions(value: object) -> None:
             raise ToolCallRejected("duplicate_question", tool_name=OWNER_QUESTION_TOOL)
         seen.add(question)
         # A label one word too long is shortened, not refused: sent back to a small
-        # model, it cost the whole question (FIXED-1706).
+        # model, it cost the whole question.
         header = entry.get("header")
         if isinstance(header, str) and len(header.strip()) > MAX_OWNER_HEADER_CHARS:
             entry["header"] = header.strip()[:MAX_OWNER_HEADER_CHARS].rstrip()
@@ -127,7 +127,7 @@ def _validate_owner_questions(value: object) -> None:
                 raise ToolCallRejected("duplicate_option", tool_name=OWNER_QUESTION_TOOL)
             labels.add(label)
             _text(option.get("description"), MAX_OWNER_OPTION_CHARS, "option_description")
-            # TOOL-08 — a recommendation is the model's suggestion, drawn as a
+            # A recommendation is the model's suggestion, drawn as a
             # tag by the app; it never pre-selects, so it is a marker and only
             # one option per question may carry it.
             if "recommended" in option:
@@ -180,7 +180,7 @@ def tool_spec(name: str) -> ToolSpec:
     """
     required = [*_REQUIRED_ARGS.get(name, ()), *_REQUIRED_LIST_ARGS.get(name, ())]
     schemas = _ARG_SCHEMAS.get(name, {})
-    # Claude's tool shape: every property has a type and a description. A
+    # Every property has a type and a description. A
     # tool's own schema wins; otherwise the shared parameter docs fill it in.
     properties: dict[str, Any] = {
         arg: {**(arg_doc(name, arg) or {"type": "string"}), **schemas.get(arg, {})}
@@ -236,7 +236,7 @@ def validate_tool_call(proposal: ToolCallProposal) -> ToolAction:
         listed = arguments.get(required)
         if not isinstance(listed, list) or not listed:
             raise ToolCallRejected(f"missing_argument:{required}", tool_name=tool_name)
-    # TOOL-99 — `old_text` became optional so `insert_line` could exist, not so
+    # `old_text` became optional so `insert_line` could exist, not so
     # an edit could name neither: a call with no insert line still has to say
     # what it replaces, refused here exactly as when it was a required string.
     if tool_name == "edit_file" and arguments.get("insert_line") in (None, ""):

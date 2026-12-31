@@ -1,4 +1,4 @@
-"""06 §5 — project agent presets: named, versioned, project-bound, granting nothing."""
+"""Project agent presets: named, versioned, project-bound, granting nothing."""
 
 from __future__ import annotations
 

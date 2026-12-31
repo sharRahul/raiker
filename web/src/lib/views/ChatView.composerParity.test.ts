@@ -85,11 +85,11 @@ const NON_REASONING_PROFILE = {
 };
 
 describe("ChatView composer parity", () => {
-  // FIXED-365 exposed this. With no model selected there is no capacity to
+  // An earlier change exposed this. With no model selected there is no capacity to
   // report, so the ring drew a bare grey circle beside Send — a control with no
   // content and no explanation, which a fresh install met every time.
   //
-  // COMPOSER-06 answers it more directly than a label could: the context line
+  // The context line answers it more directly than a label could: the context line
   // states only what is true, so a composer with no window to report and
   // nothing attached draws no line at all rather than a control apologising for
   // having no content.
@@ -101,7 +101,7 @@ describe("ChatView composer parity", () => {
     expect(screen.queryByRole("button", { name: /^Context for this turn/ })).toBeNull();
   });
 
-  // UX-CHAT-03 — filing is organisation, not a narrower memory. A line that
+  // Filing is organisation, not a narrower memory. A line that
   // only named the project read as "this chat sees only this project".
   it("says a project files the chat and does not narrow its recall", async () => {
     setWorkProject("project-1");
@@ -153,7 +153,7 @@ describe("ChatView composer parity", () => {
     expect(screen.queryByLabelText("Model context capacity")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Execution environment")).not.toBeInTheDocument();
 
-    // COMPOSER-02 — what the bar carries at rest, and nothing else. The attach
+    // What the bar carries at rest, and nothing else. The attach
     // control, the dictation trigger, the project select and the posture chip
     // are all still reachable; three of them are inside `+` and the fourth
     // appears only when the posture stops being the careful default.
@@ -270,7 +270,7 @@ describe("ChatView composer parity", () => {
     render(ChatView, { projects });
 
     // The rail is collapsed by default; opening it places the panel beside the
-    // chat column rather than below the composer. QUI-Q05 — with nothing
+    // chat column rather than below the composer. With nothing
     // running there is no toggle; the conversation menu opens the rail.
     await screen.findByRole("button", { name: "Conversation actions" });
     expect(screen.queryByRole("button", { name: /^Background work/ })).toBeNull();
@@ -280,14 +280,14 @@ describe("ChatView composer parity", () => {
     expect(rail.closest(".rail-slot")).toBeInTheDocument();
     expect(rail.closest(".chat")).toBeNull();
     expect(rail.closest(".chat-layout")).toHaveClass("with-rail");
-    // COMPOSER-03 — the project select is an entry in `+` rather than a
+    // The project select is an entry in `+` rather than a
     // permanent control. It still moves the conversation into a project, and
     // this is still the surface that does it.
     await openComposerProject();
     expect(screen.getByLabelText("Project for this chat")).toBeInTheDocument();
   });
 
-  // UX-CHAT-04 — the toggle was an unlabelled icon; work running on its own,
+  // The toggle was an unlabelled icon; work running on its own,
   // and work that had failed, were invisible until it was opened.
   it("labels the background toggle and counts what is running and what failed", async () => {
     const now = new Date().toISOString();
@@ -318,7 +318,7 @@ describe("ChatView composer parity", () => {
     expect(screen.getByRole("button", { name: "Model for this turn: Claude Sonnet" })).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Claude Sonnet" }));
     expect(screen.getByRole("menu", { name: "Models" })).toBeInTheDocument();
-    // Trigger, provider header, and model row all identify Anthropic.
+    // Trigger, provider header, and model row all identify the hosted provider.
     expect(screen.getAllByRole("img", { name: "Anthropic logo" })).toHaveLength(3);
     expect(screen.getByRole("menuitemradio", { name: /Claude Sonnet/ })).toBeInTheDocument();
     // The effort lives inside the model menu, because it is the model's own
@@ -348,7 +348,7 @@ describe("ChatView composer parity", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Model for this turn: Choose a model" }));
     await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Hello" } });
     expect(screen.getByText("No model is set up.")).toBeInTheDocument();
-    // QUI-Q04 — Send is not a dead button: pressing it keeps the message, and
+    // Send is not a dead button: pressing it keeps the message, and
     // the notice with Set up model stays in reach. Nothing is sent.
     const send = screen.getByRole("button", { name: "Send" });
     expect(send).toBeEnabled();
@@ -359,7 +359,7 @@ describe("ChatView composer parity", () => {
     expect(streamPromptMock).not.toHaveBeenCalled();
   });
 
-  // QUI-C05 — the message Send kept is sent once a model is ready, and only
+  // The message Send kept is sent once a model is ready, and only
   // while the draft still says the same thing.
   it("sends the kept message once a model becomes ready", async () => {
     stubFetch({ ...routes(), "GET /api/models": { profiles: [], chat_profiles: [] } });
@@ -400,7 +400,7 @@ describe("ChatView composer parity", () => {
     expect(screen.getByLabelText("Prompt")).toHaveValue("Hello");
   });
 
-  // QUI-C04 — where the next message goes, said in the composer before Send.
+  // Where the next message goes, said in the composer before Send.
   it("says where the next message goes for the chosen model", async () => {
     stubFetch({
       ...routes(),
@@ -483,7 +483,7 @@ describe("ChatView composer parity", () => {
   });
 });
 
-// B19 / C14 — the composer ergonomics that make daily use feel like a
+// The composer ergonomics that make daily use feel like a
 // class-leading assistant rather than a textarea with a Send button.
 describe("ChatView composer — commands, mentions and message actions", () => {
   it("opens the command menu on a leading slash and lists only real commands", async () => {

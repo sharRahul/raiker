@@ -42,7 +42,7 @@ function skill(partial: Partial<SkillView> = {}): SkillView {
 }
 
 /**
- * REM-SKILL-01 — open the one add entry and choose where the skill comes from.
+ * Open the one add entry and choose where the skill comes from.
  *
  * Three full forms used to be on screen at once, so a test could reach the URL
  * field without ever saying it wanted a link. Now the mode is a decision, and
@@ -263,7 +263,7 @@ describe("SkillsView", () => {
   });
 });
 
-// BUG-221 — a plugin's skill has to be readable as a plugin's, and the two
+// A plugin's skill has to be readable as a plugin's, and the two
 // controls that would be undone by the next sync must not be offered.
 describe("SkillsView — skills a plugin contributed", () => {
   const fromPlugin = () =>
@@ -312,7 +312,7 @@ describe("SkillsView — skills a plugin contributed", () => {
   });
 });
 
-// ADD-21 — `SKILL.md` is an open standard now. The tab answers the question an
+// `SKILL.md` is an open standard now. The tab answers the question an
 // owner actually has about an installed skill: will this work anywhere else?
 // It reports and never refuses, so a skill that installs today keeps installing.
 describe("SkillsView — Agent Skills standard conformance", () => {

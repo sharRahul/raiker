@@ -1,4 +1,4 @@
-/** RU-12/RU-13 regression qualification against a real host, without API mocks.
+/** Regression qualification against a real host, without API mocks.
  * Provider credentials are supplied by the run and entered through Models.
  */
 import { join } from "node:path";

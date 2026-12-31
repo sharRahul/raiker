@@ -1,7 +1,7 @@
 // The collector card. Two things it must never do: print a reason code at the
 // owner, and let them believe events are flowing when nothing has run.
 //
-// The first only became visible when destinations gained a cadence (FIXED-386).
+// The first only became visible when destinations gained a cadence.
 // While delivery happened solely on a button press, a failed run was read by
 // somebody who had just pressed it and was watching; an unattended failure on a
 // timer is met later, on a page nobody was looking at, and
@@ -103,7 +103,7 @@ describe("TelemetryExport", () => {
     expect(await screen.findByText("Never run")).toBeInTheDocument();
   });
 
-  // FIXED-386's interface outcome, guarded here rather than only in the live
+  // The interface outcome, guarded here rather than only in the live
   // spec: a card must never let an owner believe events are flowing.
   it("states the cadence it is delivered on, and claims no next run without one", async () => {
     stubFetch(routes());

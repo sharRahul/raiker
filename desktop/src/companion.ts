@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Quiet UI 06 — the desktop window's helpers that are plain data: Quick Entry
- * (QUI-F01), the tray (QUI-F11) and a project in its own window (QUI-F13).
+ * The desktop window's helpers that are plain data: Quick Entry,
+ * the tray and a project in its own window.
  *
  * Kept apart from `main.ts` so each rule can be tested without Electron. None
  * of them can act on the workspace: the page still does every action over HTTP
@@ -12,7 +12,7 @@
 /** The global shortcut that opens Quick Entry from anywhere on the computer. */
 export const QUICK_ENTRY_SHORTCUT = "CommandOrControl+Shift+Space";
 
-/** The Quick Entry window's size (QUI-F01): one input and a "send to" picker. */
+/** The Quick Entry window's size: one input and a "send to" picker. */
 export const QUICK_ENTRY_SIZE = { width: 560, height: 120 } as const;
 
 export interface Area {
@@ -34,8 +34,8 @@ export function quickEntryBounds(workArea: Area): Area {
 }
 
 /**
- * A page asks for one of Raiker's own places to open in a window of its own
- * (QUI-F13): only an in-app route hash, never a URL, so the window it opens
+ * A page asks for one of Raiker's own places to open in a window of its own:
+ * only an in-app route hash, never a URL, so the window it opens
  * shows the same origin and nothing else.
  */
 export function isAppHash(value: unknown): value is string {

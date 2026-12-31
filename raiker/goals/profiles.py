@@ -1,4 +1,4 @@
-"""Settings-owned execution profiles (PA-D02).
+"""Settings-owned execution profiles.
 
 A profile is the reusable ceiling a goal's work runs under: which kinds of model
 it may reach (on this machine, hosted, or both), optionally which providers,
@@ -7,7 +7,7 @@ goal inherits. Settings is the only place that creates, changes, activates or
 binds one; a prompt, memory, schedule, connector or agent cannot.
 
 Every field here is enforced by :mod:`raiker.goals.coordinator`. A field that
-nothing would enforce does not belong in the record — BUG-345 removed a
+nothing would enforce does not belong in the record — an earlier change removed a
 first-run *Local only* answer for exactly that reason.
 
 Versioned the way a design system is: a change writes the next version, and a
@@ -310,10 +310,10 @@ OWNER_ENDPOINT_PROVIDERS = frozenset({"openai-compatible"})
 
 
 def placement_is_local(store: Any, owner: str, resolved: Any) -> bool:
-    """Whether a model profile runs on this machine, for an execution profile (BUG-356).
+    """Whether a model profile runs on this machine, for an execution profile.
 
     A shipped local profile (Ollama, LM Studio, llama.cpp) is local by
-    declaration. A generic OpenAI-compatible profile has no placement of its
+    declaration. A generic chat-completions profile has no placement of its
     own: its server is whatever the owner saved, so it is local exactly when
     that saved route is this machine (``localhost``, a loopback address). A
     private-network address is another machine and stays hosted, and every
@@ -388,7 +388,7 @@ def model_chain(
 
 
 def _provider_name(provider: str) -> str:
-    """The owner-facing provider name ("Anthropic", not ``anthropic``)."""
+    """The owner-facing provider name ("Provider A", not ``anthropic``)."""
     try:
         from raiker.models.registry import ModelProfileRegistry
 
@@ -400,7 +400,7 @@ def _provider_name(provider: str) -> str:
 def chain_refusal(entries: Iterable[ChainEntry]) -> str:
     """The first entry the profile refuses, as ``Provider (where)``; "" when none.
 
-    Named the way Models names it, so a refusal reads *Anthropic (hosted)* and
+    Named the way Models names it, so a refusal reads *Provider A (hosted)* and
     not the provider's id (2026-11-15 round).
     """
     for entry in entries:
@@ -417,7 +417,7 @@ def turn_refusal(
     model_profile: str | None,
     model: str | None,
 ) -> dict[str, object] | None:
-    """BUG-356 — the active execution profile is the ceiling for all new work.
+    """The active execution profile is the ceiling for all new work.
 
     One check for every turn that is not a goal step: Chat, Build and a
     scheduled task's run. When the owner (or the work's project) has a profile,

@@ -1,11 +1,11 @@
 /** Live closure evidence for restart persistence, provider reachability and the
  * composer's paste behaviour.
  *
- * Rewritten 2026-11-19 (TO_BE_FIXED § 2026-11-17 round): it was written for the
+ * Rewritten 2026-11-19 : it was written for the
  * 2026-10 Models layout, a *Memory store* card with **Turn off**, a draft
  * shared between Chat, Build and Design, and an owner's pre-seeded workspace.
  * Today the permission is a detail pane with a decision mode, each surface
- * keeps its own draft (FIXED-1306), and the spec connects what it needs itself
+ * keeps its own draft, and the spec connects what it needs itself
  * through `useHostedModel`, from keys read from the environment and typed into
  * the product's own dialogs. Restart the host between two runs to exercise the
  * restart half; the assertions are the same either way. */
@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 
 test("memory authority and every saved provider connection survive a host restart", async ({ page }) => {
   test.setTimeout(420_000);
-  // QUI-L06 — the permission opens in the detail pane beside its category,
+  // The permission opens in the detail pane beside its category,
   // with its decision mode stated there.
   const memory = await openPermission(page, BASE, /^Memory store/);
   await expect(memory.getByRole("group", { name: /decision|mode/i }).or(memory.getByText(/Allow|Ask|Deny/).first()).first()).toBeVisible();

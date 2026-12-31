@@ -56,7 +56,7 @@ EXTENDED_CACHE_TTL_BETA = "extended-cache-ttl-2025-04-11"
 
 # ── Extended thinking: two request shapes, and why one cannot be declared ────
 #
-# BUG-207 slice B. The Messages API accepts extended thinking in two spellings,
+# The Messages API accepts extended thinking in two spellings,
 # and which one a model accepts is a property of the *model*, not of the
 # provider. Measured against the live catalogue on 2026-08-15:
 #
@@ -91,8 +91,8 @@ MINIMUM_THINKING_BUDGET_TOKENS = 1024
 RESERVED_ANSWER_TOKENS = 512
 # What each endpoint turned out to accept, keyed by everything that decides the
 # answer — profile, provider, exact endpoint, API revision and model — because
-# Anthropic-compatible proxies and gateways need not accept what the API does,
-# and one endpoint's refusal must not change another's requests (GCR-32).
+# Messages-compatible proxies and gateways need not accept what the API does,
+# and one endpoint's refusal must not change another's requests.
 # Bounded and least-recently-used.
 _NEGOTIATED_THINKING_LIMIT = 256
 _NEGOTIATED_THINKING: OrderedDict[tuple[str, ...], str] = OrderedDict()
@@ -172,7 +172,7 @@ def _cache_control(cache_ttl: str | None) -> dict[str, Any] | None:
 
 def _map_status(status: int, *, model: str, body: str = "") -> Exception:
     # Checked first, and only for a 400 that names the other thinking spelling:
-    # this is the one refusal the caller can answer itself (BUG-207 slice B).
+    # this is the one refusal the caller can answer itself.
     if status == 400:
         alternate = _rejected_thinking_shape(body)
         if alternate is not None:
@@ -183,7 +183,7 @@ def _map_status(status: int, *, model: str, body: str = "") -> Exception:
 def _to_anthropic_messages(
     messages: list[ModelMessage], *, include_images: bool = False
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Split Raiker messages into top-level system text and Anthropic messages.
+    """Split Raiker messages into top-level system text and the hosted provider messages.
 
     Only the system messages *before* the conversation are the system prompt.
     One that comes after it is this turn's context (the clock, the workspace
@@ -317,7 +317,7 @@ class AsyncAnthropicMessagesProvider:
                 "model_available" if available else "model_missing",
             )
         except ModelProviderError as exc:
-            # Every provider-domain failure is a health answer (GCR-30);
+            # Every provider-domain failure is a health answer;
             # anything else is a bug and still escapes.
             return ProviderHealth(self.provider, False, False, type(exc).__name__)
 
@@ -332,7 +332,7 @@ class AsyncAnthropicMessagesProvider:
         models: list[ProviderModelInfo] = []
         for item in raw:
             if isinstance(item, dict) and isinstance(item.get("id"), str):
-                # Anthropic publishes the usable context window per model
+                # The hosted provider publishes the usable context window per model
                 # (`max_input_tokens`), so capacity never has to be guessed or
                 # pinned in config. It publishes no price.
                 metadata: dict[str, Any] = {}
@@ -401,7 +401,7 @@ class AsyncAnthropicMessagesProvider:
             # The budget has to leave room for the answer, and `max_tokens`
             # counts both. A budget that met or exceeded it would be refused.
             #
-            # GCR-31 — never clamp *upward* (`max(1024, …)` with `max_tokens` at
+            # Never clamp *upward* (`max(1024, …)` with `max_tokens` at
             # 1024 leaves the answer nothing). A budget that will not fit is said
             # out loud, with the field to change, rather than sent to the
             # provider to be refused as a 400.
@@ -422,7 +422,7 @@ class AsyncAnthropicMessagesProvider:
         return thinking
 
     def _thinking_key(self, model: str) -> tuple[str, ...]:
-        """What the observed spelling is actually a fact about (GCR-32)."""
+        """What the observed spelling is actually a fact about."""
         return (
             self.profile_id,
             self.provider,
@@ -472,7 +472,7 @@ class AsyncAnthropicMessagesProvider:
             block_type = block.get("type")
             if block_type == "text" and isinstance(block.get("text"), str):
                 text_parts.append(block["text"])
-            # BUG-207 — a `thinking` block is the model's own reasoning, kept
+            # A `thinking` block is the model's own reasoning, kept
             # apart from its answer. The block's `signature` is the provider's
             # integrity marker for a thinking block that is replayed back to it;
             # it is not text and never reaches a surface.
@@ -510,7 +510,7 @@ class AsyncAnthropicMessagesProvider:
         except _ThinkingShapeRejected as rejected:
             # Nothing has been yielded yet: the refusal arrives on the response
             # status, before the first SSE line. Record the spelling the
-            # provider named and make the request once more (BUG-207 slice B).
+            # provider named and make the request once more.
             self._record_thinking_shape(request.model or self.model, rejected.shape)
             try:
                 async for event in self._stream_once(request):
@@ -548,7 +548,7 @@ class AsyncAnthropicMessagesProvider:
                         start_usage = message.get("usage") if isinstance(message, dict) else None
                         if isinstance(start_usage, dict):
                             usage_acc.update(start_usage)
-                            # DEC-24 step 2 — the input is billed from here on,
+                            # The input is billed from here on,
                             # whether or not the answer finishes. Said now, so a
                             # turn stopped mid-answer still records what it cost;
                             # the closing usage event supersedes it.
@@ -579,7 +579,7 @@ class AsyncAnthropicMessagesProvider:
                             text = delta.get("text")
                             if isinstance(text, str) and text:
                                 yield ModelStreamEvent(event_type="text_delta", text_delta=text)
-                        # BUG-207 slice B — the branch that was missing. Raiker
+                        # The branch that was missing. Raiker
                         # asked for extended thinking, the provider sent it, and
                         # every chunk fell through this chain unread. A
                         # `signature_delta` arrives on the same block and is
@@ -632,7 +632,7 @@ class AsyncAnthropicMessagesProvider:
                                 )
                             yield ModelStreamEvent(event_type="finish", finish_reason="stop")
                         return
-                # MD-5 — the body ended in order, but the provider never said the
+                # The body ended in order, but the provider never said the
                 # answer was done. That is a lost answer, not a finished one.
                 if not finish_emitted:
                     raise ProviderStreamError("stream_ended_without_finish")
@@ -640,14 +640,14 @@ class AsyncAnthropicMessagesProvider:
             raise
         except ProviderStreamError:
             raise
-        # BUG-207 slice B — this one is answerable by the caller, so it must
+        # This one is answerable by the caller, so it must
         # reach it rather than being flattened into a generic stream failure.
         # Nothing has been yielded when it is raised: the refusal arrives on the
         # response status, before the first SSE line.
         except _ThinkingShapeRejected:
             raise
         except Exception as exc:
-            # BUG-72 — a failure the status mapper or the transport already
+            # A failure the status mapper or the transport already
             # classified keeps its own code; only an unclassified one becomes a
             # stream failure, and it carries its exception type with it.
             raised = stream_failure(exc)

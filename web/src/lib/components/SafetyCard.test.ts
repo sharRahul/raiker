@@ -196,7 +196,7 @@ it("does not hold anything that is not sent through a connection", async () => {
   expect(screen.queryByText(/Sending in/)).not.toBeInTheDocument();
 });
 
-// QUI-P05 — Allow for this task: allowed once, then the rule with its limits.
+// Allow for this task: allowed once, then the rule with its limits.
 const DRAFT = {
   approval_id: "ap_1",
   tool_name: "write_file",
@@ -317,7 +317,7 @@ it("D declines a held memory while focus is in the card", async () => {
   await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_1", expect.objectContaining({ approve: false })));
 });
 
-// RU-07 — moved here from the removed floating card: the one place a command
+// Moved here from the removed floating card: the one place a command
 // is decided still offers this exact command for this conversation.
 it("allows a plain command in this conversation, then approves it", async () => {
   stub(detail({ tool_name: "shell", capability: "shell_execution", target: "python3 -m unittest -q", session_id: "sess_1" }, "arguments"));

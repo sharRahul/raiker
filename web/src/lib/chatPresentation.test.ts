@@ -18,7 +18,7 @@ function toolEvent(payload: Record<string, unknown>): StreamEvent {
 }
 
 describe("tool activity", () => {
-  // BUG-206 — the defect this replaces: a turn that ran tools rendered exactly
+  // The defect this replaces: a turn that ran tools rendered exactly
   // like one that ran none, because the broker's events reached the durable log
   // and never the stream. A row per call, in call order, is the whole fix.
   it("opens a row when a call starts and settles the same row when it finishes", () => {
@@ -62,7 +62,7 @@ describe("tool activity", () => {
     expect(hasRunningTool(rows)).toBe(true);
   });
 
-  // An independent read batch runs concurrently (B4), so the *broker's* events
+  // An independent read batch runs concurrently, so the *broker's* events
   // arrive in whatever order the worker threads finished. The runtime opens the
   // rows from the validated proposals first, so first-seen order is proposal
   // order — which is what "in call order" means to a person reading the turn.
@@ -86,7 +86,7 @@ describe("tool activity", () => {
     expect(hasRunningTool(rows)).toBe(false);
   });
 
-  // BUG-206 slice E — what the separate refusal card at the bottom of the turn
+  // What the separate refusal card at the bottom of the turn
   // used to say. It is the same row now, with its reasons and its remedy on it.
   it("renders a refused call as a row, with its reasons and remediation", () => {
     const rows = toolActivity([
@@ -146,7 +146,7 @@ describe("tool activity", () => {
 });
 
 describe("reasoning", () => {
-  // BUG-207 — the disclosure this replaces held three fixed sentences chosen by
+  // The disclosure this replaces held three fixed sentences chosen by
   // lifecycle event type. Nothing stands in for absent reasoning any more.
   it("concatenates the model's own reasoning in arrival order", () => {
     const events = [
@@ -167,7 +167,7 @@ describe("reasoning", () => {
 });
 
 describe("a call the owner decided on", () => {
-  // BUG-206 — the approved call is not re-brokered when the turn resumes: its
+  // The approved call is not re-brokered when the turn resumes: its
   // result was produced when the approval resolved and is replayed as a
   // message. So the runtime settles the row itself, with the action id and the
   // outcome and nothing else — and the row keeps what it already knew.
@@ -217,7 +217,7 @@ describe("a call the owner decided on", () => {
   });
 });
 
-// QUI-C03 — the running turn's one line, read from its own events.
+// The running turn's one line, read from its own events.
 describe("workingLine", () => {
   const row = (state: ToolCallRow["state"], label = "Read file", action = "proposal.pdf"): ToolCallRow => ({
     actionId: `${label}:${state}`, toolName: "read_file", family: "file-read", label, action, state, reasons: [],
@@ -240,7 +240,7 @@ describe("workingLine", () => {
   });
 });
 
-// QUI-C03 — how a turn that did something ended.
+// How a turn that did something ended.
 describe("turnOutcome", () => {
   const row = (state: ToolCallRow["state"]): ToolCallRow => ({
     actionId: state + Math.random(), toolName: "read_file", family: "file-read", label: "Read file", action: "a.txt", state, reasons: [],

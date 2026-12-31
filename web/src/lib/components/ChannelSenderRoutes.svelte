@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * 06 §3 — routing rules: which project a verified sender's messages land in.
+   * routing rules: which project a verified sender's messages land in.
    *
    * One rule per sender, exact. A sender with no rule follows the channel's own
    * route. "Preview" asks the host where a message would land now and which

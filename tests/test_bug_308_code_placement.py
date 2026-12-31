@@ -1,6 +1,6 @@
-"""BUG-308 — code that runs with this machine's network says so, and asks.
+"""Code that runs with this machine's network says so, and asks.
 
-CR-05 and CR-09 of the security review: ``python``, ``node``, ``npm`` and
+``python``, ``node``, ``npm`` and
 ``npx`` passed every argv check and then ran with the host's network, and so
 did an allowlisted plugin's entrypoint. The owner's decision (2026-09-28): where
 this machine has a sandbox, that code runs inside it; where it has none, the

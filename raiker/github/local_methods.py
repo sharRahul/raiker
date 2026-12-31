@@ -1,6 +1,6 @@
 """Credentials the owner already has on this machine, used only when selected.
 
-Three sources (ADD-27 GH-20, GH-21, GH-22): the GitHub CLI's sign-in, an entry
+Three sources: the GitHub CLI's sign-in, an entry
 in the operating system's credential manager, and an SSH key. Each has the same
 two halves, kept apart on purpose:
 

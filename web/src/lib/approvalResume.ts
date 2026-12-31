@@ -1,5 +1,5 @@
 /**
- * Cross-tab approval continuation (BUG-24).
+ * Cross-tab approval continuation.
  *
  * A conversation that parks on an approval is waiting on a decision the owner
  * may make anywhere — the Approvals inbox in another tab, the Build workspace,
@@ -53,7 +53,7 @@ export interface ResumableTurn {
   tool_name: string;
   outcome_status: string;
   created_at: string;
-  // ADD-02 — which decision of its batch this turn parked on.
+  // Which decision of its batch this turn parked on.
   queue_position?: number;
   queue_total?: number;
 }
@@ -79,7 +79,7 @@ function channel(): BroadcastChannel | null {
  * tabs learn from their next poll instead of immediately.
  */
 export function publishApprovalResolved(message: Omit<ApprovalResolvedMessage, "type">): void {
-  // QUI-P05 — a decision clears every place that shows it, this tab included:
+  // A decision clears every place that shows it, this tab included:
   // a BroadcastChannel never delivers to the context that posted, so the top
   // bar's count and the floating card beside a Chat that just decided inline
   // would otherwise keep offering it until their next read.
@@ -151,7 +151,7 @@ export interface ResumeWatcher {
    * Record that this surface has already started continuing `approvalId`, so
    * the poll does not start it a second time.
    *
-   * BUG-196 — the owner's own **Approve** click continues the turn directly,
+   * The owner's own **Approve** click continues the turn directly,
    * without going through the watcher. The poll knew nothing about that, saw the
    * same resolved-and-unclaimed row, and raced its own surface: one attempt got
    * the stream, the other got a 409, and the 409 was the only thing on screen.
@@ -226,7 +226,7 @@ export function watchForResumableTurns(options: WatcherOptions): ResumeWatcher {
  * That is a success, not a failure: the turn continued, just not here. It is
  * reported to the owner as such so a race never reads as a broken conversation.
  *
- * BUG-196 widened this beyond the single code it started with. A parked turn is
+ * An earlier change widened this beyond the single code it started with. A parked turn is
  * claimed atomically (`suspended → resuming`) and finalised to `resumed`, so a
  * losing client sees whichever of those two states it happened to read; and a
  * row that has been reaped altogether is not a turn this surface can continue
@@ -248,7 +248,7 @@ export function alreadyResumedElsewhere(reasonCode: string | null | undefined): 
 /**
  * What a refused resume means for the surface that asked.
  *
- * Three outcomes, because a 409 is three different facts (BUG-196):
+ * Three outcomes, because a 409 is three different facts:
  *
  * - `continued-elsewhere` — the decision was already acted on. Say so, quietly.
  * - `not-yet-resolved` — the approval has no recorded outcome *yet*. The turn is
@@ -268,11 +268,11 @@ export type ResumeFailure =
 export function classifyResumeFailure(reasonCode: string | null | undefined): ResumeFailure {
   if (alreadyResumedElsewhere(reasonCode)) return "continued-elsewhere";
   if (reasonCode === "approval_not_resolved") return "not-yet-resolved";
-  // BR-07 — the folder, repository, branch or environment the Build turn
+  // The folder, repository, branch or environment the Build turn
   // started on moved while it waited. The server closed it rather than
   // continue its plan somewhere it never looked.
   if (reasonCode === "build_target_changed") return "target-changed";
-  // BR-07 — a repository delegation the turn started under was revoked or
+  // A repository delegation the turn started under was revoked or
   // ran out, or the Git credential in use was removed or replaced, while it
   // waited. The server stopped it at this safe boundary.
   if (reasonCode === "build_authority_changed") return "authority-changed";
@@ -280,7 +280,7 @@ export function classifyResumeFailure(reasonCode: string | null | undefined): Re
 }
 
 /**
- * The pending count, as the top bar last read it (FIXED-1303). The top bar
+ * The pending count, as the top bar last read it. The top bar
  * re-reads it on a cadence and announces a change here, so an open Approvals
  * queue re-reads its list when a decision is raised after it loaded, without
  * a second poll of the same list.

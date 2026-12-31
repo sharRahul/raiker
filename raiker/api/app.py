@@ -99,7 +99,7 @@ _LOG = logging.getLogger(__name__)
 # - /api/auth/session returns the owner's bearer token (must reach the client intact);
 # - /api/prompts/stream is an SSE stream (buffering would break streaming; it is redacted per-chunk);
 # - /api/host/paths returns filesystem paths, which the redactor cannot tell from
-#   credentials (BUG-268).
+#   credentials.
 def _is_live_turn_request(scope: Scope, path: str) -> bool:
     """A reattach to a running turn is the same SSE stream as /api/prompts/stream,
     redacted per chunk; buffering it would hold the whole turn back until it ends."""
@@ -122,7 +122,7 @@ _REDACTION_EXEMPT_PATHS = frozenset(
         # nothing in it to redact, and buffering would hold every event back.
         "/api/live/changes",
         "/api/tray/session",
-        # BUG-268 — the folder picker's listing. A path segment is a
+        # The folder picker's listing. A path segment is a
         # high-entropy string with no structure the redactor can distinguish
         # from a token, so a perfectly ordinary directory came back as
         # `/[REDACTED_SECRET]` and the picker handed that to the field. Linux CI
@@ -137,25 +137,25 @@ _REDACTION_EXEMPT_PATHS = frozenset(
         # leaking out of a payload, not to censor the owner's own directory
         # tree back to them.
         "/api/host/paths",
-        # BUG-256 — a dictated transcript, on its way back to the composer the
+        # A dictated transcript, on its way back to the composer the
         # owner dictated it into. It is their own words, produced by a runtime on
         # their own machine, and it goes nowhere else. Passing it through the
         # secret redactor could only turn a sentence into `[REDACTED_SECRET]` in
-        # their draft — the exact failure BUG-268 found on the folder picker.
+        # their draft — the exact failure this guards against on the folder picker.
         "/api/speech/transcribe",
     }
 )
 
 
 def _is_backup_restore_request(scope: Scope, path: str) -> bool:
-    """DEC-24 step 5 — where a restored copy was written, and how to open it.
+    """Where a restored copy was written, and how to open it.
 
     The answer is the owner's own folder (``.raiker/restores/bkp_<id>``), the
     counts read from the copy and the command that starts Raiker on it — no file
     content, no key. The secret redactor reads a backup id inside a path as a
     token and turned the whole location into ``[REDACTED_SECRET]``, leaving the
-    owner a restore they could not find: the same case as the folder picker
-    (BUG-268), on an owner-authenticated, loopback route.
+    owner a restore they could not find: the same case as the folder picker,
+    on an owner-authenticated, loopback route.
     """
     parts = path.split("/")
     return (
@@ -179,7 +179,7 @@ def _is_project_export_request(scope: Scope, path: str) -> bool:
 
 
 def _is_session_export_request(scope: Scope, path: str) -> bool:
-    """BUG-22 — a rendered transcript is a document, not a JSON body.
+    """A rendered transcript is a document, not a JSON body.
 
     It is exempted from the buffering redactor for the same reason the project
     export is: HTML, Markdown and PDF are not JSON, so passing them through the
@@ -200,13 +200,13 @@ def _is_session_export_request(scope: Scope, path: str) -> bool:
 
 
 def _is_guide_request(scope: Scope, path: str) -> bool:
-    """TOOL-46 — the help guide is text Raiker ships, not owner data.
+    """The help guide is text Raiker ships, not owner data.
 
     The redactor's high-entropy fallback read a long heading anchor
     (``configuring-something-is-permission-for-it``) as a credential. Two
     such parts in one article came back as the same ``[REDACTED_SECRET]`` id,
     the panel's keyed list refused the duplicate, and the part could not be
-    opened or linked. A guide response is static Markdown from ``docs/guide``
+    opened or linked. A guide response is static Markdown from the shipped guide
     that cannot carry an owner's secret, so it is served as written.
     """
     return scope.get("method") == "GET" and (path == "/api/guide" or path.startswith("/api/guide/"))
@@ -215,7 +215,7 @@ def _is_guide_request(scope: Scope, path: str) -> bool:
 def _carries_json(start_message: Message) -> bool:
     """Whether this response is something the JSON redactor can act on.
 
-    GCR-44 — binary bytes cannot be JSON-redacted, so a content type Raiker
+    Binary bytes cannot be JSON-redacted, so a content type Raiker
     can see is not JSON is streamed straight through rather than buffered — on
     the largest bodies the product serves. A response that declares no content
     type is still buffered: buffering is the safe answer where the type is
@@ -257,7 +257,7 @@ class RedactionMiddleware:
         start_message: Message | None = None
         body = bytearray()
         passing_through = False
-        # GCR-13 — a DTO the route handed FastAPI is redacted as it is rendered
+        # A DTO the route handed FastAPI is redacted as it is rendered
         # (`RedactedJSONResponse`), inside this scope. Its bytes then need no
         # second pass: they are forwarded as they are, never copied or parsed.
         rendered = RenderedRedactionScope()
@@ -269,7 +269,7 @@ class RedactionMiddleware:
                 if _carries_json(message):
                     start_message = message
                     return
-                # GCR-44 — nothing here for the redactor to do, so the bytes go
+                # Nothing here for the redactor to do, so the bytes go
                 # out as they arrive: no buffer, no copy, and streaming
                 # semantics preserved for the routes that have them.
                 passing_through = True
@@ -328,7 +328,7 @@ def _instances_registry(root: Path) -> Path:
     return internal_io_path(root / ".raiker" / "instances.json")
 
 
-#: GCR-09 — instance creation is serialized here rather than left to whichever
+#: Instance creation is serialized here rather than left to whichever
 #: threadpool worker FastAPI handed the request to. Two concurrent creates used
 #: to read ``instances.json``, each append their own name, and each write the
 #: whole list back: the second write lost the first name, and a reader arriving
@@ -340,9 +340,9 @@ _INSTANCE_LOCK = threading.Lock()
 def _read_instance_registry(root: Path) -> str:
     """The registry's text, waiting out a replace in progress on Windows.
 
-    BUG-310 — for a moment around each replace Windows refuses to open the name
+    For a moment around each replace Windows refuses to open the name
     at all. Read as ``OSError``, that refusal made ``_stored_instance_names``
-    answer "no instances", which is the GCR-09 failure by another door.
+    answer "no instances", which is the earlier failure by another door.
     """
     registry = _instances_registry(root)
     for attempt in range(_SHARING_RETRY_ATTEMPTS):
@@ -366,7 +366,7 @@ def _stored_instance_names(root: Path) -> list[str]:
 def _write_instance_names(root: Path, names: list[str]) -> None:
     """Publish the registry atomically, so no reader ever sees half of it.
 
-    GCR-09 — ``write_text`` truncates and then writes. A reader that opened the
+    ``write_text`` truncates and then writes. A reader that opened the
     file in between got an empty or partial document and concluded the host had
     no instances, which on the next boot means none of them are mounted. Write a
     neighbouring temporary file and rename it: on every platform Raiker supports
@@ -385,7 +385,7 @@ def _write_instance_names(root: Path, names: list[str]) -> None:
 
 
 #: How long a registry replace or a staged-workspace removal keeps trying
-#: while another handle holds the file (BUG-310).
+#: while another handle holds the file.
 _SHARING_RETRY_ATTEMPTS = 50
 _SHARING_RETRY_SECONDS = 0.02
 
@@ -393,7 +393,7 @@ _SHARING_RETRY_SECONDS = 0.02
 def _replace_with_retry(source: Path, target: Path) -> None:
     """``os.replace``, waiting out a reader that has ``target`` open.
 
-    BUG-310 — Windows refuses to replace a file another handle has open, and a
+    Windows refuses to replace a file another handle has open, and a
     reader of the registry holds it for the moment its read takes. That is a
     sharing violation, not a failure: the reader lets go. Elsewhere the first
     attempt succeeds, so this costs nothing there.
@@ -411,7 +411,7 @@ def _replace_with_retry(source: Path, target: Path) -> None:
 def _remove_staged_workspace(internal_workspace: Path, workspace: Path) -> None:
     """Remove a staged instance directory completely, or say that it could not.
 
-    BUG-310 — a registration that opened the workspace's database leaves its
+    A registration that opened the workspace's database leaves its
     cached SQLCipher handles open, and Windows will not remove a directory a
     handle is still open in. ``rmtree(ignore_errors=True)`` then left the
     directory behind in silence, and the retry this rollback exists to allow
@@ -470,7 +470,7 @@ async def create_and_mount_instance(
 ) -> Path:
     """Create one isolated workspace and mount its independent ASGI app.
 
-    GCR-08 — an instance either exists completely or does not exist at all.
+    An instance either exists completely or does not exist at all.
     The first account is created in the staged workspace *before* the registry
     entry or the route is published, and a failure at any point removes the
     staged directory and re-raises, so the retry the error invites can succeed
@@ -481,7 +481,7 @@ async def create_and_mount_instance(
     loop = asyncio.get_running_loop()
 
     def staged() -> Path:
-        # GCR-09 — the whole create/publish sequence under one lock, so two
+        # The whole create/publish sequence under one lock, so two
         # requests cannot both find the directory absent and both create it.
         with _INSTANCE_LOCK:
             if internal_workspace.exists() or name in app.state.instance_apps:
@@ -499,13 +499,13 @@ async def create_and_mount_instance(
         return workspace
 
     # The staging above is filesystem and SQLCipher work; the publication below
-    # mutates ``app.router.routes`` and starts asyncio tasks. GCR-09 asks for the
+    # mutates ``app.router.routes`` and starts asyncio tasks. The design asks for the
     # second to happen on the event loop that serves requests, and this function
     # is a coroutine, so it already does.
     await loop.run_in_executor(None, staged)
     instance = _mount_instance(app, name, workspace)
     if instance is not None and getattr(app.state, "runtime_started", False):
-        # GCR-07 — an instance created while the host is already running needs
+        # An instance created while the host is already running needs
         # its background services now, not at the next restart.
         runtime = InstanceRuntime(instance, name=name)
         app.state.instance_runtimes[name] = runtime
@@ -530,7 +530,7 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Start and stop the background work of this workspace *and its instances*.
 
-        GCR-07 — Starlette runs a lifespan for the top-level application only, so
+        Starlette runs a lifespan for the top-level application only, so
         the child app mounted at ``/instances/<name>`` never entered its own. A
         secondary instance therefore served requests with no task tick, no
         approval-continuation worker, no telemetry cadence and no attached-root
@@ -575,7 +575,7 @@ def create_app(
                 with suppress(Exception):
                     await runtime.aclose()
             app.state.instance_runtimes = {}
-            # GCR-14 — the provider connections this process kept open, closed
+            # The provider connections this process kept open, closed
             # once and after every workspace has stopped using them rather than
             # per instance: the pool is keyed by endpoint, and two instances
             # talking to one provider share a socket and no credential.
@@ -584,7 +584,7 @@ def create_app(
 
     app = FastAPI(
         title="Raiker API",
-        # GCR-16 — the declared API version is this build's identity rather
+        # The declared API version is this build's identity rather
         # than a fifth independent number. A client reading
         # ``/api/openapi.json`` and an owner reading Settings now see the
         # same release.
@@ -593,7 +593,7 @@ def create_app(
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
-        # GCR-13 — every DTO a route returns is redacted as it is serialized,
+        # Every DTO a route returns is redacted as it is serialized,
         # so `RedactionMiddleware` forwards it rather than buffering it.
         default_response_class=RedactedJSONResponse,
     )
@@ -609,7 +609,7 @@ def create_app(
     # arbitrary wizard timer.
     app.state.tray_bootstrap_expires = float("inf") if tray_bootstrap_secret else 0.0
     app.state.tray_bootstrap_used = False
-    # BUG-39 — created here rather than in the lifespan so a route can nudge the
+    # Created here rather than in the lifespan so a route can nudge the
     # scheduler even in the tests and embedded hosts that never start one. With
     # no worker waiting the nudge is simply a set flag nobody reads, which costs
     # nothing and keeps the resolve path free of "is the host running?" branches.
@@ -627,7 +627,7 @@ def create_app(
     )
     app.state.managed_mlx_runtime = ManagedMlxRuntime()
     app.state.instance_ui_dir = Path(ui_dir) if ui_dir is not None else None
-    # GCR-07 — the child applications this one mounts, and the background
+    # The child applications this one mounts, and the background
     # services this one runs for them. Routing lives in ``app.router.routes``;
     # these two say who owns the lifecycle of what is behind each route.
     app.state.instance_apps = {}
@@ -638,11 +638,11 @@ def create_app(
     # is unset. The vault key remains fail-closed if neither is present.
     from raiker.auth.app_key import ensure_app_key
 
-    # DEC-24 step 6 — a workspace whose key has gone missing still serves:
+    # A workspace whose key has gone missing still serves:
     # every store read then answers 503 ``store_key_missing`` through the
     # handler below, and the lock screen says what to restore, instead of the
     # host failing to start with nothing on screen at all.
-    # BUG-354 — a key rotation a crash interrupted is finished, or undone,
+    # A key rotation a crash interrupted is finished, or undone,
     # before anything opens the store with either key.
     from raiker.storage.key_rotation import finish_interrupted_rotation
 
@@ -653,7 +653,7 @@ def create_app(
     if executor_registry is not None:
         app.state.executor_registry = executor_registry
 
-    # BUG-86 — a store that will not open is a named condition, not a generic
+    # A store that will not open is a named condition, not a generic
     # failure. Without this the platform refusing SQLCipher's locked pages
     # reached the client as a bare 500, and the lock screen could only say
     # "verification failed" while its own status strip called the runtime
@@ -667,7 +667,7 @@ def create_app(
             content={"ok": False, "reason_code": exc.reason, "detail": exc.detail},
         )
 
-    # MM-4, found by the destructive drill (2026-11-08) — a disk that fills
+    # A disk that fills
     # mid-write reached the owner as a bare 500. SQLite rolls the statement
     # back, so nothing half-written is kept; the owner is told the one thing
     # that fixes it.
@@ -704,11 +704,11 @@ def create_app(
             # A Knowledge Map upload is one base64 text document, capped at the
             # service's own 5 MB before it is written anywhere.
             "/api/brain/sources/upload": (MAX_KNOWLEDGE_UPLOAD_BYTES * 4) // 3 + 4096,
-            # BUG-256 — one dictated clip, as raw 16 kHz mono PCM rather than
+            # One dictated clip, as raw 16 kHz mono PCM rather than
             # base64, capped by the speech runtime's own limit. The default body
             # size would have cut a dictation off after about thirty seconds.
             "/api/speech/transcribe": MAX_SPEECH_AUDIO_BYTES + 8192,
-            # RU-17 — a move file arrives raw on first run, capped by its own limit.
+            # A move file arrives raw on first run, capped by its own limit.
             "/api/move/import": MAX_MOVE_BYTES + 8192,
         },
     )
@@ -718,7 +718,7 @@ def create_app(
         window_seconds=60.0,
         loopback_only=loopback_only,
     )
-    # BUG-347 — inside the security headers (so a refusal carries them) and
+    # Inside the security headers (so a refusal carries them) and
     # outside everything that asks "is this local?": a request on the proxy
     # listener is marked remote before the rate limit and the local-only routes
     # see it, and a forwarded request on the loopback listener is refused.

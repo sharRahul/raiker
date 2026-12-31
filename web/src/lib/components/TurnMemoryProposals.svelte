@@ -39,7 +39,7 @@
 
 <script lang="ts">
   /**
-   * RU-10 — a memory Raiker proposed from this answer, kept or skipped where
+   * A memory Raiker proposed from this answer, kept or skipped where
    * the answer is. Nothing is stored until **Keep**, exactly as in
    * Memory › Suggestions, through the same decision route and its rules;
    * **Not this** rejects it. Batch review stays in Memory.
@@ -138,7 +138,7 @@
     <p class="proposal" role="status">Kept. <a href="#/memory?tab=memories">Open Memory</a></p>
   {:else if decided[item.candidate_id] !== "skipped"}
     <div class="proposal" role="group" aria-label="Memory Raiker proposed from this answer">
-      <!-- RU-12 — a lesson comes from this task's own command records, not the model's prose. -->
+      <!-- A lesson comes from this task's own command records, not the model's prose. -->
       <span>{item.memory_type === "check_fix" ? "Fix this project's check" : item.source_role === "raiker_lesson" ? "Lesson for this project" : "Remember"}: <strong>“{item.text}”</strong></span>
       <button
         type="button"

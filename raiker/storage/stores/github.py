@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Rows for the GitHub connection (ADD-27). No secret is ever stored here.
+"""Rows for the GitHub connection. No secret is ever stored here.
 
 Secrets live in the vault (``connector_credentials``) under a reference these
 rows carry; a credential the owner keeps elsewhere — gh CLI, an OS keychain, an

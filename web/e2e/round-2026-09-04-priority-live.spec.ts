@@ -13,7 +13,7 @@ import { setPermission, signInAsOwner } from "./hosted-provider";
 import { roundName } from "./naming";
 import { LIVE_BASE as BASE } from "./live";
 
-// BUG-250 — named per run, so a round that has already worked in this
+// Named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
 // one workspace by design; this is what keeps a shared workspace honest.
 const PROJECT = roundName("Repo work");
@@ -94,7 +94,7 @@ test("a collector receives governed events, metadata only (backlog #18)", async 
   // code afterwards, which is the half this asserts first.
   const closed = page.getByText(/Telemetry export is/);
   if (await closed.count()) {
-    // QUI-L06 — the permission opens beside its category; the shared helper
+    // The permission opens beside its category; the shared helper
     // confirms the owner's dialog (reason, token, threat-model acknowledgement).
     await setPermission(page, BASE, "Telemetry export", "Turn on", "Live validation of the governed OTLP export");
     await page.goto(`${BASE}/#/observe?tab=overview`);
@@ -147,7 +147,7 @@ test("a connected MCP server says what each of its tools takes (backlog #16, MCP
   // template name in the picker and skips the creation entirely.
   const card = page.getByRole("listitem").filter({ hasText: "Command" }).first();
   if ((await card.count()) === 0) {
-    // REM-MCP-01 — the sample generator is a developer example below the list,
+    // The sample generator is a developer example below the list,
     // not the page's opening move, so it is opened before it is used.
     await page.getByText("Developer example", { exact: false }).click();
     await page.getByLabel("Server name").fill("echo");
@@ -158,7 +158,7 @@ test("a connected MCP server says what each of its tools takes (backlog #16, MCP
   // Test is the handshake. It is what reads `tools/list`, and before this round
   // it kept the names from that answer and dropped the schemas beside them.
   await card.getByRole("button", { name: "Test" }).click();
-  // FIXED-1545 — the sandbox never mounts the home folder, so on a host whose
+  // The sandbox never mounts the home folder, so on a host whose
   // only Python lives there (a per-user install) the example cannot start, and
   // the card says exactly that. That is the host, not this case: skip by name.
   const listed = page.getByText(/tool\(s\)/).first();

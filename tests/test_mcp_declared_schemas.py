@@ -134,7 +134,7 @@ class TestTheDeclarationReachesTheModel:
 
         specs = McpToolService(workspace, store, principal_id=_OWNER).tool_specs()
         echo = next(spec for spec in specs if spec.name == mcp_tool_name("echo", "echo"))
-        # Claude's shape: the server's schema is the tool's input schema.
+        # The server's schema is the tool's input schema.
         assert echo.parameters["type"] == "object"
         assert "text" in echo.parameters["properties"]
         assert echo.parameters["required"] == ["text"]

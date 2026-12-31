@@ -52,7 +52,7 @@ class UnsupportedFeature(TypedDict):
 
 
 class McpScope(TypedDict):
-    """UX-MCP-02 — what adding or testing a server exposes, before it is done.
+    """What adding or testing a server exposes, before it is done.
 
     Read from the launcher and the endpoint policy rather than written as
     copy, so the preview cannot claim a boundary the process does not have.
@@ -84,7 +84,7 @@ class McpScope(TypedDict):
     tool_count: int | None
     #: Permissions a call needs, by capability key.
     required_permissions: list[str]
-    #: UX-MCP-03 — the class of risk, in one word the page can word.
+    #: The class of risk, in one word the page can word.
     risk: Literal["local_process", "own_network", "remote_service"]
 
 
@@ -147,7 +147,7 @@ class McpServerView(View):
     # declared argument schema is carried or why it is not. Still never
     # arguments a call passed or output it returned.
     tool_declarations: tuple[McpToolDeclaration, ...] = ()
-    # BUG-234 — what this server offers that Raiker does not use, one sentence
+    # What this server offers that Raiker does not use, one sentence
     # each: capabilities it declared beyond `tools`, and what the transport was
     # observed doing. Empty when a server offers only what Raiker uses. The rule
     # is "supported, or named as unsupported" — never silently degraded.
@@ -164,13 +164,13 @@ class McpServerView(View):
     monitor_state: Literal["active", "paused", "killed"] = "active"
     paused_reason: str | None = None
     paused_at: str | None = None
-    # BUG-234 — the Model Context Protocol revision this server actually
+    # The Model Context Protocol revision this server actually
     # negotiated, recorded by the last successful handshake. Null until one has
     # happened; nothing in the product said which revision Raiker speaks, which
     # made "why will this server not connect" unanswerable.
     protocol_version: str | None = None
-    # UX-MCP-02 — what this server can reach, read from the launcher and the
-    # endpoint policy. UX-MCP-03 — where it came from and what it says it is
+    # What this server can reach, read from the launcher and the
+    # endpoint policy. Where it came from and what it says it is
     # for: the offering plugin's description, or the server's own words about
     # its first tool. Server-supplied text stays labelled as the server's.
     scope: McpScope | None = None
@@ -178,15 +178,15 @@ class McpServerView(View):
     source_plugin: str | None = None
     purpose: str | None = None
     purpose_from: Literal["plugin", "server", "none"] = "none"
-    # DEC-15 step 10 — tools this server added, or declares differently, since
+    # Tools this server added, or declares differently, since
     # the owner accepted it. None of them is offered to the model, and a call to
     # one is refused, until the owner accepts it. The description is the
     # server's own sentence, labelled as such where it is shown.
     pending_tools: tuple[PendingTool, ...] = ()
-    # DEC-15 step 2 — the secret names this local server is started with from
+    # The secret names this local server is started with from
     # the vault, and only this server. Never the values.
     vault_env: tuple[str, ...] = ()
-    # MCP-HOST — `owner`: added by its command, runs as the owner outside the
+    # `owner`: added by its command, runs as the owner outside the
     # command sandbox; `sandbox`: everything else. `call_mode` is this server's
     # own standing answer for its accepted tools: `ask` or `allow`.
     runs_as: Literal["owner", "sandbox"] = "sandbox"
@@ -307,7 +307,7 @@ def _env_requirements(raw: dict[str, Any], store: SQLiteStore | None = None) -> 
 
 
 class McpOffer(TypedDict):
-    """An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221)."""
+    """An MCP server an installed plugin offers. Inert until the owner adds it."""
 
     plugin_id: str
     name: str
@@ -317,12 +317,12 @@ class McpOffer(TypedDict):
     auth_ref: NotRequired[str | None]
     template: NotRequired[str]
     already_added: bool
-    #: UX-MCP-02 — the scope adding it would give it, before it is added.
+    #: The scope adding it would give it, before it is added.
     scope: McpScope
 
 
 class McpDirectoryEntry(TypedDict):
-    """An official remote MCP server Raiker lists, as Claude's connector directory does."""
+    """An official remote MCP server Raiker lists."""
 
     id: str
     name: str
@@ -413,7 +413,7 @@ class HooksView(TypedDict):
 
 
 class PluginSignatureView(TypedDict):
-    """What a plugin manifest's signature actually proved (BUG-79)."""
+    """What a plugin manifest's signature actually proved."""
 
     level: Literal["verified", "present_only", "unsigned"]
     label: str
@@ -425,7 +425,7 @@ class PluginSignatureView(TypedDict):
 
 
 class PluginContributions(TypedDict):
-    """What a plugin provides, read from the files the runtime loads (BUG-221)."""
+    """What a plugin provides, read from the files the runtime loads."""
 
     hooks: int
     events: list[str]
@@ -438,7 +438,7 @@ class PluginContributions(TypedDict):
 
 
 class PluginCodeRuntime(TypedDict):
-    """BUG-308 — where this plugin's own code would run on this machine."""
+    """Where this plugin's own code would run on this machine."""
 
     where: Literal["not_enabled", "isolated", "host_network"]
     summary: str
@@ -513,7 +513,7 @@ ChannelRoutingMode = Literal["record_only", "new_turn", "side_question", "interr
 
 
 class ChannelDestination(TypedDict):
-    """UX-MSG-04 — where this channel delivers, bound on the pairing.
+    """Where this channel delivers, bound on the pairing.
 
     ``url`` for the reference webhook (the owner sets it), ``owner_chat`` for
     Telegram (the bound owner sender's chat), ``none`` for a transport this
@@ -530,7 +530,7 @@ class ChannelDestination(TypedDict):
 
 
 class ChannelLastTest(TypedDict):
-    """The last owner test delivery, for the setup checklist (UX-MSG-03)."""
+    """The last owner test delivery, for the setup checklist."""
 
     at: str
     ok: bool
@@ -538,7 +538,7 @@ class ChannelLastTest(TypedDict):
 
 
 class ChannelRouteScope(TypedDict):
-    """UX-MSG-05 — what the stored route actually does, stated by the server.
+    """What the stored route actually does, stated by the server.
 
     Codes rather than prose, so the page words them and cannot claim a scope
     the receiver does not enforce.
@@ -555,13 +555,13 @@ class ChannelRouteScope(TypedDict):
     starts_work: Literal["nobody", "owner_only", "any_allowed_sender"]
     bot_loop_protection: Literal["bot_messages_ignored", "echo_and_repeat_refused"]
     #: Where an answer goes: back in the response to the caller, back to the
-    #: owner's chat (BUG-315; held when it carries sensitive information), or
+    #: owner's chat (held when it carries sensitive information), or
     #: nowhere — it stays in Raiker's conversation.
     reply_path: Literal["returned_to_caller", "sent_to_owner_chat", "kept_in_raiker", "none"]
 
 
 class ChannelReceipt(TypedDict):
-    """UX-MSG-06 — one message or test, each stage its own fact."""
+    """One message or test, each stage its own fact."""
 
     receipt_id: str
     direction: Literal["inbound", "outbound"]
@@ -580,7 +580,7 @@ class ChannelReceipt(TypedDict):
     failed_at: str | None
     reason_code: str | None
     created_at: str
-    #: DEC-14 step 7 — the platform's own id for a delivered message, when its
+    #: The platform's own id for a delivered message, when its
     #: answer carried one (Telegram's ``message_id``).
     provider_message_id: NotRequired[str | None]
     #: A delivery the host stopped in the middle of, settled at the next start:
@@ -588,7 +588,7 @@ class ChannelReceipt(TypedDict):
     outcome_unknown_at: NotRequired[str | None]
     #: When the owner marked a failed or unknown delivery reviewed.
     reviewed_at: NotRequired[str | None]
-    #: BUG-315 — a reply held because it carries sensitive information, waiting
+    #: A reply held because it carries sensitive information, waiting
     #: for the owner's Send; and the turn whose answer it carries.
     held_at: NotRequired[str | None]
     turn_id: NotRequired[str | None]
@@ -607,7 +607,7 @@ class ChannelFailedMessage(TypedDict):
 
 
 class ChannelProfile(TypedDict):
-    """One connector profile, and each separate fact about it (BUG-225)."""
+    """One connector profile, and each separate fact about it."""
 
     connector_id: str
     channel_type: str
@@ -622,18 +622,18 @@ class ChannelProfile(TypedDict):
     linked: bool
     #: Is that pairing switched on. Linked is not enabled.
     enabled: bool
-    #: DEC-14 step 10 — on, but held: messages are recorded, nothing starts or is sent.
+    #: On, but held: messages are recorded, nothing starts or is sent.
     paused: bool
     paused_at: str | None
     pairing_id: str | None
-    #: §13.2 item 6 — the pairing's configuration revision; every change sends
+    #: The pairing's configuration revision; every change sends
     #: it back, and one made against an older revision is refused.
     revision: str | None
     display_label: str | None
     sender_count: int
     #: The owner's own allowlist, returned to the owner so routing can name one.
     senders: list[str]
-    #: DEC-14 step 3 — sender id → the name they go by on the channel, as their
+    #: Sender id → the name they go by on the channel, as their
     #: own messages carry it. Set by the sender; shown beside the id, never used
     #: to decide anything.
     sender_labels: NotRequired[dict[str, str]]
@@ -641,7 +641,7 @@ class ChannelProfile(TypedDict):
     target_session_id: str | None
     owner_sender_id: str | None
     approval_relay_enabled: bool
-    #: 06 §3 — exact sender → project (and conversation) bindings.
+    #: Exact sender → project (and conversation) bindings.
     sender_routes: NotRequired[list[ChannelSenderRouteView]]
     #: The persona this channel's turns answer as, or null.
     persona_id: NotRequired[str | None]
@@ -662,13 +662,13 @@ class ChannelProfile(TypedDict):
     route_scope: ChannelRouteScope
     #: The most recent first; at most five.
     receipts: list[ChannelReceipt]
-    #: DEC-14 step 7 — the dead-letter list: outbound deliveries that failed or
+    #: The dead-letter list: outbound deliveries that failed or
     #: whose outcome is unknown, not yet marked reviewed. Most recent first.
     deliveries_to_review: NotRequired[list[ChannelReceipt]]
     #: Messages Raiker could not handle, kept until the owner tries again or
     #: discards them. Most recent first.
     failed_messages: NotRequired[list[ChannelFailedMessage]]
-    #: DEC-14 step 1 — what this channel can carry; ``None`` when this build has
+    #: What this channel can carry; ``None`` when this build has
     #: no adapter for its type.
     capabilities: ChannelCapabilities | None
 
@@ -691,7 +691,7 @@ class ChannelsInbound(TypedDict):
 
     #: RAIKER_CHANNEL_INBOUND_SECRET is set. Without it the receiver refuses.
     secret_configured: NotRequired[bool]
-    #: DEC-14 step 5 — RAIKER_CHANNEL_INBOUND_REQUIRE_SIGNATURE is set: a
+    #: RAIKER_CHANNEL_INBOUND_REQUIRE_SIGNATURE is set: a
     #: webhook message must carry a timestamped signature, not the bare secret.
     signature_required: NotRequired[bool]
     #: Messages per sender per minute.

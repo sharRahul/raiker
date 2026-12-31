@@ -190,25 +190,25 @@
     preflightRefused?: boolean;
     streaming: boolean;
     error: string | null;
-    // BUG-24 — how a parked turn is presented while its approval is outstanding
+    // How a parked turn is presented while its approval is outstanding
     // and once a decision lands, wherever that decision was made.
     //   "waiting"   — Waiting for approval
     //   "continuing"— Approved (or rejected) elsewhere; the turn is resuming here
     //   "elsewhere" — another tab won the race and is streaming the continuation
     resumeState?: "waiting" | "continuing" | "elsewhere" | null;
     resumeNote?: string | null;
-    // RU-14 — the turn was paused at a safe boundary and can be resumed as
+    // The turn was paused at a safe boundary and can be resumed as
     // the same turn; the id is the parked turn's, from `turn_paused`.
     pausedId?: string | null;
-    // BUG-215 — a re-opened turn rebuilds from stored rows, not from the stream
+    // A re-opened turn rebuilds from stored rows, not from the stream
     // it was watched on, so its working has to come from the record or be
     // accounted for. `retainedReasoning` is the kept text; `reasoningChars` is
     // how much there was, which stays true whether it was kept or not.
     retainedReasoning?: string | null;
     reasoningChars?: number;
-    // DEC-22 step 3 — the earlier turn this one asked again, when it was a Retry.
+    // The earlier turn this one asked again, when it was a Retry.
     retryOf?: string | null;
-    // ADR-0005 — the persona this turn was answered as; `current` is false
+    // The persona this turn was answered as; `current` is false
     // once the persona's instructions changed after the turn ran.
     persona?: { name: string; current: boolean } | null;
     // A turn Raiker refused before sending (an execution profile, a RAIKER.md
@@ -222,7 +222,7 @@
 
   let {
     sessionId: continuedSessionId = null,
-    // MEM-08 — the exchange this link is pointing at inside that conversation.
+    // The exchange this link is pointing at inside that conversation.
     anchoredTurnId = null,
     projects = null,
     onProjectsChanged,
@@ -253,7 +253,7 @@
   // Element ids, unique per pane: two Chats can be on screen at once.
   const ids = { project: `chat-project-choice-${paneRole}`, work: `chat-background-work-${paneRole}`, context: `chat-context-${paneRole}` };
 
-  // C16 — leaving the surface ends the turn's audio.
+  // Leaving the surface ends the turn's audio.
   //
   // Chat and Build are kept mounted across route visits, so the unmount cleanup
   // that was supposed to carry the `route` reason never ran on an ordinary
@@ -268,7 +268,7 @@
   let projectId = $state(workProject());
   const draft = $derived(workDraft(projectId, "chat"));
   let speechLanguage = $state<SpeechLanguage>("auto");
-  // BUG-256 — which speech runtime dictation will use. Read once on mount and
+  // Which speech runtime dictation will use. Read once on mount and
   // defaulted to the browser, so a composer that cannot reach the host still
   // offers dictation rather than nothing.
   let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
@@ -314,7 +314,7 @@
   $effect(() => {
     if (!streaming) copyRefresh = untrack(() => copyRefresh) + 1;
   });
-  // B17/C13, 03 execution states — Stop, follow-ups and the elapsed clock of
+  // Stop, follow-ups and the elapsed clock of
   // the running turn. `begin()` on every new turn, so it always starts un-stopped.
   const runningTurn = new RunningTurn();
   // One window sends to a conversation at a time (`conversationLease.svelte.ts`).
@@ -355,7 +355,7 @@
   let projectNotice = $state<string | null>(null);
 
   /*
-   * RR-PROJECT-01 — the shared value, while this conversation does not exist yet.
+   * The shared value, while this conversation does not exist yet.
    *
    * Chat is mounted once and hidden between route visits, so the two reads above
    * happen when the application starts and never again. Choosing a project
@@ -380,7 +380,7 @@
   });
   let backgroundWorkOpen = $state(false);
   /*
-   * UX-CHAT-04 — the rail's toggle says what is in it before it is opened: a
+   * The rail's toggle says what is in it before it is opened: a
    * label, how much is running, and whether anything failed today. Read from
    * the same `/api/tasks` filter the rail itself draws, every thirty seconds,
    * and silently absent when the read fails (the rail says why when opened).
@@ -447,7 +447,7 @@
     if (sessionId !== null && !historyLoading && !historyError) recordRecentTurnStatus(sessionId, turns);
   });
 
-  // BUG-242 — the address bar follows the open conversation, so a reload comes
+  // The address bar follows the open conversation, so a reload comes
   // back to it rather than to an empty one. Only the surface on screen writes:
   // Chat and Build stay mounted behind each other.
   $effect(() => {
@@ -480,24 +480,24 @@
   // The persisted selection (Models view / /model use). The default provider
   // option names it so the user can see what will actually serve the turn.
   const selectedProfile = $derived(profiles.find((p) => p.selected) ?? null);
-  // BUG-314 — the bound pair as the picker reads it, so a searched model is
+  // The bound pair as the picker reads it, so a searched model is
   // described as itself and not as the default.
   const activeProfile = $derived(activeComposerProfile(profiles, modelProfile, model, allProfiles()));
   const modelReadiness = $derived(readinessForSelection(activeProfile, catalogueChoices(profiles, modelCatalogues()).length));
-  // QUI-C04 — where the next message is processed, for the model that will run it.
+  // Where the next message is processed, for the model that will run it.
   const dataLocation = $derived(
     activeProfile === null ? null : inferenceLocation(activeProfile, model !== "" ? model : activeProfile.model),
   );
-  // Voice spec §8.2 — the privacy line says where the words go.
+  // The privacy line says where the words go.
   const voicePrivacyLine = $derived(
     `On this device · ${voiceTalk?.engines || "local engines"}` +
       (dataLocation?.kind === "remote" ? ` · Your words are sent as text to ${dataLocation.destination}.` : ""),
   );
-  // BUG-238 — a stale observation never blocks: the server re-checks it
+  // A stale observation never blocks: the server re-checks it
   // before admitting the turn, so the only thing that stops a send is a
   // model problem the owner can actually fix.
   const modelBlocked = $derived(blocksSending(modelReadiness));
-  // QUI-P02 — the conversation's profile, kept on the conversation itself
+  // The conversation's profile, kept on the conversation itself
   // (decided 2026-10-25), so every device opens it the same way. Careful is
   // sent as a per-turn override the runtime enforces.
   let conversationProfile = $state<ConversationProfile>("standard");
@@ -505,7 +505,7 @@
   // (`newConversation`), or with what Home's composer chose.
   //
   // A new chat learns its id from its first streamed chunk: that id keeps the
-  // profile it was sent with (found live, RT-QUI-29). Any other change of id
+  // profile it was sent with. Any other change of id
   // is a conversation being opened, which brings its own.
   /** Keep the conversation's profile on its record; a failed save keeps the choice for this page. */
   function saveProfile(id: string | null, profile: ConversationProfile): void {
@@ -558,7 +558,7 @@
     // Re-read each time Careful is chosen, so it covers what Permissions lists now.
     if (conversationProfile === "careful") void loadProfileGates();
   });
-  // QUI-P02 acceptance — and again when a permission changes anywhere, so a
+  // And again when a permission changes anywhere, so a
   // Careful turn covers a capability turned on in another tab without a reload.
   onMount(() =>
     onPermissionsChanged((kind) => {
@@ -571,7 +571,7 @@
     return profileGates === null ? null : profileCapabilityModes("careful", profileGates);
   }
 
-  // QUI-C03 — the running turn's one status line, read from its own events.
+  // The running turn's one status line, read from its own events.
   const runningSteps = $derived.by(() => {
     const running = [...turns].reverse().find((turn) => turn.streaming);
     return running ? toolActivity(running.events) : [];
@@ -603,7 +603,7 @@
     }
     if (!now && turnWasRunning) {
       runningTurn.observe(runningEvents);
-      // RU-14 — a pause that arrived while the last answer was being written
+      // A pause that arrived while the last answer was being written
       // had no boundary left to park at; say so rather than leave it unexplained.
       const last = turns[turns.length - 1];
       if (runningTurn.pausing && last !== undefined && !last.pausedId) {
@@ -613,7 +613,7 @@
     }
     turnWasRunning = now;
   });
-  // QUI-F04 — the turn being written here shows in the top bar's live work
+  // The turn being written here shows in the top bar's live work
   // line from every page, with the same step the status line says.
   $effect(() => {
     if (beside) return;
@@ -629,7 +629,7 @@
     });
   });
   $effect(() => () => { if (!beside) reportForegroundWork("chat", null); });
-  // QUI-F15 — which blocks of this conversation are pinned, by turn and place,
+  // Which blocks of this conversation are pinned, by turn and place,
   // so each block's Pin reads Pinned. Read once per conversation; a pin made
   // here updates it from the answer the route gave.
   let pins = $state<Map<string, { pinId: string; index: number }[]>>(new Map());
@@ -678,7 +678,7 @@
     pins = next;
     return answer.project_name ? `Pinned to ${answer.project_name}` : "Pinned to the Library";
   }
-  // QUI-F05 — *Response ready*: the turn this page ran has its answer while
+  // *Response ready*: the turn this page ran has its answer while
   // Raiker is in the background. A parked turn is announced by its own notice.
   let wasStreaming = false;
   $effect(() => {
@@ -691,7 +691,7 @@
     }
     wasStreaming = now;
   });
-  // QUI-C05 — the message Send kept while no model was usable. It goes the
+  // The message Send kept while no model was usable. It goes the
   // moment one is, through the same `submit()`, and is dropped if the owner
   // edits the draft or cancels.
   let sendWhenReady = $state<string | null>(null);
@@ -712,8 +712,8 @@
       void submit();
     }
   });
-  // BUG-207 slice B — a provider declares reasoning as an *effort* (OpenAI:
-  // low/medium/high) or as a *mode* (Anthropic: adaptive). Offering only the
+  // A provider declares reasoning as an *effort* (the chat-completions provider:
+  // low/medium/high) or as a *mode* (the hosted provider: adaptive). Offering only the
   // first meant the provider that ships in the box had no reasoning control at
   // all, which is why the extended thinking the runtime asks for was never
   // asked for. Both are offered, and neither is invented: an empty list means
@@ -732,7 +732,7 @@
   let contextControlEl: HTMLDivElement | undefined = $state();
   // The backend will replace this conservative presentation estimate with
   // provider-reported usage when available. It is intentionally labeled.
-  // S6 — finished turns are summed once and only the running turn per paint:
+  // finished turns are summed once and only the running turn per paint:
   // the finished sum reads no streaming turn's events, so a token does not
   // re-run it.
   const settledContextChars = $derived(
@@ -749,7 +749,7 @@
   // identically in both conversations rather than only working in this one.
   const attachStore = createAttachmentStore();
   // A file dropped on the composer is attached to the next turn, exactly as if
-  // it had been picked from the attach panel (BUG-252).
+  // it had been picked from the attach panel.
   const composerDrop = createFileDrop({
     onFiles: (files) => void attachStore.acceptFiles(files),
     enabled: () => !(streaming) && !attachStore.full,
@@ -778,7 +778,7 @@
   let attachOpen = $state(false);
 
   /**
-   * COMPOSER-02/03/04 — two entry points instead of a row of permanent buttons.
+   * Two entry points instead of a row of permanent buttons.
    *
    * Chat's bar carried an attach control, a dictation control, a project select
    * and a posture chip, permanently, under every message anyone ever typed.
@@ -788,7 +788,7 @@
    * has to be legible without opening anything: which model will answer, what
    * this turn can see, and Send.
    *
-   * The lists come from the typed registry (COMPOSER-19), so what Chat offers
+   * The lists come from the typed registry, so what Chat offers
    * is a fact about the surface rather than a decision re-made in this file,
    * and `HANDLED` is the contract in the other direction — an id this view has
    * no handler for is not drawn, so the menu cannot promise something Chat
@@ -845,7 +845,7 @@
   }
 
   /**
-   * QUI-C11 — Run in background. The draft is filed as a task that starts now,
+   * Run in background. The draft is filed as a task that starts now,
    * through the same governed `POST /api/tasks` the Tasks page uses; the task
    * then shows in Background work and on Home under In progress. Nothing runs
    * here, and a refused or failed save keeps the draft.
@@ -890,7 +890,7 @@
   }
 
   /**
-   * COMPOSER-06 — what this turn will see, as one line.
+   * What this turn will see, as one line.
    *
    * Only facts that are true. A chat with no project and no attachments has
    * nothing to say here and the control is absent, rather than reporting its
@@ -899,7 +899,7 @@
   const selectedProject = $derived(
     (projects?.projects ?? []).find((project) => project.project_id === projectId) ?? null,
   );
-  // QUI-F21 — the chosen project's limits, in words, read when the project changes.
+  // The chosen project's limits, in words, read when the project changes.
   let projectLimitLines = $state<string[]>([]);
   $effect(() => {
     const id = selectedProject?.project_id ?? null;
@@ -954,14 +954,14 @@
     return Math.min(100, (used / window) * 100);
   });
 
-  // QUI-C04 (2026-11-07) — earlier answers pinned into the next prompt.
+  // Earlier answers pinned into the next prompt.
   let promptPins = $state<PromptPin[]>([]);
   function pinToPrompt(turnId: string, answerNumber: number, text: string) {
     promptPins = addPin(promptPins, { turnId, label: `Answer ${answerNumber}`, text });
     promptEl?.focus();
   }
 
-  // QUI-C04 — the guardrail: the conversation so far plus what the next prompt
+  // The guardrail: the conversation so far plus what the next prompt
   // carries, against the model's window. An estimate, and the line says why.
   const composerWarning = $derived.by(() => {
     const window = contextUsage?.context_window_tokens ?? activeProfile?.context_window_tokens ?? null;
@@ -973,13 +973,13 @@
     ...(selectedProject !== null
       ? [
           /*
-           * UX-BUILD-05 — the link goes to this project, not to the list of
+           * The link goes to this project, not to the list of
            * them. Naming the project and then opening a page where the owner
            * has to find it again is the weak return path the review names; the
            * id is already here, so the link can carry it.
            */
           /*
-           * UX-CHAT-03 — filing is organisation, not a narrower memory. A
+           * Filing is organisation, not a narrower memory. A
            * project's instructions and shared files ride each Chat turn, but
            * Chat's recall stays owner-wide (`RetrievalScope("chat", None)` in
            * the gatherer; only Build narrows to the project). A line that only
@@ -995,7 +995,7 @@
             href: `#/projects?project=${encodeURIComponent(selectedProject.project_id)}`,
             action: "Open project work",
           },
-          // QUI-F21 — choosing the project puts this chat under its limits.
+          // Choosing the project puts this chat under its limits.
           ...(projectLimitLines.length > 0
             ? [
                 {
@@ -1070,9 +1070,9 @@
     }
   }
 
-  // UX-CHAT-01 — the file/source pane and the recall ledger are their own
+  // The file/source pane and the recall ledger are their own
   // state machines, each with one owner (see `./chat/`). Opening either side
-  // panel closes the rewind panel: they share the right-hand column (B18).
+  // panel closes the rewind panel: they share the right-hand column.
   const inspector = new SourceInspector(
     () => sessionId,
     () => {
@@ -1091,7 +1091,7 @@
     // default happens to be. An explicit per-turn choice still overrides it.
     surfaceModelRead = surfaceModel("chat").then((remembered) => {
       // The owner's own pick wins over this late read — including the
-      // Default row, which leaves `modelProfile` empty (found live 2026-11-19:
+      // Default row, which leaves `modelProfile` empty (seen 2026-11-19:
       // choosing Default was replaced a second later by the remembered model).
       if (remembered === null || modelProfile || modelPicked) return;
       modelProfile = remembered.profileId;
@@ -1102,7 +1102,7 @@
     // needs it to keep an unavailable selection visible instead of quietly
     // re-rendering as the fallback.
     void modelDecision("chat").then((answer) => (decision = answer));
-    // COMPOSER-04 — which capabilities are on. A failed read leaves the list
+    // Which capabilities are on. A failed read leaves the list
     // empty, and an entry with no gate reported is offered rather than hidden:
     // the runtime still judges the action when it is invoked, and refusing to
     // show a capability because a status read failed would be Raiker deciding
@@ -1132,7 +1132,7 @@
         : null;
     }).catch(() => {});
     void api.settings().then((view) => {
-      // RR-IDENTITY-01 — the name the owner chose, not their sign-in handle.
+      // The name the owner chose, not their sign-in handle.
       // Chat greeted them by the handle however many times they set a display
       // name, because `username` is the fixed handle and the two were conflated.
       // The server resolves which one applies, so the greeting and the model's
@@ -1160,7 +1160,7 @@
           event.preventDefault();
           return;
         }
-        // QUI-H01 — Home's composer. Taken from the one-shot store so a Chat
+        // Home's composer. Taken from the one-shot store so a Chat
         // that mounts later cannot send the same message a second time.
         const handed = takeChatHandoff();
         if (handed !== null) void startHandedOffChat(handed);
@@ -1182,7 +1182,7 @@
       void submit();
     };
     window.addEventListener(COMPOSE_EVENT, onCompose);
-    // QUI-H01 — a message Home handed over before this Chat existed.
+    // A message Home handed over before this Chat existed.
     const waiting = takeChatHandoff();
     if (waiting !== null) void startHandedOffChat(waiting);
     return () => {
@@ -1206,18 +1206,18 @@
   let historyRequest = 0;
   /** Why the last message stayed in the composer, when another turn held the conversation. */
   let notSent = $state<string | null>(null);
-  /** Review 07 §2 — the turn whose "Remember this" form is open, if any. */
+  /** The turn whose "Remember this" form is open, if any. */
   let rememberingTurn = $state<string | null>(null);
-  /** 06 §5 — the project preset this conversation's next turns use. */
+  /** The project preset this conversation's next turns use. */
   let sessionPresetId = $state<string | null>(null);
   /**
-   * 06 §1 — "Make this a routine": the turn's instruction is saved as a
+   * "Make this a routine": the turn's instruction is saved as a
    * switched-off draft in Tasks, with this conversation's project and model
    * suggested. Nothing runs, and nothing is checked, until the owner reviews
    * it there and turns it on. Secret-like text is refused by the host.
    */
   let routineProblem = $state<string | null>(null);
-  /** 06 §2 — "Save as a skill": a draft waits in Memory › Suggestions. */
+  /** "Save as a skill": a draft waits in Memory › Suggestions. */
   async function saveAsSkill(turnId: string): Promise<void> {
     routineProblem = null;
     if (sessionId === null) return;
@@ -1333,7 +1333,7 @@
     }
     // The stream ended without the turn's answer (its buffer gave out, or
     // finalisation failed): the saved record is the authority, so read it once
-    // more rather than leave a half-written reply on screen (review 05 §5).
+    // more rather than leave a half-written reply on screen.
     if (!controller.signal.aborted && (turn !== null || expectedTurn !== undefined) && !settled && request === historyRequest && sessionId === id) {
       void loadHistory(id, false);
     }
@@ -1386,7 +1386,7 @@
       // and left Send dead until a reload.
       nextId = 1;
       turns = detail.turns.map((t) => restoredTurn(t, id, parked.get(t.turn_id)));
-      // FIXED-1427 — the transcript is on screen now. The reads below fill in
+      // The transcript is on screen now. The reads below fill in
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
@@ -1398,7 +1398,7 @@
       await inspector.refreshTurnSources(id);
       if (request !== historyRequest || sessionId !== id) return;
       await recall.refresh(id);
-      // MEM-08 — a link that named an exchange lands on it; everything else
+      // A link that named an exchange lands on it; everything else
       // opens where the conversation left off. The landing itself belongs to
       // the effect below, so a *second* link into the same conversation is
       // honoured too — that reload never happens, because the session id has
@@ -1452,7 +1452,7 @@
     return turn.response?.message ?? "";
   }
 
-  // QUI-C07 — the context panel: closed by default, opened from the header.
+  // The context panel: closed by default, opened from the header.
   let contextPanelOpen = $state(false);
   const contextFiles = $derived(filesInUse(turns.map((turn) => turn.attachments)));
   const settledActivity = $derived(turns.flatMap((turn) => (turn.streaming ? [] : toolActivity(turn.events))));
@@ -1468,7 +1468,7 @@
     expiredActions = new Set([...expiredActions, actionId]);
   }
 
-  // QUI-C01 — search in conversation: the turns that mention the
+  // Search in conversation: the turns that mention the
   // words typed, stepped through in order. Search finds across conversations.
   let searchOpen = $state(false);
   let searchQuery = $state("");
@@ -1505,7 +1505,7 @@
   }
 
   /*
-   * QUI-G04 — a long conversation draws its latest turns, not all of them.
+   * A long conversation draws its latest turns, not all of them.
    * A thousand turns rendered at once made typing and scrolling lag; the
    * transcript shows the newest TURN_WINDOW and offers the earlier ones a
    * window at a time. Search, a Retry's source and a linked turn widen the
@@ -1636,9 +1636,9 @@
       return "not_sent";
     }
     if (typed === "" || streaming || (fromComposer && attachStore.uploading) || incognitoBusy || !lease.held) return "not_sent";
-    // Pinned answers ride as quoted context above what was typed (QUI-C04).
+    // Pinned answers ride as quoted context above what was typed.
     const text = retry?.text ?? (fromComposer ? withPins(typed, promptPins) : typed);
-    // QUI-Q04 — Send is never a dead button. With no usable model the message
+    // Send is never a dead button. With no usable model the message
     // is kept, and the notice over the composer says what is missing and offers
     // the fix. A dialog on top of it covered the model menu it pointed at, so
     // it opens only where that notice is not on screen.
@@ -1650,7 +1650,7 @@
       if (sessionId !== startingSession || streaming || !lease.held) return "not_sent";
     }
     if (modelBlocked) {
-      // QUI-C05 — and the message is sent once a model is ready, unless the
+      // The message is sent once a model is ready, unless the
       // owner changes it or cancels. The line under the composer says so.
       if (fromComposer) {
         sendWhenReady = text;
@@ -1702,7 +1702,7 @@
       resetVoiceProvenance();
       dropKeyboard();
     }
-    // B19 — a box that grew to hold a long prompt has to shrink back when the
+    // a box that grew to hold a long prompt has to shrink back when the
     // prompt leaves it, or the composer keeps the height of the longest thing
     // ever typed into it.
     menuKind = "none";
@@ -1711,7 +1711,7 @@
       attachStore.clear();
       promptPins = [];
     }
-    // ADR-0005 — one persona per turn; its default model, when it has one,
+    // One persona per turn; its default model, when it has one,
     // is what the turn asks for (held to readiness and the profile server-side).
     const sentPersona = retry === null ? chosenPersona : null;
     if (retry === null) chosenPersona = null;
@@ -1769,14 +1769,14 @@
               // chips here makes the generated file immediately openable in the
               // existing right-hand inspector, without exposing the workspace.
               void restoreAttachmentChips(event.response.session_id);
-              // C6 — the citation markers this answer just wrote need the ledger
+              // The citation markers this answer just wrote need the ledger
               // they resolve against, so it is refreshed with the turn.
               void inspector.refreshTurnSources(event.response.session_id);
               void recall.refresh(event.response.session_id);
               void refreshContextUsage();
               if (plan === null) void loadPlan();
               window.dispatchEvent(new Event("raiker:chats-changed"));
-              // QUI-C01 — a new conversation learns the title the runtime gave it.
+              // A new conversation learns the title the runtime gave it.
               if (handoffTitle !== null) void nameHandedOffChat(event.response.session_id, handoffTitle);
               else if (conversationTitle === "") void refreshTitle(event.response.session_id);
             }
@@ -1792,7 +1792,7 @@
             if (streamed !== null && inView) plan = streamed;
           }
           if (!inView) return;
-          // B17/C13 — a brand-new chat learns its own session id from the first
+          // A brand-new chat learns its own session id from the first
           // streamed chunk, which is what lets Stop and steer reach this very
           // turn instead of only the ones after it.
           if (sessionId === null && typeof event.session_id === "string" && event.session_id !== "") {
@@ -1818,7 +1818,7 @@
         openModelSetup(activeProfile);
         return "not_sent";
       }
-      // BUG-285 — the refusal the runtime named, not the status number it came
+      // The refusal the runtime named, not the status number it came
       // with, and no blanket reachability claim about a turn that had already
       // streamed something.
       turn.error = turnFailureMessage(e, {
@@ -1827,7 +1827,7 @@
     } finally {
       turn.streaming = false;
       settleTurn(turn, owner);
-      // BUG-24 — a turn that just parked asks immediately whether the decision
+      // A turn that just parked asks immediately whether the decision
       // has already been made elsewhere, rather than waiting out a poll
       // interval before it can say so. Checked here rather than in the event
       // handler because the turn is only genuinely parked once its stream ends.
@@ -1838,7 +1838,7 @@
   }
 
   /**
-   * QUI-C08 — the transcript follows a streaming answer only while the owner is
+   * The transcript follows a streaming answer only while the owner is
    * at the bottom. Scrolling up to read stops the following, and **Jump to
    * latest** brings it back. Sending, opening a conversation and continuing
    * after a decision are the owner's own acts, so they always scroll.
@@ -1849,7 +1849,7 @@
   });
   const scrollToEnd = (force = false) => follow.toEnd(force);
 
-  // MEM-08 — land on the exchange the link named.
+  // Land on the exchange the link named.
   //
   // The anchor is spent on arrival: it is dropped from the address bar so a
   // later reload opens the conversation as it is rather than replaying a
@@ -1888,7 +1888,7 @@
     untrack(() => void landOnAnchor(anchor));
   });
 
-  // ── C14/B19 — composer ergonomics: slash commands, `@` mentions, auto-grow ──
+  // ── Composer ergonomics: slash commands, `@` mentions, auto-grow ──
   //
   // Shared with Build through `composerCommands.ts`, so the two composers cannot
   // drift into two different keyboards. Every command listed runs a control this
@@ -1897,7 +1897,7 @@
   let modelPickerOpen = $state(false);
   let menuKind = $state<"none" | "slash" | "mention">("none");
   let menuActive = $state(0);
-  // UX-CHAT-01 / UX-BUILD-01 — the mention lookup and the owner's skill
+  // The mention lookup and the owner's skill
   // commands, one controller shared with the other composer.
   const lookups = new ComposerLookups({ href: "#/build", label: "Build" });
   let shortcutsOpen = $state(false);
@@ -1908,7 +1908,7 @@
     if (fragment === null) return [];
     return commandMenuItems("chat", fragment, lookups.commands);
   });
-  // ADR-0005 — `@` lists the owner's personas first, then files.
+  // `@` lists the owner's personas first, then files.
   let mentionFragment = $state("");
   const personaRows = $derived(menuKind === "mention" ? lookups.personaItems(mentionFragment) : []);
   const menuItems = $derived(
@@ -2047,7 +2047,7 @@
   /** Run one command. Each of these is a control the owner already has. */
   function runSlashCommand(name: string) {
     if (lookups.isMcpPrompt(name)) {
-      // As in Claude Code: `/mcp__server__prompt` with its arguments after it.
+      // `/mcp__server__prompt` with its arguments after it.
       // The prompt's text goes in the box to read before sending.
       const typed = draft.text;
       void lookups.mcpPromptText(name, typed).then((text) => {
@@ -2089,12 +2089,12 @@
       // which is the honest outcome rather than a message about it.
       case "stop": if (streaming) void stopRunningTurn(); break;
       case "shortcuts": shortcutsOpen = true; break;
-      // TOOL-131 — through the latest settled turn, exactly as the turn menu's
+      // Through the latest settled turn, exactly as the turn menu's
       // Summarise does; with nothing settled yet there is nothing to summarise.
       case "compress": {
         const through = latestSettledTurnId(turns);
         if (through === null) projectNotice = "There is nothing to summarise yet.";
-        // As Claude Code's `/compact [instructions]`: anything typed after the
+        // Anything typed after the
         // command says what the summary should keep in view.
         else {
           const focus = draft.text.trim();
@@ -2103,14 +2103,14 @@
         }
         break;
       }
-      // As Hermes Agent: /usage for this conversation, /insights over time.
+      // /usage for this conversation, /insights over time.
       case "usage": insightsOpen = true; void refreshContextUsage(); break;
       case "insights": window.location.hash = "#/settings?tab=advanced&kind=usage"; break;
     }
   }
 
   /**
-   * C14 — put a past prompt back in the composer to change and send again.
+   * put a past prompt back in the composer to change and send again.
    *
    * The transcript is left exactly as it was. An assistant that edits what the
    * owner asked, in place, is no longer a record of the conversation — so the
@@ -2128,24 +2128,24 @@
   }
 
   /**
-   * Quiet UI 04 — an answer of more than three blocks offers *Create
+   * An answer of more than three blocks offers *Create
    * document*. It puts the request in the composer rather than sending it: the
    * document is written by the governed `create_document` tool on a turn the
    * owner chose to send, never by the offer itself.
    */
-  /** QUI-F18 — the request that worked, with its recorded steps, as a draft routine. */
+  /** The request that worked, with its recorded steps, as a draft routine. */
   function saveAsRoutine(prompt: string, rows: ToolCallRow[]) {
     requestTaskDraft(routineFromTurn(prompt, conversationTitle, routineSteps(rows)));
     window.location.hash = "#/tasks";
   }
 
-  /** ADR-0005 §3 — this request as a persona's instructions; nothing is saved until Save there. */
+  /** This request as a persona's instructions; nothing is saved until Save there. */
   function saveAsPersona(prompt: string) {
     requestPersonaDraft(prompt);
     window.location.hash = "#/settings?tab=personalisation";
   }
 
-  /** QUI-F03 / BUG-355 — this request, as a goal's intake in Work › Goals. Nothing is saved there until Save. */
+  /** This request, as a goal's intake in Work › Goals. Nothing is saved there until Save. */
   function makeGoal(prompt: string) {
     requestGoalDraft({
       title: goalTitle(prompt),
@@ -2163,7 +2163,7 @@
   /**
    * Send the same prompt again, unchanged, as a new turn.
    *
-   * BUG-306 — **Retry** looked identical whether the first attempt had done
+   * **Retry** looked identical whether the first attempt had done
    * nothing or had written a file, run a command or sent a message. Re-sending
    * runs those again, and Raiker cannot tell whether doing them twice is safe:
    * that is the owner's decision, so it is put to them, with what would be
@@ -2182,7 +2182,7 @@
     const consequence = retryConsequence(rows);
     if (consequence.repeats && !(await askConfirm({ title: retryConfirmation(consequence), confirmLabel: "Ask again" }))) return;
     if (sessionId !== owner || !turns.includes(source)) return;
-    // DEC-22 step 3 — the new turn names the one it asks again, so the record
+    // The new turn names the one it asks again, so the record
     // says these are one request tried twice rather than two requests.
     await submit(source.preflightRefused ? null : source.response?.turn_id ?? null, null, {
       text: source.prompt,
@@ -2199,7 +2199,7 @@
     if (target instanceof HTMLElement) target.scrollIntoView({ block: "center" });
   }
 
-  // UX-CHAT-01 — branch, rewind and summarise: the Continuity actions, owned
+  // Branch, rewind and summarise: the Continuity actions, owned
   // by one controller (see `./chat/turnContinuity.svelte.ts`).
   onMount(() => () => continuity.reset());
 
@@ -2280,7 +2280,7 @@
         return;
       }
     }
-    // QUI-C04 — Enter (or Ctrl/⌘ + Enter, if chosen) submits; anything else is a new line.
+    // Enter (or Ctrl/⌘ + Enter, if chosen) submits; anything else is a new line.
     if (isSendKeystroke(e, uiPrefs.sendKey)) {
       e.preventDefault();
       void submit();
@@ -2288,13 +2288,13 @@
   }
 
   /**
-   * QUI-H01 — a message from Home's composer starts a conversation of its own.
+   * A message from Home's composer starts a conversation of its own.
    * It is never appended to whatever conversation Chat last showed. While a
    * turn is still running the message waits in the composer instead of being
    * dropped, because `submit()` refuses to start a second turn.
    */
   /**
-   * QUI-C01 — the conversation's title, shown and renamed in the header.
+   * The conversation's title, shown and renamed in the header.
    *
    * It is the same title Work › Chats and the sidebar show, renamed through
    * the same `PUT /api/sessions/{id}/rename`. A failed rename keeps the old
@@ -2314,7 +2314,7 @@
     }
   }
 
-  /** QUI-W05 — the first task from setup is kept in Chats as "Getting started". */
+  /** The first task from setup is kept in Chats as "Getting started". */
   async function nameHandedOffChat(id: string, title: string) {
     handoffTitle = null;
     try {
@@ -2361,7 +2361,7 @@
     promptEl?.focus();
   }
 
-  /** QUI-W05 — a title the hand-off asked the new conversation to carry. */
+  /** A title the hand-off asked the new conversation to carry. */
   let handoffTitle: string | null = null;
 
   let queuedHandoff = $state<ChatHandoff | null>(null);
@@ -2520,7 +2520,7 @@
     editingTitle = false;
     titleNotice = null;
     /*
-     * Found while closing RR-PROJECT-01: the *second* chat in a project was
+     * The *second* chat in a project was
      * filed nowhere. `pendingProjectId` is consumed when the first conversation
      * is created, and starting another one left it null while the composer went
      * on naming the project — the picker said one thing and the filing did
@@ -2535,7 +2535,7 @@
     recall.reset();
   }
 
-  // B6 — the same plan checklist Build shows. The `update_plan` tool is
+  // The same plan checklist Build shows. The `update_plan` tool is
   // model-visible in every conversation, so a plan written here needs the same
   // surface: a Chat that silently stored one would be exactly the invisible
   // product surface the backlog exists to prevent.
@@ -2641,7 +2641,7 @@
     }
   }
 
-  // ── BUG-24: continue a turn whose approval was resolved anywhere ──────────
+  // ── Continue a turn whose approval was resolved anywhere ──────────
   //
   // A Chat tab learns of a decision made anywhere — another tab, Approvals —
   // and continues the parked turn. The server's atomic claim keeps the
@@ -2661,7 +2661,7 @@
   });
 
   /**
-   * Decide what a refused continuation means for the turn that asked (BUG-196).
+   * Decide what a refused continuation means for the turn that asked.
    *
    * The turn's own state is the authority, not the refusal: a turn that already
    * carries a finished response *continued*, so whatever refused this attempt
@@ -2711,7 +2711,7 @@
     // A conversation still being redrawn has no waiting row for a moment. The
     // id stays unclaimed then, so the poll continues the turn once it has one.
     if (turn === undefined || turn.streaming) return;
-    // BUG-196 — tell the poller this id is ours before the request goes out, so
+    // Tell the poller this id is ours before the request goes out, so
     // it cannot start a second continuation of the same decision and turn its
     // own loss into an error line under a perfectly good answer.
     resumeWatcher?.claim(approvalId);
@@ -2759,7 +2759,7 @@
     }
   }
 
-  /** RU-14 — a reopened conversation learns which of its turns are paused. */
+  /** A reopened conversation learns which of its turns are paused. */
   async function restorePausedTurns(id: string) {
     try {
       const { paused_turns } = await api.pausedTurns(id);
@@ -2774,7 +2774,7 @@
     }
   }
 
-  /** RU-14 — continue a paused turn as the same turn, in its own row. */
+  /** Continue a paused turn as the same turn, in its own row. */
   async function resumePausedTurn(turn: ChatTurn) {
     const pauseId = turn.pausedId;
     if (!pauseId || streaming || turn.streaming) return;
@@ -2842,7 +2842,7 @@
     }
   }
 
-  // ── BUG-22: export and print this conversation ───────────────────────────
+  // ── Export and print this conversation ───────────────────────────
   let conversationMenuOpen = $state(false);
   let exportOpen = $state(false);
   let conversationActionsButton = $state<HTMLButtonElement>();
@@ -2949,7 +2949,7 @@
         {#if routineProblem}<span class="title-notice" role="alert">{routineProblem}</span>{/if}
       </div>
     {/if}
-    <!-- QUI-C01 — the project this chat is filed in, as a chip that opens it.
+    <!-- The project this chat is filed in, as a chip that opens it.
          No chip when the chat is not filed anywhere. -->
     {#if selectedProject !== null}
       <a
@@ -2998,7 +2998,7 @@
           onclick={() => (contextPanelOpen = !contextPanelOpen)}
         ><Icon name="layers" size="sm" /></button>
       {/if}
-      <!-- QUI-Q05 — offered once there is a conversation to leave. A disabled
+      <!-- Offered once there is a conversation to leave. A disabled
            "New chat" on an empty one read as a faded title, not an action. -->
       {#if turns.length > 0}
         <button
@@ -3010,7 +3010,7 @@
           disabled={streaming}
         ><Icon name="plus" size="sm" /></button>
       {/if}
-      <!-- BUG-22 — the conversation menu. Export lives here, beside the other
+      <!-- The conversation menu. Export lives here, beside the other
            whole-conversation actions, rather than inside a per-message row. -->
       <div class="conversation-menu">
         <button
@@ -3024,7 +3024,7 @@
           onclick={() => (conversationMenuOpen = !conversationMenuOpen)}
         >•••</button>
         {#if conversationMenuOpen}
-          <!-- UX-CHAT-05 — one model for every conversation-level action:
+          <!-- One model for every conversation-level action:
                **Conversation** (the record itself), **Evidence** (how it was
                produced) and **Continuity** (where it goes next). The same
                three words head the per-message More menu's Continuity group
@@ -3071,7 +3071,7 @@
           </div>
         {/if}
       </div>
-      <!-- QUI-Q05 — the toggle appears when there is background work to look
+      <!-- The toggle appears when there is background work to look
            at; the conversation menu's "Background work" opens it any time. -->
       {#if backgroundWorkOpen || hasBackgroundWork(background)}
       <button
@@ -3096,13 +3096,13 @@
     </div>
   </header>
   {#if exportNotice}<span class="export-notice" role="status" aria-live="polite">{exportNotice}</span>{/if}
-  <!-- MEM-08 — said only when a link named an exchange this conversation does
+  <!-- Said only when a link named an exchange this conversation does
        not hold. Landing successfully is shown by the highlight, not by text. -->
   {#if anchorNotice}<span class="export-notice" role="status">{anchorNotice}</span>{/if}
-  <!-- C17 — the result of a correction or a forget made from the transcript,
+  <!-- The result of a correction or a forget made from the transcript,
        said once, where the other turn-level outcomes are said. -->
   {#if recall.notice}<span class="export-notice" role="status" aria-live="polite">{recall.notice}</span>{/if}
-  <!-- C14 — a branch says where it grew from, which is what makes two branches of
+  <!-- a branch says where it grew from, which is what makes two branches of
        one conversation legible rather than two unrelated chats that happen to
        start the same way. The original is reachable and unchanged. -->
   {#if continuity.branchOrigin !== null}
@@ -3143,7 +3143,7 @@
         body="Start with a question, a task, or a file."
         serif={true}
       />
-      <!-- QUI-C10 — at most four starters, the same four Home offers on a
+      <!-- At most four starters, the same four Home offers on a
            first day. A question fills the composer for the owner to edit; it
            never sends on its own. Build and Design open their own surface. -->
       <ul class="chat-starters" aria-label="Ways to start">
@@ -3176,14 +3176,14 @@
       {@const turnIndex = firstShown + shownIndex}
       {@const answer = turn.refusal ? "" : stoppedAnswer(turn.response?.status, answerText(turn))}
       {@const toolRows = toolActivity(turn.events)}
-      <!-- BUG-215 — the stream first, because a turn that is running has the
+      <!-- The stream first, because a turn that is running has the
            freshest working; the stored text when there is no stream to read,
            which is every re-opened turn. -->
       {@const reasoning = collectReasoning(turn.events) || (turn.retainedReasoning ?? "")}
       {@const uploadedAttachments = turn.attachments.filter((a) => a.source !== "generated")}
       {@const generatedFiles = turn.attachments.filter((a) => a.source === "generated")}
       {@const turnSourceList = sourcesForTurn(inspector.turnSources, turn.response?.turn_id)}
-      <!-- MEM-08 — the coordinate a link can name. Present on every settled
+      <!-- The coordinate a link can name. Present on every settled
            turn, so a search result, a citation or a checkpoint can land here. -->
       <div
         class="turn"
@@ -3196,7 +3196,7 @@
           <div class="message-bubble message-bubble-user">
           <p class="bubble-text">{turn.prompt}</p>
           </div>
-          <!-- C14 — the owner's own message, with the three actions that make
+          <!-- The owner's own message, with the three actions that make
                correcting a prompt cheap. Neither rewrites the transcript: an
                edited or retried prompt is a new turn. -->
           {#if turn.prompt !== ""}
@@ -3237,7 +3237,7 @@
             />
           {/if}
           {#if turn.retryOf}
-            <!-- DEC-22 step 3 — a Retry is a new attempt linked to its source;
+            <!-- A Retry is a new attempt linked to its source;
                  the earlier turn is kept exactly as it was. -->
             <p class="retry-of">
               Retry of
@@ -3246,7 +3246,7 @@
               — that turn is kept as it was.
             </p>
           {/if}
-          <!-- BUG-208 slice F — nothing is appended to the owner's message. A
+          <!-- Nothing is appended to the owner's message. A
                label that names an actor and an act may only describe an act
                that happened. -->
           {#if uploadedAttachments.length > 0}
@@ -3271,12 +3271,12 @@
 
         <div class="message-group message-group-raiker">
           {#if turn.persona}
-            <!-- ADR-0005 §5 — which persona answered, and whether it has changed since. -->
+            <!-- Which persona answered, and whether it has changed since. -->
             <p class="persona-line">
               Raiker as <strong>@{turn.persona.name}</strong>{#if !turn.persona.current}<span class="persona-earlier"> · ran with an earlier version</span>{/if}
             </p>
           {/if}
-          <!-- BUG-207 slices C and D — the model's own reasoning, and nothing
+          <!-- The model's own reasoning, and nothing
                standing in for it: shown only when the turn produced some,
                collapsed when the answer starts, absent when there is none.
                The indicator below ends at the first token or the first tool
@@ -3287,13 +3287,13 @@
             notKeptChars={turn.reasoningChars ?? 0}
           />
 
-          <!-- BUG-206 slice D. Every call this turn made, in call order, one
+          <!-- Every call this turn made, in call order, one
                line each: what ran, what it acted on, and — when it did not run —
                why. Above the answer because it happened before it. -->
           <ToolActivity rows={toolRows} {expiredActions} />
 
           {#if turn.response?.status === "needs_approval" && turn.response.approval}
-            <!-- BUG-24 — this card is the parked turn's live state. Once a
+            <!-- This card is the parked turn's live state. Once a
                  decision is recorded anywhere it flips to "continuing" without
                  a reload, and the manual action stays available whenever the
                  live channel cannot be relied on. -->
@@ -3316,11 +3316,11 @@
                 </p>
                 <p class="approval-note">{turn.resumeNote}</p>
               {:else}
-                <!-- QUI-P05 — the decision itself, in place: Decline, Change,
+                <!-- The decision itself, in place: Decline, Change,
                      Allow once. Decided here, it clears the top bar's count,
                      the floating card and the Approvals queue too. -->
                 {#if turn.response.approval.tool_name === OWNER_QUESTION_TOOL}
-                <!-- QUI-F02 — a question is answered, not allowed: its own
+                <!-- A question is answered, not allowed: its own
                      card and its own route, never an approval. A reopened
                      conversation names the tool but not the questions, so the
                      card reads those itself. -->
@@ -3369,13 +3369,13 @@
           {#if !turn.streaming || answer === ""}<TurnStatusLine events={turn.events} streaming={turn.streaming} toolCount={turn.streaming ? 0 : toolRows.length} />{/if}
 
           {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
-            <!-- QUI-F02 — a turn parked on a question shows its card below;
+            <!-- A turn parked on a question shows its card below;
                  the parked notice ("Waiting for your decision") is not said
                  a second time, and not in the wrong words. -->
             <div class="message-bubble message-bubble-raiker" class:is-streaming={turn.streaming}>
-              <!-- C6 — `[s1]` becomes a chip only when this turn's ledger has an
+              <!-- `[s1]` becomes a chip only when this turn's ledger has an
                    s1. A marker the model invented stays the characters it is. -->
-              <!-- BUG-288 — the answer's declared parts, when it declared
+              <!-- The answer's declared parts, when it declared
                    any. A turn that declared none renders exactly as before,
                    through the same Markdown component. -->
               <AnswerParts
@@ -3415,7 +3415,7 @@
                 title={copiedTurnId === String(turn.id) ? "Response copied" : "Copy response"}
               ><Icon name={copiedTurnId === String(turn.id) ? "check" : "copy"} size="sm" /></button>
               {#if turn.response?.turn_id && answer.trim() !== ""}
-                <!-- QUI-C04 — build on this answer without copying it: it becomes
+                <!-- Build on this answer without copying it: it becomes
                      a chip in the composer and rides as quoted context. -->
                 {@const answerNumber = turns.indexOf(turn) + 1}
                 {@const pinned = promptPins.some((pin) => pin.turnId === turn.response?.turn_id)}
@@ -3430,7 +3430,7 @@
                 ><Icon name={pinned ? "check" : "quote"} size="sm" /></button>
               {/if}
               {#if turn.response?.status === "completed" && !toolRows.some((row) => row.state === "failed" || row.state === "denied" || row.state === "refused")}
-                <!-- QUI-F18 — after a task goes well: make it repeatable. It
+                <!-- After a task goes well: make it repeatable. It
                      opens a filled task form in Work › Tasks; nothing is saved
                      or scheduled until the owner presses Create there. -->
                 <button
@@ -3442,7 +3442,7 @@
                 ><Icon name="refresh" size="sm" /></button>
               {/if}
               {#if turn.response?.status === "completed" && turn.prompt.trim() !== ""}
-                <!-- QUI-F03 / BUG-355 — start a goal from this request. It opens
+                <!-- Start a goal from this request. It opens
                      the Goals form filled in; nothing exists until Save there. -->
                 <button
                   type="button"
@@ -3451,7 +3451,7 @@
                   aria-label="Make this a goal"
                   title="Make this a goal"
                 ><Icon name="goal" size="sm" /></button>
-                <!-- ADR-0005 §3 — reuse how this was asked, as an @persona. -->
+                <!-- Reuse how this was asked, as an @persona. -->
                 <button
                   type="button"
                   class="copy-message"
@@ -3466,14 +3466,14 @@
               </div>
             {/if}
           {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && turn.response.status !== "stopped" && !turn.refusal}
-            <!-- BUG-73 — a turn with no answer has a state, not an answer; a
+            <!-- A turn with no answer has a state, not an answer; a
                  placeholder stored as the answer becomes a durable false claim.
-                 BUG-206 — a parked turn says so on the waiting call's own row and
+                 A parked turn says so on the waiting call's own row and
                  in the approval card, not a third time here. -->
             <div class="message-bubble message-bubble-raiker"><p class="bubble-text answer muted">(No answer text was returned.)</p></div>
           {/if}
 
-          <!-- C6 — everything this turn actually read, under the answer that
+          <!-- Everything this turn actually read, under the answer that
                used it. Shown whether or not the model cited: the ledger is what
                the runtime recorded, the citation is only what the model claims. -->
           <!-- `sentenceAround` on open: when the model cited this source inline,
@@ -3492,16 +3492,16 @@
           {#if !turn.streaming && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
             {@const correction = turn.response.status === "completed" ? correctionToRemember(turn.prompt) : null}
             {#if correction !== null}
-              <!-- QUI-F20 — the owner corrected Raiker: offer to remember it. -->
+              <!-- The owner corrected Raiker: offer to remember it. -->
               <CorrectionMemory {sessionId} turnId={turn.response.turn_id} text={correction} />
             {/if}
             {#if turn.response.status === "completed"}
-              <!-- RU-10 — a memory proposed from this answer: Keep or Not this, here. -->
+              <!-- A memory proposed from this answer: Keep or Not this, here. -->
               <TurnMemoryProposals {sessionId} turnId={turn.response.turn_id} />
             {/if}
           {/if}
 
-          <!-- C17 — the memories this turn was given, correctable here. Recall
+          <!-- The memories this turn was given, correctable here. Recall
                is ambient, so it leaves no citation to click: without this strip
                the only place an owner could see what Raiker remembers about
                them is the Memory route, never the answer it shaped. -->
@@ -3537,7 +3537,7 @@
                         aria-expanded={inspector.inspecting?.attachmentId === file.attachmentId}
                         onclick={() => void inspector.openGeneratedFile(file.attachmentId as string, file.label)}
                       >Preview</button>
-                      <!-- BUG-28 — Download is its own action, not a second
+                      <!-- Download is its own action, not a second
                            name for Preview: it produces the file on disk. -->
                       <button
                         type="button"
@@ -3564,7 +3564,7 @@
                the answer and what it used, then how the turn ended and what
                can be done about it — outcome, stop or pause, error — last,
                together, where the reader arrives. -->
-          <!-- B17/C13 — a turn the owner stopped says so. Without this the
+          <!-- a turn the owner stopped says so. Without this the
                transcript just ends early and the owner is left wondering whether
                Raiker stopped or broke. -->
           {#if !turn.streaming && turn.refusal}
@@ -3575,7 +3575,7 @@
           {:else if !turn.streaming}
             {@const outcome = turnOutcome(turn.response?.status, toolRows)}
             {#if outcome !== null}
-              <!-- QUI-C03 — how a turn that did something ended, in one line. -->
+              <!-- How a turn that did something ended, in one line. -->
               <p class="outcome-line outcome-{outcome.tone}">
                 <strong>{outcome.label}</strong> <span>· {outcome.detail}</span>
               </p>
@@ -3583,7 +3583,7 @@
           {/if}
 
           {#if !turn.streaming && turn.response?.status === "stopped" && turn.pausedId}
-            <!-- RU-14 — paused, not ended: Resume re-enters this same turn. -->
+            <!-- Paused, not ended: Resume re-enters this same turn. -->
             <p class="stopped-line" role="status">
               Paused at a safe boundary — nothing is running. Resume carries on in this turn, with
               everything it has done so far.
@@ -3628,17 +3628,17 @@
             {/if}
           {/if}
 
-          <!-- BUG-206 slice E — a refused call is its own row in a refused
+          <!-- A refused call is its own row in a refused
                state, with its reasons and remediation link, where it was refused;
                there is no separate refusal block after the answer. -->
 
-          <!-- REM-CHAT-01 — the turn's own evidence, under the turn rather than
+          <!-- The turn's own evidence, under the turn rather than
                on another route. Collapsed, so the answer and the decisions it
                asked for keep the primary reading order; it reads nothing until
                it is opened. -->
           {#if !turn.streaming && turn.response?.turn_id && uiPrefs.turnSummary && (toolRows.length > 0 || turnSourceList.length > 0 || turn.response?.approval)}
-            <!-- One quiet line under the answer, quietly: the receipt (model and cost; QUI-F16) and the turn's
-                 evidence (REM-CHAT-01) side by side. Shown for the newest answer
+            <!-- One quiet line under the answer, quietly: the receipt (model and cost) and the turn's
+                 evidence side by side. Shown for the newest answer
                  and on hover or focus for earlier ones, so a conversation reads
                  as answers rather than as answers interleaved with metadata. -->
             <div class="turn-meta" class:turn-meta-latest={shownIndex === shownTurns.length - 1}>
@@ -3660,7 +3660,7 @@
       </div>
     {/each}
     {#if sessionId !== null && !streaming && turns.length > 0 && !conversationIncognito}
-      <!-- QUI-F03 — an aim that came up in another conversation too, offered
+      <!-- An aim that came up in another conversation too, offered
            once under the latest answer. -->
       <GoalSuggestion
         {sessionId}
@@ -3679,7 +3679,7 @@
   </div>
 
   {#if !follow.following && turns.length > 0}
-    <!-- QUI-C08 — reading further up stops the transcript following the
+    <!-- Reading further up stops the transcript following the
          answer; this brings it back. -->
     <div class="jump-slot">
       <button type="button" class="btn btn-soft btn-sm jump-latest" onclick={() => void scrollToEnd(true)}>
@@ -3825,7 +3825,7 @@
       {#if attachOpen}
         <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix={beside ? "chat-beside" : "chat"} onclose={() => { attachOpen = false; promptEl?.focus(); }} />
       {/if}
-      <!-- COMPOSER-03 — the project select was a permanent control for a choice
+      <!-- The project select was a permanent control for a choice
            that changes every few days. It opens from `+`, in flow between the
            prompt and the bar rather than as a popover over the text being
            typed, which is the same reasoning `ComposerAttachPanel` was built
@@ -3861,7 +3861,7 @@
     {/snippet}
 
     {#snippet left()}
-          <!-- COMPOSER-02 — two controls at rest, holding every composer
+          <!-- Two controls at rest, holding every composer
                action, so the prompt is the thing on the screen. -->
           <ComposerActionMenu
             kind="add"
@@ -3878,7 +3878,7 @@
             {#snippet header(close)}<ToolsetOptions choice={toolset} onchosen={close} />{/snippet}
           </ComposerActionMenu>
 
-          <!-- COMPOSER-06 — project, attachments and context in one
+          <!-- Project, attachments and context in one
                inspectable line. -->
           <ComposerContext
             facts={contextFacts}
@@ -3888,7 +3888,7 @@
             onopen={() => void refreshContextUsage()}
           >
           {#snippet detail()}
-            <!-- COMPOSER-06 — the token counts, the window and the
+            <!-- The token counts, the window and the
                  compaction notice, unchanged. They did not become less true
                  when the ring came off the bar; reading them is a deliberate
                  act now rather than a permanent control. -->
@@ -3954,16 +3954,16 @@
     {/snippet}
 
     {#snippet footer()}
-      <!-- COMPOSER-12 — governance appears when it changes what the next press
+      <!-- Governance appears when it changes what the next press
            will do, not permanently. At the careful default this renders
            nothing; the posture stays inspectable through Permissions, which
            Tools links to. -->
-      <!-- QUI-P02 — how much Raiker does without asking, in this
+      <!-- How much Raiker does without asking, in this
            conversation. It only narrows; the account's approval mode lives
            in Permissions › Advanced. One line with where the message goes. -->
       <div class="footer-facts">
 
-        <!-- QUI-C04 — follows the model chosen for this turn. -->
+        <!-- Follows the model chosen for this turn. -->
         <DataLocationLine location={dataLocation} attachments={attachStore.items.length} />
         {#if needed}
           <p class="needed-permission" role="status">
@@ -4015,7 +4015,7 @@
   />
 {/if}
 
-<!-- B18 — the same rewind funnel Checkpoints opens, asked for at the turn. -->
+<!-- The same rewind funnel Checkpoints opens, asked for at the turn. -->
 <RewindPanel checkpointId={continuity.rewindCheckpointId} onclose={continuity.closeRewind} />
 
 {#if inspector.inspecting !== null}
@@ -4084,7 +4084,7 @@
     gap: var(--space-2);
     flex-wrap: wrap;
   }
-  /* QUI-C01 — the title sits left and takes the room; actions stay right. */
+  /* The title sits left and takes the room; actions stay right. */
   .conversation-title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin-right: auto; flex: 1 1 12rem; }
   .title-text { margin: 0; font-size: var(--text-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32rem; }
   .title-input { font: inherit; font-size: var(--text-md); font-weight: 600; min-width: 16rem; padding: .2rem .45rem; border: 1px solid var(--accent-border); border-radius: var(--r-sm); background: var(--surface); color: var(--text-1); }
@@ -4119,7 +4119,7 @@
       max-width: none;
     }
   }
-  /* QUI-C12 — the context panel opens over the transcript on a laptop and
+  /* The context panel opens over the transcript on a laptop and
      sits beside it from 1,920 px up, where the transcript keeps its 720 px. */
   .context-slot {
     position: fixed;
@@ -4137,7 +4137,7 @@
     .context-slot { position: static; max-height: none; }
     .context-slot > :global(.context-panel) { box-shadow: none; }
   }
-  /* UX-CHAT-05 — three named groups in the conversation menu. */
+  /* Three named groups in the conversation menu. */
   .grouped-menu { min-width: 16rem; }
   .grouped-menu [role="group"] + [role="group"] { border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.25rem; }
   .menu-group { margin: 0.2rem 0.6rem 0.15rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 500; }
@@ -4147,7 +4147,7 @@
     padding: var(--space-1) var(--space-2); border-radius: var(--r-sm);
   }
   .conversation-menu .menu a[role="menuitem"]:hover { background: var(--accent-soft); }
-  /* UX-CHAT-04 — a labelled toggle with a count, and a failure that shows. */
+  /* A labelled toggle with a count, and a failure that shows. */
   .rail-toggle { display: inline-flex; align-items: center; gap: 0.35rem; }
   .rail-alert {
     display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%;
@@ -4326,7 +4326,7 @@
   .artifact-error { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
   .artifact-unavailable { color: var(--text-3); font-size: var(--text-sm); }
 
-  /* BUG-22 — the print layout. Save as PDF has to produce a document, not a
+  /* The print layout. Save as PDF has to produce a document, not a
      photograph of the application: every piece of chrome and every control is
      dropped, the transcript stops being a scroller, and a turn never splits
      across a page boundary. Code blocks keep their frame but lose the copy
@@ -4357,7 +4357,7 @@
     flex-direction: column;
     gap: var(--space-3);
   }
-  /* QUI-G04 — a settled turn off screen skips layout and paint. The last two
+  /* A settled turn off screen skips layout and paint. The last two
      and any streaming turn are always drawn, so following the answer and
      Jump to latest measure real heights. */
   .turn.settled {
@@ -4405,7 +4405,7 @@
   }
   .message-bubble {
     position: relative;
-    /* QUI-F12 — conversation text follows its own size (Settings ›
+    /* Conversation text follows its own size (Settings ›
        Personalisation), 100% of the interface's unless the owner chose. */
     font-size: calc(var(--text-md) * var(--chat-text-scale, 1));
     border-radius: 1.25rem;
@@ -4418,7 +4418,7 @@
     border-bottom-right-radius: 0.35rem;
   }
   /* Raiker's answer is the page, not a bubble beside it — the convention of
-     ChatGPT, Claude and Cursor. A grey bubble shrink-wrapped a one-word answer
+     other chat assistants. A grey bubble shrink-wrapped a one-word answer
      into a chip and boxed a long one into a card, so answers of different
      lengths never looked like the same thing. The owner's own message keeps
      its bubble, which is what tells the two voices apart. */
@@ -4445,7 +4445,7 @@
   @media (prefers-reduced-motion: reduce) {
     .message-bubble-raiker { animation: none; }
   }
-  /* Quiet UI 04 — a chart is drawn to a 640-unit box and scaled to fit. In a
+  /* A chart is drawn to a 640-unit box and scaled to fit. In a
      bubble that shrinks to its content it was scaled down until its labels
      could not be read, so a bubble holding a chart, comparison or key figures
      and its group take the group's full width (still capped at 48rem). */
@@ -4503,7 +4503,7 @@
   .outcome-not-done strong { color: var(--danger); }
   .footer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
   .send-when-ready { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-2); }
-  /* QUI-C08 — floats just above the composer without moving the layout. */
+  /* Floats just above the composer without moving the layout. */
   .jump-slot { position: relative; height: 0; display: flex; justify-content: center; z-index: 2; }
   .jump-latest {
     position: absolute;
@@ -4516,7 +4516,7 @@
   /* It lies over the answer, so its tint sits on a solid ground. */
   .jump-slot .jump-latest,
   .jump-slot .jump-latest:hover:not(:disabled) { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
-  /* QUI-C10 — the four starters under an empty conversation. */
+  /* The four starters under an empty conversation. */
   .chat-starters {
     list-style: none;
     margin: 0 auto;
@@ -4587,7 +4587,7 @@
     gap: var(--space-2);
     flex-wrap: wrap;
   }
-  /* BUG-206 slice E — the refusal card's styles went with it. A refused call is
+  /* The refusal card's styles went with it. A refused call is
      now one `ToolActivity` row, which is where its colour lives. */
   /* A turn that is picking itself up again reads as progress, not as a warning
      still waiting on the owner. */
@@ -4604,7 +4604,7 @@
   .approval-card.continuing .approval-title {
     color: var(--accent);
   }
-  /* BUG-22 — the conversation menu, anchored to its trigger. */
+  /* The conversation menu, anchored to its trigger. */
   .conversation-menu {
     position: relative;
     display: inline-block;
@@ -4666,7 +4666,7 @@
     gap: 0.4rem;
     flex-wrap: wrap;
   }
-  /* MEM-08 — the exchange a link landed on. A brief mark, not a state: a
+  /* The exchange a link landed on. A brief mark, not a state: a
      shared coordinate says "look here", and the conversation is otherwise
      exactly as it always was. */
   :global(.turn.turn-anchored) {

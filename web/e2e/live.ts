@@ -1,8 +1,8 @@
 /**
- * OPT-16 — what every live spec used to declare for itself.
+ * What every live spec used to declare for itself.
  *
  * A hundred and ten specs wrote out the host's address, seventy-nine of them
- * with no way to point it anywhere else; fifty-eight read the Anthropic key from
+ * with no way to point it anywhere else; fifty-eight read the hosted provider key from
  * the environment under one of two names; forty-one spelled out the same pinned
  * model; and thirty-eight repeated the same five-line connect-and-pin call. Each
  * copy was right when it was written. What a copy cannot do is change once.
@@ -24,7 +24,7 @@ import { modelName } from "../src/lib/modelPresentation";
 /** The running `raiker-web` a live round drives. */
 export const LIVE_BASE = process.env.RAIKER_LIVE_BASE ?? "http://127.0.0.1:8765";
 
-/** The Anthropic key the round was given. Read here, never written into a spec. */
+/** The hosted provider key the round was given. Read here, never written into a spec. */
 export const ANTHROPIC_KEY = process.env.RAIKER_LIVE_ANTHROPIC_KEY ?? "";
 
 /** The model a round pins unless it says otherwise. */
@@ -34,7 +34,7 @@ export const ANTHROPIC_MODEL =
   "claude-haiku-4-5-20251001";
 
 /**
- * Connect Anthropic through Models, pin `model`, and leave it ready to answer.
+ * Connect the hosted provider through Models, pin `model`, and leave it ready to answer.
  *
  * Fails first, and by name, when the round has no key: a spec that typed an
  * empty key into the dialog would fail three steps later on a readiness check,
@@ -43,7 +43,7 @@ export const ANTHROPIC_MODEL =
 /**
  * A local runtime the round may use instead of a hosted key: `ollama` or
  * `lm-studio`, with RAIKER_LIVE_LOCAL_MODEL naming an installed model. A spec
- * whose subject is the composer or the stream, not Anthropic, then runs with no
+ * whose subject is the composer or the stream, not the hosted provider, then runs with no
  * credential at all.
  */
 export const LOCAL_PROVIDER = process.env.RAIKER_LIVE_LOCAL_PROVIDER ?? "";
@@ -128,7 +128,7 @@ export async function openAttachPanel(scope: Page | Locator): Promise<void> {
 }
 
 /**
- * Answer the next confirmation, whichever kind it is (QUI-F10).
+ * Answer the next confirmation, whichever kind it is.
  *
  * Raiker asks with its own in-app dialog now; eight older specs waited for the
  * browser's `dialog` event, which never came, and stalled before testing

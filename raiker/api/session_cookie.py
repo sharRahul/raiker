@@ -1,6 +1,6 @@
 """The session that survives a reload, and the CSRF surface that comes with it.
 
-BUG-253. The bearer token lived in a module variable in the browser and was
+The bearer token lived in a module variable in the browser and was
 deliberately never written to ``localStorage`` or ``sessionStorage``. That is a
 real posture — nothing on disk in the browser can be read back later — but it
 also meant refreshing the tab, which is exactly what applying a UI change asks
@@ -60,7 +60,7 @@ def _secure(request: Request) -> bool:
     Raiker's local listener is plain HTTP on loopback, and a ``Secure`` cookie
     is simply never sent there — the flag would not harden anything, it would
     stop the feature working. Every remote request reached its entry point over
-    HTTPS (BUG-358; the guard refuses it otherwise), so its cookie is
+    HTTPS (the guard refuses it otherwise), so its cookie is
     ``Secure`` even when a proxy talks plain HTTP to Raiker behind it.
     """
     from raiker.api.proxy_guard import REMOTE_HTTPS_SCOPE_KEY

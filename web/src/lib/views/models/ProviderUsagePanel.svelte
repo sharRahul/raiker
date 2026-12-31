@@ -7,7 +7,7 @@
   import { providerName } from "../../format";
 
   /*
-   * QUI-L08 — with `provider`, the panel is one model's usage in its detail on
+   * With `provider`, the panel is one model's usage in its detail on
    * Models: that provider's rows only, without the account-wide spending limit,
    * which lives with the rest of usage in Settings › Advanced.
    */
@@ -24,7 +24,7 @@
   let budgetDraft = $state("");
   let savingBudget = $state(false);
 
-  // DEC-24 step 2 — the one limit that is enforced: every model, every surface,
+  // The one limit that is enforced: every model, every surface,
   // the last 24 hours. The weekly token budgets below stay advisory.
   let spend = $state<SpendLimitView | null>(null);
   let limitDraft = $state("");
@@ -224,7 +224,7 @@
             <span class="provider-mark"><ProviderLogo provider={row.provider} size={26} /></span>
             <div>
               <h3>{providerName(row.provider)}</h3>
-              <!-- UX-MODEL-05 — the profile id was the second line under the
+              <!-- The profile id was the second line under the
                    provider's name, in mono, so an internal identifier was a
                    primary label on a page about money. It lives in Details at
                    the foot of the card, for anyone correlating a row with a log
@@ -243,7 +243,7 @@
                   · {number(row.observed.compactions)} compaction{row.observed.compactions === 1 ? "" : "s"}
                 {/if}
               </p>
-              <!-- BUG-333 — a stopped stream from a provider that counts only at
+              <!-- A stopped stream from a provider that counts only at
                    the end is recorded as an estimate. It is in the totals (the
                    provider billed it), and it says so rather than passing as
                    the provider's own count. -->
@@ -290,7 +290,7 @@
           </div>
 
           {#if row.subscription}
-            <!-- BUG-254 — the subscription's own windows, stated by the
+            <!-- The subscription's own windows, stated by the
                  provider during a turn. Rendered only when there is a reading:
                  a provider that reports nothing shows nothing. -->
             <SubscriptionLimitStrip limits={row.subscription} label="Subscription limits" />

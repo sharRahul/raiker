@@ -5,7 +5,7 @@ import type { BackupView } from "../generated/apiContract";
 import { stubFetch } from "../test-helpers";
 import BackupsCard from "./BackupsCard.svelte";
 
-/** DEC-24 step 5 — backups, what they hold, which key opens them, and a restore that replaces nothing. */
+/** Backups, what they hold, which key opens them, and a restore that replaces nothing. */
 function backup(partial: Partial<BackupView> = {}): BackupView {
   return {
     backup_id: "bkp_1",
@@ -47,7 +47,7 @@ describe("BackupsCard", () => {
     expect(card).toHaveTextContent("Not included: the audit log, folders you attached to projects");
     expect(card).toHaveTextContent(".raiker/app.key");
     expect(await screen.findByText("Before an update")).toBeInTheDocument();
-    // DEC-24 step 5 — the files the database points at travel with it, and say so.
+    // The files the database points at travel with it, and say so.
     expect(card).toHaveTextContent("12 checkpoint files · 1 upload");
     const states = screen.getAllByTestId("backup-state").map((node) => node.textContent);
     expect(states[0]).toBe("Verified");

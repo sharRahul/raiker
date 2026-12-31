@@ -1,4 +1,4 @@
-"""A6 — models other agents are set to use, found without reading key values."""
+"""Models other agents are set to use, found without reading key values."""
 
 from __future__ import annotations
 

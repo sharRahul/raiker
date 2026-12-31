@@ -144,7 +144,7 @@ describe("LIFECYCLE_VERBS (UX-MEM-02)", () => {
   });
 });
 
-// DEC-13 step 3 — the server's reasons, said in the owner's words and in order.
+// The server's reasons, said in the owner's words and in order.
 describe("worth reviewing", () => {
   it("orders by the server's priority and names each reason", async () => {
     const { worthReviewing, reviewReasonLabel, matchesFilter } = await import("./memoryLifecycle");

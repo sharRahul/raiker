@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""UX-MODEL-02 — a decision said as four steps and one next action.
+"""A decision said as four steps and one next action.
 
 "Provider connected", "models discovered", "model selected" and "runtime
 available" were four facts an owner had to find and order themselves. The

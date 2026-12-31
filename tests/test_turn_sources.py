@@ -1,4 +1,4 @@
-"""C6 and C4 — where a turn's answer came from, and opening it at the passage used.
+"""Where a turn's answer came from, and opening it at the passage used.
 
 Chat could read an email, a page or an attached document and then answer as if
 it had simply known. These tests hold the ledger that ends that to the four
@@ -114,7 +114,7 @@ class TestSourceDerivation:
         assert draft is not None
         assert (draft.title, draft.locator) == ("Renewal", "m1")
 
-    # MEM-08 — three tools declared a source kind and produced no source, so an
+    # Three tools declared a source kind and produced no source, so an
     # answer drawn from them cited nothing at all. The failure mode this
     # codebase keeps finding: two lists that have to agree, with nothing holding
     # them together. The invariant below is the thing holding them.
@@ -137,7 +137,7 @@ class TestSourceDerivation:
                 {"name": "f"},
                 {"count": 1, "repository": "repo", "results": [{"path": "a.py", "line": 2, "text": "f()"}]},
             ),
-            # B10 — three more reads of the repository, so three more things an
+            # Three more reads of the repository, so three more things an
             # answer can be *drawn from*. Declaring a source kind and producing
             # no source is exactly the defect this invariant exists to catch.
             "document_symbols": (
@@ -172,7 +172,7 @@ class TestSourceDerivation:
                 {"count": 1, "results": [{"title": "Keys", "created_at": "2026-03-12T00:00:00Z", "text": "monthly"}]},
             ),
             "skill_load": ({"name": "brief"}, {"content": "steps"}),
-            # TOOL-46 — one help article, cited by its title and slug.
+            # One help article, cited by its title and slug.
             "help_read": ({"slug": "memory"}, {"slug": "memory", "title": "Memory", "text": "how it works"}),
             "github_read": ({"repo": "o/r", "number": "1"}, {"title": "Issue", "content": "body"}),
             "outlook_read": ({}, {"title": "Invoice", "item_id": "AAMk1", "content": "text"}),
@@ -358,7 +358,7 @@ class TestLedger:
         assert "never invent one" in prompt
 
 
-# ── opening a source at the passage that was used (C4) ───────────────────────
+# ── Opening a source at the passage that was used ───────────────────────
 
 
 class TestResolution:
@@ -482,7 +482,7 @@ class TestResolution:
 
 class TestDeclaredEvent:
     def test_the_streamed_event_type_is_declared(self) -> None:
-        # FIXED-97's lesson: an event the runtime emits but does not declare
+        # The lesson: an event the runtime emits but does not declare
         # raises inside the streaming turn and kills it with no stated cause.
         from raiker.contracts.models import EVENT_TYPES
 
@@ -490,7 +490,7 @@ class TestDeclaredEvent:
 
 
 class TestAnswerQuoteLocation:
-    """C4 — the sentence carrying a citation is what says *which part* was used.
+    """The sentence carrying a citation is what says *which part* was used.
 
     Without it, a whole-file read can only open at the whole file. With it, the
     pane opens at the run the answer rests on — and only ever at a run the
@@ -631,9 +631,9 @@ class TestRetention:
 
 
 class TestCitedExchangesOpen:
-    """BUG-245 — a cited past conversation names its exchanges and opens one.
+    """A cited past conversation names its exchanges and opens one.
 
-    FIXED-317 made `conversation_search` citable and FIXED-316 made a turn
+    An earlier change made `conversation_search` citable and an earlier fix made a turn
     coordinate openable; the two did not meet. The panel showed each exchange's
     title and date above its text — which is what made the citation checkable —
     and the exchanges were text, so verifying one meant retyping the title into

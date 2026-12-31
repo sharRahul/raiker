@@ -1,7 +1,7 @@
 /**
  * Personas an owner can start from. Each fills the form in Settings and saves
  * nothing by itself: the owner reads the instructions, changes them and presses
- * Save (ADR-0005). A starter keeps only the tool families its job needs, so it
+ * Save. A starter keeps only the tool families its job needs, so it
  * is narrower than the turn it runs in, never wider.
  */
 import type { PersonaDraft } from "./personaHandoff";

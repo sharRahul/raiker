@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Sessions, turns, the event index, tool actions and what a turn read and was
-recalled — the persisted shape of a conversation (GCR-11).
+recalled — the persisted shape of a conversation.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
 
-#: DEC-22 step 2 — instructions that may wait for a running turn at once. A
+#: Instructions that may wait for a running turn at once. A
 #: turn reads every waiting one at its next safe boundary; twenty unread means
 #: the turn is not reaching one, and more would only grow its next prompt.
 MAX_QUEUED_STEERS = 20
@@ -57,7 +57,7 @@ def _decode_steer_queue(raw: str) -> tuple[str, list[dict[str, str]]]:
         return "legacy", [{"steer_id": f"legacy-{index}", "text": str(text)} for index, text in enumerate(parsed)]
     return "empty", []
 
-#: RU-14 — the reserved stop reason that asks a turn to park rather than end.
+#: The reserved stop reason that asks a turn to park rather than end.
 #: Clients cannot send it: the interrupt route writes it only for ``pause``.
 TURN_PAUSE_REASON = "__raiker_owner_pause__"
 #: Parked-turn keys for a pause; an approval id never starts with this.
@@ -70,7 +70,7 @@ _TURN_COLUMNS = """SELECT t.*, t.rowid AS turn_rowid, r.retry_of_turn_id AS retr
                           p.instructions_sha256 AS persona_instructions_sha256
                      FROM turns t LEFT JOIN turn_retries r ON r.turn_id = t.turn_id
                      LEFT JOIN turn_personas p ON p.turn_id = t.turn_id"""
-# DEC-22 step 3 — each turn carries the turn it retried, when it was one.
+# Each turn carries the turn it retried, when it was one.
 _TURN_WINDOW_SQL = (
     "SELECT * FROM (" + _TURN_COLUMNS + " WHERE t.session_id = ? "
     "ORDER BY t.created_at DESC, t.rowid DESC LIMIT ?) ORDER BY created_at ASC, turn_rowid ASC"
@@ -111,7 +111,7 @@ class ConversationStore:
         # `origin` records where the session came from ("chat" for a typed
         # conversation, "task" for the server-owned session a task runs in). A
         # provenance label only: it grants nothing and hides nothing, it just
-        # lets a "recent conversations" list mean conversations (BUG-10).
+        # lets a "recent conversations" list mean conversations.
         self._execute(
             """
             INSERT OR IGNORE INTO sessions
@@ -148,12 +148,12 @@ class ConversationStore:
         params: list[Any] = []
         conditions: list[str] = []
         if origin is not None:
-            # Provenance filter (BUG-10): "chat" is the owner's conversations.
+            # Provenance filter: "chat" is the owner's conversations.
             # Legacy rows written before the column existed default to 'chat'.
             conditions.append("origin = ?")
             params.append(origin)
         if exclude_origin is not None:
-            # REM-THREAD-03 — the complement, for a caller that wants every
+            # The complement, for a caller that wants every
             # conversation the *owner* started whatever surface they started it
             # on. Naming one origin to leave out is honest about what it does;
             # naming `chat` to keep in silently dropped Build and Design once
@@ -184,7 +184,7 @@ class ConversationStore:
     ) -> list[dict[str, Any]]:
         """Conversations matching *query*, each carrying the exchange that matched.
 
-        RAIKER-2020: the title still matches on its own, but the message-body half
+        The title still matches on its own, but the message-body half
         now goes through ``conversation_fts`` instead of an unindexed
         ``LIKE '%term%'`` over every turn the owner has ever taken. The row keeps
         the shape it had and gains ``match_snippet`` / ``match_turn_id``, so the
@@ -393,7 +393,7 @@ class ConversationStore:
             )
         return True
 
-    #: QUI-P02 — the profiles a conversation can carry. Careful narrows a turn;
+    #: The profiles a conversation can carry. Careful narrows a turn;
     #: Standard sends no override. Anything else is refused, not stored.
     CONVERSATION_PROFILES = ("careful", "standard", "within_limits")
 
@@ -459,7 +459,7 @@ class ConversationStore:
         return [str(row["tag"]) for row in rows]
 
     def list_session_tags_by_session(self: SQLiteStore, session_ids: list[str]) -> dict[str, list[str]]:
-        """Tags for a whole page of sessions, in one query (BUG-303).
+        """Tags for a whole page of sessions, in one query.
 
         The work index draws the tag editor on every row, and calling
         :meth:`list_session_tags` per row would make one page of Threads fifty
@@ -525,7 +525,7 @@ class ConversationStore:
                 return False
             self._delete_session_rows(connection, session_id)
             if journal:
-                # DEC-24 step 5 — also kept outside the database, so a restore honours it.
+                # Also kept outside the database, so a restore honours it.
                 queue_deletion(connection, SESSION_DELETE, session_id, owner)
         # Remove the per-session events transcript file (best-effort; the db rows
         # above are already the source of truth and are committed).
@@ -553,12 +553,12 @@ class ConversationStore:
             "session_tags",
             # Session-keyed rows added after this cascade was written, each of
             # which holds conversation content or state that must not outlive the
-            # conversation: the source ledger and its recorded passages (C6/C4),
-            # the agent's standing plan (B6), and any parked stop/steer (B17/C13).
+            # conversation: the source ledger and its recorded passages,
+            # the agent's standing plan, and any parked stop/steer.
             "turn_sources",
             "agent_plans",
             "turn_controls",
-            # DEC-22 step 3 retry links and ADR-0005 persona records name the
+            # Retry links and persona records name the
             # conversation's turns; they go with it.
             "turn_retries",
             "turn_personas",
@@ -596,7 +596,7 @@ class ConversationStore:
         ``before_turn_id`` pages back: the window ends just before that turn.
         A negative ``limit`` reads every turn (a transcript export).
         """
-        # DEC-22 step 3 — each turn carries the turn it retried, when it was one.
+        # Each turn carries the turn it retried, when it was one.
         if before_turn_id:
             rows = self._rows(_TURN_WINDOW_BEFORE_SQL, (session_id, before_turn_id, limit))
         else:
@@ -625,7 +625,7 @@ class ConversationStore:
     def claim_control_sequence(
         self: SQLiteStore, session_id: str, client_id: str, sequence: int, digest: str
     ) -> str:
-        """DEC-22 steps 1–2 — order one client's control commands for a session.
+        """Order one client's control commands for a session.
 
         Returns ``"new"`` for the next command, ``"duplicate"`` for the same
         command sent again under the number it already took (applied once), and
@@ -674,7 +674,7 @@ class ConversationStore:
         self: SQLiteStore, *, turn_id: str, session_id: str, persona_id: str, name: str,
         instructions_sha256: str,
     ) -> None:
-        """ADR-0005 §5 — which persona a turn ran as, and the hash of what it ran with."""
+        """Which persona a turn ran as, and the hash of what it ran with."""
         self._execute(
             """INSERT OR IGNORE INTO turn_personas
                  (turn_id, session_id, persona_id, name, instructions_sha256, created_at)
@@ -685,7 +685,7 @@ class ConversationStore:
     def record_turn_retry(
         self: SQLiteStore, *, turn_id: str, retry_of_turn_id: str, session_id: str
     ) -> bool:
-        """DEC-22 step 3 — link a retry to the turn it asks again.
+        """Link a retry to the turn it asks again.
 
         Only a turn of the same conversation can be a source; anything else is
         refused (``False``) and nothing is written. Written before the retry's
@@ -704,7 +704,7 @@ class ConversationStore:
         return True
 
     def count_turns_by_session(self: SQLiteStore, session_ids: list[str]) -> dict[str, int]:
-        """How many turns each of these sessions holds (C11).
+        """How many turns each of these sessions holds.
 
         One query for a whole task list rather than one per card: the Tasks page
         renders every task's thread link and each needs to know whether the
@@ -788,7 +788,7 @@ class ConversationStore:
     def record_turn_reasoning(self: SQLiteStore, turn_id: str, *, chars: int, text: str | None) -> None:
         """Add to how much working a turn produced, and to the working if it is kept.
 
-        BUG-215 — the two are separate on purpose. ``chars`` is always written and
+        The two are separate on purpose. ``chars`` is always written and
         is not sensitive: it is what lets a re-opened turn distinguish "produced
         no reasoning" from "produced reasoning that was not kept", which is the
         difference between an honest surface and one that quietly shows less than
@@ -835,7 +835,7 @@ class ConversationStore:
         """
         cleaned = "".join(character if character.isalnum() else " " for character in query)
         terms = [term.lower() for term in cleaned.split() if len(term) >= 3][:12]
-        # BUG-243 — the join is an AND, so every surviving word has to appear in
+        # The join is an AND, so every surviving word has to appear in
         # the stored text. A question carries words that carry no meaning for a
         # search — "where do my nightly backups go?" failed against a memory
         # reading "my nightly backups go to the encrypted NAS", because "where"
@@ -880,7 +880,7 @@ class ConversationStore:
         is what makes an old conversation reachable at all: without them a bounded
         result set is always the recent one.
 
-        MEM-05 — ordering is relevance, then recency: FTS5's `bm25()` supplies
+        Ordering is relevance, then recency: FTS5's `bm25()` supplies
         the score and recency only breaks ties. A query with no indexable term still falls back to a
         substring scan, and that branch has no score, so it stays newest-first.
         """
@@ -889,7 +889,7 @@ class ConversationStore:
         terms = self._match_terms(query)
         conditions = ["turns.turn_id IS NOT NULL"]
         params: list[Any] = []
-        # MEM-HISTORY-03 — the id breaks every tie, so two exchanges recorded in
+        # The id breaks every tie, so two exchanges recorded in
         # the same instant come back in the same order on every search and the
         # result window is deterministic.
         ordering = "turns.created_at DESC, turns.turn_id ASC"
@@ -1087,7 +1087,7 @@ class ConversationStore:
     def list_turn_tool_actions(self: SQLiteStore, session_id: str, turn_id: str | None) -> list[dict[str, Any]]:
         """Every tool action proposed in one turn, oldest first.
 
-        BUG-218 — the record `auto` mode's alignment check reads. A turn's own
+        The record `auto` mode's alignment check reads. A turn's own
         history is what makes "does this action match what was asked?" a
         deterministic question instead of a judgement: the arguments are stored
         verbatim, so the check is set membership over facts rather than a model's
@@ -1597,7 +1597,7 @@ class ConversationStore:
     def memory_recall_usage(
         self: SQLiteStore, memory_ids: Sequence[str], principal_id: str
     ) -> dict[str, dict[str, Any]]:
-        """UX-MEM-05 — the same ledger read from the memory's end.
+        """The same ledger read from the memory's end.
 
         For each memory: how many turns were given it, when the latest was, and
         which conversation that turn belongs to, so the record can link to the
@@ -1787,7 +1787,7 @@ class ConversationStore:
                  updated_at = excluded.updated_at""",
             (session_id, principal_id, reason, now),
         )
-        # QUI-F19 — Stop reaches a send still in its undo window: it is taken
+        # Stop reaches a send still in its undo window: it is taken
         # back, exactly as Undo would, and nothing leaves.
         self._execute(
             "UPDATE connector_write_intents SET status = 'undone', undone_at = ? "
@@ -1799,7 +1799,7 @@ class ConversationStore:
         return now
 
     def request_turn_pause(self: SQLiteStore, session_id: str, principal_id: str) -> str:
-        """Ask the running turn to park itself at its next safe boundary (RU-14).
+        """Ask the running turn to park itself at its next safe boundary.
 
         Carried on the same control row as Stop, under a reason no client can
         send as a stop (:data:`TURN_PAUSE_REASON`). Unlike Stop it leaves a send
@@ -1818,7 +1818,7 @@ class ConversationStore:
         return now
 
     def clear_turn_pause(self: SQLiteStore, session_id: str, principal_id: str) -> None:
-        """Withdraw a pause the turn has not reached yet (RU-14). A Stop stays."""
+        """Withdraw a pause the turn has not reached yet. A Stop stays."""
         self._execute(
             "UPDATE turn_controls SET stop_requested = 0, stop_reason = NULL, updated_at = ? "
             "WHERE session_id = ? AND principal_id = ? AND stop_reason = ?",
@@ -1828,7 +1828,7 @@ class ConversationStore:
     def list_paused_turns(
         self: SQLiteStore, principal_id: str, session_id: str | None = None
     ) -> list[dict[str, Any]]:
-        """Turns the owner paused that have not been resumed (RU-14). Ids only."""
+        """Turns the owner paused that have not been resumed. Ids only."""
         query = (
             "SELECT approval_id AS pause_id, session_id, turn_id, tool_calls_made, created_at "
             "FROM suspended_turns WHERE principal_id = ? AND status = 'suspended' "
@@ -1842,7 +1842,7 @@ class ConversationStore:
         return [dict(row) for row in self._rows(query, params)]
 
     def suspended_pause(self: SQLiteStore, turn_id: str) -> dict[str, Any] | None:
-        """The still-parked pause record of one turn, if it parked (RU-14)."""
+        """The still-parked pause record of one turn, if it parked."""
         row = self._row(
             "SELECT approval_id AS pause_id, session_id, principal_id, outcome_json "
             "FROM suspended_turns WHERE approval_id = ? AND status = 'suspended'",
@@ -1853,7 +1853,7 @@ class ConversationStore:
     def list_released_paused_turns(
         self: SQLiteStore, principal_id: str, session_id: str
     ) -> list[dict[str, Any]]:
-        """Paused turns of a conversation the owner has released to continue (RU-14)."""
+        """Paused turns of a conversation the owner has released to continue."""
         return [
             dict(row)
             for row in self._rows(
@@ -1884,7 +1884,7 @@ class ConversationStore:
 
         Appending rather than replacing is deliberate: an owner who types two
         corrections while a turn runs meant both of them. The queue is bounded
-        (DEC-22 step 2, DEC-24's "no unbounded queues"): past
+        (no queue is unbounded): past
         :data:`MAX_QUEUED_STEERS` waiting instructions, :class:`SteerQueueFull`
         is raised and nothing is added — the turn has not read the ones before.
         """
@@ -2064,7 +2064,7 @@ class ConversationStore:
                 record["client_json"],
                 int(record.get("tool_calls_made", 0)),
                 utc_now(),
-                # ADD-02 — the rest of the batch travels with the turn. A
+                # The rest of the batch travels with the turn. A
                 # caller that parks a single call writes the defaults, which
                 # are exactly the pre-queue behaviour.
                 str(record.get("pending_calls_json") or "[]"),
@@ -2088,7 +2088,7 @@ class ConversationStore:
     def list_resumable_suspended_turns(
         self: SQLiteStore, principal_id: str, session_id: str | None = None
     ) -> list[dict[str, Any]]:
-        """Parked turns whose approval has been resolved and which may resume (BUG-24).
+        """Parked turns whose approval has been resolved and which may resume.
 
         A turn qualifies only when it is still ``suspended`` *and* carries an
         ``outcome_json`` — that outcome is written when the approval is resolved,
@@ -2117,7 +2117,7 @@ class ConversationStore:
     def list_pending_suspended_turns(
         self: SQLiteStore, principal_id: str, session_id: str | None = None
     ) -> list[dict[str, Any]]:
-        """Metadata for unresolved parked turns, scoped to their owner (BUG-34)."""
+        """Metadata for unresolved parked turns, scoped to their owner."""
         query = (
             "SELECT approval_id, session_id, turn_id, tool_name, created_at, "
             "queue_position, queue_total "
@@ -2135,7 +2135,7 @@ class ConversationStore:
     def suspended_turn_queue_positions(
         self: SQLiteStore, approval_ids: Sequence[str]
     ) -> dict[str, tuple[int, int]]:
-        """Where each approval sits in the batch its turn parked on (ADD-02).
+        """Where each approval sits in the batch its turn parked on.
 
         Approvals themselves know nothing about batching — an approval is one
         action. The batch is a property of the parked turn, so this is the join
@@ -2258,7 +2258,7 @@ class ConversationStore:
             )
             params.append(project_id)
         if apply_user_visibility_filter:
-            # BUG-231 — this filter has to agree with the account scope the audit
+            # This filter has to agree with the account scope the audit
             # log *view* applies (`DashboardService.list_events`), or an export
             # is a different record than the screen it was taken from. Both rules
             # are: a row is visible when it belongs to one of this account's own
@@ -2292,7 +2292,7 @@ class ConversationStore:
     def all_session_ids(self: SQLiteStore) -> set[str]:
         """Every conversation session id in this workspace, whoever owns it.
 
-        Read by the audit log (BUG-87) to tell a runtime channel — an event
+        Read by the audit log to tell a runtime channel — an event
         recorded outside any conversation — from another user's conversation.
         It carries no ownership, so it is never used to decide what to *show*,
         only what is not a conversation in the first place.
@@ -2616,7 +2616,7 @@ def relaxed_rows(
     texts: Callable[[dict[str, Any]], str],
     limit: int,
 ) -> list[dict[str, Any]]:
-    """BUG-313's any-word retry, for a search whose every-word match found nothing.
+    """The any-word retry, for a search whose every-word match found nothing.
 
     The same relaxation memory recall uses (and a reference agent's session search):
     ask again with the words OR-ed, then keep a row only if it holds at least two

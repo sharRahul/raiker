@@ -10,7 +10,7 @@
  * This is a hint, not the rule. The rule is at the gateway
  * (`raiker/gateway/turn_admission.py`): a second send into a busy conversation
  * is refused there with `turn_in_progress`, whichever window or client sent it.
- * The lease only keeps two windows from both offering Send (review 05 §3).
+ * The lease only keeps two windows from both offering Send.
  *
  * The election is deterministic, so every window reaches the same answer from
  * the same messages:

@@ -1,5 +1,5 @@
 /**
- * BUG-57 against a running `raiker-web` — a capability the owner enabled must
+ * A live check against a running `raiker-web` — a capability the owner enabled must
  * not be argued away by the turn's own context.
  *
  * The defect was not in the gate. With `web_fetch` enabled and its decision mode
@@ -13,7 +13,7 @@
  * `*_enabled: false` lines on every turn whatever the owner had switched on, and
  * `_workspace_summary` asserted `runtime_mode: local_read_only_planning` and
  * "all unsafe runtime flags remain false" — the first naming one of the five
- * modes FIXED-63 replaced with a single runtime. The model then reasoned across
+ * modes an earlier fix replaced with a single runtime. The model then reasoned across
  * names, from `network_execution` to a neighbouring capability that shares no
  * gate with it.
  *
@@ -46,7 +46,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -108,7 +108,7 @@ async function allowCapability(label: string, reason: string) {
 async function newChat() {
   await page.goto(`${BASE}/#/new-chat`);
   const reset = page.getByRole("button", { name: "New chat", exact: true });
-  // QUI-Q05 — the control exists only once there is a conversation to leave.
+  // The control exists only once there is a conversation to leave.
   if ((await reset.isVisible()) && (await reset.isEnabled())) await reset.click();
   await expect(page.getByPlaceholder("What would you like Raiker to do?")).toBeVisible({ timeout: 30_000 });
 }
@@ -164,7 +164,7 @@ test("the workspace summary no longer claims a read-only planning runtime", asyn
   test.setTimeout(300_000);
   await newChat();
   // `runtime_mode: local_read_only_planning` was a fixed string naming a mode
-  // that FIXED-63 deleted. A model asked what runtime it is on used to read it
+  // that were deleted. A model asked what runtime it is on used to read it
   // and conclude it could do nothing at all.
   const answer = await ask(
     "In the workspace summary in your context, exactly one line describes the agent " +

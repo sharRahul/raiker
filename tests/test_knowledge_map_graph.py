@@ -1,4 +1,4 @@
-"""BUG-218 — the Knowledge Map is a map of the owner's work, not of the runtime's.
+"""The Knowledge Map is a map of the owner's work, not of the runtime's.
 
 Measured before this change, on a workspace after a single live round: **20 of
 22 nodes were typed `tool`**, and not one of them was a tool. They were one node
@@ -211,7 +211,7 @@ def test_the_map_shows_what_an_answer_was_grounded_in(service: DashboardService)
 def test_a_citation_whose_file_is_gone_says_so_rather_than_vanishing(
     service: DashboardService,
 ) -> None:
-    """MEM-14 — the unresolved half of the reference graph, on the map.
+    """The unresolved half of the reference graph, on the map.
 
     Dropping the node would leave the conversation looking as though it were
     grounded in nothing, when what actually happened is that it was grounded in

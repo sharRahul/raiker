@@ -67,7 +67,7 @@ describe("DownloadsPanel", () => {
   });
 
   it("says a job with no recorded parameters cannot be started again", async () => {
-    // BUG-75 — Retry used to be offered for every failure and then only reset
+    // Retry used to be offered for every failure and then only reset
     // the row. A job that cannot really be dispatched now says so instead.
     stubFetch({
       "GET /api/model-operations": {
@@ -142,7 +142,7 @@ describe("DownloadsPanel", () => {
   });
 
   it("names every file a failed conversion owns, and never its library folder", async () => {
-    // GCR-19 — the confirmation used to name `payload.destination`, which for a
+    // The confirmation used to name `payload.destination`, which for a
     // conversion is the model-library output *folder* the owner chose. That
     // folder holds the models earlier conversions succeeded at, so confirming
     // it was confirming their deletion. The dialog names the operation's own
@@ -196,7 +196,7 @@ describe("DownloadsPanel", () => {
   });
 
   it("offers Retry for a cancelled job, not only a failed one", async () => {
-    // GCR-21 — Retry was drawn on `failed` alone while the API accepted it from
+    // Retry was drawn on `failed` alone while the API accepted it from
     // any state, so the one job an owner most wants to start again could not be
     // started from here and a running one could be started twice from anywhere
     // else. Both halves say the same thing now.

@@ -11,7 +11,7 @@ MODEL_ROLES = {"system", "user", "assistant", "tool"}
 #: Raiker's own: the runtime closed a reply that had begun repeating itself.
 REPEATED_ITSELF = "repeated"
 FINISH_REASONS = {"stop", "tool_calls", "length", "error", REPEATED_ITSELF}
-# BUG-207 slice B — `reasoning_delta` is the model's own extended thinking, and
+# `reasoning_delta` is the model's own extended thinking, and
 # it is deliberately a *separate* event type carrying a *separate* field. The
 # runtime's stream loop keys on `text_delta` being non-empty, so reusing that
 # field would have appended the model's reasoning to its answer — which is worse
@@ -44,9 +44,9 @@ def new_call_id() -> str:
 def summarize_model_usage(usage: Mapping[str, Any] | None) -> dict[str, int]:
     """Normalize a provider's ``usage`` dict into comparable token counts.
 
-    Providers report usage differently — Anthropic exposes
+    Providers report usage differently — the hosted provider exposes
     ``cache_read_input_tokens`` / ``cache_creation_input_tokens`` at the top
-    level; OpenAI-compatible endpoints nest cache hits under
+    level; chat-completions endpoints nest cache hits under
     ``prompt_tokens_details.cached_tokens``. This flattens both into a common
     metadata-only shape (token counts only, never prompt/response text) so the
     runtime can emit and the UI can render cache activity irrespective of which
@@ -66,11 +66,11 @@ def summarize_model_usage(usage: Mapping[str, Any] | None) -> dict[str, int]:
     raw_input = usage.get("input_tokens", usage.get("prompt_tokens"))
     _put("output_tokens", usage.get("output_tokens", usage.get("completion_tokens")))
     cached = usage.get("cache_read_input_tokens")
-    # Anthropic reports cache reads *beside* ``input_tokens``; OpenAI's Chat
+    # The hosted provider reports cache reads *beside* ``input_tokens``; the chat-completions provider's Chat
     # Completions (``prompt_tokens_details``) and Responses
     # (``input_tokens_details``) report them as a *subset* of it. Raiker's
-    # canonical ``input_tokens`` is the uncached part, as Anthropic counts it,
-    # so a subset is taken out once here. Left in, every cached OpenAI token
+    # canonical ``input_tokens`` is the uncached part, as the hosted provider counts it,
+    # so a subset is taken out once here. Left in, every cached chat-completions provider token
     # was billed twice (at the input rate and again at the cache rate) and the
     # two providers' context sizes could not be compared.
     cached_is_subset = False
@@ -188,7 +188,7 @@ def fold_turn_context(messages: Sequence[ModelMessage]) -> list[ModelMessage]:
             pending.append(message.content)
             continue
         if message.role == "system" and out:
-            # Leading system messages become one (E2E-2, 2026-11-29).
+            # Leading system messages become one.
             first = out[0]
             out[0] = replace(first, content=f"{first.content}\n\n{message.content}")
             continue
@@ -211,7 +211,7 @@ def _wrap_turn_context(parts: list[str]) -> str:
 
 @dataclass(frozen=True)
 class ToolSpec:
-    """Description of a tool exposed to the model, in OpenAI-compatible function shape."""
+    """Description of a tool exposed to the model, in chat-completions function shape."""
 
     name: str
     description: str
@@ -226,7 +226,7 @@ class ToolSpec:
             raise ModelContractError("tool_parameters_must_be_object")
 
     def to_claude_tool(self) -> dict[str, Any]:
-        """The same tool in Claude's shape: name, description, input_schema."""
+        """The same tool in Messages shape: name, description, input_schema."""
         return {
             "name": self.name,
             "description": self.description,
@@ -271,7 +271,7 @@ class ModelResponse:
     usage: dict[str, Any] | None = None
     # The model's own extended thinking for this turn, when it produced any and
     # the provider returned it. Empty is the normal case and means exactly that:
-    # no reasoning, rather than reasoning withheld (BUG-207).
+    # no reasoning, rather than reasoning withheld.
     reasoning: str = ""
     model_load_ms: int | None = None
     # Time spent writing the answer, when the provider timed it itself.
@@ -377,7 +377,7 @@ class ModelStreamEvent:
     event_type: str
     text_delta: str = ""
     # One chunk of the model's own reasoning. Its own field so the runtime can
-    # never mistake it for answer text (BUG-207 slice B).
+    # never mistake it for answer text.
     reasoning_delta: str = ""
     finish_reason: str | None = None
     tool_call_delta: dict[str, object] | None = None

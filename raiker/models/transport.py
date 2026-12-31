@@ -1,6 +1,6 @@
 """The HTTP connections Raiker keeps open to a model provider.
 
-GCR-14. ``ModelRouter`` builds a provider for each chat, stream, embed, health
+``ModelRouter`` builds a provider for each chat, stream, embed, health
 and model-list call and closes it in a ``finally``. That is lifecycle-correct —
 nothing is left open — but without an injected client each provider constructs
 its own :class:`httpx.AsyncClient`, and closing it throws away the connection
@@ -21,7 +21,7 @@ connection is never reused *as* an authorization. That is also why a changed
 connection needs no invalidation: a new endpoint is a new key, and a new key on
 the same endpoint is a different request header on the same socket.
 
-**Addresses (BUG-349).** A direct connection is opened by
+**Addresses.** A direct connection is opened by
 :class:`~raiker.models.transport_guard.GuardedNetworkBackend`: the origin's name
 is resolved once per new connection, every answer is classified against the
 connection's declared class, and the address that passed is the one dialled,
@@ -128,7 +128,7 @@ class ModelTransport(httpx.AsyncBaseTransport):
         self.proxy = proxy_for(endpoint, declared_kind)
         if self.proxy:
             # The proxy resolves the destination, so there is no address here to
-            # pin; the route is the owner's own (D2/D4).
+            # pin; the route is the owner's own.
             self._inner = httpx.AsyncHTTPTransport(proxy=self.proxy, limits=limits)
             return
         self._inner = httpx.AsyncHTTPTransport(limits=limits)

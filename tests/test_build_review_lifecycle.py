@@ -1,4 +1,4 @@
-"""BR-09 / BR-D04 / BR-D05 / BR-D03 — truthful turn states, the review's own history, and task attempts.
+"""Truthful turn states, the review's own history, and task attempts.
 
 * A Build turn the owner stopped reads ``stopped``; one whose changes only partly
   applied reads ``partially_completed``; one waiting on a write it has not been
@@ -223,7 +223,7 @@ def test_a_task_attempt_names_the_turn_it_ran() -> None:
 
 
 def test_a_finding_that_survives_repair_after_repair_counts_its_reviews() -> None:
-    """BR-11 — a repair that is not converging is visible, not asked for again blindly."""
+    """A repair that is not converging is visible, not asked for again blindly."""
     first = with_lifecycle(review_patch(_diff("a.py", "breakpoint()")), None)
     assert [item["reviews_present"] for item in first["findings"] if item["rule"] == "debug_left_in"] == [1]
     second = with_lifecycle(review_patch(_diff("a.py", "x = 1", "breakpoint()")), first)

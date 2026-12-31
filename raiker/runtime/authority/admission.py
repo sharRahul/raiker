@@ -1,6 +1,6 @@
 """One capability admission check, shared by every path that needs one.
 
-**Why this exists (GEP-01).** Independent copies of a governance check are the
+**Why this exists.** Independent copies of a governance check are the
 precondition for drift, so the capability-gate lookup, the account-scope test
 and the decision-mode read exist once. Two properties are held by construction:
 
@@ -18,7 +18,7 @@ checks that belong to :meth:`RuntimeAuthority.route_action` (self-approval,
 domain scope, the critical floor, the audit event) stay there; a caller that
 needs those routes an action instead of calling this.
 
-**The runtime status is reported, never enforced here.** GEP-02 asked whether
+**The runtime status is reported, never enforced here.** The question was whether
 "stop the agent runtime" should also stop a read that leaves the machine, and
 the owner answered it on 2026-09-27 about the *stop switch*: stop halts all the
 work in progress — chat, Build, routines, tasks — whether or not it leaves the
@@ -73,7 +73,7 @@ UNSET_OFF = "off"
 #: :meth:`RuntimeAuthority.check_capability_gate` does, and what the code map
 #: deliberately matched.
 UNSET_SHIPPED_DEFAULT_UNSCOPED = "shipped_default_unscoped"
-#: Fall back to the shipped gate table for any caller. RAIKER-2021: an owner who
+#: Fall back to the shipped gate table for any caller. An owner who
 #: turns a capability off writes a row, and that row wins; an empty table on a
 #: fresh install is not a refusal.
 UNSET_SHIPPED_DEFAULT = "shipped_default"
@@ -95,24 +95,23 @@ UNSET_RESOLUTIONS = frozenset({
 #: rule from one place is what makes the description and the behaviour the same
 #: fact.
 CAPABILITY_UNSET_RESOLUTION: dict[str, str] = {
-    # RAIKER-2021 — an owner who turns web access off writes a row; an empty
+    # An owner who turns web access off writes a row; an empty
     # table on a fresh install is not a refusal.
     "web_fetch": UNSET_SHIPPED_DEFAULT,
     # Owner-requested image generation is available unless explicitly disabled.
     "image_generation": UNSET_SHIPPED_DEFAULT,
-    # Memory saving is on by default, accounts included, as in Claude and
-    # Hermes (matches `_ON_FOR_ACCOUNTS` in the router). Incognito, memory off
+    # Memory saving is on by default, accounts included (matches `_ON_FOR_ACCOUNTS` in the router). Incognito, memory off
     # and an explicit Deny still keep nothing; sensitive saves still ask.
     "memory_write_execution": UNSET_SHIPPED_DEFAULT,
     # The code map matches `RuntimeAuthority.check_capability_gate`: an account
     # with nothing persisted has not said yes yet; only a caller with no account
     # falls back to the shipped table.
     "code_map_indexing": UNSET_SHIPPED_DEFAULT_UNSCOPED,
-    # B10 — the same three-branch resolution as the code map it sits beside, so
+    # The same three-branch resolution as the code map it sits beside, so
     # an owner meets one posture for "read my repository" rather than two.
     "language_intelligence": UNSET_SHIPPED_DEFAULT_UNSCOPED,
     # Delegation, for the same reason and by the same precedent. It is the
-    # posture `RUNTIME_EXECUTORS_SPEC.md` documents for every integrated
+    # posture the design sets for every integrated
     # capability: the web dashboard's per-principal controls are fail-closed
     # until the owner turns a gate on, and the single-user terminal client — a
     # principal with no account row — gets the shipped default.
@@ -139,7 +138,7 @@ class CapabilityAdmission:
     #: The owner's decision mode for this capability (``ask`` when unset).
     decision_mode: DecisionMode
     #: Whether the agent runtime is accepting executions. Reported, not enforced
-    #: — see the module docstring for GEP-02's answer and what it covers.
+    #: — see the module docstring for the answer and what it covers.
     runtime_active: bool
 
     @property
@@ -296,8 +295,7 @@ def capability_admission(
     control_scope = _control_scope(store, principal_id)
     state = _gate_state(store, control_scope, capability, unset=unset)
     if state not in ENABLED_GATE_STATES and capability == "mcp_connector_runtime":
-        # Adding a server is the consent, as in Claude and as for a provider
-        # credential; an explicit off stays off (`mcp_consented_by_configuration`).
+        # Adding a server is the consent; an explicit off stays off (`mcp_consented_by_configuration`).
         from raiker.models.policy_state import mcp_consented_by_configuration
 
         if mcp_consented_by_configuration(store, principal_id):

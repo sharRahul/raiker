@@ -1,6 +1,6 @@
 """Check a built installer's platform signature against Raiker's own pins.
 
-IN-3. ``signing.applied`` in a build's record says the release workflow *meant*
+``signing.applied`` in a build's record says the release workflow *meant*
 to sign it. This is the check that it did, and with the identity the
 repository publishes in ``desktop/signing/identities.json`` — not merely with
 some certificate or key that happened to be in the environment.

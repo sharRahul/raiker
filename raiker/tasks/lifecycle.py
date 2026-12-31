@@ -1,4 +1,4 @@
-"""One published lifecycle for a task (UX-TASK-05).
+"""One published lifecycle for a task.
 
 A task carries one of twelve runtime statuses, and each surface used to decide
 for itself what an owner could do with which of them. The board offered *Run
@@ -13,7 +13,7 @@ phase is served with the task rather than re-derived per surface:
 ``not_started`` → ``scheduled`` / ``queued`` → ``running`` → ``waiting`` →
 ``completed`` / ``failed`` / ``stopped``
 
-* **not_started** — created and parked until the owner runs it (BUG-64: a
+* **not_started** — created and parked until the owner runs it (a
   model-proposed task never schedules itself).
 * **scheduled** — will be claimed at a future slot.
 * **queued** — due now; the next host tick claims it.
@@ -26,7 +26,7 @@ phase is served with the task rather than re-derived per surface:
   finished run did is replayed by pressing a button.
 
 The rules for retry and idempotency that follow from this are stated once, in
-``docs/guide/tasks-and-projects.md``, and the web module
+the user guide, and the web module
 ``web/src/lib/taskPhase.ts`` holds the actions each phase offers.
 """
 
@@ -58,7 +58,7 @@ STATUS_PHASES: dict[str, str] = {
     "completed": "completed",
     "failed": "failed",
     "cancelled": "stopped",
-    # 06 §1 — a routine saved switched off has not started and will not on its own.
+    # a routine saved switched off has not started and will not on its own.
     "draft": "not_started",
 }
 

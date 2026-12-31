@@ -1,4 +1,4 @@
-"""What a tool call may say about itself in a transcript (BUG-206 slice B).
+"""What a tool call may say about itself in a transcript.
 
 The durable event log is the full record of a call: the tool, its redacted
 arguments, its result metadata, and the policy decision behind it. The
@@ -41,7 +41,7 @@ from raiker.models.tool_registry import (
 )
 from raiker.tools.mcp_tools import parse_mcp_tool_name
 
-# A tool's family and label are part of its definition (OPT-13), so a new tool
+# A tool's family and label are part of its definition, so a new tool
 # cannot reach a transcript without one; these are the derived tables. An
 # unregistered tool — a projected MCP one — falls back to the neutral family and
 # a humanised name below.
@@ -77,7 +77,7 @@ def _clean(value: Any, *, locator: bool = False, identifier: bool = False) -> st
     ``locator`` and ``identifier`` say what the caller already knows from the
     argument's name — that this is a path or URL, or a server-issued id. Each
     relaxes the high-entropy fallback for that one shape and nothing else, which
-    is what keeps ``docs/plans/RAIKER_LIVE_MANUAL_TEST_PLAN.md`` from rendering
+    is what keeps a long documentation path from rendering
     as ``[REDACTED_SECRET]`` while a key embedded in a path still does.
     """
     if not isinstance(value, str):
@@ -149,8 +149,8 @@ def tool_row(tool_name: str, arguments: dict[str, Any] | None = None) -> ToolRow
     mcp = parse_mcp_tool_name(tool_name)
     if mcp is not None:
         server, tool = mcp
-        # A projected MCP tool's *arguments* are dropped from the durable event
-        # (BUG-12): they are values the model composed for an outside program
+        # A projected MCP tool's *arguments* are dropped from the durable event:
+        # they are values the model composed for an outside program
         # and can carry anything the conversation contained. The row names the
         # owner-registered server and the advertised tool, both of which the
         # owner chose, and nothing the model wrote.
@@ -180,7 +180,7 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
     """What this call acted on, in one short phrase, or "" when nothing is safe."""
     # ── Paths ────────────────────────────────────────────────────────────────
     if tool_name == "edit_file" and _clean(args.get("cell"), identifier=True):
-        # TOOL-03 — a notebook edit names its cell, which is what the owner checks.
+        # A notebook edit names its cell, which is what the owner checks.
         return f"{_path(args)} › cell {_clean(args.get('cell'), identifier=True)}"[:_MAX_PHRASE]
     if tool_name in {
         "read_file",
@@ -188,7 +188,7 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
         "write_file",
         "edit_file",
         "create_document",
-        # B10 — an outline names the one file it read, exactly as a read does.
+        # An outline names the one file it read, exactly as a read does.
         "document_symbols",
     }:
         return _path(args)
@@ -224,7 +224,7 @@ def _action_phrase(tool_name: str, args: dict[str, Any]) -> str:  # noqa: PLR091
     if tool_name == "suggest_connection":
         return _clean(args.get("service"))[:_MAX_PHRASE]
     if tool_name == "help_read":
-        # TOOL-46 — the article read, else what was looked for, else the list.
+        # The article read, else what was looked for, else the list.
         place = _clean(args.get("slug"), identifier=True)
         if place and _clean(args.get("part"), identifier=True):
             place = f"{place} › {_clean(args.get('part'), identifier=True)}"

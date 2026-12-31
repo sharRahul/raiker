@@ -1,4 +1,4 @@
-"""BUG-237 — the terminal client's output survives a legacy Windows code page.
+"""The terminal client's output survives a legacy Windows code page.
 
 Raiker's command output is full of characters cp1252 does not have: an em dash
 between a label and its value, a middle dot between counts, and the empty-set
@@ -7,7 +7,7 @@ sign `/checkpoints restore` prints for a file with no pre-image. On Windows,
 when output is redirected, so `raiker … > out.txt` died with
 `UnicodeEncodeError` **mid-print** on a command that works interactively.
 
-Found while exercising the terminal half of BUG-230's fix.
+Found while exercising the terminal half of the fix.
 """
 
 from __future__ import annotations

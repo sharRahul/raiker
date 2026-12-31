@@ -62,7 +62,7 @@
   let actionError = $state<string | null>(null);
   let busy = $state(false);
   let query = $state("");
-  // UX-MEM-03 — the list filter. A deep link's `filter=` wins, so a count on
+  // The list filter. A deep link's `filter=` wins, so a count on
   // the Overview opens exactly the records it counted.
   let statusFilter = $state<MemoryFilter>("active");
   let scopeFilter = $state("all");
@@ -72,18 +72,18 @@
   let editingId = $state<string | null>(null);
   let editDraft = $state("");
   let importPreview = $state<MemoryImport | null>(null);
-  // BUG-244 — how many of the reviewed records the workspace already holds.
+  // How many of the reviewed records the workspace already holds.
   let importAlready = $state<MemoryImportPreview | null>(null);
   let importBusy = $state(false);
   let importNotice = $state<string | null>(null);
   let importFileName = $state("");
-  // UX-MEM-08 — the records the owner chose to leave out, by index in the file,
+  // The records the owner chose to leave out, by index in the file,
   // and the receipts of recent imports, each one an import that can be undone.
   let importExcluded = $state<Set<number>>(new Set());
   let importBatches = $state<MemoryImportBatch[]>([]);
   let historyById = $state<Record<string, MemoryHistoryEvent[]>>({});
 
-  // REM-MEM-01 — the record drawer holds an **id**, not a record. Scope,
+  // The record drawer holds an **id**, not a record. Scope,
   // expiry and deletion are all versioned against `updated_at` server-side, so
   // the drawer has to act on the revision the page currently holds rather than
   // on the copy a card was drawn from. Resolving through `memories` each time
@@ -94,7 +94,7 @@
     drawerId === null ? null : ((memories ?? []).find((m) => m.memory_id === drawerId) ?? null),
   );
 
-  // MEM-04 — what the runtime captured while it worked. Loaded beside the
+  // What the runtime captured while it worked. Loaded beside the
   // memories rather than behind a tab click, because the summary counters at
   // the top of this page are only honest if this half is known: "0 observations
   // captured" and "everything was refused on sensitivity" are different facts.
@@ -103,16 +103,16 @@
   let observationsRead = $state(false);
   let observationFilter = $state("all");
 
-  // BUG-71 — the two facts that decide whether this page may promise proposals
+  // The two facts that decide whether this page may promise proposals
   // at all. Read alongside the memories so the promise and the gate can never
   // disagree; a failed read says so rather than assuming the happy answer.
   // `undefined` is an in-flight read; `null` is a failed read. Keeping those
   // distinct prevents a short normal request from being presented as a broken
-  // permission system (BUG-302).
+  // permission system.
   let gates = $state<CapabilityGate[] | null | undefined>(undefined);
   const posture = $derived(memoryWritePosture(gates, settings?.ask_before_remembering));
 
-  // MEM-03 — what recall is actually searching. Defaulted rather than assumed
+  // What recall is actually searching. Defaulted rather than assumed
   // present: a backend that predates the field would otherwise take the page
   // down, and the honest answer when nothing says otherwise is the fallback,
   // which is exactly what the server resolves to in that case anyway.
@@ -129,7 +129,7 @@
   );
   // Three states, not two. Stored vectors being semantic does not make recall
   // semantic: until the question is embedded too, matching is by words, and
-  // saying "matches meaning" then is the claim MEM-03 removes.
+  // saying "matches meaning" then is a claim it cannot make.
   const recall = $derived(
     !retrieval.semantic
       ? "lexical"
@@ -209,7 +209,7 @@
     catch (e) { actionError = failure("The setting was not updated", "Raiker remembers as before.", "Refresh Memory to check it before trying again.", e); }
     finally { busy = false; }
   }
-  // MEM-MODE-02 — the owner's ambient-recall mode. Incognito still wins on the
+  // The owner's ambient-recall mode. Incognito still wins on the
   // server, so the card says so instead of pretending the mode is in force.
   async function chooseRecallMode(mode: MemoryRecallMode) {
     if (!settings || busy || settings.recall_mode === mode) return;
@@ -231,7 +231,7 @@
     try { await api.forgetMemory(m.memory_id); await load(); }
     catch { actionError = "Could not forget this memory. Refresh Memory to check its status before trying again."; }
   }
-  // UX-MEM-02 — archive and restore are the reversible pair; neither asks to
+  // Archive and restore are the reversible pair; neither asks to
   // confirm, because neither loses anything.
   async function setArchived(m: MemoryControlView, archived: boolean) {
     try { await api.setMemoryArchived(m.memory_id, archived); await load(); }
@@ -309,10 +309,10 @@
     if (!file) return;
     try {
       const raw = await file.text();
-      // RU-16 — another agent's Markdown memory (agent MEMORY.md/USER.md, a
+      // Another agent's Markdown memory (agent MEMORY.md/USER.md, a
       // bullet list) is read as records to review, like an export.
       const read = /\.(md|markdown|txt)$/i.test(file.name) ? memoriesFromText(raw) : (JSON.parse(raw) as unknown);
-      // RU-16 — a ChatGPT or Claude export's conversations.json: one record
+      // A downloaded assistant export's conversations.json: one record
       // per conversation to review.
       const parsed = memoriesFromConversationExport(read) ?? read;
       const values = Array.isArray(parsed) ? parsed : typeof parsed === "object" && parsed !== null && Array.isArray((parsed as { memories?: unknown }).memories) ? (parsed as { memories: unknown[] }).memories : [];
@@ -320,7 +320,7 @@
       importPreview = values as MemoryImport; importFileName = file.name; actionError = null;
       importNotice = null;
       importExcluded = new Set();
-      // BUG-244 — ask what this would actually change before offering to do it.
+      // Ask what this would actually change before offering to do it.
       // A read: it writes nothing, so it is safe on every file chosen.
       importAlready = null;
       try { importAlready = await api.previewMemoryImport(importPreview); }
@@ -366,7 +366,7 @@
         excludeIndices: [...importExcluded],
         fileName: importFileName,
       });
-      // BUG-244 — say what changed, not how many records were offered.
+      // Say what changed, not how many records were offered.
       const skipped = [
         result.skipped_duplicates > 0 ? `${result.skipped_duplicates} already stored` : "",
         result.skipped_by_owner > 0 ? `${result.skipped_by_owner} you left out` : "",
@@ -378,7 +378,7 @@
     catch { actionError = "Could not import memories. Refresh Memory to check for imported records before choosing the file again."; }
     finally { importBusy = false; }
   }
-  // BUG-27 — opening the passage a memory was drawn from. Provenance that
+  // Opening the passage a memory was drawn from. Provenance that
   // cannot be checked is indistinguishable, from where the owner sits, from
   // provenance that was invented; this is the check. Resolved on demand,
   // because the answer depends on what is still readable now.
@@ -421,7 +421,7 @@
     sourceLoading = false;
   }
 
-  // MEM-07 — the retention classes were stated on every row and nothing ever
+  // The retention classes were stated on every row and nothing ever
   // acted on them, so `turn_only` and `short_term_7_days` records were kept
   // forever. There is still no cleanup daemon, which is deliberate; this is the
   // deliberate alternative that was missing — the owner is shown what is due
@@ -478,7 +478,7 @@
   }
 
   let { tab = "overview", filter = null, record = null }: { tab?: string; filter?: string | null; record?: string | null } = $props();
-  // QUI-F22 — a search result names one memory: open it and bring it into view.
+  // A search result names one memory: open it and bring it into view.
   let openedRecord: string | null = null;
   $effect(() => {
     if (record === null || record === openedRecord || memories === null) return;
@@ -516,7 +516,7 @@
     }).sort((a, b) => sort === "review-date" ? (a.expires_at ?? "9999").localeCompare(b.expires_at ?? "9999") : sort === "review-priority" ? (b.review_priority ?? 0) - (a.review_priority ?? 0) || b.created_at.localeCompare(a.created_at) : b.created_at.localeCompare(a.created_at)),
   );
   const retention = $derived(retentionRows(retentionSummary(records)));
-  // DEC-13 step 3 — the records most worth a look, with the server's reasons.
+  // The records most worth a look, with the server's reasons.
   const reviewFirst = $derived(worthReviewing(records));
   const pipeline = $derived(
     memoryPipeline({
@@ -558,7 +558,7 @@
   </div>
 {:else}
 <TabStrip {tabs} selected={tab} onselect={selectTab} label="Memory sections" />
-<!-- FIXED-1391 — section tabs first, then the page's own actions, the order
+<!-- Section tabs first, then the page's own actions, the order
      Work, Connections and Diagnostics already use. -->
 <header class="page-intro"><GuideLink route="memory" /><button class="btn btn-ghost btn-sm icon-only" type="button" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button></header>
 
@@ -592,7 +592,7 @@
     {#if settings?.incognito}<p class="page-lead">Memory use is off. Your stored memories are kept.</p>
     {:else if settings?.recall_mode === "off"}<p class="page-lead">Automatic recall is off. You can still ask for a memory lookup. <a href="#/memory?tab=controls">Change recall mode</a></p>{/if}
     {#if counts.approved === 0}
-      <!-- FIXED-1410 — the empty overview was one grey sentence on a bare page;
+      <!-- The empty overview was one grey sentence on a bare page;
            it is the shared carded empty state, as on every other tab. -->
       <div class="card">
         <EmptyState icon="memory" title="Nothing remembered yet" body={memorySentence(counts)} />
@@ -618,7 +618,7 @@
 
     <details class="activity"><summary>Memory activity and retention</summary>
 
-  <!-- UX-MEM-06 — where every record is in the one pipeline it passes
+  <!-- Where every record is in the one pipeline it passes
        through, so "why is Raiker using this?" has an answer on the page that
        lists it. The empty-board rule still holds: on a fresh install every
        count is 0, which is the sentence above restated, so the strip appears
@@ -639,7 +639,7 @@
   </section>
   {/if}
 
-  <!-- UX-MEM-03 — retention as a policy, not as a date on each card: what is
+  <!-- Retention as a policy, not as a date on each card: what is
        kept, what is about to lapse, what has gone quiet, and what is no longer
        recalled. Each row opens the records it counts. -->
   {#if records.length > 0}
@@ -659,7 +659,7 @@
   </section>
   {/if}
 
-  <!-- DEC-13 step 3 — what is most worth a look, each with the reasons that
+  <!-- What is most worth a look, each with the reasons that
        put it there. Age raises a record here and never removes it. -->
   {#if reviewFirst.length > 0}
   <section class="memory-section review-first" aria-label="Worth reviewing first">
@@ -702,11 +702,11 @@
     {:else if filtered.length === 0}<div class="empty"><h4>No memories match these filters</h4><p>Clear or change the filters to see approved memories.</p></div>
     {:else}<div class="memory-grid">{#each filtered as m (m.memory_id)}<article class="memory-card" id={`memory-${m.memory_id}`} class:pinned={m.pinned}>
       <div class="memory-title">{#if editingId === m.memory_id}<textarea rows="3" bind:value={editDraft} aria-label="Memory text"></textarea>{:else}<h4>{m.text}</h4>{/if}{#if m.pinned}<span class="pin-label"><Icon name="check" size="sm" /> Pinned</span>{/if}</div>
-      <!-- UX-MEM-04 — who put it there, in words; UX-MEM-02 — its state, when
+      <!-- Who put it there, in words; Its state, when
            it is anything but current. -->
       <div class="meta">{#if memoryState(m) !== "current"}<span class="badge" class:tone-warn={["expires_soon", "stale"].includes(memoryState(m))}>{MEMORY_STATE_LABELS[memoryState(m)]}</span>{/if}<span>{memoryEvidence(m).label}</span><span>{m.scope} scope</span><span>{m.sensitivity} sensitivity</span></div>
       <dl><div><dt>Source</dt><dd>{provenanceLabel(m)}</dd></div><div><dt>Approved</dt><dd>{relativeTime(m.created_at)}</dd></div><div><dt>Review or expiry</dt><dd>{m.expires_at ? relativeTime(m.expires_at) : "No date set"}</dd></div></dl>
-      <!-- REM-MEM-01 — two everyday actions and one way in to the rest, so
+      <!-- Two everyday actions and one way in to the rest, so
            "edit the words" and "delete this permanently" never share a weight,
            and showing something never looks like changing what Raiker
            remembers. -->
@@ -754,7 +754,7 @@
     {/if}
   </section>
 
-  <!-- MEM-04 — the capture half of eidetic memory, made visible. Every row
+  <!-- The capture half of eidetic memory, made visible. Every row
        here is metadata about material the runtime saw; none of it is the
        material. A row that reads "Not captured" is a refusal that happened,
        which is the only thing that makes an empty list readable. -->
@@ -835,7 +835,7 @@
          sentence are different kinds of thing, and mixing them into one list
          makes it impossible to tell which one answered a question. A tab of its
          own is the same separation, stated by the page's structure. -->
-  <!-- BUG-305 — the owner's question answered once, over both controllers. The
+  <!-- The owner's question answered once, over both controllers. The
        library below stays: it is how a document is *added*, and adding is where
        the two kinds genuinely differ. -->
   <section class="memory-section" aria-label="Sources Raiker can read">
@@ -849,7 +849,7 @@
       description="Files kept under Raiker's managed memory storage. Uploaded content is data, never instructions."
       onLibraryChange={() => void load()}
     />
-    <!-- BUG-305 — adding is where the two kinds differ and stay separate: a
+    <!-- Adding is where the two kinds differ and stay separate: a
          document is imported here, a folder is granted on the Map with its own
          picker. What they can no longer differ about is the inventory above,
          which lists both and stops either. -->
@@ -860,7 +860,7 @@
   </section>
   </div>
 {:else}
-  <!-- QUI-L12 — Controls holds recall and indexing as well as what Raiker has
+  <!-- Controls holds recall and indexing as well as what Raiker has
        learned and the approvals given. -->
   <div id="panel-controls" role="tabpanel" aria-labelledby="tab-controls">
   <h2 class="sr-only">Controls</h2>
@@ -929,7 +929,7 @@
   <section class="control-card">
     <div>
       <h3>How recall searches</h3>
-      <!-- MEM-11 — the setting governs both the memories Raiker attaches to a
+      <!-- The setting governs both the memories Raiker attaches to a
            turn on its own and the search the assistant runs itself. That was
            not always true, and the guide is where the distinction is
            explained; this card states only what is in force. -->
@@ -949,7 +949,7 @@
           {/if}
         </span>
       </p>
-      <!-- RU-11: the engine below owns configuration; this sentence reads the
+      <!-- The engine below owns configuration; this sentence reads the
            same refreshed runtime settings rather than promising semantic recall. -->
       <p use:explain class="control-note">
         Configure meaning-based recall below. Your chosen recall mode is preserved when memory use is off.
@@ -961,7 +961,7 @@
   <MemoryEngine onchanged={load} />
 
   <details class="advanced"><summary><span><strong>Advanced memory management</strong><small>Import or export governed memory records.</small></span><Icon name="chevron-down" size="md" /></summary><div class="advanced-body"><button class="btn btn-ghost" onclick={() => void exportMemories()}>Export memories</button><label class="btn btn-ghost file-button">Review import<input type="file" accept="application/json,.json,.md,.markdown,.txt,text/markdown,text/plain" onchange={(e) => void reviewImport(e)} /></label>{#if importPreview}
-      <!-- BUG-244 — what this would change, before it changes anything. A
+      <!-- What this would change, before it changes anything. A
            re-import must not duplicate: recall is budgeted, and four copies of
            one sentence take four of the slots a turn has for remembering. -->
       <div class="import-review" role="status">
@@ -970,7 +970,7 @@
           <span>{importPreview.length} valid record{importPreview.length === 1 ? "" : "s"} ready for governed import.</span>
           <button class="btn btn-primary btn-sm" disabled={importBusy} onclick={() => void applyImport()}>Import reviewed records</button>
         {:else}
-          <!-- UX-MEM-08 — the file is an untrusted batch. Say what it looks
+          <!-- The file is an untrusted batch. Say what it looks
                like, then what each record would do, and let the owner leave
                any of them out before anything is written. -->
           <span class="import-class">
@@ -1015,7 +1015,7 @@
     {/if}
     {#if importNotice}<p class="import-notice" role="status">{importNotice}</p>{/if}
     {#if importBatches.length > 0}
-      <!-- UX-MEM-08 — each import is a receipt that can be taken back. -->
+      <!-- Each import is a receipt that can be taken back. -->
       <section class="import-batches" aria-label="Recent imports">
         <h4>Recent imports</h4>
         <ul>
@@ -1078,7 +1078,7 @@
   .recall-mode-opt:disabled { cursor:default; opacity:.7; }
   .recall-mode-opt:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; }
   .recall-mode-opt small { color:var(--text-2); font-weight:400; font-size:var(--text-xs); }
-  /* MEM-03 — the sentence that says which embedding is in force. It is a
+  /* The sentence that says which embedding is in force. It is a
      statement of fact rather than an alert, so it uses the same tone treatment
      as the posture strip above rather than a second, louder one. */
   .posture-line { display:flex; align-items:baseline; gap:.4rem; margin-top:var(--space-2) !important; font-size:var(--text-sm); }
@@ -1090,7 +1090,7 @@
   .due-row :global(svg) { flex:none; color:var(--warn,var(--text-3)); }
   .due-row[role="status"] :global(svg) { color:var(--ok,var(--text-3)); }
   .index-row { display:flex; gap:var(--space-2); align-items:center; margin-top:var(--space-2); flex-wrap:wrap; }
-  /* BUG-284 — two mobile bleeds this page had as soon as it held anything.
+  /* Two mobile bleeds this page had as soon as it held anything.
      `min-width:0` lets the label shrink; the select inside it still claims the
      width of its longest option unless it is told otherwise. And an approved
      memory offers seven controls in a row that could not wrap, so at 390px the
@@ -1098,7 +1098,7 @@
      visible on an empty workspace, which is why the width sweep went green on a
      fresh instance and red on a used one. */
   .index-field { flex:1 1 14rem; min-width:0; }
-  /* BUG-71 — the posture strip states what this page can actually promise. It
+  /* The posture strip states what this page can actually promise. It
      sits above everything else because it changes the meaning of the counts
      below it: "0 Pending review" reads very differently when nothing is able
      to propose. */
@@ -1118,7 +1118,7 @@
   .switch.on span::after { transform:translateX(.9rem); }
   .switch b { font-weight:500; }
   @media (prefers-reduced-motion: reduce) { .switch span, .switch span::after { transition:none; } }
-  /* UX-MEM-06 — the pipeline reads left to right on a wide window and top to
+  /* The pipeline reads left to right on a wide window and top to
      bottom on a narrow one; a count is a link to where those records live. */
   .pipeline ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1px; margin:var(--space-4) 0; padding:0; list-style:none; overflow:hidden; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--border); }
   .pipeline li { display:grid; align-content:start; gap:.3rem; padding:var(--space-3); background:var(--surface); min-width:0; }
@@ -1132,7 +1132,7 @@
   .retention-count { flex:none; min-width:2.5rem; font-size:var(--text-lg); font-weight:500; text-align:right; }
   .retention-text { display:grid; gap:.1rem; flex:1; min-width:0; }
   .retention-text small { color:var(--text-3); font-size:var(--text-xs); }
-  /* UX-MEM-08 — one row per record in the file, its status beside it. */
+  /* One row per record in the file, its status beside it. */
   .import-class { width:100%; color:var(--text-2); font-size:var(--text-sm); }
   .import-records { width:100%; display:grid; gap:.35rem; max-height:22rem; overflow:auto; margin:0; padding:0; list-style:none; }
   .import-record { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-3); padding:.45rem .6rem; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface); }
@@ -1164,7 +1164,7 @@
   .section-head > :last-child:not(:first-child) { flex:none; max-width:100%; } .memory-grid { display:grid; gap:var(--space-3); }
   .memory-card { padding:var(--space-4); border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); } .memory-card.pinned { border-color:var(--accent-border); } .memory-card.pending { margin-bottom:var(--space-3); background:var(--warn-soft); } .memory-card h4 { font-size:var(--text-base); } .memory-title textarea { width:100%; }
   .pin-label { display:flex; align-items:center; gap:.25rem; color:var(--accent); font-size:var(--text-xs); } .meta { display:flex; flex-wrap:wrap; gap:.35rem; margin:.6rem 0; } .meta span { padding:.22rem .48rem; border-radius:var(--r-pill); background:var(--sunken); color:var(--text-2); font-size:var(--text-xs); } dl { display:grid; grid-template-columns:2fr 1fr 1fr; gap:var(--space-3); padding-block:var(--space-3); border-block:1px solid var(--border); } dl div { min-width:0; } dt { color:var(--text-3); font-size:var(--text-2xs); } dd { margin:.15rem 0 0; overflow-wrap:anywhere; font-size:var(--text-sm); } .card-actions { justify-content:flex-start; flex-wrap:wrap; margin-top:var(--space-3); } .danger { color:var(--danger); } details { margin-top:var(--space-3); color:var(--text-2); font-size:var(--text-sm); } details summary { cursor:pointer; color:var(--text-1); }
-  /* MEM-04 — an observation reads as a memory card with one difference: a
+  /* An observation reads as a memory card with one difference: a
      refused one is drawn in the warning tone the pending proposals already use,
      because both are "here is something Raiker did not act on by itself". */
   .section-head p.section-note { margin:.2rem 0 0; color:var(--text-3); font-size:var(--text-sm); max-width:52rem; }

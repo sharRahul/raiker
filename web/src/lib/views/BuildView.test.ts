@@ -1,6 +1,6 @@
 // Behaviour coverage for the Build workspace. The claims worth guarding are the
 // ones a user acts on: the composer mode must change what the runtime enforces
-// for this conversation's turns — and, since BUG-70, must change *nothing*
+// for this conversation's turns — and, since that was fixed, must change *nothing*
 // standing — a connected repository must actually ride the turn, a chat must
 // reach the project it was filed under, and background work must be reachable
 // and dismissible.
@@ -37,7 +37,7 @@ afterEach(() => {
   // Build remembers its project across visits, which is the product behaviour —
   // so a test that selected one must not hand it to the next test.
   window.localStorage.removeItem("raiker.build.project");
-  // REM-BUILD-01 — and the workbench remembers which view it was left on, for
+  // The workbench remembers which view it was left on, for
   // the same reason. Same rule: what one test left open is not the next test's
   // starting state.
   window.localStorage.removeItem("raiker.build.workbenchOpen");
@@ -178,7 +178,7 @@ function modeTrigger() {
   return screen.getByRole("button", { name: /^How much Raiker may do this turn:/ });
 }
 
-// COMPOSER-15 — Build's primary action names the act the press performs, so it
+// Build's primary action names the act the press performs, so it
 // reads "Run", "Plan" or "Propose" depending on the mode, never a generic
 // "Send". Tests ask for it by what it does, the same way the owner reads it.
 function sendButton() {
@@ -488,7 +488,7 @@ describe("Build composer modes", () => {
     await screen.findByLabelText("Describe the change");
     expect(screen.queryByRole("group", { name: "Chat or Build" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Model context capacity")).not.toBeInTheDocument();
-    // COMPOSER-12 — the active-state rule reduced two permanent governance surfaces to one
+    // The active-state rule reduced two permanent governance surfaces to one
     // chip; this removes the chip from the resting state as well. At the
     // careful default the composer says nothing about policy, because nothing
     // about policy is what the owner is doing. The posture stays inspectable
@@ -574,7 +574,7 @@ describe("Build composer modes", () => {
     expect(box).toHaveValue("keep this change");
   });
   it("changes no standing permission when a mode is picked", async () => {
-    // BUG-70 — the whole defect. Pressing a chip used to POST four
+    // The whole defect. Pressing a chip used to POST four
     // `/api/capability-modes/<cap>/<mode>` changes: global, permanent, and
     // without the step-up the Permissions page demands for the same transition.
     // The mode is now this conversation's posture, so nothing standing is
@@ -967,7 +967,7 @@ describe("Build project requirement", () => {
     });
     await fireEvent.click(sendButton());
 
-    // COMPOSER-03 — the select is behind `+` now. What must not change is that
+    // The select is behind `+` now. What must not change is that
     // a running turn cannot have its boundary moved out from under it.
     await openComposerProject();
     await waitFor(() =>
@@ -1063,7 +1063,7 @@ describe("Build background work rail", () => {
 });
 
 describe("Build transcript rendering", () => {
-  // Build shows the same model prose as Chat, so the BUG-03 fix has to reach
+  // Build shows the same model prose as Chat, so the earlier fix has to reach
   // it too — a plan full of code fences is exactly what this view produces.
   it("renders a markdown answer as real elements", async () => {
     stubFetch(baseRoutes());
@@ -1087,7 +1087,7 @@ describe("Build transcript rendering", () => {
   });
 });
 
-// BUG-242 — Build used to mount an empty conversation after a reload. The turn
+// Build used to mount an empty conversation after a reload. The turn
 // was never lost, but the page the owner was working on a second ago did not
 // come back, and nothing on screen said where the work went. Build is where the
 // approvals for a change live, which is why this cost more there than in Chat.
@@ -1207,7 +1207,7 @@ describe("Build conversation restore", () => {
     expect(await screen.findByText("Answer 2.")).toBeInTheDocument();
   });
 
-  // RU-14 — a Build turn the owner paused reopens as paused and Resume
+  // A Build turn the owner paused reopens as paused and Resume
   // continues the same turn, as in Chat.
   it("resumes a paused Build turn as the same turn", async () => {
     stubFetch(baseRoutes({
@@ -1249,7 +1249,7 @@ describe("Build conversation restore", () => {
   });
 });
 
-// B14 — the core act of coding review used to be a route change away: the diff
+// The core act of coding review used to be a route change away: the diff
 // lived only in the Approvals inbox. Build now reads it where it was proposed.
 describe("Build inline diff review", () => {
   const PENDING = {
@@ -1318,7 +1318,7 @@ describe("Build inline diff review", () => {
   });
 
   it("puts a narrow window's workbench drawer away when an approval is raised", async () => {
-    // UX-BUILD-03 — approval review overrides the normal inspector. Narrow, the
+    // Approval review overrides the normal inspector. Narrow, the
     // workbench is a modal drawer over the transcript where the approval is.
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
       // A tablet: narrow, but not a phone, whose bar has no side panel buttons.
@@ -1392,7 +1392,7 @@ describe("Build inline diff review", () => {
 });
 
 /*
- * REM-BUILD-02 — one execution context, said in one place.
+ * One execution context, said in one place.
  *
  * Build's boundary line named the Project, the repository and the attachments:
  * everything about what a turn touches and nothing about where it runs. An
@@ -1426,7 +1426,7 @@ function boundaryView(over: Record<string, unknown> = {}) {
 }
 
 describe("the execution boundary Build names", () => {
-  // DEC-06 step 1 — the line is the server's answer, not three reads and the
+  // The line is the server's answer, not three reads and the
   // browser's opinion of them.
   it("names where the turn would run, beside what it would touch", async () => {
     stubFetch(
@@ -1447,7 +1447,7 @@ describe("the execution boundary Build names", () => {
   });
 
   it("orders the boundary Project → repository → environment → model", async () => {
-    // UX-BUILD-02 — the line named where a turn runs and not what answers it.
+    // The line named where a turn runs and not what answers it.
     stubFetch(
       baseRoutes({
         "GET /api/build/boundary": boundaryView({
@@ -1476,7 +1476,7 @@ describe("the execution boundary Build names", () => {
   });
 
   it("says the project files the work and names the folder it runs in", async () => {
-    // BUG-316 — "Working in <project>" promised a folder the turn never used:
+    // "Working in <project>" promised a folder the turn never used:
     // a managed project's commands run at the workspace root.
     stubFetch(baseRoutes({ "GET /api/build/boundary": boundaryView({ works_in: "my-workspace" }) }));
     await renderBuildWithProject();
@@ -1545,7 +1545,7 @@ describe("the execution boundary Build names", () => {
   });
 });
 
-// UX-CHAT-02 in Build — the closed evidence line counts what the turn read, as
+// The closed evidence line counts what the turn read, as
 // Chat's does. Found by the 2026-10-03 live round: a turn that read two files
 // said only "5 calls".
 describe("Build's turn evidence", () => {

@@ -1,5 +1,5 @@
 /**
- * QUI-L12 — Work's lists paginate after 50 rows.
+ * Work's lists paginate after 50 rows.
  *
  * One number for every list on the Work page, so Tasks, Goals and Projects
  * cannot each pick their own.

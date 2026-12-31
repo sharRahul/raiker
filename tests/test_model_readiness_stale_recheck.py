@@ -1,4 +1,4 @@
-"""BUG-238 — a stale observation is re-checked, not turned into a setup prompt.
+"""A stale observation is re-checked, not turned into a setup prompt.
 
 A readiness observation has a TTL so that no turn runs on a claim older than the
 owner's window. It was *also* deciding whether the model was set up at all: once

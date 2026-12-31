@@ -1,5 +1,5 @@
 /**
- * BUG-71 — what the Memory page is allowed to promise.
+ * What the Memory page is allowed to promise.
  *
  * "Raiker will propose useful facts for review" is true only when the
  * `memory_write_execution` gate is on and its decision mode is not `deny`.

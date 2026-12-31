@@ -22,7 +22,7 @@ try:  # pragma: no cover - import guard exercised by environment, not tests
 except Exception:  # noqa: BLE001 - any import/runtime failure means fall back to scrypt
     ARGON2_AVAILABLE = False
 
-# scrypt cost parameters (spec §5 fallback).
+# Scrypt cost parameters (used when the preferred hash is unavailable).
 _SCRYPT_N = 2**17
 _SCRYPT_R = 8
 _SCRYPT_P = 1

@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
   /**
-   * QUI-L02 — layout B, list and detail.
+   * Layout B, list and detail.
    *
    * A list of same-height rows on the left and the selected item on the right,
    * at most 680 px wide. Long lists never become long pages: the list scrolls

@@ -1,4 +1,4 @@
-"""BUG-72 — a turn that really runs a tool must survive its own tool call.
+"""A turn that really runs a tool must survive its own tool call.
 
 With `web_fetch` enabled and its decision mode at **Allow**, every turn that
 called it came back as the whole answer:
@@ -300,6 +300,6 @@ class TestOneRetryForATransportFailureAndNoneForADecision:
         assert calls == calls[:1]
 
     def test_the_retry_event_type_is_declared(self) -> None:
-        # FIXED-97: an emitted event type that is not declared kills the turn at
+        # An emitted event type that is not declared kills the turn at
         # the moment it tries to say what happened.
         assert "model_request_retried" in EVENT_TYPES

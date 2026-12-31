@@ -1,4 +1,4 @@
-"""The provider price synchronisation job (BUG-21).
+"""The provider price synchronisation job.
 
 The registry stores what a price *was*. This module decides *when to go and
 look*, and what to do when looking fails.
@@ -202,7 +202,7 @@ class PriceSynchroniser:
         ``models`` is the provider-model list the catalogue listing already
         returns. Only entries carrying a complete, parseable price are recorded,
         against their exact published id. A catalogue that publishes no prices at
-        all (OpenAI, Gemini) is a successful sync that recorded nothing — not an
+        all (the chat-completions provider, Gemini) is a successful sync that recorded nothing — not an
         error, and not a reason to discard what documentation supplied.
         """
         recorded = 0

@@ -86,7 +86,7 @@ describe("ApprovalModeControl", () => {
     expect(screen.getByRole("button", { name: /work in the sandbox/i })).toBeInTheDocument();
   });
 
-  // BUG-219 — the unattended posture. It must be selectable, and the menu must
+  // The unattended posture. It must be selectable, and the menu must
   // say what it does, because the mode next to it means the opposite.
   it("offers the unattended decline posture and says what it does", async () => {
     const save = stubModeApi("manual").mockResolvedValue({ approval_mode: "dont_ask" });

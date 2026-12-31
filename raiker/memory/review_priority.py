@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""DEC-13 step 3 — which memories are worth the owner's review first, and why.
+"""Which memories are worth the owner's review first, and why.
 
 "Calculate review priority from retention, sensitivity, use, verification,
 conflict, provenance and pin — not from one opaque score." Memory said which

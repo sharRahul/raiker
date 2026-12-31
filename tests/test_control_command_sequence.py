@@ -1,4 +1,4 @@
-"""DEC-22 steps 1–2 — "serialize control decisions per session and reject stale commands."
+""""serialize control decisions per session and reject stale commands."
 
 A tab's stop and steer were applied in whatever order they reached the host, so
 a steer delayed behind a later stop — or a retransmission of one already

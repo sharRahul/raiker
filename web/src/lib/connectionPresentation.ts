@@ -1,5 +1,5 @@
 /**
- * QUI-L07 — how a connection's state is put into words on Connections ›
+ * How a connection's state is put into words on Connections ›
  * Services. Moved from the Extensions hub's Connectors tab unchanged in
  * meaning: installed, connected, enabled and usable stay four separate facts,
  * and a connection that is not usable says which one is missing.
@@ -34,7 +34,7 @@ export function connectionSteps(extension: ExtensionView): LifecycleStep[] {
     {
       label: "Account connected",
       met: extension.connected,
-      // E2E-2 — a credential the service refused is still in the vault, so
+      // A credential the service refused is still in the vault, so
       // "no stored credential" would be untrue beside "sign in again".
       note: extension.connected
         ? "A credential is stored in the vault"
@@ -70,7 +70,7 @@ export function connectionBlockedCopy(extension: ExtensionView): string {
       return "Connected, but not enabled for this session.";
     case "capability_gate_closed":
       return "Its permission is turned off, so every call is refused. Turn it on in Permissions.";
-    // BUG-11 — enabled is not the same as enabled at runtime level, and the
+    // Enabled is not the same as enabled at runtime level, and the
     // two need different actions from the owner.
     case "capability_below_runtime_level":
       return "Its permission is on, but below the level that lets Raiker use it. Raise it in Permissions.";
@@ -97,7 +97,7 @@ const PERMISSIONS_REASONS = new Set([
 ]);
 
 /**
- * E2E-2 — where the owner lifts a block that names Permissions, opened at this
+ * Where the owner lifts a block that names Permissions, opened at this
  * connection's permission; `null` when the block is fixed somewhere else. The
  * copy says "in Permissions", so the way there must be beside it whatever
  * preset the connection uses.

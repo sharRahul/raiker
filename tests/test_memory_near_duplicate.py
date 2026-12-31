@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""FIXED-1439 — a proposal that repeats an approved memory says so."""
+"""A proposal that repeats an approved memory says so."""
 
 from __future__ import annotations
 

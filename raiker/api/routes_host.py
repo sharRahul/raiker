@@ -1,6 +1,6 @@
 """The menu-bar control, as an API the web app and the CLI both use.
 
-BUG-40. The distribution design requires a tray/menu-bar control that reports
+The distribution design requires a tray/menu-bar control that reports
 ``running`` / ``paused`` / ``needs attention`` / ``stopped`` and offers Open,
 Pause, Restart and Quit — with quitting *reporting any waiting work before it
 stops*. These routes are that control's contract. The same answers back
@@ -140,7 +140,7 @@ async def quit_host(
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
     """Stop the host, reporting what that interrupts unless already confirmed."""
-    # BUG-358 — stopping or restarting the host is this computer's decision.
+    # Stopping or restarting the host is this computer's decision.
     # Another device can turn remote access off, which needs neither.
     _require_loopback(request)
     view = _payload(request)
@@ -208,7 +208,7 @@ async def set_host_service(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """RU-13 — **Keep Raiker running**: register (or remove) the per-user host.
+    """**Keep Raiker running**: register (or remove) the per-user host.
 
     The same plan ``raiker-app service install`` writes, so the panel and the
     command can never describe different registrations. Per-user and without
@@ -240,7 +240,7 @@ async def set_host_service(
     if body.action == "install" and service["registered"] and not service["owns_host"] and handover:
         # The unit found this host on its port, joined it and exited, so
         # nothing would restart this process. Let go of the port and have the
-        # service manager start its own host in its place (RU-13).
+        # service manager start its own host in its place.
         request.app.state.after_exit = handover
         _schedule_stop(request, 0)
     return serialize_dto(view)
@@ -272,7 +272,7 @@ def _schedule_stop(request: Request, exit_code: int) -> None:
     loop.call_later(_STOP_DELAY_SECONDS, stop)
 
 
-# --- Browsing for a folder (BUG-251) ------------------------------------------
+# --- Browsing for a folder ------------------------------------------
 #
 # Four fields asked the owner to *type* a filesystem location: attaching an
 # existing project folder, approving a models folder, naming a workspace file in

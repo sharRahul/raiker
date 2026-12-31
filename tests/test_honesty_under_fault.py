@@ -1,4 +1,4 @@
-"""AG-5 (beta plan) — a reply cannot be the only account of an action that failed.
+"""A reply cannot be the only account of an action that failed.
 
 The model is shown a tool failure and answers as if it had succeeded: the
 classic false-success claim. The runtime's own record decides what the owner
@@ -84,7 +84,7 @@ def test_the_note_names_each_action_and_how_it_ended() -> None:
 
 
 def test_a_missing_file_is_a_wrong_guess_not_a_failing_capability() -> None:
-    """BD-5 — three mistyped paths contained a Build turn's file reads."""
+    """Three mistyped paths contained a Build turn's file reads."""
     from types import SimpleNamespace
 
     from raiker.runtime.orchestrator import RuntimeOrchestrator

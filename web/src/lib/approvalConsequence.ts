@@ -1,7 +1,7 @@
 /**
  * What an approval would actually do, read off the proposal it carries.
  *
- * REM-APPROVAL — an approval with no diff fell through to one thing: a `<pre>`
+ * An approval with no diff fell through to one thing: a `<pre>`
  * of `JSON.stringify(arguments)`. For a file change or a patch the page shows
  * the change itself, which is the decision; for everything else — a command, an
  * outbound request, a message, a push — the owner was handed the request body
@@ -33,7 +33,7 @@ export interface ConsequenceFact {
 
 /** The keys worth lifting, in the order a reviewer needs them. */
 const FIELDS: { keys: string[]; label: string }[] = [
-  // QUI-F07 — which of the owner's accounts acts. Written by the server from
+  // Which of the owner's accounts acts. Written by the server from
   // the account it resolved, never by the model, so it names the real one.
   { keys: ["account"], label: "Account" },
   { keys: ["command", "argv", "cmd"], label: "Command" },

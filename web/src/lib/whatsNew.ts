@@ -1,5 +1,5 @@
 /**
- * QUI-H04 — one dismissible line on Home after Raiker is updated.
+ * One dismissible line on Home after Raiker is updated.
  *
  * The version this browser last acknowledged is kept in local storage: it is a
  * per-viewer convenience, not a record. The first version a browser ever sees

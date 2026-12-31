@@ -11,7 +11,7 @@
   let library = $state<ModelLibraryView | null>(null);
   let root = $state("");
   let busy = $state(false);
-  // BUG-251 — an approved folder can be browsed to rather than spelled.
+  // An approved folder can be browsed to rather than spelled.
   let browsing = $state(false);
   let error = $state<string | null>(null);
   let notice = $state<string | null>(null);
@@ -123,7 +123,7 @@
       <!-- The placeholder is not an example path. `D:\Models` cannot exist on
            macOS or Linux, so on two of the three platforms Raiker ships for it
            was teaching the wrong shape. Browse… beside this field lists the
-           host's own folders (BUG-251), which is the right way to offer a
+           host's own folders, which is the right way to offer a
            concrete answer without guessing which machine this is. -->
       <label
         ><span>Absolute folder path</span><input
@@ -213,7 +213,7 @@
   .library-layout {
     --text-muted: var(--text-2);
     display: grid;
-    /* BUG-284 — an implicit grid column is `auto`, which sizes to the widest
+    /* An implicit grid column is `auto`, which sizes to the widest
        item's max-content and refuses to shrink below its min-content. One long
        row inside therefore made this 450px wide in a 366px phone and the whole
        panel drew over the page. `minmax(0, 1fr)` is the same single column that
@@ -306,7 +306,7 @@
   }
   .model-grid {
     display: grid;
-    /* BUG-284 — `minmax(300px, 1fr)` has a hard floor: on a 390px phone the
+    /* `minmax(300px, 1fr)` has a hard floor: on a 390px phone the
        track stays 300px inside a ~290px column and the grid bleeds out of the
        panel. `min(300px, 100%)` keeps the 300px preference where there is room
        and lets the track shrink where there is not. */

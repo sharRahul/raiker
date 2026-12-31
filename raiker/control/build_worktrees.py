@@ -1,7 +1,7 @@
-"""BR-03 — a separate worktree, on an owned branch, for each concurrent piece of Build work.
+"""A separate worktree, on an owned branch, for each concurrent piece of Build work.
 
 Two Build conversations writing into one checkout change each other's files,
-branch and diff without either saying so. The answer BR-03 asks for is a
+branch and diff without either saying so. The answer described here is a
 worktree per task: its own folder, its own branch, the same repository.
 
 A task worktree here is:

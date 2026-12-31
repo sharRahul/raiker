@@ -1,4 +1,4 @@
-"""BUG-21 — the historical price registry, its sync job, and its API surface.
+"""The historical price registry, its sync job, and its API surface.
 
 The behaviours worth defending are the ones a naive "current price" column got
 wrong: a price is a fact with a date, a poll is not a change, an exact model id

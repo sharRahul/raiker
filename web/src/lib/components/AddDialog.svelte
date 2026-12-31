@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-L04 — layout D, the Add dialog.
+   * Layout D, the Add dialog.
    *
    * A page shows what you have; adding something new happens here. A 640 px
    * centred dialog: search, categories, one card per option, then the chosen

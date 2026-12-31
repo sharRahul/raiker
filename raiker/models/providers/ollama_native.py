@@ -1,6 +1,6 @@
 """Ollama's own chat API, so Raiker can say how much context to load.
 
-Ollama's OpenAI-compatible route (``/v1/chat/completions``) takes no
+Ollama's chat-completions route (``/v1/chat/completions``) takes no
 ``num_ctx``: a model loads at Ollama's default, which on Ollama 0.40 is the
 model's full trained context. Measured on the Windows test PC on 2026-11-25,
 ``qwen3.5:9b`` loaded at 262,144 tokens, 15 GB on a 16 GB card, 8 % on the CPU,
@@ -14,7 +14,7 @@ for. Steps rather than an exact size, because every different ``num_ctx`` makes
 Ollama reload the model: a conversation grows through a few steps, not a reload
 per turn.
 
-Only the request and the reply's shape differ from the OpenAI route; the
+Only the request and the reply's shape differ from the chat-completions provider route; the
 origin is the same policy-checked one (the ``/v1`` suffix replaced), and the
 reply is read into the same :class:`ModelResponse` and stream events.
 """

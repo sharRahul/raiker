@@ -3,13 +3,13 @@
  *
  * Three closures share one surface, so they share one spec:
  *
- * * **BUG-221 step 2** — a plugin may contribute skills. They must arrive
+ * * A plugin may contribute skills. They must arrive
  *   *switched off*, be credited to the plugin on the row, and not offer the two
  *   controls the next reconcile would undo.
- * * **BUG-221 step 3** — a plugin may *offer* an MCP server. The tab has to make
+ * * A plugin may *offer* an MCP server. The tab has to make
  *   "offered" and "added" different things on screen, because that difference is
  *   the whole safety property.
- * * **BUG-225 step 1** — what a channel message is in a turn is decided. The tab
+ * * What a channel message is in a turn is decided. The tab
  *   has to say so.
  *
  * Live rather than mocked for the same reason as the hooks spec: the point is
@@ -67,7 +67,7 @@ function removeContributions() {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -172,8 +172,7 @@ test("an offered MCP server is offered, not connected (BUG-221)", async ({ page 
   await capture(page, `${SHOTS}/bug-221-plugin-mcp-offer.png`);
 });
 
-// The channel *contract* is asserted here because this spec is where BUG-225's
-// step 1 was closed. Everything the surface does with it — pairing, enabling,
+// The channel *contract* is asserted here because this spec is where the step 1 was closed. Everything the surface does with it — pairing, enabling,
 // the governed test delivery, the five conditions — belongs to the channel
 // surface and is covered by `bug-225-channels-live.spec.ts`; duplicating it here
 // would mean two places to update and two chances to update only one.
@@ -262,7 +261,7 @@ for (const [label, viewport] of [
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow, `${tab} overflows horizontally at ${label}`).toBeLessThanOrEqual(1);
-      // The selected tab has to be the one on screen (FIXED-257).
+      // The selected tab has to be the one on screen.
       const selected = page.locator('[role="tab"][aria-selected="true"]');
       await expect(selected).toBeInViewport();
     }

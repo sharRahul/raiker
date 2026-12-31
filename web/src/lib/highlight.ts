@@ -1,6 +1,5 @@
 /**
- * A locally-shipped, allowlisted syntax highlighter for rendered code blocks
- * (BUG-23).
+ * A locally-shipped, allowlisted syntax highlighter for rendered code blocks.
  *
  * Raiker's built UI makes no external requests, and that has to stay true with
  * highlighting on — so there is no CDN grammar, no lazy-loaded language pack,
@@ -286,7 +285,7 @@ const FILENAME_LANGUAGES: Record<string, string> = {
 };
 
 /**
- * The language token to highlight a file as, from its name alone (B13).
+ * The language token to highlight a file as, from its name alone.
  *
  * Returns `""` when nothing in the name says what the file is — the viewer then
  * renders plain escaped text with no label, which is the same refusal to guess

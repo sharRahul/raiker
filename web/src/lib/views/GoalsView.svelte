@@ -3,7 +3,7 @@
   import { flashOnChange } from "../flashOnChange";
   import { failure } from "../errorCopy";
   /**
-   * PA-D01 / PA-D06 — Work → Goals.
+   * Work → Goals.
    *
    * A goal is an outcome the owner can come back to: success criteria, a plan
    * of steps that run as ordinary tasks, and a state the server owns. This page
@@ -65,7 +65,7 @@
   let criteria = $state<CriterionDraft[]>([{ text: "", mandatory: true, validator: "steps_finish" }]);
   let steps = $state<StepDraft[]>([{ title: "", instruction: "", surface: "chat", depends_on: [], criteria: [0] }]);
   let formError = $state<string | null>(null);
-  // QUI-F03 / BUG-355 — a goal started from Chat: which conversation filled the
+  // A goal started from Chat: which conversation filled the
   // form, and the project that conversation is filed in.
   let draftFrom = $state<string | null>(null);
   let draftProject = $state<string | null>(null);
@@ -565,7 +565,7 @@
   .model-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .goal-form label.inline, .chips label { display: inline-flex; gap: 0.3rem; align-items: center; }
   fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
-  /* FIXED-1408 — Add criterion and Add step at their own width, like every
+  /* Add criterion and Add step at their own width, like every
      other add action, not stretched across the fieldset. */
   fieldset > button { justify-self: start; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
@@ -578,7 +578,7 @@
   .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .layout { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
   .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-  /* QUI-L12 — list rows are at least 64 px, the same height across Work. */
+  /* List rows are at least 64 px, the same height across Work. */
   .goal-card { width: 100%; min-height: 64px; text-align: left; display: grid; gap: 0.3rem; justify-items: start; align-content: center; }
   .goal-card.selected { outline: 2px solid var(--accent); }
   .goal-title { font-weight: 500; overflow-wrap: anywhere; }

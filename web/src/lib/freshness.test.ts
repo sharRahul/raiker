@@ -1,5 +1,5 @@
 /*
- * NEW-HOME-01 and NEW-MAP-01 — the four states `null` was standing in for.
+ * The four states `null` was standing in for.
  *
  * The defect both pages had was a single value carrying "not read yet", "the
  * read failed" and "nothing to report" at once, so each page picked whichever

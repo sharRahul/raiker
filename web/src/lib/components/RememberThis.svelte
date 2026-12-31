@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Review 07 §2 — "Remember this", taught on purpose from one exchange.
+   * "Remember this", taught on purpose from one exchange.
    *
    * The owner edits the fact, chooses who it is about (them, every project; or
    * this project only) and how long it lasts, and only then saves. Saving goes

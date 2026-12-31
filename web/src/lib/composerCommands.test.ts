@@ -1,5 +1,5 @@
 /**
- * Composer ergonomics (GAP-BUILD B19, GAP-CHAT C14).
+ * Composer ergonomics.
  *
  * The parsing rules are the whole risk surface here: a mis-parsed `/` or `@`
  * either eats what the owner typed or sends something they did not. Every case

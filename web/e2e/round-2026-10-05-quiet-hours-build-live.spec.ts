@@ -1,7 +1,7 @@
 /**
- * The 2026-10-05 (third) round, Build half: BUG-317 on a real turn.
+ * The 2026-10-05 (third) round, Build half: where an approval notice sits on a real turn.
  *
- * A Build turn on Anthropic proposes a shell command; Build lists it under
+ * A Build turn on the hosted provider proposes a shell command; Build lists it under
  * **Waiting on you** with Accept beside it, and the shell's floating approval
  * card — which used to appear over the end of that card offering the same
  * decision — must not. Runs on the same host and workspace as

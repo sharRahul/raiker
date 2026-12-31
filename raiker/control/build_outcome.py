@@ -1,4 +1,4 @@
-"""BR-D01 — what a Build turn may truthfully claim about the change it made.
+"""What a Build turn may truthfully claim about the change it made.
 
 A plausible patch, or the model saying it ran the tests, is not a verified
 outcome. This reads two records the runtime wrote itself — the turn's tool
@@ -151,7 +151,7 @@ def _patch_paths(patch: str) -> list[tuple[str, bool]]:
 def read_back_writes(
     tool_actions: Iterable[Mapping[str, Any]], workspace_root: str | Path, *, authority: Any = None,
 ) -> list[dict[str, Any]]:
-    """BR-D01 — read each file the turn wrote back from disk, once per path.
+    """Read each file the turn wrote back from disk, once per path.
 
     ``matches``: a whole-file write is on disk exactly as written, or an edit's
     new text is still there. ``present``: a patched or generated file exists
@@ -222,7 +222,7 @@ def classify_build_turn(
     selected repository's); ``None`` accepts any folder. ``readback`` is
     :func:`read_back_writes`; ``target_drift`` is the list of target fields that
     moved since the turn began. ``review`` is the stored review of the patch
-    in the working tree now (BR-D04), when one was taken; a high-severity
+    in the working tree now, when one was taken; a high-severity
     finding on it keeps the turn short of verified. ``turn_status`` is the
     turn's own recorded status; ``stopped`` means the owner stopped it.
     """
@@ -328,7 +328,7 @@ def classify_build_turn(
             outcome, reason = "completed_unverified", _REASONS["target_changed"]
         elif review is not None and int((review.get("counts") or {}).get("high") or 0) > 0:
             outcome, reason = "completed_unverified", _REASONS["review_high"]
-    # BR-09 — a change only some of which happened is not a completed one, and
+    # A change only some of which happened is not a completed one, and
     # a turn the owner stopped is reported as stopped, whatever ran before.
     if unapplied and outcome in {"completed_verified", "completed_unverified"}:
         outcome, reason = "partially_completed", _REASONS["partially_completed"]
@@ -372,7 +372,7 @@ def checks_due(
     checks: Sequence[str],
     expected_cwd: str | None = None,
 ) -> list[str]:
-    """RU-22 — the declared checks the runtime should still run for this turn.
+    """The declared checks the runtime should still run for this turn.
 
     Those that did not run, exactly as written and in the ``expected_cwd``
     folder, after the turn's last file change. Nothing when the turn changed no file, when a check is waiting on

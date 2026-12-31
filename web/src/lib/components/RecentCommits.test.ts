@@ -1,5 +1,5 @@
 /**
- * BR-D05 — recent commits say which Raiker made, from what the server proved.
+ * Recent commits say which Raiker made, from what the server proved.
  */
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";

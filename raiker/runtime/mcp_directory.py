@@ -1,4 +1,4 @@
-"""Raiker's connector directory: official remote MCP servers, as Claude lists them.
+"""Raiker's connector directory: official remote MCP servers.
 
 An entry is a description, never a connection. Adding one runs the ordinary
 governed create path (``create_remote_mcp_server``) and its tools still wait

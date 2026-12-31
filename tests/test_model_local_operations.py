@@ -16,7 +16,7 @@ def test_operation_lifecycle_is_durable_and_owner_scoped(tmp_path: Path) -> None
     assert operation.state == "queued"
     assert service.list("owner-a")[0].operation_id == operation.operation_id
     assert service.list("owner-b") == []
-    # BUG-75 — nothing has started, so there is no worker to co-operate with:
+    # Nothing has started, so there is no worker to co-operate with:
     # the request reaches its terminal state rather than waiting for one.
     assert service.cancel("owner-a", operation.operation_id).state == "cancelled"
 
@@ -115,7 +115,7 @@ def test_abandoned_running_operation_is_failed_on_recovery(tmp_path: Path) -> No
 
 
 def test_abandoned_queued_operation_is_failed_on_recovery(tmp_path: Path) -> None:
-    """GCR-25 — a queued row at startup has no dispatcher and never will.
+    """A queued row at startup has no dispatcher and never will.
 
     `queued` used to be left out of the recovery sweep. That is right while a
     process is live, where a queued row is one a dispatcher is about to claim.
@@ -179,7 +179,7 @@ def test_operation_storage_redacts_url_credentials_and_absolute_destination(tmp_
 
 
 def test_a_late_progress_row_cannot_overwrite_a_cancellation(tmp_path: Path) -> None:
-    """GCR-20 — the race that lost a Cancel, run in the order it happened.
+    """The race that lost a Cancel, run in the order it happened.
 
     A worker read `running`, the owner pressed Cancel, and the worker then stored
     the progress row it had already computed — with `state="running"` — over the
@@ -204,7 +204,7 @@ def test_a_late_progress_row_cannot_overwrite_a_cancellation(tmp_path: Path) -> 
 
 
 def test_a_completion_that_arrives_after_a_cancel_settles_as_cancelled(tmp_path: Path) -> None:
-    """GCR-23 — the owner's decision stands, and the row still reaches a terminal state."""
+    """The owner's decision stands, and the row still reaches a terminal state."""
     service = ModelOperationService(SQLiteStore(tmp_path))
     operation = service.start(
         "owner",
@@ -234,7 +234,7 @@ def test_a_worker_cannot_claim_an_operation_the_owner_already_cancelled(tmp_path
 
 
 def test_retry_is_refused_from_a_running_or_completed_operation(tmp_path: Path) -> None:
-    """GCR-21 — Retry checked the kind and the payload, and never the state.
+    """Retry checked the kind and the payload, and never the state.
 
     So pressing it against a job that was still running re-queued the row and
     started a second worker over the same destination, and pressing it against a
@@ -286,7 +286,7 @@ def test_a_cancelled_operation_can_be_started_again(tmp_path: Path) -> None:
 
 
 def test_a_conversion_owns_its_artifacts_and_never_its_output_directory(tmp_path: Path) -> None:
-    """GCR-19 — the cleanup boundary is the operation's files, not a library folder.
+    """The cleanup boundary is the operation's files, not a library folder.
 
     The output directory of a conversion is a directory the owner chose for
     their converted models. It holds the ones that succeeded. Reporting it as

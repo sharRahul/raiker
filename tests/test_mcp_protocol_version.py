@@ -1,4 +1,4 @@
-"""BUG-234 — the MCP revision Raiker offers, accepts, and refuses.
+"""The MCP revision Raiker offers, accepts, and refuses.
 
 Raiker negotiated `2024-11-05` for five revisions. That is not merely dated: a
 server implementing only the current revision refuses the older handshake, so it

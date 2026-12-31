@@ -5,7 +5,7 @@ but the update boundary is platform independent: verify a signed manifest and
 artifact before touching the installation, retain a recovery point, prepare any
 migration off to the side, then replace the installed tree by rename.
 
-BUG-44 adds the half in front of that: the **channel**. An installed Raiker reads
+This adds the half in front of that: the **channel**. An installed Raiker reads
 a signed index published by ``.github/workflows/release.yml``, finds the entry for
 its own target, and refuses everything else — a bad signature, an index for a
 platform it is not, a version that is not newer than the one running. Only then
@@ -38,7 +38,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from raiker.contracts.views import View
 
-#: DEC-21 Updates — the longest release note a channel index may carry. Notes
+#: The longest release note a channel index may carry. Notes
 #: are read on the Updates page before anything is fetched; this keeps them a
 #: summary rather than a document, and bounds what a status check stores.
 MAX_RELEASE_NOTES_CHARS = 4000
@@ -69,7 +69,7 @@ class ChannelUpdate(View):
     signature: str
     signed: bool
     released_at: str
-    #: DEC-21 Updates — the artifact's size in bytes, which is also the most a
+    #: The artifact's size in bytes, which is also the most a
     #: download of it may read, and what the release says it changes. ``None``
     #: from an index published before either was recorded.
     size: int | None = None
@@ -216,7 +216,7 @@ def _verified_digest(bundle: Path, manifest: dict[str, Any]) -> str:
     return digest
 
 
-#: DEC-17 step 7 — room left over once an update has been staged and the
+#: Room left over once an update has been staged and the
 #: running version copied to its recovery point. A disk filled to the last byte
 #: by an update is a host that cannot write its own database afterwards.
 UPDATE_SPACE_HEADROOM_BYTES = 64 * 1024 * 1024
@@ -257,7 +257,7 @@ def _volume(path: Path) -> int:
 def _check_space(
     *, bundle: Path, install: Path, recoveries: Path, free_space: FreeSpace
 ) -> None:
-    """Refuse before the first write when the update cannot fit (DEC-17 step 7).
+    """Refuse before the first write when the update cannot fit.
 
     Staging lands beside the installation and the recovery copy under the
     recovery root. When both are on one volume they need room together; on two
@@ -308,7 +308,7 @@ HealthCheck = Callable[[Path, str], bool]
 
 
 def installed_tree_healthy(install: Path, version: str) -> bool:
-    """DEC-17 step 7's health check, read from the live path after the swap.
+    """The health check, read from the live path after the swap.
 
     The tree at the installation path must say it is the version the signed
     manifest named — ``version.txt``, and ``installation.json`` where the build
@@ -356,7 +356,7 @@ def apply_signed_update(
     installation. The final change is two sibling-directory renames; if the
     second rename fails, the first is immediately rolled back.
 
-    DEC-17 step 7 adds the two ends of that: the update is refused before the
+    This adds the two ends of that: the update is refused before the
     first write when the volume cannot hold the staged tree and the recovery
     copy (``update_insufficient_space``), and after the swap ``health_check``
     reads the live path — a tree that is not the release the manifest named is
@@ -476,7 +476,7 @@ class RecoveryPoint:
     path: Path
     files: int
     bytes: int
-    #: DEC-21 Updates — the database generation that build can open, from its
+    #: The database generation that build can open, from its
     #: own ``installation.json``; ``None`` for a build that did not record one.
     schema_generation: int | None = None
 

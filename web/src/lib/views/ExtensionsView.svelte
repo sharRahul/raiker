@@ -1,7 +1,7 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
   /**
-   * QUI-L07 — Connections: what Raiker is connected to.
+   * Connections: what Raiker is connected to.
    *
    * Four tabs. **Services** lists the services that are connected and adds
    * new ones in a dialog; **Channels** does the same for messaging channels;
@@ -26,7 +26,7 @@
   let { tab = "services", kind: initialKind = undefined }: { tab?: string; kind?: AdvancedKind } =
     $props();
 
-  // BUG-79 — reads the installed records and this workspace's own signing
+  // Reads the installed records and this workspace's own signing
   // posture, so `verified` and `present only` never look identical.
   let plugins = $state<PluginsView | null>(null);
   let pluginsError = $state<string | null>(null);
@@ -50,7 +50,7 @@
   }
 
   /**
-   * BUG-222 — the owner's off switch.
+   * The owner's off switch.
    *
    * `config/hooks.json` travels with a repository, so cloning a project can
    * bring rules that run commands on this machine. Editing someone else's
@@ -355,7 +355,7 @@
         </details>
       </section>
 
-      <!-- REM-EXT-01 — operator reference, kept and moved out of the reading
+      <!-- Operator reference, kept and moved out of the reading
            order. What a handler *may be* is the same four clauses on every
            visit; what an owner opens this tab for is whether their rule ran.
            Collapsed with the counts in the summary, so the page still answers
@@ -480,7 +480,7 @@
                     <span class="note">{plugin.signature.remediation}</span>
                   {/if}
                   {#if plugin.code_runtime}
-                    <!-- BUG-308 — never a claim of containment this machine
+                    <!-- Never a claim of containment this machine
                          cannot keep: where its own code would run, here. -->
                     <span class="note" data-testid="plugin-code-runtime">
                       <strong>Code:</strong> {plugin.code_runtime.summary}
@@ -501,7 +501,7 @@
       {/if}
     </section>
     {#if plugins !== null}
-      <!-- REM-EXT-01 — the contribution catalogue is reference, not state. It
+      <!-- The contribution catalogue is reference, not state. It
            says the same four things about every plugin and about none, and it
            sat below the inventory as a full card of equal weight. Collapsed,
            with the count that is the actual question in the summary. -->
@@ -646,7 +646,7 @@
   .matcher,
   .events summary { cursor: pointer; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
   .events-h { font-size: var(--text-md); font-weight: 500; margin: 0; display: inline; }
-  /* FIXED-1399 — every card on these tabs titles at one size; three used the
+  /* Every card on these tabs titles at one size; three used the
      page-heading size and three the card size, side by side. */
   .card > h2:not(.sr-only) { font-size: var(--text-md); font-weight: 600; margin: 0 0 var(--space-2); }
   .handler-type {

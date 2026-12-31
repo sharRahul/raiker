@@ -13,7 +13,7 @@
   } = $props();
 
   /*
-   * NEW-PERM-03 — what the agent may do with this capability, said only as far
+   * What the agent may do with this capability, said only as far
    * as the page has actually been told.
    *
    * Invariant: a mode that is missing, misspelt or newer than this build is
@@ -27,7 +27,7 @@
   /**
    * What this table says the agent carries.
    *
-   * REM-PERM-02 — the mode words come from the one owner vocabulary, so one
+   * The mode words come from the one owner vocabulary, so one
    * policy has one name on every screen.
    *
    * The three verdicts that are *not* modes stay as they are: unavailable, not
@@ -74,7 +74,7 @@
     <p class="matrix-note">
       The {gates.length} of {total} capabilities this account configures the most authority for.
       Change any of them in the list below, where all {total} are.
-      <!-- NEW-PERM-03 — the heading claimed carried authority, and this table
+      <!-- The heading claimed carried authority, and this table
            reads account configuration. What a turn may actually do is narrowed
            again by the task's own scope and by the runtime's checks at the
            moment it asks, so the summary says which of the two it is. -->
@@ -87,7 +87,7 @@
       <tbody>
         {#each gates as gate (gate.capability)}
           <tr>
-            <!-- REM-PERM-02 — the name first, the identifier under it. A
+            <!-- The name first, the identifier under it. A
                  registry key is what an owner exports and quotes in a bug
                  report, not what they read a row by. -->
             <th scope="row">
@@ -120,7 +120,7 @@
   thead th { color:var(--text-2); font-size:var(--text-xs); font-weight:500; }
   tbody th { font-weight:500; }
   code { color:var(--text-3); font-family:var(--font-mono); font-size:var(--text-2xs); }
-  /* REM-PERM-02 — the name a person reads, above the identifier they quote. */
+  /* The name a person reads, above the identifier they quote. */
   .cap-name { display:block; color:var(--text-1); font-weight:500; }
   /* A persistent normal state is neutral. Success colour is spent on
      something that just happened or on a decision that was just confirmed; used

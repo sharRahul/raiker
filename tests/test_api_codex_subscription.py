@@ -13,7 +13,7 @@ from raiker.models.codex_app_server import CodexAccountStatus, CodexLogin
 
 
 class FakeCodexSessions:
-    """A local Codex client that is already signed in to somebody's ChatGPT."""
+    """A local subscription client that is already signed in to somebody's the subscription service."""
 
     def __init__(self, signed_in: bool = True) -> None:
         self.signed_in = signed_in
@@ -68,7 +68,7 @@ def test_subscription_routes_expose_safe_status_and_start_local_login(
     sessions = FakeCodexSessions()
     monkeypatch.setattr(routes, "_codex_sessions", lambda request: sessions)
 
-    # BUG-259 — Codex is signed in, and nobody here has said to use that
+    # The subscription client is signed in, and nobody here has said to use that
     # account. Those are different facts, and the read reports the second one
     # honestly instead of quietly adopting the first.
     status = client.get("/api/models/chatgpt-codex/status", headers=_headers(workspace))
@@ -79,7 +79,7 @@ def test_subscription_routes_expose_safe_status_and_start_local_login(
 
     login = client.post("/api/models/chatgpt-codex/login", headers=_headers(workspace))
     assert login.status_code == 200, login.text
-    # FIXED-1390 — the owner's browser opens the page, so the route hands it over.
+    # The owner's browser opens the page, so the route hands it over.
     assert login.json() == {
         "ok": True,
         "connection_status": "login_pending",
@@ -105,10 +105,10 @@ def test_subscription_routes_expose_safe_status_and_start_local_login(
 def test_reading_the_status_never_connects_the_subscription(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-259 — the defect: a fresh Raiker adopted whoever Codex was signed in as.
+    """The defect: a fresh Raiker adopted whoever the subscription client was signed in as.
 
-    Opening the setup page on a machine where somebody had once signed Codex in
-    connected that ChatGPT account, listed its models, and reported it as
+    Opening the setup page on a machine where somebody had once signed the subscription client in
+    connected that subscription account, listed its models, and reported it as
     connected — without anybody choosing it. A read must not do that however
     many times it is called.
     """

@@ -1,5 +1,5 @@
 /*
- * QUI-P05 — Allow for this task: the limits are required, start from the
+ * Allow for this task: the limits are required, start from the
  * server's draft, and the form sends only limits (the shape is the server's).
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";

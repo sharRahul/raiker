@@ -1,4 +1,4 @@
-"""BUG-194 — background execution, observation, and a terminal a run can be typed into.
+"""Background execution, observation, and a terminal a run can be typed into.
 
 The entry said each of these is a *component*, not a flag, and that shipping the
 flag alone would be worse than refusing: an orphan process holding a sandbox

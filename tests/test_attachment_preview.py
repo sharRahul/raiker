@@ -1,4 +1,4 @@
-"""BUG-07 — session-authorized, view-only file previews.
+"""Session-authorized, view-only file previews.
 
 Two claims are under test. The first is authorization: an attachment is
 previewable only by the account that uploaded it, and only from the conversation
@@ -734,7 +734,7 @@ def test_docx_fixture_is_shared_with_the_document_suite() -> None:
     assert DOCX_BYTES.startswith(b"PK\x03\x04")
 
 
-# ── BUG-28: taking a generated artifact away ────────────────────────────────
+# ── Taking a generated artifact away ────────────────────────────────
 #
 # Download is a different act from preview, so it gets its own authorization
 # test rather than riding on the preview ones: the whole risk of a byte route is
@@ -823,7 +823,7 @@ class TestAttachmentDownload:
         assert MD_SOURCE.split("\n")[0] not in str(payload)
 
 
-# ── BUG-27: where a generated file came from ───────────────────────────────
+# ── Where a generated file came from ───────────────────────────────
 
 
 class TestAttachmentProvenance:

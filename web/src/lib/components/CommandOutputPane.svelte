@@ -21,7 +21,7 @@
     sessionId?: string | null;
     visible?: boolean;
     /**
-     * B19 — bindable so `/terminal` in the Build composer opens the same pane
+     * bindable so `/terminal` in the Build composer opens the same pane
      * the header toggle opens. The slash command is a shortcut to this control,
      * not a second terminal.
      */
@@ -57,7 +57,7 @@
   }
 
   /**
-   * What actually ran this command (BUG-197).
+   * What actually ran this command.
    *
    * Empty for a run recorded before the column was written, and empty is shown
    * as nothing rather than as a guess — a run whose backend was never recorded
@@ -192,7 +192,7 @@
           <div class="output-head">
             <span class="command">{selected.safe_display}</span>
             <span class="facts">
-              <!-- BUG-197 — the run names its own backend from the moment it
+              <!-- The run names its own backend from the moment it
                    starts, so a command in flight already says where it is
                    running rather than waiting for its receipt to say so. -->
               {#if backendLabel(selected)}<b class="run-backend">{backendLabel(selected)}</b>{/if}{`${backendLabel(selected) ? " · " : ""}${selected.stdout_bytes + selected.stderr_bytes} bytes${selected.truncated ? " · truncated" : ""}`}

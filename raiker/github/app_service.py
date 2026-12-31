@@ -1,14 +1,14 @@
 """The trusted side of a GitHub App: its private key, its JWT, its installation tokens.
 
-ADD-27 GH-40…GH-42. Everything here runs in the Raiker host process, never in an
+Everything here runs in the Raiker host process, never in an
 agent's sandbox, and nothing it holds reaches a model, a transcript or a client:
 
 * The **private key** is read from its reference when a JWT is signed and
   dropped again. It is never written anywhere by this module.
 * A **JWT** is RS256, ``iat`` 60 seconds back for clock drift, ``exp`` nine
-  minutes ahead (GitHub allows ten), ``iss`` the Client ID (P2).
+  minutes ahead (GitHub allows ten), ``iss`` the Client ID.
 * An **installation token** is minted for one operation, narrowed to the
-  repository ids and permissions that operation needs (P3), kept in memory only
+  repository ids and permissions that operation needs, kept in memory only
   until shortly before GitHub's hour is up, and never stored.
 
 Validation answers whether an operator's App is usable as configured: the key
@@ -34,7 +34,7 @@ from raiker.github.http import GitHubHttp, GitHubHttpError
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
-#: The most an App needs for what Raiker does (spec §8.1). Anything beyond it is
+#: The most an App needs for what Raiker does. Anything beyond it is
 #: reported as excess when an operator's App is validated.
 PERMISSION_CEILING: dict[str, str] = {
     "metadata": "read",
@@ -52,9 +52,9 @@ OPERATION_PERMISSIONS: dict[str, dict[str, str]] = {
     "read_issue": {"issues": "read", "metadata": "read"},
     "read_pull_request": {"pull_requests": "read", "metadata": "read"},
     "issue_comment": {"issues": "write", "metadata": "read"},
-    # TOOL-20/22 — CI status and workflow runs, read-only.
+    # CI status and workflow runs, read-only.
     "read_checks": {"checks": "read", "actions": "read", "metadata": "read"},
-    # TOOL-21 — re-running a run's failed jobs, asked first.
+    # Re-running a run's failed jobs, asked first.
     "rerun_jobs": {"actions": "write", "metadata": "read"},
 }
 _LEVEL = {"read": 1, "write": 2, "admin": 3}
@@ -133,7 +133,7 @@ class GitHubAppService:
             raise AppServiceError(exc.reason, "Couldn't reach GitHub.") from None
         return response
 
-    # ── validation (GH-41) ──────────────────────────────────────────────
+    # ── Validation ──────────────────────────────────────────────
     def validate(self) -> dict[str, Any]:
         """Check the App as configured; record and return what was found."""
         checks: list[dict[str, str]] = []
@@ -191,7 +191,7 @@ class GitHubAppService:
         )
         return result
 
-    # ── installations (GH-42) ───────────────────────────────────────────
+    # ── Installations ───────────────────────────────────────────
     def installation_repositories(self, installation_id: str) -> list[dict[str, Any]]:
         return _installation_repositories(self, installation_id)
 
@@ -233,7 +233,7 @@ class GitHubAppService:
                 )
         return seen
 
-    # ── installation tokens (GH-40) ─────────────────────────────────────
+    # ── Installation tokens ─────────────────────────────────────
     def installation_token(
         self, installation_id: str, *, repository_ids: list[str], operation: str
     ) -> tuple[str, str]:

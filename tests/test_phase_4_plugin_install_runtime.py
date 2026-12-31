@@ -181,7 +181,7 @@ def test_plugin_install_rejects_paths_outside_workspace(tmp_path: Path) -> None:
     assert result.reason_code == "outside_workspace:manifest_path"
 
 
-# ── DEC-15 step 10: an update that grows authority waits for the owner ───────
+# ── An update that grows authority waits for the owner ───────
 
 
 def _install(ws: Path, manifest: dict[str, Any], name: str, **extra: object) -> Any:

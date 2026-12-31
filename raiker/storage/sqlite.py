@@ -48,9 +48,9 @@ from raiker.storage.store_errors import (
 # * The cache is bounded twice, least-recently-used: a per-thread limit, and an
 #   absolute process ceiling on key-bearing connections, because each holds key
 #   material that may be spent against a locked-memory allowance of a few
-#   megabytes (BUG-50, BUG-86). A thread's allowance is whichever is smaller.
+#   megabytes. A thread's allowance is whichever is smaller.
 
-# BUG-243 — words a full-text AND must not be allowed to require.
+# Words a full-text AND must not be allowed to require.
 #
 # Deliberately short and deliberately closed-class: articles, pronouns,
 # auxiliaries, prepositions and the question words. Every one of them is a word
@@ -74,7 +74,7 @@ _SEARCH_STOPWORDS = frozenset({
     "which", "while", "who", "whom", "whose", "why", "will", "with", "won",
     "would", "you", "your", "yours",
 }) | frozenset({
-    # BUG-313 — the same failure from a different vocabulary: words about the
+    # The same failure from a different vocabulary: words about the
     # *shape of the answer* ("Answer in one sentence", "reply briefly") are an
     # instruction to the model, never something a memory says, so requiring
     # them stopped recall finding the very memory the question asked about.
@@ -89,7 +89,7 @@ _DEFAULT_CONNECTION_CACHE_CEILING = 16
 _CONNECTIONS: OrderedDict[tuple[Path, int], sqlite3.Connection] = OrderedDict()
 _CONNECTIONS_LOCK = threading.RLock()
 
-# ── Who owns a cached connection (GCR-37) ────────────────────────────────────
+# ── Who owns a cached connection ────────────────────────────────────
 #
 # A token this module mints, held in thread-local storage — never the thread's
 # identifier, which the platform recycles once a thread exits, so a new worker
@@ -161,11 +161,11 @@ def cached_connection_count() -> int:
         return len(_CONNECTIONS)
 
 
-# ── SQLCipher memory security (BUG-86, BUG-46) ───────────────────────────────
+# ── SQLCipher memory security ───────────────────────────────
 #
 # SQLCipher can lock the pages that hold key material so they are never paged to
 # disk. Locking draws on a per-process allowance the operating system sets, and
-# that allowance is small by default — 8 MB on the Linux host where BUG-86 was
+# that allowance is small by default — 8 MB on the Linux host where this was
 # reproduced, a working-set quota on Windows. When it is spent, opening a keyed
 # connection fails with ``MemoryError`` and *every* request fails with it,
 # because authentication opens the store.
@@ -175,7 +175,7 @@ def cached_connection_count() -> int:
 # ``on`` requires locking and fails closed by name when the platform refuses,
 # and unset (``auto``) locks only after a disposable probe proves the platform
 # will allow it. The connection cache's absolute ceiling keeps a process inside
-# that allowance (BUG-86, BUG-46).
+# that allowance.
 #
 # Cost, measured 2026-10-26 rather than assumed: reads on an open connection
 # cost the same either way (2,000 reads: 0.002 s off, 0.003 s on). What memory
@@ -190,7 +190,7 @@ def cached_connection_count() -> int:
 # ``GET /api/health`` reports the setting, the reason, the probe and the
 # allowance the platform would have given.
 #
-# BUG-205 — one property of the pragma is not a Raiker decision and has to be
+# One property of the pragma is not a Raiker decision and has to be
 # recorded rather than assumed: in the bundled SQLCipher build it is
 # **process-global and latches one way**. Once any connection in the process has
 # opened with it ON, every later connection reads back ON, whatever it was told.
@@ -222,7 +222,7 @@ def memory_security_ever_enabled() -> bool:
     While this is false the resolved posture and the pragma in force are the
     same thing. Once it is true the pragma cannot be lowered again for the life
     of the process, so a later ``off`` resolution is an intent the build will
-    not honour — which the posture reports rather than hides (BUG-205).
+    not honour — which the posture reports rather than hides.
     """
     return _MEMORY_SECURITY_EVER_ENABLED
 
@@ -309,7 +309,7 @@ def memory_security_posture(workspace_root: str | Path | None = None) -> dict[st
     probe = _MEMORY_SECURITY_PROBE
     return {
         "cipher_memory_security": "on" if enabled else "off",
-        # BUG-205 — what the *process* is actually doing, kept beside what was
+        # What the *process* is actually doing, kept beside what was
         # resolved rather than replacing it. They are the same thing for any
         # normal run, and can differ in exactly one direction: a process that has
         # already enabled the pragma keeps it enabled for its lifetime, so an
@@ -413,7 +413,7 @@ def damaged_store_error(store: SQLiteStore, exc: BaseException) -> StoreUnavaila
 def store_health(workspace_root: str | Path) -> dict[str, Any]:
     """Whether the encrypted store can actually be opened and read, right now.
 
-    BUG-86 — the health answer touches the store, so the lock screen cannot
+    The health answer touches the store, so the lock screen cannot
     report the runtime operational while refusing every sign-in. This is the
     one probe both statements read.
     """
@@ -421,7 +421,7 @@ def store_health(workspace_root: str | Path) -> dict[str, Any]:
     try:
         store = SQLiteStore(workspace_root)
         store.connect().execute("SELECT 1")
-        # RAIKER-2025 — reported for the same reason `cipher_memory_security`
+        # Reported for the same reason `cipher_memory_security`
         # is: it is a property of the build this process loaded. FTS5 is
         # required, so a build without it never gets this far.
         posture = {**posture, **text_search_posture(store)}
@@ -607,7 +607,7 @@ class RuntimePaths:
             path.mkdir(parents=True, exist_ok=True)
 
 
-# GCR-11 — the store is one class assembled from one part per domain. The parts
+# The store is one class assembled from one part per domain. The parts
 # live in `raiker/storage/stores/` and import the connection helpers above, so
 # they are imported here, after those helpers exist and before the class that
 # inherits them. This module keeps what every part shares: the SQLCipher
@@ -654,7 +654,7 @@ class SQLiteStore(
 ):
     #: The migration ids this database already records, read once at the top of
     #: a :meth:`bootstrap` pass and ``None`` outside one, so a pass asks the
-    #: ``migrations`` table once rather than once per migration (GCR-10).
+    #: ``migrations`` table once rather than once per migration.
     #:
     #: The pass itself still runs on every construction: it is the store's
     #: self-repair — a deleted marker's migration is re-applied, a legacy FTS4
@@ -689,14 +689,14 @@ class SQLiteStore(
                 f"PRAGMA cipher_memory_security = {'ON' if memory_security else 'OFF'}"
             )
             if memory_security:
-                # BUG-205 — from here on the process is latched ON and cannot be
+                # From here on the process is latched ON and cannot be
                 # lowered. Recorded so the posture reports the pragma in force
                 # rather than the last thing that was resolved.
                 global _MEMORY_SECURITY_EVER_ENABLED
                 _MEMORY_SECURITY_EVER_ENABLED = True
             key_hex = hashlib.sha256(ensure_app_key(self.paths.workspace_root)).hexdigest()
             connection.execute(f"PRAGMA key = \"x'{key_hex}'\"")
-            # DEC-24 step 6 — the first read is what proves the key opens this
+            # The first read is what proves the key opens this
             # file. A database made with another key, or damaged, fails here
             # with "file is not a database"; named, it is a condition the owner
             # can act on, and nothing after this point gets to write over it.
@@ -760,7 +760,7 @@ class SQLiteStore(
                 stale.close()
         return connection
 
-    # OPT-06. One statement in its own transaction — commit on success,
+    # One statement in its own transaction — commit on success,
     # rollback on error — which is what 330 hand-written `with self.connect()`
     # blocks around a single `execute` each were. A method that runs two
     # statements, or reads its cursor in between, still opens the block itself,
@@ -794,11 +794,11 @@ class SQLiteStore(
                 stale.close()
         with contextlib.suppress(MemoryError, sqlite3.Error):
             return self._open_keyed()
-        # BUG-323 — with memory security on, SQLCipher reports a page that
+        # With memory security on, SQLCipher reports a page that
         # fails to decrypt as out-of-memory. A damaged database, or one made
         # with another key, then read as "this machine would not give SQLCipher
         # the memory it needs", and the lock screen blamed the machine for a
-        # file a backup could fix (found by the 2026-10-05 fifth live round).
+        # file a backup could fix.
         # If a scratch encrypted store opens in this same process, memory is
         # not what failed: the workspace file is.
         if _scratch_store_opens():
@@ -821,7 +821,7 @@ class SQLiteStore(
         )
         raise StoreUnavailableError("store_memory_lock_unavailable", detail) from error
 
-    # ── Text-search engine (RAIKER-2025) ─────────────────────────────────────
+    # ── Text-search engine ─────────────────────────────────────
 
     #: Probed once per process. The answer is a property of the SQLite library
     #: this interpreter loaded, not of any one workspace, and creating a throwaway
@@ -939,7 +939,7 @@ class SQLiteStore(
                 (TEXT_SEARCH_FTS5_MIGRATION_ID, utc_now()),
             )
 
-    # ── Text-index damage and repair (DEC-24 step 6) ─────────────────────
+    # ── Text-index damage and repair ─────────────────────
     #
     # The three text indexes are projections: every row is recomputed from the
     # table that owns the content, so a damaged one is a *rebuildable degraded
@@ -996,7 +996,7 @@ class SQLiteStore(
                 )
         return counts
 
-    # ── Vector damage and the index-health record (DEC-24 step 6, BUG-322) ──
+    # ── Vector damage and the index-health record ──
     #
     # A vector is a projection too: an embedding computed from a memory's or a
     # file chunk's text. Retrieval already skipped one it could not read, which
@@ -1143,7 +1143,7 @@ class SQLiteStore(
             ).fetchall()
         return {str(row["name"]) for row in rows}
 
-    # ── Conversation recall (RAIKER-2020) ────────────────────────────────────
+    # ── Conversation recall ────────────────────────────────────
     #
     # `conversation_fts` is a projection of `turns`, rebuilt from it and never
     # read as an authority. Every search below carries its hits back to the

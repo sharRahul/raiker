@@ -62,9 +62,9 @@ RUNTIME_DOMAIN_CAPABILITIES = {
     "note_write_execution",
     "approval_execution_relay",
     "admin_mutation",
-    # BUG-298 — no `policy_mutation`: policy is process configuration the
+    # No `policy_mutation`: policy is process configuration the
     # runtime *reads*, deliberately not editable from a browser session. The boundary is stated
-    # in the Guide and in `docs/architecture/SECURITY_AND_POLICY.md`.
+    # in the Guide.
     "role_mutation",
     "model_provider_runtime",
     "hosted_model_runtime",
@@ -107,7 +107,7 @@ RUNTIME_DOMAIN_CAPABILITIES = {
     # `hosted_model_runtime` because an owner who wants a chat model has not
     # thereby asked to generate images, and the two are refused separately.
     "image_generation",
-    # B9 — the repository code map: a local, derived symbol index over the
+    # The repository code map: a local, derived symbol index over the
     # repository Build points at.
     #
     # Deliberately *not* `graph_codemap_indexing`. That capability names the
@@ -118,7 +118,7 @@ RUNTIME_DOMAIN_CAPABILITIES = {
     # the "two lists that have to agree" defect this codebase keeps finding, so
     # the code map answers to its own name and the Phase-3 contract stays true.
     "code_map_indexing",
-    # B10 — symbols and parse-level diagnostics over the repository Build points
+    # Symbols and parse-level diagnostics over the repository Build points
     # at. A sibling of the code map rather than part of it: the map *writes* a
     # derived index of the owner's machine, these only read files the agent may
     # already open, and an owner should be able to have one without the other.
@@ -176,7 +176,7 @@ def default_capability_gates() -> dict[str, CapabilityGate]:
         )
     for name in PHASE_4_DISABLED_CAPABILITIES:
         if name in ("subagents", "multi_agent_teams"):
-            # Real bounded/governed in-process executors exist (Phase 4 slice 1):
+            # Real bounded/governed in-process executors exist:
             # readiness is complete, but the gate still defaults DISABLED and is
             # owner/runtime_gate_manager-flippable only.
             gates[name] = CapabilityGate(
@@ -189,13 +189,13 @@ def default_capability_gates() -> dict[str, CapabilityGate]:
     _TIER1_EXECUTED_CAPS = ("approval_execution_relay", "file_write_execution", "patch_apply_execution",
                          "memory_write_execution", "memory_forget_execution",
                          "checkpoint_restore_execution",
-                         # BUG-62 — local, reversible, owner-scoped planning rows.
+                         # Local, reversible, owner-scoped planning rows.
                          "task_management_runtime", "project_assignment_runtime",
                          # NOTES_PLAN — version-checked, trash-backed note writes.
                          "note_write_execution",
-                         # B11 — a branch and a commit are local and repository-scoped.
+                         # a branch and a commit are local and repository-scoped.
                          "git_write_execution",
-                         # BUG-231 — the redacted, account-scoped audit export.
+                         # The redacted, account-scoped audit export.
                          "audit_export")
     for name in _TIER1_EXECUTED_CAPS:
         gates[name] = CapabilityGate(
@@ -203,11 +203,11 @@ def default_capability_gates() -> dict[str, CapabilityGate]:
             policy_ready=True, contract_ready=True, storage_ready=True,
             event_ready=True, test_ready=True,
         )
-    # BUG-67 — a push is Tier 2 rather than Tier 1 for the reason every other
+    # A push is Tier 2 rather than Tier 1 for the reason every other
     # Tier-2 capability is: it reaches the network. The branch and the commit
     # beside it stay local and stay Tier 1.
     _TIER2_EXECUTED_CAPS = ("shell_execution", "process_execution", "web_fetch",
-                            # BUG-308 — code running with the host's network.
+                            # Code running with the host's network.
                             "host_network_code_execution",
                             "git_push_execution",
                             "git_fetch_execution",
@@ -228,7 +228,7 @@ def default_capability_gates() -> dict[str, CapabilityGate]:
     _EXECUTED_CAPS_ALL: list[str] = list(_TIER1_EXECUTED_CAPS + _TIER2_EXECUTED_CAPS)
     _TIER3_EXECUTED_CAPS = ("graph_indexing_runtime", "semantic_memory_runtime",
                              "vector_embedding_runtime", "model_provider_runtime",
-                             # B9 — the repository code map. Tier 3 with the rest
+                             # The repository code map. Tier 3 with the rest
                              # of the local code-intelligence runtime: it reads
                              # workspace files and writes a derived index, and it
                              # reaches nothing outside the machine.

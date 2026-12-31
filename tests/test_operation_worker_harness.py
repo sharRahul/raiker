@@ -1,4 +1,4 @@
-"""OPT-11 — one harness owns the state mechanics of every model-operation worker."""
+"""One harness owns the state mechanics of every model-operation worker."""
 
 from __future__ import annotations
 

@@ -1,10 +1,10 @@
-"""RAIKER-2025 — the text indexes are FTS5, and ranking is relevance.
+"""The text indexes are FTS5, and ranking is relevance.
 
 Two claims are under test, and they are different claims. The first is
 structural: every rebuildable projection is created on FTS5, which is required
 (a build without it refuses to open), and a workspace that was created on FTS4
 is converted in place without losing a row. The second is behavioural, and is the reason the first one
-matters: MEM-05 said the oldest exact answer was the first result dropped,
+matters: an earlier change said the oldest exact answer was the first result dropped,
 because ordering by `created_at DESC` is the only deterministic order available
 without a relevance score. With BM25 there is one.
 """
@@ -59,7 +59,7 @@ def test_a_workspace_left_on_fts4_is_converted_in_place_and_keeps_its_rows(
     memory_id = _write(store, tmp_path, "The encrypted NAS target is the backup destination.")
     assert [row["memory_id"] for row in store.search_approved_memory("encrypted")] == [memory_id]
 
-    # Put the workspace back on FTS4, exactly as a pre-RAIKER-2025 one was.
+    # Put the workspace back on FTS4, exactly as an earlier one was.
     with store.connect() as connection:
         connection.execute("DROP TABLE approved_memory_fts")
         connection.execute(
@@ -78,7 +78,7 @@ def test_a_workspace_left_on_fts4_is_converted_in_place_and_keeps_its_rows(
 
 
 def test_the_oldest_exact_answer_outranks_newer_partial_ones(tmp_path: Path) -> None:
-    """MEM-05, stated as the failure it was.
+    """The oldest exact answer is still found.
 
     The best match is the oldest row and every newer row mentions the query term
     once. Under recency ordering the answer is behind all of them and a limit of
@@ -194,7 +194,7 @@ def test_a_workspace_written_by_an_fts5_less_release_upgrades_without_losing_any
     older.create_session("sess_upgrade", str(tmp_path), title="Ops")
     older.insert_turn("sess_upgrade", "turn_upgrade", "How often is rotation done?")
     older.complete_turn("turn_upgrade", "completed", "Quarterly, and it is logged.")
-    # Put every index back on FTS4, exactly as a pre-RAIKER-2025 release left it.
+    # Put every index back on FTS4, exactly as an earlier release left it.
     with older.connect() as connection:
         for table, columns, rebuild in (
             ("approved_memory_fts", "memory_id UNINDEXED, text, tags",

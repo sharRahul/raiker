@@ -28,7 +28,7 @@
     onclose: () => void;
   } = $props();
 
-  // B9 — the code map over the selected repository. Loaded here rather than
+  // The code map over the selected repository. Loaded here rather than
   // threaded down from Build, because this panel is where a repository is chosen
   // and the index belongs to whichever one is active.
   let codeMap = $state<CodeMapStatus | null>(null);
@@ -37,7 +37,7 @@
 
   let source = $state<"local" | "github">("local");
   let localPath = $state("");
-  // BUG-251 — the folder can be browsed to. The picker is confined to the
+  // The folder can be browsed to. The picker is confined to the
   // workspace and answers with a workspace-relative path, because that is the
   // only shape this field accepts.
   let browsing = $state(false);
@@ -194,7 +194,7 @@
     }
   }
 
-  // BR-03 — a worktree per concurrent piece of work: its own folder and a new
+  // A worktree per concurrent piece of work: its own folder and a new
   // `raiker/<name>` branch, connected as its own repository. The server makes
   // and refuses it; this only names it.
   let worktreeFor = $state<string | null>(null);

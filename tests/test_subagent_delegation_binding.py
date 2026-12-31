@@ -1,4 +1,4 @@
-"""Identity binding for delegated subagent results (BUG-78)."""
+"""Identity binding for delegated subagent results."""
 from __future__ import annotations
 
 from pathlib import Path

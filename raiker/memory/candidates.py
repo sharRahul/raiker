@@ -48,7 +48,7 @@ def create_deferred_candidate(
     )
 
 
-# The one shared admission read (GEP-01). Imported inside the functions because
+# The one shared admission read. Imported inside the functions because
 # `raiker.runtime.authority` pulls the executor registry, which reaches back into
 # this module through the context gatherer.
 def _gate_enabled(store: SQLiteStore, principal_id: str | None, capability: str) -> bool:
@@ -69,7 +69,7 @@ def governed_memory_status(
     store: SQLiteStore | None = None,
     principal_id: str | None = None,
 ) -> dict[str, Any]:
-    """What the memory capability *actually* allows right now (BUG-71).
+    """What the memory capability *actually* allows right now.
 
     A reading, never a literal: real, broker-governed ``memory_write`` /
     ``memory_forget`` executors sit behind the ``memory_write_execution`` and

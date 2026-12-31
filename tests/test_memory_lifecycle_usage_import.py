@@ -1,4 +1,4 @@
-"""UX-MEM-02, UX-MEM-05 and UX-MEM-08 — the Memory page's three server halves.
+"""The Memory page's three server halves.
 
 * An archived or expired record can be *listed* for the owner to restore or
   extend, and still cannot be recalled.

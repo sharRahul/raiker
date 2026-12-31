@@ -42,17 +42,17 @@ GATEWAY_CONSTRUCTORS = {
 }
 
 #: Modules that read a capability gate themselves instead of routing through
-#: `RuntimeAuthority`. Each is listed in §4 of the document with the checks it
+#: `RuntimeAuthority`. Each is a reviewed exception, with the checks it
 #: therefore does not get. A tenth appearing silently is the thing to prevent.
 #:
-#: They no longer each carry a copy of the lookup — GEP-01 replaced eight copies
+#: They no longer each carry a copy of the lookup — an earlier change replaced eight copies
 #: with `capability_admission` — so the shape this test watches for changed from
 #: "a local `_ENABLED_GATE_STATES`" to "a caller of the shared helper". That is
 #: strictly better: the old marker could be dropped while the drift stayed, and
 #: this one names the actual seam.
 LOCAL_GATE_CHECK_MODULES = {
     "raiker/graph/codemap_service.py",
-    # B10 — for the same reason the code map beside it is here: the three
+    # For the same reason the code map beside it is here: the three
     # language reads are read-shaped, so they resolve their own gate rather than
     # parking a local parse at chokepoint B.
     "raiker/graph/language_service.py",
@@ -63,7 +63,7 @@ LOCAL_GATE_CHECK_MODULES = {
     "raiker/runtime/retrieval.py",
     "raiker/runtime/web_access.py",
     "raiker/tools/mcp_tools.py",
-    # GEP-04 — delegation answers to the `subagents` gate now. It is read here
+    # Delegation answers to the `subagents` gate now. It is read here
     # rather than at chokepoint B because `spawn_subagent` is read-shaped, the
     # same reason `code_map_search` reads its own gate.
     "raiker/tools/subagent_tools.py",
@@ -72,7 +72,7 @@ LOCAL_GATE_CHECK_MODULES = {
     # an empty gate table differently from the path it was describing, and told
     # the model `web_fetch: disabled` on an install where web_fetch worked.
     "raiker/context/gatherer.py",
-    # MEM-10 reads admission first so Ask can degrade a passive read without
+    # This reads admission first so Ask can degrade a passive read without
     # parking it, then routes allowed/auto execution through chokepoint B.
     "raiker/memory/query_embedding.py",
     # Reads admission for the same reason, so the background index never parks
@@ -84,25 +84,25 @@ LOCAL_GATE_CHECK_MODULES = {
     # Tools menu offers a capability the runtime is about to refuse. It decides
     # nothing.
     "raiker/runtime/read_capabilities.py",
-    # FIXED-1707 — the issue-to-pull-request plan says which steps are turned
+    # The issue-to-pull-request plan says which steps are turned
     # off. It describes the steps to the owner and decides nothing: each one
     # still goes through the router when the task runs.
     "raiker/github/routines.py",
-    # BUG-239 — the same shape as `context/gatherer.py` above, for the owner
+    # The same shape as `context/gatherer.py` above, for the owner
     # rather than for the model. The gate *view* is a description, and it used
     # to resolve an empty gate table its own way: Permissions said `web_fetch`
     # was Off on a fresh account while `web_access.py` would have fetched.
     # Reading the enforcing path's own answer is the only way a description of
     # a gate can be held to the gate. It decides nothing.
     "raiker/control/service.py",
-    # ADD-27 GH-19 — Settings → GitHub shows *capability enabled* as one of the
+    # Settings → GitHub shows *capability enabled* as one of the
     # six states it keeps apart. A description again, held to the enforcing
     # path's answer for the same reason as the two above. It decides nothing.
     "raiker/api/routes_github.py",
 }
 
 #: Capabilities with a real executor that no product path constructs. Each is
-#: listed in §3.5 with its status. They are recorded rather than removed because
+#: listed in an earlier fix.5 with its status. They are recorded rather than removed because
 #: an unreachable registered executor is the shape a future hole takes.
 KNOWN_UNREACHABLE_CAPABILITIES = {
     "process_execution",
@@ -117,7 +117,7 @@ def _sources() -> list[tuple[str, str]]:
 
 
 def test_i1_route_action_callers_are_the_enumerated_ones() -> None:
-    """I1 — a seventh entry into chokepoint B is an architectural change."""
+    """a seventh entry into chokepoint B is an architectural change."""
     found = {
         path
         for path, text in _sources()
@@ -131,7 +131,7 @@ def test_i1_route_action_callers_are_the_enumerated_ones() -> None:
 
 
 def test_i2_agent_gateway_is_constructed_only_by_enumerated_surfaces() -> None:
-    """I2 — no surface reaches the orchestrator without the gateway."""
+    """No surface reaches the orchestrator without the gateway."""
     found = {
         path
         for path, text in _sources()
@@ -146,7 +146,7 @@ def test_i2_agent_gateway_is_constructed_only_by_enumerated_surfaces() -> None:
 
 
 def test_i3_every_real_executor_capability_is_named_in_the_enumeration() -> None:
-    """I3 — the invariant whose absence let two egress implementations coexist.
+    """The invariant whose absence let two egress implementations coexist.
 
     Deliberately narrow, because it has to be exact to be worth anything.
     Reachability cannot be computed reliably by inspection — a capability name
@@ -158,7 +158,7 @@ def test_i3_every_real_executor_capability_is_named_in_the_enumeration() -> None
 
     That is enough to close the gap this test exists for. A new registered
     executor cannot appear without someone writing down how it is reached, which
-    is the step nobody took for `network_execution` before it was deleted (BUG-232).
+    is the step nobody took for `network_execution` before it was deleted.
     """
     from raiker.runtime.executors import REAL_EXECUTOR_CAPABILITIES
 
@@ -176,8 +176,7 @@ def test_i3b_the_tool_reachable_set_is_exactly_twenty() -> None:
 
     Twenty capabilities are reached by a model tool through
     `CAPABILITY_GATE_MAP`. Everything else is reached by an approval, by the
-    control plane, by a tool that checks its own gate (§4), or by nothing at all
-    (§3.5). A change here moves a capability between those categories and the
+    control plane, by a tool that checks its own gate, or by nothing at all. A change here moves a capability between those categories and the
     document has to move with it.
     """
     from raiker.models.tool_registry import TOOL_DEFINITIONS
@@ -195,7 +194,7 @@ def test_i3b_the_tool_reachable_set_is_exactly_twenty() -> None:
 
 
 def test_i4_local_gate_checks_are_the_enumerated_ones() -> None:
-    """I4 — a further module reading the gate itself cannot appear silently."""
+    """a further module reading the gate itself cannot appear silently."""
     found = {
         path
         for path, text in _sources()
@@ -214,7 +213,7 @@ def test_i4_local_gate_checks_are_the_enumerated_ones() -> None:
 
 
 def test_i4b_no_module_carries_its_own_copy_of_the_gate_lookup() -> None:
-    """GEP-01 — one copy of the enabled-state set, and it lives in `admission`.
+    """One copy of the enabled-state set, and it lives in `admission`.
 
     The eight copies were each correct. What made them worth removing is that
     the same empty gate table meant three different things across them, and two
@@ -234,7 +233,7 @@ def test_i4b_no_module_carries_its_own_copy_of_the_gate_lookup() -> None:
 
 
 def test_i5_a_hook_can_never_grant() -> None:
-    """I5 — nothing a hook returns may allow what the runtime refused.
+    """Nothing a hook returns may allow what the runtime refused.
 
     `allow` stays in the decision vocabulary because a config file written for
     the reference format should parse here; what must never happen is `combine`
@@ -277,7 +276,7 @@ def test_the_personal_agent_spec_names_both_chokepoints() -> None:
         assert required in doc, f"personal-agent specification must name {required}"
 
 
-# ── GEP-04: what each gate actually decides ─────────────────────────────────
+# ── What each gate actually decides ─────────────────────────────────
 # The finding that motivated these: fifteen capabilities had a gate, a switch on
 # the Capabilities page, and no traced path. Some had none because nothing
 # reaches the executor; some because the work happens under a *different*
@@ -291,7 +290,7 @@ def _classifiable_capabilities() -> set[str]:
     Two sources, because a gate is not the same thing as an executor. A
     capability with a real executor is something Raiker can *do*, and a
     capability the router maps is something an owner can be shown a *control*
-    for — and BUG-297 is what happens when the second set is larger than the
+    for — and a gap appears when the second set is larger than the
     first and only the first is checked.
     """
     from raiker.runtime.authority.router import CAPABILITY_GATE_MAP
@@ -319,7 +318,7 @@ def test_every_real_executor_capability_is_classified() -> None:
 
 
 def test_no_routed_gate_is_effective_by_default() -> None:
-    """BUG-297 — `own_gate` is a classification, never a fallback.
+    """`own_gate` is a classification, never a fallback.
 
     `gate_is_effective` and `RuntimeControlService._build_gate_view` both read
     `own_gate` for a capability with no row, which is the fail-safe answer for
@@ -345,14 +344,14 @@ def test_no_routed_gate_is_effective_by_default() -> None:
 
 
 def test_the_governance_gates_are_traced() -> None:
-    """BUG-297 — the finding, kept as the regression it came from.
+    """The finding, kept as the regression it came from.
 
     Deliberately names them rather than asserting the general rule twice: the
     general rule above would still pass if someone classified all of them as
     `own_gate` to make it green, and the point of the finding was that one of
     the three was not traceable at all.
 
-    **BUG-298 closed that one by deleting it.** `policy_mutation` had a gate, a
+    **That one was deleted.** `policy_mutation` had a gate, a
     name in the router and nothing that proposed one, because policy is process
     configuration the runtime reads rather than governs. The third assertion is
     therefore that the capability is *gone* — from the gate map, the phase
@@ -409,7 +408,7 @@ def test_model_tool_entries_match_the_tool_registry() -> None:
     by_tool = {
         CAPABILITY_GATE_MAP.get(d.name, d.name) for d in TOOL_DEFINITIONS
     } & REAL_EXECUTOR_CAPABILITIES
-    # BUG-308 — a capability the router assigns in place of a tool-named one is
+    # A capability the router assigns in place of a tool-named one is
     # reached by that tool too.
     by_tool |= {cap for cap, bases in RECLASSIFIED_FROM.items() if bases & by_tool}
     claimed = {
@@ -438,7 +437,7 @@ def test_approval_relay_entries_match_the_relayable_set() -> None:
         for cap, entry in CAPABILITY_ENTRY_PATHS.items()
         if ENTRY_APPROVAL_RELAY in entry.entries
     }
-    # BUG-308 — a relayed action is re-routed, and reclassified on the way.
+    # A relayed action is re-routed, and reclassified on the way.
     relayed = set(EXECUTABLE_ON_APPROVAL) | {
         cap for cap, bases in RECLASSIFIED_FROM.items() if bases & EXECUTABLE_ON_APPROVAL
     }
@@ -466,7 +465,7 @@ def test_an_inert_gate_says_what_really_governs_it() -> None:
 
 
 def test_the_known_unreachable_set_is_derived_not_duplicated() -> None:
-    """§3.5's list and the table cannot disagree, because one derives the other."""
+    """The list and the table cannot disagree, because one derives the other."""
     from raiker.runtime.authority.entry_paths import CAPABILITY_ENTRY_PATHS, NO_PATH
 
     no_path = {
@@ -478,7 +477,7 @@ def test_the_known_unreachable_set_is_derived_not_duplicated() -> None:
     )
 
 
-#: AG-2 (beta plan) — voice-originated turns. A spoken or dictated turn enters
+#: Voice-originated turns. A spoken or dictated turn enters
 #: through the same prompt route and Agent Gateway as a typed one; the only
 #: thing `input_mode` may change is the reply's style. These are the only
 #: modules allowed to read it, and none of them grants, routes or approves.

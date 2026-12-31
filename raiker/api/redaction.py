@@ -114,7 +114,7 @@ _DIGEST_KEY_SUFFIXES = (
 )
 
 # Field names whose values are provider model names. Same failure as the
-# locators and the identifiers above, found live against OpenRouter's 413-model
+# locators and the identifiers above, checked against OpenRouter's 413-model
 # catalogue: `mistralai/mistral-small-24b-instruct-2501` is 41 URL-safe
 # characters, so the generic entropy fallback replaced it — and two other ids
 # with it — with the identical `[REDACTED_SECRET]` string. The owner was offered
@@ -123,7 +123,7 @@ _DIGEST_KEY_SUFFIXES = (
 # A model name is a vendor-issued, slash-segmented identifier, so it gets the
 # segmented-path fallback; every specific credential shape still applies first.
 #
-# BUG-328 — a Hugging Face ``repo_id`` (``owner/name``) is the Hub's model id, so
+# A Hugging Face ``repo_id`` (``owner/name``) is the Hub's model id, so
 # it is read as one: under the generic ``_id`` rule only a server-issued record
 # id was spared, and a public repository with a long hyphenated name came back
 # as ``[REDACTED_SECRET]``.
@@ -242,7 +242,7 @@ def redact_response_body(body: Any) -> Any:
 
 
 def residual_secret_paths(body: Any) -> list[str]:
-    """Where a redacted body still holds something secret-shaped (DEC-24 step 4).
+    """Where a redacted body still holds something secret-shaped.
 
     The second pass a support export runs over what the redactor already
     returned: a secret-named field must read :data:`REDACTED_VALUE`, and no
@@ -346,7 +346,7 @@ def response_json_body(response_body: bytes) -> Any:
         return response_body.decode("utf-8", errors="replace")
 
 
-# GCR-13 — redaction at serialization, so a JSON body is not buffered twice
+# Redaction at serialization, so a JSON body is not buffered twice
 # ------------------------------------------------------------------------
 # For a route returning a DTO that FastAPI renders, the structured value is in
 # hand before it becomes bytes. Redacting it *there* is the same rule applied to

@@ -1,7 +1,7 @@
 /**
- * BUG-301 — resolve a guide chapter's own cross-references before it is rendered.
+ * Resolve a guide chapter's own cross-references before it is rendered.
  *
- * `docs/guide/` is written as ordinary Markdown for a reader with the checkout
+ * The user guide is written as ordinary Markdown for a reader with the checkout
  * in front of them, so one chapter points at another with a relative file path:
  * `[Connecting a model](connecting-a-model.md)`. In the product that path
  * addresses nothing, and `renderMarkdown` — correctly — refuses to emit an
@@ -23,8 +23,8 @@
  * renderer still has to opt in (`inAppLinks`) before it will emit one, which is
  * what keeps a model-authored answer exactly where it was.
  *
- * A `.md` reference that is *not* a chapter — `../architecture/KNOWN_LIMITS.md`
- * and its neighbours — is a repository document, and a reader inside the app
+ * A `.md` reference that is *not* a chapter — `../folder/page.md`,
+ * say — is a repository document, and a reader inside the app
  * cannot open it however it is marked up. Those become the sentence they were
  * meant to be, with the repository path named once in plain text, rather than a
  * link that would not work or punctuation that reads as a typo.
@@ -50,7 +50,7 @@ const ANCHOR_LINK = /\[([^\]\n]*)\]\(#([a-z0-9_-]+)\)/g;
  */
 const MD_LINK = /\[([^\]\n]*)\]\(([^()\s:]+\.md(?:#[^()\s]*)?)\)/g;
 
-/** Turn `../architecture/KNOWN_LIMITS.md` into the path a reader would cite. */
+/** Turn `../folder/page.md` into the path a reader would cite. */
 function repositoryPath(target: string): string {
   const withoutFragment = target.split("#")[0];
   const parts = withoutFragment.split("/").filter((part) => part !== "" && part !== ".");
@@ -106,7 +106,7 @@ const BLOCK_START = /^\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||```|~~~|<!--)/;
 /**
  * Join a guide's hard-wrapped lines back into paragraphs before rendering.
  *
- * `docs/guide/` wraps prose at about 80 columns for reading in a checkout. The
+ * The user guide wraps prose at about 80 columns for reading in a checkout. The
  * transcript renderer keeps a single newline as a line break, which is right
  * for a model's answer and wrong here: in a 360 px panel every source line
  * became its own ragged line. A line that continues a paragraph or a list item

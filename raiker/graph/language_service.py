@@ -1,7 +1,7 @@
-"""Language intelligence over the repository Build points at (GAP-BUILD B10).
+"""Language intelligence over the repository Build points at.
 
 The code map answers *where is this declared* and *where is it used*
-(:mod:`raiker.graph.codemap_service`). B10 named the three questions it does not
+(:mod:`raiker.graph.codemap_service`). An earlier fix named the three questions it does not
 answer, and this module answers those:
 
 * **What is in this file?** — ``document_symbols``. An outline of one file, read
@@ -17,12 +17,11 @@ answer, and this module answers those:
   otherwise costs a command approval and a subprocess. A parse of the file, and
   an honest refusal for every language this runtime has no parser for.
 
-**The fourth item on B10's list already shipped.** B10 asked for
-``find_references``; that is ``code_map_references``, delivered with B9 as
-FIXED-113. Shipping a second tool with the same job would have put two names on
+**Finding references is not repeated here.** The request was for
+``find_references``; that is ``code_map_references``. Shipping a second tool with the same job would have put two names on
 one behaviour and made the model choose between them for no reason.
 
-**Why this is not an LSP client, and what that means for BUG-227.** BUG-227 asks
+**Why this is not an LSP client, and what that means.** The design asks
 first whether Raiker wants an LSP client at all. A language server is a
 long-running subprocess that reads the workspace, so it belongs behind
 ``CommandService``'s execution boundary with its own lifecycle and capability —

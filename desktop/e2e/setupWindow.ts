@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * DIST-05 — the Setup window a packaged Raiker opens on its first start
+ * The Setup window a packaged Raiker opens on its first start
  * (src/setup.ts): the owner presses Set up, watches this computer
  * checked, the host started and verified, and opens Raiker.
  */

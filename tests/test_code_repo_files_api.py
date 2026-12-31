@@ -1,4 +1,4 @@
-"""Browsing and reading the repository Build is pointed at (B13).
+"""Browsing and reading the repository Build is pointed at.
 
 These two routes are the only path by which a browser can see the *contents* of
 a connected repository, so the tests below are mostly about what they refuse.
@@ -224,7 +224,7 @@ class TestReadFile:
 
 
 class TestDiagnostics:
-    """B10 — the workspace says whether the file it is showing still parses.
+    """The workspace says whether the file it is showing still parses.
 
     The route is the same service and the same ``language_intelligence`` gate the
     agent's own ``diagnostics`` tool goes through, so the browser and the model

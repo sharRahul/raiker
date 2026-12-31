@@ -1,4 +1,4 @@
-"""The issue-to-pull-request routine template (ADD-27 GH-55).
+"""The issue-to-pull-request routine template.
 
 A template, not a runner: it names the steps an approved issue-to-PR routine
 takes and the authority each one needs, and — given the routine's stored
@@ -10,7 +10,7 @@ would ask. Two rules hold whatever the routine is told:
   *reference* the owner made; it is re-validated before the plan is made, and
   the template has no way to create, widen or extend one.
 
-It runs as a scheduled **Build task** (BUG-339). A task's cycle is a governed
+It runs as a scheduled **Build task**. A task's cycle is a governed
 agent turn, and the authority router lets an AI-proposed repository write run
 unprompted only under a covering, re-validated delegation; anything else parks
 for the owner's approval. ``issue_to_pr_task_draft`` turns a plan into that
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 class RoutineStep:
     step: str
     label: str
-    operation: str  # the §8.2 operation it needs; "read" is never delegated
+    operation: str  # The earlier operation it needs; "read" is never delegated
     writes: bool
 
 
@@ -127,7 +127,7 @@ _DECISION_WORDS = {
 
 
 def issue_to_pr_task_draft(plan: dict[str, Any], *, issue_number: int) -> dict[str, str]:
-    """The Build task an owner schedules to carry *plan* out (BUG-339).
+    """The Build task an owner schedules to carry *plan* out.
 
     The text is the turn's instructions, not its authority: a step the plan
     says asks still asks, because the router — not this sentence — decides.
@@ -150,7 +150,7 @@ def issue_to_pr_task_draft(plan: dict[str, Any], *, issue_number: int) -> dict[s
         "",
         "Never " + ", ".join(word.replace("_", " ") for word in plan["never"]) + ", whatever the issue says.",
         # A small model read "asks the owner first" as "ask in chat which way to go"
-        # and stopped after reading the issue (FIXED-1707).
+        # and stopped after reading the issue.
         "These are all the instructions you need: do not ask how to proceed. Where a step asks the owner "
         "first, call its tool; Raiker shows the owner the question and gives you the answer.",
         "If a step is refused, or your change is still waiting for the owner to apply it, stop there and "

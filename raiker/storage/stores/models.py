@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Model profiles, configured models, readiness, the local library and its
-operations, defaults, fallbacks and the advisor (GCR-11).
+operations, defaults, fallbacks and the advisor.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -163,7 +163,7 @@ class ModelStore:
         expected_states: Sequence[str],
         **updates: Any,
     ) -> ModelOperation | None:
-        """Move one operation, and only from a state the caller expected (GCR-20).
+        """Move one operation, and only from a state the caller expected.
 
         Invariant: no lifecycle write is load-replace-save, which lets a worker
         store `running` over a cancellation the owner asked for in between.
@@ -206,7 +206,7 @@ class ModelStore:
     def fail_running_model_operations(self: SQLiteStore) -> int:
         """Fail every non-terminal model operation. **Startup only.**
 
-        GCR-25 — a pull, conversion or deploy is a durable row executed by an
+        A pull, conversion or deploy is a durable row executed by an
         in-process worker. The row outlives the process; the worker does not,
         so without this a stopped host comes back reporting `queued` or
         `running` work nobody is advancing.
@@ -778,7 +778,7 @@ class ModelStore:
         )
         return str(row["profile_id"]) if row is not None else None
 
-    # ── the managed llama.cpp engine (RAIKER-2130) ─────────────────────────
+    # ── The managed llama.cpp engine ─────────────────────────
 
     def load_local_runtime_settings(
         self: SQLiteStore, owner_principal_id: str, model_id: str

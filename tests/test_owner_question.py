@@ -1,4 +1,4 @@
-"""A structured question to the owner, mid-turn (ADD-22).
+"""A structured question to the owner, mid-turn.
 
 Raiker's only mid-turn interruption was an approval, which asks *may I do this*.
 A turn facing two readings of an instruction had no way to ask *which of these
@@ -115,7 +115,7 @@ def test_a_malformed_question_never_reaches_the_owner(
 
 
 def test_a_header_that_is_too_long_is_shortened_not_refused() -> None:
-    """FIXED-1706 — refusing it cost a small model the whole question."""
+    """Refusing it cost a small model the whole question."""
     action = validate_tool_call(_proposal([{**QUESTIONS[0], "header": "far too long a header"}]))
     assert action.arguments["questions"][0]["header"] == "far too long"
 
@@ -145,7 +145,7 @@ def test_the_outcome_handed_back_is_shaped_nothing_like_an_approval() -> None:
 
 
 def test_an_answered_question_reads_as_done_not_failed() -> None:
-    """QUI-F02 — the row of an answered question settles as done.
+    """The row of an answered question settles as done.
 
     Found live: the resumed row read *failed* and the turn *Partially
     completed* after a question the owner had answered.
@@ -351,7 +351,7 @@ def test_the_audit_row_records_that_it_was_answered_and_not_the_answer(
 
 
 def test_one_option_may_be_recommended_and_carry_a_preview() -> None:
-    """TOOL-08 — a recommended marker and a preview, both bounded and typed."""
+    """A recommended marker and a preview, both bounded and typed."""
     options: list[dict[str, Any]] = [
         {"label": "Tabs", "description": "Keep tabs.", "recommended": True, "preview": "\tindent()"},
         {"label": "Spaces", "description": "Four spaces.", "preview": "    indent()"},

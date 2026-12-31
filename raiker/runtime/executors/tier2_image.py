@@ -68,8 +68,8 @@ SUPPORTED_SIZES = ("1024x1024", "1536x1024", "1024x1536")
 
 #: Providers whose governed request actually carries the size.
 #:
-#: REM-DESIGN-01 — a control unsupported by the selected endpoint should not be
-#: drawn as though it decided anything. OpenAI's images endpoints take `size`;
+#: A control unsupported by the selected endpoint should not be
+#: drawn as though it decided anything. The chat-completions provider's images endpoints take `size`;
 #: the Gemini call below sends prompt parts and a candidate count and no size at
 #: all, so a size chosen for a Gemini generation was accepted by the form,
 #: validated against the list above, recorded on the row, and never sent. The
@@ -78,9 +78,9 @@ SUPPORTED_SIZES = ("1024x1024", "1536x1024", "1024x1536")
 #: reads the fact from the runtime rather than keeping its own copy of it.
 SIZED_PROVIDERS = ("openai",)
 
-#: DW-04 — what each provider's governed path above really does, so Design
+#: What each provider's governed path above really does, so Design
 #: draws a control only where the runtime can honour it. Both providers take a
-#: source picture (an edit) and a count (variations); only OpenAI takes a size.
+#: source picture (an edit) and a count (variations); only the chat-completions provider takes a size.
 #: Mask or region edits, outpainting and upscaling have no governed path on any
 #: provider in this build, so they are absent rather than offered and refused.
 #: Crop and fit are not provider operations at all: they are non-destructive
@@ -117,7 +117,7 @@ MAX_PROMPT_CHARS = 4_000
 #: table as user attachments and a generation is not a licence to fill it.
 MAX_IMAGE_BYTES = 8_000_000
 
-#: UX-DESIGN-03 — research the owner chose to send with a prompt. Bounded the
+#: Research the owner chose to send with a prompt. Bounded the
 #: way the prompt is: a reference is text the owner has read and approved, and
 #: the whole composed prompt still has to fit ``MAX_PROMPT_CHARS``.
 MAX_REFERENCES = 3
@@ -141,11 +141,11 @@ class _InvalidReferences(ValueError):
 def parse_references(raw: Any) -> list[dict[str, Any]]:
     """Validate the ``references`` argument into named, sourced, bounded text.
 
-    UX-DESIGN-03 — an action argument is a thing a model can propose, so
+    An action argument is a thing a model can propose, so
     nothing here is taken on trust: a reference is a name, a passage, and the
     http(s) pages it came from, each bounded. A malformed one refuses the whole
     request rather than being dropped, because a reference the owner consented
-    to send and then did not see sent would be the silent change DEC-07 rules
+    to send and then did not see sent would be the silent change this rules
     out in the other direction.
     """
     if raw is None or raw == []:
@@ -230,7 +230,7 @@ class ImageGenerationExecutor:
         # Recorded, not just returned. An owner who pressed Generate and got
         # nothing should find out why from the page rather than the audit log.
         #
-        # BUG-277 — the subject is recorded on a refusal too. An edit that was
+        # The subject is recorded on a refusal too. An edit that was
         # denied is still a thing the owner asked of a particular image, and a
         # refusal with no subject cannot be shown beside the asset it was about.
         self._record(
@@ -260,7 +260,7 @@ class ImageGenerationExecutor:
     ) -> tuple[dict[str, Any] | None, bytes | None, str]:
         """The owner's own prior generation, its bytes, and a reason if neither.
 
-        BUG-277 — this is the one new piece of *authority* reasoning in the file,
+        This is the one new piece of *authority* reasoning in the file,
         and it is the reason the resolution happens here rather than in the
         route. `source_generation_id` arrives as an action argument, and an
         action argument is a thing a model can propose: a generation id is short,
@@ -280,7 +280,7 @@ class ImageGenerationExecutor:
             source_generation_id, owner_principal_id=owner
         )
         if row is None or row.get("deleted_at"):
-            # UX-DESIGN-01 — a picture in Recently deleted is not a subject. It
+            # A picture in Recently deleted is not a subject. It
             # answers as an unknown id: restoring it is the owner's way back.
             return None, None, "image_source_not_found"
         if str(row.get("status")) != "ok" or not row.get("attachment_id"):
@@ -307,14 +307,14 @@ class ImageGenerationExecutor:
         prompt = str(action.arguments.get("prompt", "")).strip()
         profile_id = str(action.arguments.get("profile_id", "")).strip()
         size = str(action.arguments.get("size", "") or SUPPORTED_SIZES[0]).strip()
-        # BUG-277 — the three requests this executor now understands, and the
+        # The three requests this executor now understands, and the
         # arguments that tell them apart. A request naming a subject is an edit;
         # one asking for more than one picture is a variation; one doing neither
         # is what this executor has always done.
         source_id = str(action.arguments.get("source_generation_id", "") or "").strip()
         project_id = str(action.arguments.get("project_id", "") or "").strip() or None
         # `or 1` here would swallow an explicit zero, because zero is falsy —
-        # found live on 2026-09-12, where asking for no images quietly produced
+        # because asking for no images quietly produced
         # one. Absent and zero are different requests: one named no count, the
         # other named a count this executor will not serve.
         asked = action.arguments.get("variations", 1)
@@ -331,7 +331,7 @@ class ImageGenerationExecutor:
                 profile_id=profile_id, prompt=prompt, size=size,
                 source_generation_id=source_id or None, kind=kind, project_id=project_id,
             )
-        # UX-DESIGN-03 — the references, validated before anything else reads
+        # The references, validated before anything else reads
         # them, and recorded on every row this request writes from here on.
         try:
             references = parse_references(action.arguments.get("references"))
@@ -436,7 +436,7 @@ class ImageGenerationExecutor:
                 source_generation_id=source_id or None, kind=kind, project_id=project_id,
             )
 
-        # BUG-277 — the subject, if one was named. Resolved *after* policy and
+        # The subject, if one was named. Resolved *after* policy and
         # the credential, so a request that was never going to reach a provider
         # does not read somebody's bytes on the way to being refused.
         subject_bytes: bytes | None = None
@@ -622,7 +622,7 @@ class ImageGenerationExecutor:
 
         # Imported here: ``raiker.models.connections`` reaches this module
         # through ``runtime.executors``, so a top-level import is a cycle
-        # whenever the orchestrator is the first thing imported (BUG-326).
+        # whenever the orchestrator is the first thing imported.
         from raiker.models.connections import get_model_connection
 
         owner = self._owner(principal)
@@ -660,13 +660,13 @@ def _call_provider(
     The URL is built here from the provider, never taken from the request, for
     the same reason the channel adapter builds Telegram's: a model-proposed URL
     is untrusted, and a credential must only ever be sent to the host it belongs
-    to. That rule is unchanged by BUG-277 — an edit names a *subject*, and the
+    to. That rule is unchanged by an earlier fix — an edit names a *subject*, and the
     subject is bytes this runtime already holds, never an address.
 
     The two providers reach an edit by different routes, and neither route is a
     new boundary:
 
-    * **OpenAI** takes the image as a file part at ``/v1/images/edits``, so an
+    * **the chat-completions provider** takes the image as a file part at ``/v1/images/edits``, so an
       edit goes through :func:`post_multipart`, which makes the same checks,
       in the same order, with the same reason codes as :func:`post_json`.
 
@@ -744,7 +744,7 @@ def _decode_images(
     because "the provider changed its response" is an ordinary event and an
     owner needs to be able to read it.
 
-    BUG-277 — a list rather than one picture, because a variation request asks
+    A list rather than one picture, because a variation request asks
     for several and each of them is an asset in its own right. A provider that
     returns fewer than `count` is not an error: the count is what was asked for,
     and what came back is what there is.

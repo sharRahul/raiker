@@ -266,7 +266,7 @@ async def delete_skill(
     return serialize_dto(deleted)
 
 
-# 06 §2 — Save as a skill. A draft waits in Memory › Suggestions; only the
+# Save as a skill. A draft waits in Memory › Suggestions; only the
 # owner's approval publishes it, through the same build path as any skill.
 _DRAFT_CODES = {
     "session_not_found": status.HTTP_404_NOT_FOUND,

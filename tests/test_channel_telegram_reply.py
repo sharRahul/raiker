@@ -1,4 +1,4 @@
-"""BUG-315 — a Telegram turn's answer goes back over Telegram.
+"""A Telegram turn's answer goes back over Telegram.
 
 Owner decision, 2026-10-13: when the owner messages Raiker over Telegram, the
 answer is sent back to their chat without asking — *unless it carries

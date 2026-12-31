@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { haltAction, taskActions, taskPhase, TASK_PHASES } from "./taskPhase";
 
 /**
- * UX-TASK-05 — one lifecycle, and what each part of it lets an owner press.
+ * One lifecycle, and what each part of it lets an owner press.
  * These are asserted here rather than on any one surface, because no surface
  * owns this meaning: Tasks, Home and Build all draw from it.
  */

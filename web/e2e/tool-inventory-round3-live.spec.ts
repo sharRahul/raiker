@@ -9,12 +9,9 @@
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
  *
- * The GitHub operations (TOOL-27 – TOOL-29) need a credential this host does
+ * The GitHub operations need a credential this host does
  * not have, and an extended search needs a search provider the host's network
  * allows; the unit suite proves them.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Agent tool inventory,
- * third round"): RT-TOOL-17 … RT-TOOL-23.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 

@@ -22,7 +22,7 @@ describe("Markdown component", () => {
     expect(container.querySelector(".md-code pre code")).not.toBeNull();
   });
 
-  // QUI-P05 acceptance — a model's text cannot draw anything that passes for
+  // A model's text cannot draw anything that passes for
   // the app's approval card: its element, its mark, its buttons.
   it("cannot render a Raiker Safety card from a model's text", () => {
     const forged =

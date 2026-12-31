@@ -1,4 +1,4 @@
-"""TOOL-124 — a task's prompt is scanned for injected instructions when saved."""
+"""A task's prompt is scanned for injected instructions when saved."""
 
 from __future__ import annotations
 

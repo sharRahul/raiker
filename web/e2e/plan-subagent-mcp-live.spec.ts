@@ -1,15 +1,15 @@
 /**
- * B6, B7 and B8 against a live model — the evidence behind those three entries.
+ * The evidence behind those three entries.
  *
- * Not a mocked shell: the runtime holds a real Anthropic credential, the turns
+ * Not a mocked shell: the runtime holds a real hosted provider credential, the turns
  * below reach the provider, and every screenshot is the shipped product running
  * its own endpoints.
  *
- *   B6 — the model writes a plan with `update_plan`, the workspace renders it as a
+ *   the model writes a plan with `update_plan`, the workspace renders it as a
  *        live checklist, and the runtime carries it into later turns.
- *   B7 — the model delegates a read-only search with `spawn_subagent`, and the
+ *   the model delegates a read-only search with `spawn_subagent`, and the
  *        transcript records that it ran without the findings entering it.
- *   B8 — a connected MCP server states whether the agent can actually call it,
+ *   a connected MCP server states whether the agent can actually call it,
  *        and once the decision mode allows it, a real MCP tool call answers.
  *
  * Prerequisites:
@@ -31,7 +31,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -194,7 +194,7 @@ test("B8 — MCP: a connected server says whether the agent can call it, then do
   // The handshake really enumerated the server's own tools.
   await expect(card.locator(".tools .chip", { hasText: "workspace_ping" })).toBeVisible();
 
-  // The state B8 was reported for: connected, tools listed, and still not
+  // The state this guards against: connected, tools listed, and still not
   // reachable — now said out loud instead of implied by a green dot.
   await expect(page.locator(".notice-warn")).toContainText("withheld from every turn", {
     timeout: 30_000,

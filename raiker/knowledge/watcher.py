@@ -12,7 +12,7 @@ answering from a stale index with nothing anywhere to notice. So every outcome
 lands in :class:`WatchState`, failures included, and the interface states what
 it finds there rather than implying freshness.
 
-**GCR-47.** That held for failures the loop reached a *project* with. An
+That held for failures the loop reached a *project* with. An
 exception raised before it got that far — enumerating the indexed roots, or
 setting the cycle up — was suppressed at the outer level, and the last
 :class:`WatchState` each project had earned stayed exactly as it was. A watcher
@@ -71,7 +71,7 @@ class WatchState:
 
 @dataclass(frozen=True)
 class WatcherHealth:
-    """Whether the loop itself is running, independent of any project (GCR-47).
+    """Whether the loop itself is running, independent of any project.
 
     A project's :class:`WatchState` says what the last scan of *that* project
     found. This says whether there were scans at all.
@@ -95,7 +95,7 @@ class AttachedRootWatcher:
     def state(self, project_id: str) -> WatchState:
         known = self._state.get(project_id, WatchState(False, "not_started", ""))
         if self._consecutive_failures:
-            # GCR-47 — the loop is not reaching projects, so no project may be
+            # The loop is not reaching projects, so no project may be
             # told it is being watched. The timestamp it earned survives: the
             # index is as fresh as that pass left it, and dropping the
             # timestamp would make a degraded watcher look like one that never
@@ -151,7 +151,7 @@ class AttachedRootWatcher:
         *other* projects — and the failure it records is what the interface
         needs in order to stop claiming freshness for the one that broke.
 
-        Isolation is not suppression, though, and that is what GCR-47 was: a
+        Isolation is not suppression, though, and the gap was this: a
         cycle that threw before reaching any project left no trace at all. Every
         outcome is now recorded, the failing case backs off, and until a cycle
         gets through again no project is told it is being watched.

@@ -62,7 +62,7 @@ jobs:
           install: dev
           cache: pip
       - name: Remote access, listener and MFA-session tests
-        # BUG-347 / BUG-358 — IPv6 loopback and socket permissions differ on
+        # IPv6 loopback and socket permissions differ on
         # macOS. A failure is held to the last step, so one run still reports
         # on the sandbox too.
         id: remote-access

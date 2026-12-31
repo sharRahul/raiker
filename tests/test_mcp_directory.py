@@ -1,4 +1,4 @@
-"""The connector directory: official remote MCP servers, added as Claude adds them."""
+"""The connector directory: official remote MCP servers, added by name."""
 
 from __future__ import annotations
 

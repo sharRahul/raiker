@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-P03 / QUI-P05 — **Allow for this task**: the limits, required.
+   * **Allow for this task**: the limits, required.
    *
    * The plan: choosing Allow with limits *requires* the limits — where it
    * applies, recipients or sites, how many times, until when, and whether

@@ -46,7 +46,7 @@ class TestHealth:
         resp = client.get("/api/health")
         assert resp.status_code == 200
         body = resp.json()
-        # BUG-86 — "ok" now means the server answers *and* its encrypted store
+        # "ok" now means the server answers *and* its encrypted store
         # opens, so the lock screen cannot call the runtime operational while
         # every sign-in fails on a store that will not open.
         assert body["status"] == "ok"

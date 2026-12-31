@@ -9,8 +9,8 @@ from raiker.storage.sqlite import SQLiteStore
 
 _PREFIX = "model:"
 
-# BUG-274 — a workspace id the owner pastes becomes an HTTP header value, so its
-# shape is a safety question before it is a provider question. Anthropic's ids
+# A workspace id the owner pastes becomes an HTTP header value, so its
+# shape is a safety question before it is a provider question. The hosted provider's ids
 # are `wrkspc_` followed by hex today, but a provider is free to change that and
 # a rule written to today's prefix would refuse a valid id tomorrow. So the
 # check is the conservative one a header actually needs — printable, bounded,
@@ -35,7 +35,7 @@ def validated_workspace_id(value: str) -> str:
     return candidate
 
 
-#: BUG-349 (D3) — the owner's per-connection opt-in to dial a link-local
+#: The owner's per-connection opt-in to dial a link-local
 #: address (``169.254.0.0/16``, ``fe80::/10``), for the rare direct-cable
 #: home-lab setup. Stored as ``"1"`` beside the endpoint; a metadata service is
 #: refused regardless.

@@ -1,5 +1,5 @@
 /**
- * QUI-W05 / QUI-H02 / QUI-C10 — the four ways to start, one per kind of work.
+ * The four ways to start, one per kind of work.
  *
  * The same four everywhere they appear (Home on a first day, an empty Chat), so
  * the product gives one answer to "what can I do here". A starter that is a

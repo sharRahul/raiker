@@ -1,6 +1,6 @@
-"""BUG-271 — a reviewer could narrow a change and could not correct one.
+"""A reviewer could narrow a change and could not correct one.
 
-Per-hunk accept and reject shipped as FIXED-369. *Edit then accept* — the
+Per-hunk accept and reject already exist. *Edit then accept* — the
 reviewer changing a line in the proposed diff and approving the result — did
 not, and the reason is the distinction the whole approval boundary rests on:
 

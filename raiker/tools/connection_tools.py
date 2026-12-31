@@ -1,4 +1,4 @@
-"""TOOL-72 / TOOL-126 — the model suggests a connection; the owner makes it.
+"""The model suggests a connection; the owner makes it.
 
 A turn that needs a service the owner has not connected used to say so in
 prose. This tool names the service from Raiker's own catalogue and hands back

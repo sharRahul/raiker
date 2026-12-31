@@ -1,4 +1,4 @@
-"""What this machine can do, and whether this installation works (DIST-05, DIST-06).
+"""What this machine can do, and whether this installation works.
 
 Two answers for the first-run wizard, both computed locally and both honest
 about what they did not measure:

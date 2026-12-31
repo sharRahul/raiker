@@ -1,5 +1,5 @@
 /**
- * `InstructionsLoaded` and `PostToolBatch` against a real model turn (FIXED-305).
+ * `InstructionsLoaded` and `PostToolBatch` against a real model turn.
  *
  * `tests/test_hooks_surface.py` derives the dispatched set from the source, so a
  * missing call site fails there. `tests/test_hooks_lifecycle.py` drives each new
@@ -33,7 +33,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * A rule on each of the two turn-scoped events FIXED-305 added.
+ * A rule on each of the two turn-scoped events.
  *
  * Written before the first turn and safe to write while the host is running:
  * `AgentGateway` is constructed per request, so the registry is re-read every
@@ -67,7 +67,7 @@ function writeLifecycleHooks() {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -144,7 +144,7 @@ test("a real tool-using turn fires both, and the audit log is the proof", async 
   await page.goto(`${BASE}/#/new-chat`);
   const composer = page.getByPlaceholder("What would you like Raiker to do?");
   await expect(composer).toBeVisible({ timeout: 30_000 });
-  // A tool call is what makes this turn different from BUG-223's: without one
+  // A tool call is what makes this turn different from the turn-end spec's: without one
   // there is no batch, and `PostToolBatch` correctly fires nothing.
   await composer.fill(
     "Use your tools to list the files in the current directory, then tell me how many there are.",

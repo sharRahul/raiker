@@ -1,4 +1,4 @@
-"""DEC-24 step 7 / CI-02 — a credential in a change fails the change.
+"""A credential in a change fails the change.
 
 The scanner looks for published credential formats only, reports a finding by
 fingerprint rather than value, and lets a deliberate fixture through only under

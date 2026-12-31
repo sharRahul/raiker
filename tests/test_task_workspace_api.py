@@ -201,7 +201,7 @@ def test_an_owner_edit_after_the_snapshot_is_a_conflict_and_nothing_is_written(
 def test_the_listing_names_conflicts_and_an_overwrite_applies_them(
     client: TestClient, headers: dict[str, str], workspace: Path
 ) -> None:
-    """BD-4 — the owner sees the conflict first, then chooses Overwrite."""
+    """The owner sees the conflict first, then chooses Overwrite."""
     key, _ = _task_copy(workspace)
     (workspace / "app" / "main.py").write_text("owner edit\n", encoding="utf-8")
     [view] = client.get("/api/command-workspaces", headers=headers).json()["workspaces"]
@@ -286,7 +286,7 @@ def test_each_changed_file_reads_as_a_unified_diff_against_the_project(
 
 
 def test_a_commit_of_edits_the_owner_has_not_applied_says_so(workspace: Path) -> None:
-    """FIXED-1706 — "nothing to commit" sent a model looking for the edit it had already made."""
+    """"nothing to commit" sent a model looking for the edit it had already made."""
     from raiker.runtime.authority.models import Principal, PrincipalType
     from raiker.runtime.authority.router import GovernedAction
     from raiker.runtime.executors.tier1_git import GitWriteExecutor

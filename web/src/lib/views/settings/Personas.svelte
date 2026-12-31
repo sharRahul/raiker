@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
-   * ADR-0005 — the owner's personas: `@DataAnalyst` in the composer.
+   * The owner's personas: `@DataAnalyst` in the composer.
    *
    * A list of rows (name, what it does, Edit) with **Add persona**; each opens
-   * a form dialog (QUI-L03). A persona is instructions, an optional default
+   * a form dialog. A persona is instructions, an optional default
    * model and an optional set of tool families. It can only narrow a turn:
    * the families it leaves out are withheld from the turn and denied, and
    * nothing here can give a turn more than Permissions already does.

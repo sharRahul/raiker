@@ -1,4 +1,4 @@
-"""The prompt-injection scanning hook (BUG-81).
+"""The prompt-injection scanning hook.
 
 Detection and provenance, never prevention: a finding names the source and
 survives in the audit trail, and the refusal path stays the tool gate.

@@ -1,4 +1,4 @@
-"""FIXED-1706 — a model that repeats itself, or answers in its reasoning, does not end the turn.
+"""A model that repeats itself, or answers in its reasoning, does not end the turn.
 
 Both were measured on Qwen 3.5 9B through LM Studio: one reply wrote the same
 two sentences for 24,000 characters, and others ended normally with the answer

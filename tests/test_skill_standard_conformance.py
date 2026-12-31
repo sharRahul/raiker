@@ -7,7 +7,7 @@ closing the distance must not cost an owner a skill they already rely on: the
 validator **reports**, and everything that installed before still installs.
 
 The one deliberate divergence is `allowed-tools`. A skill pre-approving its own
-tools is exactly the grant `REFERENCE_PLATFORM_COMPATIBILITY.md` §3.5 exists to
+tools is exactly the grant this rule exists to
 prevent, so Raiker parses the field and says out loud that it is not honoured.
 """
 

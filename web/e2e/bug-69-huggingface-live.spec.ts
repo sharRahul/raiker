@@ -27,7 +27,7 @@ const DOWNLOAD_ROOT = join(
 /**
  * Search the Hub, and say plainly when the Hub is not reachable from here.
  *
- * BUG-250 — both tests in this file used to answer "no network to
+ * Both tests in this file used to answer "no network to
  * huggingface.co" with a three-minute timeout on a click, and blame the click.
  * The Hub is an outside service and a host that cannot reach it is a
  * *precondition this run does not meet*, not a defect in the page. Stated as a
@@ -58,7 +58,7 @@ test("BUG-69 live Hub search presents immutable GGUF-first choices", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  // BUG-248 — the shared sign-in, then the route. The copy this replaced only
+  // The shared sign-in, then the route. The copy this replaced only
   // ever pressed Unlock, so it could not run against a workspace with no owner,
   // and it did not finish the setup wizard that is modal over this page.
   await signInAsOwner(page, BASE);

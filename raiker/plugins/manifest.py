@@ -8,7 +8,7 @@ REQUIRED_FIELDS = {"name", "version", "permissions"}
 # let a manifest add instruction text and *offer* an MCP server, and both are
 # deliberately outside ``SAFE_READ_ONLY`` so asking for either puts the plugin on
 # ``pending_approval`` and the owner reads it in the permission diff before
-# installing (BUG-221).
+# installing.
 ALLOWED_PERMISSION_PREFIXES = (
     "tool:",
     "event:",

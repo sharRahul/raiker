@@ -1,6 +1,6 @@
-"""Workstream A / Slice A1 — immutable approval intent for the execution relay.
+"""Immutable approval intent for the execution relay.
 
-These tests pin the two A1 guarantees the relay must honour before it executes
+These tests pin the two guarantees the relay must honour before it executes
 an approved action:
 
 * the arguments hash captured at approval time is re-verified at execution time
@@ -183,7 +183,7 @@ def test_relay_refuses_and_expires_stale_approval(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "expired"  # type: ignore[index]
 
 
-# ── Happy path is unaffected by A1 ───────────────────────────────────────────
+# ── Happy path is unaffected ───────────────────────────────────────────
 
 
 def test_relay_executes_untampered_in_ttl(tmp_path: Path) -> None:
@@ -213,7 +213,7 @@ def test_expire_approval_is_noop_once_resolved(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "approved"  # type: ignore[index]
 
 
-# ── A2/A3 — generalized executor dispatch beyond write_file ──────────────────
+# ── Generalized executor dispatch beyond write_file ──────────────────
 
 
 def test_relay_dispatches_memory_write_end_to_end(tmp_path: Path) -> None:
@@ -288,7 +288,7 @@ def test_relay_dispatches_tier2_shell(tmp_path: Path) -> None:
         risk_level="medium",
         # `echo` is a shell builtin on Windows, whereas `python` is an
         # explicitly allowed executable on every supported test platform.
-        # RAIKER-2023: `python -c` is an interpreter escape and is refused by
+        # `python -c` is an interpreter escape and is refused by
         # the command policy, so this relay scenario uses a command that is not.
         arguments={"command": "echo relayed"},
     )
@@ -301,7 +301,7 @@ def test_relay_dispatches_tier2_shell(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "executed"  # type: ignore[index]
 
 
-# ── A2 — execution-time re-governance: disabled target gate is refused ───────
+# ── Execution-time re-governance: disabled target gate is refused ───────
 
 
 def test_relay_refuses_disabled_target_gate_and_releases(tmp_path: Path) -> None:
@@ -329,7 +329,7 @@ def test_relay_refuses_disabled_target_gate_and_releases(tmp_path: Path) -> None
     assert store.load_approval("appr_1")["status"] == "pending"  # type: ignore[index]
 
 
-# ── A2 — single execution (pending → executing → executed) ───────────────────
+# ── Single execution (pending → executing → executed) ───────────────────
 
 
 def test_relay_executes_at_most_once(tmp_path: Path) -> None:
@@ -362,7 +362,7 @@ def test_relay_rejects_claimed_approval(tmp_path: Path) -> None:
     assert result.reason_code == "approval_already_resolved"
 
 
-# ── A2 — a relay may never execute another relay ─────────────────────────────
+# ── a relay may never execute another relay ─────────────────────────────
 
 
 def test_relay_cannot_target_another_relay(tmp_path: Path) -> None:
@@ -384,7 +384,7 @@ def test_relay_cannot_target_another_relay(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "pending"  # type: ignore[index]
 
 
-# ── A4 — posture snapshot on approval_executed + revoked-session denial ──────
+# ── Posture snapshot on approval_executed + revoked-session denial ──────
 
 
 def test_relay_emits_approval_executed_with_posture(tmp_path: Path) -> None:

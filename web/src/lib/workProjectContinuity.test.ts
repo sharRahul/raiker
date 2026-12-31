@@ -1,5 +1,5 @@
 /**
- * COMPOSER-11 — the Project survives switching Work mode.
+ * The Project survives switching Work mode.
  *
  * The behaviour, not the store: choosing a project in one Work composer has to
  * be visible in the next one, and — the part that is easy to get wrong — it must
@@ -136,7 +136,7 @@ describe("a conversation that already has a project", () => {
 });
 
 /*
- * RR-PROJECT-01 — "New chat" on a project card starts the chat in that project.
+ * "New chat" on a project card starts the chat in that project.
  *
  * The Projects page routed to Chat and established nothing, while the Build
  * button beside it established the project. The reasoning behind the difference
@@ -161,7 +161,7 @@ describe("starting a chat from a project", () => {
   });
 
   it("files the second conversation in the project, not only the first", async () => {
-    // Found while closing RR-PROJECT-01. The pending project is consumed when
+    // Found live. The pending project is consumed when
     // the first conversation is created; starting another left it null while the
     // composer went on naming the project, so the chat was filed nowhere and the
     // page said otherwise.
@@ -181,7 +181,7 @@ describe("starting a chat from a project", () => {
     const select = await screen.findByLabelText<HTMLSelectElement>("Project for this chat");
     await waitFor(() => expect(select.value).toBe("proj_alpha"));
 
-    // QUI-Q05 — "New chat" is offered only once there is a conversation to
+    // "New chat" is offered only once there is a conversation to
     // leave. On this empty one it used to be a disabled button, so pressing it
     // never ran; the composer is already the fresh conversation.
     expect(screen.queryByRole("button", { name: /new chat/i })).toBeNull();

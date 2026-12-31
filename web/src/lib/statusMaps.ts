@@ -7,18 +7,18 @@ import type { BadgeVariant } from "./types";
 // Unfinished work. `waiting_for_approval` belongs here and is the reason this is
 // shared rather than repeated: a run parked on a decision has not finished and
 // has not failed, so every surface that counts, lists, or stops active work must
-// agree that it is still active (BUG-09). Mirrors `_ACTIVE_TASK_STATES` in
+// agree that it is still active. Mirrors `_ACTIVE_TASK_STATES` in
 // `raiker/api/routes_prompts.py`, which decides what "stop everything" reaches.
 export const ACTIVE_TASK_STATES = [
   "queued",
   "running",
-  // A granted approval being replayed into a parked scheduled run (BUG-25).
+  // A granted approval being replayed into a parked scheduled run.
   // Unfinished like the rest: it is the state between the decision and the
   // outcome, and it has to be stoppable and countable while it lasts.
   "continuing",
   "paused",
   "waiting_for_approval",
-  // BUG-220 — a task whose own run finished while work it delegated has not.
+  // A task whose own run finished while work it delegated has not.
   // Unfinished, and counted as such: reporting it as done is the false
   // completion this state exists to prevent.
   "waiting_for_children",
@@ -28,7 +28,7 @@ export function isActiveTask(status: string): boolean {
   return ACTIVE_TASK_STATES.includes(status);
 }
 
-// NEW-HOME-01 — active and *blocked* are two different facts, and Home's
+// Active and *blocked* are two different facts, and Home's
 // attention rail counted the first as though it were the second. A run that is
 // running is progress; under a heading that says "Needs your attention" it is
 // noise, and noise there is what makes an owner stop reading the rail that also
@@ -112,7 +112,7 @@ export function responseBadge(status: string): BadgeVariant {
       return "active";
     case "needs_approval":
       return "needs-approval";
-    // `stopped` (B17/C13) is a turn the owner ended at a safe boundary. It
+    // `stopped` is a turn the owner ended at a safe boundary. It
     // shares this badge with a denial because both are decisions rather than
     // completions, and it is deliberately not `failed`: the runtime did what it
     // was told.

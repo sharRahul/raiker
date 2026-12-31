@@ -1,4 +1,4 @@
-"""BUG-234 — Raiker read an event stream one line at a time and lost the rest.
+"""Raiker read an event stream one line at a time and lost the rest.
 
 `_parse_jsonrpc_body` treated every `data:` line as one complete JSON message
 and ignored every other field. Two things a conformant server does were
@@ -15,7 +15,7 @@ therefore invisible:
   server-request defect beside it.
 * **`id:` is where to resume from.** The stream carries an id per event so a
   client that loses its place can say where it got to. Raiker dropped it, so the
-  one re-handshake it performs after a dropped session (FIXED-378) asked the
+  one re-handshake it performs after a dropped session asked the
   server to do all of its work again.
 
 What this file does not claim: Raiker still reads a bounded response *whole*
@@ -250,7 +250,7 @@ class TestAConnectionOverASplittingStream:
         assert result.artifacts["tools"] == ["search", "fetch"]
 
     def test_the_re_handshake_says_where_it_got_to(self, workspace: Path) -> None:
-        """FIXED-378 restarts a dropped session once. It now resumes rather than
+        """This restarts a dropped session once. It now resumes rather than
         asking the server to repeat everything it had already sent."""
         server = _SplittingServer(expire_after=2)
 

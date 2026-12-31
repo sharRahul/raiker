@@ -1,4 +1,4 @@
-"""SEC-MCP-01 — a local MCP server is started with an environment, not with ours.
+"""A local MCP server is started with an environment, not with ours.
 
 ``subprocess.Popen`` with no ``env`` means *inherit everything the parent has*.
 Raiker's own process holds provider keys, credential references and internal
@@ -7,7 +7,7 @@ The server did not have to be malicious for that to matter: a crash dump, a
 debug log or a process listing leaks what a process was given.
 
 This is not a restriction on the owner, which is the posture Raiker holds to.
-The owner never asked for their Anthropic key to be in a weather server's
+The owner never asked for their hosted provider key to be in a weather server's
 environment; the exposure was an inheritance nobody chose. An owner who *does*
 want a server to have a named variable says so by name, and that grant is what
 these tests exercise alongside the default.

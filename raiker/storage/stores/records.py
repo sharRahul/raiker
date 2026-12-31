@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Checkpoints, audit exports, retention policies and backups (GCR-11).
+"""Checkpoints, audit exports, retention policies and backups.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -59,7 +59,7 @@ class RecordStore:
         capture_status: str,
         created_at: str,
     ) -> None:
-        """Record one metadata-only pre-image manifest entry (B1 capture).
+        """Record one metadata-only pre-image manifest entry (capture).
 
         No file content is stored here — only the content-address (sha256) of the
         pre-image blob that lives under ``.raiker/checkpoints/objects/``.

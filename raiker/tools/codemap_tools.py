@@ -1,4 +1,4 @@
-"""The agent's read of the repository code map (GAP-BUILD B9)."""
+"""The agent's read of the repository code map."""
 from __future__ import annotations
 
 from pathlib import Path

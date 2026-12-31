@@ -1,7 +1,7 @@
-"""DW-11 — a Design document as a Word document: one section per frame.
+"""A Design document as a Word document: one section per frame.
 
-BUG-348 left document formats as the remaining DW-11 gap after the slide deck
-(FIXED-1486). A document is the form a design is handed over in when someone
+Design exports slide decks; this module adds document formats.
+A document is the form a design is handed over in when someone
 will edit the words around it, so each frame becomes a heading (its name), the
 frame drawn by the same raster renderer PNG, PDF and the deck use (so the
 picture shows exactly what Check measured), and then every visible text layer

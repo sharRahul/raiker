@@ -1,6 +1,6 @@
 """Dictation's runtime: what the owner chose, and the transcript it produces.
 
-BUG-256. Reading the choice contacts nothing. Probing contacts only the address
+Reading the choice contacts nothing. Probing contacts only the address
 the owner typed. Transcribing forwards one clip to that address and returns the
 text — the audio is held in memory for the length of the request and is never
 written to the workspace, which is what the disclosure under the microphone says.

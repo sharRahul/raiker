@@ -1,8 +1,8 @@
 /**
- * Beta plan MD-1 — which model providers the beta supports.
+ * Which model providers the beta supports.
  *
- * The six with a recorded live check per release: three hosted (Anthropic,
- * OpenAI, OpenRouter) and three local (Ollama, LM Studio, the managed
+ * The six with a recorded live check per release: three hosted (the hosted provider,
+ * the chat-completions provider, OpenRouter) and three local (Ollama, LM Studio, the managed
  * llama.cpp engine). Every other provider still works through its connector,
  * but is labelled *Experimental* in the Add list so a listing never reads as
  * a support commitment.

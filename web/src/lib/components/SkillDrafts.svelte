@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * 06 §2 — procedures drafted from a conversation, waiting for review.
+   * procedures drafted from a conversation, waiting for review.
    *
    * Each shows the turn it came from, the proposed text and the tools that
    * turn used. The owner edits it and publishes it as a skill, or rejects it.

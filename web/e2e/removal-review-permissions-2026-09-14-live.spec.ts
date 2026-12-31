@@ -1,5 +1,5 @@
 /**
- * The 2026-09-14 Permissions overhaul and the §18.3 rows that closed with it,
+ * The 2026-09-14 Permissions overhaul and the earlier rows that closed with it,
  * against a running host.
  *
  * The Permissions page is the one an owner decides from, so its evidence is
@@ -11,16 +11,16 @@
  * * **The overhaul.** One page title, one posture summary that is also the one
  *   status filter, the actionable sections above the registry, and the read-only
  *   authority table below all of them rather than above the controls it
- *   summarises (REM-PERM-01).
- * * **REM-PERM-03** — a row states availability and behaviour without being
+ *   summarises.
+ * * **A row states availability and behaviour without being
  *   opened, and the explanation lives in the row's own detail.
- * * **REM-LAUNCH-01** — first run says what it did rather than that the
+ * * **First run says what it did rather than that the
  *   instance is ready, when the model was deferred. (Asserted on a first-run
  *   workspace by `first-launch-live.spec.ts`; this file asserts the sign-in
  *   path still completes setup either way.)
- * * **REM-MCP-01/02** — the sample server is a developer example below the
+ * * The sample server is a developer example below the
  *   list, described by its scope rather than called safe.
- * * **REM-SET-PRIVACY** — Privacy is an inventory of what is kept and what can
+ * * Privacy is an inventory of what is kept and what can
  *   leave, reading availability in the Permissions vocabulary.
  */
 import { expect, test } from "@playwright/test";
@@ -30,9 +30,9 @@ import { LIVE_BASE as BASE } from "./live";
 
 const SHOTS = "../../output/playwright/2026-09-14-permissions-overhaul";
 
-// QUI-L06 (2026-10-21) replaced the stacked registry with a category rail, a
+// A 2026-10-21 redesign replaced the stacked registry with a category rail, a
 // list per category and one detail pane. The assertions below are the same
-// REM-PERM rules on that layout: closed rows still state availability and
+// the design rules on that layout: closed rows still state availability and
 // behaviour, Git is still one group, the reference gates still decide nothing.
 test("Permissions leads with posture and actions, and keeps the table as evidence", async ({
   page,
@@ -58,7 +58,7 @@ test("Permissions leads with posture and actions, and keeps the table as evidenc
   await expect(rail.getByRole("button", { name: /^Files \d+$/ })).toBeVisible();
   await capture(page, `${SHOTS}/permissions-overhauled.png`);
 
-  // REM-PERM-03 — a closed row answers both questions; its detail explains
+  // A closed row answers both questions; its detail explains
   // itself in one shape.
   await rail.getByRole("button", { name: /^Commands/ }).click();
   const shellRow = page.getByRole("option", { name: /^Shell commands / }).first();
@@ -70,15 +70,15 @@ test("Permissions leads with posture and actions, and keeps the table as evidenc
   await expect(shell.getByText(/Raiker (may|cannot) use this on this account/)).toBeVisible();
   await capture(page, `${SHOTS}/permissions-row-detail.png`, shell);
 
-  // REM-PERM-01 — the read-only authority table is evidence, under Advanced
-  // after the ten families (RU-06), not beside the controls.
+  // The read-only authority table is evidence, under Advanced
+  // after the ten families, not beside the controls.
   await rail.getByRole("button", { name: /^Advanced/ }).click();
   const authority = page.getByText("How your permissions apply", { exact: true });
   await expect(authority).toBeVisible();
   await authority.click();
   await expect(page.getByRole("heading", { name: /Owner sets the boundary/ })).toBeVisible();
 
-  // GEP-04 — the gates this page does not decide are read-only reference, with
+  // The gates this page does not decide are read-only reference, with
   // no mode control and no selection box.
   const reference = page.locator("details.not-decided");
   await reference.locator("summary").click();
@@ -88,7 +88,7 @@ test("Permissions leads with posture and actions, and keeps the table as evidenc
   await capture(page, `${SHOTS}/permissions-not-decided-here.png`, reference);
 
   // Git is one group, not three: a branch, a commit, a push and the account the
-  // push authenticates to sit together under Git and GitHub (RU-06).
+  // push authenticates to sit together under Git and GitHub.
   await rail.getByRole("button", { name: /^Git and GitHub/ }).click();
   const files = page.getByRole("listbox", { name: "Git and GitHub permissions" });
   for (const label of ["Git writes", "Git push", "GitHub connector"]) {
@@ -128,7 +128,7 @@ test("the MCP sample is a developer example described by its scope (REM-MCP-01/0
   const example = page.locator("details.example");
   await example.getByText("Developer example").click();
 
-  // REM-MCP-02 — the reviewed scope, not the word "safe".
+  // The reviewed scope, not the word "safe".
   await expect(page.getByText(/opens no socket, writes no file and runs no shell/)).toBeVisible();
   await expect(page.getByText(/safe starter/i)).toHaveCount(0);
   await expect(page.getByLabel("Server name")).toBeVisible();
@@ -145,7 +145,7 @@ test("Privacy is an inventory of what is kept and what can leave (REM-SET-PRIVAC
   const kept = page.getByRole("region", { name: "Kept on this machine" });
   await expect(kept).toBeVisible({ timeout: 60_000 });
   await expect(kept.getByRole("link", { name: "Memory" })).toHaveAttribute("href", "#/memory");
-  // The backup caveat sits in the *Forgetting and backups* disclosure (QUI-L03).
+  // The backup caveat sits in the *Forgetting and backups* disclosure.
   await kept.getByText("Forgetting and backups", { exact: true }).click();
   await expect(kept.getByText(/not from a backup already written/)).toBeVisible();
 

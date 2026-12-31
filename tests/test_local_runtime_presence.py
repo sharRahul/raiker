@@ -1,4 +1,4 @@
-"""BUG-270 — a fresh install must not name a model nobody has.
+"""A fresh install must not name a model nobody has.
 
 `ollama-local-openai-compatible` ships `gemma4:31b-cloud` and is the only
 `is_native_default`, so a brand-new workspace selected it and printed that model
@@ -10,7 +10,7 @@ finally makes the declaration mean something.
 Two properties matter as much as the outcome:
 
 * **Detection never opens a connection.** It is a PATH lookup, and a status read
-  reads the row it wrote (FIXED-357).
+  reads the row it wrote.
 * **"Not looked yet" is not "absent".** An unknown answer about someone else's
   machine must not become a claim in either direction.
 """

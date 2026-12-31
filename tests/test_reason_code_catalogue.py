@@ -1,4 +1,4 @@
-"""OPT-18 — the authority router's refusals are one catalogue, and the web copy follows it."""
+"""The authority router's refusals are one catalogue, and the web copy follows it."""
 
 from __future__ import annotations
 

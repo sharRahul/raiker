@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * REM-SET-NOTIFY — two switches, said accurately, and the record they sit on.
+   * Two switches, said accurately, and the record they sit on.
    *
    * The page offered *In-app popups* and *Desktop alerts* under a heading that
    * read **Alerts**, and neither said what it reached. The first governed a
@@ -14,13 +14,13 @@
    * What is deliberately **not** here: per-channel switches. Raiker has no
    * outbox and no delivery preferences, and a row of toggles for email, push or
    * a messaging channel would be four controls that decide nothing — the defect
-   * FIXED-523 removed fourteen of. Two working switches and an honest sentence
+   * an earlier change removed fourteen of. Two working switches and an honest sentence
    * each is the whole contract.
    *
    * **Muting is not approving.** Neither switch touches a decision: an approval
    * that nobody is alerted about still waits, and Raiker still does not act.
    *
-   * **DEC-21a — quiet hours** (owner decision, 2026-10-05). Opt-in; once on, no
+   * Quiet hours** (owner decision, 2026-10-05). Opt-in; once on, no
    * notice interrupts during the interval — approvals, failed routines and
    * security notices included — and the bell, the record, the approval queue
    * and the page that raised something are unchanged. The only way through is
@@ -278,7 +278,7 @@
     A notice turned off is still recorded. <strong>Approval needed</strong> and <strong>Input needed</strong>
     turn off only the desktop alert: work is waiting on them.
   </p>
-  <!-- QUI-G01 — the categories in two columns: one per row ran the page past
+  <!-- The categories in two columns: one per row ran the page past
        its 1.5-screen budget at 1280×800. -->
   <div class="categories">
     {#each categories as item (item.category)}

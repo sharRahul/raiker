@@ -40,7 +40,7 @@ class NotificationView(View):
     subject_id: str | None
     read: bool
     created_at: str
-    #: DEC-21a — whether it was put in front of the owner, per channel, decided
+    #: Whether it was put in front of the owner, per channel, decided
     #: when it was written: ``interrupt``, ``critical_exception``,
     #: ``quiet_hours`` or ``muted``. ``None`` for a notice older than the
     #: policy, which interrupted.
@@ -50,7 +50,7 @@ class NotificationView(View):
     quiet_until: str | None = None
     #: When the end-of-interval summary that listed it was acknowledged.
     summarised_at: str | None = None
-    #: DEC-21 — how many more times the same notice was raised while unread,
+    #: How many more times the same notice was raised while unread,
     #: and when last. Counted here rather than written again.
     repeat_count: int = 0
     last_repeated_at: str | None = None
@@ -127,7 +127,7 @@ class BackupTreeView(TypedDict):
 
 
 class BackupView(TypedDict):
-    """One encrypted backup of the workspace database (DEC-24 step 5)."""
+    """One encrypted backup of the workspace database."""
 
     backup_id: str
     #: ``owner`` (taken on request) or ``pre_migration`` (taken before an upgrade).
@@ -147,11 +147,11 @@ class BackupView(TypedDict):
     state: str
     verified_at: str | None
     detail: str
-    #: DEC-17 step 8 — the schema generation the copy carries (0: made before
+    #: The schema generation the copy carries (0: made before
     #: generations were recorded), and whether this build can open it.
     schema_generation: int
     opens_here: bool
-    #: DEC-24 step 5 — each file tree copied with the database (``checkpoints``,
+    #: Each file tree copied with the database (``checkpoints``,
     #: ``artifacts``): how many files, how large, and the digest verify checks.
     trees: dict[str, BackupTreeView]
     #: Deletions journalled at or after this time are replayed by a restore;
@@ -163,13 +163,13 @@ class BackupsView(TypedDict):
     backups: list[BackupView]
     #: The fingerprint of this workspace's key, to compare with each backup's.
     key_fingerprint: str
-    #: BUG-354 — keys a rotation retired and Raiker still keeps; a backup whose
+    #: Keys a rotation retired and Raiker still keeps; a backup whose
     #: fingerprint is here opens with that key, as a separate copy.
     retired_key_fingerprints: list[str]
 
 
 class KeyRotated(TypedDict):
-    """BUG-354 — a verified re-key of the workspace database."""
+    """A verified re-key of the workspace database."""
 
     ok: bool
     old_fingerprint: str
@@ -193,14 +193,14 @@ class BackupRestored(TypedDict):
     path: str
     counts: dict[str, int]
     command: str
-    #: DEC-24 step 5 — deletions recorded after the backup, applied to the copy.
+    #: Deletions recorded after the backup, applied to the copy.
     deletions_applied: dict[str, int]
     #: False when Raiker could not check that every later deletion was applied.
     deletions_checked: bool
 
 
 class SchedulerQueue(TypedDict):
-    """DEC-24 step 1 — due work no pass has claimed, and how long the oldest has waited."""
+    """Due work no pass has claimed, and how long the oldest has waited."""
 
     due: int
     oldest_due_at: str | None
@@ -211,7 +211,7 @@ class SchedulerQueue(TypedDict):
 
 
 class StorageSpace(TypedDict):
-    """DEC-24 step 1 — room left on the volume that holds this workspace.
+    """Room left on the volume that holds this workspace.
 
     Read when the page asks, from the operating system; nothing is written. A
     full disk is the pressure that fails everything at once — the database, a
@@ -225,7 +225,7 @@ class StorageSpace(TypedDict):
 
 
 class MemoryPressure(TypedDict):
-    """DEC-24 step 1 — memory this machine has left, as the operating system reports it.
+    """Memory this machine has left, as the operating system reports it.
 
     Read when the page asks; nothing is written. A local model, an index
     rebuild and a backup all want memory at once, and a machine that is out of
@@ -239,7 +239,7 @@ class MemoryPressure(TypedDict):
 
 
 class SearchIndexHealth(TypedDict):
-    """One search index as the host's last check found it (BUG-322, DEC-24 step 6)."""
+    """One search index as the host's last check found it."""
 
     index_name: str
     #: What the index is to the owner — "Memory search", "Search by meaning".
@@ -261,7 +261,7 @@ class BackgroundWorkerHealth(TypedDict):
     consecutive_failures: int
     total_failures: int
     healthy: bool
-    #: DEC-24 step 1 — ``failing`` (its last run threw), ``stale`` (nothing
+    #: ``failing`` (its last run threw), ``stale`` (nothing
     #: recorded for longer than its cadence allows) or ``ok``.
     state: Literal["ok", "failing", "stale"]
     updated_at: str
@@ -275,7 +275,7 @@ class ModelProfileSource(TypedDict):
 
 
 class RemoteAccessView(TypedDict):
-    """BUG-347 / BUG-358 — how requests reach this host, read from the running process.
+    """How requests reach this host, read from the running process.
 
     Never carries a credential, a code, a secret or a session token: counts,
     times and the listener's address only.
@@ -320,37 +320,37 @@ class DiagnosticsView(View):
     readiness: dict[str, bool | CheckpointCaptureHealth] = field(default_factory=dict)
     missing_config: tuple[str, ...] = ()
     provider_health: tuple[ProviderHealthView, ...] = ()
-    # GCR-38 — one row per host-tick background pass: when it last succeeded,
+    # One row per host-tick background pass: when it last succeeded,
     # when it last threw, the exception *class* it threw, and how many times in
     # a row, so a pass that fails every fifteen seconds is visible.
     background_workers: tuple[BackgroundWorkerHealth, ...] = ()
-    # BUG-322 — the host tick's last search-index check, damaged first. Empty
+    # The host tick's last search-index check, damaged first. Empty
     # until the first check runs, which is the first tick after start.
     search_indexes: tuple[SearchIndexHealth, ...] = ()
-    # DEC-24 step 1 — queue depth and age for the scheduler.
+    # Queue depth and age for the scheduler.
     scheduler_queue: SchedulerQueue = field(
         default_factory=lambda: SchedulerQueue(
             due=0, oldest_due_at=None, oldest_wait_seconds=None, host_paused=False
         )
     )
-    # DEC-24 step 1 — resource pressure: free space where the workspace lives.
+    # Resource pressure: free space where the workspace lives.
     storage_space: StorageSpace = field(
         default_factory=lambda: StorageSpace(state="unknown", free_bytes=None, total_bytes=None)
     )
     # Deletions not yet written outside the database, which a restore could undo;
     # null when that could not be read.
     deletions_not_recorded: int | None = 0
-    # DEC-24 step 1 — resource pressure: memory left on this machine.
+    # Resource pressure: memory left on this machine.
     memory_pressure: MemoryPressure = field(
         default_factory=lambda: MemoryPressure(state="unknown", available_bytes=None, total_bytes=None)
     )
-    # GCR-45 — which file the built-in model registry was actually read from,
+    # Which file the built-in model registry was actually read from,
     # independent of the working directory the host was launched from.
     model_profile_source: ModelProfileSource = field(
         default_factory=lambda: ModelProfileSource(kind="", location="")
     )
     scope_note: str = "Status reflects the local single-user runtime only."
-    # BUG-347 — how this host is reached: bound to this computer, also
+    # How this host is reached: bound to this computer, also
     # through a proxy listener, or bound publicly; and how many proxied
     # requests it refused or served since it started.
     remote_access: RemoteAccessView = field(
@@ -428,7 +428,7 @@ class ContainmentCapability(TypedDict):
 
 
 class CapabilityContainmentView(TypedDict):
-    """Every monitored capability's containment, in one owner-facing shape (BUG-77)."""
+    """Every monitored capability's containment, in one owner-facing shape."""
 
     subjects: list[ContainedSubject]
     contained: int

@@ -1,5 +1,5 @@
 /**
- * BUG-22 and BUG-24 in the Chat surface.
+ * Resuming a parked turn, in the Chat surface.
  *
  * Two behaviours that have to hold together: a conversation the owner can take
  * away as a file, and a parked turn that continues itself when the decision is
@@ -152,7 +152,7 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     stubFetch(baseRoutes());
     render(ChatView, {});
     await parkATurn();
-    // QUI-P05 — the Raiker Safety card, decided in place.
+    // The Raiker Safety card, decided in place.
     const card = screen.getByRole("region", { name: "Raiker Safety" });
     expect(card).toHaveTextContent("Write file: Writes one file in your workspace.");
     expect(screen.getByRole("button", { name: "No" })).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     expect(card).not.toHaveTextContent(/always allow/i);
   });
 
-  // ADD-02 — a turn that proposed a batch asks for more than one decision. The
+  // A turn that proposed a batch asks for more than one decision. The
   // transcript carries the runtime's own statement of which one this is, so the
   // owner reads three approvals as one plan rather than as the agent proposing
   // the same thing three times.
@@ -227,7 +227,7 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     expect(screen.queryByText(/could not continue/)).not.toBeInTheDocument();
   });
 
-  // BUG-196 — every one of these used to render "The turn could not continue
+  // Every one of these used to render "The turn could not continue
   // (409)." directly beneath a turn that had completed, because the streaming
   // path discarded the reason code and the classifier knew one code.
   it("says nothing at all when the refusal lands on a turn that already finished", async () => {
@@ -304,7 +304,7 @@ describe("ChatView — conversation export (BUG-22)", () => {
     expect(screen.getByRole("menuitem", { name: "Print / Save as PDF" })).toBeInTheDocument();
   });
 
-  // UX-CHAT-05 — Conversation, Evidence and Continuity, in that order.
+  // Conversation, Evidence and Continuity, in that order.
   it("groups conversation actions as Conversation, Evidence and Continuity", async () => {
     stubFetch(baseRoutes());
     render(ChatView, {});
@@ -354,7 +354,7 @@ describe("ChatView — conversation export (BUG-22)", () => {
   });
 });
 
-// BUG-215 — a turn's own working was a stream fact and only a stream fact, so a
+// A turn's own working was a stream fact and only a stream fact, so a
 // re-opened conversation silently showed less than it had five minutes earlier.
 describe("ChatView — retained reasoning (BUG-215)", () => {
   function reloadedTurn(extra: Record<string, unknown>) {
@@ -400,7 +400,7 @@ describe("ChatView — retained reasoning (BUG-215)", () => {
 });
 
 /**
- * RU-14 — a resumed turn finds sources after the pause. The transcript kept
+ * A resumed turn finds sources after the pause. The transcript kept
  * showing only what the turn had found before it, until a reload, because the
  * resume path never asked for the turn's sources again.
  */

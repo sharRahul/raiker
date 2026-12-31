@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F16 for a task — the receipt of everything its own conversation did.
+   * The receipt of everything its own conversation did.
    *
    * A routine runs many turns; this adds up their receipts on the server (the
    * same per-turn records Chat's receipt reads). Read only when the owner opens

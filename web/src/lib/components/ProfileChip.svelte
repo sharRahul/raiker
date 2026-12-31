@@ -2,7 +2,7 @@
   import { leaveSurface } from "../dialogMotion";
   import { popoverFit } from "../popoverFit";
   /**
-   * QUI-P02 — the profile chip on a composer: Careful or Standard, for this
+   * The profile chip on a composer: Careful or Standard, for this
    * conversation. It only narrows the owner's settings (see
    * `conversationProfile.ts`); its menu says what each choice means.
    *
@@ -63,7 +63,7 @@
   });
 
   /*
-   * B1 — one mode menu. The four approval modes come first; the conversation profile (Careful…) folds away under them.
+   * one mode menu. The four approval modes come first; the conversation profile (Careful…) folds away under them.
    */
   const MODE_ORDER: readonly ApprovalMode[] = ["manual", "accept_edits", "sandbox", "dont_ask"];
   const MODE_MENU = MODE_ORDER.flatMap((id) => APPROVAL_MODES.filter((item) => item.mode === id));

@@ -1,4 +1,4 @@
-"""Workstream F / Slice F6 (ZT-7) — production critical-risk classification.
+"""Production critical-risk classification.
 
 Two layers of coverage:
 
@@ -6,7 +6,7 @@ Two layers of coverage:
   proving each of the five criteria (a)-(e) is recognised, and that near-misses
   are *not* elevated (so the floor is not over-broad);
 * router-integration tests proving every criterion routes to the critical floor
-  — an AI-proposed action is parked for a human decision (F7) and a human is
+  — an AI-proposed action is parked for a human decision and a human is
   asked to confirm — regardless of the action's self-declared risk level or any
   permissive decision mode. The full parked → resolve lifecycle lives in
   ``tests/test_critical_lifecycle.py``.
@@ -70,7 +70,7 @@ def _action(action_type: str, *, tool: str = "", args: dict | None = None) -> Go
     )
 
 
-# ── unit: each criterion is recognised (ZT-7) ───────────────────────────────
+# ── Unit: each criterion is recognised ───────────────────────────────
 
 
 def test_criterion_a_tier2_gate_enable_is_critical() -> None:
@@ -142,7 +142,7 @@ def test_external_send_to_allowlisted_recipient_is_not_critical() -> None:
 
 
 def test_ordinary_checkpoint_restore_is_not_critical() -> None:
-    # A same-principal restore is medium risk (B4), not critical.
+    # A same-principal restore is medium risk, not critical.
     assert classify_critical("checkpoint_restore", "", {"checkpoint_id": "cp_1"}) is None
 
 

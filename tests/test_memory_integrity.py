@@ -115,7 +115,7 @@ def test_integrity_reports_project_parent_path_inconsistency(tmp_path: Path) -> 
 
 
 def test_integrity_reports_conversation_index_drift_and_a_rebuild_repairs_it(tmp_path: Path) -> None:
-    """MEM-09 — the conversation index is a projection like every other one.
+    """The conversation index is a projection like every other one.
 
     A divergence between ``turns`` and ``conversation_fts`` has no symptom an
     owner can see: Search chats simply stops finding conversations it found last

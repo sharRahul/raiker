@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""MCP servers, hooks, plugins and channels (GCR-43).
+"""MCP servers, hooks, plugins and channels.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -68,7 +68,7 @@ class ExtensionService:
         tab closing is not a decision, and a conversation left idle is not over.
         Archiving or deleting it is a decision the owner made, and it is the only
         point at which the conversation stops being somewhere work continues —
-        so that is the boundary (BUG-223).
+        so that is the boundary.
 
         Dispatched *before* a delete and *after* an archive, for the same reason
         in both cases: a handler should be able to read the transcript it is
@@ -161,7 +161,7 @@ class ExtensionService:
     def list_mcp_offers(self: DashboardService, principal_id: str) -> list[McpOffer]:
         """MCP servers installed plugins *offer*, and whether each is already added.
 
-        An offer is inert (BUG-221). It is a description of a server, read from
+        An offer is inert. It is a description of a server, read from
         the file the plugin wrote, and nothing about it is connected, stored as a
         server profile, or reachable. Adding one is the owner's action and runs
         the same governed create path as typing it in — which is the whole reason
@@ -255,7 +255,7 @@ class ExtensionService:
     def mcp_server_secrets(
         self: DashboardService, acting_principal_id: str | None, server_id: str
     ) -> ControlResult:
-        """DEC-15 step 2 — the names one local server is given (delegates)."""
+        """The names one local server is given (delegates)."""
         return self.control.mcp_server_secrets(acting_principal_id, server_id)
 
     def set_mcp_server_secret(
@@ -291,7 +291,7 @@ class ExtensionService:
         tools: list[str],
         shown: dict[str, str] | None = None,
     ) -> ControlResult:
-        """Owner-scoped, human-only acceptance of held tools (DEC-15 step 10; delegates)."""
+        """Owner-scoped, human-only acceptance of held tools (delegates)."""
         return self.control.approve_mcp_tools(acting_principal_id, server_id, tools, shown)
 
     #: Event types the dispatcher writes, newest-first, for the hooks surface.
@@ -350,7 +350,7 @@ class ExtensionService:
             # the rule matches, and nothing happens — so it is the same class of
             # dead rule as an event that is never emitted, and is reported the
             # same way rather than being left to look enforcing.
-            # BUG-226 — the same is true of an `http` handler whose destination
+            # The same is true of an `http` handler whose destination
             # the owner's egress grant does not cover: the rule parses, matches,
             # and refuses at dispatch. Read live rather than at parse time,
             # because the grant is revocable *without* editing any hooks file —
@@ -400,7 +400,7 @@ class ExtensionService:
                             # cover. A command's program is resolved at dispatch
                             # time inside the workspace, so it is not checked here.
                             "available": _available(handler),
-                            # BUG-226 — why an unavailable handler is unavailable,
+                            # Why an unavailable handler is unavailable,
                             # so the page can say "add this host to the grant"
                             # rather than only "this will not run".
                             "unavailable_reason": (
@@ -435,7 +435,7 @@ class ExtensionService:
                 )
         activity.sort(key=lambda entry: entry["timestamp"], reverse=True)
 
-        # BUG-222 — off is a state to display, not a reason to hide what would
+        # Off is a state to display, not a reason to hide what would
         # otherwise run: the rules stay listed and the page says they are off.
         disabled = (
             hooks_disabled(self.workspace_root, principal_id) if principal_id is not None else False
@@ -548,11 +548,11 @@ class ExtensionService:
 
         A plugin's signature is reported at the level it actually earned —
         ``verified``, ``present_only`` or ``unsigned`` — rather than as a boolean
-        that reads the same whether an author was checked or not (BUG-79).
+        that reads the same whether an author was checked or not.
 
         Each record also carries what the plugin *provides*, read from the
         contribution files on disk rather than from the manifest that described
-        them (BUG-221). The files are what the runtime loads, so this cannot
+        them. The files are what the runtime loads, so this cannot
         report a contribution the runtime does not have — or miss one it does,
         which is the failure that would matter.
         """
@@ -598,7 +598,7 @@ class ExtensionService:
                     "installed_at": row.get("installed_at"),
                     "installed_by": row.get("installed_by"),
                     "checksum_present": bool(row.get("checksum")),
-                    # BUG-308 — where this plugin's own code would run here.
+                    # Where this plugin's own code would run here.
                     "code_runtime": plugin_code_runtime(str(row.get("plugin_id") or "")),
                     "signature": {**verification.to_dict(), "level": level},
                     # A revoked plugin's files are deleted with the revocation, so
@@ -656,7 +656,7 @@ class ExtensionService:
                 {
                     "kind": "panels",
                     "available": False,
-                    # BUG-228, retired 2026-10-18 — contributed UI is MCP
+                    # Contributed UI is MCP
                     # Apps' (a server the owner added), never a plugin's page.
                     "summary": (
                         "Not offered by plugins. Interface from an extension is planned "
@@ -694,8 +694,8 @@ class ExtensionService:
           confusing one to meet without being told.
 
         Never returns a secret or an allowlisted host; a bound webhook
-        destination comes back as its host alone, since a path can carry a token
-        (UX-MSG-04). Sender identifiers go back only to the
+        destination comes back as its host alone, since a path can carry a token.
+        Sender identifiers go back only to the
         owner who allowlisted them, so routing can name which of them is the
         owner; everything else this page asks is answered by a count or a boolean.
         """
@@ -758,7 +758,7 @@ class ExtensionService:
                     # The owner's own contact list, sent only to the owner: the
                     # routing control picks which sender is the owner from it.
                     "senders": senders,
-                    # DEC-14 step 3 — what each allowed sender calls themselves
+                    # What each allowed sender calls themselves
                     # on the channel, learned from their own messages.
                     "sender_labels": sender_labels,
                     "routing_mode": cast(
@@ -828,7 +828,7 @@ class ExtensionService:
                 "secret_configured": bool(
                     os.environ.get("RAIKER_CHANNEL_INBOUND_SECRET", "").strip()
                 ),
-                # DEC-14 step 5 — whether an unsigned webhook message is refused.
+                # Whether an unsigned webhook message is refused.
                 "signature_required": os.environ.get(
                     "RAIKER_CHANNEL_INBOUND_REQUIRE_SIGNATURE", ""
                 ).strip().lower() in {"1", "true", "yes", "on"},
@@ -966,7 +966,7 @@ class ExtensionService:
 
     def _channel_target_title(self: DashboardService, pairing: dict[str, Any] | None) -> str | None:
         """The routed conversation by name. A raw ``sess_`` id was the only way
-        the routing form could say where messages went (UX-MSG-01)."""
+        the routing form could say where messages went."""
         target = str((pairing or {}).get("target_session_id") or "")
         if not target:
             return None
@@ -977,13 +977,13 @@ class ExtensionService:
         return title or "Untitled conversation"
 
 
-# ── Channel facts (release-readiness review §3.10) ──────────────────────────
+# ── Channel facts ──────────────────────────
 
 
 def _channel_destination(
     channel_type: str, pairing: dict[str, Any] | None, allowlist: frozenset[str], signal_number: str = ""
 ) -> ChannelDestination:
-    """UX-MSG-04 — where a delivery on this channel goes, without the path."""
+    """Where a delivery on this channel goes, without the path."""
     import fnmatch
     from urllib.parse import urlsplit
 
@@ -1068,7 +1068,7 @@ def _channel_last_test(pairing: dict[str, Any] | None) -> ChannelLastTest | None
 
 
 def _channel_route_scope(channel_type: str, pairing: dict[str, Any] | None) -> ChannelRouteScope:
-    """UX-MSG-05 — the route stated as what the receiver does with it.
+    """The route stated as what the receiver does with it.
 
     Each value reads the same code path it describes: `_route_inbound_message`
     for thread mapping and who may start work, the Telegram adapter for chat
@@ -1097,7 +1097,7 @@ def _channel_route_scope(channel_type: str, pairing: dict[str, Any] | None) -> C
     if mode in {"record_only", "interrupt"}:
         reply = "none"
     else:
-        # BUG-315 — on Telegram the answer to the owner's own message goes back
+        # On Telegram the answer to the owner's own message goes back
         # to their chat; a reply carrying sensitive information waits for them.
         reply = "sent_to_owner_chat" if telegram else "returned_to_caller"
     return {
@@ -1107,7 +1107,7 @@ def _channel_route_scope(channel_type: str, pairing: dict[str, Any] | None) -> C
         "mention_required": False,
         "thread_mapping": thread,
         "starts_work": starts,
-        # DEC-14 step 9 — the webhook has no bot flag to read, so it reads
+        # The webhook has no bot flag to read, so it reads
         # lineage: an echo of Raiker's own reply, or the same message a third
         # time in ten minutes, is refused before it reaches a model.
         "bot_loop_protection": "bot_messages_ignored" if telegram else "echo_and_repeat_refused",
@@ -1141,7 +1141,7 @@ def _channel_receipt(row: dict[str, Any]) -> ChannelReceipt:
     }
 
 
-# ── MCP scope and provenance (release-readiness review §3.11) ───────────────
+# ── MCP scope and provenance ───────────────
 
 
 def mcp_scope(
@@ -1153,7 +1153,7 @@ def mcp_scope(
     tool_count: int | None,
     runs_as: str = "sandbox",
 ) -> McpScope:
-    """UX-MCP-02 — what a server can reach, from the code that decides it.
+    """What a server can reach, from the code that decides it.
 
     A local server is started by `_run_session` with `mcp_stdio_env()`, in the
     workspace folder, as the account Raiker runs as, with nothing confining its
@@ -1203,7 +1203,7 @@ def mcp_scope(
         "runs_on": "this_machine",
         "network": "unrestricted",
         "encrypted": None,
-        # MCP-HOST — a server the owner registered runs with the host
+        # a server the owner registered runs with the host
         # environment (who the user is, the desktop); one Raiker generated
         # keeps the sandbox's.
         "environment": sorted(mcp_host_env() if runs_as == "owner" else mcp_stdio_env()),
@@ -1220,7 +1220,7 @@ def mcp_scope(
 
 
 def _mcp_provenance(row: dict[str, Any], offered: dict[str, tuple[str, str]]) -> dict[str, Any]:
-    """UX-MCP-03 — where a server came from, and what it is said to be for.
+    """Where a server came from, and what it is said to be for.
 
     The source is what Raiker knows: a sample it generated, a server a plugin
     offered under this name, or one the owner added. The purpose prefers the
@@ -1240,7 +1240,7 @@ def _mcp_provenance(row: dict[str, Any], offered: dict[str, tuple[str, str]]) ->
         if description:
             purpose, purpose_from = description, "plugin"
     if purpose is None:
-        # DEC-15 step 10 — only a tool the owner has accepted as it is speaks
+        # Only a tool the owner has accepted as it is speaks
         # for the server. A tool it added or reworded since is held, and its
         # sentence is shown under review, never as what the server is for.
         from raiker.tools.mcp_review import approved_tool_names

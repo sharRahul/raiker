@@ -6,16 +6,16 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel, openPermission } fro
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * The third 2026-09-28 round, live: the items this run took from `docs/plans/`
+ * The third 2026-09-28 round, live: the open items this run took
  * that a browser and a real host can prove.
  *
- * * **BUG-309** — on Approvals the notice dock no longer repeats the approval
+ * * **On Approvals the notice dock no longer repeats the approval
  *   the queue is listing, and nothing docked is drawn over the queue's header.
  *   A notice about an approval opens Approvals, and arriving there reads it.
- * * **OPT-03** — every request model refuses a field it does not read. Walking
+ * * **Every request model refuses a field it does not read. Walking
  *   every destination proves no page sends one; one direct request proves the
  *   refusal is real.
- * * **OPT-04 / OPT-07 / OPT-12 / OPT-14** — the shared route dependencies and
+ * * **The shared route dependencies and
  *   refusal envelope, the migration registry that built this fresh workspace,
  *   and the readiness classifier naming the provider from the registry, all
  *   exercised by the provider connection, a real turn and the destination walk.
@@ -85,7 +85,7 @@ test("the owner's provider is connected, and readiness names it from the registr
     key: ANTHROPIC_KEY,
     model: MODEL,
   });
-  // OPT-12 / OPT-14 — the readiness answer is built by the classifier table and
+  // The readiness answer is built by the classifier table and
   // names the provider by the display name `model-profiles.json` declares.
   await expect(card).toContainText(/Anthropic can reach claude-haiku-4-5/, { timeout: 60_000 });
   await capture(page, join(SHOTS, "01-anthropic-ready-named-from-the-registry.png"), card);
@@ -181,14 +181,14 @@ test("OPT-03: a request carrying a field the route never reads is refused", asyn
       exact: await send({ text: "A sentence.", language: "en-US" }),
     };
   });
-  // Before OPT-03 the misspelled field was dropped and the check ran in en-US.
+  // Before this was fixed the misspelled field was dropped and the check ran in en-US.
   expect(answers.misspelled.status).toBe(422);
   expect(answers.misspelled.body).toContain("extra_forbidden");
   expect(answers.exact.status).not.toBe(422);
 });
 
 /**
- * OPT-03 / OPT-04 / OPT-07 — every destination at the two capture widths, on a
+ * Every destination at the two capture widths, on a
  * workspace the migration registry built, reading every page's API through the
  * shared dependencies. No page sends a field its route refuses (a 422), and
  * nothing fails.

@@ -43,7 +43,7 @@ def create_local_backup(workspace_root: str | Path, target: str | Path) -> Backu
     probe.unlink()
 
     store = SQLiteStore(root)
-    # The database goes in as a verified snapshot (DEC-24 step 5), not the live
+    # The database goes in as a verified snapshot, not the live
     # file: a copy of the file can miss what is still in its write-ahead log.
     # The snapshot also stays listed under Settings → Account → Backups.
     try:

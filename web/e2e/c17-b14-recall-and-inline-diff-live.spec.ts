@@ -1,5 +1,5 @@
 /**
- * C17 and B14, live: a memory the owner approved is named in the answer it
+ * Recall and inline diffs, live: a memory the owner approved is named in the answer it
  * shaped and correctable there, and a proposed file change is read as a diff in
  * Build rather than in another route.
  */
@@ -16,7 +16,7 @@ test.describe.configure({ mode: "serial" });
 let context: BrowserContext;
 let page: Page;
 
-// BUG-248 — the shared sign-in, which handles a first-run workspace, a locked
+// The shared sign-in, which handles a first-run workspace, a locked
 // one and the first-run model prompt alike. This spec's own copy only unlocked.
 async function signIn() {
   await signInAsOwner(page, BASE);
@@ -91,8 +91,8 @@ test("B14 — a proposed file change is read as a diff where it was proposed", a
   ).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole("link", { name: "Build", exact: true }).first().click();
-  // COMPOSER-03 put the project behind `+`, a turn needs its own model
-  // (BUG-292), and Build's action is `Run` (COMPOSER-15) — the same drift
+  // An earlier change put the project behind `+`, a turn needs its own model,
+  // and Build's action is `Run` — the same drift
   // `bug-242-build-restore-mem-09-live` records, met here after its sign-in.
   await page.getByRole("button", { name: "Add to this turn" }).first().click();
   await page.getByRole("menuitem", { name: "Work in a project" }).click();

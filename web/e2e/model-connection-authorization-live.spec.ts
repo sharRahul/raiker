@@ -1,11 +1,11 @@
 /**
- * ADR-0004 — an owner configures a provider once and Raiker may use it, with no
+ * An owner configures a provider once and Raiker may use it, with no
  * separate model egress allowlist to discover.
  *
  * Prerequisites:
  *   1. `python -m raiker.api.serve --workspace <fresh ws> --port 8765 --no-browser`
  *      with `OPENAI_API_KEY` set in the server's environment (any value: this
- *      spec never sends a request to OpenAI) and, to prove it is ignored,
+ *      spec never sends a request to the chat-completions provider) and, to prove it is ignored,
  *      `RAIKER_MODEL_EGRESS_ALLOWLIST` set to an unrelated host.
  *   2. `RAIKER_LIVE_BASE` if the server is not on 127.0.0.1:8765.
  *

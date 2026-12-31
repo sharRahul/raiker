@@ -1,4 +1,4 @@
-"""OPT-14 — a provider's owner-facing name is declared once, beside its profiles.
+"""A provider's owner-facing name is declared once, beside its profiles.
 
 Readiness carried its own ``_provider_label`` table, and the web app carries
 ``PROVIDER_NAMES``. The backend table now lives in ``model-profiles.json``;

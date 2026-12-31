@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Set up the states the 2026-10-05 (fifth) live round drives through the product.
 
-The round proves restoring a locked workspace from the lock screen (BUG-323,
-DEC-24 steps 5–6), refusing a database a newer Raiker shaped (DEC-17 step 8),
-and what a model turn is told about language and place (DEC-21 General). Some
+The round proves restoring a locked workspace from the lock screen, refusing a database a newer Raiker shaped,
+and what a model turn is told about language and place. Some
 starting states need a damaged file or a newer build; this makes each with the
 product's own store code, with ``raiker-web`` stopped, and everything that then
 decides an outcome is the running host's.

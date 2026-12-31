@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
-   * BUG-245 — the exchanges a cited search returned, as links that open one.
+   * The exchanges a cited search returned, as links that open one.
    *
-   * `conversation_search` became a citable source in FIXED-317 and a turn
-   * coordinate became openable in FIXED-316. The two did not meet: opening a
+   * `conversation_search` became a citable source and a turn
+   * coordinate became openable in an earlier fix. The two did not meet: opening a
    * **Past conversations** chip showed each exchange's conversation title and
    * date above its text — which is what made the citation checkable at all —
    * and the exchanges were text, so verifying one still meant retyping the

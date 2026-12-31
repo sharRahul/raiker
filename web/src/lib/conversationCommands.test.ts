@@ -1,5 +1,5 @@
 /**
- * BUG-306 / REM-CHAT-02 — one command set behind every conversation menu.
+ * One command set behind every conversation menu.
  *
  * Two things are held here. The bookkeeping half: a command's label, its
  * confirmation and its failure sentence come from one place, so Chat, Chats

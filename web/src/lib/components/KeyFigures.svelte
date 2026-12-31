@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A04 — up to four headline numbers, each with its unit, label and what
+   * Up to four headline numbers, each with its unit, label and what
    * it is of.
    *
    * The runtime has already refused a figure with no unit and turned a block

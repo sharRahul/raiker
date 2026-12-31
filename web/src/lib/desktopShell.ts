@@ -40,16 +40,16 @@ export interface DesktopBridge {
   onCommand(callback: (command: string) => void): () => void;
   setTitleBarColours(background: string, symbol: string): void;
   focusWindow(): void;
-  /** DIST-10 — absent from shells built before it; check before calling. */
+  /** Absent from shells built before it; check before calling. */
   quitForUpdate?(): void;
-  /** QUI-F11 — the tray's attention dot; absent from older shells. */
+  /** The tray's attention dot; absent from older shells. */
   setAttention?(count: number): void;
-  /** QUI-F11 — keep running in the tray when the window closes. */
+  /** Keep running in the tray when the window closes. */
   setIconTone?(tone: "light" | "dark"): void;
   setMinimizeToTray?(enabled: boolean): void;
-  /** QUI-F13 — open one of Raiker's own places in a new window. */
+  /** Open one of Raiker's own places in a new window. */
   openWindow?(hash: string): void;
-  /** QUI-F01 — close this window (Quick Entry). */
+  /** Close this window (Quick Entry). */
   closeWindow?(): void;
   /** Quick Entry before sign-in — bring the main window forward; absent from older shells. */
   showMainWindow?(): void;
@@ -202,7 +202,7 @@ export function startDesktopShell(): () => void {
 }
 
 /**
- * DIST-10 — let a verified update replace this window. In a browser, or in a
+ * Let a verified update replace this window. In a browser, or in a
  * shell built before the operation existed, this does nothing.
  */
 export function quitDesktopForUpdate(): void {

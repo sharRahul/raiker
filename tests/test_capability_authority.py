@@ -1,6 +1,6 @@
 """Every side-effect capability answers the two questions nothing asked before.
 
-BUG-293 / RR-AUTHORITY-01. `DEC-16` step 8 wants five columns per real
+The design wants five columns per real
 side-effect capability. Three were mechanical — an executor, an entry path, a
 Permissions description — and two had no home: **what it would cost if it ran
 ungoverned**, and **the test that proves it will not.**
@@ -14,7 +14,7 @@ structurally: `route_action`'s callers are enumerated, so no current path skips
 the chokepoint. That says nothing about whether each of the forty-eight
 capabilities is refused when its own gate is off.
 
-What writing the table out found is recorded as FIXED-542: `image_generation`
+What writing the table out found is this: `image_generation`
 had a real executor, a switch on Permissions, a docstring promising the gate
 applied — and no row in `CAPABILITY_GATE_MAP`, so `check_capability_gate` found
 no gate and returned `None`. The generic test below fails for exactly that
@@ -144,7 +144,7 @@ def test_the_generic_proof_covers_every_capability_that_defaults_to_it() -> None
 
 
 def test_every_capability_that_can_run_has_a_gate_to_refuse_it() -> None:
-    """FIXED-542 — the finding, kept as the regression it came from.
+    """The finding, kept as the regression it came from.
 
     `image_generation` had an executor, a switch and a docstring promising the
     gate applied, and `CAPABILITY_GATE_MAP` had no key for it — so the gate
@@ -299,7 +299,7 @@ def test_the_authority_record_agrees_with_the_traced_entry_path(
     An `own_gate` capability's authority requirement leads with its gate,
     because that *is* what governs it. One classified `governed_elsewhere` or
     `no_path` must not lead with a gate of its own, which is precisely the
-    misdescription BUG-297 and GEP-04 each found once.
+    misdescription these tests catch.
 
     The check is on the *opening* claim rather than on the whole sentence: two
     of these rows go on to say that every step inside them still answers to

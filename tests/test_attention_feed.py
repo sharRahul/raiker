@@ -1,4 +1,4 @@
-"""DEC-02 steps 2, 4 and 5 — one server-backed *Needs your attention* feed.
+"""One server-backed *Needs your attention* feed.
 
 Home built its attention rail in the browser from approvals, readiness and
 blocked tasks, so a proposed memory, a delivery that did not arrive or an MCP

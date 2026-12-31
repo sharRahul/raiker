@@ -1,5 +1,5 @@
 /**
- * DW-11 — a Design handoff waiting for Build's composer.
+ * A Design handoff waiting for Build's composer.
  *
  * Design makes the handoff document server-side (an ordinary owner attachment);
  * this holds it until Build is opened, which then carries it like any other

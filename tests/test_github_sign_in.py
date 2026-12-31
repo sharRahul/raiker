@@ -1,6 +1,6 @@
-"""ADD-27 GH-31…GH-37 — signing in with a GitHub App, against a stand-in GitHub.
+"""Signing in with a GitHub App, against a stand-in GitHub.
 
-Covers the specification's §20 authentication list: first connection, cancel,
+Covers the authentication cases: first connection, cancel,
 deny, invalid state, PKCE mismatch, expiry, device polling limits, account
 switching, refresh and its failure, repository discovery by id, and disconnect.
 """

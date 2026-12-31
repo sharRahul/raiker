@@ -167,7 +167,7 @@ def test_command_service_refuses_a_retired_container_without_local_fallback(tmp_
 def test_a_run_in_flight_already_names_the_backend_its_receipt_will_name(
     tmp_path: Path,
 ) -> None:
-    """BUG-197 — the browsable row and the immutable receipt must not disagree.
+    """The browsable row and the immutable receipt must not disagree.
 
     Every ``command_runs`` row carried ``backend = ''`` while `evidence.backend`
     on the receipt was correct, so the record that proves what ran a command and
@@ -229,7 +229,7 @@ def test_local_strict_runs_validated_argv_with_secret_free_environment(tmp_path:
     assert called.args[1] == ["git", "status"]
     assert "OPENAI_API_KEY" not in called.args[3]
     assert backend.features.shell is False
-    # BUG-194 — background, PTY and raw input are now real on this backend, and
+    # Background, PTY and raw input are now real on this backend, and
     # `concurrent_runs` follows: a background run only means anything if a second
     # command can start while it is still going.
     assert backend.features.background is True
@@ -439,7 +439,7 @@ def test_a_command_runs_in_the_session_copy_never_in_the_project(tmp_path: Path)
 
 
 def test_a_command_with_no_folder_runs_in_the_bound_project(tmp_path: Path) -> None:
-    """RU-21 — a project turn's bare command runs in the project, not the root."""
+    """A project turn's bare command runs in the project, not the root."""
     workspace = tmp_path / "ws"
     project = workspace / ".raiker" / "projects" / "pricing"
     project.mkdir(parents=True)

@@ -1,6 +1,6 @@
-"""Deterministic prompt-injection scanning over untrusted context (BUG-81).
+"""Deterministic prompt-injection scanning over untrusted context.
 
-``docs/architecture/OWASP_GENAI_SECURITY_MAPPING.md`` states that Raiker must support
+Raiker must support
 prompt-injection scanning hooks, and until this module none existed:
 ``raiker/runtime/classifier.py`` is an intent router, not a detector, and nothing
 evaluated content at the point it entered the model's context.
@@ -222,7 +222,7 @@ class InjectionScanner:
         """Scan one untrusted source; return the finding raised, if any.
 
         ``summary`` and ``notice_title`` replace the wording for a source that
-        is not material a turn read — a scheduled prompt (TOOL-124) *is*
+        is not material a turn read — a scheduled prompt *is*
         instructions, so "it was used as data" would be untrue of it. A
         summary may name ``{rules}``, which is filled with the rules that
         matched. ``instructions`` marks such a source, so being told to run a

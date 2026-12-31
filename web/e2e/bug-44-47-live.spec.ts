@@ -1,18 +1,18 @@
 /**
- * Live browser verification for BUG-44 and BUG-47.
+ * Live browser verification of these fixes.
  *
  * Runs against two real `raiker-web` hosts, not a route-mocked shell:
  *
- * * **127.0.0.1:8765** — a *source checkout*, holding a real Anthropic
+ * * **127.0.0.1:8765** — a *source checkout*, holding a real hosted provider
  *   credential entered through the product UI and answering a real turn. This
- *   is where BUG-47 is reproduced and where the update panel has to say
+ *   is where crossed test results are reproduced and where the update panel has to say
  *   "source checkout" and refuse to look for updates.
  * * **127.0.0.1:8766** — a host started *from inside a release artifact* built
  *   by `raiker-release`, with `RAIKER_INSTALL_ROOT` and `PYTHONPATH` pointing at
  *   the extracted payload, so the code executing is the artifact's copy and the
  *   provenance it reports is read from the `installation.json` that build wrote.
  *   That artifact was built without platform signing, so the panel must call it
- *   an **unsigned build** — which is the property BUG-44 is really about.
+ *   an **unsigned build** — which is the property that matters most.
  *
  * Start them first:
  *   npm --prefix web run build
@@ -28,14 +28,14 @@
  *
  * What each part proves:
  *
- * * **BUG-47** — a provider's test result lands under the card or row that ran
+ * * **A provider's test result lands under the card or row that ran
  *   it and nowhere else. Before the fix the view held one result string for the
- *   whole page, so testing Ollama printed its answer beneath Anthropic and
- *   OpenRouter and printed nothing beneath Ollama. Since FIXED-141 split Models
+ *   whole page, so testing Ollama printed its answer beneath the hosted provider and
+ *   OpenRouter and printed nothing beneath Ollama. Since that was fixed split Models
  *   by model origin, the pairs that can still contaminate one another are the
  *   ones sharing a tab, so the scenario now tests two hosted cards on Hosted
- *   and two runtime rows on Local (BUG-85).
- * * **BUG-44** — the update panel reads provenance from the build rather than
+ *   and two runtime rows on Local.
+ * * **The update panel reads provenance from the build rather than
  *   asserting it: a checkout says checkout and makes no request when checked, a
  *   real artifact reports its version, target and *unsigned* signing state, and
  *   nothing anywhere offers to apply an update from inside the host it would
@@ -66,7 +66,7 @@ test.describe.configure({ mode: "serial" });
 let context: BrowserContext;
 let page: Page;
 
-/** BUG-229 — the one shared sign-in; this spec drives two instances. */
+/** The one shared sign-in; this spec drives two instances. */
 async function signIn(target: Page, base: string) {
   await signInAsOwner(target, base);
 }
@@ -96,9 +96,9 @@ test("a real Anthropic turn answers, so the rest of this file is evidence", asyn
 });
 
 /**
- * BUG-85 re-aimed this scenario. It used to open `#/models?tab=local` and wait
+ * This scenario used to open `#/models?tab=local` and wait
  * for a *hosted* card's "Connected" badge on the same screen — impossible since
- * FIXED-141 split the page by model origin, so the scenario could not run at
+ * an earlier change split the page by model origin, so the scenario could not run at
  * all. The split also makes the original local-versus-hosted cross-contamination
  * structurally impossible, so the property worth testing is the one that can
  * still break: two cards **on the same tab** must keep their own results.

@@ -1,4 +1,4 @@
-/** Owner-requested simplification, QUI-L08; real host, no model keys or inference. */
+/** Owner-requested simplification; real host, no model keys or inference. */
 import { expect, test } from "@playwright/test";
 import { capture, captureElement } from "./capture";
 import { signInAsOwner } from "./hosted-provider";

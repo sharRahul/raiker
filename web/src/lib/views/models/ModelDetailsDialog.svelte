@@ -3,7 +3,7 @@
   import { failure } from "../../errorCopy";
   import Icon from "../../components/Icon.svelte";
   /**
-   * UX-MODEL-01 — Model details, out of the Models page.
+   * Model details, out of the Models page.
    *
    * What a profile's connection, capacity and limits are, and the three things
    * an owner can do about them. The page still owns the actions — reconnecting
@@ -153,9 +153,9 @@
           {profile.connection_configured
             ? "Encrypted instance connection saved"
             : "Not configured"}
-          <!-- BUG-274 — that a workspace is named, never which one. Here
+          <!-- That a workspace is named, never which one. Here
                rather than on the card: the card carries readiness and nothing
-               else by design (BUG-208 slice E), and this is credential
+               else by design, and this is credential
                management, which is what Details already holds. -->
           {#if profile.workspace_configured}
             · workspace named

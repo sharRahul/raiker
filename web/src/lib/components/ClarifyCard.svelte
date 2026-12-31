@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F02 — a mid-task question, as a card where the conversation parked.
+   * A mid-task question, as a card where the conversation parked.
    *
    * The turn asked with `ask_owner_question`, which parks it through the
    * approval transport without being an approval. The options are a numbered
@@ -70,7 +70,7 @@
   const current = $derived(questions[Math.min(index, questions.length - 1)]);
   const ready = $derived(picked.length > 0 || typed.trim() !== "");
   const open = $derived(!disabled && !busy && sent === null);
-  // TOOL-08 — the preview of what was picked; looking is not choosing, so the
+  // The preview of what was picked; looking is not choosing, so the
   // recommended option is tagged but never pre-selected, and a question whose
   // options have previews waits for Continue instead of sending on a pick.
   const preview = $derived(current ? previewFor(current, picked) : null);

@@ -1,4 +1,4 @@
-// B14 — what the reader must put on screen: the file it changes, how much it
+// What the reader must put on screen: the file it changes, how much it
 // changes, and both sides of the change told apart by something other than
 // colour alone.
 import { fireEvent, render, screen } from "@testing-library/svelte";
@@ -42,7 +42,7 @@ describe("DiffView", () => {
   });
 });
 
-// B14 remainder — accepting part of a change.
+// Accepting part of a change.
 //
 // An approval governed the whole change set, so a reviewer who wanted two of
 // five hunks had to reject everything and ask again. The checkbox is offered

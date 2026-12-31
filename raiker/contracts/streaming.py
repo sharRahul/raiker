@@ -1,7 +1,7 @@
 """UI-facing streaming event contract.
 
 The runtime and gateway already emit a durable JSONL event log. ``StreamEvent`` is the
-*in-memory* channel used to surface a turn incrementally to a client (the plain terminal client or future Phase 8 UI clients,
+*in-memory* channel used to surface a turn incrementally to a client (the plain terminal client or a UI client,
 and any future streaming client) — token-level text deltas, lifecycle transitions, tool
 activity, and the final response — without changing the durable event log or granting any
 new authority. Tool execution still flows through the broker, policy, and approvals; this
@@ -17,7 +17,7 @@ from raiker.contracts.models import AgentResponse
 # StreamEvent kinds.
 LIFECYCLE = "lifecycle"  # a runtime state/event transition (event_type + payload)
 TEXT_DELTA = "text_delta"  # an incremental chunk of model answer text
-# BUG-207 slice B — an incremental chunk of the model's *own* reasoning, kept
+# An incremental chunk of the model's *own* reasoning, kept
 # apart from the answer so a client can render it as reasoning or not at all.
 # It is never merged into TEXT_DELTA: the answer is what the owner asked for and
 # the reasoning is how the model got there, and a surface that cannot tell them

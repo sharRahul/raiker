@@ -7,13 +7,13 @@ import { LIVE_BASE as BASE } from "./live";
 
 /**
  * The containment surface, against a workspace that really has a contained
- * subject (FIXED-163, FIXED-164).
+ * subject.
  *
  * A live browser cannot make a healthy provider fail three times on demand, so
  * the failures are recorded first through the same `CapabilityBreaker` the
  * runtime uses, against the same workspace the server is serving.
  *
- * **BUG-250 — that seeding used to be a comment.** The steps were written here
+ * That seeding used to be a comment.** The steps were written here
  * as a shell block for a person to run by hand, and a round that did not run
  * them met a red assertion about a list that was empty *because the product was
  * behaving correctly*. The spec now performs its own precondition when
@@ -67,7 +67,7 @@ test("a contained subject is visible, explained, and revocable", async ({ page }
   );
   seedContainedConnector();
 
-  // BUG-248 — the shared sign-in. This copy only ever unlocked, so it could not
+  // The shared sign-in. This copy only ever unlocked, so it could not
   // run against a workspace that had no owner yet.
   await signInAsOwner(page, BASE);
 

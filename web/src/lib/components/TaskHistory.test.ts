@@ -1,5 +1,5 @@
 /**
- * BR-D03 — a scheduled Build task's attempt says what its turn may claim about
+ * A scheduled Build task's attempt says what its turn may claim about
  * its change, from the same outcome a Build turn shows; other tasks do not.
  */
 import { render, screen } from "@testing-library/svelte";

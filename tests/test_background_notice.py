@@ -1,4 +1,4 @@
-"""TOOL-01 — a turn hears about earlier turns' background commands."""
+"""A turn hears about earlier turns' background commands."""
 
 from __future__ import annotations
 

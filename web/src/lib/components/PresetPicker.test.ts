@@ -1,4 +1,4 @@
-// 06 §5 — choosing a preset is explicit and says which version the next turns use.
+// Choosing a preset is explicit and says which version the next turns use.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";

@@ -2,7 +2,7 @@
   import { failure } from "../errorCopy";
   import { askConfirm } from "../confirm.svelte";
   /**
-   * BUG-305 — what Raiker can read, in one list.
+   * What Raiker can read, in one list.
    *
    * There are two kinds of source and they stay two controllers, because they
    * are genuinely different objects: a **managed file** is bytes Raiker holds,

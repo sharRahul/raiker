@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * UX-MODEL-01 — the model picker dialog, out of the Models page.
+   * The model picker dialog, out of the Models page.
    *
    * Which of a provider's models stay offered, or — when the provider will not
    * list them — the one model id the owner types. The page owns reading the
@@ -64,7 +64,7 @@
   function pickerNote(list: ProviderModelList): string {
     switch (list.status) {
       case "policy_denied": {
-        // BUG-349 — a refused address has its own repair; only an unexplained
+        // A refused address has its own repair; only an unexplained
         // denial is the gate.
         const denied = providerErrorGuidance(list.reason_code);
         if (denied !== null) return `${denied.message} ${denied.fix}`;
@@ -73,9 +73,9 @@
       case "unsupported":
         return "This provider does not support model listing — type a model id.";
       default: {
-        // The FIXED-355 / FIXED-370 defect, alive in the *other* control on
+        // The earlier defect, alive in the *other* control on
         // this page. `testNote` has read the server's classification since
-        // BUG-272; this one printed "Provider unreachable" for every failure —
+        // an earlier fix; this one printed "Provider unreachable" for every failure —
         // and it is the one on the path an owner actually walks, because
         // choosing a model is what you do straight after connecting.
         //

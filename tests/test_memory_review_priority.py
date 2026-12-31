@@ -1,4 +1,4 @@
-"""DEC-13 step 3 — review priority from named reasons, not one opaque score.
+"""Review priority from named reasons, not one opaque score.
 
 Memory said which records were expiring or stale, one policy at a time; nothing
 ordered the set by what most needed the owner's look, or said why. Each factor

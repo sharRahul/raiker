@@ -1,13 +1,13 @@
 <script lang="ts">
   /**
-   * QUI-F01 — Quick Entry: one input and a "send to" picker.
+   * Quick Entry: one input and a "send to" picker.
    *
    * Opened by Ctrl/Cmd+Shift+Space from anywhere on the computer, in a small
    * window of its own (`desktop/src/main.ts`). It is a page of the same origin,
    * so it sends through the same governed routes as the rest of Raiker:
    *
    * * **New task** files the message as a task that starts now — the same
-   *   `POST /api/tasks` Chat's *Run in background* uses (QUI-C11). It shows in
+   *   `POST /api/tasks` Chat's *Run in background* uses. It shows in
    *   the top bar's live work line, Background work and Home.
    * * **A recent conversation** sends it there as the owner's next message.
    *

@@ -76,7 +76,7 @@ describe("stacked conversation layout", () => {
     // the composer while the window stays wide.
     expect(source).toMatch(/container: composer \/ inline-size;/);
     expect(source).not.toMatch(/@media \(max-width/);
-    // FIXED-735 — the label is hidden visually and stays the button's name.
+    // The label is hidden visually and stays the button's name.
     expect(source).toMatch(/:global\(\.composer-card \.send-label\) \{[\s\S]*?clip: rect\(0 0 0 0\);/);
     expect(source).toMatch(/\.shortcut-hint/);
   });

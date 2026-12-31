@@ -93,7 +93,7 @@ let setupRunning = false;
 /** Set while a source checkout is installed here: its installer, and the run of it. */
 let installCommand: string[] | null = null;
 let installation: Installation | null = null;
-/** QUI-F11 — the tray, while the owner keeps Raiker there. */
+/** The tray, while the owner keeps Raiker there. */
 let tray: Tray | null = null;
 let trayIcons: { plain: NativeImage; waiting: NativeImage } | null = null;
 let waitingDecisions = 0;
@@ -104,7 +104,7 @@ let remoteForm: BrowserWindow | null = null;
 let remoteTunnel: Tunnel | null = null;
 /** The connection being made for that page. Closing the page ends it. */
 let remoteAttempt: AbortController | null = null;
-/** QUI-F01 — the Quick Entry window, made once and shown on the shortcut. */
+/** The Quick Entry window, made once and shown on the shortcut. */
 let quickEntry: BrowserWindow | null = null;
 
 app.setName("Raiker");
@@ -314,7 +314,7 @@ function createWindow(main: boolean): BrowserWindow {
   if (main) {
     window.on("close", (event) => {
       saveState(stateFile(), { bounds: window.getNormalBounds(), maximized: window.isMaximized() });
-      // QUI-F11 — kept in the tray: the window hides and keeps working (its
+      // Kept in the tray: the window hides and keeps working (its
       // page still reads approvals and runs the dot), until the owner quits.
       if (tray !== null && !quitting) {
         event.preventDefault();
@@ -481,7 +481,7 @@ function installIpc(): void {
     });
   });
   ipcMain.on(CHANNELS.quitForUpdate, (event) => {
-    // DIST-10 — the host has handed a verified update to its helper and is
+    // The host has handed a verified update to its helper and is
     // stopping. The new version starts its own window; this one must release
     // the single-instance lock first, or the new window would only focus it.
     if (originOf(event.sender) === null || isRemote(event.sender)) return;
@@ -558,7 +558,7 @@ function installIpc(): void {
   });
 }
 
-/** QUI-F11 — the tray icon with and without the attention dot, made once. */
+/** The tray icon with and without the attention dot, made once. */
 function makeTrayIcons(): { plain: NativeImage; waiting: NativeImage } | null {
   const path = iconPath();
   if (path === undefined) return null;
@@ -611,7 +611,7 @@ function setTrayEnabled(enabled: boolean): void {
 }
 
 /**
- * QUI-F01 — Quick Entry: one input and a "send to" picker, over whatever the
+ * Quick Entry: one input and a "send to" picker, over whatever the
  * owner is doing. It is a page of the same origin (`#/quick-entry`), so it
  * sends through the same governed routes; sending never raises the main window.
  */

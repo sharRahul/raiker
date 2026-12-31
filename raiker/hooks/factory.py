@@ -1,7 +1,7 @@
-"""One way to build a :class:`HookDispatcher` outside the gateway (BUG-223).
+"""One way to build a :class:`HookDispatcher` outside the gateway.
 
 The gateway owns a dispatcher because it owns a turn. The lifecycle events added
-by BUG-223 do not all belong to a turn: a task is created by a scheduler, a
+by an earlier fix do not all belong to a turn: a task is created by a scheduler, a
 conversation is archived from a dashboard route, and neither of those has a
 gateway to borrow from. Without a shared way to build one, each call site would
 invent its own — and the odds of all of them remembering the owner's off switch

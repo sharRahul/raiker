@@ -1,4 +1,4 @@
-"""DEC-15 step 2 — a secret one local MCP server is given, and only that server.
+"""A secret one local MCP server is given, and only that server.
 
 "Replace inline secrets/environment values with purpose-bound secret handles.
 Deliver only declared values to that server process and redact before

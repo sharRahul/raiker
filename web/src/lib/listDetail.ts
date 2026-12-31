@@ -1,5 +1,5 @@
 /**
- * QUI-L02 — the arithmetic behind the shared list-and-detail layout, kept out
+ * The arithmetic behind the shared list-and-detail layout, kept out
  * of the component so it can be tested without a DOM.
  *
  * The selected item has its own address: `?item=<id>` beside whatever else the
@@ -19,7 +19,7 @@ export function itemFromHash(hash: string): string | null {
   return value !== null && value.length > 0 && value.length <= 256 ? value : null;
 }
 
-/** TOOL-72 — the service an `?add=` link asks the Add dialog to open on. */
+/** The service an `?add=` link asks the Add dialog to open on. */
 export function addFromHash(hash: string): string | null {
   const value = new URLSearchParams(hash.split("?", 2)[1] ?? "").get("add");
   return value !== null && /^[a-z0-9-]{1,64}$/.test(value) ? value : null;

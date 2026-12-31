@@ -1,4 +1,4 @@
-"""ADR-0005 — composer personas narrow a turn and never widen it."""
+"""Composer personas narrow a turn and never widen it."""
 
 from __future__ import annotations
 

@@ -1,24 +1,24 @@
 /**
- * FIXED-1503 to FIXED-1515 — the 2026-11-18 round, against a real host.
+ * The 2026-11-18 round, against a real host.
  *
- * RT-1118-01  Anthropic connects through Add model with its workspace, and
+ * The hosted provider connects through Add model with its workspace, and
  *             Chat answers on the first attempt.
- * RT-1118-02  Design's inspector shows all six tabs with Export chosen
+ * Design's inspector shows all six tabs with Export chosen
  *             (none scrolled out of sight).
- * RT-1118-03  A Design deck carries each text layer as an editable text box,
+ * A Design deck carries each text layer as an editable text box,
  *             over a picture drawn without the words.
- * RT-1118-04  A brand guide PDF fills the New design system form.
- * RT-1118-05  The Library searches by words and says when nothing matches.
- * RT-1118-06  A conversation's record opens in Work › Threads, and
+ * A brand guide PDF fills the New design system form.
+ * The Library searches by words and says when nothing matches.
+ * A conversation's record opens in Work › Threads, and
  *             Diagnostics has no Sessions tab.
- * RT-1118-07  A project's Evidence lists its activity and opens Recovery for
+ * A project's Evidence lists its activity and opens Recovery for
  *             that project.
- * RT-1118-08  A request that names a deferred tool carries it from the first
+ * A request that names a deferred tool carries it from the first
  *             call (`tools_preselected`).
- * RT-1118-09  OpenAI and OpenRouter connect through Add model and answer.
+ * The chat-completions provider and OpenRouter connect through Add model and answer.
  *
  * Needs `RAIKER_LIVE_ANTHROPIC_KEY` and `RAIKER_LIVE_ANTHROPIC_WORKSPACE` (and the
- * OpenAI and OpenRouter keys for RT-1118-09), read from the environment and
+ * chat-completions provider and OpenRouter keys for the last case), read from the environment and
  * typed into the product's own dialogs. No key is written here.
  */
 import { expect, test, type Page } from "@playwright/test";

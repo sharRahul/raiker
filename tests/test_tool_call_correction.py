@@ -1,6 +1,6 @@
 """A malformed tool call goes back to the model to correct, a bounded number of times.
 
-Found by BD-5: Qwen3-8B sent `edit_file` without `old_text`, and the whole turn
+Found live: Qwen3-8B sent `edit_file` without `old_text`, and the whole turn
 ended on "the requested tool call was invalid" when one more try would have
 fixed it.
 """

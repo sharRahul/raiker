@@ -1,4 +1,4 @@
-"""GEP-02 — the stop switch stops everything in progress, not only the task list.
+"""The stop switch stops everything in progress, not only the task list.
 
 The owner's decision, 2026-09-27: Stop is for *all* the current chat, response,
 Build workflow, routine or task being performed, whether or not it leaves the

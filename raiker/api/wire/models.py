@@ -128,7 +128,7 @@ class HuggingFaceSearch(TypedDict):
 
 
 class HuggingFaceTrending(TypedDict):
-    """The most-downloaded repositories; an unreachable Hub is an answer here (BUG-296)."""
+    """The most-downloaded repositories; an unreachable Hub is an answer here."""
 
     items: list[HfSearchResult]
     unreachable: NotRequired[HuggingFaceUnreachable]
@@ -244,7 +244,7 @@ class WeeklyUsage(TypedDict):
 
 
 class SpendLimitView(TypedDict):
-    """DEC-24 step 2 — the owner's one spending limit and what the window has spent."""
+    """The owner's one spending limit and what the window has spent."""
 
     window: Literal["rolling_24_hours"]
     #: ``None`` when no limit is set.
@@ -265,11 +265,11 @@ class WeeklyBudgetSet(TypedDict):
 
 
 class CodexStatus(TypedDict):
-    """Whether the ChatGPT subscription is connected, offered, signed out or not installed."""
+    """Whether the subscription is connected, offered, signed out or not installed."""
 
     connection_status: Literal["connected", "available", "signed_out", "codex_missing", "not_connected"]
     plan_type: str | None
-    #: Why the owner's last sign-in failed, in Codex's words, when it did.
+    #: Why the owner's last sign-in failed, in the subscription client's words, when it did.
     login_error: NotRequired[str]
 
 
@@ -283,9 +283,9 @@ class CodexConnected(TypedDict):
 class CodexLoginStarted(TypedDict):
     """A sign-in the owner finishes in their own browser.
 
-    ``url`` is the ChatGPT page to open; a device-code sign-in also carries the
+    ``url`` is the subscription service page to open; a device-code sign-in also carries the
     one-time ``user_code`` to type there. Tokens and the PKCE verifier stay in
-    the Codex process.
+    the subscription client process.
     """
 
     ok: bool
@@ -364,7 +364,7 @@ class SetupBackupCreated(TypedDict):
 
 
 class SetupCheck(TypedDict):
-    """One row of the system or installation check (DIST-05, DIST-06)."""
+    """One row of the system or installation check."""
 
     id: str
     label: str
@@ -400,7 +400,7 @@ class SetupSystemReadiness(TypedDict):
 
 
 class ReadinessFact(TypedDict):
-    """RU-08 — one first-run fact, with the page that fixes it."""
+    """One first-run fact, with the page that fixes it."""
 
     id: str
     label: str
@@ -415,7 +415,7 @@ class ReadinessFactsView(TypedDict):
 
 
 class ImportableModel(TypedDict):
-    """A6 — a model another agent on this computer is set to use. No key value."""
+    """A model another agent on this computer is set to use. No key value."""
 
     source: Literal["codex", "claude_code"]
     source_label: str
@@ -475,12 +475,12 @@ class ImageGeneration(TypedDict):
     source_generation_id: str | None
     kind: Literal["create", "edit", "variation", "revert", "import"]
     project_id: str | None
-    #: DEC-07 step 4 — for a ``revert``, the version whose picture it carries.
+    #: For a ``revert``, the version whose picture it carries.
     restored_generation_id: str | None
-    #: UX-DESIGN-01 — when this was put in Recently deleted; ``None`` in the
+    #: When this was put in Recently deleted; ``None`` in the
     #: gallery.
     deleted_at: str | None
-    #: UX-DESIGN-03 — the research this was sent with, as the provider got it.
+    #: The research this was sent with, as the provider got it.
     references: list[ImageReference]
 
 
@@ -488,10 +488,10 @@ class ImageGallery(TypedDict):
     sizes: list[str]
     sized_providers: list[str]
     generations: list[ImageGeneration]
-    #: UX-DESIGN-01 — Recently deleted, newest deletion first. Never mixed into
+    #: Recently deleted, newest deletion first. Never mixed into
     #: ``generations``, so nothing put away is drawn as a version or sibling.
     deleted: list[ImageGeneration]
-    #: DW-04 — what each provider's governed path really does
+    #: What each provider's governed path really does
     #: (``generate``, ``edit``, ``variations``, ``size``). An operation no
     #: provider lists — masks, outpainting, upscaling — has no control at all.
     operations: dict[str, list[str]]

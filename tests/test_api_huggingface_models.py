@@ -110,7 +110,7 @@ def test_download_uses_a_collision_free_revision_snapshot(
 def test_an_unreachable_hub_is_a_200_with_the_reason_on_the_trending_probe(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-296 — the probe nobody asked for must not report itself as an error.
+    """The probe nobody asked for must not report itself as an error.
 
     `trending` runs on every visit to Models so the panel opens with somewhere
     to start. On a host with no route to `huggingface.co` it answered 503, and
@@ -149,7 +149,7 @@ def test_an_unreachable_hub_is_a_200_with_the_reason_on_the_trending_probe(
 def test_an_owner_driven_hugging_face_read_still_fails_loudly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The other half of BUG-296, and the reason it is not a blanket change.
+    """The other half, and the reason it is not a blanket change.
 
     Search is something the owner asked for. A failed request there *is* a
     failed request, and turning every Hub route into a 200 would be how the next

@@ -1,6 +1,5 @@
 /**
- * One drop target, used by every surface that already accepts an upload
- * (BUG-252).
+ * One drop target, used by every surface that already accepts an upload.
  *
  * Dropping a file onto the document library worked; dropping the same file onto
  * the Chat composer, the Build composer, the task composer or a project's file

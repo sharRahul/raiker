@@ -1,6 +1,6 @@
 """2026-12-14 — opt-in cloud transcription for machines too small for a local Whisper.
 
-The request is checked against the OpenAI-compatible ``/audio/transcriptions``
+The request is checked against the chat-completions ``/audio/transcriptions``
 shape both hosted services accept, with a transport stub rather than a real
 network call: what matters is the route, the bearer key, the multipart form and
 the model that is actually sent.

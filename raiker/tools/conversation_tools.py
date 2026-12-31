@@ -1,4 +1,4 @@
-"""Recall of the owner's own past conversations (RAIKER-2020).
+"""Recall of the owner's own past conversations.
 
 Durable memory answers "what was I told to remember". This answers the other
 half of recall: "what did we actually say, and when" — the question a chat from
@@ -28,7 +28,7 @@ MAX_RESULTS = 25
 #: bounded, and the short snippet separately as the reason it matched.
 TEXT_CHARS = 1200
 MATCH_CHARS = 400
-#: TOOL-119 — how much of a conversation's opening request names what it was about.
+#: How much of a conversation's opening request names what it was about.
 ABOUT_CHARS = 200
 
 
@@ -42,7 +42,7 @@ def _text(row: dict[str, Any]) -> str:
 def _result(row: dict[str, Any]) -> dict[str, Any]:
     """One bounded, sensitivity-filtered result.
 
-    MEM-HISTORY-03 — an old exchange can hold a pasted credential. The window
+    An old exchange can hold a pasted credential. The window
     and the match are passed through the same redaction every context item
     gets, so a history hit never carries a secret back into a turn, and the
     result says when something was masked.
@@ -67,7 +67,7 @@ def _result(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _conversations(store: Any, session_ids: list[str]) -> dict[str, dict[str, Any]]:
-    """TOOL-119 — one line per conversation a hit came from: what it was about.
+    """One line per conversation a hit came from: what it was about.
 
     A hit is one exchange; the model asked *which conversation* it is in, and
     an exchange from the middle of a long chat ("yes, the second one") says
@@ -123,7 +123,7 @@ def conversation_search(
     old conversation reachable: any bounded result set is otherwise the recent
     one, so a question about last year has to be able to say so.
 
-    MEM-HISTORY-03 — the boundary: owner-scoped, at most :data:`MAX_RESULTS`
+    The boundary: owner-scoped, at most :data:`MAX_RESULTS`
     results of at most :data:`TEXT_CHARS` each, redacted, withheld entirely
     while the owner's Incognito is on, and read-only — a hit is never promoted
     into durable memory and is labelled untrusted, never authority.

@@ -1,7 +1,7 @@
 /**
  * The browser's own speech recognition, used only when it runs on this device.
  *
- * VD-2 kept `SpeechRecognition` out of Raiker because Chrome's default sends
+ * An earlier change kept `SpeechRecognition` out of Raiker because Chrome's default sends
  * the audio to a speech service. Current Chromium can instead recognise on the
  * device (`processLocally`), and says so through `SpeechRecognition.available`.
  * That is the one way this module will use it: the same rule a native client

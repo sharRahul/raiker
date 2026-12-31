@@ -1,4 +1,4 @@
-"""RU-12 — Raiker remembers its own work.
+"""Raiker remembers its own work.
 
 After a project task, Raiker may propose a *lesson*: something its own work in
 that project showed, such as "`npm test -- --runInBand` works here where
@@ -8,7 +8,7 @@ owner keeps it — and it is scoped to the one project it came from, so the Memo
 Brief recalls it on the next task in that project and nowhere else.
 
 Lessons are read from the turn's own command records, never written by the
-model: a sentence a model wrote about its work may be invented (FIXED-1548),
+model: a sentence a model wrote about its work may be invented,
 while a command that failed and a later variant of it that passed is a fact the
 runtime recorded. The rule is deliberately narrow — the same program, a shared
 leading word, a non-zero exit followed by a zero one — so a lesson is rare and

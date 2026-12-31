@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: Apache-2.0
-; DIST-04 / DIST-09 — what the Windows installer checks before it installs, and
+; What the Windows installer checks before it installs, and
 ; what the uninstaller asks before it removes anything of the owner's.
 ;
 ; Included by electron-builder's NSIS template (electron-builder.yml, nsis.include).
@@ -11,7 +11,7 @@
 !include "FileFunc.nsh"
 !include "nsDialogs.nsh"
 
-; DIST-05 — the system check runs during installation, before a file is
+; The system check runs during installation, before a file is
 ; copied: the "Checking this computer" page below, after the folder is chosen.
 ; The floors are the ones `raiker/app/system_check.py` applies when Raiker
 ; starts, so the installer never accepts a computer the app would refuse.

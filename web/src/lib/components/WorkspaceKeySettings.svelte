@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BUG-354 — Settings › Security › Workspace key.
+   * Settings › Security › Workspace key.
    *
    * `.raiker/app.key` opens the encrypted database and seals Raiker's own
    * secrets. An owner who thinks it was copied can rotate it here: Raiker takes

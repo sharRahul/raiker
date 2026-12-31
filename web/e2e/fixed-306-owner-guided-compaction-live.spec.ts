@@ -1,5 +1,5 @@
 /**
- * **Summarise up to here**, against a real conversation and a real model (FIXED-306).
+ * **Summarise up to here**, against a real conversation and a real model.
  *
  * The unit tests prove the plan is inclusive, the route writes the record the
  * turn path would have written, and a `PreCompact` refusal stops the owner's
@@ -23,7 +23,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —

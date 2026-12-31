@@ -1,6 +1,6 @@
 /**
  * Quiet UI — permissions and approvals
- * (Quiet UI plan 02, closed 2026-11-08), against a running host
+ * against a running host
  * and a real hosted model.
  *
  * Prerequisites:
@@ -9,13 +9,11 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
- *   3. For RT-QUI-31 only: `RAIKER_LIVE_WORKSPACE` (the served workspace) and
+ *   3. For the grant case only: `RAIKER_LIVE_WORKSPACE` (the served workspace) and
  *      `RAIKER_LIVE_PYTHON` (a Python with Raiker installed). The case moves a
  *      waiting approval's expiry into the past, which is what thirty unanswered
  *      minutes would do, rather than waiting them out.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI permissions"):
- * RT-QUI-26 … RT-QUI-34.
  */
 import { execFileSync } from "node:child_process";
 

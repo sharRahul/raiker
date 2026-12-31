@@ -5,7 +5,7 @@
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, served
  * with `RAIKER_LIVE_WORKSPACE` pointing at it (the routine harness and the MCP
  * scenario read and write files there). The first scenario needs that workspace
- * fresh: its routine fails because no model is chosen yet. Anthropic is entered
+ * fresh: its routine fails because no model is chosen yet. The hosted provider is entered
  * through the Connect dialog from `RAIKER_LIVE_ANTHROPIC_KEY` and never written
  * anywhere.
  */

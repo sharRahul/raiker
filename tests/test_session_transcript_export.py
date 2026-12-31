@@ -1,4 +1,4 @@
-"""BUG-22 — conversation transcript export.
+"""Conversation transcript export.
 
 An export is the one governed read whose output leaves the machine as a file, so
 the tests hold it to the two claims the manifest makes: the scope is the
@@ -302,7 +302,7 @@ class TestExportApi:
     def test_export_requires_a_session(self, client: TestClient, workspace: Path) -> None:
         """A caller holding nothing is refused, and a cookie alone cannot export.
 
-        BUG-253 gave the browser an ``HttpOnly`` session cookie, so "no
+        An earlier change gave the browser an ``HttpOnly`` session cookie, so "no
         Authorization header" and "no credentials" stopped being the same
         sentence: a client that has signed in still holds a live session, and
         authenticating it is the whole point. What must still hold is stated
@@ -338,7 +338,7 @@ class TestExportApi:
 
 
 class TestDeclaredPartsAreExportedAsWhatTheyAre:
-    """BUG-300 — an export of a turn that declared a table shows a table.
+    """An export of a turn that declared a table shows a table.
 
     The defect was not that the export was wrong; it was that it was *right
     about the wrong thing*. ``AgentResponse.content_parts`` reaches the two
@@ -467,7 +467,7 @@ class TestDeclaredPartsAreExportedAsWhatTheyAre:
 
 
 class TestAReopenedTurnCarriesItsDeclaredParts:
-    """BUG-300 — the two surfaces that read the record, over the real routes.
+    """The two surfaces that read the record, over the real routes.
 
     The unit tests above prove the split; these prove it reaches the payloads
     the browser actually reads, because the defect was never in the splitter —

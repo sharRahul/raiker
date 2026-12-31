@@ -1,4 +1,4 @@
-"""GCR-01, GCR-02, GCR-03, GCR-04, GCR-18 — asking whether a profile would run.
+"""Asking whether a profile would run.
 
 Five call sites in the product only ever wanted that answer: selecting a model,
 launching one, saving a connection, `/model use`, and the connection Test. Each
@@ -62,7 +62,7 @@ def _open_async_clients() -> int:
     )
 
 
-# --- GCR-02: validation opens no transport ---------------------------------
+# --- Validation opens no transport ---------------------------------
 
 
 def test_validate_opens_no_client() -> None:
@@ -119,7 +119,7 @@ def test_launch_leaks_no_client() -> None:
     assert _open_async_clients() == before
 
 
-# --- GCR-01: launch sees the owner's saved connection -----------------------
+# --- Launch sees the owner's saved connection -----------------------
 
 
 def test_launch_accepts_a_hosted_profile_configured_only_by_connection() -> None:
@@ -159,7 +159,7 @@ def test_launch_still_refuses_when_nothing_is_saved() -> None:
 
     The refusal is `model_connection_required`, which is the earliest honest
     one: with no saved connection there is no authority to reach
-    `api.anthropic.com` at all, so the credential question is never reached. That is also the measure of GCR-01 — the connection is
+    `api.anthropic.com` at all, so the credential question is never reached. That is also what the check measures — the connection is
     what authorises this profile's own endpoint, and `launch` could not see it.
     """
     registry = ModelProfileRegistry.load()
@@ -191,9 +191,9 @@ def test_validate_reads_the_endpoint_the_connection_names() -> None:
 
 
 def test_validate_rejects_a_stored_workspace_id_of_the_wrong_shape() -> None:
-    """BUG-274's check now runs at validation, not first turn.
+    """The check now runs at validation, not first turn.
 
-    It used to live inside the branch that constructs the Anthropic provider, so
+    It used to live inside the branch that constructs the hosted provider, so
     a malformed stored workspace id passed every validation in the product and
     failed only when a turn tried to run.
     """
@@ -230,7 +230,7 @@ def test_router_validate_profile_uses_the_routers_own_connection() -> None:
     assert seen == ["anthropic-hosted"]
 
 
-# --- GCR-03: reasoning is judged against the model that will run ------------
+# --- Reasoning is judged against the model that will run ------------
 
 
 def test_reasoning_target_is_the_native_default_not_the_first_profile() -> None:
@@ -255,7 +255,7 @@ def test_set_reasoning_accepts_a_mode_the_named_profile_supports() -> None:
 
     Before the fix this raised `reasoning_not_supported`, because the profile it
     consulted was the first llama.cpp entry in the registry rather than the
-    Anthropic profile the owner had selected.
+    hosted provider profile the owner had selected.
     """
     registry = ModelProfileRegistry.load()
     registry.register(_anthropic_profile())
@@ -285,7 +285,7 @@ def test_set_reasoning_off_needs_no_reasoning_support() -> None:
     assert router.set_reasoning("off") == "Reasoning controls disabled."
 
 
-# --- GCR-04, GCR-18: the parameters that did nothing ------------------------
+# --- The parameters that did nothing ------------------------
 
 
 def test_generate_no_longer_accepts_a_context_it_would_ignore() -> None:

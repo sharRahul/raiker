@@ -36,7 +36,7 @@ class McpServerConnected(TypedDict):
     server_id: str
     status: str
     tools: list[str]
-    #: DEC-15 step 10 — tools found that the owner has not accepted as they are.
+    #: Tools found that the owner has not accepted as they are.
     pending: list[str]
 
 
@@ -52,7 +52,7 @@ class McpServerDeleted(TypedDict):
 
 
 class McpServerSecrets(TypedDict):
-    """DEC-15 step 2 — the secret names one local server is given. Never values."""
+    """The secret names one local server is given. Never values."""
 
     ok: bool
     server_id: str
@@ -101,7 +101,7 @@ class McpContainment(TypedDict):
 
 
 class McpResumed(McpContainment):
-    """A resume and the connection test it re-ran (DEC-15 step 12).
+    """A resume and the connection test it re-ran.
 
     ``check`` is ``failed`` when the server did not pass, and then
     ``monitor_state`` is the contained state it went back to, with
@@ -114,7 +114,7 @@ class McpResumed(McpContainment):
 
 
 class McpToolsApproved(TypedDict):
-    """DEC-15 step 10 — tools accepted for a server, and what it still holds."""
+    """Tools accepted for a server, and what it still holds."""
 
     ok: bool
     server_id: str

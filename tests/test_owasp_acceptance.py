@@ -1,7 +1,7 @@
-"""OWASP acceptance mapping for the local lock screen (spec §5.1).
+"""OWASP acceptance mapping for the local lock screen.
 
-Each test maps to a criterion: A01/A07 (broken access / session), A03 (injection),
-A04 (brute force), A05 (enumeration). Also asserts the MFA/Vault independence
+Each test maps to a criterion: broken access / session, injection,
+brute force, enumeration. Also asserts the MFA/Vault independence
 guarantees from the design.
 """
 
@@ -31,7 +31,7 @@ def _register(client: TestClient, user: str = "alice", pw: str = "right-pass-123
     return client.post("/api/auth/register", json={"username": user, "password": pw}).json()
 
 
-# ── A01 / A07: broken access control, MFA cannot be bypassed ────────────────
+# ── Broken access control, MFA cannot be bypassed ────────────────
 def test_a01_mfa_pending_cannot_reach_governed_routes(client: TestClient) -> None:
     token = _register(client)["token"]
     secret = client.post("/api/auth/mfa/enroll", headers=_h(token)).json()["secret"]
@@ -60,7 +60,7 @@ def test_a07_password_change_revokes_other_sessions(client: TestClient, tmp_path
     assert client.get("/api/sessions", headers=_h(stale)).status_code == 401
 
 
-# ── A03: injection ──────────────────────────────────────────────────────────
+# ── Injection ──────────────────────────────────────────────────────────
 def test_a03_sql_injection_in_credentials_is_inert(client: TestClient) -> None:
     evil = "alice'; DROP TABLE account_credentials;--"
     assert client.post("/api/auth/register", json={"username": evil, "password": "p"}).status_code == 200
@@ -72,7 +72,7 @@ def test_a03_sql_injection_in_credentials_is_inert(client: TestClient) -> None:
     )
 
 
-# ── A04: brute-force lockout ────────────────────────────────────────────────
+# ── Brute-force lockout ────────────────────────────────────────────────
 def test_a04_lockout_after_five(client: TestClient) -> None:
     _register(client)
     for _ in range(5):
@@ -83,7 +83,7 @@ def test_a04_lockout_after_five(client: TestClient) -> None:
     )
 
 
-# ── A05: no username enumeration ────────────────────────────────────────────
+# ── No username enumeration ────────────────────────────────────────────
 def test_a05_generic_error_no_enumeration(client: TestClient) -> None:
     _register(client)
     unknown = client.post("/api/auth/login", json={"username": "ghost", "password": "x"})

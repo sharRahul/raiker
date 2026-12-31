@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The completion menu above a composer (B19 / C14).
+   * The completion menu above a composer.
    *
    * One component for both kinds of completion — the slash-command list and the
    * `@`-mention path list — because they are the same interaction: a filtered
@@ -35,7 +35,7 @@
     hint?: string;
     /** The quieter second line. Optional — a path needs none. */
     detail?: string;
-    /** ADR-0005 — the labelled group this row belongs to (*Personas*, *Files*). */
+    /** The labelled group this row belongs to (*Personas*, *Files*). */
     group?: string;
     /** What choosing it does: insert text (the default), pick a persona, or put an MCP resource's text in. */
     kind?: "persona" | "mcp-resource";

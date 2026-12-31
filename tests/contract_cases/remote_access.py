@@ -1,4 +1,4 @@
-"""Remote access (BUG-347, BUG-358)."""
+"""Remote access."""
 
 from __future__ import annotations
 

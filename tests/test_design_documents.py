@@ -1,7 +1,7 @@
-"""DW-01 to DW-12 — Raiker Design's structured documents, end to end through the API.
+"""Raiker Design's structured documents, end to end through the API.
 
 * A document is a layer tree with stable ids; every change is a typed operation
-  and a numbered version with its actor and scope (DW-01, DW-02, DW-08).
+  and a numbered version with its actor and scope.
 * A stale change that meets later work is refused; one that does not is rebased.
 * Undo, redo and restore are new versions; nothing in the history is rewritten.
 * A design system is versioned and applied only by an explicit, previewed choice.
@@ -449,7 +449,7 @@ def test_another_owner_reads_nothing(api: Any) -> None:
 
 
 def test_a_document_exports_as_slides_one_per_frame(api: Any) -> None:
-    """BUG-348 / DW-11 — the presentation format: every frame a slide, its words as alt text."""
+    """The presentation format: every frame a slide, its words as alt text."""
     import zipfile
 
     client, h, _ws = api
@@ -477,7 +477,7 @@ def test_a_document_exports_as_slides_one_per_frame(api: Any) -> None:
 
 
 def test_a_slides_words_are_an_editable_text_box_over_a_picture_without_them(api: Any) -> None:
-    """BUG-348 / DW-11 — slides as editable shapes: text boxes, not painted words."""
+    """Slides as editable shapes: text boxes, not painted words."""
     import xml.dom.minidom
     import zipfile
 
@@ -497,7 +497,7 @@ def test_a_slides_words_are_an_editable_text_box_over_a_picture_without_them(api
 
 
 def test_a_slides_shapes_and_images_are_editable_objects_in_drawing_order(api: Any) -> None:
-    """BUG-348 / DW-11 — rectangles, ellipses and images are PowerPoint objects, not one picture."""
+    """Rectangles, ellipses and images are PowerPoint objects, not one picture."""
     import xml.dom.minidom
     import zipfile
 
@@ -534,7 +534,7 @@ def test_a_slides_shapes_and_images_are_editable_objects_in_drawing_order(api: A
 
 
 def test_a_document_exports_as_a_word_document_with_editable_text(api: Any) -> None:
-    """BUG-348 / DW-11 — the document format: each frame a heading, its picture and its words as paragraphs."""
+    """The document format: each frame a heading, its picture and its words as paragraphs."""
     import xml.dom.minidom
     import zipfile
 
@@ -580,7 +580,7 @@ def test_docx_text_never_breaks_the_file() -> None:
 
 
 def test_a_proposal_answers_as_the_named_persona_beneath_the_design_rules(api: Any, monkeypatch: Any) -> None:
-    """ADR-0005 — a Design proposal can be asked as a persona; it adds instructions and grants nothing."""
+    """A Design proposal can be asked as a persona; it adds instructions and grants nothing."""
     client, h, _ws = api
     doc = _new(client, h)
     _ops(client, h, doc, 1, [_text("title", text="Hello")])

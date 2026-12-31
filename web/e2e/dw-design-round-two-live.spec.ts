@@ -1,5 +1,5 @@
 /**
- * BUG-348 — the second Design round on a running host.
+ * The second Design round on a running host.
  *
  * On a fresh `raiker-web` (`scripts/reset_live_workspace.py`):
  *
@@ -14,7 +14,7 @@
  *    from its component; a note is added, pinned and resolved.
  * 5. A tokens file and a picture's colours fill a new design system; a vector
  *    PDF export records its version and hash and downloads as a PDF.
- * 6. With Anthropic connected through Models, a proposal whose host is
+ * 6. With the hosted provider connected through Models, a proposal whose host is
  *    restarted while the model is asked reads as *outcome unknown* afterwards,
  *    and a normal proposal still completes. Needs `RAIKER_LIVE_ANTHROPIC_KEY`
  *    (and `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID` for an identity-linked key) and,

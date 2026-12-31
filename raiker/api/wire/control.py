@@ -67,7 +67,7 @@ class StandingGrantView(TypedDict):
     revoked_at: str | None
     use_count: int
     last_used_at: str | None
-    #: QUI-P03 — present for an Allow-with-limits rule, ``None`` otherwise.
+    #: Present for an Allow-with-limits rule, ``None`` otherwise.
     limits: dict[str, Any] | None
     limits_words: list[str]
 
@@ -93,7 +93,7 @@ def standing_grant(row: dict[str, Any]) -> StandingGrantView:
         "revoked_at": row.get("revoked_at"),
         "use_count": int(row.get("use_count") or 0),
         "last_used_at": row.get("last_used_at"),
-        # QUI-P03 — the limits an Allow-with-limits rule carries, and the same
+        # The limits an Allow-with-limits rule carries, and the same
         # limits in words, so every surface describes a rule identically.
         "limits": _limits(row),
         "limits_words": grant_limits.describe(
@@ -252,7 +252,7 @@ class EnvironmentContextView(TypedDict):
 
 
 class HealthView(TypedDict):
-    """Liveness, and whether the encrypted store opens (BUG-86).
+    """Liveness, and whether the encrypted store opens.
 
     The text-search keys are present only when the store opened, because they
     are read from it.
@@ -279,7 +279,7 @@ class HealthView(TypedDict):
 
 
 class MoveStatusView(TypedDict):
-    """RU-17 — whether first run can open a move file here, and its limits."""
+    """Whether first run can open a move file here, and its limits."""
 
     can_import: bool
     min_passphrase: int
@@ -287,7 +287,7 @@ class MoveStatusView(TypedDict):
 
 
 class RecoveryBackupsView(TypedDict):
-    """BUG-323 — what the lock screen may restore from, read from manifests only."""
+    """What the lock screen may restore from, read from manifests only."""
 
     #: Why the store will not open: ``store_unreadable`` or ``store_schema_newer``.
     reason: str
@@ -354,7 +354,7 @@ class LimitRuleCreated(TypedDict):
 
 
 class LimitRuleSuggestion(TypedDict):
-    """QUI-P09 — the same narrow action, allowed again and again."""
+    """The same narrow action, allowed again and again."""
 
     tool_name: str
     targets: list[str]

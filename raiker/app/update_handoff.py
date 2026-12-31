@@ -88,7 +88,7 @@ def apply_after_host_exit(
     if channel is None:
         return 2
     if installation.distribution == "desktop":
-        # DIST-10 — a desktop package is replaced by its own installer, which
+        # A desktop package is replaced by its own installer, which
         # also starts Raiker again; there is no launcher to restart here.
         from raiker.app.updater import download_and_apply_desktop
 

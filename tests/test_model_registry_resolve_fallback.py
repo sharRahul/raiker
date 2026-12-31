@@ -1,6 +1,6 @@
 """`ModelProfileRegistry.resolve` placeholder-model fallback.
 
-Hosted / OpenAI-compatible providers (openrouter, openai, gemini, ollama, vllm,
+Hosted / chat-completions providers (openrouter, openai, gemini, ollama, vllm,
 lm-studio, openai-compatible) ship a placeholder `<model>` and pick the concrete
 model at selection time. `resolve(provider, concrete_model)` must return the
 provider's profile with that concrete model filled in — so the direct
@@ -40,7 +40,7 @@ def test_placeholder_provider_resolves_concrete_model(
 
 
 def test_exact_match_still_wins(registry: ModelProfileRegistry) -> None:
-    # Anthropic ships a concrete model; exact resolution is unchanged.
+    # The hosted provider ships a concrete model; exact resolution is unchanged.
     resolved = registry.resolve("anthropic", "claude-opus-4-8")
     assert resolved.profile_id == "anthropic-hosted"
     assert resolved.model == "claude-opus-4-8"
@@ -58,7 +58,7 @@ def test_underscore_provider_alias_resolves(registry: ModelProfileRegistry) -> N
     assert resolved.model == "local-gguf"
 
 
-# ── GCR-17 ───────────────────────────────────────────────────────────────────
+# ── Provider name spelling ───────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize(
@@ -76,7 +76,7 @@ def test_underscore_provider_alias_resolves(registry: ModelProfileRegistry) -> N
 def test_every_lookup_spells_a_provider_name_the_same_way(
     registry: ModelProfileRegistry, written: str, expected: str
 ) -> None:
-    """GCR-17 — `resolve`, `find` and `profiles_for_provider` had three rules.
+    """`resolve`, `find` and `profiles_for_provider` had three rules.
 
     `find()` replaced underscores and stopped there, so `find("llama_cpp", …)`
     was empty about a profile `resolve("llama_cpp", …)` returns: a caller that

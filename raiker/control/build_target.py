@@ -1,4 +1,4 @@
-"""BR-D02 — the execution target a Build turn works against, stated and fingerprinted.
+"""The execution target a Build turn works against, stated and fingerprinted.
 
 A project label is not a target. What a coding turn actually changes is a
 folder, inside one repository, on one branch, executed through one command
@@ -189,7 +189,7 @@ def turn_target_drift(
     """:func:`target_drift`, less the branch this very turn created and moved to.
 
     Creating a work branch is a step of the turn, so finding itself on it is not
-    the owner moving the target underneath it (FIXED-1707). Only the branch its
+    the owner moving the target underneath it. Only the branch its
     last successful ``git_branch`` names counts; any other still has drifted.
     """
     changed = target_drift(started, current)
@@ -207,7 +207,7 @@ def turn_target_drift(
     return changed
 
 
-# ── The authority a turn started under (BR-07) ──────────────────────────────
+# ── The authority a turn started under ──────────────────────────────
 
 
 def _github_repository(target: dict[str, Any]) -> str:
@@ -226,7 +226,7 @@ def _github_repository(target: dict[str, Any]) -> str:
 
 
 def authority_snapshot(store: Any, owner_principal_id: str, target: dict[str, Any]) -> dict[str, Any]:
-    """BR-07 — the delegations and Git credential a Build turn starts under.
+    """The delegations and Git credential a Build turn starts under.
 
     Recorded with the target, never fingerprinted: they are not *where* the turn
     runs but *what it may do there*, and a resume compares them on their own.
@@ -258,7 +258,7 @@ def authority_snapshot(store: Any, owner_principal_id: str, target: dict[str, An
 
 
 def delegation_summary(store: Any, owner_principal_id: str, target: dict[str, Any]) -> dict[str, Any]:
-    """BR-01 — the repository delegations a Build turn here would act under, for the owner to read.
+    """The repository delegations a Build turn here would act under, for the owner to read.
 
     Only active delegations on this target's GitHub identity, each with the
     operations it allows, its branch pattern, whether it may open a pull
@@ -336,7 +336,7 @@ def authority_drift(store: Any, owner_principal_id: str, started: dict[str, Any]
     return sorted(set(reasons))
 
 
-# ── A scheduled Build task's repository (BR-02 / BR-D03) ────────────────────
+# ── A scheduled Build task's repository ────────────────────
 
 
 def record_task_target(store: Any, *, owner_principal_id: str, task_id: str, target: dict[str, Any]) -> bool:
@@ -436,7 +436,7 @@ def running_turns_on_folder(
     exclude_session_id: str,
     window_seconds: int,
 ) -> list[str]:
-    """BR-03 — other conversations' Build turns still running against *folder*.
+    """Other conversations' Build turns still running against *folder*.
 
     A turn counts while its row says ``running`` and it started within
     *window_seconds*: a host that died mid-turn leaves a row that would

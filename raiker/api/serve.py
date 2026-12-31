@@ -12,7 +12,7 @@ from raiker.api.proxy_guard import RETIRED_TRUSTED_PROXY_ENV
 # raiker/api/serve.py -> repo root is two parents up; the built SPA lives at web/dist.
 _DEFAULT_UI_DIR = Path(__file__).resolve().parents[2] / "web" / "dist"
 
-#: BUG-358 — the shared secret earlier builds required for remote access. Its
+#: The shared secret earlier builds required for remote access. Its
 #: value was never read; two-step sign-in replaced it. A stale one is harmless,
 #: so it is mentioned once rather than refused.
 RETIRED_REMOTE_ENV = "RAIKER_OWNER_TOKEN"
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the single-user Raiker API + web dashboard.
 
     Raiker's own listener is on this computer only (``127.0.0.1`` by default).
-    Other devices reach it through one remote listener (BUG-347, BUG-358): a
+    Other devices reach it through one remote listener: a
     private-network address where Raiker serves HTTPS itself, or a listener for
     a reverse proxy on this computer. It is chosen in Settings > Security >
     Remote access, or here with start options, and it opens only while every
@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
             "served over HTTPS), or --proxy-port/--proxy-socket (behind a reverse proxy). Refusing to start.",
         )
         return 2
-    # BUG-347 — the first fix trusted a proxy by the headers it sent, which a
+    # The first fix trusted a proxy by the headers it sent, which a
     # proxy that sends none defeats. That setting is refused rather than read
     # or ignored, so a host configured for it cannot change meaning silently.
     if os.environ.get(RETIRED_TRUSTED_PROXY_ENV, "").strip():

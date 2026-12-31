@@ -1,7 +1,7 @@
 <script lang="ts">
   import GateTurnOn from "./GateTurnOn.svelte";
   /**
-   * What a turn actually did, one call per line (BUG-206 slice D).
+   * What a turn actually did, one call per line.
    *
    * Before this, a turn that listed a directory, read three files and fetched a
    * page rendered exactly like a turn that used no tools: prompt bubble, answer
@@ -21,7 +21,7 @@
    * is the property that keeps a transcript row from being able to say more
    * than the audit log does.
    *
-   * A refused call (slice E) is this same row in a refused state, in the place
+   * A refused call is this same row in a refused state, in the place
    * it was refused, rather than a separate card at the bottom of the turn.
    */
   import Icon from "./Icon.svelte";
@@ -36,7 +36,7 @@
     /**
      * Calls whose approval expired with no decision. Their row stops reading
      * "waiting for your decision" the moment the Safety card below it says
-     * *Not done: no decision* (found live, RT-QUI-31).
+     * *Not done: no decision*.
      */
     expiredActions?: ReadonlySet<string>;
   } = $props();
@@ -108,7 +108,7 @@
             <!-- Nothing is running: the turn stopped on the owner's decision,
                  and the approval card below it is where that decision is
                  made. -->
-            <!-- QUI-F02 — a question waits for an answer, not a decision. -->
+            <!-- A question waits for an answer, not a decision. -->
             <span class="tool-waiting"
               >{row.toolName === "ask_owner_question" ? "waiting for your answer" : STATE_LABEL.waiting}</span
             >
@@ -146,7 +146,7 @@
           </ul>
         {/if}
         {#if row.connection && row.state === "success"}
-          <!-- TOOL-72 — the turn offered a connection; the owner makes it in
+          <!-- The turn offered a connection; the owner makes it in
                Connections, where it still grants nothing until Permissions does. -->
           <div class="connect-card" role="group" aria-label={`Connect ${row.connection.service}`} data-testid="connect-card">
             {#if row.connection.connected}

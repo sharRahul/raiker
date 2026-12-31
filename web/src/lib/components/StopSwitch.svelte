@@ -10,7 +10,7 @@
   // permanent alarm does not become an alarm nobody reads. The dialog opens on a
   // count refreshed at that moment.
   //
-  // **GEP-02 (owner decision, 2026-09-27).** "Stop" means stop *everything*
+  // "Stop" means stop *everything*
   // currently being performed — the answer being written in Chat, a Build turn,
   // a routine, a task, a running command — whether or not it leaves the
   // machine, including the turn the owner is watching, which is not a task. It
@@ -42,7 +42,7 @@
   let result = $state<StopAllResult | null>(null);
   let resultEvents = $state<EventEntry[]>([]);
   let errorText = $state<string | null>(null);
-  // FIXED-1428 — the count alone was a number with nothing behind it: after a
+  // The count alone was a number with nothing behind it: after a
   // finished answer the control read STOP 1 while Chat showed nothing running,
   // because the one active item was a background task. The dialog names each
   // task it would reach, so the owner can see what the 1 is before stopping it.

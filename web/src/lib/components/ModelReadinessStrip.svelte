@@ -11,7 +11,7 @@
     draftPreserved?: boolean;
   } = $props();
 
-  // BUG-238 — a model whose observation aged out is set up; Raiker is
+  // A model whose observation aged out is set up; Raiker is
   // confirming it, and the turn runs either way. Saying "Set up model" there
   // asked the owner to redo work they had already done, and disabled Send while
   // they thought about it. A real failure still gets the full strip.
@@ -22,7 +22,7 @@
 
 {#if readiness && !readiness.ready}
   {#if confirming}
-    <!-- FIXED-1398 — nothing was checking: an aged-out observation sat here as
+    <!-- Nothing was checking: an aged-out observation sat here as
          "Checking this model" for as long as the page stayed open. The check
          happens when a turn is sent, so the note says that. -->
     <p class="rechecking" role="status">Not checked recently — it is checked when you send.</p>

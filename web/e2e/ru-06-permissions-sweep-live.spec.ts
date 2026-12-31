@@ -1,12 +1,10 @@
 /**
- * RU-06 — the live surface sweep: every Permissions family, opened in turn,
+ * The live surface sweep: every Permissions family, opened in turn,
  * leads with its one-line summary, lists its permissions with a readable
  * label, overflows nothing at desktop or laptop width, and logs no console
  * error. Against a running host (no model or key needed):
  *
  *   raiker-web --workspace <ws> --port 8765 --no-browser
- *
- * Live case (docs/architecture/WEB_APP_LIVE_TEST.md): RT-PERM-SWEEP-01.
  */
 import { join } from "node:path";
 

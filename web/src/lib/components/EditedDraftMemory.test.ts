@@ -1,5 +1,5 @@
 /*
- * QUI-F20 — a correction made by editing Raiker's draft is offered as memory in
+ * A correction made by editing Raiker's draft is offered as memory in
  * the owner's own words, never guessed from the diff.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";

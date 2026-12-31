@@ -1,5 +1,5 @@
 /**
- * BR-12 — pull requests Raiker opened are shown with what GitHub confirmed.
+ * Pull requests Raiker opened are shown with what GitHub confirmed.
  */
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";

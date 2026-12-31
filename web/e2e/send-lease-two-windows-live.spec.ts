@@ -1,5 +1,5 @@
 /**
- * RT-LEASE-01 — two windows on one conversation, on a running host.
+ * Two windows on one conversation, on a running host.
  *
  * The send lease (`conversationLease.svelte.ts`) lets one window send to a
  * conversation; the others read along with **Send from here**. Its unit tests

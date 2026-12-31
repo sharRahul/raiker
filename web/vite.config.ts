@@ -2,7 +2,7 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import { configDefaults } from "vitest/config";
 
-// GCR-16 — the client bundle's own build identity, stamped in at build time
+// The client bundle's own build identity, stamped in at build time
 // from the same release version the rest of the pipeline is given. Unset — a
 // development build, or `npm run dev` — it is the placeholder every other
 // surface uses for "this was never released", which is the honest answer.

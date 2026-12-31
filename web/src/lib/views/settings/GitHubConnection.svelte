@@ -3,9 +3,9 @@
   import { failure } from "../../errorCopy";
   import { postGithubAppManifest } from "../../githubAppLink";
   /**
-   * ADD-27 GH-19 — Settings → Connections → GitHub.
+   * Settings → Connections → GitHub.
    *
-   * The six states of the specification's §4.2 are shown apart, because a
+   * The six connection states are shown apart, because a
    * single "Connected" light says nothing about whether the app is installed,
    * the repository is reachable, the credential is usable, the capability is on
    * or this operation is approved. Methods follow, each one a deliberate choice;
@@ -41,7 +41,7 @@
   let delegationHours = $state(24);
   let delegationBudget = $state<number | null>(null);
 
-  // BUG-339 — the issue-to-pull-request routine: a plan first, then a Build task.
+  // The issue-to-pull-request routine: a plan first, then a Build task.
   let routineDelegation = $state("");
   let routineRepo = $state("");
   let routineIssue = $state<number | null>(null);
@@ -50,7 +50,7 @@
   let routineStart = $state("");
   let routinePlan = $state<IssueToPrRoutineView | null>(null);
   let projects = $state<ProjectView[]>([]);
-  // BR-02 / BR-D03 — the repository Build is pointed at now is the one the
+  // The repository Build is pointed at now is the one the
   // scheduled task is bound to; its runs happen there or not at all.
   let buildRepoLabel = $state<string | null>(null);
   let routineKey = newIdempotencyKey();
@@ -87,7 +87,7 @@
     app_installation: "GitHub App installation",
   };
 
-  /** §14 recovery messages: what happened, in words, and what to do next. */
+  /** Recovery messages: what happened, in words, and what to do next. */
   const RECOVERY: [RegExp, string][] = [
     [/cancelled/, "Sign-in was cancelled. Nothing was connected."],
     [/access_denied|denied/, "GitHub did not grant access. Try again or use another method."],

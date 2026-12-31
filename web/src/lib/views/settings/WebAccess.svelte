@@ -36,7 +36,7 @@
   let probe = $state("");
   let probeResult = $state<BlocklistProbe | null>(null);
 
-  // DEC-21 — which of the three sources a matching rule is in, so the owner
+  // Which of the three sources a matching rule is in, so the owner
   // knows whether removing it is theirs to do here.
   const RULE_SOURCE: Record<string, string> = {
     built_in: "built into Raiker",
@@ -175,7 +175,7 @@
          editable and the part that actually stops a fetch reaching your own
          network. An owner who empties the list below should know what remains.
 
-         REM-SET-WEB — and it now answers the question the old wording left
+         And it now answers the question the old wording left
          open: whether there is a grant, an approval or a setting that lifts it.
          There is not, and saying so is cheaper than letting an owner go looking
          for one. -->
@@ -229,7 +229,7 @@
 
     <div class="card">
       <h3>Your own flags</h3>
-      <!-- REM-SET-WEB — the effective total, which is what a fetch is actually
+      <!-- The effective total, which is what a fetch is actually
            evaluated against. The three sources below add up to it, so an owner
            who deletes one of their own rules can see that the number the
            runtime uses moved with it. -->
@@ -309,7 +309,7 @@
               <span class="addresses">→ {probeResult.addresses.join(", ")}</span>
             {/if}
           </p>
-          <!-- DEC-21 — the reason in words and the rule that said it, never
+          <!-- The reason in words and the rule that said it, never
                only a reason code. -->
           {#if probeResult.allowed && probeResult.rule}
             <p class="why">On your flagged sites as <code>{probeResult.rule}</code>.</p>
@@ -330,7 +330,7 @@
       {/if}
     </div>
 
-    <!-- REM-SET-WEB — this was a card of the same weight as the editable list
+    <!-- This was a card of the same weight as the editable list
          above it, which made deployment configuration read as policy an owner
          could change here and then find they could not. It is read-only detail
          now: folded away, marked as read-only, and each source says who can
@@ -388,7 +388,7 @@
   .fixed-card[open] summary { margin-bottom: var(--space-3); }
   .read-only { color: var(--text-3); font-size: var(--text-xs); font-weight: 400; }
   .remedy { color: var(--text-2); font-size: var(--text-sm); margin: 0.2rem 0 0; }
-  /* FIXED-416 — a wrapping flex row, not a `1fr 1fr auto` grid: a `1fr` track
+  /* A wrapping flex row, not a `1fr 1fr auto` grid: a `1fr` track
      will not shrink below its content's minimum, and an `<input>` defaults to
      about twenty characters, which pushes Settings past a 768px viewport — an
      overflow the shell absorbs, so it is invisible on the page itself. The fields share the

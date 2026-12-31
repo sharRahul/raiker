@@ -1,5 +1,5 @@
 /**
- * QUI-P02 — the conversation profile follows the composer mode: under
+ * The conversation profile follows the composer mode: under
  * "Ask first" every change asks (a per-turn override that only
  * tightens); looser modes send no ask overrides.
  */

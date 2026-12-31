@@ -1,4 +1,4 @@
-"""BUG-194 — the supervisor a background run lives in, so a restart can find it.
+"""The supervisor a background run lives in, so a restart can find it.
 
 Before this, a background command was an ordinary child of the Raiker process.
 That is the right shape for a foreground run and the wrong one for a background

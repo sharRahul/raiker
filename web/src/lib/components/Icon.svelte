@@ -1,5 +1,5 @@
 <script lang="ts">
-  // BUG-37 — two additions to what was a single-weight stroke renderer.
+  // Two additions to what was a single-weight stroke renderer.
   //
   // `size` now accepts a name from the optical scale (`sm`/`md`/`lg`/`xl`) as
   // well as a number, so a call site chooses a role rather than a pixel count.

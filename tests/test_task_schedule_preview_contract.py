@@ -1,4 +1,4 @@
-"""REM-TASK-01 — the schedule preview is the scheduler's arithmetic, or it lies.
+"""The schedule preview is the scheduler's arithmetic, or it lies.
 
 The task composer shows an owner the next runs a repeating schedule would
 produce, so a cadence and a first run stop being two abstractions and become
@@ -54,7 +54,7 @@ _DAYS = re.compile(r"^\s*([a-z_]+):\s*([0-9]+),", re.M)
 
 
 def test_the_preview_steps_calendar_cadences_as_the_scheduler_does() -> None:
-    """UX-TASK-02 — daily, weekly and weekdays are calendar days in the owner's zone."""
+    """Daily, weekly and weekdays are calendar days in the owner's zone."""
     from raiker.tasks.schedule import CALENDAR_STEP_DAYS
 
     body = _CALENDAR.search(TASK_COMPOSER.read_text(encoding="utf-8"))

@@ -1,4 +1,4 @@
-"""BR-D05 / BR-03 / BR-07 / BR-D04 / BR-D06 — provenance, task worktrees, revalidation, and faults.
+"""Provenance, task worktrees, revalidation, and faults.
 
 * A commit Raiker records carries ``Raiker-Session`` / ``Raiker-Turn`` trailers
   built only from runtime identifiers, and read-back says whether this account
@@ -301,7 +301,7 @@ def test_a_parked_turn_whose_branch_moved_is_closed_not_resumed(tmp_path: Path) 
 
 
 def test_a_branch_the_turn_made_itself_does_not_close_it(tmp_path: Path) -> None:
-    """FIXED-1707 — approving the turn's own `git_branch` used to end the turn."""
+    """Approving the turn's own `git_branch` used to end the turn."""
     from raiker.contracts.models import ToolAction
     from raiker.gateway.agent_gateway import AgentGateway
 

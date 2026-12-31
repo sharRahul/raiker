@@ -269,7 +269,7 @@ export class Conversation {
     if (turn !== this.generation) return;
     this.turn = null;
     if (status === "needs_approval") {
-      // Never approved by voice (spec §8.2, §9): stop, say so, and wait.
+      // Never approved by voice : stop, say so, and wait.
       queue.stop();
       const notice = createPlaybackQueue((s) => this.ports.synthesise(s), this.ports.audio);
       this.queue = notice;

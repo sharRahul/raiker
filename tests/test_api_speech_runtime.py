@@ -1,4 +1,4 @@
-"""BUG-256 — dictation that can run entirely on the owner's own machine.
+"""Dictation that can run entirely on the owner's own machine.
 
 The tests below stand a real transcription server on loopback rather than
 patching the client, because the thing worth proving is that the request Raiker
@@ -259,7 +259,7 @@ def test_the_probe_refuses_an_endpoint_it_will_never_be_allowed_to_use(
 def test_a_transcript_reaches_the_composer_unredacted(
     client: TestClient, whisper: str
 ) -> None:
-    """BUG-268's lesson, applied before it can happen again.
+    """The lesson, applied before it can happen again.
 
     A transcript is a high-entropy-looking string with no structure the secret
     redactor can distinguish from a token. Dictating a sentence must not put

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Build the desktop application an owner installs (DESK-12, DIST-01).
+"""Build the desktop application an owner installs.
 
 Two layers, run in order by :func:`build_app` (``scripts/build_desktop_app.py``):
 
@@ -87,7 +87,7 @@ def pyinstaller_command(
         # Executors, providers and routes are resolved by name at run time.
         "--collect-submodules",
         "raiker",
-        # DIST-08 — keyring finds its Keychain and Secret Service backends
+        # Keyring finds its Keychain and Secret Service backends
         # through package entry points, which live in its distribution metadata.
         *(
             []
@@ -101,7 +101,7 @@ def pyinstaller_command(
         "pkg_resources",
         "--add-data",
         f"{web_assets}{separator}web",
-        # The in-app Guide reads `docs/guide` beside the package
+        # The in-app Guide reads the guide folder beside the package
         # (`raiker.guide.guide_root`); a frozen host carries it there too.
         "--add-data",
         f"{source_root / 'docs' / 'guide'}{separator}docs/guide",

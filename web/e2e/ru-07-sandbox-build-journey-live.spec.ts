@@ -1,7 +1,7 @@
 /**
- * RU-07 — the Build journey in *Work in the sandbox*, on a running host whose
+ * The Build journey in *Work in the sandbox*, on a running host whose
  * command sandbox is enforced (Windows with WSL2 set up, or Linux with
- * Bubblewrap). Live case RT-POSTURE-03 (docs/architecture/WEB_APP_LIVE_TEST.md).
+ * Bubblewrap).
  *
  * The owner keeps Ollama's cloud model, chooses WSL2 on Windows, turns on
  * Permissions' **Set up for Build**, then picks **Work in the sandbox**. A Build
@@ -252,7 +252,7 @@ test("RT-POSTURE-04 — git works in the project's own attached folder, with no 
   await openRoutineSteps(page);
   await expect(done.getByRole("listitem").filter({ hasText: /Check repository status\s*done/ }).first()).toBeVisible();
   await expect(page.getByText(/not_a_git_repository/)).toHaveCount(0);
-  // FIXED-1622 — the repository button names the project's folder, not "No repository".
+  // The repository button names the project's folder, not "No repository".
   await expect(page.locator(".repo-button")).toContainText(project);
   await capture(page, join(SHOTS, "ru-07-attached-folder-git.png"));
 });

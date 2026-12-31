@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The listening worker: Whisper in Raiker's own Python, where no build exists.
 
-Voice spec §5.2. Raiker listens with ``whisper-server`` from a verified
+Raiker listens with ``whisper-server`` from a verified
 catalogue build. Upstream publishes that build only for Windows; on Linux and
 macOS the catalogue entry waits for Raiker's own release build, and until now
 that left **Install** downloading the speaking half only and **Test** reporting

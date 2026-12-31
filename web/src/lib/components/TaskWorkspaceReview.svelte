@@ -19,13 +19,13 @@
   let workspaces = $state<TaskWorkspaceView[]>([]);
   let busy = $state(false);
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
-  // SB-5 — the Apply just made, which the owner can undo while its files are unchanged.
+  // The Apply just made, which the owner can undo while its files are unchanged.
   let lastApply = $state<{ promotionId: string; source: string } | null>(null);
   // The file whose diff is open, keyed by copy and path, and what it read.
   let open = $state<string | null>(null);
   let shown = $state<TaskWorkspaceFileDiff | null>(null);
   let diffError = $state("");
-  // BD-4 — the conflicting files the owner chose to overwrite, per copy. Off
+  // The conflicting files the owner chose to overwrite, per copy. Off
   // until chosen: Apply never replaces an edit the owner made without asking.
   let overwrite = $state<Record<string, string[]>>({});
   // Item 5 — one line per copy until the owner opens Review. A conflict
@@ -264,7 +264,7 @@
     </div>
     {#if expanded(item)}
     {#if (item.conflicts ?? []).length > 0}
-      <!-- BD-4 — a file the owner changed since the copy was taken is never
+      <!-- A file the owner changed since the copy was taken is never
            replaced silently. Opening it shows both versions: lines marked −
            are your project now, + the copy. -->
       <div class="conflicts" role="group" aria-label="Changed in your project too">

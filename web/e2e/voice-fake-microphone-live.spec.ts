@@ -1,13 +1,13 @@
 /**
- * VD-2 (beta plan) — the microphone, with Chromium's fake capture device, on a
+ * The microphone, with Chromium's fake capture device, on a
  * running host. A stand-in transcription server on loopback answers for the
  * speech runtime, so what is proved is the page's own handling of the device:
  *
- * VD2-01  Permission denied: the owner is told how to allow it; the draft stays
- * VD2-02  Cancel: nothing is transcribed or sent; the microphone is released
- * VD2-03  The microphone goes away mid-recording: released, said, draft restored
- * VD2-04  The 6-minute limit: the page stops, says so, and transcribes what it has
- * VD2-05  No source touches the browser's SpeechRecognition (FIXED-1314)
+ * Permission denied: the owner is told how to allow it; the draft stays
+ * Nothing is transcribed or sent; the microphone is released
+ * The microphone goes away mid-recording: released, said, draft restored
+ * The 6-minute limit: the page stops, says so, and transcribes what it has
+ * No source touches the browser's SpeechRecognition
  */
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";

@@ -1,6 +1,6 @@
 """The reasons the authority router refuses, named once.
 
-OPT-18. These strings were literals in ``router.py``, a second list of
+These strings were literals in ``router.py``, a second list of
 ``REASON_*`` constants in ``control/dtos.py`` that callers and tests branched on,
 and a third, hand-kept table of owner-facing copy in the web client. They are
 one :class:`~enum.StrEnum` now: a member *is* its wire string, so a response

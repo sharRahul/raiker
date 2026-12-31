@@ -1,4 +1,4 @@
-"""Chat search by meaning, beside search by words (FIXED-1425 follow-up)."""
+"""Chat search by meaning, beside search by words."""
 
 from __future__ import annotations
 

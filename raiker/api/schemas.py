@@ -14,7 +14,7 @@ class StrictRequest(BaseModel):
     An unknown field is refused rather than ignored, so a client that misspells
     a field — or sends one this route never reads — is told instead of believing
     it was honoured. Inherited, not repeated: a new request model gets this
-    posture by naming its base (OPT-03), and ``test_api_request_models`` fails a
+    posture by naming its base, and ``test_api_request_models`` fails a
     ``BaseModel`` request under ``raiker/api`` that does not.
 
     The ``@dataclass`` bodies below (prompts, interrupts, runtime modes and
@@ -79,7 +79,7 @@ class SetCapabilityStateRequest:
     as_principal: str | None = None
     # Tier-2 step-up: forwarded to the existing activation check; no new authority is granted.
     confirmation_token: str | None = None
-    # §13.2 item 6 — the state the page showed. A save from a page that is out
+    # The state the page showed. A save from a page that is out
     # of date is refused 409 `capability_conflict` instead of overwriting.
     expected_state: str | None = None
 
@@ -104,7 +104,7 @@ class DisableCapabilityRequest:
 class SetCapabilityDecisionModeRequest:
     reason: str = ""
     as_principal: str | None = None
-    # §13.2 item 6 — the mode the page showed. If another tab or device changed
+    # The mode the page showed. If another tab or device changed
     # it since, the change is refused 409 `capability_conflict`: a stale page
     # must not silently loosen (or undo a tightening of) a permission.
     expected_mode: str | None = None
@@ -143,7 +143,7 @@ class GenerateImageRequest:
     # default when it is empty. Without that check this field would be a
     # free-text string forwarded to a provider unread.
     #
-    # BUG-277 — `source_generation_id` is what makes "edit this" possible, and
+    # `source_generation_id` is what makes "edit this" possible, and
     # it is the one field here that names something the owner already has. It is
     # resolved owner-scoped in the executor rather than trusted: a generation id
     # is short and guessable in shape, and an id belonging to another owner
@@ -155,7 +155,7 @@ class GenerateImageRequest:
     source_generation_id: str = ""
     variations: int = 1
     project_id: str = ""
-    # UX-DESIGN-03 — research the owner chose to send with the prompt, each a
+    # Research the owner chose to send with the prompt, each a
     # named passage with the pages it came from. Validated and bounded again in
     # the executor: this is an action argument, so it is checked where it is
     # used rather than trusted because the page built it.
@@ -163,14 +163,14 @@ class GenerateImageRequest:
 
 
 class RevertImageRequest(StrictRequest):
-    # DEC-07 step 4 — the earlier version, in the head's own history, whose
+    # The earlier version, in the head's own history, whose
     # picture comes back as a new version.
     to: str
 
 
 @dataclass
 class TelemetryCadenceRequest:
-    # BUG-276 — how often this destination is delivered to. `off` is the shipped
+    # How often this destination is delivered to. `off` is the shipped
     # default and means what the card said before this field existed: on demand
     # only. Every other value is a cadence the task scheduler already honours.
     cadence: str
@@ -178,7 +178,7 @@ class TelemetryCadenceRequest:
 
 @dataclass
 class CreateStandingGrantRequest:
-    # Scoped standing approval grant (F3). Creation is a critical, human-decided
+    # Scoped standing approval grant. Creation is a critical, human-decided
     # action; the authority enforces the human-only + sub-critical ceiling.
     action_type: str
     risk_ceiling: str
@@ -189,7 +189,7 @@ class CreateStandingGrantRequest:
     as_principal: str | None = None
     #: Last until the owner revokes it. Low ceiling, local and undoable only.
     until_revoked: bool = False
-    #: QUI-P03 — Allow with limits. When present, ``scope`` is ``project`` or
+    #: Allow with limits. When present, ``scope`` is ``project`` or
     #: ``future`` (a rule for one conversation is made from its approval), and
     #: ``expires_hours`` replaces ``ttl_days``.
     limits: dict[str, Any] | None = None
@@ -213,17 +213,17 @@ class MemoryMaintenanceRequest(StrictRequest):
 
 
 class CorrectionMemoryRequest(StrictRequest):
-    """QUI-F20 — the owner's correction, offered as a memory proposal."""
+    """The owner's correction, offered as a memory proposal."""
 
     text: str
     session_id: str
     turn_id: str | None = None
-    #: Review 07 §2 — "user" (about the owner, every project) or "project".
+    #: "user" (about the owner, every project) or "project".
     scope: Literal["user", "project"] = "project"
 
 
 class LibraryPinRequest(StrictRequest):
-    """QUI-F15 — pin one block of a stored answer, by its place in that answer."""
+    """Pin one block of a stored answer, by its place in that answer."""
 
     session_id: str = Field(min_length=1, max_length=128)
     turn_id: str = Field(min_length=1, max_length=128)
@@ -240,13 +240,13 @@ class ChannelToolsetRequest(StrictRequest):
 
 
 class LibraryPinMoveRequest(StrictRequest):
-    """QUI-F15 — file a pin in another project, or in none."""
+    """File a pin in another project, or in none."""
 
     project_id: str | None = None
 
 
 class PersonaRequest(StrictRequest):
-    """ADR-0005 — a persona as the owner wrote it. Validated in `raiker.personas`."""
+    """A persona as the owner wrote it. Validated in `raiker.personas`."""
 
     name: str
     description: str = ""
@@ -288,7 +288,7 @@ class ToolsetRequest(StrictRequest):
 
 
 class LimitRuleRequest(StrictRequest):
-    """QUI-P03 — the limits of an Allow-with-limits rule made from an approval.
+    """The limits of an Allow-with-limits rule made from an approval.
 
     Only limits: the action's shape (tool, risk, conversation) is read from the
     approval on the server. Validated by ``raiker.runtime.authority.grant_limits``.
@@ -300,7 +300,7 @@ class LimitRuleRequest(StrictRequest):
 
 
 class ProjectLimitsRequest(StrictRequest):
-    """QUI-F21 — what a project's work may reach; an empty list limits nothing."""
+    """What a project's work may reach; an empty list limits nothing."""
 
     repositories: list[str] = Field(default_factory=list, max_length=20)
     web_domains: list[str] = Field(default_factory=list, max_length=20)
@@ -338,7 +338,7 @@ class SessionCommandGrantRequest(StrictRequest):
 
 
 class AnswerOwnerQuestionRequest(StrictRequest):
-    """The owner's answer to a mid-turn question (ADD-22).
+    """The owner's answer to a mid-turn question.
 
     `answers` is keyed by the exact question text and each value is the chosen
     option label, or a list of them for a multi-select. `response` is the owner
@@ -352,7 +352,7 @@ class AnswerOwnerQuestionRequest(StrictRequest):
 
 class CompactConversationRequest(StrictRequest):
     through_turn_id: str
-    #: What the summary should keep in view, as Claude Code's `/compact [instructions]`.
+    #: What the summary should keep in view.
     focus: str | None = Field(default=None, max_length=1000)
 
 
@@ -418,7 +418,7 @@ class VoiceConversationRequest(StrictModelRequest):
 
 
 class VoiceSettingsRequest(StrictModelRequest):
-    """Voice spec §6.2 — every field optional; what is sent is changed."""
+    """Every field optional; what is sent is changed."""
 
     profile: Literal["off", "lite", "balanced", "high"] | None = None
     english_only: bool | None = None
@@ -439,7 +439,7 @@ class VoiceSpeakRequest(StrictModelRequest):
 
 
 class SpeechRuntimeRequest(StrictModelRequest):
-    """The local transcription runtime dictation should use, if any (BUG-256).
+    """The local transcription runtime dictation should use, if any.
 
     Both fields are optional so a caller can set the address without restating
     the model, which is the common case: most transcription servers serve one.
@@ -472,19 +472,19 @@ class TaskCreateRequest(StrictModelRequest):
     # rather than accepted and quietly run as Chat.
     surface: Literal["chat", "build", "design"] = "chat"
     attachments: list[dict[str, Any]] | None = None
-    # 06 §1 — saved switched off, for the owner to review. Its model, project
+    # Saved switched off, for the owner to review. Its model, project
     # and destination are checked when it is activated, not now.
     draft: bool = False
-    # UX-TASK-02 — a repeating schedule's terms: the IANA zone it was composed
+    # A repeating schedule's terms: the IANA zone it was composed
     # in, the last instant it may run, and what a missed slot does. Refused on a
     # task that does not repeat, rather than stored and never read.
     timezone: str | None = None
     run_until: str | None = None
     missed_runs: Literal["run_once", "skip"] | None = None
-    # DEC-12 step 6 — the longest one run may take, in minutes. Omitted is the
+    # The longest one run may take, in minutes. Omitted is the
     # default limit, never "no limit".
     max_run_minutes: int | None = Field(default=None, ge=1, le=720)
-    # QUI-F06 — also send each result to this paired channel. Refused unless
+    # Also send each result to this paired channel. Refused unless
     # `deliver_consent` is true: an unattended outbound send needs the owner's
     # yes when the routine is set up, and each send still passes the channel's
     # own gates.
@@ -495,7 +495,7 @@ class TaskCreateRequest(StrictModelRequest):
 
 
 class TaskDraftUpdateRequest(StrictModelRequest):
-    """06 §1 — edits to a routine draft. Left out keeps the stored value."""
+    """Edits to a routine draft. Left out keeps the stored value."""
 
     title: str | None = Field(default=None, max_length=240)
     description: str | None = None
@@ -508,7 +508,7 @@ class TaskDraftUpdateRequest(StrictModelRequest):
 
 
 class TaskRunLimitRequest(StrictModelRequest):
-    # DEC-12 step 6 — null restores the default limit.
+    # Null restores the default limit.
     max_run_minutes: int | None = Field(default=None, ge=1, le=720)
     # The most tool calls one run may make; null removes the routine's own
     # limit. Left out, the stored limit is unchanged.
@@ -610,7 +610,7 @@ class OllamaPullRequestBody(StrictRequest):
 
 
 class ExportSessionRequest(StrictRequest):
-    """Which rendering of a conversation transcript to produce (BUG-22).
+    """Which rendering of a conversation transcript to produce.
 
     The format is the whole request: scope comes from the authenticated session
     and the session id in the path, never from the body, so an export cannot be
@@ -621,7 +621,7 @@ class ExportSessionRequest(StrictRequest):
 
 
 class ConversationBranchRequest(StrictRequest):
-    """A title for the branch, and nothing else (GAP-CHAT C14).
+    """A title for the branch, and nothing else.
 
     The checkpoint is in the path and the owner comes from the authenticated
     session, so the only thing a caller may supply is what to call the new
@@ -629,7 +629,7 @@ class ConversationBranchRequest(StrictRequest):
     checkpoint's own summary rather than accepting a caller-chosen default.
 
     ``with_conversation`` also copies the exchanges up to the checkpoint into
-    the branch, as Claude Code's rewind restores the conversation. The source
+    the branch. The source
     keeps every turn; nothing is rewritten.
     """
 
@@ -644,7 +644,7 @@ class ModelPriceRequest(StrictModelRequest):
     provider-published or documented list price. Rates are strings so a decimal
     price survives the round trip without binary float drift.
 
-    Cache-write and cache-read are separate optional components (BUG-21): a
+    Cache-write and cache-read are separate optional components: a
     provider bills them independently of input, and an omitted one stays unset
     rather than being inferred. ``effective_from`` dates the row so a correction
     can be recorded as of when it actually applied, and ``reason`` is kept with
@@ -666,17 +666,17 @@ class ModelConnectionRequest(StrictRequest):
 
     endpoint: str | None = None
     api_key: str | None = None
-    # OpenAI and Anthropic expose organization usage only to separate admin
+    # The chat-completions provider and the hosted provider expose organization usage only to separate admin
     # credentials. It is optional, encrypted with the connection, and never
     # substituted for the inference key.
     admin_api_key: str | None = None
-    # BUG-274 — an identity-linked key acts inside one workspace and the
+    # An identity-linked key acts inside one workspace and the
     # provider will not accept it without the id. Not a credential: it names
     # where the key acts, and it is stored beside the key so the pair travels
     # together.
     workspace_id: str | None = None
     # Named custom endpoints: the owner's own name for a custom
-    # OpenAI-compatible endpoint ("Home GPU", "Work vLLM"). Display text only.
+    # chat-completions endpoint ("Home GPU", "Work vLLM"). Display text only.
     label: str | None = Field(default=None, max_length=40)
     # Credential pools: up to three backup keys tried in order
     # when the primary is rate limited or out of quota. ``None`` keeps what is
@@ -686,7 +686,7 @@ class ModelConnectionRequest(StrictRequest):
     # environment variable, rather than pasting it. The value is never sent or
     # stored: the connection records only that its key comes from there.
     use_environment_credential: bool = False
-    # BUG-349 (D3) — dial a link-local answer (169.254.0.0/16, fe80::/10) for
+    # Dial a link-local answer (169.254.0.0/16, fe80::/10) for
     # this connection, for a direct-cable home-lab server. Off by default; a
     # cloud metadata address is refused whatever this says.
     allow_link_local: bool = False
@@ -716,7 +716,7 @@ class AvailableModelsRequest(StrictRequest):
 
 
 class SpendLimitRequest(StrictRequest):
-    """DEC-24 step 2 — the owner's 24-hour spending limit in US dollars; null clears it."""
+    """The owner's 24-hour spending limit in US dollars; null clears it."""
 
     limit_usd: float | None = None
 
@@ -728,7 +728,7 @@ class ModelWeeklyBudgetRequest(StrictRequest):
 
 
 class CodexLoginRequest(StrictRequest):
-    """How the owner wants to sign in to ChatGPT: a browser callback or a device code."""
+    """How the owner wants to sign in to the subscription service: a browser callback or a device code."""
 
     method: Literal["browser", "device_code"] = "browser"
 
@@ -787,7 +787,7 @@ class SkillUrlRequest(StrictRequest):
 
 
 class PresetRequest(StrictRequest):
-    """06 §5 — a project preset: a persona and/or a model. No tools, no grants."""
+    """a project preset: a persona and/or a model. No tools, no grants."""
 
     name: str = Field(min_length=1, max_length=80)
     persona_id: str | None = Field(default=None, max_length=200)
@@ -800,7 +800,7 @@ class SessionPresetRequest(StrictRequest):
 
 
 class SkillDraftDecisionRequest(StrictRequest):
-    """06 §2 — the owner's decision on a drafted skill, with any edits."""
+    """The owner's decision on a drafted skill, with any edits."""
 
     decision: Literal["approved", "rejected"]
     name: str | None = Field(default=None, max_length=64)
@@ -854,14 +854,14 @@ class BrainSourceUploadRequest(StrictRequest):
 
 
 class ModelPatchReviewRequest(StrictModelRequest):
-    """BR-D04 — which connected model reads the patch; the owner's selection when unset."""
+    """Which connected model reads the patch; the owner's selection when unset."""
 
     model_profile: str | None = Field(default=None, max_length=200)
     model: str | None = Field(default=None, max_length=200)
 
 
 class CreateCodeWorktreeRequest(StrictRequest):
-    """BR-03 — a task worktree on a new ``raiker/<name>`` branch of a connected repository."""
+    """A task worktree on a new ``raiker/<name>`` branch of a connected repository."""
 
     name: str = Field(min_length=1, max_length=48)
 
@@ -910,7 +910,7 @@ class CreateProjectRequest(StrictRequest):
     parent_id: str | None = None
     attach_path: str | None = None
     attach_writable: bool = True
-    # RU-21 — make the project its own folder under `~/Raiker Projects`
+    # Make the project its own folder under `~/Raiker Projects`
     # (named by the server, never by the client) and attach it as the root.
     create_folder: bool = False
 
@@ -929,17 +929,17 @@ class SaveProjectContextRequest(StrictRequest):
     # a tri-state override so child folders can inherit their nearest ancestor.
     memory_enabled: bool | None = None
     memory_mode: Literal["inherit", "enabled", "disabled"] | None = None
-    # BR-D01 — the commands a Build turn must run after its last change to be
+    # The commands a Build turn must run after its last change to be
     # `completed_verified`. Omitted keeps the stored list.
     checks: list[str] | None = Field(default=None, max_length=10)
-    # §13.2 item 6 — the context revision the editor read; 409 `project_conflict`
+    # The context revision the editor read; 409 `project_conflict`
     # when it was saved elsewhere since. Omitted by older clients.
     expected_revision: str | None = None
 
 
 class MoveProjectRequest(StrictRequest):
     parent_id: str | None = None
-    # §13.2 item 6 — the project's placement revision as the tree showed it.
+    # The project's placement revision as the tree showed it.
     expected_revision: str | None = None
 
 
@@ -948,7 +948,7 @@ class SetSessionIncognitoRequest(StrictRequest):
 
 
 class SetSessionProfileRequest(StrictRequest):
-    # QUI-P02 — a conversation's profile. Careful narrows each turn; Standard
+    # A conversation's profile. Careful narrows each turn; Standard
     # sends no override. A label only: it grants nothing.
 
     profile: Literal["careful", "standard", "within_limits"]
@@ -999,14 +999,14 @@ class CreateMcpServerRequest(StrictRequest):
 
 
 class McpSignInRequest(StrictRequest):
-    # Optional, as in Claude's advanced settings: a client the owner registered
+    # Optional: a client the owner registered
     # with the server's provider, for a server that does not register clients.
     client_id: str | None = None
     client_secret: str | None = None
 
 
 class McpServerSecretRequest(StrictRequest):
-    # DEC-15 step 2 — the value of one secret a local MCP server is given. It is
+    # The value of one secret a local MCP server is given. It is
     # written to the encrypted vault and never returned by any read.
 
     value: str
@@ -1017,14 +1017,14 @@ class RenameMcpServerRequest(StrictRequest):
     # and rejects a clash with the caller's other servers.
 
     name: str
-    # §13.2 item 6 — the name the page showed. Renamed elsewhere since, the
+    # The name the page showed. Renamed elsewhere since, the
     # answer is 409 `mcp_server_conflict` and nothing changes.
     expected_name: str | None = None
 
 
 class CreateLocalMcpServerRequest(StrictRequest):
-    # MCP-HOST — register a local stdio server by the command that starts it,
-    # as an owner does in Claude Desktop's `mcpServers` or Codex's
+    # Register a local stdio server by the command that starts it,
+    # as an owner does in another assistant's `mcpServers` or the subscription client's
     # `[mcp_servers]`. It runs as the owner, outside the command sandbox; each
     # tool it declares is accepted before the model is offered it. `env` is the
     # server's own variables, kept as its secrets, never logged.
@@ -1046,7 +1046,7 @@ class CreateRemoteMcpServerRequest(StrictRequest):
 
 
 class McpCallModeRequest(StrictRequest):
-    # MCP-HOST — this server's own answer for its accepted tools: `ask` (they
+    # This server's own answer for its accepted tools: `ask` (they
     # follow the MCP decision mode) or `allow` (used without asking).
     mode: Literal["ask", "allow"]
 
@@ -1060,10 +1060,10 @@ class ContainMcpServerRequest(StrictRequest):
 
 
 class ApproveMcpToolsRequest(StrictRequest):
-    # DEC-15 step 10 — the held tools the owner accepts, by name. Only names
+    # The held tools the owner accepts, by name. Only names
     # the server offers and holds are accepted; anything else is ignored.
     tools: list[str]
-    # §13.2 item 6 — the fingerprint of each declaration the page showed. When
+    # The fingerprint of each declaration the page showed. When
     # a named tool's declaration has changed since, nothing is accepted and the
     # answer is 409 `mcp_tool_changed`. Older clients that send none accept the
     # tools as declared now, as before.
@@ -1071,7 +1071,7 @@ class ApproveMcpToolsRequest(StrictRequest):
 
 
 class AcknowledgeHeldNotificationsRequest(StrictRequest):
-    # DEC-21a — the held notices the end-of-interval summary listed. Only the
+    # The held notices the end-of-interval summary listed. Only the
     # owner's own rows that quiet hours actually held are changed.
     notification_ids: list[str]
 
@@ -1122,11 +1122,11 @@ class PromptRequest:
     planning_mode: str | None = None
     approval_mode: str | None = None
     model_profile: str | None = None
-    # DEC-22 step 3 — this turn is a Retry of that earlier turn of the same
+    # This turn is a Retry of that earlier turn of the same
     # conversation. Recorded as a link; it grants nothing and repeats nothing on
     # its own — the retry runs as an ordinary governed turn.
     retry_of_turn_id: str | None = None
-    # ADR-0005 — send this turn as one of the owner's personas. It narrows
+    # Send this turn as one of the owner's personas. It narrows
     # the turn (instructions, default model, tool ceiling); it never widens it.
     persona_id: str | None = None
     # The toolset this conversation uses from this turn on: a toolset's id, or
@@ -1146,12 +1146,12 @@ class PromptRequest:
     # declared capabilities and does not persist it as a global selection.
     reasoning_effort: str | None = None
     max_tool_calls: int | None = None
-    # BUG-70 — a turn-scoped capability posture (Build's Plan / Edit chips).
+    # A turn-scoped capability posture (Build's Plan / Edit chips).
     # Only `ask` and `deny` are accepted, so the turn can tighten itself and can
     # never grant itself authority; the owner's standing decision modes are not
     # touched. Validated in PromptOptions, which is where an invalid value fails.
     capability_modes: dict[str, str] | None = None
-    # QUI-A rules — "auto", "text" or "visual". Changes how the answer is
+    # "auto", "text" or "visual". Changes how the answer is
     # presented and nothing it may do; validated in PromptOptions.
     answer_style: str | None = None
     # Optional attachments for this prompt:
@@ -1168,7 +1168,7 @@ class PromptRequest:
     attachments: list[dict[str, Any]] | None = None
     # Origin of the prompt: the bundled SPA sends "web_ui"; external single-user
     # REST clients (other machines/UIs) send "rest". Both land in the same
-    # session when they share session_id (Phase 8 same-session gate).
+    # session when they share session_id (the same-session rule).
     client_type: str | None = None
 
 
@@ -1185,13 +1185,13 @@ class PairChannelRequest(StrictRequest):
 
 class ChannelEnabledRequest(StrictRequest):
     enabled: bool
-    # §13.2 item 6 — the pairing revision the page read; a pairing changed
+    # The pairing revision the page read; a pairing changed
     # since is refused 409 `channel_conflict`. Omitted by older clients.
     expected_revision: str | None = None
 
 
 class ChannelPausedRequest(StrictRequest):
-    """DEC-14 step 10 — pause or resume one paired channel."""
+    """Pause or resume one paired channel."""
 
     paused: bool
     expected_revision: str | None = None
@@ -1199,7 +1199,7 @@ class ChannelPausedRequest(StrictRequest):
 
 class ChannelSendersRequest(StrictRequest):
     senders: list[str]
-    # §13.2 item 6 — the pairing revision the page read; a pairing changed
+    # The pairing revision the page read; a pairing changed
     # since is refused 409 `channel_conflict`. Omitted by older clients.
     expected_revision: str | None = None
 
@@ -1211,7 +1211,7 @@ class ChannelRoutingRequest(StrictRequest):
     target_session_id: str | None = None
     owner_sender_id: str | None = None
     approval_relay_enabled: bool = False
-    # §13.2 item 6 — the pairing revision the page read; a pairing changed
+    # The pairing revision the page read; a pairing changed
     # since is refused 409 `channel_conflict`. Omitted by older clients.
     expected_revision: str | None = None
 
@@ -1219,7 +1219,7 @@ class ChannelRoutingRequest(StrictRequest):
 class ChannelTestDeliveryRequest(StrictRequest):
     """One test delivery through the governed outbound path.
 
-    No destination: a test goes where the channel delivers (UX-MSG-04).
+    No destination: a test goes where the channel delivers.
     """
 
     connector_id: str
@@ -1233,7 +1233,7 @@ class ChannelSenderRoute(StrictRequest):
 
 
 class ChannelSenderRoutesRequest(StrictRequest):
-    """06 §3 — every exact sender binding on one pairing, replaced at once."""
+    """Every exact sender binding on one pairing, replaced at once."""
 
     routes: list[ChannelSenderRoute] = Field(default_factory=list, max_length=50)
     expected_revision: str | None = None
@@ -1256,7 +1256,7 @@ class ChannelDestinationRequest(StrictRequest):
     """Bind, or with ``None`` clear, a webhook channel's delivery URL."""
 
     delivery_url: str | None = None
-    # §13.2 item 6 — the pairing revision the page read; a pairing changed
+    # The pairing revision the page read; a pairing changed
     # since is refused 409 `channel_conflict`. Omitted by older clients.
     expected_revision: str | None = None
 
@@ -1287,7 +1287,7 @@ class InterruptRequest:
     action_type: str = "cancel"
     reason: str = "user requested stop"
     steer_text: str | None = None
-    # DEC-22 steps 1–2 — the sending client (a browser tab, the terminal) and
+    # The sending client (a browser tab, the terminal) and
     # its own count of the control commands it has sent for this conversation.
     # Optional: a client that sends neither is ordered by arrival, as before.
     client_id: str | None = None
@@ -1299,7 +1299,7 @@ class ResolveApprovalRequest(StrictRequest):
 
     approve: bool
     reason: str
-    # B14 — the hunks of a proposed change the owner accepted, when they accepted
+    # The hunks of a proposed change the owner accepted, when they accepted
     # only some. `None` means the whole change set, which is what every approval
     # meant before this existed.
     #
@@ -1317,7 +1317,7 @@ class ResolveApprovalRequest(StrictRequest):
 
 
 class ReplaceApprovalRequest(StrictRequest):
-    """BUG-271 — the reviewer corrected a line, so this is a *different action*.
+    """The reviewer corrected a line, so this is a *different action*.
 
     Deliberately not a field on :class:`ResolveApprovalRequest`. That model refuses
     unknown fields precisely so an edited payload cannot arrive on a
@@ -1353,7 +1353,7 @@ def serialize_dto(dto: Any) -> Any:
     return json_ready(dict(dto))
 
 
-# ── Raiker Design: structured documents (DW-01 to DW-11) ─────────────────────
+# ── Raiker Design: structured documents ─────────────────────
 
 
 class CreateDesignDocumentRequest(StrictRequest):
@@ -1370,7 +1370,7 @@ class UpdateDesignDocumentRequest(StrictRequest):
 
 
 class DesignOperationsRequest(StrictRequest):
-    """DW-08 — typed operations, made against ``base_version``."""
+    """Typed operations, made against ``base_version``."""
 
     base_version: int = Field(ge=1)
     operations: list[dict[str, Any]] = Field(max_length=200)
@@ -1387,7 +1387,7 @@ class DesignSystemRequest(StrictRequest):
 
 
 class DesignSystemChoiceRequest(StrictRequest):
-    """DW-06 — which system a document uses; ``system_id`` null clears it."""
+    """Which system a document uses; ``system_id`` null clears it."""
 
     system_id: str | None = Field(default=None, max_length=80)
     version: int | None = Field(default=None, ge=1)
@@ -1405,7 +1405,7 @@ class DesignProposalRequest(StrictModelRequest):
     brief: str = Field(min_length=1, max_length=2000)
     model_profile: str | None = Field(default=None, max_length=200)
     model: str | None = Field(default=None, max_length=200)
-    # ADR-0005 — answer as one of the owner's personas: its instructions and,
+    # Answer as one of the owner's personas: its instructions and,
     # when the request names no model, its default model. Narrows only.
     persona_id: str | None = Field(default=None, max_length=80)
 
@@ -1419,7 +1419,7 @@ class DesignProposalDecisionRequest(StrictRequest):
 
 
 class DesignImportAssetRequest(StrictRequest):
-    """DW-04 — one of the owner's own pictures, base64, checked like any image upload."""
+    """One of the owner's own pictures, base64, checked like any image upload."""
 
     filename: str = Field(min_length=1, max_length=200)
     media_type: str = Field(max_length=40)
@@ -1428,14 +1428,14 @@ class DesignImportAssetRequest(StrictRequest):
 
 
 class DesignTokenImportRequest(StrictRequest):
-    """DW-06 — a tokens file's text (CSS custom properties or JSON)."""
+    """A tokens file's text (CSS custom properties or JSON)."""
 
     filename: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=200_000)
 
 
 class DesignBrandGuideRequest(StrictRequest):
-    """BUG-348 DW-06 — a brand guide PDF, base64, read on this machine."""
+    """A brand guide PDF, base64, read on this machine."""
 
     filename: str = Field(min_length=1, max_length=200)
     # 10 MB of PDF, as base64.
@@ -1448,7 +1448,7 @@ class DesignHandoffRequest(StrictRequest):
 
 
 class GoalCriterionInput(StrictRequest):
-    """PA-D01 — one success criterion. ``validator`` is how its evidence is recorded."""
+    """One success criterion. ``validator`` is how its evidence is recorded."""
 
     text: str = Field(min_length=1, max_length=300)
     mandatory: bool = True
@@ -1456,7 +1456,7 @@ class GoalCriterionInput(StrictRequest):
 
 
 class GoalStepInput(StrictRequest):
-    """PA-D01 — one step. ``depends_on`` and ``criteria`` are indices into this plan."""
+    """One step. ``depends_on`` and ``criteria`` are indices into this plan."""
 
     title: str = Field(min_length=1, max_length=120)
     instruction: str = Field(min_length=1, max_length=4000)
@@ -1492,7 +1492,7 @@ class GoalActionRequest(StrictRequest):
 
 
 class GoalSuggestionDismissRequest(StrictRequest):
-    """QUI-F03 — *Not now*: the aim's keywords, as the suggestion named them."""
+    """*Not now*: the aim's keywords, as the suggestion named them."""
 
     keywords: list[str] = Field(min_length=1, max_length=24)
 
@@ -1503,7 +1503,7 @@ class GoalConfirmRequest(StrictRequest):
 
 
 class ExecutionProfileFields(StrictRequest):
-    """PA-D02 — the fields Settings may set. Absent leaves a field as it was."""
+    """The fields Settings may set. Absent leaves a field as it was."""
 
     name: str | None = Field(default=None, max_length=60)
     allow_local: bool | None = None
@@ -1561,7 +1561,7 @@ class PromoteTaskWorkspaceRequest(StrictRequest):
     modified: list[str]
     deleted: list[str]
     review_revision: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
-    #: BD-4 — conflicting paths the owner chose to overwrite after seeing both
+    #: Conflicting paths the owner chose to overwrite after seeing both
     #: versions. Each must be a current conflict; any other conflict refuses.
     overwrite: list[str] = Field(default_factory=list)
 

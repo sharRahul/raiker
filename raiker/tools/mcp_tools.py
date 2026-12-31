@@ -1,4 +1,4 @@
-"""Projection of connected MCP servers' tools into a governed turn (BUG-12).
+"""Projection of connected MCP servers' tools into a governed turn.
 
 MCP was a management surface only: the owner could build a server, connect it,
 and watch **Test** report `connected · 2 tool(s)` — and the model could never
@@ -70,9 +70,8 @@ _SEGMENT = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 # Bound what one call may return to the model. A server is an outside program:
 # it can answer with megabytes, and an unbounded result would blow the turn's
-# context rather than fail honestly. 50,000 characters is where Claude Code
-# stops putting a text result into the context (its default limit is 25,000
-# tokens, about the same); beyond it the result says it was truncated.
+# context rather than fail honestly. 50,000 characters is about
+# 12,500 tokens; beyond it the result says it was truncated.
 MAX_CONTENT_CHARS = 50_000
 
 # Servers whose tools may be projected: a completed handshake, and a connection
@@ -129,7 +128,7 @@ def _projected_spec(
         if joined:
             declared_text = f" The server describes it as (untrusted text): {joined}"
     schema = declaration.input_schema if declaration is not None else None
-    # Claude's shape: the server's inputSchema *is* the tool's input schema, so
+    # The server's inputSchema *is* the tool's input schema, so
     # each argument the server declared is a top-level argument of the call.
     # A server that declared nothing gets an open object.
     parameters: dict[str, Any] = dict(schema) if isinstance(schema, dict) and schema else {}
@@ -217,7 +216,7 @@ class McpToolService:
         return True, ""
 
     def asks_per_call(self) -> bool:
-        """True when each call stops for the owner, as Claude asks before an MCP tool."""
+        """True when each call stops for the owner."""
         from raiker.runtime.authority.decision_modes import DecisionMode, auto_requires_approval
 
         mode = self._mode()
@@ -251,7 +250,7 @@ class McpToolService:
         return declaration is not None and declaration.requires_interaction
 
     def _server_allows(self, row: dict[str, Any]) -> bool:
-        """MCP-HOST — this server's own standing allow, which a DENY mode still overrides."""
+        """This server's own standing allow, which a DENY mode still overrides."""
         from raiker.runtime.authority.decision_modes import DecisionMode
 
         return str(row.get("call_mode") or "ask") == "allow" and self._mode() != DecisionMode.DENY
@@ -275,7 +274,7 @@ class McpToolService:
         return [
             row
             for row in rows
-            # MCP-HOST — the decision mode admits every server, or the owner
+            # The decision mode admits every server, or the owner
             # said this server's accepted tools may be used without asking
             # (unless the mode denies MCP altogether).
             if (everyone or self._server_allows(row))
@@ -289,7 +288,7 @@ class McpToolService:
 
         Backlog #16 (MCP half) — each spec carries what the server *declared*:
         its own sentence about the tool, and the bounded `inputSchema` as the
-        tool's input schema, the way Claude offers an MCP tool: each argument
+        tool's input schema: each argument
         the server declared is a top-level argument of the call. The broker
         passes them to the server as given.
         """
@@ -304,7 +303,7 @@ class McpToolService:
             if not _SEGMENT.match(server) or _SEPARATOR in server:
                 continue
             declarations = declared.get(server, {})
-            # DEC-15 step 10 — a tool the owner has not accepted as it is now
+            # A tool the owner has not accepted as it is now
             # (new since they looked, or declared differently) is not offered.
             accepted = approved_tool_names(row)
             for tool in row.get("tools", []):
@@ -472,7 +471,7 @@ KEEP_SAVED_OUTPUTS = 20
 
 
 def shown_content_chars() -> int:
-    """How much of a result the model sees at once. Claude Code's
+    """How much of a result the model sees at once. Another assistant's
     ``MAX_MCP_OUTPUT_TOKENS``, when set, at about four characters a token."""
     raw = os.environ.get("MAX_MCP_OUTPUT_TOKENS", "").strip()
     try:
@@ -499,7 +498,7 @@ def wrap_long_lines(content: str) -> str:
 
 
 def save_long_output(workspace: Path, content: str) -> str | None:
-    """Keep a long result in a file, as Claude Code does, and return its path
+    """Keep a long result in a file, and return its path
     relative to the workspace. None when it cannot be written. Lines over
     :data:`SAVED_LINE_CHARS` are wrapped so the file can be read in parts."""
     import uuid
@@ -549,7 +548,7 @@ def mcp_agent_access(
 ) -> McpAgentAccess:
     """Whether this owner's connected MCP tools are reachable by the agent.
 
-    BUG-12 made MCP tools callable; it left the owner with no way to *see* that
+    An earlier change made MCP tools callable; it left the owner with no way to *see* that
     a connected server is still unreachable because the decision mode withholds
     every call. This is the read behind that surface: gate state, decision mode,
     how many tools are currently projected, and a reason code when none are.
@@ -567,7 +566,7 @@ def mcp_agent_access(
     service = McpToolService(workspace_root, store, principal_id=principal_id)
     gate_enabled = service.gate_enabled()
     callable_now, reason = service.callable_now()
-    # MCP-HOST — a server the owner allows is callable whatever the mode says
+    # a server the owner allows is callable whatever the mode says
     # for the rest; the reason stays, because the other servers still wait.
     specs = service.tool_specs() if gate_enabled else []
     if specs and not callable_now:
@@ -608,7 +607,7 @@ def mcp_call(
     """Brokered entry point for a projected MCP tool call.
 
     ``session_id`` is the conversation the call runs in. A remote server may
-    ask the owner a question mid-call only when it is set (FIXED-1673).
+    ask the owner a question mid-call only when it is set.
     """
     from raiker.storage.sqlite import SQLiteStore
 

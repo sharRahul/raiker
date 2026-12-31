@@ -1,5 +1,5 @@
 /**
- * Live browser verification for BUG-21, BUG-22, BUG-23 and BUG-24.
+ * Live browser verification of these fixes.
  *
  * Runs against a real `raiker-web` on 127.0.0.1:8765 — the actual FastAPI
  * runtime serving the built SPA, not a route-mocked shell — so what these
@@ -21,7 +21,7 @@ const PASSWORD = OWNER_CREDENTIALS.password;
 
 /** Create (or reuse) the owner account and land on the workbench. */
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -140,8 +140,7 @@ test("BUG-23 — rendered code blocks carry a language label and a copy action",
   test.setTimeout(60_000);
   // A real stored conversation, opened in Chat: the fenced code goes through
   // the shipped renderer inside the real transcript, so what is captured is the
-  // product's own markup and its own styles. (See CODE_BLOCK_SESSION in
-  // docs/plans/RAIKER_LIVE_MANUAL_TEST_PLAN.md for how it is seeded.)
+  // product's own markup and its own styles.
   await page.goto(`${BASE}/#/new-chat?session=sess_codeblockdemo00000000000000`);
   // The page is shared across this file; close anything a previous test opened
   // so the captured evidence shows the transcript, not a stale popover.
@@ -219,7 +218,7 @@ test("composer parity — Chat, Build, and Workbench agree on what they offer", 
   await capture(page, join(SHOTS, "126-build-composer-parity-live.png"));
 
   await page.goto(`${BASE}/#/workbench`);
-  // QUI-H01 — Home's composer hands its message to Chat; no mode tabs.
+  // Home's composer hands its message to Chat; no mode tabs.
   await expect(page.getByLabel("Ask Raiker")).toBeVisible();
   await expect(page.getByRole("tablist", { name: "Work mode" })).toHaveCount(0);
   await capture(page, join(SHOTS, "127-workbench-board-live.png"));

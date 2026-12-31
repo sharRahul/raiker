@@ -22,7 +22,7 @@ _SAFE_DIFF_OPTIONS = frozenset({
     "--no-textconv", "--", "HEAD", "HEAD^", "HEAD~1",
 })
 
-# B11 — a governed git write never runs the repository's own hooks. A commit or a
+# a governed git write never runs the repository's own hooks. A commit or a
 # branch switch would otherwise execute whatever `.git/hooks` contains, which is
 # workspace content the agent may itself have written: an un-governed code path
 # reached through a governed one. Pointing `core.hooksPath` at a directory that
@@ -46,7 +46,7 @@ _WRITE_TIMEOUT = 30
 _BRANCH_REJECT_PREFIXES = ("-", "refs/")
 
 
-# ── BUG-66: which repository the git tools operate in ────────────────────────
+# ── Which repository the git tools operate in ────────────────────────
 #
 # Build lets an owner connect a repository that is a *folder inside* the
 # workspace, and every git tool runs in the repository the owner picked, never
@@ -106,7 +106,7 @@ def _refused_project_root(path: Path) -> bool:
 
 
 def attached_project_repository(authority: Any, workspace_root: str | Path) -> Path | None:
-    """The turn's attached project folder, when it is a git repository (RU-07).
+    """The turn's attached project folder, when it is a git repository.
 
     The folder comes only from the turn's :class:`PathAuthority`, which the
     runtime builds from the owner's own project grant -- never from a path a
@@ -151,7 +151,7 @@ def repository_label(workspace_root: str | Path, repo_root: str | Path) -> str:
 
 #: Names that mark an environment variable as a credential. A local git command
 #: never needs one, and a child of git — a filter, a hook-like `fsmonitor`, a
-#: helper — would inherit whatever the host process holds (ADD-27 GH-24).
+#: helper — would inherit whatever the host process holds.
 _SECRET_NAME_PARTS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "PRIVATE_KEY")
 _DROPPED_NAMES = frozenset({"SSH_AUTH_SOCK", "GIT_ASKPASS", "SSH_ASKPASS", "GH_ENTERPRISE_TOKEN"})
 
@@ -269,7 +269,7 @@ def run_git(
     }
 
 
-# ── B11: the governed write path ─────────────────────────────────────────────
+# ── The governed write path ─────────────────────────────────────────────
 #
 # `git_branch` and `git_commit` are proposals first and mutations second. Each
 # has a *snapshot* function, which computes exactly what the mutation would do
@@ -690,7 +690,7 @@ def create_commit(
 ) -> dict[str, Any]:
     """Stage the proposed change set and record one commit. Re-validates first.
 
-    ``trailers`` (BR-D05) are appended as the message's final paragraph. They
+    ``trailers`` are appended as the message's final paragraph. They
     are provenance only — built by the caller from runtime identifiers — and
     change nothing about which paths are staged.
     """
@@ -735,7 +735,7 @@ def create_commit(
     }
 
 
-# ── BUG-67: the governed push ────────────────────────────────────────────────
+# ── The governed push ────────────────────────────────────────────────
 #
 # A branch and a commit are local: the machine keeps them and the owner can undo
 # them in git. A push is a different question — it carries repository content off
@@ -747,7 +747,7 @@ def create_commit(
 
 GIT_PUSH_TOKEN_ENV = "RAIKER_GITHUB_TOKEN"
 #: Where the owner gives a push its credential. A refusal names this rather than
-#: an environment variable: the vault is the supported home (RAIKER-2022), and
+#: an environment variable: the vault is the supported home, and
 #: the variable is only one more way of filling it.
 GIT_CREDENTIAL_SETTING = "Settings → GitHub"
 # The token above is a GitHub credential. Sending it to another forge because a
@@ -788,7 +788,7 @@ def _push_credential(lent: str | None = None) -> str:
     """The credential a push may use: only what the broker lent for this command.
 
     Reading ``RAIKER_GITHUB_TOKEN`` here as well let a host that still exported
-    it push with no grant at all (ADD-27 GH-13). The broker now treats that
+    it push with no grant at all. The broker now treats that
     variable as one more source of the owner's token and lends it under the same
     grant as the vault's, so this function has nothing to fall back to.
     """
@@ -816,7 +816,7 @@ def github_remote_url(root: Path) -> str:
 
     The current branch's upstream remote, else ``origin``, else the only remote
     — and only when that remote's push URL is on GitHub. Local and offline: it
-    reads the repository's own configuration (BUG-337).
+    reads the repository's own configuration.
     """
     from raiker.runtime.git_credential import repository_key
 
@@ -881,7 +881,7 @@ def _commit_lines(root: Path, selection: list[str]) -> list[str]:
     return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
 
 
-#: TOOL-30 — how many outgoing commits the push preview scans for credentials,
+#: How many outgoing commits the push preview scans for credentials,
 #: and how many findings it names.
 _MAX_SCANNED_COMMITS = 200
 _MAX_SECRET_FINDINGS = 20
@@ -891,7 +891,7 @@ _HUNK_START = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 def outgoing_secret_findings(root: Path, selection: list[str]) -> list[dict[str, Any]]:
     """Credential-shaped values the outgoing commits *add*, by path and line.
 
-    TOOL-30. Reads the added lines of every commit a push would send (lines a
+    Reads the added lines of every commit a push would send (lines a
     later commit removes still count: the remote keeps history), matches them
     against the shapes CI fails on, and drops what the repository excuses in
     its own ``.github/secret-scan-exceptions.json``. A value is reported as a
@@ -1002,7 +1002,7 @@ def proposed_push_snapshot(
     credential for this?", which is all a proposal needs: the value itself is
     lent only at execution, under a grant. A preview that read only the legacy
     environment variable refused every push for an owner whose token was in the
-    vault (BUG-334).
+    vault.
 
     Fail-closed on every case a later execution could not honour: no repository,
     a detached or unknown branch, an unknown remote, a remote this process holds
@@ -1033,7 +1033,7 @@ def proposed_push_snapshot(
     remote_parts = parse_remote(url)
     transport = remote_parts["transport"]
     if transport == "ssh":
-        # ADD-27 GH-22 — SSH to GitHub, as the `git` user, on the port each
+        # SSH to GitHub, as the `git` user, on the port each
         # GitHub SSH host answers on. The key is the owner's selected one, lent
         # with Raiker's pinned host keys; nothing in the user's SSH config is read.
         host = str(remote_parts["host"])
@@ -1079,7 +1079,7 @@ def proposed_push_snapshot(
     if tracking and ahead == 0:
         return _failed("nothing_to_push", remote=remote_name, branch=branch_name)
     commits = _commit_lines(root, selection)
-    # TOOL-30 — a pushed credential cannot be taken back, so a push whose
+    # A pushed credential cannot be taken back, so a push whose
     # commits add one is refused here, before the owner is asked to approve it.
     secrets = outgoing_secret_findings(root, selection)
     if secrets:
@@ -1102,7 +1102,7 @@ def proposed_push_snapshot(
         "branch": branch_name,
         "head": _head_commit(root),
         # The commit this push would send, in full. It is what an approval is
-        # bound to (BUG-336): the push sends this commit and nothing newer.
+        # bound to: the push sends this commit and nothing newer.
         "head_sha": _branch_sha(root, branch_name),
         "creates_remote_branch": creates_remote_branch,
         "commit_count": ahead,
@@ -1112,7 +1112,7 @@ def proposed_push_snapshot(
     }
 
 
-#: What an approval of a push is bound to (BUG-336): the remote and the URL git
+#: What an approval of a push is bound to: the remote and the URL git
 #: will contact, the branch, and the commit the owner saw at its head.
 PUSH_BINDING_FIELDS: tuple[str, ...] = ("remote", "remote_url", "branch", "head_sha")
 
@@ -1144,7 +1144,7 @@ def push_branch(
     name, so a commit made while this function runs cannot ride along. With
     *expected* — the binding recorded when the owner was asked — a remote, URL,
     branch or head that moved since then refuses ``push_target_changed`` instead
-    of publishing something the approval never showed (BUG-336).
+    of publishing something the approval never showed.
     """
     snapshot = proposed_push_snapshot(
         repo_root, remote, branch, credential=credential,
@@ -1163,7 +1163,7 @@ def push_branch(
     head_sha = str(snapshot["head_sha"])
     if not head_sha:
         return _failed("unknown_branch", branch=branch_name)
-    # RAIKER-2023: a constructed environment, not the host's. A push inheriting
+    # A constructed environment, not the host's. A push inheriting
     # `os.environ` handed the child every credential the host held, which is the
     # opposite of lending one for a single command.
     environment = _lend_environment(root, credential, ssh_command)
@@ -1214,7 +1214,7 @@ def push_branch(
         "commit_count": int(snapshot["commit_count"]),
         "created_remote_branch": bool(snapshot["creates_remote_branch"]),
         "output": output,
-        # GH-54 — what the remote says the branch is now, read back under the
+        # What the remote says the branch is now, read back under the
         # same loan: git reporting success is not the same as the ref landing.
         "receipt": read_back_ref(
             root, remote_name, branch_name, expected_sha=head_sha,
@@ -1254,7 +1254,7 @@ def read_back_ref(
     credential: str | None = None,
     ssh_command: str | None = None,
 ) -> dict[str, Any]:
-    """Ask the remote what ``refs/heads/<branch>`` points at (ADD-27 GH-54).
+    """Ask the remote what ``refs/heads/<branch>`` points at.
 
     The receipt says whether it is the commit just pushed. It never fails the
     push — that already happened — it only says whether it was confirmed.
@@ -1285,7 +1285,7 @@ def read_back_ref(
     return {"verified": verified, "remote_sha": remote_sha or None, "reason": reason, "checked_at": checked_at}
 
 
-# ── ADD-27 GH-23: governed fetch and clone ──────────────────────────────────
+# ── Governed fetch and clone ──────────────────────────────────
 #
 # Bringing a repository's history onto this machine is network egress like a
 # push, so it answers to its own capability (`git_fetch_execution`), the same

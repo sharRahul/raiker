@@ -304,7 +304,7 @@ class TestInterrupts:
     def test_a_decision_on_a_parent_reaches_every_task_it_delegated(
         self, workspace: Path, client: TestClient
     ) -> None:
-        """DEC-12 step 7 — pause, resume and stop carry down delegation.
+        """Pause, resume and stop carry down delegation.
 
         The parent was the owner's one handle on the work it delegated; stopping
         it settled its own row and left the children running.

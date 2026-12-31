@@ -1,16 +1,15 @@
-"""BUG-348 — the second Design round: components, notes, owner imports, vector PDF, receipts.
+"""The second Design round: components, notes, owner imports, vector PDF, receipts.
 
 * A component is a named layer tree in the document; an instance is a group
   linked to it, updated from it only when the owner asks, and a broken link is
-  a failed check (DW-06, DW-10).
-* A note on a layer or frame is a typed, versioned change (DW-08) and rides a
+  a failed check.
+* A note on a layer or frame is a typed, versioned change and rides a
   Build handoff while open.
 * The owner's own picture is stored as an ``import`` asset with no provider;
-  its palette and a tokens file are read here and propose, never save (DW-04,
-  DW-06).
-* A vector PDF keeps text as text and records what it could not encode (DW-11).
+  its palette and a tokens file are read here and propose, never save.
+* A vector PDF keeps text as text and records what it could not encode.
 * A proposal's receipt exists before the model call; one the host did not
-  survive reads as outcome unknown, and a failed call as failed (DW-12).
+  survive reads as outcome unknown, and a failed call as failed.
 """
 
 from __future__ import annotations
@@ -211,7 +210,7 @@ def test_a_vector_pdf_keeps_text_as_text_and_counts_what_it_could_not_encode(api
     assert "Café —" in page.extract_text() and "Buy" in page.extract_text()
     if settings["text_encoding"] == "unicode":
         # A host TrueType font: every character it has a glyph for is written,
-        # and the words read back through the ToUnicode map (BUG-348 DW-11).
+        # and the words read back through the ToUnicode map.
         from raiker.design.render import missing_glyphs
 
         # Unicode encoding does not guarantee the installed font covers ✓.

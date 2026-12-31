@@ -1,6 +1,6 @@
-"""Workstream B / Slice B1 — checkpoint pre-image capture.
+"""Checkpoint pre-image capture.
 
-These tests pin the B1 guarantees: every workspace-file mutation routed through
+These tests pin the earlier guarantees: every workspace-file mutation routed through
 the broker records a content-addressed pre-image blob plus a metadata-only
 manifest entry *before* it overwrites the file, so the mutation becomes
 reversible — and capture never leaks file content into the event log, never
@@ -325,7 +325,7 @@ def test_default_size_cap_is_bounded() -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# B2 — restore executor
+# restore executor
 # ═══════════════════════════════════════════════════════════════════════════
 
 from raiker.checkpoints.service import (  # noqa: E402
@@ -469,7 +469,7 @@ def test_ai_proposed_restore_needs_approval(tmp_path: Path) -> None:
     )
     result = authority.route_action(action, ai)
 
-    # B4: an AI restoring another principal's captured changes crosses the
+    # An AI restoring another principal's captured changes crosses the
     # critical human-confirmation floor. Nothing is rewound.
     assert result.decision == "needs_human_confirmation"
     assert (ws / "a.txt").read_text(encoding="utf-8") == "v2"

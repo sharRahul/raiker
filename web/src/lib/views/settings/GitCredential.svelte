@@ -2,7 +2,7 @@
   import { failure } from "../../errorCopy";
   import { localDateTime, localTime, relativeTime } from "../../format";
   /**
-   * REM-SET-GIT — scope before secret.
+   * Scope before secret.
    *
    * An owner learns what a credential is for, which host it is offered to and
    * how to take it back before pasting one: the boundary the runtime issues it
@@ -243,7 +243,7 @@
       {:else}
         <p class="state">Nothing is approved. The next git command will ask.</p>
         <div class="scopes">
-          <!-- BUG-335 — a session grant belongs to a conversation, and this page
+          <!-- A session grant belongs to a conversation, and this page
                is not one: a grant made here for "this session" lent the
                credential to every chat and routine for its hour. -->
           {#each status.scopes.filter((scope) => scope === "once") as scope (scope)}
@@ -262,7 +262,7 @@
           <p class="state">Store a token above before approving anything.</p>
         {/if}
       {/if}
-      <!-- DEC-21 Git credential — when it was last lent, and for what. Expiry
+      <!-- When it was last lent, and for what. Expiry
            says how long an approval lasts; this says whether one was used. -->
       <p class="state" data-testid="git-last-use">
         {#if status.last_used}

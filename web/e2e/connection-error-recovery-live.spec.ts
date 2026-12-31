@@ -1,5 +1,5 @@
 /**
- * QUI-G06: real host and owner sign-in, with endpoint fault injection.
+ * Real host and owner sign-in, with endpoint fault injection.
  * Server rows are declared fixtures; these tests do not certify a live MCP
  * transport, credential provider, sandbox or model. No real secrets are used.
  */

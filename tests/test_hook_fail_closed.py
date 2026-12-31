@@ -1,4 +1,4 @@
-"""DEC-23 step 4 — an enforcing hook that cannot answer does not wave the action through.
+"""An enforcing hook that cannot answer does not wave the action through.
 
 A hook the owner gave decision authority is enforcement. When it hung or
 crashed, the dispatcher recorded the failure and carried on as though the hook

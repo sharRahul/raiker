@@ -1,8 +1,8 @@
 /**
- * RU-16 — memories written for another agent, read as records to review.
+ * Memories written for another agent, read as records to review.
  *
  * Some agents keep `MEMORY.md` and `USER.md` as entries separated by a line
- * holding `§`; Claude Code's and Cursor's notes are Markdown bullet lists. Each
+ * holding `§`; Other assistants' notes are Markdown bullet lists. Each
  * entry becomes one record with `scope: "user"`, shown in Memory's import review
  * where the owner keeps or skips it — nothing is stored before Import.
  * Headings, empty entries and anything over the per-record limit are left out.
@@ -63,7 +63,7 @@ function record(source: string, title: unknown, when: unknown, opening: string):
   return { text: `From ${source}, ${name}${date ? ` (${date})` : ""}: ${said}`, scope: "user" };
 }
 
-/** ChatGPT's first user message: the earliest `user` node in the mapping. */
+/** The subscription service's first user message: the earliest `user` node in the mapping. */
 function chatgptOpening(mapping: Record<string, unknown>): string {
   const turns: { at: number; text: string }[] = [];
   for (const node of Object.values(mapping)) {
@@ -78,7 +78,7 @@ function chatgptOpening(mapping: Record<string, unknown>): string {
   return turns[0]?.text ?? "";
 }
 
-/** Claude's first human message: `text`, or its text content blocks. */
+/** Another assistant's first human message: `text`, or its text content blocks. */
 function claudeOpening(messages: unknown[]): string {
   for (const raw of messages) {
     const message = raw as { sender?: unknown; text?: unknown; content?: unknown };
@@ -96,7 +96,7 @@ function claudeOpening(messages: unknown[]): string {
 }
 
 /**
- * RU-16 — a ChatGPT or Claude data export's `conversations.json`, read as one
+ * A downloaded assistant data export's `conversations.json`, read as one
  * record per conversation to review: where it came from, its title and day,
  * and what was first asked. Nothing is stored before Import, and the owner
  * keeps only the ones worth remembering. `null` when the file is neither.

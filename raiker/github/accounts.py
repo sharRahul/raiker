@@ -1,4 +1,4 @@
-"""Which GitHub account a credential belongs to, asked of GitHub (ADD-27 GH-18).
+"""Which GitHub account a credential belongs to, asked of GitHub.
 
 An account is identified by GitHub's immutable numeric id; the login is for
 display, because a login can be renamed and a renamed login must not move a

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Bounded, client-only image inspection (BUG-26).
+   * Bounded, client-only image inspection.
    *
    * The inspector could show a picture but not look at it: a screenshot scaled
    * to fit a side column is unreadable, and there was no way to get closer, to

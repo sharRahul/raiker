@@ -1,4 +1,4 @@
-"""B11 — the governed git write path.
+"""The governed git write path.
 
 Build could read a repository (``git_status`` / ``git_diff`` / ``git_log``) and
 describe a change it could neither commit nor propose. This suite pins what
@@ -154,7 +154,7 @@ class TestGovernanceWiring:
         assert _CAP in REAL_EXECUTOR_CAPABILITIES
         assert registry.has(_CAP)
         # A capability with an executor and no requirement entry cannot be turned
-        # on at all — the exact shape of BUG-62.
+        # on at all — the case these tests exist for.
         assert get_activation_requirement(_CAP) is not None
         assert _CAP in default_capability_gates()
 
@@ -473,7 +473,7 @@ class TestApprovalDetailPreview:
 
 
 class TestGithubPullRequest:
-    """The outward half of B11 — proposing the branch to the repository."""
+    """The outward half of the write path — proposing the branch to the repository."""
 
     def _service(self, workspace: Path, store: SQLiteStore):  # type: ignore[no-untyped-def]
         from raiker.runtime.connectors import GithubConnectorService
@@ -556,10 +556,10 @@ class TestGithubPullRequest:
             )
         assert outcome["status"] == "success"
         assert outcome["number"] == 7
-        assert outcome["draft"] is True  # opened as a draft, as Claude does
+        assert outcome["draft"] is True  # opened as a draft
         assert outcome["untrusted"] is True
         assert "untrusted data" in outcome["content"]
-        # BR-12 — the pull request was read back from GitHub and the receipt
+        # The pull request was read back from GitHub and the receipt
         # records what GitHub itself confirmed.
         assert reads == ["https://api.github.com/repos/octo/repo/pulls/7"]
         receipt = outcome["receipt"]

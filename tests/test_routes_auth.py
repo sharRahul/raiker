@@ -138,8 +138,8 @@ def test_registration_and_bootstrap_mint_are_loopback_only(tmp_path) -> None:  #
 
     from fastapi import HTTPException, Response
 
-    # Both routes take a Response to set the reload-surviving session cookie on
-    # (BUG-253); the loopback refusal happens long before either is written to.
+    # Both routes take a Response to set the reload-surviving session cookie on;
+    # the loopback refusal happens long before either is written to.
     with pytest.raises(HTTPException) as registration:
         asyncio.run(
             register(RegisterRequest(username="alice", password="password"), request, Response())
@@ -171,7 +171,7 @@ def test_mfa_activation_revokes_other_sessions(client: TestClient) -> None:
     assert client.get("/api/sessions", headers=_headers(stale)).status_code == 401
 
 
-# --- BUG-253: a reload keeps the session, and a cookie brings a CSRF surface ---
+# --- A reload keeps the session, and a cookie brings a CSRF surface ---
 
 
 def test_signing_in_leaves_a_session_a_reload_can_use(client: TestClient) -> None:
@@ -244,7 +244,7 @@ def test_the_session_cookie_is_not_readable_by_script(client: TestClient) -> Non
     assert "SameSite=strict" in session_cookie.replace("SameSite=Strict", "SameSite=strict")
 
 
-# ── BUG-267 — the boot probe answers "nobody" without failing ────────────────
+# ── The boot probe answers "nobody" without failing ────────────────
 
 
 def test_the_boot_probe_answers_nobody_with_two_hundred(client: TestClient) -> None:

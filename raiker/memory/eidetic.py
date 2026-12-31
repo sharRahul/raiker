@@ -10,7 +10,7 @@ from raiker.storage.sqlite import SQLiteStore
 
 #: Retention classes an observation may carry, and how many days each keeps the
 #: row. ``None`` means "no automatic expiry" — the owner deletes it or nothing
-#: does. These are the classes `EIDETIC_MEMORY_AND_LEARNING_SPEC.md` names; the
+#: does. These are the classes the memory design names; the
 #: two without a day count are the two that document says are never swept.
 RETENTION_DAYS: dict[str, int | None] = {
     "turn_only": 0,
@@ -263,7 +263,7 @@ def cleanup_expired_observations(
 ) -> list[str]:
     """Owner invokes this explicit, idempotent cleanup after inspecting a preview.
 
-    MEM-07 - "no automatic cleanup worker" is a deliberate non-goal, and the
+    "no automatic cleanup worker" is a deliberate non-goal, and the
     deliberate alternative is this: the owner is shown what is due and confirms
     it. The confirmation is checked against the preview rather than trusted, so
     a request naming a row that is *not* due removes nothing, and the delete is

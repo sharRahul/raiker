@@ -1,4 +1,4 @@
-"""UX-MCP-02 and UX-MCP-03 — an MCP server's reach, stated before activation.
+"""An MCP server's reach, stated before activation.
 
 The preview is read from the code that decides each fact — the stdio launcher's
 constructed environment, the endpoint policy, the client's own capabilities —
@@ -24,7 +24,7 @@ def test_a_local_server_is_said_to_get_exactly_the_environment_it_is_started_wit
         runs_as="owner",
     )
 
-    # MCP-HOST — a server the owner registered runs with the host environment.
+    # a server the owner registered runs with the host environment.
     assert scope["environment"] == sorted(mcp_host_env())
     assert "ANTHROPIC_API_KEY" not in scope["environment"]
     generated = mcp_scope(

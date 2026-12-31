@@ -94,7 +94,7 @@ def install(built: Path, wsl: bool = False) -> Path:
     staged = destination.with_name(f".{destination.name}.new")
     shutil.copy2(built, staged)
     os.replace(staged, destination)
-    # RU-05 — the MXC probe's contained child, a selftest-only binary built
+    # The MXC probe's contained child, a selftest-only binary built
     # with the runner (the runner itself links MXC and cannot run contained).
     selftest = built.with_name("raiker-selftest.exe")
     if sys.platform == "win32" and not wsl and selftest.is_file():

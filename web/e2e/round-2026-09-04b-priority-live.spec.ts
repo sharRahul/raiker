@@ -8,10 +8,10 @@
  * Two of the three items below were found by running the product rather than by
  * reading it, which is the whole argument for this file existing:
  *
- * * **BUG-277** was found on the first press of **Test** with the round's
+ * * This was found on the first press of **Test** with the round's
  *   supplied key. Raiker said the provider could not be reached; the provider
  *   had answered in full.
- * * **BUG-278** was found in a page capture: twenty-six connector rows reading
+ * * This was found in a page capture: twenty-six connector rows reading
  *   "installed connected enabled usable" under a card saying none of them was.
  */
 import { expect, test } from "@playwright/test";
@@ -51,7 +51,7 @@ test("a collector states the cadence it is delivered on (BUG-276)", async ({ pag
     });
   }
 
-  // The interface outcome BUG-276 names: a destination either states the cadence
+  // The interface outcome described here: a destination either states the cadence
   // it is delivered on, or states that it is delivered only on demand. A card
   // that says neither would let an owner believe events are flowing while
   // nothing has run since they last pressed the button.
@@ -101,7 +101,7 @@ test("an identity-linked key is answered with the repair, not the network (BUG-2
 
   // What this round found: the provider answered "This API key is not scoped to
   // a workspace…", none of the three literals the classifier matched appeared in
-  // it, and the owner was told to check that Anthropic was "running and
+  // it, and the owner was told to check that the hosted provider was "running and
   // reachable from this device". The network was fine.
   await expect(result).not.toContainText(/could not be reached/i);
   await expect(result).not.toContainText(/reachable from this device/i);

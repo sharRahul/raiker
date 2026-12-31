@@ -54,9 +54,9 @@ export const CONTINUE_PROMPT =
 export class RunningTurn {
   sessionId = $state<string | null>(null);
   stopping = $state(false);
-  /** RU-14 — a pause was accepted; the turn parks at its next safe boundary. */
+  /** A pause was accepted; the turn parks at its next safe boundary. */
   pausing = $state(false);
-  /** RU-14 — the pause froze a running command; Resume lets it continue. */
+  /** The pause froze a running command; Resume lets it continue. */
   frozen = $state(false);
   busy = $state(false);
   error = $state<string | null>(null);
@@ -229,7 +229,7 @@ export class RunningTurn {
   }
 
   /**
-   * RU-14 — park the running turn at its next safe boundary. The answer
+   * Park the running turn at its next safe boundary. The answer
    * streaming now and the tools it asked for finish first; **Resume** on the
    * turn continues the same turn, with its history, later.
    */
@@ -253,7 +253,7 @@ export class RunningTurn {
   }
 
   /**
-   * RU-14 — continue a turn whose running command Pause froze. The command
+   * Continue a turn whose running command Pause froze. The command
    * goes on from where it stopped and the pending pause is withdrawn.
    */
   async resume(): Promise<void> {
@@ -325,7 +325,7 @@ export class RunningTurn {
     } catch (e) {
       // Not taken: the pill says Not read, so its words can still be used.
       this.followUps = this.followUps.map((held) => (held.id === id ? { ...held, state: "unread" as const } : held));
-      // DEC-22 step 2 — the instructions already waiting have not been read yet.
+      // The instructions already waiting have not been read yet.
       this.error =
         e instanceof ApiError && e.reasonCode === "steer_queue_full"
           ? "Twenty instructions are already waiting. The turn reads them at its next safe boundary — send more after that."

@@ -5,12 +5,12 @@
  * Both used to be inlined in every spec, and both went stale under the product
  * beneath them:
  *
- * * **Where the provider cards are.** Splitting Models into tabs (FIXED-141)
+ * * **Where the provider cards are.** Splitting Models into tabs
  *   made **Local** the default tab, so `#/models` no longer renders a single
  *   `article.provider-card`. Eighteen live specs still navigated there and
  *   waited for a Connect button that was one tab away, so the whole live
  *   evidence suite failed on its first step.
- * * **The readiness gate.** Since FIXED-133 the composer's **Send** stays
+ * * **The readiness gate.** Since that was fixed the composer's **Send** stays
  *   disabled until the *exact* model has a readiness check, so a spec that
  *   connected a provider, pinned a model and typed a prompt sat on a disabled
  *   button until it timed out.
@@ -25,8 +25,8 @@ import { HOME_GREETING } from "./home";
 /**
  * The owner every live spec signs in as, unless it is *about* signing in.
  *
- * BUG-229 shared the sign-in *steps*; this is the fixture half of the same
- * problem, and BUG-247 closed it. Every live spec used to declare its own
+ * An earlier change shared the sign-in *steps*; this is the fixture half of the same
+ * problem, and an earlier fix closed it. Every live spec used to declare its own
  * password, so two of them could not be run against one workspace — which is
  * why every FIXED entry's evidence had to be re-seeded from scratch. A password
  * is not evidence about anything a spec asserts, so there is one.
@@ -47,7 +47,7 @@ export const OWNER_CREDENTIALS = {
  * Say, before anything else runs, that this spec needs a workspace nothing has
  * touched — and skip with the reason when it does not have one.
  *
- * BUG-250. Once BUG-229, BUG-247 and BUG-248 had peeled away the assumptions
+ * Once shared sign-in steps had peeled away the assumptions
  * that stopped two specs sharing a workspace, a round finally *could* run
  * against one — and the layer underneath was that a handful of specs are about
  * the state a first run leaves. `bug-58-known-limits-live` asserts what two
@@ -89,7 +89,7 @@ export async function requireFirstRunWorkspace(
  * Turn a capability on the way an owner does, from the Permissions page.
  *
  * Every live spec that needs a gated capability had its own copy of this, and
- * the copies rotted the way BUG-229's sign-ins did. The one that mattered:
+ * the copies rotted the way the sign-ins did. The one that mattered:
  * `page.waitForLoadState("networkidle")` returns before the capability list has
  * rendered, so `page.locator(".cap.card")` found **nothing** and the spec
  * skipped the whole turn-on quietly — leaving the gate closed, the control
@@ -101,7 +101,7 @@ export async function requireFirstRunWorkspace(
  * turned off and on again, so a spec can call this against a used workspace.
  */
 /**
- * Open one permission's detail pane, the way an owner reaches it after QUI-L06.
+ * Open one permission's detail pane, the way an owner reaches it after an earlier fix.
  *
  * The page lists permissions by category with one open beside the list, so
  * this walks the category rail until the row appears and opens it. Returns the
@@ -160,7 +160,7 @@ export async function enableCapability(
   label: string,
   reason: string,
 ): Promise<void> {
-  // QUI-L06 — permissions are listed by category, one open at a time beside
+  // Permissions are listed by category, one open at a time beside
   // the list, so the helper walks the categories until it finds the row.
   const card = await openPermission(page, base, label);
   const turnOn = card.getByRole("button", { name: "Turn on", exact: true });
@@ -182,11 +182,11 @@ export async function enableCapability(
 /**
  * Complete the first-run setup wizard if it is up, from whichever stage it is on.
  *
- * A brand-new instance opens it over the workbench (FIXED-133), and it is
+ * A brand-new instance opens it over the workbench, and it is
  * modal: a spec that signs in and goes straight to Models is talking to a page
  * it cannot reach.
  *
- * **FIRST-02 … FIRST-09 rewrote which stages exist**, and every heading below
+ * **A redesign rewrote which stages exist**, and every heading below
  * moved with them: `Account` and `Backup` are no longer stages, a `Welcome`
  * screen opens the flow, the privacy question is about where content travels,
  * and the last screen finishes into work rather than into "Open Workbench". The
@@ -200,7 +200,7 @@ export async function enableCapability(
  * part-way, which is exactly what a previous spec run produces, resumes on the
  * stage it stopped at: `privacy` offers "Local-first"/"Balanced"/"Back" and
  * none of the three names the helper waited for. Every spec run against that
- * workspace then failed at sign-in, which is the property BUG-247 and BUG-248
+ * workspace then failed at sign-in, which is the property the shared steps
  * exist to remove.
  *
  * So the wizard is driven by *reading which stage is on screen* and answering
@@ -227,7 +227,7 @@ export async function dismissFirstRunModelSetup(page: Page): Promise<boolean> {
     if (!(await title.isVisible().catch(() => false))) return true;
     const heading = ((await title.textContent()) ?? "").trim();
     if (heading.startsWith("Hi, I'm Raiker")) {
-      // QUI-W02 — the Hello step. Skip keeps the name the account already has.
+      // The Hello step. Skip keeps the name the account already has.
       await page.getByRole("button", { name: "Skip", exact: true }).click();
     } else if (
       // Retired stage, still answered: an instance created before Quiet UI.
@@ -240,18 +240,18 @@ export async function dismissFirstRunModelSetup(page: Page): Promise<boolean> {
       await page.getByRole("button", { name: /^(Continue|Continue anyway)$/ }).click();
     } else if (
       heading.startsWith("Where should I think?") ||
-      // Retired heading, still answered: an instance created before QUI-W03.
+      // Retired heading, still answered: an instance created before this was fixed.
       heading.startsWith("Choose how Raiker should think") ||
-      // Retired heading, still answered: an instance created before FIRST-04.
+      // Retired heading, still answered: an instance created before this was fixed.
       heading.startsWith("Choose where Raiker thinks")
     ) {
       // "Decide later" and "Continue" are the same button; which one it is
       // depends on whether a model was pinned on this screen, and either
       // advances. The model itself is connected through Models afterwards.
-      // QUI-W03 — "Decide later" is a card now, so its name carries its line.
+      // "Decide later" is a card now, so its name carries its line.
       await page.getByRole("button", { name: /^(Decide later|Continue$)/ }).first().click();
     } else if (heading.startsWith("Here is how I'll work for you") || heading.startsWith("Where your model requests go")) {
-      // BUG-345 — a statement now, not a choice; Continue acknowledges it.
+      // A statement now, not a choice; Continue acknowledges it.
       await page.getByRole("button", { name: "Continue", exact: true }).click();
     } else if (heading.startsWith("Choose your privacy boundary")) {
       // Balanced, because a live round connects a hosted provider and
@@ -263,7 +263,7 @@ export async function dismissFirstRunModelSetup(page: Page): Promise<boolean> {
     } else if (heading.startsWith("Create your first backup")) {
       await page.getByRole("button", { name: "Set up later" }).click();
     } else if (heading.startsWith("You're set") || heading.startsWith("Setup is saved")) {
-      // QUI-W05 — the first-task step. REM-LAUNCH-01: it says which of the two
+      // The first-task step. It says which of the two
       // it is. Both are the final stage and both finish the same way.
       await page.getByRole("button", { name: "Go to Home" }).click();
       await expect(title).toBeHidden({ timeout: 30_000 });
@@ -374,7 +374,7 @@ export async function connectHostedProvider(
   key: string,
 ): Promise<Locator> {
   const card = await hostedProviderCard(page, base, provider);
-  // BUG-208 slice E moved Reconnect into Details — it is credential management,
+  // An earlier change moved Reconnect into Details — it is credential management,
   // not what the card is for. A provider with no connection still offers Connect
   // on the card, which is the path a fresh workspace takes.
   //
@@ -392,7 +392,7 @@ export async function connectHostedProvider(
   }
   await page.getByLabel(keyLabel).fill(key);
   // Found 2026-11-14 (web-access spec on a workspace that already kept Haiku):
-  // the round's Anthropic key is identity-linked, and reconnecting it without
+  // the round's hosted provider key is identity-linked, and reconnecting it without
   // its workspace ID saved a connection that could list no models, so the
   // model dialog offered only Cancel and the spec timed out. The ID is read
   // from the round's environment, like the key, and typed where the provider
@@ -442,7 +442,7 @@ export async function connectHostedProvider(
  * **Test connection** and **Details**. Every helper below looked for a button
  * *on the card* and, not finding one, waited out the spec's whole timeout — so
  * a UI that had merely moved a control read as a provider that could not be
- * tested. Same shape as BUG-229 and BUG-241: the drift is in the harness, and
+ * tested. The drift is in the harness, and
  * the fix belongs in the one place that knows where a control lives.
  *
  * The card is tried first, so a shape that still puts the action in the open
@@ -481,7 +481,7 @@ export async function checkModelReady(page: Page, card: Locator): Promise<void> 
   // is deliberately not one of the accepted outcomes.
   await expect(
     card.getByText(
-      // BUG-272 — `needs a workspace` joined this list the day the answer
+      // `needs a workspace` joined this list the day the answer
       // existed. The set is closed on purpose: an outcome missing from it does
       // not fail the check, it hangs for two minutes and then blames the spec
       // that was using the key rather than the key.
@@ -509,7 +509,7 @@ export async function openModelDialog(page: Page, card: Locator): Promise<Locato
   await pressCardAction(page, card, /Select models|Choose (?:a )?model|Change model/);
   const dialog = page.getByRole("dialog", { name: /models/i });
   await expect(dialog).toBeVisible({ timeout: 60_000 });
-  // BUG-295 — visible is not the same as answered.
+  // Visible is not the same as answered.
   //
   // The dialog mounts immediately and asks the provider for its catalogue
   // afterwards, so for the first second or two it holds nothing but "Loading
@@ -533,7 +533,7 @@ export async function openModelDialog(page: Page, card: Locator): Promise<Locato
 /**
  * Every model id this provider published, in the order it published them.
  *
- * BUG-295 — fails saying so when the provider published none, rather than
+ * Fails saying so when the provider published none, rather than
  * returning `[]` for a caller to trip over. A helper that cannot find what it
  * is waiting for has to be the thing that fails: the whole failure mode this
  * closes is a silent empty answer being blamed on the assertion that used it.
@@ -556,7 +556,7 @@ export async function offeredModelIds(dialog: Locator): Promise<string[]> {
 
 /** Turn one model's switch on, if it is not already on, and close the dialog. */
 export async function keepOffered(dialog: Locator, model: string): Promise<void> {
-  // BUG-295 — the second half of the same failure. `offered[0]` on an empty
+  // The second half of the same failure. `offered[0]` on an empty
   // list is `undefined`, and a selector built from it is a valid selector for
   // nothing, so this waited its timeout and reported a missing element instead
   // of a missing model id.
@@ -640,7 +640,7 @@ export async function useHostedModel(
 /**
  * Re-run the pinned model's readiness check.
  *
- * A readiness record expires (BUG-83 records the fixed five-minute TTL), and a
+ * A readiness record expires (it has a fixed five-minute TTL), and a
  * live spec routinely runs longer than that, so a scenario several minutes into
  * a suite can find **Send** disabled through no fault of its own. Calling this
  * at the top of a scenario that sends a turn keeps the spec measuring what it
@@ -725,7 +725,7 @@ export async function pickAnyThinkingLevel(
 }
 
 /**
- * Sign in, on an empty workspace **or** one that already holds work (BUG-229).
+ * Sign in, on an empty workspace **or** one that already holds work.
  *
  * Every live spec used to inline this, and every one of them asserted the
  * empty-workspace heading — "Welcome to your Work Dashboard". The Workbench
@@ -770,7 +770,7 @@ export async function signInAsOwner(
   await dismissFirstRunModelSetup(page);
   // Signed in, rather than *on the workbench*. A workspace with a saved startup
   // route lands somewhere else entirely, and waiting for a greeting there is
-  // BUG-229 behaving exactly as recorded. The navigation rail is the thing that
+  // the wrong signal. The navigation rail is the thing that
   // means "there is a session here", which is what every caller actually needs.
   await expect(
     page.getByRole("navigation", { name: "All navigation" }).or(workbench).first(),
@@ -780,7 +780,7 @@ export async function signInAsOwner(
 /**
  * Choose the model this turn will use, from the composer's own picker.
  *
- * BUG-292 — pinning a model on a provider card and choosing it for a turn are
+ * Pinning a model on a provider card and choosing it for a turn are
  * two different decisions, by design. The first makes a model *available*; the
  * second makes it the one that answers. A workspace where no global model has
  * ever been chosen leaves Send disabled and says so — *"No model is chosen.
@@ -788,7 +788,7 @@ export async function signInAsOwner(
  * right, and several live specs were waiting out their timeout on that disabled
  * button and reporting it as a product failure.
  *
- * Here rather than inline in each spec for the reason FIXED-503 gives: the
+ * Here rather than inline in each spec for one reason: the
  * harness keeps encoding where a control used to be, and one copy is one edit
  * the next time the picker changes.
  */
@@ -800,7 +800,7 @@ export async function chooseModelForTurn(
   // Each surface names its composer for what it composes: "Message composer"
   // in Chat, "Build composer", "Image composer" in Design and "Plan work" in
   // Tasks. Same control, same decision, one helper — a second copy here is
-  // exactly the drift FIXED-503 describes.
+  // exactly the drift this guards against.
   const composer = page.getByRole("group", { name: composerLabel });
   await composer.getByRole("button", { name: /^Model for this turn:/ }).click();
   const menu = page.getByRole("menu", { name: "Models" });

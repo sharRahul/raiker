@@ -18,9 +18,9 @@
    * * **Pages** — every destination in `NAV_ITEMS`, on the rail or not.
    * * **Settings** — each section of the settings rail, so "privacy" lands on
    *   Privacy rather than on Settings' front page.
-   * * **Help** — every help article (QUI-L05), which opens in the help panel.
+   * * **Help** — every help article, which opens in the help panel.
    *
-   * QUI-F22 — and the owner's own things: **Chats** (the server's chat
+   * The owner's own things: **Chats** (the server's chat
    * search, debounced, so a keystroke never waits on it), **Tasks** and
    * **Memories** (read once when the palette opens, matched as you type). A
    * row of type filters narrows the list to one kind.
@@ -45,7 +45,7 @@
 
   type Group = "Commands" | "Pages" | "Chats" | "Tasks" | "Memories" | "Settings" | "Help";
   const GROUPS: Group[] = ["Commands", "Pages", "Chats", "Tasks", "Memories", "Settings", "Help"];
-  /** QUI-F22 — the type filters, in the order the results are grouped. */
+  /** The type filters, in the order the results are grouped. */
   const FILTERS: { id: "all" | Group; label: string }[] = [
     { id: "all", label: "All" },
     { id: "Chats", label: "Chats" },
@@ -107,7 +107,7 @@
     hint: "Diagnostics", icon: "bell", href: "#/observe?tab=notifications", search: "notifications alerts inbox unread",
   });
 
-  // QUI-L05 — the help articles, read once the palette is first opened.
+  // The help articles, read once the palette is first opened.
   let HELP = $state<Entry[]>([]);
   let helpRead = false;
   $effect(() => {
@@ -130,7 +130,7 @@
       });
   });
 
-  // QUI-F22 — tasks and memories, read once per opening; chats searched as typed.
+  // Tasks and memories, read once per opening; chats searched as typed.
   let TASKS = $state<Entry[]>([]);
   let MEMORIES = $state<Entry[]>([]);
   let CHATS = $state<Entry[]>([]);

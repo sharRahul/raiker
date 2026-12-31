@@ -1,7 +1,7 @@
-"""Owner-facing asynchronous notification delivery (Workstream D / D2).
+"""Owner-facing asynchronous notification delivery.
 
 Approvals never block a flow: the agent parks the turn (`WAITING_FOR_APPROVAL`),
-the owner is notified out-of-band, and Workstream A's relay resumes execution
+the owner is notified out-of-band, and the relay resumes execution
 once the owner approves from any surface. This package holds the delivery side —
 the dashboard notification-center row plus an optional OS-level notification hook.
 All copy is redacted, metadata-only (never a raw payload, token, or file content).

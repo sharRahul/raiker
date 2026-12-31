@@ -1,4 +1,4 @@
-"""Every registered tool answers to a reviewed authority (beta plan AG-2).
+"""Every registered tool answers to a reviewed authority.
 
 A tool reaches the runtime only through the broker, and the broker asks the
 authority router for the tool's capability gate. A tool whose definition names

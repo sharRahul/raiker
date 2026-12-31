@@ -1,4 +1,4 @@
-"""The owner's off switch for every hook (BUG-222).
+"""The owner's off switch for every hook.
 
 Hooks load from three files, and one of them — ``config/hooks.json`` — travels
 with a repository. Cloning a project can therefore bring rules that run commands

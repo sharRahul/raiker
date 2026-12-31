@@ -57,12 +57,12 @@ describe("providerErrorGuidance", () => {
   });
 });
 
-// BUG-272 — found on a live round: a valid, identity-linked key was refused with
+// Found on a live round: a valid, identity-linked key was refused with
 // HTTP 400 and reported as `provider_http_error:http_400`, then rendered as
 // "could not be reached". Both send the owner to debug the wrong thing — the
-// same shape FIXED-355 removed from a rejected key.
+// same shape an earlier fix removed from a rejected key.
 describe("an identity-linked key", () => {
-  // BUG-274 — the fix used to be "go and get a different key", which is a dead
+  // The fix used to be "go and get a different key", which is a dead
   // end for an owner who has only this one. Raiker can send the workspace now,
   // so the fix names the field instead.
   it("asks for the workspace rather than for another key", () => {
@@ -122,7 +122,7 @@ describe("BUG-289 — the last-resort sentence names a remedy the owner has", ()
   });
 
   it("names the provider in both, because a result sits among other cards", () => {
-    // BUG-47's rule, which this must not regress: an anonymous
+    // The rule, which this must not regress: an anonymous
     // "Provider unreachable" is what made a misplaced result invisible.
     expect(unreachableProviderNote("OpenRouter", true)).toMatch(/^OpenRouter/);
     expect(unreachableProviderNote("Ollama", false)).toMatch(/^Ollama/);

@@ -1,5 +1,5 @@
 /**
- * Settings → Memory engine (REM-MEM-03).
+ * Settings → Memory engine.
  *
  * These two cases came from `MemoryView.test.ts` with the controls they cover:
  * which space recall searches, and building one. Memory keeps the sentence that
@@ -135,7 +135,7 @@ describe("Settings → Memory engine", () => {
     await fireEvent.click(screen.getByRole("button", { name: /embed 6/i }));
 
     expect(asked[0]).toContain("Send 4 approved memories");
-    // UX-MODEL-05 — the destination by its display name, not the provider key.
+    // The destination by its display name, not the provider key.
     expect(asked[0]).toContain("to OpenAI");
     // Refused, so nothing ran.
     expect(screen.queryByText(/Embedded 4 memories/)).not.toBeInTheDocument();

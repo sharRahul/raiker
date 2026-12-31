@@ -1,6 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Execution environments, remote execution profiles, budgets and cloud cost
-(GCR-11).
+"""Execution environments, remote execution profiles, budgets and cloud cost.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -88,7 +87,7 @@ class ExecutionStore:
     def set_remote_execution_profile_enabled(
         self: SQLiteStore, profile_id: str, *, owner_principal_id: str, enabled: bool
     ) -> bool:
-        """DEC-11 step 6 — turn one configured environment on or off, keeping its settings."""
+        """Turn one configured environment on or off, keeping its settings."""
         return bool(
             self._execute(
                 """UPDATE remote_execution_profiles SET enabled = ?, updated_at = ?
@@ -100,7 +99,7 @@ class ExecutionStore:
     def delete_remote_execution_profile(
         self: SQLiteStore, profile_id: str, *, owner_principal_id: str
     ) -> bool:
-        """DEC-11 step 6 — remove one configured environment's settings.
+        """Remove one configured environment's settings.
 
         Only the profile row goes. The commands that ran there and what a cloud
         sandbox cost are evidence and stay where they are; the caller has
@@ -157,7 +156,7 @@ class ExecutionStore:
     def execution_environment_was_chosen(self: SQLiteStore, owner_principal_id: str) -> bool:
         """Whether the owner picked an environment, rather than getting the default.
 
-        BUG-308 — the two read the same on :meth:`selected_execution_environment`,
+        The two read the same on :meth:`selected_execution_environment`,
         and they mean different things to a command that runs code: an owner who
         chose the host has chosen its network, and one who never chose anything
         gets the network-isolated sandbox wherever this machine has one.

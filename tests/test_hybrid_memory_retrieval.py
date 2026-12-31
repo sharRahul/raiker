@@ -71,7 +71,7 @@ def test_semantic_retrieval_keeps_an_exact_match_in_a_dense_corpus(tmp_path: Pat
 
 
 def test_a_question_recalls_the_memory_that_answers_it(tmp_path: Path) -> None:
-    """BUG-243 — a question is not a filter.
+    """A question is not a filter.
 
     The full-text join is an AND, so every indexable word in the query had to
     appear in the stored sentence. "Where do my nightly backups go?" therefore

@@ -1,4 +1,4 @@
-"""MEM-ADAPTER-04 — the external memory adapter contract, with no provider.
+"""The external memory adapter contract, with no provider.
 
 A fake adapter stands in for any future provider: the contract is what must
 hold whichever one is integrated, so it is tested against a stub that can be

@@ -29,7 +29,7 @@ def test_windows_desktop_command_bundles_runtime_web_and_tray(tmp_path: Path) ->
     assert "pystray" in joined
     assert "PIL" in joined
     # The frozen host must carry Raiker's own data files and lazily-resolved
-    # modules, or it stops on its first read of `raiker/config` (DESK-12).
+    # modules, or it stops on its first read of `raiker/config`.
     assert command[command.index("--collect-data") + 1] == "raiker"
     assert command[command.index("--collect-submodules") + 1] == "raiker"
 

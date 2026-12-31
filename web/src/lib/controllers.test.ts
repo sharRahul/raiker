@@ -1,5 +1,5 @@
 /*
- * UX-CHAT-01 / UX-BUILD-01 / UX-MODEL-01 — the controllers the three large
+ * The controllers the three large
  * views were split into, tested on their own. The view suites keep the
  * behaviour as an owner sees it; these hold each state machine's own rules,
  * so a later change to one cannot lean on a view to notice.

@@ -1,6 +1,6 @@
 """Auto mode's second check: does this action match what the turn is about?
 
-**The gap this closes (BUG-218).** Raiker's **Auto** approval mode meant "do not
+**The gap this closes.** Raiker's **Auto** approval mode meant "do not
 add a restriction of my own": the turn ran under the owner's standing
 permissions and nothing looked at whether a particular action was what the owner
 actually asked for. The reference set promises more — a coding assistant's auto
@@ -85,7 +85,7 @@ ESTABLISHING_TOOLS = frozenset({
     "git_log",
     "code_map_search",
     "code_map_references",
-    # B10 — outlining a file or looking a definition up in it is looking at it,
+    # Outlining a file or looking a definition up in it is looking at it,
     # for exactly the reason `read_file` is: a turn that did either has
     # demonstrably reached that path.
     "document_symbols",

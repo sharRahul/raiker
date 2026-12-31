@@ -8,10 +8,10 @@
   import type { BrainNode, BrainView } from "../apiTypes";
 
   // `continuing` is a granted approval being replayed into a parked scheduled
-// run (BUG-25): unfinished, so it belongs on the live board.
+// run: unfinished, so it belongs on the live board.
 const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_for_approval", "waiting_for_children"]);
   // A run that ended is still the thing the owner most needs to read, because
-  // the reason it ended lives nowhere else on this page (BUG-09).
+  // the reason it ended lives nowhere else on this page.
   const FINISHED = new Set(["completed", "failed", "cancelled"]);
   let brain = $state<BrainView | null>(null);
   let loadError = $state<string | null>(null);
@@ -47,7 +47,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   );
 
   /**
-   * REM-LIVE — the same records, without the picture.
+   * The same records, without the picture.
    *
    * The animated workstations reflect real stored status and are worth
    * keeping, and they are also the least readable way to answer "what is
@@ -161,7 +161,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
     {/if}
   </div>
   <div class="head-actions">
-    <!-- REM-LIVE — the same records, read either way. -->
+    <!-- The same records, read either way. -->
     <div class="views" role="group" aria-label="How to show live work">
       <button type="button" class="chip" class:on={view === "list"} aria-pressed={view === "list"} onclick={() => chooseView("list")}>List</button>
       <button type="button" class="chip" class:on={view === "floor"} aria-pressed={view === "floor"} onclick={() => chooseView("floor")}>Workstations</button>
@@ -175,7 +175,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 {#if brain === null && !loadError}
   <PageState state="loading" title="Loading live work…" />
 {:else if brain !== null && view === "list"}
-  <!-- REM-LIVE — the non-animated equivalent: the same nodes, the same
+  <!-- The non-animated equivalent: the same nodes, the same
        statuses, the same stored progress, and a direct link to each task's own
        detail. Nothing here is derived from anything the floor does not already
        draw, so the two views cannot disagree about what is running. -->
@@ -338,7 +338,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .chip:not(.on):hover { background:var(--control-fill-hover); }
   .chip.on { background:var(--accent-soft); color:var(--text-1); }
 
-  /* REM-LIVE — the list. */
+  /* The list. */
   .list-h { margin:0 0 var(--space-3); font-size:var(--text-base); }
   .work-table { width:100%; }
   /* A name with no spaces breaks instead of widening the table. */
@@ -353,8 +353,8 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .floor-head p { margin:4px 0 0; color:var(--text-2); font-size:var(--text-sm); }
   .desks { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:var(--space-4); margin-top:var(--space-4); }
   .desk { display:grid; gap:10px; justify-items:center; }
-  /* FIXED-1434 — the scene's colours come from the palette, so it follows the
-     QUI-V01 tokens and both themes instead of fixed hex values. */
+  /* The scene's colours come from the palette, so it follows the
+     colour tokens and both themes instead of fixed hex values. */
   .scene {
     --scene-lamp: var(--warn);
     --scene-wood: color-mix(in srgb, var(--warn) 45%, var(--text-1));
@@ -462,7 +462,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 
   @media (max-width:900px) { .work-layout { grid-template-columns:1fr; } .desks { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
 
-  /* REM-LIVE — a room full of animation is not something every reader can
+  /* A room full of animation is not something every reader can
      use, and this view never said so. Under a reduced-motion preference the
      characters hold still and the records stay exactly as legible; the list
      above is the fuller answer, and this is the floor keeping its own

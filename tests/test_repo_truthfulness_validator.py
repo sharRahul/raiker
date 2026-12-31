@@ -124,7 +124,7 @@ def test_truthfulness_validator_detects_known_overclaim_patterns() -> None:
 def test_truthfulness_validator_still_requires_the_execution_boundary_to_be_stated() -> None:
     """Naming what executes is not enough — the doc must bound it.
 
-    BUG-06 narrowed the overclaim ban from "approval resolution executes" to the
+    An earlier change narrowed the overclaim ban from "approval resolution executes" to the
     unbounded forms. This asserts the narrowing did not open a hole: a doc that
     mentions approval resolution without saying what stays metadata-only is
     still rejected.

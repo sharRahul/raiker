@@ -1,6 +1,6 @@
 """What this installation is, and where its updates would come from.
 
-BUG-44. The product has to be able to answer two questions honestly before it can
+The product has to be able to answer two questions honestly before it can
 offer to update itself: *what am I running*, and *is there a channel to ask*. Both
 answers must be able to be "nothing" — the overwhelmingly common case in
 development is a source checkout with no channel at all, and a build that
@@ -46,7 +46,7 @@ from raiker.build_identity import UNKNOWN_VERSION as BUILD_UNKNOWN_VERSION
 INSTALLATION_FILE = BUILD_INSTALLATION_FILE
 #: The version an installation reports when it has no record to read. Defined
 #: once, in :mod:`raiker.build_identity`, so this and every other surface that
-#: has to say "nothing has been released here" says it identically (GCR-16).
+#: has to say "nothing has been released here" says it identically.
 UNKNOWN_VERSION = BUILD_UNKNOWN_VERSION
 
 
@@ -65,9 +65,9 @@ class Installation:
     install_root: Path
     note: str
     #: ``"payload"`` for the directory the payload updater swaps, ``"desktop"``
-    #: for a desktop package (DIST-10), which updates through its own installer.
+    #: for a desktop package, which updates through its own installer.
     distribution: str = "payload"
-    #: IN-3 — ``self_signed`` when the build's platform signature is Raiker's own
+    #: ``self_signed`` when the build's platform signature is Raiker's own
     #: certificate rather than one the operating system trusts (the Windows beta,
     #: 2026-11-07). Empty for an unsigned build and for a CA-issued signature.
     signing_publisher: str = ""
@@ -253,7 +253,7 @@ def channel_config_path(workspace_root: str | Path) -> Path:
 
 
 def bundled_channel_config(install_root: Path | None = None) -> ChannelConfig | None:
-    """DIST-10 — the publisher's channel recorded in a signed desktop build.
+    """The publisher's channel recorded in a signed desktop build.
 
     Only a signed desktop record's channel counts, and only an HTTPS URL with a
     well-formed key: an unsigned build never updates, and a record a person
@@ -365,7 +365,7 @@ class UpdateStatus:
 #: ``available``        a newer, signed release exists for this target.
 #: ``unreachable``      the channel could not be read; nothing was changed.
 #:
-#: REM-SET-UPDATES — ``not_checked`` is its own state, not ``up_to_date`` with a
+#: ``not_checked`` is its own state, not ``up_to_date`` with a
 #: "Not checked yet" message, because every consumer that reads the state rather
 #: than the sentence — the host control's tone map among them — would render a
 #: host that never contacted its channel as *current*.  "Nobody has looked" and
@@ -533,10 +533,10 @@ def artifact_url(config: ChannelConfig, name: str) -> str:
 def workspace_schema_generation(workspace: str | Path) -> int | None:
     """The schema generation this workspace's database carries, or ``None`` unread.
 
-    A local header read (DEC-17 step 8). ``None`` is unknown — a store that
+    A local header read. ``None`` is unknown — a store that
     will not open — never "compatible". Shared by the Updates page, which says
     which recovery point can open this data, and the updater, which refuses a
-    release that could not (DEC-17 step 7).
+    release that could not.
     """
     try:
         from raiker.storage.sqlite import SQLiteStore

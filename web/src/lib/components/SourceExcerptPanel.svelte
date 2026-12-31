@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
-   * C4 — one cited source, opened at the passage the turn used, inline.
+   * one cited source, opened at the passage the turn used, inline.
    *
    * Chat opens a source in the file inspector because Chat has one. Build has
-   * a file explorer of its own now (B13), but it is a view of the repository
+   * a file explorer of its own now, but it is a view of the repository
    * rather than of a cited passage, and a chip that opens nothing would be a
    * dead control — so Build still gets the passage where the citation is, under
    * the answer that cited it.
@@ -86,7 +86,7 @@
           <p class="muted truncation">Showing the passage and the text around it only.</p>
         {/if}
       {/if}
-      <!-- BUG-245 — the passage above names each exchange it returned, which
+      <!-- The passage above names each exchange it returned, which
            is what made the citation checkable; these are the same names as
            links, so checking one stops meaning retyping its title into chat
            search. -->

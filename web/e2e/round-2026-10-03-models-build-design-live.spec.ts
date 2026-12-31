@@ -1,12 +1,11 @@
 /**
  * The third 2026-10-03 round: the release-readiness review's remaining Models,
- * Build and Design rows — UX-MODEL-02, -04, -05, UX-BUILD-02, -03, -04 and
- * UX-DESIGN-01 to -04 — driven against a running host.
+ * Build and Design rows, driven against a running host.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, with
- * Anthropic connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
+ * the hosted provider connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
  * typed into the Connect dialog, never written here. The host's egress reaches
- * Anthropic and no image provider, so Design's pictures are seeded into the
+ * the hosted provider and no image provider, so Design's pictures are seeded into the
  * workspace's own store by `scripts/seed_design_assets.py` and read back
  * through the product.
  */
@@ -119,7 +118,7 @@ test("Anthropic connects through Models and the readiness line steps aside", asy
   await capture(page, join(SHOTS, "03-readiness-chosen-not-checked.png"));
   await chatRow.getByRole("button", { name: "Check it now" }).click();
   await expect(chatRow.getByText("Ready", { exact: true })).toBeVisible({ timeout: 120_000 });
-  // UX-MODEL-02 — a ready row says Ready and nothing more.
+  // A ready row says Ready and nothing more.
   await expect(chatRow.getByTestId("model-readiness-steps")).toHaveCount(0);
   await capture(page, join(SHOTS, "03b-readiness-ready.png"));
 });
@@ -188,7 +187,7 @@ async function ensureProject(page: Page) {
   await settled(page);
 }
 
-/** COMPOSER-03 — the project is chosen behind `+`, the way an owner does it. */
+/** The project is chosen behind `+`, the way an owner does it. */
 async function chooseBuildProject(page: Page) {
   await page.getByRole("button", { name: "Add to this turn" }).first().click();
   await page.getByRole("menuitem", { name: "Work in a project" }).click();
@@ -196,7 +195,7 @@ async function chooseBuildProject(page: Page) {
   await expect(picker).toBeVisible({ timeout: 30_000 });
   await picker.selectOption({ label: PROJECT_NAME });
   await expect(page.getByText(`Filed in ${PROJECT_NAME}`)).toBeVisible({ timeout: 30_000 });
-  // BUG-292 — a Build turn names its own model.
+  // A Build turn names its own model.
   await chooseModelForTurn(page, /Haiku 4\.5/, "Build composer");
 }
 
@@ -242,7 +241,7 @@ test("Build closes the loop: run the tests, read the failure, fix, re-run, green
   await settled(page);
   await chooseBuildProject(page);
 
-  // UX-BUILD-02 — the boundary in order, model last.
+  // The boundary in order, model last.
   await openComposer(page);
   await page.getByRole("button", { name: /^Context for this turn/ }).click();
   const inspector = page.getByRole("dialog", { name: "Context for this turn" });
@@ -269,7 +268,7 @@ test("Build closes the loop: run the tests, read the failure, fix, re-run, green
   await expect(page.getByTestId("turn-control")).toBeVisible({ timeout: 60_000 });
 
   // Every command and write is a real approval: the loop is interrupted and
-  // resumed by the owner, which is the "approval interruption" UX-BUILD-04 names.
+  // resumed by the owner, which is the "approval interruption" case.
   let approvals = 0;
   const deadline = Date.now() + 780_000;
   while (Date.now() < deadline) {
@@ -329,7 +328,7 @@ test("a narrow window steps the workbench aside for an approval", async ({ page 
   await send.click();
   await page.getByRole("button", { name: /background work/i }).first().click();
   await expect(page.getByRole("dialog", { name: "Background work" })).toBeVisible();
-  // UX-BUILD-03 — the drawer was over the transcript; the approval takes priority.
+  // The drawer was over the transcript; the approval takes priority.
   await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first()).toBeVisible({ timeout: 300_000 });
   await expect(page.getByRole("dialog", { name: "Background work" })).toBeHidden();
   await capture(page, join(SHOTS, "09-build-approval-over-drawer-1024.png"));
@@ -368,7 +367,7 @@ test("Design: filed or Unfiled before Generate, then export, delete, restore and
 
   await page.goto(`${BASE}/#/design`);
   await settled(page);
-  // UX-DESIGN-02 — with no project chosen the destination is still stated.
+  // With no project chosen the destination is still stated.
   await openComposer(page);
   const line = page.getByRole("button", { name: /^Context for this turn/ });
   if (!(await line.textContent())?.includes("Unfiled")) {

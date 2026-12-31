@@ -1,4 +1,4 @@
-"""The historical, effective-dated price registry (BUG-21).
+"""The historical, effective-dated price registry.
 
 Before this module a price was a *current value*: whatever the shipped profile
 said, or whatever the last catalogue listing cached, overwritten in place. That
@@ -157,7 +157,7 @@ def rates_from_mapping(entry: Mapping[str, Any], currency: str = "USD") -> Price
 def rates_from_provider_metadata(metadata: Mapping[str, Any] | None) -> PriceRates | None:
     """Read rates out of a provider catalogue entry.
 
-    OpenAI-compatible catalogues (OpenRouter is the one that actually publishes
+    Chat-completions catalogues (OpenRouter is the one that actually publishes
     prices) quote per single token, which is scaled here so every rate in Raiker
     shares one unit. A published zero is a real fact — free models exist — and
     is preserved rather than treated as missing.

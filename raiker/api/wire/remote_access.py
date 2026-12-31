@@ -1,4 +1,4 @@
-"""BUG-347 / BUG-358 — what the remote-access routes answer with."""
+"""What the remote-access routes answer with."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class RemoteAccessCheckView(TypedDict):
     message: str
     field: str | None
     severity: Literal["error", "warning", "info"]
-    #: The file or folder the message is about (BUG-359), shown beside it.
+    #: The file or folder the message is about, shown beside it.
     path: str | None
 
 

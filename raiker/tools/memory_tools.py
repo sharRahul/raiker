@@ -50,7 +50,7 @@ def memory_write(
 def memory_origins(
     store: SQLiteStore, memory_ids: list[str], owner_principal_id: str | None
 ) -> dict[str, dict[str, str]]:
-    """TOOL-104 — the owner's conversation each memory was remembered from.
+    """The owner's conversation each memory was remembered from.
 
     Read from the memory's own provenance; a conversation that is gone, or that
     another account holds, is left out rather than named.
@@ -96,7 +96,7 @@ def memory_search(
 ) -> dict[str, Any]:
     """Search approved memory the way the runtime does — all three legs.
 
-    **MEM-11.** The tool and the ambient recall the gatherer injects go through
+    The tool and the ambient recall the gatherer injects go through
     one function, :func:`retrieve_hybrid_memory` — lexical *plus* vector *plus*
     graph — so the model never gets two answers to one question in one turn,
     and the owner's recall-backend choice applies to the search the model runs. The result names the legs each hit came
@@ -107,7 +107,7 @@ def memory_search(
     """
     if not query.strip():
         return {"status": "failed", "error": {"type": "empty_query", "message": "Search query cannot be empty."}}
-    # MEM-HISTORY-03 — a result budget the model cannot widen: the requested
+    # A result budget the model cannot widen: the requested
     # count is clamped, never trusted, so one call cannot pull the archive.
     try:
         limit = max(1, min(int(max_results), MAX_SEARCH_RESULTS))
@@ -131,7 +131,7 @@ def memory_search(
     origins = memory_origins(store, [r.memory_id for r in results], owner_principal_id)
     backend = resolve_embedding_backend(store, owner_principal_id=owner_principal_id)
     # Reported from what the graph leg actually anchored on, not from whether an
-    # `entity_id` was supplied — since MEM-12 the anchors are resolved from the
+    # `entity_id` was supplied — since that was fixed the anchors are resolved from the
     # query when none is. Naming them is the useful half: "the graph leg ran"
     # invites a follow-up question that "it ran from *the NAS*" already answers.
     anchors = (
@@ -175,7 +175,7 @@ def memory_search(
                 "sources": list(r.sources),
                 "score": round(r.score, 6),
                 "trust_label": r.trust_label,
-                # TOOL-104 — the conversation the fact came from, when it is
+                # The conversation the fact came from, when it is
                 # one of the owner's own, so an answer can cite it.
                 **({"conversation": origins[r.memory_id]} if r.memory_id in origins else {}),
             }

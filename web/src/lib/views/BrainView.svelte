@@ -26,7 +26,7 @@
   type GraphLink = BrainEdge & { source: string | GraphNode; target: string | GraphNode };
   type Group = { name: string; query: string; color: string };
 
-  // BUG-218 — Chat and Build are different work and now say so. `build` and
+  // Chat and Build are different work and now say so. `build` and
   // `task_run` are new node types; `session` stays for anything whose origin
   // the store does not recognise, so an unknown surface still draws.
   const COLORS: Record<string, string> = {
@@ -61,7 +61,7 @@
   /** A failed *action*, which is not a failed read and must not read as one. */
   let actionError = $state<string | null>(null);
   let refreshing = $state(false);
-  // NEW-MAP-01 — the graph's own freshness. A failed refresh must read as
+  // The graph's own freshness. A failed refresh must read as
   // stale, never as "Live": the map is what an owner reads to decide what
   // Raiker knows about them, so a word meaning "now" has to be true.
   let graph = $state<Freshness<BrainData>>(freshnessLoading());
@@ -93,7 +93,7 @@
   let motion = $state<MotionMode>("alive");
 
   /**
-   * REM-MAP-04 — two things this page owes a reader who is not reading a graph.
+   * Two things this page owes a reader who is not reading a graph.
    *
    * **A list.** Finding where a memory came from, or rejecting a relationship
    * Raiker inferred, are decisions about records. The canvas made them
@@ -156,11 +156,11 @@
   let contextMenu = $state<{ x: number; y: number; node: GraphNode } | null>(null);
 
   /**
-   * NEW-MAP-01 — the map reloads every fifteen seconds and can be refreshed by
+   * The map reloads every fifteen seconds and can be refreshed by
    * hand at the same time, so two reads are routinely in flight and the network
    * may answer them in either order. Nothing stopped an older graph landing on
    * top of a newer one. Each load takes a number and only the newest commits,
-   * which is the idiom a project home already uses (FIXED-497).
+   * which is the idiom a project home already uses.
    */
   let graphSeq = 0;
 
@@ -226,7 +226,7 @@
     void loadPreferences();
     void load();
     const timer = window.setInterval(() => void load(), 15_000);
-    // REM-MAP-04 — subscribed rather than read once, because the preference can
+    // Subscribed rather than read once, because the preference can
     // change while the page is open and a graph that keeps moving after the
     // owner has asked the system for stillness is the defect, not the default.
     const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -270,7 +270,7 @@
     const settings = {
       view: ownerView ? transform : null, display: { showOrphans, alwaysLabels, showArrows, showParticles, nodeScale, linkThickness, labelThreshold },
       forces: { centerStrength, chargeStrength, linkStrength, linkDistance, collisionPadding },
-      // REM-MAP-04 - the list is a way of working, not a temporary escape,
+      // The list is a way of working, not a temporary escape,
       // so which view the owner chose survives a reload with the rest.
       groups, positions: savedPositions, filters: enabledTypes, motion, viewMode,
     };
@@ -288,7 +288,7 @@
     }
     return values;
   });
-  // REM-MAP-02 — a workspace with nothing in it says so, and draws nothing. A
+  // A workspace with nothing in it says so, and draws nothing. A
   // map that draws things that are not there teaches the owner to distrust it,
   // so the way out — Add source, Open Memory — is in the empty state, never a
   // placeholder node.
@@ -353,7 +353,7 @@
   });
 
   const visibleData = $derived.by(() => {
-    // REM-MAP-02 — a map with nothing in it draws nothing. The owner's own
+    // A map with nothing in it draws nothing. The owner's own
     // principal node is a real record and is not hidden from anything that
     // counts records, but alone on a canvas it is an unlabelled dot with no
     // relationships, sitting under the sentence that says the map is empty.
@@ -369,7 +369,7 @@
     return { nodes, edges };
   });
 
-  /** REM-MAP-02 — records exist, and the filters have selected none of them. */
+  /** Records exist, and the filters have selected none of them. */
   const filteredToNothing = $derived(!hasNoRecords && visibleData.nodes.length === 0);
 
   function radius(node: GraphNode): number { return Math.max(4, Math.min(20, 4 + Math.sqrt(node.degree) * 2.5)) * nodeScale; }
@@ -412,7 +412,7 @@
       // The layout has stopped moving, which is the only moment a fit means
       // anything. `alive` motion never reaches it; the timer covers that.
       .on("end", () => autoFit());
-    // REM-MAP-04 - the list is not a graph with the pixels hidden. A force
+    // The list is not a graph with the pixels hidden. A force
     // simulation ticking behind a table is the visualisation-only motion this
     // finding is about, still running where nobody can see it.
     if (viewMode === "list" || effectiveMotion === "paused") simulation.stop();
@@ -515,7 +515,7 @@
     selectNode(event, node);
   }
   function unpin(drawn: GraphNode) { const node = placed(drawn); node.fx = null; node.fy = null; node.pinned = false; const next = { ...savedPositions }; delete next[node.node_id]; savedPositions = next; simulation?.alpha(0.25).restart(); contextMenu = null; }
-  // REM-MAP-04 — takes a `BrainEdge` rather than a `GraphLink`, because the
+  // Takes a `BrainEdge` rather than a `GraphLink`, because the
   // list rejects the same relationship from the same record without the
   // simulation having turned it into a link first. One rejection path, two
   // places to reach it.
@@ -528,7 +528,7 @@
     });
     if (!reason?.trim()) return;
     try { await api.rejectMemoryRelationship(edge.relationship_id, reason.trim()); await load(); }
-    // Found while closing NEW-MAP-01: this wrote `loadError`, so one failed
+    // This once wrote `loadError`, so one failed
     // rejection replaced the whole map with "Couldn't load the knowledge
     // graph" — a sentence about a read that had succeeded. An action that
     // fails says so where it was taken.
@@ -677,7 +677,7 @@
   // generated, approved memory, or a folder they granted — so there is no
   // moment at which the dialog offers the whole installation to index.
   /**
-   * NEW-MAP-02 — every read in this dialog takes a number, and only the newest
+   * Every read in this dialog takes a number, and only the newest
    * one is allowed to write what is on screen.
    *
    * The review is a plan for **one** source: how many files it would index, how
@@ -836,7 +836,7 @@
   const selected = $derived(renderedNodes.find((node) => node.node_id === selectedIds[0]) ?? null);
   const selectedConnections = $derived(selected ? renderedLinks.filter((edge) => nodeId(edge.source) === selected.node_id || nodeId(edge.target) === selected.node_id) : []);
 
-  // ── REM-MAP-04 — the list ──────────────────────────────────────────────────
+  // ── The list ──────────────────────────────────────────────────
   //
   // Built from `visibleData` rather than from `renderedNodes`, so it holds the
   // records the filters selected whether or not a simulation has ever run over
@@ -865,7 +865,7 @@
   }
 </script>
 
-<!-- NEW-MAP-01 — the error page is for having nothing to show. A failed
+<!-- The error page is for having nothing to show. A failed
      refresh keeps the previous graph on screen and says it is stale. -->
 {#if graph.kind === "unavailable"}
   <PageState state="error" title="Couldn't load the knowledge graph" detail={loadError} />
@@ -875,7 +875,7 @@
   <section class="knowledge-shell" aria-label="Knowledge Map">
     <header class="graph-toolbar">
       <h2 class="sr-only">Knowledge Map</h2>
-      <!-- REM-GUIDE — one contextual link, on a page that had none. -->
+      <!-- One contextual link, on a page that had none. -->
       <GuideLink route="brain" />
       <!-- Global/Local was a segmented control that spent most of its life half
            disabled: `centreNode()` already switches to local when you focus a
@@ -887,7 +887,7 @@
            Fullscreen went too. The graph fills the content area already, and the
            browser's own fullscreen took the sidebar and topbar away without
            putting anything in their place. -->
-      <!-- REM-MAP-04 — the same records, either as a map or as a list. Two
+      <!-- The same records, either as a map or as a list. Two
            buttons rather than a menu: which one you are looking at is the thing
            the control has to say, and a menu hides that behind a press. -->
       <div class="view-switch" role="group" aria-label="How to show records">
@@ -904,7 +904,7 @@
     </header>
 
     {#if viewMode === "list"}
-      <!-- REM-MAP-04 — the same authorised records, the same actions, the same
+      <!-- The same authorised records, the same actions, the same
            evidence, without needing to read geometry or wait for a layout to
            settle. Rejection history is preserved: an inactive relationship is
            still listed and still says so. -->
@@ -1028,7 +1028,7 @@
         </g>
       </svg>
 
-      <!-- REM-MAP-02 — the two emptinesses, told apart. Nothing recorded offers
+      <!-- The two emptinesses, told apart. Nothing recorded offers
            the way to record something; nothing matching offers the way back to
            everything. Neither draws a node that is not a record. -->
       {#if hasNoRecords}
@@ -1067,14 +1067,14 @@
       {#if summaryOpen}<section class="summary-popover"><h3>Workspace summary</h3>{#each summary as item}<p><span>{item[0]}</span><b>{item[1]}</b></p>{/each}</section>{/if}
 
       <div class="viewport-controls"><button class="refresh" aria-label={refreshing ? "Updating…" : "Refresh"} title={graphFreshness} onclick={(event) => { event.stopPropagation(); void load(); }} disabled={refreshing}><Icon name="refresh" size="sm" /><span class="live-dot" class:stale={!graphIsLive}></span></button><button aria-label="Fit graph" onclick={fitGraph}>Fit</button><button aria-label="Zoom out" onclick={() => zoomTo(transform.k - .15)}>−</button><button aria-label="Zoom in" onclick={() => zoomTo(transform.k + .15)}>+</button></div>
-      <!-- NEW-MAP-01 — the dot and the word say what is true of the graph on
+      <!-- The dot and the word say what is true of the graph on
            screen now, not whether an update once happened. -->
       {#if actionError}<p class="action-error" role="alert">{actionError}<button onclick={() => (actionError = null)} aria-label="Dismiss"><Icon name="x" size="sm" /></button></p>{/if}
       <p class={graphIsLive ? "sr-only" : "graph-meta"}>{graphFreshness}</p>
 
       {#if settingsOpen}
         <aside class="settings-panel" aria-label="Graph settings">
-          <!-- REM-MAP-01 — the panel opens on Filters, the section about which
+          <!-- The panel opens on Filters, the section about which
                records are on screen; the simulation constants are drawing
                tuning and stay closed. Every control keeps its value. -->
           <div class="panel-title"><div><span>Graph settings</span></div><button aria-label="Close graph settings" onclick={() => settingsOpen = false}><Icon name="x" size="sm" /></button></div>
@@ -1083,7 +1083,7 @@
           <p class="panel-divider">Advanced display</p>
           <details><summary>Display</summary><label class="check-row"><input class="switch-input" type="checkbox" bind:checked={showArrows} /><span>Direction arrows</span></label><label class="check-row"><input class="switch-input" type="checkbox" bind:checked={alwaysLabels} /><span>Always show names</span></label><label class="check-row"><input class="switch-input" type="checkbox" bind:checked={showParticles} /><span>Relationship particles</span></label><label class="range-row"><span>Zoom at which all names show</span><input type="range" min="0.35" max="1.5" step="0.05" bind:value={labelThreshold} /></label><label class="range-row"><span>Node size</span><input type="range" min="0.7" max="1.7" step="0.1" bind:value={nodeScale} /></label><label class="range-row"><span>Link thickness</span><input type="range" min="0.5" max="2.5" step="0.1" bind:value={linkThickness} /></label></details>
           <details><summary>Forces</summary><label class="range-row"><span>Centre force</span><input type="range" min="0" max="0.3" step="0.01" bind:value={centerStrength} /></label><label class="range-row"><span>Repel force</span><input type="range" min="-500" max="-40" step="10" bind:value={chargeStrength} /></label><label class="range-row"><span>Link force</span><input type="range" min="0" max="1" step="0.05" bind:value={linkStrength} /></label><label class="range-row"><span>Link distance</span><input type="range" min="30" max="220" step="5" bind:value={linkDistance} /></label><label class="range-row"><span>Collision radius</span><input type="range" min="0" max="30" step="1" bind:value={collisionPadding} /></label></details>
-          <details><summary>Motion</summary><div class="motion-options">{#each [["paused", "Paused"], ["activity", "Activity only"], ["alive", "Always alive"]] as option}<label><input type="radio" name="motion" value={option[0]} bind:group={motion} /><span>{option[1]}</span></label>{/each}</div>{#if reducedMotion}<!-- REM-MAP-04 - the setting keeps the value the owner gave it; the device preference is honoured over it, and says so rather than looking broken. -->
+          <details><summary>Motion</summary><div class="motion-options">{#each [["paused", "Paused"], ["activity", "Activity only"], ["alive", "Always alive"]] as option}<label><input type="radio" name="motion" value={option[0]} bind:group={motion} /><span>{option[1]}</span></label>{/each}</div>{#if reducedMotion}<!-- The setting keeps the value the owner gave it; the device preference is honoured over it, and says so rather than looking broken. -->
             <small class="motion-note">This device asks for reduced motion, so the graph settles instead of staying alive. Your choice is kept.</small>{/if}</details>
         </aside>
       {/if}
@@ -1128,7 +1128,7 @@
     {/if}
     {#if sourcePath}<form onsubmit={(event) => { event.preventDefault(); void reviewSource(); }}><label>Selected source<input bind:value={sourcePath} aria-label="Selected source" oninput={() => sourceReview = null} /></label><button class="primary" disabled={sourceBusy || !sourcePath.trim()}>{sourceBusy ? "Reviewing…" : "Review indexing plan"}</button></form>{/if}
     {#if sourceError}<p class="error" role="alert">{sourceError}</p>{/if}
-    <!-- NEW-MAP-02 — the plan names the source it is a plan for. It never did,
+    <!-- The plan names the source it is a plan for. It never did,
      so a plan that had arrived for a previously selected folder looked exactly
      like a plan for the one on screen. -->
 {#if sourceReview}<section class="source-review" aria-label="Source indexing review"><h3>Indexing plan</h3><p class="reviewed-path">for <code>{sourceReview.path}</code></p><p><b>{sourceReview.supported_files}</b> supported files · <b>{sourceReview.total_bytes.toLocaleString()}</b> bytes · <b>{sourceReview.unsupported_files}</b> skipped</p>{#each sourceReview.warnings as warning}<p class="warning">{warning}</p>{/each}<button class="primary" disabled={sourceBusy} onclick={() => void addSource()}>Add reviewed source</button></section>{/if}
@@ -1184,11 +1184,11 @@
   .graph-node:focus-visible { opacity:1; } .graph-node:focus-visible .halo { opacity:1; fill:none; stroke:var(--focus-ring); stroke-width:2.5px; vector-effect:non-scaling-stroke; }
   .node-circle.unresolved { stroke-dasharray:2.5 2.5; stroke-width:1.6px; }
   .node-label { fill:var(--text-1); paint-order:stroke; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round; font-size:11px; font-family:var(--font-sans); pointer-events:none; }
-  /* REM-MAP-02 — the empty state sits in the middle of the canvas it replaces,
+  /* The empty state sits in the middle of the canvas it replaces,
      rather than as a caption above a graph of things that are not there. It
      takes pointer events because, unlike the old copy, it offers the next
      step. */
-  /* REM-MAP-04 — the list is a peer of the map, so it gets the page rather
+  /* The list is a peer of the map, so it gets the page rather
      than a panel inside it. `display: none` on the canvas rather than removing
      it from the tree keeps the owner's pan, zoom and pinned positions across a
      switch: the two views are two readings of one workspace. */

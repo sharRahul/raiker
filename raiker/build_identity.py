@@ -1,6 +1,6 @@
 """One answer to "which Raiker is this", for every surface that reports it.
 
-GCR-16. There were four independent ones. ``pyproject.toml`` declares ``0.0.0``
+There were four independent ones. ``pyproject.toml`` declares ``0.0.0``
 and ``raiker.__version__`` repeats it; the FastAPI application declared
 ``0.1.0``; every ``ClientMetadata`` a turn is recorded against carried a
 hard-coded ``0.0.0``; ``web/package.json`` declares its own ``0.0.0``; and the

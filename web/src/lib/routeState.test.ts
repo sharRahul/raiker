@@ -14,7 +14,7 @@ describe("route state contract", () => {
     });
   });
 
-  // MEM-08 — the exchange a link points at. A coordinate beside the session id,
+  // The exchange a link points at. A coordinate beside the session id,
   // held to the same rule as every other key here: it names something the
   // reader may already open, and carries no payload, credential or decision.
   it("carries the turn a link is anchored to", () => {
@@ -30,7 +30,7 @@ describe("route state contract", () => {
     });
   });
 
-  // NEW-PROJ-02 — the asset a link points at, on a surface whose object is an
+  // The asset a link points at, on a surface whose object is an
   // asset. Same rule as every key beside it: a coordinate the reader may
   // already open, carrying no payload, credential or decision.
   it("carries the asset a project's image links to", () => {
@@ -46,7 +46,7 @@ describe("route state contract", () => {
     });
   });
 
-  // BUG-299 — the task a link points at. Same rule again: a coordinate the
+  // The task a link points at. Same rule again: a coordinate the
   // reader may already open, resolved against this account's own tasks on the
   // server, carrying no payload, credential or decision.
   it("carries the task a history link points at", () => {

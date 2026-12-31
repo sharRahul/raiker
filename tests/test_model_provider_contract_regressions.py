@@ -388,7 +388,7 @@ def test_builtin_profiles_separate_embedding_models_and_gemini_schema_support() 
 
 
 def test_health_answers_every_provider_state_it_can_classify() -> None:
-    """GCR-30 — `health()` caught six exception classes and its own status mapper
+    """`health()` caught six exception classes and its own status mapper
     raises more than six.
 
     Quota exhaustion and both workspace refusals were classified correctly by

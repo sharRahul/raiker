@@ -6,8 +6,7 @@
  * otherwise the first item), the arrow keys move between items and wrap,
  * and Home and End jump to the ends. Closing stays with each menu; one that
  * had no Escape passes `onEscape`, which closes it and refocuses its trigger.
- * Found in the 2026-12-14 audit of row, composer and context menus
- * (FIXED-1667, FIXED-1668).
+ * Found in the 2026-12-14 audit of row, composer and context menus.
  */
 import { tick } from "svelte";
 

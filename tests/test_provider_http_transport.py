@@ -1,4 +1,4 @@
-"""OPT-09 — the HTTP half both hosted-model adapters share."""
+"""The HTTP half both hosted-model adapters share."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ def test_neither_adapter_keeps_its_own_client_or_ladder() -> None:
         assert "ProviderRateLimitError(" not in source, module.__name__
 
 
-# DEC-25 — what a provider may send back is counted in bytes as it arrives.
+# What a provider may send back is counted in bytes as it arrives.
 
 
 def _bounded_transport(handler: object) -> ProviderHttpTransport:

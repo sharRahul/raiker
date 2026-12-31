@@ -1,4 +1,4 @@
-"""RAIKER-2023 — what a governed command may be, and what it may never be.
+"""What a governed command may be, and what it may never be.
 
 Raiker runs argv without a shell, so `;` inside an argument is a semicolon rather
 than a separator. These cover the two vectors that are real anyway: a shell

@@ -80,9 +80,9 @@
     projects?: ProjectsList | null;
     revision?: number;
     terminalOpen?: boolean;
-    /** BR-D04 — put a scoped repair request in the composer; never sends it. */
+    /** Put a scoped repair request in the composer; never sends it. */
     onrepair?: (request: string) => void;
-    /** BR-D04 — the composer's model, for a model review of the patch. */
+    /** The composer's model, for a model review of the patch. */
     reviewModel?: { profile: string; model: string } | null;
     onclose: () => void;
   } = $props();
@@ -289,7 +289,7 @@
             </li>
           {/each}
         </ul>
-        <!-- BR-D04 — a review of this exact patch, kept by its fingerprint. -->
+        <!-- A review of this exact patch, kept by its fingerprint. -->
         <PatchReview repoId={repoId} {revision} {onrepair} {reviewModel} />
         {#if changes.diff}
           <DiffView diff={changes.diff} open={true} />
@@ -301,7 +301,7 @@
         {/if}
       {/if}
       {#if repoId !== null && changes !== null && !changes.root_missing && changes.reason_code !== "not_a_git_repository"}
-        <!-- BR-D05 — which recent commits Raiker made, read back from them. -->
+        <!-- Which recent commits Raiker made, read back from them. -->
         <RecentCommits {repoId} {revision} />
         <PullRequestReceipts {repoId} {revision} />
       {/if}

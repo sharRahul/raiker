@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Mounts one code-split route (BUG-74).
+   * Mounts one code-split route.
    *
    * A route already in the module cache renders on the same tick, so navigating
    * back and forth never flashes. Only the very first visit to a route whose

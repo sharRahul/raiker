@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A07 — one verdict, warning or recommended action.
+   * One verdict, warning or recommended action.
    *
    * The tone is said in a word ("Verdict", "Warning", "Next step") and an
    * icon as well as a tint, so it never rests on colour alone.

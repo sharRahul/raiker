@@ -1,9 +1,9 @@
 /*
- * UX-MODEL-04 — the models an owner has, as one comparable table.
+ * The models an owner has, as one comparable table.
  *
  * Cost, context, privacy and tool support were spread across the Overview, the
  * per-model details, Usage and the provider cards, so choosing between two
- * models meant opening each and remembering what the last one said. DEC-08
+ * models meant opening each and remembering what the last one said. The design
  * step 4 asks for one projection: locality, context, tools, vision, estimated
  * cost and availability, with one rule over all of it — **an unknown fact
  * renders Unknown, never a guessed default.** That is why every field here
@@ -36,13 +36,13 @@ export interface ComparisonRow {
   ready: boolean;
 }
 
-/** Where a turn on this model runs — the question DEC-08 asks first. */
+/** Where a turn on this model runs — the question described here first. */
 export function localityOf(profile: ModelProfile): Locality {
   // The owner's own server: on this computer, but where it sends a prompt next
   // is not something Raiker can see.
   if (inferenceLocation(profile, profile.model).kind === "own-server") return "Private server";
   if (profile.local_only || LOCAL_ENDPOINTS.has(profile.endpoint_kind)) {
-    // BUG-340 — a local runtime can serve a cloud model (Ollama's `…-cloud`).
+    // A local runtime can serve a cloud model (Ollama's `…-cloud`).
     // The service's own answer decides; a model the watched service did not
     // describe is Unknown rather than assumed to stay here.
     const where = inferenceLocation({ ...profile, local_only: true }, profile.model);

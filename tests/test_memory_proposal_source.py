@@ -1,4 +1,4 @@
-"""RU-10 — a proposal names the turn it came from, so Chat can offer it in place."""
+"""A proposal names the turn it came from, so Chat can offer it in place."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BUG-323 — restoring a workspace from the lock screen.
+   * Restoring a workspace from the lock screen.
    *
    * The lock screen said "restore the database from a backup" and offered no
    * way to: Account, where backups live, needs a sign-in, and a store that will

@@ -1,9 +1,9 @@
-"""GAP-BUILD B14 — accepting part of a proposed change.
+"""Accepting part of a proposed change.
 
 An approval governed the whole change set: Accept applied every hunk, Reject
 applied none. A reviewer who wanted two of five hunks had to reject everything
 and ask again — the one interaction a coding agent's review surface exists to
-support, and the reason B14's remainder stayed open.
+support, and the reason the remainder stayed open.
 
 The property these tests defend is not "a subset can be applied". It is that a
 **selection narrows and never edits**:
@@ -155,7 +155,7 @@ class TestTheRelayHonoursTheDecision:
     def test_no_recorded_selection_still_applies_the_whole_change(
         self, tmp_path: Path
     ) -> None:
-        """What every approval meant before B14, and what most still mean."""
+        """What every approval meant before an earlier fix, and what most still mean."""
         ws = _ws(tmp_path)
         store = SQLiteStore(ws)
         (ws / "poem.txt").write_text("roses\nviolets\nsugar\nand\n", encoding="utf-8")

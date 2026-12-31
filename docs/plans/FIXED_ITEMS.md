@@ -1,5 +1,13 @@
 # Fixed items
 
+## Comments say what the code does — 2026-12-31
+
+- **Comments cited tracking IDs, document names and other products**, so a reader needed the tracker to
+  follow the file. Comments in the code, tests, workflows and scripts now explain the behaviour itself.
+  Names the code uses, such as provider IDs, migration IDs and test titles, are unchanged.
+- **Nothing stopped them returning.** A test now fails when a comment carries an ID, a document name or an
+  assistant's name (`test_comment_policy.py`), and [Contributing](../../CONTRIBUTING.md) states the rule.
+
 ## The documentation says what this build does — 2026-12-31
 
 - **Security pages described commands running on the host or in a container.** Neither has been possible

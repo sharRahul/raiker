@@ -6,7 +6,7 @@
 
 <script lang="ts">
   /**
-   * B5 — one **Check Raiker** button, as `hermes doctor` and Claude Code's
+   * One **Check Raiker** button, like a
    * `/doctor` do: the installation, this computer, the default model (one real
    * request), file editing and the command sandbox, each with one fix. It reads
    * and changes nothing; the only change is a fix the owner presses. The same

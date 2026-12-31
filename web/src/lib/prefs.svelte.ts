@@ -17,7 +17,7 @@ export const uiPrefs = $state<{
   inApp: true,
   desktop: false,
   responses: true,
-  // QUI-C04 (2026-11-07) — which key sends a prompt; Enter unless chosen.
+  // Which key sends a prompt; Enter unless chosen.
   sendKey: "enter",
   // The one-line summary under a turn that did something; on unless switched off.
   turnSummary: true,
@@ -26,7 +26,7 @@ export const uiPrefs = $state<{
 /**
  * Apply density and typeface to the shell — nothing else.
  *
- * DEC-21 Personalisation — Settings calls this with its *draft* so a choice is
+ * Settings calls this with its *draft* so a choice is
  * seen before it is saved, and again with the confirmed values when the draft
  * is discarded or left. A value this build does not know falls back to the
  * default rather than being applied. Notification and date preferences are not
@@ -40,11 +40,11 @@ export function applyAppearance(settings: Record<string, unknown>): void {
   const font = settings["personalisation.font"];
   if (font === "mono" || font === "system") root.dataset.font = String(font);
   else delete root.dataset.font;
-  // QUI-F12 — conversation text has its own size, 100% unless chosen.
+  // Conversation text has its own size, 100% unless chosen.
   root.style.setProperty("--chat-text-scale", String(chatTextScale(settings)));
 }
 
-/** QUI-F12 — the chat text size as a multiplier; 1 when nothing valid is stored. */
+/** The chat text size as a multiplier; 1 when nothing valid is stored. */
 export const CHAT_TEXT_SIZES = ["100", "110", "125", "140"] as const;
 export function chatTextScale(settings: Record<string, unknown>): number {
   const stored = settings["personalisation.chat_text_size"];
@@ -55,15 +55,15 @@ export function chatTextScale(settings: Record<string, unknown>): number {
 /** Apply spacing/font and the date format to the shell, and refresh notification preferences. */
 export function applyUiPrefs(settings: Record<string, unknown>): void {
   applyAppearance(settings);
-  // DEC-21 General — every date and time in the interface follows this.
+  // Every date and time in the interface follows this.
   setDisplayLocale(settings["general.language"]);
   uiPrefs.inApp = settings["notification.in_app"] !== false;
   uiPrefs.desktop = Boolean(settings["notification.desktop"]);
-  // QUI-F05 — *Response ready*: on unless the owner turned it off.
+  // *Response ready*: on unless the owner turned it off.
   uiPrefs.responses = settings["notification.interrupt.responses"] !== false;
   uiPrefs.sendKey = sendKeyFrom(settings);
   uiPrefs.turnSummary = settings["personalisation.turn_summary"] !== "off";
-  // QUI-F11 — the desktop window keeps the account's tray choice.
+  // The desktop window keeps the account's tray choice.
   desktopBridge()?.setMinimizeToTray?.(settings["desktop.minimize_to_tray"] === true);
 }
 

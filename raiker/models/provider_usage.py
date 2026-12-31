@@ -118,7 +118,7 @@ class ProviderUsageRow:
     unpriced_models: tuple[str, ...]
     owner_budget: int | None
     native: NativeQuotaSnapshot
-    # BUG-254 — what the subscription itself said about its own windows, if it
+    # What the subscription itself said about its own windows, if it
     # said anything. `None` is the honest answer for a provider that reports
     # nothing, and the surface shows nothing rather than an estimate.
     subscription: SubscriptionLimits | None = None

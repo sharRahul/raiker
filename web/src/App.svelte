@@ -26,7 +26,7 @@
   import LoginView from "./lib/views/LoginView.svelte";
   import ChatView from "./lib/views/ChatView.svelte";
   import WorkbenchView from "./lib/views/WorkbenchView.svelte";
-  // BUG-74 — every other destination is code-split. Workbench, Chat and Build
+  // Every other destination is code-split. Workbench, Chat and Build
   // stay eager: they are what a session opens with, and Chat and Build also stay
   // mounted across route visits to keep their transcripts alive.
   import LazyRoute from "./lib/components/LazyRoute.svelte";
@@ -35,7 +35,7 @@
   import { DESKTOP_COMMAND_EVENT, desktopBridge, inDesktopShell } from "./lib/desktopShell";
   import { startReadinessRevalidation } from "./lib/modelReadiness.svelte";
   import ApprovalAlerts from "./lib/components/ApprovalAlerts.svelte";
-  // REM-SET-NOTIFY — unread notices belong wherever the owner is. The strip was
+  // Unread notices belong wherever the owner is. The strip was
   // mounted on the MCP page alone, so the account-wide "In-app popups" setting
   // decided whether a banner appeared on one destination.
   import NotificationCenter from "./lib/components/NotificationCenter.svelte";
@@ -62,12 +62,12 @@
   let currentTab = $state(
     typeof window === "undefined" ? null : tabFromHash(window.location.hash),
   );
-  // UX-MEM-03 — a list filter a deep link names (`#/memory?tab=memories&filter=archived`),
+  // A list filter a deep link names (`#/memory?tab=memories&filter=archived`),
   // so a count on an overview can open the records it counted.
   let currentFilter = $state<string | null>(
     typeof window === "undefined" ? null : routeStateFromHash(window.location.hash).filter,
   );
-  // QUI-F22 — one memory a link names (`#/memory?tab=memories&record=…`).
+  // One memory a link names (`#/memory?tab=memories&record=…`).
   let currentRecord = $state<string | null>(
     typeof window === "undefined" ? null : routeStateFromHash(window.location.hash).recordId,
   );
@@ -94,7 +94,7 @@
   });
   let compactNavigation = $state(false);
   let desktopNavigationOpen = $state(true);
-  // QUI-L14 — a 1,024–1,279 px window draws the sidebar as its 64 px icon rail.
+  // A 1,024–1,279 px window draws the sidebar as its 64 px icon rail.
   // The toggle can still widen it for a moment; that choice is not saved, so a
   // wider window goes back to the owner's own setting.
   let narrowWindow = $state(false);
@@ -107,7 +107,7 @@
   // still holds them all, because routing resolves against that list.
   let allPagesOpen = $state(false);
   let allPagesTrigger = $state<HTMLElement | null>(null);
-  // UX-SETPOP-02 — the places this viewer opened last, for More's Recent group.
+  // The places this viewer opened last, for More's Recent group.
   $effect(() => {
     rememberPage(current);
   });
@@ -170,7 +170,7 @@
    *  the sign-in form waits, so a signed-in owner never sees it flash past. */
   let restoring = $state(true);
   /**
-   * DEC-01 — who the owner is *to read*: their display name, never the internal
+   * Who the owner is *to read*: their display name, never the internal
    * principal id. Pages show it in the step-up window ("Acting as …"); the
    * server knows who is acting from the session and never takes it from here.
    */
@@ -222,7 +222,7 @@
       ? null
       : routeStateFromHash(window.location.hash).sessionId,
   );
-  // MEM-08 — the exchange a link is pointing at inside that conversation. It
+  // The exchange a link is pointing at inside that conversation. It
   // travels with the session id and nothing else reads it: only Chat and Build
   // render a transcript to land in.
   let anchoredTurnId = $state<string | null>(
@@ -230,7 +230,7 @@
       ? null
       : routeStateFromHash(window.location.hash).turnId,
   );
-  // BUG-299 — the task a link is pointing at. Only Tasks reads it, and it opens
+  // The task a link is pointing at. Only Tasks reads it, and it opens
   // that task's attempt history over the board rather than instead of it.
   let openTaskId = $state<string | null>(
     typeof window === "undefined"
@@ -239,7 +239,7 @@
   );
 
   onMount(() => {
-    // BUG-253 — a refresh keeps the session: it rides in an HttpOnly cookie, so
+    // A refresh keeps the session: it rides in an HttpOnly cookie, so
     // "is this browser still signed in?" has an answer, and only the server can
     // give it.
     void api.restoreSession().then((principalId) => {
@@ -265,16 +265,16 @@
     };
     updateNarrowWindow();
     narrowQuery?.addEventListener("change", updateNarrowWindow);
-    // DEC-09 step 5 — the address the shell last showed, so a page that asks
+    // The address the shell last showed, so a page that asks
     // to stay (unsaved work) can be stayed on: the address is put back without
     // a second hashchange and nothing below runs.
-    // QUI-L10 — a guide address opens the help panel over the page the owner
+    // A guide address opens the help panel over the page the owner
     // is on; it is no longer a page of its own.
     if (isHelpAddress(window.location.hash)) {
       openHelp(helpSlugFromHash(window.location.hash), helpPartFromHash(window.location.hash));
       history.replaceState(history.state, "", `#/${current}`);
     }
-    // QUI-L09 — a Settings section that moved to another page (GitHub went to
+    // A Settings section that moved to another page (GitHub went to
     // Connections) forwards there.
     const movedAtStart = movedSettingsAddress(window.location.hash);
     if (movedAtStart !== null) window.location.replace(movedAtStart);
@@ -311,7 +311,7 @@
       const previousRoute = current;
       shownHash = window.location.hash;
       navigationDrawerOpen = false;
-      // UX-SETPOP-03 — More is navigation: any route change, including the
+      // More is navigation: any route change, including the
       // browser's Back, closes it, so the sheet never stands over a page it did
       // not open.
       allPagesOpen = false;
@@ -372,7 +372,7 @@
     };
   });
 
-  // BUG-83 — while a work surface is open, the selected model's readiness is
+  // While a work surface is open, the selected model's readiness is
   // re-confirmed in the background as its window runs down, so a long session
   // does not spontaneously disable Send. Only once the shell is ready: a stale
   // CSRF cookie from an earlier workspace on this host reads as "signed in"
@@ -480,7 +480,7 @@
   {/if}
   <LoginView {onAuthenticated} runtimeState={authState} {restoring} />
 {:else if current === "quick-entry"}
-  <!-- QUI-F01 — Quick Entry: the small window the desktop opens from anywhere
+  <!-- Quick Entry: the small window the desktop opens from anywhere
        on the computer. One input and a "send to" picker; no shell around it. -->
   <main id="main" class="quick-entry-focus" tabindex="-1">
     <LazyRoute route="quick-entry" />
@@ -637,7 +637,7 @@
               props={{
                 tab: currentTab ?? "overview",
                 sessionId: continuedSessionId,
-                // QUI-L11 — Recovery opened from a project lists its checkpoints.
+                // Recovery opened from a project lists its checkpoints.
                 projectId: projectFromHash(window.location.hash),
               }}
             />
@@ -807,7 +807,7 @@
     padding-top: calc(var(--topbar-h) - var(--space-3));
   }
   /* The content landmark is a focus target after navigation, not a control.
-     This scoped ring outranked the global FIXED-1396 rule and kept drawing a
+     This scoped ring outranked the global focus rule and kept drawing a
      blue frame round every page reached by link or reload. */
   .content:focus,
   .content:focus-visible {

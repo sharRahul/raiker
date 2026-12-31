@@ -1,4 +1,4 @@
-"""Signing in with a GitHub App, and what follows from it (ADD-27 GH-31…GH-37).
+"""Signing in with a GitHub App, and what follows from it.
 
 A sign-in is an **attempt** first: who started it, in which Raiker session,
 which App, how it will end, and when it stops being valid. Only a completed
@@ -7,7 +7,7 @@ confirmed. Installation of the App, the user's authorisation and the token are
 three separate facts; any one can exist without the others.
 
 * **Device flow** — the desktop release and terminal or headless hosts. Needs
-  only the App's Client ID: no secret for sign-in or for refresh (P7, P8). The
+  only the App's Client ID: no secret for sign-in or for refresh. The
   device code stays in the vault; the owner sees only the user code.
 * **Browser flow** — authorisation code with ``state`` and PKCE S256, where a
   server holds the client secret (a self-hosted App, or the managed service).
@@ -48,7 +48,7 @@ from raiker.github.http import GitHubHttp, GitHubHttpError
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
-#: How long a browser sign-in may take before it is refused (§6.1).
+#: How long a browser sign-in may take before it is refused.
 BROWSER_ATTEMPT_SECONDS = 600
 DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
 _MAX_REPOSITORY_PAGES = 10
@@ -197,7 +197,7 @@ class GitHubSignIn:
         )
         self._methods.vault_put(_attempt_key(attempt["attempt_id"]), {"device_code": str(data["device_code"])})
         # The first poll waits a full interval too: GitHub counts one sooner as
-        # polling too fast (P8).
+        # polling too fast.
         interval = int(data.get("interval") or 5)
         self._store.set_github_auth_poll(attempt["attempt_id"], interval=interval, next_poll_at=_iso_in(interval))
         return self._store.load_github_auth_attempt(attempt["attempt_id"]) or attempt
@@ -440,7 +440,7 @@ def discover_repositories(
     """Which repositories, by immutable id, the credential reaches — asked of GitHub now.
 
     An App sign-in reaches only repositories the App is installed on that the
-    user can also reach (P11), so it lists them installation by installation. A
+    user can also reach, so it lists them installation by installation. A
     token lists the repositories its owner can reach. A repository that is no
     longer reachable keeps its row, marked ``removed``.
     """

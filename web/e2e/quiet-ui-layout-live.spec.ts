@@ -1,6 +1,6 @@
 /**
  * Quiet UI — the layout system and the long pages rebuilt
- * (docs/plans/QUIET_UI_PLAN.md), against a running host
+ *, against a running host
  * and a real hosted model.
  *
  * Prerequisites:
@@ -10,8 +10,6 @@
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI layout"):
- * RT-QUI-17 … RT-QUI-25.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -161,7 +159,7 @@ test("RT-QUI-21 — Models: Add model connects Anthropic in one step and makes i
   await expect(dialog.getByRole("heading", { name: "Anthropic" }).first()).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "On this device" })).toHaveCount(0);
   const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
-  // A rerun on the same workspace finds Anthropic connected already.
+  // A rerun on the same workspace finds the hosted provider connected already.
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
     await page.getByLabel("Anthropic API key").fill(KEY);
@@ -204,7 +202,7 @@ test("RT-QUI-22 — a Chat turn answers on the round's model", async ({ page }) 
   test.setTimeout(600_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
-  // With a key, RT-QUI-21 made the default; without one, the local model answers.
+  // With a key, an earlier fix made the default; without one, the local model answers.
   if (KEY === "") await useAnthropic(page);
   await open(page, "#/new-chat");
   if (KEY !== "") await chooseModelForTurn(page, /Haiku|claude/i);

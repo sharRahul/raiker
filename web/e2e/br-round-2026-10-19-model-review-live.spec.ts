@@ -1,18 +1,17 @@
 /**
- * BR-D04 / BR-D05 / BR-01 — this round's Build delivery items, on a running host.
+ * This round's Build delivery items, on a running host.
  *
  * On a fresh `raiker-web` (`scripts/reset_live_workspace.py`), a git repository
  * with a GitHub `origin` is connected in Build and a change with a real bug is
- * left uncommitted. Anthropic is connected through Models, as an owner does.
+ * left uncommitted. The hosted provider is connected through Models, as an owner does.
  *
  * 1. The Build header's target chip says what a turn here may do without
- *    asking: no delegation, so *Writes ask you* (BR-01).
+ *    asking: no delegation, so *Writes ask you*.
  * 2. **Review this patch** takes the deterministic review, and it reads
- *    **Signed here** — signed by this installation and verified on read
- *    (BR-D05).
+ *    **Signed here** — signed by this installation and verified on read.
  * 3. **Ask … to review** sends the redacted patch to the composer's model and
  *    shows its reading under **Model review**, labelled as the model's reading,
- *    not a check, and signed too (BR-D04 selected model review).
+ *    not a check, and signed too (selected model review).
  * 4. Asking again on the same patch reads the stored reading — the same model
  *    is never asked twice about one patch.
  *
@@ -123,13 +122,13 @@ test("the target says writes ask, the review is signed, and a real model reads t
   await connectRepository(page);
   await workInNewProject(page);
 
-  // 1. BR-01 — no delegation on octo/widget, so every repository write asks.
+  // 1. No delegation on octo/widget, so every repository write asks.
   const chip = page.getByTestId("build-target");
   await expect(chip).toContainText("Writes ask you", { timeout: 30_000 });
   await expect(chip).toHaveAttribute("title", /Merging is never delegated/);
   await captureElement(chip, join(SHOTS, "01-target-writes-ask-you.png"));
 
-  // 2. BR-D05 — the deterministic review, signed by this installation.
+  // 2. The deterministic review, signed by this installation.
   await openChanges(page);
   const review = page.getByTestId("patch-review");
   await expect(review).toBeVisible({ timeout: 30_000 });
@@ -140,8 +139,8 @@ test("the target says writes ask, the review is signed, and a real model reads t
   await expect(review.locator(".head").first().getByText("Signed here")).toBeVisible({ timeout: 60_000 });
   await captureElement(review, join(SHOTS, "02-review-signed-here.png"));
 
-  // 3. BR-D04 — with no model chosen in the composer, asking says so and
-  // reaches no provider (FIXED-978); with one chosen, that model reads the patch.
+  // 3. With no model chosen in the composer, asking says so and
+  // reaches no provider; with one chosen, that model reads the patch.
   const modelPart = page.getByTestId("patch-model-review");
   const composerModel = page
     .getByRole("group", { name: "Build composer" })

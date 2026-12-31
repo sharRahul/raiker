@@ -1,5 +1,5 @@
 /*
- * UX-MEM-04 — what a memory's confidence and trust numbers mean, said as
+ * What a memory's confidence and trust numbers mean, said as
  * reasons rather than decimals.
  *
  * `confidence 0.62 · trust 0.75` read as calibrated probabilities, and they

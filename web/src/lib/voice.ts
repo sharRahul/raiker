@@ -31,14 +31,14 @@ export interface RecognitionHandlers {
   end(): void;
   error(code: string): void;
   /**
-   * VD-2 — something the owner should know that is not a failure: the
+   * Something the owner should know that is not a failure: the
    * recording reached its limit and was stopped for them. Optional; a control
    * without it simply transcribes as usual.
    */
   notice?(code: "recording-limit"): void;
   /**
-   * Optional, because only the on-device runtime has a second phase to report
-   * (BUG-256). The browser streams words as they are heard; a local runtime
+   * Optional, because only the on-device runtime has a second phase to report.
+   * The browser streams words as they are heard; a local runtime
    * hears the whole clip and then transcribes it, and a control that still says
    * "Listening…" through that wait is lying about what is happening.
    */
@@ -189,20 +189,20 @@ export function createRecognitionAdapter(Recognition: RecognitionConstructor | u
   };
 }
 
-// Beta plan VD-2 — there is no browser speech-recognition adapter. The
+// There is no browser speech-recognition adapter. The
 // browser's `SpeechRecognition` sends audio off the device on Chrome, so the
 // page never reads that global; dictation records and transcribes on this
 // computer (below). `voice.test.ts` fails if a source file reaches for it.
 
-// ── Read aloud, on this device (BUG-269) ─────────────────────────────────────
+// ── Read aloud, on this device ─────────────────────────────────────
 //
-// Dictation was made local by BUG-256. Playback was the half left behind, and
+// Dictation was made local by an earlier fix. Playback was the half left behind, and
 // the asymmetry is its own defect: an owner who has just pointed the microphone
 // at a runtime on their own machine has no reason to expect the other direction
 // to behave differently, and nothing told them it did.
 //
 // What crosses the boundary here is the response text rather than a recording
-// of the owner, which is why this is smaller than BUG-256 was. But it does
+// of the owner, which is why this is smaller than dictation was. But it does
 // cross: Chrome ships remote voices for several languages and picks one without
 // saying so, and the page cannot tell afterwards which kind it got.
 //
@@ -358,9 +358,9 @@ export function inputModeForDraft(state: {
 }
 
 /**
- * A declared table or chart, as a sentence rather than as its payload (BUG-300).
+ * A declared table or chart, as a sentence rather than as its payload.
  *
- * The typed channel (BUG-288) let a turn declare that a section of its answer
+ * The typed channel let a turn declare that a section of its answer
  * *is* a table. Read aloud had no idea: the fence matched the generic
  * code-block rule and a table became the words "Code block." — which is a
  * different answer from the one on screen, and a reader relying on speech was
@@ -424,7 +424,7 @@ export function speechText(markdown: string): string {
     .trim();
 }
 
-// ── On-device dictation (BUG-256) ────────────────────────────────────────────
+// ── On-device dictation ────────────────────────────────────────────
 //
 // Everything else in Raiker can be run entirely on this machine. Dictation was
 // the exception: the browser's `SpeechRecognition` sends audio to a speech
@@ -505,7 +505,7 @@ export const TRANSCRIPTION_SAMPLE_RATE = 16_000;
 
 /** What the on-device adapter needs from the page, so it can be tested without one. */
 /**
- * VD-2 — the longest recording the page keeps. The host refuses a longer clip
+ * The longest recording the page keeps. The host refuses a longer clip
  * (`speech_audio_too_large`), so the page stops at the same point and
  * transcribes what it has, instead of recording minutes it will then throw away.
  */
@@ -537,7 +537,7 @@ function localErrorCode(error: unknown): string {
   const name = (error as { name?: string })?.name ?? "";
   if (name === "NotAllowedError" || name === "SecurityError") return "not-allowed";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "audio-capture";
-  // Found 2026-11-08 (VD-2): a browser that cannot capture audio at all says
+  // Found 2026-11-08: a browser that cannot capture audio at all says
   // NotSupportedError, which used to read as "the speech runtime could not
   // be reached" and sent the owner to a runtime that was fine.
   if (name === "NotSupportedError" || name === "NotReadableError") return "capture-unsupported";
@@ -578,7 +578,7 @@ export function createLocalTranscriptionAdapter(
       void (async () => {
         try {
           const opened = await ports.record(() => {
-            // VD-2 — the microphone went away mid-recording. Nothing usable
+            // The microphone went away mid-recording. Nothing usable
             // is coming; release it and say so rather than wait for ever.
             if (turn !== generation) return;
             const report = handlers;

@@ -26,7 +26,7 @@
     usage?: ContextUsage | null;
     locale?: string | undefined;
     /**
-     * COMPOSER-06 — render inside another surface rather than as a popover of
+     * Render inside another surface rather than as a popover of
      * its own.
      *
      * The composer's context inspector holds these facts now, and a popover
@@ -74,7 +74,7 @@
     usage?.billable ? formatCost(usage.provider_total_cost, usage.currency, locale) : null,
   );
   const priceNote = $derived(sourceNote(usage?.price_source, usage?.price_as_of));
-  // BUG-21 — a billable provider with no exact rate in the registry says
+  // A billable provider with no exact rate in the registry says
   // **Unknown** and offers a way to fix it. The server decides this
   // (`price_unknown`), so the popover never has to infer a missing price from
   // an absent cost; the old `session_turns > 0` condition stayed silent before
@@ -110,7 +110,7 @@
   <div class="context-heading"><strong>Context window</strong>{#if percentLabel}<span>{percentLabel}</span>{/if}</div>
   {#if display}
     <div class="usage-figure"><strong>{number.format(effectiveUsed ?? 0)} tokens in context</strong><span>of {number.format(effectiveWindow ?? 0)} available</span></div>
-    <!-- BUG-37 — the shared meter primitive rather than this component's own
+    <!-- The shared meter primitive rather than this component's own
          bar. It is a proportion of a fixed capacity, which is exactly what a
          meter means, and its tones now come from the same tokens the badge
          beside it uses instead of a private `--raiker-teal` fallback. -->

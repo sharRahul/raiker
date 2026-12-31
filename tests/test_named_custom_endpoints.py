@@ -1,4 +1,4 @@
-"""Named custom endpoints, as four OpenAI-compatible slots.
+"""Named custom endpoints, as four chat-completions slots.
 
 Each slot is its own profile — its own endpoint, key, catalogue, readiness and
 egress decision — and carries the owner's own name for it. The endpoint's
@@ -121,7 +121,7 @@ def test_where_a_slot_points_decides_which_gate_it_needs() -> None:
 
 
 def test_a_turn_names_a_shared_slot_by_profile_id_and_reaches_that_slot() -> None:
-    """Every OpenAI-compatible slot ships `<model>`, so a provider name alone
+    """Every chat-completions slot ships `<model>`, so a provider name alone
     resolves to the first slot. A model chosen on the third must run there."""
     registry = ModelProfileRegistry.load()
     third = registry.resolve_profile_id(SLOTS[2])

@@ -1,4 +1,4 @@
-"""BD-5 — a small model's ``raiker:<tool>`` fence is read as the call it meant."""
+"""A small model's ``raiker:<tool>`` fence is read as the call it meant."""
 
 from __future__ import annotations
 

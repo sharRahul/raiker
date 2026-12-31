@@ -210,7 +210,7 @@ def _q8(service: HuggingFaceService) -> Any:
 def test_download_accepts_a_file_whose_bytes_match_the_published_digest(
     tmp_path: Path, digest: str
 ) -> None:
-    """MD-3 — the bytes written are the bytes the pinned revision publishes."""
+    """The bytes written are the bytes the pinned revision publishes."""
     service = HuggingFaceService(WritingHub(b"GGUF weights", digest=digest), cache_dir=tmp_path / "hf")
 
     out = service.download("owner/repo", _q8(service), tmp_path / "models")
@@ -235,7 +235,7 @@ def test_download_refuses_a_file_the_hub_gives_no_digest_for(tmp_path: Path) -> 
     assert not (tmp_path / "models" / "model-Q8_0.gguf").exists()
 
 
-# E2E-2 — a vision projector (`mmproj-*.gguf`) is loaded beside a model with
+# A vision projector (`mmproj-*.gguf`) is loaded beside a model with
 # `--mmproj`; on its own it cannot answer, so it must not read as a variant.
 def test_vision_projectors_are_not_offered_as_models(tmp_path: Path) -> None:
     hub = FakeHub()

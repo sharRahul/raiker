@@ -1,4 +1,4 @@
-/** QUI-G06 — Sessions errors keep what was read and say how to check before repeating a delete. */
+/** Sessions errors keep what was read and say how to check before repeating a delete. */
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SessionsView from "./SessionsView.svelte";

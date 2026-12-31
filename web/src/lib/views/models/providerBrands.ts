@@ -1,5 +1,5 @@
 /**
- * UX-MODEL-01 — the sign-in screen's per-provider facts, out of the Models page.
+ * The sign-in screen's per-provider facts, out of the Models page.
  *
  * Pure data and one lookup, so it is read by whichever component draws the
  * sign-in dialog and tested without rendering anything.
@@ -8,8 +8,8 @@ import { providerName } from "../../format";
 
 // Provider brand metadata for the sign-in screen. Each provider is researched
 // and matches its real auth surface:
-//   - Anthropic: API key only (docs.anthropic.com — x-api-key, no OAuth)
-//   - OpenAI: API key (platform.openai.com — Bearer; account login is for the
+//   - the hosted provider: API key only (docs.anthropic.com — x-api-key, no OAuth)
+//   - the chat-completions provider: API key (platform.openai.com — Bearer; account login is for the
 //     dashboard, not the API itself)
 //   - Gemini: API key (AI Studio) AND Google login (Vertex AI / ADC)
 //   - OpenRouter: API key only (openrouter.ai — Bearer)
@@ -72,10 +72,10 @@ export function brand(provider: string): Brand {
         loginLabel: "Get an Anthropic key",
       };
     case "openai":
-      // Sign-in here means signing in to the OpenAI *platform* account —
+      // Sign-in here means signing in to the chat-completions provider *platform* account —
       // Google, Microsoft, and Apple all work — to create an API key, which
-      // is then pasted below. It deliberately does not claim to use a ChatGPT
-      // subscription: ChatGPT Plus/Pro and the API are separately billed, and
+      // is then pasted below. It deliberately does not claim to use a subscription service
+      // subscription: the subscription service Plus/Pro and the API are separately billed, and
       // no subscription grants a third-party app API access. Saying so here
       // is cheaper than a user discovering it through a 401.
       return {
@@ -138,7 +138,7 @@ export function brand(provider: string): Brand {
     case "qwen":
     case "minimax":
     case "perplexity": {
-      // Provider breadth: each is an OpenAI-compatible hosted API that
+      // Provider breadth: each is a chat-completions hosted API that
       // authenticates with a bearer API key and nothing else.
       const hosted = HOSTED_API_KEYS[provider];
       const note = providerNote(provider);

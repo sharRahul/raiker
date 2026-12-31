@@ -363,7 +363,7 @@ class CommandStore:
             raise CommandStoreError("command_run_not_found")
 
     def record_backend(self, owner_principal_id: str, run_id: str, backend: str) -> None:
-        """Name the backend that is about to run this command (BUG-197).
+        """Name the backend that is about to run this command.
 
         Written at start rather than at finalisation, because a run in flight is
         exactly when the owner most needs to know where it is running — and
@@ -384,7 +384,7 @@ class CommandStore:
     def record_backend_handle(
         self, owner_principal_id: str, run_id: str, handle: dict[str, Any]
     ) -> None:
-        """Store the restart-safe handle for a supervised run (BUG-194).
+        """Store the restart-safe handle for a supervised run.
 
         Encrypted, unlike `record_backend` and `record_isolation` beside it, and
         the difference is not stylistic: this row carries the instance key that
@@ -500,7 +500,7 @@ class CommandStore:
         return [self._run(row) for row in rows]
 
     def renew_lease(self, owner_principal_id: str, run_id: str, expires_at: str) -> None:
-        """Extend the lease a live run holds (BUG-194).
+        """Extend the lease a live run holds.
 
         The lease is what makes a background run reclaimable. A run that outlives
         the turn cannot be bounded by the turn, so it is bounded by a deadline it

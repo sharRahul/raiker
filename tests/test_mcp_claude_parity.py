@@ -1,4 +1,4 @@
-"""MCP behaviours Raiker takes from Claude Code.
+"""MCP behaviours an owner may expect from other assistants.
 
 * A server that says its tool list changed has it read again; a new tool is
   held for review, as any newly listed tool is.

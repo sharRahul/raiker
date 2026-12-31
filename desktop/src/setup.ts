@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * DIST-05 — finishing the installation, before Raiker opens.
+ * Finishing the installation, before Raiker opens.
  *
  * The platform installer copies files; it cannot tell whether this computer can
  * run Raiker, and on macOS and Linux (a dragged app, an AppImage) there is no

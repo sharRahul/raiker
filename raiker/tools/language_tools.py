@@ -1,4 +1,4 @@
-"""The agent's language intelligence over its repository (GAP-BUILD B10).
+"""The agent's language intelligence over its repository.
 
 Three read tools, all governed inside
 :class:`~raiker.graph.language_service.LanguageIntelligenceService`: the
@@ -6,8 +6,7 @@ Three read tools, all governed inside
 the decision mode (``deny`` refuses), and the same workspace containment the git
 and code-map tools use to decide which repository "this repository" means.
 
-B10's fourth item, ``find_references``, already ships as ``code_map_references``
-(B9 / FIXED-113). It is not duplicated here: two names for one behaviour is a
+The fourth item, ``find_references``, already ships as ``code_map_references``. It is not duplicated here: two names for one behaviour is a
 choice the model has to make for no reason.
 """
 from __future__ import annotations

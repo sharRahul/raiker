@@ -15,7 +15,7 @@
  * to find the full provider catalogue*.
  *
  * Both halves matter. A flat list of four hundred names is not availability
- * either; BUG-260 already recorded that scrolling one "is not choosing, it is
+ * either; scrolling one "is not choosing, it is
  * hunting". So the quick list stays short and the catalogue is a keystroke
  * away, which is what this module derives.
  */

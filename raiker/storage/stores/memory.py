@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Durable memory: candidates, approved records, entities and relationships, their
-projections and vectors, and the maintenance jobs over them (GCR-11).
+projections and vectors, and the maintenance jobs over them.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -310,7 +310,7 @@ class MemoryStore:
             (scope_id, backend, utc_now()),
         )
 
-    #: MEM-MODE-02 — the three ambient-recall modes, in the order the Memory
+    #: The three ambient-recall modes, in the order the Memory
     #: page offers them. ``search_when_relevant`` is the default because it is
     #: what every install did before the setting existed.
     MEMORY_RECALL_MODES = ("off", "brief", "search_when_relevant")
@@ -374,7 +374,7 @@ class MemoryStore:
         principal_id: str,
         disclosure: dict[str, Any],
     ) -> None:
-        """MEM-MODE-02 — what memory a turn used: mode, effect and backend.
+        """What memory a turn used: mode, effect and backend.
 
         Labels and counts only; never a memory's text. One row per turn, so a
         retried turn records what its final assembly used.
@@ -438,7 +438,7 @@ class MemoryStore:
     ) -> list[dict[str, Any]]:
         """Active approved memories this owner holds no vector for in *embedding_model*.
 
-        MEM-10 — the selectable spaces above are read from the vectors that
+        The selectable spaces above are read from the vectors that
         exist, so an install that has never embedded anything has nothing
         semantic to offer. This is the other half of that question: which
         memories would have to be embedded before a space becomes selectable at
@@ -484,7 +484,7 @@ class MemoryStore:
     ) -> dict[tuple[str, str], str]:
         """``(content_checksum, scope)`` → ``memory_id`` for what this owner holds.
 
-        BUG-244 — the read that lets an import ask before it writes, so import
+        The read that lets an import ask before it writes, so import
         cannot create a duplicate where every other path records a correction
         or a supersession link.
 
@@ -538,7 +538,7 @@ class MemoryStore:
     def memory_text_forgotten(
         self: SQLiteStore, text: str, *, owner_principal_id: str | None
     ) -> bool:
-        """§13.2 item 4 — the suppression a Forget leaves behind.
+        """The suppression a Forget leaves behind.
 
         True when this owner forgot a memory with exactly this text and holds no
         active one like it. Forget keeps the row as a tombstone with its content
@@ -797,7 +797,7 @@ class MemoryStore:
                 ),
             )
             if source is not None:
-                # DEC-24 step 5 — also kept outside the database, so a restore honours it.
+                # Also kept outside the database, so a restore honours it.
                 owner, session = self._memory_deletion_source(source)
                 queue_deletion(connection, MEMORY_FORGET, str(memory_id), owner, source_session_id=session)
                 write_export(now)
@@ -882,7 +882,7 @@ class MemoryStore:
             )
             self._sync_memory_fts(connection, entry.memory_id)
             if cursor.rowcount > 0 and before is not None and str(before[0]) != entry.text:
-                # Review 07 §1 — an embedding of the old wording would keep
+                # An embedding of the old wording would keep
                 # matching the old words after a correction. Drop it; the
                 # background index embeds the new text as a memory with no
                 # vector in the space, and lexical recall covers the gap.
@@ -1000,7 +1000,7 @@ class MemoryStore:
         limit: int = 3,
         owner_principal_id: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Entities this query actually names (MEM-12).
+        """Entities this query actually names.
 
         The graph leg of hybrid retrieval needs somewhere to start, and until now
         the only way to give it one was for the caller to already know an
@@ -1435,7 +1435,7 @@ class MemoryStore:
             self._sync_memory_fts(connection, memory_id)
             self._sync_memory_projection_eligibility(connection, memory_id)
             if journal and cursor.rowcount > 0:
-                # DEC-24 step 5 — also kept outside the database, so a restore honours it.
+                # Also kept outside the database, so a restore honours it.
                 owner, source_session = self._memory_deletion_source(source)
                 queue_deletion(connection, MEMORY_FORGET, memory_id, owner, source_session_id=source_session)
         if journal and cursor.rowcount > 0:
@@ -1664,7 +1664,7 @@ class MemoryStore:
         terms = self._match_terms(query)
         if not terms:
             return []
-        # MEM-05 — relevance first, recency only to break ties.
+        # Relevance first, recency only to break ties.
         #
         # Ordering by recency and truncating drops an old exact answer behind
         # newer partial matches before it is ranked. `bm25()` returns a
@@ -1713,7 +1713,7 @@ class MemoryStore:
         rows = [dict(row) for row in self._rows(sql, [*params, limit])]
         if rows or len(terms) < 2:
             return rows
-        # BUG-313 — the strict match asks every content word to be in the
+        # The strict match asks every content word to be in the
         # memory, so "What is my favourite tea? Answer in one sentence." needs
         # *answer* and *sentence* in a memory about tea, and recalls nothing.
         # Only when that finds nothing, ask again with the words OR-ed and keep
@@ -1982,7 +1982,7 @@ class MemoryStore:
         return [{**dict(row), "details": json.loads(row["details_json"] or "{}")} for row in rows]
 
 
-    # UX-MEM-08 — an import is a batch with a receipt. The row names exactly the
+    # An import is a batch with a receipt. The row names exactly the
     # records the import wrote, so taking it back cannot reach a record the
     # owner added any other way.
 

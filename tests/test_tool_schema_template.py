@@ -1,6 +1,6 @@
-"""Every model-facing tool follows Claude's tool template.
+"""Every model-facing tool follows one template.
 
-A Claude tool is a name, a description and an input_schema whose every
+A tool is a name, a description and an input_schema whose every
 property has a type and a description. A new tool, or a new argument, that
 reaches the model as a bare ``{"type": "string"}`` fails here.
 """

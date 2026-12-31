@@ -4,11 +4,9 @@
  *
  * Prerequisites: a fresh workspace served by
  * `RAIKER_SQLCIPHER_MEMORY_SECURITY=off raiker-web --workspace <ws> --port 8765 --no-browser`.
- * The stale `off` is deliberate: RT-STORE-03 proves it is read as *auto*.
+ * The stale `off` is deliberate: one case proves it is read as *auto*.
  * No model or key is needed.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Storage upgrade"):
- * RT-STORE-01 … RT-STORE-03.
  */
 import { expect, test, type Page } from "@playwright/test";
 

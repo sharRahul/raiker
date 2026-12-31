@@ -236,7 +236,7 @@ class TestShippedSkills:
     def test_bundled_files_are_linked_from_the_body(self) -> None:
         """Every file shipped inside a skill must be reachable from its body.
 
-        BUG-56: build output is not a bundled file. Running `compileall` — which
+        Build output is not a bundled file. Running `compileall` — which
         CI itself runs over the same trees — leaves `__pycache__` beside a
         skill's `scripts/`, and walking it blindly turned "you shipped a file
         nothing loads" into a failure that depended on the order two commands

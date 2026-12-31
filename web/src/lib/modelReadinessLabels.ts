@@ -6,7 +6,7 @@
  * a concrete model string" and was rendered as `Connected`. On a host with no
  * llama.cpp binary and no Ollama process that made the first screen an owner
  * ever sees call five unreachable backends connected, while the providers that
- * work as soon as a key is entered read `Connection required` (BUG-198).
+ * work as soon as a key is entered read `Connection required`.
  *
  * The rule these labels keep: **a surface names what was measured.** `Ready` is
  * the only label that claims a backend can answer, and only a readiness check
@@ -23,8 +23,8 @@ const READINESS_LABEL: Record<ModelReadinessState, string> = {
   checking: "Checking…",
   not_configured: "Not checked",
   // An observation that aged out is not a fault: nothing is known to be
-  // wrong, and the server re-takes the check before it admits a turn
-  // (BUG-238). "Check expired" read as a problem the owner had to fix,
+  // wrong, and the server re-takes the check before it admits a turn.
+  // "Check expired" read as a problem the owner had to fix,
   // which is what made a model they had set up and selected look broken
   // every time they came back to it.
   stale: "Re-checks on use",
@@ -36,7 +36,7 @@ const READINESS_LABEL: Record<ModelReadinessState, string> = {
   quota_exhausted: "No credit",
   unreachable: "Unreachable",
   unsupported: "Unsupported",
-  // GCR-46 — names the failure that actually happened. The owner's chosen model
+  // Names the failure that actually happened. The owner's chosen model
   // could not be read back, so nothing on this screen knows which model was
   // being judged; saying "Not checked" would blame the model and send them to
   // re-pick one that is already stored.

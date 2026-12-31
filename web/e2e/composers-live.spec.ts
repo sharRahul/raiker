@@ -1,12 +1,12 @@
 /**
- * RT-COMP — one composer on every page (2026-12-30).
+ * One composer on every page (2026-12-30).
  *
  * Home, Chat, Build, Design and Tasks: the same frame, control order, sizes and
  * send button at four widths; no control over another; every pop-up inside its
  * panel and the window, taking focus and giving it back. Sends nothing.
  *
  * It rests as one line and opens on a click, Tab or a first letter; these cases
- * open it first, and RT-COMP-09 to 12 check the resting line itself.
+ * open it first, and the later cases check the resting line itself.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { capture } from "./capture";

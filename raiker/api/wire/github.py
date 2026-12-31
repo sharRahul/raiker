@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Settings → Connections → GitHub, as the page reads it (ADD-27 GH-19).
+"""Settings → Connections → GitHub, as the page reads it.
 
 Metadata only. No key here names a token or a secret: the API redactor masks
 any such key, which is the right blunt instrument to keep, so the shapes say
@@ -14,7 +14,7 @@ from typing_extensions import TypedDict
 
 
 class GitHubStates(TypedDict):
-    """§4.2 — the six states, kept apart. No single *Connected* light."""
+    """The six states, kept apart. No single *Connected* light."""
 
     connected_account: bool
     application_installed: bool
@@ -96,7 +96,7 @@ class IssueToPrStepView(TypedDict):
 
 
 class IssueToPrRoutineView(TypedDict):
-    """BUG-339 — a plan and the Build task that would carry it out. Starts nothing."""
+    """A plan and the Build task that would carry it out. Starts nothing."""
 
     repository: str
     work_branch: str

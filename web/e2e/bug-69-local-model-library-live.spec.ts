@@ -55,7 +55,7 @@ test("BUG-69 approved local root detects a GGUF without a system-wide scan", asy
       ggufString("llama"),
     ]),
   );
-  // BUG-248 — the shared sign-in. The copy this replaced only ever pressed
+  // The shared sign-in. The copy this replaced only ever pressed
   // Unlock, so it could not run against a workspace with no owner, and it left
   // the setup wizard modal over the tab it then tried to click.
   await signInAsOwner(page, BASE);
@@ -63,7 +63,7 @@ test("BUG-69 approved local root detects a GGUF without a system-wide scan", asy
   await page.getByRole("tab", { name: "Local" }).click();
   await page.getByLabel("Absolute model folder").fill(ROOT);
   await page.getByRole("button", { name: "Add and scan" }).click();
-  // BUG-250 — scoped to the inventory this test is about, not to the page.
+  // Scoped to the inventory this test is about, not to the page.
   // Unscoped, "Raiker Live GGUF" also matches the `<option>` this very scan puts
   // into every model picker on the screen, so the assertion passed exactly once
   // — on a workspace where nothing had been scanned before — and then failed as

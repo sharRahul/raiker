@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * B4 — a call refused only because its switch is off offers to turn that
+   * a call refused only because its switch is off offers to turn that
    * switch on where the refusal is, behind a confirmation. Turning it on uses
    * the same governed route Permissions uses and changes only the switch: the
    * decision mode is untouched, so what asked before still asks. A switch that

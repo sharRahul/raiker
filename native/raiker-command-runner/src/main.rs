@@ -287,7 +287,7 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
         attest::record("macos_account");
         return boundary::account::launch(&launch, &text, argv);
     }
-    // RU-05 — the owner chose Microsoft's ProcessContainer (Windows).
+    // The owner chose Microsoft's ProcessContainer (Windows).
     #[cfg(windows)]
     if policy::requested_boundary(&text).as_deref() == Some("mxc") {
         attest::record("mxc");

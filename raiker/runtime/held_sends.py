@@ -1,4 +1,4 @@
-"""QUI-F19 — undo windows for sends.
+"""Undo windows for sends.
 
 An approved connector write (sending an email, posting a message) is not sent
 the moment it is approved. It is **held** for :data:`HOLD_SECONDS`, during which

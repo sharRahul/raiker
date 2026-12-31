@@ -15,7 +15,7 @@ from scripts import next_version, release_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "release.yml"
-#: DIST-11 — the per-target build, install and test of the desktop installers,
+#: The per-target build, install and test of the desktop installers,
 #: called by the release with the signing identities.
 PACKAGE_PATH = ROOT / ".github" / "workflows" / "desktop-package.yml"
 
@@ -104,7 +104,7 @@ def test_release_workflow_covers_supported_cross_platform_runners() -> None:
 
 
 def test_the_release_builds_the_desktop_installers_at_the_planned_version() -> None:
-    """DIST-01 — the release publishes the desktop package, not a venv installer."""
+    """The release publishes the desktop package, not a venv installer."""
     packages = _workflow()["jobs"]["packages"]
     assert packages["uses"] == "./.github/workflows/desktop-package.yml"
     assert packages["with"] == {"version": "${{ needs.plan.outputs.version }}"}
@@ -135,7 +135,7 @@ def test_a_required_signature_is_never_skipped_quietly() -> None:
 
 
 def test_signing_is_decided_per_os_and_verified_against_the_pinned_identities() -> None:
-    """IN-3 — Windows and Linux can be signed while macOS waits for Apple."""
+    """Windows and Linux can be signed while macOS waits for Apple."""
     package = _workflow(PACKAGE_PATH)["jobs"]["package"]
     assert "!contains(inputs.unsigned_os || '', matrix.os)" in package["env"]["SIGNED"]
     for name, platform in (

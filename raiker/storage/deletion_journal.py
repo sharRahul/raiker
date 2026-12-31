@@ -1,9 +1,9 @@
-"""Deletions recorded outside the database, so a restore cannot undo them (DEC-24 step 5).
+"""Deletions recorded outside the database, so a restore cannot undo them.
 
 A backup is a snapshot. Restoring one brings back everything the snapshot held,
 including a memory the owner forgot or a conversation they deleted *after* the
-backup was taken. §13.2 item 5 is explicit that a restore must not quietly
-re-create erased content, and DEC-24 step 5 asks for deletion tombstones to be
+backup was taken. A restore must not quietly
+re-create erased content, so deletion tombstones have to be
 applied after a restore and before the switch.
 
 The tombstones cannot live in the database — the database is the thing being
@@ -57,21 +57,21 @@ MEMORY_FORGET = "memory_forget"
 MEMORY_PURGE = "memory_purge"
 #: A conversation deleted with its turns, sources and transcript.
 SESSION_DELETE = "session_delete"
-#: A Git credential the owner removed or disconnected (ADD-27 GH-16): the id is
+#: A Git credential the owner removed or disconnected: the id is
 #: the vault entry it was kept under, or the credential record's id.
 GIT_CREDENTIAL_FORGET = "git_credential_forget"
 #: Every Git grant the owner withdrew: the id is the owner, and the grants made
 #: at or before the line's time are revoked again after a restore.
 GIT_GRANT_REVOKE = "git_grant_revoke"
-#: A repository delegation the owner revoked (ADD-27 GH-50).
+#: A repository delegation the owner revoked.
 DELEGATION_REVOKE = "repository_delegation_revoke"
-#: A project the owner deleted (BUG-324), with the conversations and tasks
+#: A project the owner deleted, with the conversations and tasks
 #: filed in it. A database backup cannot bring back a managed folder's bytes
 #: either way; the replay keeps the rows gone.
 PROJECT_DELETE = "project_delete"
-#: A Design picture removed for good from Recently deleted (BUG-324).
+#: A Design picture removed for good from Recently deleted.
 IMAGE_PURGE = "image_purge"
-#: A managed file the owner removed from a project's or the owner's files (BUG-324).
+#: A managed file the owner removed from a project's or the owner's files.
 MANAGED_FILE_RETIRE = "managed_file_retire"
 
 KINDS = (

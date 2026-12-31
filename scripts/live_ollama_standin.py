@@ -9,7 +9,7 @@ answers*, not about inference. This serves those answers on the same port and
 paths Ollama does:
 
 * ``GET /api/tags`` — the native catalogue Raiker's liveness probe reads;
-* ``GET /v1/models`` — the OpenAI-compatible catalogue readiness checks read;
+* ``GET /v1/models`` — the chat-completions catalogue readiness checks read;
 * ``POST /v1/chat/completions`` — streamed or not, answering with a sentence
   that names the model, so a turn's answer shows which model produced it;
 * ``POST /api/show`` and ``POST /api/chat`` — the native protocol. A model reads

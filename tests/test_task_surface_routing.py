@@ -1,6 +1,6 @@
 """Compatibility backlog #23 — a delegating parent could not say where a child runs.
 
-BUG-220 gave a parent ownership of its children's terminal states: it parks as
+An earlier change gave a parent ownership of its children's terminal states: it parks as
 `waiting_for_children` and settles when the last one lands. What it could not do
 is say *how* a child should work. Every task cycle ran with Chat's standing
 instructions, so a child whose job is "read this repository, make the change, run
@@ -226,8 +226,7 @@ class TestTheParentStillOwnsTheChild:
     def test_a_parent_with_an_unfinished_build_child_parks(
         self, workspace: Path, store: SQLiteStore
     ) -> None:
-        """Routing by surface is scheduling, not a second execution path: BUG-220's
-        ownership is untouched by it."""
+        """Routing by surface is scheduling, not a second execution path: the ownership is untouched by it."""
         project_id = _project(store, workspace)
         service = DashboardService(workspace)
         parent = service.create_task(

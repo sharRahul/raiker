@@ -1,4 +1,4 @@
-// QUI-L05 / QUI-L10 — the help panel replaces the Guide page: opened from ?,
+// The help panel replaces the Guide page: opened from ?,
 // on the current page's article, with search over every article.
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import { fireEvent } from "@testing-library/dom";

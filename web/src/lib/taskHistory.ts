@@ -1,11 +1,11 @@
 /**
  * How a task's attempts read: the words, the badges, and the address.
  *
- * BUG-299 / UX-TASK-04. A task had a status and a current step, and no history.
- * [FIXED-533] gave one run one Stop, Resume and Run-now meaning across Home,
+ * A task had a status and a current step, and no history.
+ * An earlier change gave one run one Stop, Resume and Run-now meaning across Home,
  * Tasks and Build, and with it a third, honest settlement — `outcome_unknown`,
  * whose remedy is *"refresh to see the run's current state"*. There was nowhere
- * to refresh to. [FIXED-531] deduplicated Home's rows and its acceptance asked
+ * to refresh to. An earlier change deduplicated Home's rows and its acceptance asked
  * each to "link to the canonical Tasks detail", which did not exist either.
  *
  * `taskDetailHref` is that address, and it is one function rather than a
@@ -65,7 +65,7 @@ export function attemptOutcomeLabel(outcome: string): string {
       return "still running";
     case "recorded":
       return "recorded";
-    // UX-TASK-02 — a slot Raiker was not running for, which the routine's
+    // A slot Raiker was not running for, which the routine's
     // missed-run policy said not to run late. No turn ran; nothing failed.
     case "skipped":
       return "skipped — missed while Raiker was not running";

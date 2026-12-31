@@ -129,18 +129,18 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     "approval_execution_relay",
     "file_write_execution",
     "patch_apply_execution",
-    # B11 — a governed branch or commit in the workspace repository. Local, and
+    # a governed branch or commit in the workspace repository. Local, and
     # bounded by the same workspace confinement the file caps use; repository
     # hooks are disabled for the invocation so an approved commit cannot run
     # workspace code the agent may itself have written.
     "git_write_execution",
     "memory_write_execution",
     "memory_forget_execution",
-    # Workstream B — reversible checkpoint restore. Rewinds workspace files to a
-    # checkpoint using B1 pre-image blobs; writes its own pre-image first, so a
+    # Reversible checkpoint restore. Rewinds workspace files to a
+    # checkpoint using captured pre-image blobs; writes its own pre-image first, so a
     # restore is itself reversible. Approval-required governed mutation.
     "checkpoint_restore_execution",
-    # BUG-231 — the audit log, taken out of the product. A redacted, account-
+    # The audit log, taken out of the product. A redacted, account-
     # scoped export of the owner's own record, written locally; it reaches no
     # network and grants nothing. Evidence that cannot leave is not evidence.
     "audit_export",
@@ -148,7 +148,7 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     # owner named. Its own capability rather than a corner of `audit_export`,
     # because it differs in the one way that matters: it leaves the machine.
     "telemetry_export",
-    # BUG-62 — the two local planning mutations an approval carries out. A task
+    # The two local planning mutations an approval carries out. A task
     # row and a project label are owner-scoped, reversible, and never leave the
     # machine, so approving one performs it rather than recording it.
     "task_management_runtime",
@@ -158,17 +158,17 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     # Tier 2 — sandboxed local execution / allowlisted egress
     "shell_execution",
     "process_execution",
-    # BUG-308 — a command that runs code (`python`, `node`, `npm`, `npx`) with
+    # A command that runs code (`python`, `node`, `npm`, `npx`) with
     # this machine's network, because there is no sandbox here or the owner
     # chose the host. Its own switch, so an owner can see and refuse exactly
     # that; the same command runs inside the native sandbox wherever there is one.
     "host_network_code_execution",
     "web_fetch",
-    # BUG-67 — the governed push. Egress like the four above it, bounded by the
+    # The governed push. Egress like the four above it, bounded by the
     # owner's connector egress allowlist and the owner's own credential; it never
     # forces and never deletes a ref.
     "git_push_execution",
-    # ADD-27 GH-23 — fetch and clone, egress on the push's terms.
+    # Fetch and clone, egress on the push's terms.
     "git_fetch_execution",
     # The Design surface. Egress on the same terms as any other model call: the
     # owner's saved provider connection (and its origin), the hosted gate, and an
@@ -176,10 +176,10 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     "image_generation",
     # Tier 3 — local code-intelligence runtime
     "graph_indexing_runtime",
-    # B9 — the repository code map. A local, read-derived symbol index the owner
+    # The repository code map. A local, read-derived symbol index the owner
     # switches on; it executes nothing outside the workspace and grants nothing.
     "code_map_indexing",
-    # B10 — the three language reads beside it. They write nothing at all, not
+    # The three language reads beside it. They write nothing at all, not
     # even a derived index, and every answer is a parse of a file the agent may
     # already open with `read_file`.
     "language_intelligence",
@@ -190,15 +190,15 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     # Tier 3 — provider-backed semantic embedding through an LLM provider; the
     # owner's saved connection + hosted/private gate + API-key gating.
     "model_provider_runtime",
-    # Phase 4 — bounded, governed, in-process orchestration (no network / no spawn-out)
+    # Bounded, governed, in-process orchestration (no network / no spawn-out)
     "subagents",
     "multi_agent_teams",
-    # Phase 4 — reference channel (bounded outbound webhook + metadata-only relay)
+    # Reference channel (bounded outbound webhook + metadata-only relay)
     "external_channel_runtime",
     "channel_approval_relay",
     "remote_execution_cap",
     "cloud_execution_cap",
-    # Phase 4 — local on-demand scheduled routines (no daemon)
+    # Local on-demand scheduled routines (no daemon)
     "scheduled_routines",
     # Control Deck task 4 — governed local stdio MCP builder + connector. The
     # builder writes a reviewed dependency-free stdio server template to a
@@ -209,7 +209,7 @@ REAL_EXECUTOR_CAPABILITIES: frozenset[str] = frozenset({
     # OAuth discovery, and unreviewed-tool execution stay fail-closed.
     "mcp_builder_runtime",
     "mcp_connector_runtime",
-    # Phase 4 slice 7 — hosted / private-network model runtime (metadata-only
+    # Hosted / private-network model runtime (metadata-only
     # connectivity check of an owner's saved connection, named by profile id;
     # the destination is never an action argument)
     "hosted_model_runtime",

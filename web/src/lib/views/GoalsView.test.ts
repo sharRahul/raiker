@@ -1,4 +1,4 @@
-// PA-D06 — Work → Goals draws what the server sends: its state, its reason, its
+// Work → Goals draws what the server sends: its state, its reason, its
 // allowed actions and its profile, never a control the state does not offer.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";

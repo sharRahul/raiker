@@ -1,4 +1,4 @@
-"""IN-3 — a signed build is checked against the identities the repository pins."""
+"""A signed build is checked against the identities the repository pins."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 /**
- * Beta plan §6 — "What leaves this computer", as concrete destinations.
+ * "What leaves this computer", as concrete destinations.
  *
  * The capability table on Privacy says what *could* leave. This says where the
  * installation is set up to send right now: each connected model whose

@@ -1,4 +1,4 @@
-"""The API's refusal envelope, in a module that imports nothing of Raiker's (OPT-04).
+"""The API's refusal envelope, in a module that imports nothing of Raiker's.
 
 Its own module so that :mod:`raiker.api.auth` — which every other dependency
 builds on — can use it without an import cycle.

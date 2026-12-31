@@ -132,7 +132,7 @@
     row?.focus({ preventScroll: true });
     row?.scrollIntoView?.({ block: "nearest" });
   });
-  // REM-OBSERVE — containment is the one signal on this page that must never
+  // Containment is the one signal on this page that must never
   // sit below a telemetry delivery error, so the overview reads it itself
   // rather than waiting for the specialist view below to be opened.
   let security = $state<SecurityHealth[] | null | undefined>();
@@ -145,7 +145,7 @@
   /** When the reads behind this page last came back: the cards' "last checked". */
   let checkedAt = $state<string | null>(null);
 
-  // QUI-L11 — what kind of problem a card is, in words as well as an icon,
+  // What kind of problem a card is, in words as well as an icon,
   // because status never relies on colour alone.
   const TONE_LABEL: Record<AttentionTone, string> = {
     containment: "Security",
@@ -182,7 +182,7 @@
       label: {
         overview: "Overview",
         activity: "Audit log",
-        // QUI-L11 — the record of points to go back to is Recovery.
+        // The record of points to go back to is Recovery.
         checkpoints: "Recovery",
         diagnostics: "Diagnostics",
         work: "Work in action",
@@ -199,7 +199,7 @@
     (tasks ?? []).filter((task) => isActiveTask(task.status)),
   );
   const dueTasks = $derived(activeTasks.filter(task => queuedRunDueAt(task) !== null));
-  // BUG-239 — a gate the enforcing path would run is not a closed gate. Counting
+  // A gate the enforcing path would run is not a closed gate. Counting
   // `!runtime_enabled` alone made this tile say "66 closed" on a workspace where
   // `web_fetch` would have fetched, which is the same defect Permissions had.
   const closedGates = $derived(
@@ -223,7 +223,7 @@
   /** "What changed?" answers with changes — see `auditDigest.ts`. */
   const changes = $derived(digestEvents(events ?? []));
 
-  // REM-OBSERVE — the exceptions, and what an empty list of them may claim.
+  // The exceptions, and what an empty list of them may claim.
   // `null` for `unreadNotifications` while the read is in flight or failed, so
   // an unread count that could not be read is not counted as zero.
   let backgroundIndex = $state<BackgroundIndexCopy | null>(null);
@@ -279,7 +279,7 @@
     ];
   });
 
-  // BUG-322 — a link to a damaged index's repair (the attention item, the
+  // A link to a damaged index's repair (the attention item, the
   // notice) opens the detail it lives in and brings the repair into view,
   // instead of leaving the owner to find it behind a closed fold.
   let address = $state(typeof window !== "undefined" ? window.location.hash : "");
@@ -388,7 +388,7 @@
       bundle = await api.diagnosticsExport();
     } catch (error) {
       bundle = null;
-      // DEC-24 step 4 — the server checks its own redaction and refuses a
+      // The server checks its own redaction and refuses a
       // bundle that still holds anything secret-shaped. Said as a refusal for
       // the owner's protection, not as a fault, so nobody retries around it.
       bundleError =
@@ -413,7 +413,7 @@
     }
   }
 
-  /* B5 — Home's "Check Raiker" link opens this page and runs the checks. It
+  /* Home's "Check Raiker" link opens this page and runs the checks. It
      sits first on the Overview, not inside "Health, in detail", which starts closed. */
   let checker = $state<CheckRaiker>();
   onMount(() => {
@@ -463,7 +463,7 @@
       <PageState state="loading" title="Reading status…" />
     {/if}
     {#if diagnostics !== null}
-      <!-- QUI-L11 — Diagnostics: what needs attention, one card per issue
+      <!-- Diagnostics: what needs attention, one card per issue
            (the problem, what it affects, when it was checked, the safe fix, and
            the runtime's own words under Technical details). Healthy systems,
            recent changes and sharing are folded below it, so a healthy install
@@ -487,7 +487,7 @@
           </p>
         {/if}
         {#if attention.length === 0}
-          <!-- NEW-HOME-01's rule, stated in the sentence itself: an all-clear
+          <!-- The rule, stated in the sentence itself: an all-clear
                names what it covers, so a read that failed cannot hide inside
                the word "nothing". -->
           <p class="quiet" role="status">{allClearSentence(attentionInputs)}</p>
@@ -632,7 +632,7 @@
         own health transitions, the memory integrity report and its repair, and
         any readiness check that actually failed.
       -->
-      <!-- REM-OBSERVE — "preserve diagnostics as specialist views". The whole
+      <!-- "preserve diagnostics as specialist views". The whole
            of Diagnostics rendered inline on every visit, below two rows of
            tiles, on a page whose first job is to say what is wrong. It is one
            disclosure now: the failed readiness checks, the runtime's health
@@ -681,7 +681,7 @@
     {#if notifications === null && !notificationsError}
       <PageState state="loading" title="Loading notifications…" />
     {:else if notifications !== null && notifications.length === 0 && !notificationsError}
-      <!-- BUG-280 — the one tab in this hub that answered an empty list with a
+      <!-- The one tab in this hub that answered an empty list with a
            bare grey line. Its five siblings, and every other list surface in the
            product, use the shared empty state; this read as an unfinished page
            rather than as a quiet one. Same component, same icon vocabulary. -->
@@ -709,7 +709,7 @@
               {#if repeatPhrase(notification)}
                 · <span data-testid="notice-repeats">{repeatPhrase(notification)}</span>
               {/if}
-              <!-- C10 — a notice about background work is only useful if it
+              <!-- a notice about background work is only useful if it
                    leads to the work. The card there carries the run's thread. -->
             </p>
             <div class="notification-actions">
@@ -730,7 +730,7 @@
   .notification-actions { margin: var(--space-2) 0 0; }
   .notifications li.highlighted { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .notice-status { color: var(--text-2); font-size: var(--text-sm); }
-  /* FIXED-1411 — the full width its five sibling tabs use; capped at 52rem it
+  /* The full width its five sibling tabs use; capped at 52rem it
      left half the page empty beside them. Reading width stays on the prose. */
   .overview { display: grid; gap: var(--space-3); }
   .section-h {
@@ -773,7 +773,7 @@
   .more-row { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; }
   .quiet { color: var(--text-3); }
 
-  /* QUI-L11 — one flat card per issue. The kind of problem is a word and an
+  /* One flat card per issue. The kind of problem is a word and an
      icon in the meta line, never a coloured stripe: status never relies on
      colour alone, and a side stripe was decoration doing a label's job. */
   .attention { margin-bottom: var(--space-3); }

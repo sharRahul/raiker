@@ -1,4 +1,4 @@
-"""Every literal refusal an API route sends has owner-facing copy (beta plan UX-4).
+"""Every literal refusal an API route sends has owner-facing copy.
 
 `tests/test_reason_code_catalogue.py` covers the authority router's catalogue.
 This covers the rest: each ``refusal(status, "code")`` written in

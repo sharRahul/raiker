@@ -48,7 +48,7 @@ class SessionManager:
     ) -> SessionRecord:
         """Load a session, or open one that records where it came from.
 
-        REM-THREAD-03 — ``origin`` is set only when the session is *created*.
+        ``origin`` is set only when the session is *created*.
         A conversation started in Build is a Build conversation for good; a
         later turn sent to it from somewhere else does not relabel it, because
         the origin answers "which surface owns this work" rather than "which

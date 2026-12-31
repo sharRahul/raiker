@@ -73,7 +73,7 @@ _DANGEROUS_CAPS = frozenset({
 _ALLOWED_RUNTIME_MODES = (RAIKER_RUNTIME,)
 
 
-#: DEC-15 step 12 — what a failed resume check means, in the owner's words. The
+#: What a failed resume check means, in the owner's words. The
 #: containment reason is shown on the server's card, so it says what happened
 #: rather than carrying the code; the code stays in the answer and the audit.
 _MCP_CHECK_WORDS: dict[str, str] = {
@@ -215,7 +215,7 @@ class RuntimeControlService:
             gate_reality=entry.reality if entry is not None else OWN_GATE,
             governance_note=entry.note if entry is not None else "",
             unset_resolution=unset_resolution_for(capability),
-            # BUG-239 — asked of the shared admission read, which is the read the
+            # Asked of the shared admission read, which is the read the
             # enforcing paths perform. Reporting it beside `state` is what stops
             # Permissions saying Off about a capability that would run.
             enforced_enabled=self._enforced_enabled(
@@ -227,7 +227,7 @@ class RuntimeControlService:
             enabled_by_connection=self._enabled_by_connection(
                 capability, principal.principal_id if principal else None
             ),
-            # BUG-293 — what this would cost if it ran without the owner, and
+            # What this would cost if it ran without the owner, and
             # what stands in the way. Read rather than derived: the table is
             # asserted complete against `REAL_EXECUTOR_CAPABILITIES`, so a new
             # executor cannot reach this page without answering both questions.
@@ -238,7 +238,7 @@ class RuntimeControlService:
         )
 
     def _network_boundary(self, capability: str) -> str:
-        """Where code this capability runs would run on this machine (BUG-308).
+        """Where code this capability runs would run on this machine.
 
         Permissions has to say it plainly, because the two answers differ in the
         one way the owner cares about: inside the sandbox a script has no
@@ -531,7 +531,7 @@ class RuntimeControlService:
             return ControlResult(ok=False, reason_code=denial)
         return ControlResult(ok=True, data={"capability": capability})
 
-    # ── Scoped standing approval grants (Workstream F / F3, ZT-5) ───────────
+    # ── Scoped standing approval grants ───────────
     # Grants are user-owned, scope-bound, expiry-bound, revocable, and listed in
     # Security Settings. Creation is a critical, human-decided action; the
     # authority enforces the human-only + sub-critical-ceiling invariants.
@@ -671,7 +671,7 @@ class RuntimeControlService:
         *,
         accepted_permissions: list[str] | None = None,
     ) -> ControlResult:
-        """Governed install of a validated local plugin manifest (GEP-04).
+        """Governed install of a validated local plugin manifest.
 
         Never a direct ``record_plugin_install``, which writes the install
         record, the trust level and the permission set without reading the
@@ -699,7 +699,7 @@ class RuntimeControlService:
             tool_or_service_name="plugin_install",
             arguments={
                 "manifest_path": manifest_path,
-                # DEC-15 step 10 — the permission set the owner accepted for an
+                # The permission set the owner accepted for an
                 # update that grows authority; absent for anything else.
                 **(
                     {"accepted_permissions": sorted(accepted_permissions)}
@@ -727,9 +727,9 @@ class RuntimeControlService:
         args: list[str],
         env: dict[str, str] | None = None,
     ) -> ControlResult:
-        """MCP-HOST — register a local stdio server the owner runs as themselves.
+        """Register a local stdio server the owner runs as themselves.
 
-        The design Claude Code and Codex use: a server the owner configures is
+        A server the owner configures is
         started by its own command, outside the command sandbox, with the
         owner's access, so it can drive the applications it exists to drive.
         What governs it is the owner's act of adding it (human-only), the
@@ -815,7 +815,7 @@ class RuntimeControlService:
         normalized = _normalize_server_name(name)
         if normalized is None:
             return ControlResult(ok=False, reason_code="mcp_invalid_server_name")
-        # RR-MCP-02 — the same classification the session will make, made now.
+        # The same classification the session will make, made now.
         # An endpoint Raiker would refuse to connect to has no business becoming
         # a stored server that looks added and fails at first use; and the
         # reasons it refuses for — a metadata service, a public name answering
@@ -856,7 +856,7 @@ class RuntimeControlService:
                     "name": normalized,
                     "transport": "http",
                     "host": parsed.netloc,
-                    # RR-MCP-02 — which kind of destination this is, so the
+                    # Which kind of destination this is, so the
                     # record of the decision says where the owner pointed
                     # Raiker rather than only that it was "remote".
                     "network_class": trust.network_class,
@@ -905,7 +905,7 @@ class RuntimeControlService:
                 "server_id": server_id,
                 "status": updated.get("status", "connected"),
                 "tools": list(updated.get("tools", [])),
-                # DEC-15 step 10 — what this test found that the owner has not
+                # What this test found that the owner has not
                 # accepted; none of it is offered to the model yet.
                 "pending": [tool["name"] for tool in pending_tools(updated)],
             },
@@ -920,7 +920,7 @@ class RuntimeControlService:
     ) -> ControlResult:
         """Owner-scoped, human-only rename of one server profile.
 
-        §13.2 item 6 — ``expected_name`` is the name the page showed. When the
+        ``expected_name`` is the name the page showed. When the
         profile has been renamed since, nothing changes and the answer is
         ``mcp_server_conflict`` rather than one tab silently undoing another.
         """
@@ -970,7 +970,7 @@ class RuntimeControlService:
                 return ControlResult(ok=False, reason_code="mcp_server_conflict")
             return ControlResult(ok=False, reason_code=f"unknown_mcp_server:{server_id}")
         self._remove_generated_mcp_file(server)
-        # DEC-15 step 2 — a server's secrets go with it.
+        # A server's secrets go with it.
         from raiker.runtime.mcp_secrets import remove_all
 
         with suppress(Exception):
@@ -1111,7 +1111,7 @@ class RuntimeControlService:
         return self.mcp_remote_auth(acting_principal_id, server_id)
 
     def mcp_server_secrets(self, acting_principal_id: str | None, server_id: str) -> ControlResult:
-        """DEC-15 step 2 — the names one local server is given. Never values."""
+        """The names one local server is given. Never values."""
         from raiker.runtime.mcp_secrets import secret_names, secrets_updated_at
 
         owner, _server, reason = self._local_mcp_server(acting_principal_id, server_id)
@@ -1129,7 +1129,7 @@ class RuntimeControlService:
     def set_mcp_server_secret(
         self, acting_principal_id: str | None, server_id: str, name: str, value: str
     ) -> ControlResult:
-        """DEC-15 step 2 — give one local server a secret, held in the vault."""
+        """Give one local server a secret, held in the vault."""
         from raiker.runtime.mcp_secrets import secret_names, set_secret
 
         owner, _server, reason = self._local_mcp_server(acting_principal_id, server_id)
@@ -1158,7 +1158,7 @@ class RuntimeControlService:
     def remove_mcp_server_secret(
         self, acting_principal_id: str | None, server_id: str, name: str
     ) -> ControlResult:
-        """DEC-15 step 2 — take one secret away; the next start goes without it."""
+        """Take one secret away; the next start goes without it."""
         from raiker.runtime.mcp_secrets import remove_secret, secret_names
 
         owner, _server, reason = self._local_mcp_server(acting_principal_id, server_id)
@@ -1181,7 +1181,7 @@ class RuntimeControlService:
 
     # ── Channels: pairing, enablement and a governed test delivery ──────────
     #
-    # BUG-225. The outbound transport, the inbound receiver, the capability gate
+    # The outbound transport, the inbound receiver, the capability gate
     # and the egress boundary were all built and had **no owner surface**, so the
     # Channels tab said channels did not exist. That was not a lie about the
     # code so much as a true statement about the product: with no way to pair a
@@ -1201,7 +1201,7 @@ class RuntimeControlService:
         display_name: str,
         sender_allowlist: list[str] | None = None,
     ) -> ControlResult:
-        """Pair one connector profile. Paired is **not** enabled (BUG-225 rule 5).
+        """Pair one connector profile. Paired is **not** enabled.
 
         A pairing arrives disabled and with whatever sender allowlist the owner
         gave it. Linked, enabled and trusted are three separate stored facts, and
@@ -1286,7 +1286,7 @@ class RuntimeControlService:
         if channel_is_stale(pairing, expected_revision):
             return ControlResult(ok=False, reason_code=CHANNEL_CONFLICT)
         if enabled and not bool(pairing.get("enabled")) and _untested_destination(pairing):
-            # DEC-14 step 3 — Raiker cannot discover a channel's chats or check
+            # Raiker cannot discover a channel's chats or check
             # a typed delivery address, so a destination the owner entered by
             # hand is proven by a delivered test before the channel goes on.
             # A channel with nothing to deliver to has nothing to prove.
@@ -1314,7 +1314,7 @@ class RuntimeControlService:
         paused: bool,
         expected_revision: str | None = None,
     ) -> ControlResult:
-        """DEC-14 step 10 — contain one channel without losing what it receives.
+        """Contain one channel without losing what it receives.
 
         Paused is a third state beside on and off. An allowlisted message is
         still received, checked and recorded with its receipt — the evidence an
@@ -1351,7 +1351,7 @@ class RuntimeControlService:
     def mark_channel_delivery_reviewed(
         self, acting_principal_id: str | None, receipt_id: str
     ) -> ControlResult:
-        """DEC-14 step 7 — the owner has looked at a delivery that did not arrive.
+        """The owner has looked at a delivery that did not arrive.
 
         Takes it off the review list and changes nothing else: the receipt still
         says it failed, or that its outcome is unknown, and nothing is sent.
@@ -1434,7 +1434,7 @@ class RuntimeControlService:
         routes: list[dict[str, Any]],
         expected_revision: str | None = None,
     ) -> ControlResult:
-        """06 §3 — exact bindings from verified senders to a project and conversation."""
+        """Exact bindings from verified senders to a project and conversation."""
         import json as _json
 
         from raiker.channels.revision import pairing_revision
@@ -1722,7 +1722,7 @@ class RuntimeControlService:
     def set_channel_secret(
         self, acting_principal_id: str | None, connector_id: str, name: str, value: str
     ) -> ControlResult:
-        """ADR-0007 — keep a channel's bot token in the vault, pasted by the owner."""
+        """Keep a channel's bot token in the vault, pasted by the owner."""
         channel_type, reason = self._channel_type_for_owner(acting_principal_id, connector_id)
         if reason:
             return ControlResult(ok=False, reason_code=reason)
@@ -1811,7 +1811,7 @@ class RuntimeControlService:
         delivery_url: str | None,
         expected_revision: str | None = None,
     ) -> ControlResult:
-        """UX-MSG-04 — bind where this channel delivers.
+        """Bind where this channel delivers.
 
         The reference webhook delivers to a URL the owner chooses, and that URL
         is now part of the pairing rather than a field on the test form: a test
@@ -1874,7 +1874,7 @@ class RuntimeControlService:
         )
 
     def _channel_revision(self, pairing_id: str) -> dict[str, str]:
-        """§13.2 item 6 — the revision after a change, so the page can make the next one."""
+        """The revision after a change, so the page can make the next one."""
         row = self._store.get_channel_pairing(pairing_id)
         return {"revision": pairing_revision(row)} if row is not None else {}
 
@@ -1890,9 +1890,9 @@ class RuntimeControlService:
         that POSTed the webhook itself would answer the same question while
         proving nothing about the path a real delivery takes.
 
-        UX-MSG-04 — it takes no destination. It delivers where the channel
+        It takes no destination. It delivers where the channel
         delivers: the webhook's bound URL, or the Telegram owner's chat. And
-        UX-MSG-03 — it runs on a paired channel that is still off, because the
+        It runs on a paired channel that is still off, because the
         setup checklist tests before it turns on; the stamp that allows that is
         runtime-authored and relaxes the pairing only. Its outcome is kept on the
         pairing and as a receipt.
@@ -1927,7 +1927,7 @@ class RuntimeControlService:
             self._store.record_channel_pairing_test(
                 pairing_id, ok=mapped.ok, reason_code=mapped.reason_code
             )
-            # DEC-14 step 7 — the executor writes the receipt before it sends.
+            # The executor writes the receipt before it sends.
             # One refused before it reached the executor (a closed gate, a
             # decision the owner has to make) has none yet, and gets it here.
             if self._store.load_channel_receipt(action.action_id) is None:
@@ -1949,7 +1949,7 @@ class RuntimeControlService:
         return ControlResult(ok=True, data={"delivered": True, **dict(result.artifacts or {})})
 
     def deliver_routine_result(self, principal_id: str, connector_id: str, text: str) -> ControlResult:
-        """QUI-F06 — a routine's result, sent where the owner consented it may go.
+        """A routine's result, sent where the owner consented it may go.
 
         The same governed path a channel message takes, with no test stamp: the
         channel's gate, the decision mode, an enabled pairing and the egress
@@ -1968,7 +1968,7 @@ class RuntimeControlService:
         )
         return self._mcp_action_result(self._authority.route_action(action, principal))
 
-    # ── BUG-315: a channel turn's answer goes back over the channel ──────
+    # ── A channel turn's answer goes back over the channel ──────
 
     @staticmethod
     def channel_reply_is_sensitive(text: str) -> bool:
@@ -2059,7 +2059,7 @@ class RuntimeControlService:
     def send_held_channel_reply(
         self, acting_principal_id: str | None, receipt_id: str
     ) -> ControlResult:
-        """The owner's Send on a reply held for sensitive information (BUG-315).
+        """The owner's Send on a reply held for sensitive information.
 
         The text is read again from the conversation the reply belongs to —
         receipts hold no message text — and sent through the same governed path
@@ -2177,7 +2177,7 @@ class RuntimeControlService:
         session_id: str | None = None,
         project_id: str | None = None,
     ) -> ControlResult:
-        """Export the acting principal's own audit log, redacted (BUG-231).
+        """Export the acting principal's own audit log, redacted.
 
         Human-only, and it takes the long way round for the same reason the
         channel test above does: it builds a governed action and routes it
@@ -2272,7 +2272,7 @@ class RuntimeControlService:
     def set_telemetry_destination_cadence(
         self, acting_principal_id: str | None, destination_id: str, cadence: str
     ) -> ControlResult:
-        """BUG-276 — how often this destination is delivered to, without a button.
+        """How often this destination is delivered to, without a button.
 
         Human-only, like adding the destination itself: choosing that a record
         leaves this machine on a timer is the same decision as choosing that it
@@ -2396,14 +2396,14 @@ class RuntimeControlService:
                 # named" as "use the profile default", and an empty string in
                 # the audited arguments would read as a choice that was made.
                 **({"model": model} if model else {}),
-                # Same rule for the three BUG-277 arguments. A subject that is
+                # Same rule for the three image-edit arguments. A subject that is
                 # absent from the audited arguments is a generation that named
                 # none, which is exactly what happened; an empty string would
                 # read as an edit of nothing.
                 **({"source_generation_id": source_generation_id} if source_generation_id else {}),
                 **({"variations": variations} if variations != 1 else {}),
                 **({"project_id": project_id} if project_id else {}),
-                # UX-DESIGN-03 — in the audited arguments, so the approval
+                # In the audited arguments, so the approval
                 # preview and the audit event show exactly what research was
                 # sent with the prompt. Absent when none was chosen.
                 **({"references": references} if references else {}),
@@ -2419,7 +2419,7 @@ class RuntimeControlService:
     def build_memory_embedding_index(
         self, acting_principal_id: str | None, provider: str, model: str
     ) -> ControlResult:
-        """MEM-10 - embed the approved memories into a real semantic space.
+        """Embed the approved memories into a real semantic space.
 
         Human-only, and it takes the long way round for the same reason
         :meth:`export_audit_log` does: it builds a governed action and routes it
@@ -2526,9 +2526,9 @@ class RuntimeControlService:
     def set_mcp_server_call_mode(
         self, acting_principal_id: str | None, server_id: str, mode: str
     ) -> ControlResult:
-        """MCP-HOST — whether this server's accepted tools may be used without asking.
+        """Whether this server's accepted tools may be used without asking.
 
-        Codex keeps an approval mode per MCP server and per tool; Claude Code an
+        Tool approval can be set per server or per tool: an
         allow rule per server. Here it is one owner answer per server, human-only
         and audited. It covers the tools the owner accepted: a new or changed
         tool is still held until reviewed, and a ``deny`` decision mode for MCP
@@ -2569,7 +2569,7 @@ class RuntimeControlService:
     def resume_mcp_server(
         self, acting_principal_id: str | None, server_id: str
     ) -> ControlResult:
-        """Owner-scoped, human-only resume — and the checks a resume owes (DEC-15 step 12).
+        """Owner-scoped, human-only resume — and the checks a resume owes.
 
         Resume used to put the old trust straight back: a server paused for
         misbehaving was active again on the word of the button, whatever it had
@@ -2626,7 +2626,7 @@ class RuntimeControlService:
         tools: list[str],
         shown: dict[str, str] | None = None,
     ) -> ControlResult:
-        """Accept tools a server holds for review, as it declares them now (DEC-15 step 10).
+        """Accept tools a server holds for review, as it declares them now.
 
         Human-only and owner-scoped: widening what a server may offer the model
         is the owner's act, never an agent's. Only the names asked for are
@@ -2697,7 +2697,7 @@ class RuntimeControlService:
 
 
 def _untested_destination(pairing: Mapping[str, Any]) -> bool:
-    """DEC-14 step 3 — a hand-entered destination with no delivered test since it was set.
+    """A hand-entered destination with no delivered test since it was set.
 
     Telegram delivers to the owner's own chat, named by the owner sender; the
     webhook to the URL bound on the pairing. Changing either forgets the last

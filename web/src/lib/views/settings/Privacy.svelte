@@ -2,8 +2,8 @@
   /**
    * Privacy — what Raiker keeps, and what leaves this machine.
    *
-   * REM-SET-PRIVACY — this page was one control. It answered a real question
-   * (BUG-215: is the model's working written to disk?) and nothing else, under a
+   * This page was one control. It answered a real question
+   * (is the model's working written to disk?) and nothing else, under a
    * heading that named the whole subject. An owner arriving at *Privacy* to find
    * out what Raiker holds about them, or what has left the machine, met a single
    * toggle about reasoning traces and a page that looked complete.
@@ -37,7 +37,7 @@
   let gates = $state<CapabilityGate[] | null>(null);
   let gatesError = $state(false);
 
-  // Beta plan §6 — the concrete places this installation is set up to send
+  // The concrete places this installation is set up to send
   // to now, beside what each capability would carry. Unread is said as unread.
   let destinations = $state<Destination[] | null>(null);
   let destinationsError = $state(false);
@@ -205,7 +205,7 @@
   <p use:explain>What Raiker keeps on this machine, what leaves it, and who decides.</p>
 </header>
 
-<!-- QUI-L03 — Privacy as rows: a label, what it holds or carries, and where it
+<!-- Privacy as rows: a label, what it holds or carries, and where it
      is governed. The explanations an owner reads once sit under "How this
      works" in each section instead of between the rows. -->
 <section class="settings-card" aria-labelledby="retained-inventory">
@@ -238,7 +238,7 @@
     <h3 id="outbound-inventory">What leaves this computer</h3>
     <p use:explain>Where this installation sends right now, then what each capability would carry, read from your <a href="#/capabilities">Permissions</a>.</p>
   </div>
-  <!-- Beta plan §6 — the concrete destinations first: the places this
+  <!-- The concrete destinations first: the places this
        installation is set up to send to now. Unread is said as unread. -->
   {#if destinationsError}
     <p class="notice" role="status">The connected models were not readable, so where requests go is unknown, not nothing.</p>

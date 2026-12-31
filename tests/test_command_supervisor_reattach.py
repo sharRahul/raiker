@@ -1,4 +1,4 @@
-"""BUG-194 — a background run survives the restart of the runtime that started it.
+"""A background run survives the restart of the runtime that started it.
 
 The claim under test is not "a supervisor exists". It is the one the entry
 called for: **restart, and the run is still there.** So the restart is real —

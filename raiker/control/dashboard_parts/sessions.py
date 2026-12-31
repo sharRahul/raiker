@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Sessions, turns, events, checkpoints and the Threads work index (GCR-43).
+"""Sessions, turns, events, checkpoints and the Threads work index.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
     from raiker.control.dashboard import DashboardService
 
 
-#: REM-THREAD-03 — what an untitled thread of each kind is called on the work
+#: What an untitled thread of each kind is called on the work
 #: board. Separate from ``SESSION_LABELS`` because that table describes a node
 #: on the knowledge map, and a board row and a graph node are read differently.
 WORK_THREAD_ORIGIN_NOUNS: dict[str, str] = {
@@ -69,7 +69,7 @@ class SessionService:
     ) -> list[SessionView]:
         """List the caller's sessions, newest first.
 
-        ``origin`` filters by provenance (BUG-10): ``"chat"`` is the owner's own
+        ``origin`` filters by provenance: ``"chat"`` is the owner's own
         conversations, which is what a "recent chats" list means. Omitting it
         lists every session, so Sessions still shows task runs.
         """
@@ -120,7 +120,7 @@ class SessionService:
         user_id: str | None,
         owner_principal_id: str,
     ) -> dict[str, Any] | None:
-        """BR-D01 — what this turn's own records let it claim about its change.
+        """What this turn's own records let it claim about its change.
 
         Reads only: the turn's tool actions, its command runs and the project's
         declared checks. ``None`` when the session or turn is not this owner's.
@@ -160,7 +160,7 @@ class SessionService:
         read_authority = wrap_authority(
             base_authority, owner_tree(workspace_root, owner_principal_id, session_id), workspace_root,
         )
-        # BR-D02 — the target this turn started on, when one was recorded. A
+        # The target this turn started on, when one was recorded. A
         # turn from before targets were recorded is judged without one rather
         # than against whatever is selected today.
         started = load_turn_target(self.store, owner_principal_id=owner_principal_id, turn_id=turn_id)
@@ -343,7 +343,7 @@ class SessionService:
         profile: str,
         acting_principal_id: str | None,
     ) -> ControlResult:
-        """QUI-P02 — remember a conversation's profile, for every device.
+        """Remember a conversation's profile, for every device.
 
         Careful is sent with each turn as a narrowing override the runtime
         enforces; storing it here grants nothing and widens nothing. Human-only,
@@ -621,7 +621,7 @@ class SessionService:
         project_id: str | None = None,
     ) -> list[EventView]:
         if project_id is not None and session_id is None and turn_id is None:
-            # QUI-L11 — a project's activity: the events of its own
+            # A project's activity: the events of its own
             # conversations, newest first. Read wider and filtered, so a busy
             # conversation elsewhere cannot crowd the project's out entirely.
             project_sessions = {
@@ -649,7 +649,7 @@ class SessionService:
                 limit=10_000, user_id=user_id, include_archived=True
             )
         }
-        # BUG-87 — the audit log is account-scoped, not conversation-scoped.
+        # The audit log is account-scoped, not conversation-scoped.
         # Governed steps taken outside any conversation — connecting a
         # credential, pinning a model, resolving a principal — are recorded on
         # runtime channels (`terminal-local`, `authz`) that are not sessions at
@@ -725,14 +725,14 @@ class SessionService:
     def _all_work_threads(
         self: DashboardService, *, user_id: str | None, include_archived: bool = False
     ) -> tuple[list[WorkThreadView], bool]:
-        """Every thread of this owner's work, newest first (GAP-CHAT C18).
+        """Every thread of this owner's work, newest first.
 
         Two kinds, in one list, because the owner has one head:
 
         * **Chats** they started, with the project each sits in — which is the
           "cross-project view" the gap named. It was absent not because projects
           were unknown but because nothing joined them to the conversation list.
-        * **Routine threads** a task is advancing (C11). Before those existed
+        * **Routine threads** a task is advancing. Before those existed
           there was nothing to resume: a routine's cycles ran in a hidden Inbox
           transcript. Now each routine owns a conversation, and this is where an
           owner finds it without going through Tasks first.
@@ -747,12 +747,12 @@ class SessionService:
             for project in self.list_projects(user_id=user_id).projects
         }
         threads: list[WorkThreadView] = []
-        # REM-THREAD-03 — every conversation the owner started, on whichever
+        # Every conversation the owner started, on whichever
         # surface they started it: naming `chat` would drop Build and Design from
         # the one board that claims to show all the work. The complement of the
         # server-owned sessions a task run executes in, which arrive below as
         # routine threads.
-        # BUG-303 — archived threads are listable here, because a control whose
+        # Archived threads are listable here, because a control whose
         # effect the owner cannot see or undo from the same surface is worse than
         # none; which of the two scopes is shown is `work_thread_page`'s decision.
         owner_sessions = self.store.list_sessions(
@@ -761,7 +761,7 @@ class SessionService:
             include_archived=include_archived,
             exclude_origin="task",
         )
-        # Found 2026-09-18 while proving REM-THREAD-03: every chat row on the
+        # Every chat row on the
         # board said "0 turns". `list_sessions` selects the session row, which
         # has no turn count in it, so `session.get("turn_count")` had always
         # been `None` and every conversation was reported as empty — beside
@@ -770,7 +770,7 @@ class SessionService:
         session_ids = [str(session.get("session_id", "")) for session in owner_sessions]
         session_turns = self.store.count_turns_by_session(session_ids)
         # One query for the page's tags, not one per row: the library controls
-        # draw a tag editor on every thread (BUG-303).
+        # draw a tag editor on every thread.
         session_tags = self.store.list_session_tags_by_session(session_ids)
         live_turns = self._live_turns()
         for session in owner_sessions:
@@ -836,7 +836,7 @@ class SessionService:
                     task_status=task.status,
                     cadence=task.recurrence,
                     next_run_at=task.scheduled_at,
-                    # REM-THREAD-03 — a routine's thread is resumed on the
+                    # A routine's thread is resumed on the
                     # surface the routine works on. The task has recorded that
                     # since it was filed; its session cannot say so, because
                     # every task session's origin is `task` by construction.
@@ -853,7 +853,7 @@ class SessionService:
                     ),
                 )
             )
-        # Pinned first, then newest. BUG-303 — a pin that does not change where
+        # Pinned first, then newest. A pin that does not change where
         # a thread appears is a label, not a pin, and the library control being
         # moved here is the one Sessions had: "keep this where I can find it".
         #
@@ -898,7 +898,7 @@ class SessionService:
     ) -> WorkThreadPage:
         """One page of the owner's work, with the filters that produced it.
 
-        NEW-THREAD-01. The order is the whole point and it is the order Threads
+        The order is the whole point and it is the order Threads
         could not perform in a browser: **filter, then facet over everything
         that matched, then page.** Facets computed over a page can only ever
         offer what is already on screen, which is how a project whose newest
@@ -908,7 +908,7 @@ class SessionService:
         keeps the project — narrowing something down must not widen it, which is
         what an unscoped search on the first keystroke did.
 
-        BUG-303 — ``archived`` is a *scope*, not a filter, which is why it sits
+        ``archived`` is a *scope*, not a filter, which is why it sits
         outside the facets: the two sets do not overlap, and every other filter
         applies within whichever one is being read. Both counts come back either
         way, so archiving a thread from this page leaves somewhere visible to
@@ -1127,7 +1127,7 @@ class SessionService:
                 if alerts:
                     row["alerts"] = [{"kind": a["kind"], "message": a["message"]} for a in alerts]
             if tool_name == "suggest_connection" and row["status"] == "success" and isinstance(arguments, dict):
-                # TOOL-72 — the card is rebuilt from the stored arguments and the
+                # The card is rebuilt from the stored arguments and the
                 # catalogue, exactly as the live call produced it, so a reopened
                 # conversation still offers the connection.
                 from raiker.tools.connection_tools import suggest_connection
@@ -1181,7 +1181,7 @@ class SessionService:
 def _stored_patch_review(
     store: Any, owner_principal_id: str, started: dict[str, Any] | None
 ) -> dict[str, Any] | None:
-    """BR-D04 — the stored review of the patch in the turn's repository now, if any.
+    """The stored review of the patch in the turn's repository now, if any.
 
     Only a review the owner already asked for is read; the outcome never runs
     one. No recorded target, a GitHub coordinate or a clean tree reads ``None``.

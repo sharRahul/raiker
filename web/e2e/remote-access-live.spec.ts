@@ -1,5 +1,5 @@
 /**
- * BUG-347 / BUG-358 — remote access, end to end, against a real host.
+ * Remote access, end to end, against a real host.
  *
  * A host is started on a fresh workspace with `raiker-web --port 8765`, and
  * this computer owns a private address (RAIKER_LIVE_PRIVATE_HOST, e.g.
@@ -10,14 +10,14 @@
  * The run has phases, because applying a remote-access setting restarts the
  * host and this host is not a registered service (so the harness restarts it):
  *
- *   RAIKER_LIVE_REMOTE_PHASE=configure   RT-SEC-04 … RT-SEC-06, then restart the host
- *   RAIKER_LIVE_REMOTE_PHASE=remote      RT-SEC-07 … RT-SEC-11
- *   RAIKER_LIVE_REMOTE_PHASE=failclosed  RT-SEC-12, after the harness removes the
+ *   RAIKER_LIVE_REMOTE_PHASE=configure   changing the settings, then restart the host
+ *   RAIKER_LIVE_REMOTE_PHASE=remote      signing in from another device
+ *   RAIKER_LIVE_REMOTE_PHASE=failclosed  refusing to start, after the harness removes the
  *                                        certificate and restarts the host
  *
  * The TOTP secret of the throwaway account travels between phases in
  * RAIKER_LIVE_REMOTE_STATE (a scratch file), so each phase can make codes.
- * Live cases: docs/architecture/WEB_APP_LIVE_TEST.md.
+ *
  */
 import { readFileSync, writeFileSync } from "node:fs";
 

@@ -1,5 +1,5 @@
 /*
- * NEW-PROJ-02 — arriving at Design from a project, at the picture you clicked.
+ * Arriving at Design from a project, at the picture you clicked.
  *
  * The project image strip had no per-asset action and one generic `#/design`
  * link, so an owner who had just been looking at a picture in a project had to
@@ -47,7 +47,7 @@ function routes(overrides: Record<string, unknown> = {}) {
   return {
     "GET /api/images": { sizes: ["1024x1024"], generations: GENERATIONS },
     // The route `api.capabilityGates()` actually reads. Spelled
-    // `/api/capabilities/gates` here until REM-DESIGN-02, which meant every
+    // `/api/capabilities/gates` here until this was fixed, which meant every
     // test in this file ran against an empty gate list and a composer that
     // could not send — invisible while nothing tried to send.
     "GET /api/capability-gates": [
@@ -103,7 +103,7 @@ describe("beta scope (VD-3, VD-4)", () => {
     const source = readFileSync("src/lib/components/DesignDocuments.svelte", "utf8");
     const formats = [...source.matchAll(/<option value="(png|pdf|vector_pdf|svg|json|pptx|docx|key)">/g)].map((m) => m[1]);
     expect(new Set(formats)).toEqual(new Set(["png", "vector_pdf", "pdf", "svg", "json", "pptx", "docx"]));
-    // BUG-348's unfinished rows stay absent until they are built (the deck shipped as FIXED-1486).
+    // The unfinished rows stay absent until they are built.
     expect(source).not.toMatch(/Import brand guide|Share component|Presentation \(/i);
   });
 });
@@ -198,7 +198,7 @@ describe("arriving at Design from a project", () => {
 });
 
 /*
- * REM-DESIGN-01 — a control that decides nothing, and a record that says it did.
+ * A control that decides nothing, and a record that says it did.
  *
  * The size select was drawn for every provider and its value recorded on the
  * row. Raiker's Gemini request carries prompt parts and a candidate count and no
@@ -303,7 +303,7 @@ describe("the image model picker names only reachable providers", () => {
 });
 
 /**
- * BUG-281 — Design's research findings are text, *and* sources.
+ * Design's research findings are text, *and* sources.
  *
  * The Tools menu runs a real governed research turn: it searches, reads and
  * extracts through the global read catalogue, and every governed read enters
@@ -451,7 +451,7 @@ describe("Design research sources", () => {
 });
 
 /**
- * REM-DESIGN-02 — the picture just made is the current work.
+ * The picture just made is the current work.
  *
  * Every generation went to the top of the history and nothing was selected, so
  * the canvas emptied itself at the moment the request succeeded and the result
@@ -532,7 +532,7 @@ describe("what happens to a picture once it is made", () => {
   });
 });
 
-// UX-DESIGN-01 — export, delete and restore, with removal for good only as the
+// Export, delete and restore, with removal for good only as the
 // second step.
 describe("a picture's lifecycle", () => {
   const PROJECTS = {
@@ -650,7 +650,7 @@ describe("a picture's lifecycle", () => {
   });
 });
 
-// UX-DESIGN-02 — the destination is said before Generate, Unfiled included.
+// The destination is said before Generate, Unfiled included.
 describe("where a generation will be filed", () => {
   it("says Unfiled when no project is chosen", async () => {
     stubFetch(routes({ "GET /api/images": { sizes: ["1024x1024"], generations: [], deleted: [] } }));
@@ -676,7 +676,7 @@ describe("where a generation will be filed", () => {
   });
 });
 
-// UX-DESIGN-03 — research as a named reference, sent only once ticked.
+// Research as a named reference, sent only once ticked.
 describe("research as a reference", () => {
   const MODELS = {
     profiles: [
@@ -796,7 +796,7 @@ describe("research as a reference", () => {
   });
 });
 
-// DEC-07 step 4 — compare a version with an earlier one in its own line, and go
+// Compare a version with an earlier one in its own line, and go
 // back to it as a new version rather than by rewriting the history.
 describe("Design compares versions and goes back without rewriting history", () => {
   const LINE = [

@@ -1,4 +1,4 @@
-// B14 — the diff reader has one job: say exactly what the diff says. These
+// The diff reader has one job: say exactly what the diff says. These
 // guard the two ways that goes wrong — a line dropped because it did not fit
 // the grammar, and a count that disagrees with what is on screen.
 import { describe, expect, it } from "vitest";
@@ -82,7 +82,7 @@ describe("diffSummary", () => {
   });
 });
 
-// B14 — the browser and the server have to derive the same id from the same
+// The browser and the server have to derive the same id from the same
 // diff, or a checkbox would accept a different hunk from the one it names.
 //
 // These are the exact vectors `raiker/tools/patch_selection.py` produces, taken

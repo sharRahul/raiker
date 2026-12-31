@@ -9,7 +9,7 @@
   import { SEND_KEY_SETTING, modifierName, sendKeyFrom } from "../../sendKey";
 
   /*
-   * REM-SET-APPEARANCE / REM-SET-GENERAL — the page an owner changes in a
+   * The page an owner changes in a
    * second, and the tuning they change once.
    *
    * Theme is why anyone opens this page, and it sat level with two controls
@@ -25,7 +25,7 @@
    */
 
   /*
-   * DEC-21 Personalisation — every choice here is a preview until Save. Theme is
+   * Every choice here is a preview until Save. Theme is
    * held by Settings beside the rest of the draft (it is kept on this device,
    * not the account), so Discard puts all three back together.
    */
@@ -72,13 +72,13 @@
       ? (settings["personalisation.font"] as string)
       : "sans",
   );
-  // QUI-F12 — chat text has its own size, apart from the interface's.
+  // Chat text has its own size, apart from the interface's.
   const chatTextSize = $derived(
     ["100", "110", "125", "140"].includes(settings["personalisation.chat_text_size"] as string)
       ? (settings["personalisation.chat_text_size"] as string)
       : "100",
   );
-  // QUI-C04 (2026-11-07) — which key sends a prompt.
+  // Which key sends a prompt.
   const sendKey = $derived(sendKeyFrom(settings));
   const weatherLocation = $derived((settings[WEATHER_LOCATION_KEY] as string) ?? "");
   /** Open when the owner has tuned either of them, so a non-default is never hidden. */
@@ -86,12 +86,12 @@
   /**
    * Once the owner opens or closes it, that is where it stays. Bound to `tuned`
    * alone, choosing *Comfortable* inside it — the default — closed the
-   * disclosure under the owner's pointer (found by the third 2026-09-28 round).
+   * disclosure under the owner's pointer.
    */
   let disclosure = $state<boolean | null>(null);
   const tuningOpen = $derived(disclosure ?? tuned);
 
-  // BUG-37 — density as a named mode with its consequence stated, rather than a
+  // Density as a named mode with its consequence stated, rather than a
   // "Layout spacing" dropdown whose effect an owner had to discover by trying
   // it. The three options now reach control padding and row height as well as
   // the spacing scale, which is the part that makes Compact visible in a long
@@ -106,7 +106,7 @@
 <header class="section-heading">
   <h2>Personalisation</h2>
   <p use:explain>Choose how Raiker looks and how much information fits on screen.</p>
-  <!-- DEC-21 Personalisation — said where the choice is made, because
+  <!-- Said where the choice is made, because
        "personalisation" reads as if it might shape the assistant too. -->
   <p use:explain class="note">
     Each choice shows at once and is kept when you save; Discard puts back what you had.
@@ -259,7 +259,7 @@
   </details>
 </section>
 
-<!-- ADR-0005 — the owner's `@` personas. -->
+<!-- The owner's `@` personas. -->
 <Personas />
 
 <!-- RAIKER.md — the account's own global instruction file. -->
@@ -331,7 +331,7 @@
   .density-preview[data-density="spacious"] { gap: 6px; }
   .density-preview i:last-child { width: 62%; }
 
-  /* REM-SET-APPEARANCE — the fold. A summary that reads as a card heading, so
+  /* The fold. A summary that reads as a card heading, so
      the page keeps one shape whether the section is open or closed. */
   .tuning > summary {
     display: flex;

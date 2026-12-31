@@ -1,6 +1,6 @@
 """A short description of a browser, for the owner's list of signed-in devices.
 
-BUG-358. It is what the browser *says* it is (``User-Agent``), reduced to "Chrome
+It is what the browser *says* it is (``User-Agent``), reduced to "Chrome
 on Windows" so the owner can tell their sessions apart. It identifies nothing:
 any client can send any string, so it is shown as reported, never used to
 decide anything, and never treated as proof of which device a session is on.

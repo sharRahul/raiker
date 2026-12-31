@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""BUG-352 — a card's route follows the endpoint the owner saved."""
+"""A card's route follows the endpoint the owner saved."""
 
 from __future__ import annotations
 

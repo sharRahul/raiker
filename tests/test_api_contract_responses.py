@@ -1,6 +1,6 @@
 """A route's OpenAPI response is attached only after its real response is matched.
 
-OPT-01 Stage A. ``scripts/api_contract.py`` finds the routes whose response is a
+``scripts/api_contract.py`` finds the routes whose response is a
 fields-only read-model view, but a schema in the OpenAPI document is a claim
 about the wire, and the scope decision allows it only "where contract tests
 establish that they describe the actual serialized response". This is that

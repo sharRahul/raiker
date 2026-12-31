@@ -1,4 +1,4 @@
-"""DEC-24 step 7 — an unreviewed static-analysis security finding fails the change.
+"""An unreviewed static-analysis security finding fails the change.
 
 The gate runs ruff's Bandit rules over the shipped code. A finding passes only
 under an exception naming an owner, a reason and an expiry; an expired or

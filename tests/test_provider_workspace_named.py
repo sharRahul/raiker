@@ -1,6 +1,6 @@
-"""BUG-274 — the answer to an identity-linked key was "go and get another one".
+"""The answer to an identity-linked key was "go and get another one".
 
-FIXED-370 classified the refusal correctly and stopped there: the owner was told
+An earlier change classified the refusal correctly and stopped there: the owner was told
 their key was the wrong *kind* and sent to the provider's console for a
 different one. For an owner who has only this key that is not a repair, it is a
 dead end — and it was Raiker's dead end, because the provider had already said
@@ -37,7 +37,7 @@ from raiker.models.factory import ModelProviderFactory, ProviderRuntimePolicy
 from raiker.models.providers.anthropic_messages import _map_status as _anthropic_map_status
 from raiker.models.providers.http import provider_status_error
 
-#: The Anthropic adapter's mapper, and the shared one the OpenAI-compatible
+#: The hosted provider adapter's mapper, and the shared one the chat-completions
 #: adapter uses as-is.
 _MAPPERS = (_anthropic_map_status, provider_status_error)
 
@@ -51,7 +51,7 @@ MISSING_BODY = (
     'API key; send the id of the workspace this request acts in."},"request_id":null}'
 )
 
-# BUG-277 — what the provider *actually* sends, captured from a live 400 on
+# What the provider *actually* sends, captured from a live 400 on
 # 2026-09-04. `MISSING_BODY` above was written from the header name and the
 # concept rather than from a response, and it shares not one phrase with this:
 # no "is required", no "identity-linked". Every literal the classifier matched
@@ -231,16 +231,16 @@ class TestTheOwnerIsToldWhichRepairToMake:
 
 
 class TestTheRefusalIsClassifiedByWhatItMeansNotHowItIsWorded:
-    """BUG-277 — the classifier matched three sentences, and the provider sends
+    """The classifier matched three sentences, and the provider sends
     a fourth.
 
     A live round pasted an identity-linked key into the Models page and was told
-    *"Anthropic could not be reached. Check that it is running and reachable from
+    *"Provider A could not be reached. Check that it is running and reachable from
     this device."* The provider had answered in full and precisely; Raiker had
     matched none of its literals and fallen back to `provider_http_error:http_400`,
     for which no guidance exists.
 
-    Every repair FIXED-370 and FIXED-372 built was downstream of that match, so
+    Every repair an earlier fix built was downstream of that match, so
     the whole of it — the classification, the Workspace ID field, the remediation
     naming that field — was unreachable for the message the provider sends.
 

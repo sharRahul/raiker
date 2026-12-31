@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Set up the states the 2026-10-05 (fourth) live round drives through the product.
 
-The round proves backups and restore (DEC-24 step 5), the snapshot taken before
-an upgrade (DEC-17 step 8), notice deduplication and the record's account of
-what happened to a notice (DEC-21), the scheduler's queue (DEC-24 step 1) and
+The round proves backups and restore, the snapshot taken before
+an upgrade, notice deduplication and the record's account of
+what happened to a notice, the scheduler's queue and
 settings conflicts (13.2 #6). Some starting states need an upgrade, a disk that
 changes a file, or a monitor that trips on every pass; this files each through
 the product's own store and backup code, and everything that then decides an

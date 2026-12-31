@@ -1,4 +1,4 @@
-"""`raiker mcp`: Claude Code's commands and mcpServers format, under Raiker's rules."""
+"""`raiker mcp`: the commands and the mcpServers format, under Raiker's rules."""
 
 from __future__ import annotations
 

@@ -155,7 +155,7 @@ def test_unsafe_or_ambiguous_endpoints_are_refused(endpoint: str, code: str) -> 
         canonical_origin(endpoint)
 
 
-# ── EGR-01 … EGR-05: what a connection does and does not authorize ───────────
+# ── What a connection does and does not authorize ───────────
 
 
 def test_egr01_saved_hosted_connection_without_legacy_allowlist_is_allowed() -> None:
@@ -168,7 +168,7 @@ def test_egr01_saved_hosted_connection_without_legacy_allowlist_is_allowed() -> 
 
 
 def test_egr02_saved_private_network_connection_is_allowed() -> None:
-    """A custom endpoint's address decides its gate (FIXED-935), not a profile flag."""
+    """A custom endpoint's address decides its gate, not a profile flag."""
     resolved = ModelProviderFactory(
         policy=OPEN, connection={"endpoint": "http://192.168.1.20:8000/v1"}
     ).resolve(_profile("generic-openai-compatible", "llama3"))
@@ -217,7 +217,7 @@ def test_egr05_private_endpoint_from_the_environment_alone_is_denied(
         ModelProviderFactory(policy=OPEN).resolve(profile)
 
 
-# ── EGR-06 / EGR-07: revocation and principals ───────────────────────────────
+# ── Revocation and principals ───────────────────────────────
 
 
 def test_egr06_explicit_revocation_wins_over_a_saved_connection(tmp_path: Path) -> None:
@@ -244,7 +244,7 @@ def test_egr07_another_principals_connection_is_never_used(tmp_path: Path) -> No
 
 
 def test_a_connection_saved_for_one_profile_does_not_authorize_another(tmp_path: Path) -> None:
-    """EGR-20's root: the router resolves each profile's own connection, or none."""
+    """The root: the router resolves each profile's own connection, or none."""
     _ws, store = _workspace(tmp_path)
     put_model_connection(store, OWNER, "anthropic-hosted", {"api_key": "sk-ant"})
     router = _store_router(store)
@@ -253,7 +253,7 @@ def test_a_connection_saved_for_one_profile_does_not_authorize_another(tmp_path:
         router._factory(profile).resolve(profile)  # noqa: SLF001
 
 
-# ── EGR-10 / EGR-11 / EGR-14: origin binding ─────────────────────────────────
+# ── Origin binding ─────────────────────────────────
 
 
 def test_egr10_an_environment_override_cannot_move_a_saved_connection(
@@ -381,7 +381,7 @@ def test_a_pasted_key_and_the_environment_key_are_not_both_accepted(
     assert response.json()["detail"]["reason_code"] == "environment_credential_with_pasted_key"
 
 
-# ── EGR-12 / EGR-13: redirects ───────────────────────────────────────────────
+# ── Redirects ───────────────────────────────────────────────
 
 
 class _Server:
@@ -469,7 +469,7 @@ def test_egr12_egr13_provider_http_client_does_not_follow_a_redirect(
     assert target.requests == []
 
 
-# ── EGR-16 / EGR-22: embeddings and credential rotation ──────────────────────
+# ── Embeddings and credential rotation ──────────────────────
 
 
 def test_egr16_egr22_authorized_embedding_uses_the_current_saved_key(tmp_path: Path) -> None:
@@ -507,7 +507,7 @@ def test_egr16_egr22_authorized_embedding_uses_the_current_saved_key(tmp_path: P
     assert all(url.startswith("https://api.openai.com/") for url, _auth in seen)
 
 
-# ── EGR-20 / EGR-21: fallback and deletion mid-session ───────────────────────
+# ── Fallback and deletion mid-session ───────────────────────
 
 
 def test_egr20_an_unauthorized_fallback_model_is_denied(tmp_path: Path) -> None:
@@ -551,7 +551,7 @@ def test_a_gate_revoked_mid_turn_stops_the_next_call(tmp_path: Path) -> None:
         router._factory(profile).resolve(profile)  # noqa: SLF001
 
 
-# ── EGR-23: the retired allowlist is ignored ─────────────────────────────────
+# ── The retired allowlist is ignored ─────────────────────────────────
 
 
 def test_egr23_the_old_allowlist_neither_opens_nor_closes_anything(
@@ -574,13 +574,13 @@ def test_egr23_the_old_allowlist_neither_opens_nor_closes_anything(
     assert "unrelated.example.org" not in notices[0].getMessage()
 
 
-# ── EGR-24 / EGR-26: proxies and unrelated egress ────────────────────────────
+# ── Proxies and unrelated egress ────────────────────────────
 
 
 def test_egr24_pooled_clients_follow_owner_proxies_except_for_loopback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # BUG-349 (D4) — the route is the transport's explicit decision, not
+    # The route is the transport's explicit decision, not
     # httpx's own environment reading: the owner's proxy for a hosted origin,
     # never for a loopback (or home-lab) one.
     for name in ("NO_PROXY", "no_proxy", "ALL_PROXY", "all_proxy", "https_proxy"):
@@ -613,7 +613,7 @@ def test_egr26_unrelated_egress_allowlists_are_unchanged(monkeypatch: pytest.Mon
         get_url("https://api.github.com/", egress_allowlist=frozenset())
 
 
-# ── EGR-27 / EGR-28: restart, readiness, catalogue and auxiliary calls ───────
+# ── Restart, readiness, catalogue and auxiliary calls ───────
 
 
 def test_egr27_connections_and_revocations_survive_a_restart(tmp_path: Path) -> None:
@@ -683,7 +683,7 @@ def test_permissions_report_hosted_models_on_by_connection_and_revocable(tmp_pat
 def test_bug349_link_local_opt_in_is_saved_with_the_connection_and_shown(
     api: tuple[TestClient, dict[str, str], SQLiteStore],
 ) -> None:
-    """D3 — the opt-in is the owner's, per connection, and the card can read it back."""
+    """The opt-in is the owner's, per connection, and the card can read it back."""
     client, auth, store = api
     saved = client.put(
         "/api/models/generic-openai-compatible/connection",

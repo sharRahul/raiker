@@ -1,4 +1,4 @@
-"""QUI-P03, QUI-P05, QUI-P09 — **Allow with limits** made from an approval, and suggested.
+"""**Allow with limits** made from an approval, and suggested.
 
 Three routes, all owner-scoped and human-only to change anything:
 
@@ -10,7 +10,7 @@ Three routes, all owner-scoped and human-only to change anything:
   the rule, derived on the server from the approval's own stored action (its
   tool, risk and conversation). The request names only limits, never the shape,
   so a client cannot widen a rule beyond the action the owner was looking at.
-* ``GET /api/limit-rules/suggestions`` — QUI-P09: the same narrow action the
+* ``GET /api/limit-rules/suggestions`` — the same narrow action the
   owner keeps allowing, offered as a rule. Raiker never creates one silently.
 """
 
@@ -203,7 +203,7 @@ async def create_always_allow(approval_id: str, request: Request) -> dict[str, A
 
 @router.get("/api/limit-rules/suggestions")
 async def limit_rule_suggestions(request: Request) -> dict[str, Any]:
-    """QUI-P09 — narrow actions the owner keeps allowing, offered as rules.
+    """Narrow actions the owner keeps allowing, offered as rules.
 
     Three or more allows of the same tool to the same recipients or sites in a
     week, none declined, no active rule already covering them, and nothing

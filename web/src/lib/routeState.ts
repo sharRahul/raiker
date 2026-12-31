@@ -7,7 +7,7 @@ export interface RouteState {
   projectId: string | null;
   sessionId: string | null;
   /**
-   * MEM-08 — the exchange inside `sessionId` a link is pointing at. A
+   * The exchange inside `sessionId` a link is pointing at. A
    * coordinate, exactly like the session id beside it: it names a turn the
    * reader may already open, and grants nothing that opening the conversation
    * did not already grant.
@@ -15,7 +15,7 @@ export interface RouteState {
   turnId: string | null;
   recordId: string | null;
   /**
-   * NEW-PROJ-02 — the asset a link is pointing at, on a surface whose object is
+   * The asset a link is pointing at, on a surface whose object is
    * an asset. A project's image strip could show eight pictures and offer no
    * way to open one of them: the only continuation was a bare `#/design`, so
    * finding the image you had just been looking at meant searching the whole
@@ -28,7 +28,7 @@ export interface RouteState {
    */
   assetId: string | null;
   /**
-   * BUG-299 — the task a link is pointing at. The same kind of coordinate as
+   * The task a link is pointing at. The same kind of coordinate as
    * the session and asset ids beside it: it names a task the reader may already
    * open, and grants nothing, because the detail route is scoped to the
    * account's own visible tasks on the server. A task belonging to somebody

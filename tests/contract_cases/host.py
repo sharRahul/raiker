@@ -157,12 +157,12 @@ def _probe(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _enable_environment(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """DEC-11 step 6 — turning a configured environment off."""
+    """Turning a configured environment off."""
     return f"/api/execution-environments/{_ssh_profile(client, h)}/enabled", {"enabled": False}
 
 
 def _remove_environment(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """DEC-11 step 6 — removing a configured environment nothing depends on."""
+    """Removing a configured environment nothing depends on."""
     return f"/api/execution-environments/{_ssh_profile(client, h)}"
 
 
@@ -238,7 +238,7 @@ def _connector_write(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     from tests.contract_cases.extensions import MANIFEST
 
     assert client.post("/api/connector-store/outlook/install", headers=h).status_code == 200
-    # QUI-P04 — a new connection starts Read only; this owner allows changes.
+    # A new connection starts Read only; this owner allows changes.
     assert client.put("/api/connector-store/outlook/preset", json={"preset": "custom"}, headers=h).status_code == 200
     assert client.put(
         "/api/connector-store/outlook/credentials", json={"values": {"token": "gho_c"}}, headers=h

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Lifecycle events wired into the runtime today. Config referencing anything else is rejected so
-# typos are not silently ignored (per docs/architecture/HOOKS_SPEC.md).
+# typos are not silently ignored.
 HOOK_EVENTS = {
     "SessionStart",
     "SessionEnd",
@@ -34,7 +34,7 @@ HOOK_EVENTS = {
 
 #: The events this build actually emits. `HOOK_EVENTS` is what a config file may
 #: name; this is what the runtime really dispatches. They are equal on this build
-#: (BUG-223) and the machinery that lets them differ is kept, because it is what
+#: and the machinery that lets them differ is kept, because it is what
 #: makes a future gap visible instead of silent.
 #:
 #: A configured rule that can never run is the worst kind of safeguard: the owner
@@ -124,7 +124,7 @@ class HookHandler:
     builtin: str | None = None
     prompt: str | None = None
     model: str | None = None
-    #: BUG-226 — where an ``http`` handler posts its event. The destination is
+    #: Where an ``http`` handler posts its event. The destination is
     #: declared here and *granted* separately: the host must be covered by
     #: ``RAIKER_HOOK_EGRESS_ALLOWLIST``, which is empty by default and revokes
     #: every ``http`` rule at once when cleared. Naming a URL in a hooks file
@@ -176,7 +176,7 @@ class HookRule:
     #: The file this rule was read from, relative to the workspace.
     #:
     #: Carried on the rule rather than looked up by scope, because scope stopped
-    #: identifying a file the moment plugins could contribute (BUG-221): every
+    #: identifying a file the moment plugins could contribute: every
     #: installed plugin loads at scope ``plugin``, so "the source for this scope"
     #: would name whichever plugin happened to load first for all of them, and
     #: the Hooks page would credit one plugin with another's rules.

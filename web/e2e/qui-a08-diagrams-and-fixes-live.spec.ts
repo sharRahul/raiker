@@ -1,5 +1,5 @@
 /**
- * QUI-A08 diagrams and the 2026-11-08 small-fixes round, against a running
+ * Diagrams and the 2026-11-08 small-fixes round, against a running
  * host and a real hosted model.
  *
  * Prerequisites:
@@ -9,9 +9,6 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own Models dialog; none is written here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "QUI-A08 diagrams and
- * the small-fixes round"): RT-DGM-01 … RT-DGM-05, RT-FIX-01 … RT-FIX-05.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { join } from "node:path";
@@ -144,7 +141,7 @@ test("RT-DGM-02 — a declared diagram is drawn: boxes, arrows, a dashed loop ba
   await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
   await page.emulateMedia({ colorScheme: "light" });
 
-  // Pin, for RT-DGM-05: a stored turn's block files into the Library.
+  // Pin: a stored turn's block files into the Library.
   const unpin = block.getByRole("button", { name: "Unpin" });
   if (!(await unpin.isVisible().catch(() => false))) await block.getByRole("button", { name: /^Pin/ }).click();
   await expect(unpin).toBeVisible({ timeout: 30_000 });
@@ -259,7 +256,7 @@ test("RT-FIX-04 — Settings lets the owner leave the instant a save answers", a
 });
 
 test("RT-FIX-05 — keeping a model a workspace already keeps completes instead of timing out", async ({ page }) => {
-  // The harness half of `useAnthropic`: RT-DGM-01 already kept the model, so
+  // The harness half of `useAnthropic`: the first case already kept the model, so
   // this is the workspace the web-access spec could not set up on.
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
   test.setTimeout(240_000);

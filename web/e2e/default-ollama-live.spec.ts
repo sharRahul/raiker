@@ -8,7 +8,7 @@ import { HOME_GREETING } from "./home";
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
 /**
- * BUG-270 — a fresh workspace must not name a model that is not installed.
+ * A fresh workspace must not name a model that is not installed.
  *
  * This spec used to assert the opposite: that Models, Chat and Build all read
  * "Gemma 4:31B Cloud" out of the box. They did, on a host with no `ollama`

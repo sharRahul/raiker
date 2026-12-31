@@ -29,7 +29,7 @@
   let eventRead = 0;
   let eventScope = "";
 
-  // BUG-254 — a connected subscription states how much of its own window is
+  // A connected subscription states how much of its own window is
   // left as part of a turn. Shown here because this is where an owner comes to
   // ask "what is going on right now", and hitting a limit mid-turn is exactly
   // the thing that page should have warned about. Only providers that actually
@@ -47,7 +47,7 @@
   }
 
   /*
-   * REM-ACTIVITY — the timeline first, the raw forms one press away.
+   * The timeline first, the raw forms one press away.
    *
    * Everyday audit questions arrive here already scoped: a task links to its
    * own events, an approval links to the turn that raised it. The page
@@ -95,7 +95,7 @@
     }
   }
 
-  // ── BUG-231 — the record, taken out of the product ─────────────────────
+  // ── The record, taken out of the product ─────────────────────
   // An audit trail that cannot leave is not usable as evidence in a review, an
   // incident write-up, or a second tool. Asking for an export is itself a
   // governed action and appears in the log it exported; what comes out carries
@@ -292,7 +292,7 @@
       </button>
     </p>
   {/if}
-  <!-- UX-5 — a table wider than the screen scrolls sideways; the region takes
+  <!-- A table wider than the screen scrolls sideways; the region takes
        focus so a keyboard can scroll it too (axe scrollable-region-focusable). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="card list-card" tabindex="0" role="region" aria-label="Events">
@@ -405,7 +405,7 @@
   .apply {
     margin-bottom: 2px;
   }
-  /* REM-ACTIVITY — the scope strip. Never folded, because reading a filtered
+  /* The scope strip. Never folded, because reading a filtered
      timeline as the whole record is the one way this page could mislead. */
   .scope {
     margin: 0 0 var(--space-3);

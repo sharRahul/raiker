@@ -1,10 +1,10 @@
 /**
- * The second 2026-10-03 round: §3.10 Messaging (UX-MSG-03 to -06), §3.11 MCP
- * (UX-MCP-02, -03), and UX-CHAT-03 to -05 and UX-MODEL-03, driven against a
+ * The second 2026-10-03 round: Messaging, MCP,
+ * Chat and Models, driven against a
  * running host.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, with
- * Anthropic connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
+ * the hosted provider connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
  * typed into the Connect dialog, never written here. The host is started with
  * `RAIKER_CHANNEL_EGRESS_ALLOWLIST=127.0.0.1:8799` and an inbound secret in
  * `RAIKER_LIVE_CHANNEL_SECRET`; a local sink on 8799 records what arrives.
@@ -80,7 +80,7 @@ test("a channel is set up in order, and tested before it is turned on", async ({
   await row.locator("form").getByRole("button", { name: "Pair", exact: true }).click();
   await expect(page.getByText(/It is switched off until you turn it on/i)).toBeVisible({ timeout: 30_000 });
 
-  // UX-MSG-03 — six steps, the first unfinished one carrying its control.
+  // Six steps, the first unfinished one carrying its control.
   const steps = row.getByRole("list", { name: "Webhooks setup" });
   await expect(steps.getByRole("listitem")).toHaveCount(6);
   const current = steps.locator('[aria-current="step"]');
@@ -90,12 +90,12 @@ test("a channel is set up in order, and tested before it is turned on", async ({
   await current.getByRole("button", { name: "Choose who you are" }).click();
   await row.getByLabel("You on this channel", { exact: true }).selectOption("ops");
   await row.getByLabel("Inbound").selectOption("new_turn");
-  // UX-MSG-01 — the conversation is a choice, not a typed id.
+  // The conversation is a choice, not a typed id.
   await expect(row.getByLabel("Conversation", { exact: true })).toBeVisible();
   await row.getByRole("button", { name: "Save routing" }).click();
   await expect(steps.locator('[aria-current="step"]')).toContainText("Test delivery", { timeout: 30_000 });
 
-  // UX-MSG-04 — no address yet, so the test cannot run; setting one is the step.
+  // No address yet, so the test cannot run; setting one is the step.
   await expect(row.getByRole("button", { name: "Send a test delivery" })).toBeDisabled();
   await steps.getByRole("button", { name: "Set delivery address" }).click();
   await row.getByLabel("Delivery address", { exact: true }).fill(SINK_URL);
@@ -141,7 +141,7 @@ test("a message's stages are separate facts, and a refused sender is a failure",
   test.setTimeout(300_000);
   expect(SECRET, "set RAIKER_LIVE_CHANNEL_SECRET").not.toBe("");
   await signInAsOwner(page, BASE);
-  // A real turn from the owner over the webhook: Anthropic answers it.
+  // A real turn from the owner over the webhook: the hosted provider answers it.
   const owner = await page.request.post(`${BASE}/api/channels/channel.webhooks/inbound`, {
     headers: { "X-Raiker-Channel-Secret": SECRET },
     data: { sender_id: "ops", text: "Reply with the single word: received." },
@@ -167,7 +167,7 @@ test("a message's stages are separate facts, and a refused sender is a failure",
   }
   await expect(mine).toContainText("Answered and returned to the caller");
 
-  // UX-MSG-05 — what the route does, stated by the server.
+  // What the route does, stated by the server.
   await row.getByText(/What this route does/).click();
   await expect(row).toContainText("Only you. Other allowed senders are recorded.");
   await expect(row).toContainText("Each message starts a new conversation.");
@@ -230,7 +230,7 @@ test("an MCP server says what it can reach before it is tested, and why to trust
   await expect(page.getByText(/Created “Protocolsample”/)).toBeVisible({ timeout: 30_000 });
   const card = page.locator("li.card").filter({ hasText: "Protocolsample" });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  // UX-MCP-02 — open until it has been tested.
+  // Open until it has been tested.
   const reach = card.locator("details.scope");
   await expect(reach).toHaveAttribute("open", "");
   await expect(reach).toContainText("Not confined — the process has this machine's network.");
@@ -245,7 +245,7 @@ test("an MCP server says what it can reach before it is tested, and why to trust
   await expect(page.getByText(/Protocolsample: connected · 2 tool/)).toBeVisible({ timeout: 60_000 });
   const tested = page.locator("li.card").filter({ hasText: "Protocolsample" });
   await expect(tested.locator("details.scope")).not.toHaveAttribute("open", "");
-  // UX-MCP-03 — what it says it is for, labelled as its own words.
+  // What it says it is for, labelled as its own words.
   await expect(tested).toContainText("It says:");
   await expect(tested).toContainText(/Last used .* · last \d+: \d+ ok/);
   await capture(page, join(SHOTS, "08-mcp-trust-after-test.png"), tested);
@@ -278,13 +278,13 @@ test("Chat says what filing means, labels its background work and groups its act
 
   await chooseModelForTurn(page, HAIKU);
   await sendTurn(page, "Reply with the single word: filed.");
-  // A real answer from Anthropic, under the turn that asked for it.
+  // A real answer from the hosted provider, under the turn that asked for it.
   await expect(page.locator(".turn").getByText(/^filed\.?$/i).first()).toBeVisible({ timeout: 120_000 });
 
-  // UX-CHAT-05 — three named groups.
+  // Three named groups.
   await page.getByRole("button", { name: "Conversation actions" }).click();
   const menu = page.getByRole("menu", { name: "Conversation actions" });
-  // UX-CHAT-04 / QUI-Q05 — the toggle is drawn only when background work
+  // The toggle is drawn only when background work
   // exists; the menu always reaches the rail.
   await expect(menu.getByRole("menuitem", { name: "Background work" })).toBeVisible();
   await expect(menu.getByRole("group", { name: "Conversation" })).toBeVisible();

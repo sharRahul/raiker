@@ -2,7 +2,7 @@
 // font, no CDN — so the SPA works fully offline behind the loopback origin.
 // Rendered by components/Icon.svelte.
 //
-// BUG-37 — three things the set was missing:
+// Three things the set was missing:
 //
 // 1. **One optical size per role.** `ICON_SIZE` names the four sizes this app
 //    actually needs. Call sites passed 14, 15, 16, 17, 18, 20 and 22 more or
@@ -79,21 +79,21 @@ export type IconName =
   | "board"
   | "layers"
   | "bell"
-  // BUG-26 — the image inspection controls.
+  // The image inspection controls.
   | "zoom-in"
   | "zoom-out"
   | "fit"
   | "rotate"
-  // BUG-28 — taking a generated artifact away with you.
+  // Taking a generated artifact away with you.
   | "download"
-  // BUG-23 — the code-block copy action, as a glyph rather than a word.
+  // The code-block copy action, as a glyph rather than a word.
   | "copy"
-  // BUG-27 — opening the exact passage a memory or a file came from.
+  // Opening the exact passage a memory or a file came from.
   | "quote"
   // An unstarted plan step: an empty ring, deliberately the quietest glyph in
   // the set so a checklist reads by its *completed* marks rather than its gaps.
   | "circle"
-  // BUG-206 slice C — one glyph per tool family, so a transcript row tells you
+  // One glyph per tool family, so a transcript row tells you
   // the *kind* of work before you read the words. Four families reuse a glyph
   // the set already had, and that already means the same thing there: `file`
   // for a read, `branch` for the repository, `connections` for a connector,
@@ -103,15 +103,15 @@ export type IconName =
   | "globe"
   | "memory"
   | "agent"
-  // B18 — the overflow handle. Three dots is the one glyph a reader already
+  // The overflow handle. Three dots is the one glyph a reader already
   // knows means "the rest of the actions", and it earns its place because the
   // alternative was six labelled buttons under every message.
   | "more"
   // The neutral fallback. A tool with no family still renders as a tool, which
   // is the difference between "Raiker did something you cannot name" and the
-  // silence BUG-206 was filed about.
+  // silence this guards against.
   | "tool"
-  // BUG-251 — "go up one folder" in the path picker. Its own glyph rather than a
+  // "go up one folder" in the path picker. Its own glyph rather than a
   // rotated `chevron-right`: a bare chevron beside a path reads as "expand this",
   // and the folder is the half that says which direction is meant.
   | "folder-up"
@@ -122,16 +122,16 @@ export type IconName =
   | "home"
   | "design"
   | "map"
-  // COMPOSER-03 — the composer's one "bring something into this turn" control.
+  // The composer's one "bring something into this turn" control.
   // It was a file glyph, which named one of the six things the menu offers.
   | "plus"
-  // QUI-C01 — rename. A pen, not `file-edit`: what is edited is a name.
+  // Rename. A pen, not `file-edit`: what is edited is a name.
   | "pencil"
-  // QUI-F15 — Pin a block to the Library, and the Library itself: a pushpin,
+  // Pin a block to the Library, and the Library itself: a pushpin,
   // and three spines on a shelf (the folder already means a project).
   | "pin"
   | "library"
-  // QUI-F03 — make this a goal: a flag on a pole.
+  // Make this a goal: a flag on a pole.
   | "goal";
 
 // Each icon is one or more SVG path `d` strings (stroke, round caps).
@@ -209,10 +209,10 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     "M9.5 11.5h5",
   ],
   "chevron-down": ["M6 9.5 12 15.5 18 9.5"],
-  // UX-SETPOP-03 — the More sheet's Back, where a phone's own back control sits.
+  // The More sheet's Back, where a phone's own back control sits.
   "chevron-left": ["M14.5 6 8.5 12 14.5 18"],
   "chevron-right": ["M9.5 6 15.5 12 9.5 18"],
-  // BUG-288 — the ascending half of a sortable column header. The set had
+  // The ascending half of a sortable column header. The set had
   // down and right and no up, so a sort direction could only be drawn by
   // rotating something, which is a different thing from having the glyph.
   "chevron-up": ["M6 14.5 12 8.5 18 14.5"],
@@ -229,7 +229,7 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   ],
   "fast-forward": ["M5 5.5 12 12 5 18.5V5.5Z", "M12 5.5 19 12l-7 6.5V5.5Z"],
   info: ["M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z", "M12 11v5", "M12 7.5v.5"],
-  // QUI-L05 — the help panel's "?".
+  // The help panel's "?".
   help: [
     "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z",
     "M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.5",
@@ -324,7 +324,7 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     "M9.5 6.5C7 7.6 5.5 9.8 5.5 12.5v5h5v-5h-3c0-1.8.8-3.2 2.6-4.1Z",
     "M18.5 6.5c-2.5 1.1-4 3.3-4 6v5h5v-5h-3c0-1.8.8-3.2 2.6-4.1Z",
   ],
-  // BUG-206 slice C. A page with a nib over its lower corner: the file family
+  // A page with a nib over its lower corner: the file family
   // that *changes* something, deliberately different at 16px from plain `file`.
   "file-edit": [
     "M13 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8",

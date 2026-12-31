@@ -1,6 +1,6 @@
-"""BUG-322 and DEC-24 step 6 — damaged search indexes, named where an owner looks.
+"""Damaged search indexes, named where an owner looks.
 
-FIXED-763 named a damaged text index, but only inside Diagnostics' fold and
+An earlier change named a damaged text index, but only inside Diagnostics' fold and
 only when somebody opened it. The check now runs on the host tick and records
 its answer, the Overview's attention list reads that record, and the owner is
 told once. A vector is a projection like a text index: one that cannot be read

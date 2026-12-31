@@ -1,4 +1,4 @@
-"""QUI-F21 — a project's own permission limits.
+"""A project's own permission limits.
 
 Owner-scoped and human-only: a limit is set on the project's page by the owner,
 never by a model, a schedule or a connector. Limits only narrow what the

@@ -1,4 +1,4 @@
-"""TOOL-01 — what happened to this conversation's background commands.
+"""What happened to this conversation's background commands.
 
 A command started with ``run_command`` in the background used to be known to a
 later turn only if the model remembered to poll ``background_run``. Each turn

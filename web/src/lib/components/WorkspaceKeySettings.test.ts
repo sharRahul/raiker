@@ -4,7 +4,7 @@ import { setToken } from "../api";
 import { stubFetch } from "../test-helpers";
 import WorkspaceKeySettings from "./WorkspaceKeySettings.svelte";
 
-/** BUG-354 — the workspace key is rotated in place, on a step-up, and old backups keep their key. */
+/** The workspace key is rotated in place, on a step-up, and old backups keep their key. */
 const CURRENT = "a".repeat(16);
 const RETIRED = "b".repeat(16);
 

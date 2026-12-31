@@ -2,7 +2,7 @@
   /**
    * A turn's answer, rendered from the parts it declared.
    *
-   * BUG-288. Before this, an answer was one string and everything in it was
+   * Before this, an answer was one string and everything in it was
    * inferred from the characters. A turn can now declare that a section *is* a
    * table or a series, the runtime validates the payload the way it validates
    * any other model-proposed argument, and this renders each part as the thing
@@ -64,7 +64,7 @@
     citations?: ReadonlySet<string>;
     oncite?: (sourceId: string) => void;
     /**
-     * Quiet UI 04 — more than three blocks is a report, and a report belongs
+     * More than three blocks is a report, and a report belongs
      * in a document. The surface decides what *Create document* does; with no
      * handler the offer is not shown.
      */
@@ -72,7 +72,7 @@
     /** The turn is still streaming: `raiker:` fences are held back until it ends. */
     streaming?: boolean;
     /**
-     * QUI-F15 — pin or unpin the block at this place in `parts`. The surface
+     * Pin or unpin the block at this place in `parts`. The surface
      * passes it only for a stored turn; it resolves to what the toolbar says.
      */
     onpin?: (index: number) => Promise<string>;

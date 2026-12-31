@@ -2,7 +2,7 @@
 // display locale below.
 
 /**
- * DEC-21 General — the owner's "Dates and times" format, which every date and
+ * The owner's "Dates and times" format, which every date and
  * time in the interface is written in.
  *
  * The Language setting used to promise "interface text and formatting" and do
@@ -61,7 +61,7 @@ export function relativeTime(iso: string | null | undefined, now: Date = new Dat
 }
 
 /**
- * BUG-279 — the same compactness, for a time that has not happened yet.
+ * The same compactness, for a time that has not happened yet.
  *
  * `relativeTime` is a *past* formatter, and it says so honestly: a future
  * instant falls through to `formatTimestamp` and renders as a full locale
@@ -220,8 +220,8 @@ export function providerName(provider: string | null | undefined): string {
 /**
  * What to call one profile: the owner's own name for a custom endpoint when
  * they gave one ("Home GPU"), otherwise the provider's name. Named endpoints,
- * so four OpenAI-compatible endpoints are not four rows all
- * called "OpenAI-compatible".
+ * so four chat-completions endpoints are not four rows all
+ * called "chat-completions".
  */
 export function profileLabel(profile: { provider: string; connection_label?: string | null }): string {
   const named = (profile.connection_label ?? "").trim();

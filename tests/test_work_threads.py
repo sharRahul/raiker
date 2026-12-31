@@ -1,9 +1,9 @@
-"""GAP-CHAT C18 — the cross-chat surface.
+"""The cross-chat surface.
 
 Chat search covered titles and message text, which answers *"where did I say
 that"*. It could not answer *"what am I working on"*: there was no view across
 projects, and no way to reach — let alone resume — the threads a routine is
-advancing. Those threads did not exist as threads until C11 gave each task a
+advancing. Those threads did not exist as threads until each task got a
 conversation.
 
 `GET /api/work-threads` is the join nothing was performing. Every field it

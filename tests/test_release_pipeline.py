@@ -1,4 +1,4 @@
-"""BUG-44 — the release build, its matrix, and the honesty of both.
+"""The release build, its matrix, and the honesty of both.
 
 The signing identities live in GitHub secrets and the per-OS runners live in
 GitHub Actions, so the two things worth testing on any machine are the decisions
@@ -205,7 +205,7 @@ def test_the_channel_index_is_signed_and_names_one_artifact_per_target(
     for target_id, entry in index["artifacts"].items():
         assert entry["artifact"].endswith(f"{target_id}.zip")
         assert entry["signed"] is True
-        # DEC-21 Updates: the size the Updates page shows and the download is
+        # The size the Updates page shows and the download is
         # bounded by is the artifact's real size, under the index signature.
         assert entry["size"] == (out / entry["artifact"]).stat().st_size
     assert "notes" not in index
@@ -358,7 +358,7 @@ def test_an_index_for_another_target_is_refused_not_ignored(
 def test_the_artifact_records_the_wheels_it_shipped(
     source_root: Path, tmp_path: Path
 ) -> None:
-    """GCR-41 — what a build resolved must be readable from the build.
+    """What a build resolved must be readable from the build.
 
     The release resolves its dependencies on the target's own runner, which is
     what makes the artifact installable offline. Nothing wrote down *what* it
@@ -445,7 +445,7 @@ def test_a_release_carries_a_signed_provenance_record_and_checksums(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """DEC-17 step 10 — artifacts bound by digest to the commit, the lock and the SBOM."""
+    """Artifacts bound by digest to the commit, the lock and the SBOM."""
     import json
 
     monkeypatch.setenv("RAIKER_RELEASE_SIGNING_KEY", signing_key.hex())

@@ -1,5 +1,5 @@
 /**
- * QUI-F03 / BUG-355 — a goal's intake, started from Chat.
+ * A goal's intake, started from Chat.
  *
  * *Make this a goal* on a turn, and *Track it* on a goal Raiker noticed, open
  * Work › Goals with the form filled in from the owner's own words. Goals is

@@ -18,7 +18,7 @@ class PromptHookError(ValueError):
 def _event_data(hook_input: HookInput) -> str:
     """Bound and redact the untrusted event data sent to the advisory model.
 
-    BUG-226 — the same function the `http` handler uses to build what *it* sends
+    The same function the `http` handler uses to build what *it* sends
     outward. One definition of "what a hook may reveal", because two copies of
     that rule is exactly the pair that drifts apart and turns one of them into a
     leak.

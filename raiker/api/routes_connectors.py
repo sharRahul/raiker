@@ -61,12 +61,12 @@ class ConnectorActionRequest(StrictRequest):
     operation_id: str = Field(min_length=1, max_length=200)
     arguments: dict[str, Any] = Field(default_factory=dict)
     session_id: str = Field(default="connector_store", max_length=200)
-    #: QUI-F07 — the named account to act as; omitted means the default account.
+    #: The named account to act as; omitted means the default account.
     account_id: str | None = Field(default=None, max_length=64)
 
 
 class ConnectorAccountRequest(StrictRequest):
-    """QUI-F07 — the owner's name for an account: "Work Gmail"."""
+    """The owner's name for an account: "Work Gmail"."""
 
     label: str = Field(min_length=1, max_length=60)
 
@@ -192,7 +192,7 @@ async def install_connector(
                ON CONFLICT(principal_id, connector_id) DO UPDATE SET updated_at=excluded.updated_at""",
             (session.principal_id, connector_id, now, now),
         )
-    # QUI-P04 — a new connection starts Read only; changing that is the owner's.
+    # A new connection starts Read only; changing that is the owner's.
     connector_policy.start_new(store, session.principal_id, connector_id)
     installed: ConnectorInstalled = {
         "ok": True, "connector_id": connector_id, "installed": True, "enabled": False
@@ -218,7 +218,7 @@ async def uninstall_connector(
             (session.principal_id, connector_id),
         )
     if cursor.rowcount:
-        # QUI-F07 — and every further account, with its credential.
+        # Every further account, with its credential.
         accounts.remove_all(store, session.principal_id, connector_id)
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail={"reason_code": "connector_not_installed"})
@@ -282,7 +282,7 @@ async def list_connector_accounts(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F07 — this connector's named accounts, default first. Never a credential."""
+    """This connector's named accounts, default first. Never a credential."""
     session, _principal = _auth_data
     definition = _definition(connector_id)
     store = SQLiteStore(_ws(request))
@@ -302,7 +302,7 @@ async def add_connector_account(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F07 — add a named account. It has no credential until one is saved for it."""
+    """Add a named account. It has no credential until one is saved for it."""
     session, _principal = _auth_data
     _definition(connector_id)
     store = SQLiteStore(_ws(request))
@@ -326,7 +326,7 @@ async def rename_connector_account(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F07 — name an account, the default included ("Work Gmail")."""
+    """Name an account, the default included ("Work Gmail")."""
     session, _principal = _auth_data
     _definition(connector_id)
     store = SQLiteStore(_ws(request))
@@ -349,7 +349,7 @@ async def remove_connector_account(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F07 — remove a further account and its credential. The default stays."""
+    """Remove a further account and its credential. The default stays."""
     session, _principal = _auth_data
     store = SQLiteStore(_ws(request))
     try:
@@ -368,7 +368,7 @@ async def set_connector_account_credentials(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F07 — the credential for one named account, in that account's own slot."""
+    """The credential for one named account, in that account's own slot."""
     session, _principal = _auth_data
     definition = _definition(connector_id)
     store = SQLiteStore(_ws(request))
@@ -441,7 +441,7 @@ async def invoke_connector_action(
         operation, _base_url = invoker._operation(connector_id, body.operation_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"reason_code": str(exc)}) from exc
-    # QUI-F07 — the account is resolved here, by the server, so the approval
+    # The account is resolved here, by the server, so the approval
     # names the account the write will really use; an unknown one is refused.
     try:
         account_id, account_label = accounts.resolve(
@@ -450,7 +450,7 @@ async def invoke_connector_action(
         )
     except accounts.AccountError as exc:
         raise _account_refusal(exc) from exc
-    # QUI-P04 — the connection's preset narrows what its manifest allows: Read
+    # The connection's preset narrows what its manifest allows: Read
     # only refuses a change outright, Ask first sends every change to
     # the owner, Custom adds nothing.
     preset = connector_policy.get(store, session.principal_id, connector_id)
@@ -520,7 +520,7 @@ async def invoke_connector_action(
 
 
 class ConnectorPresetRequest(StrictRequest):
-    """QUI-P04 — Read only, Ask first, or Custom."""
+    """Read only, Ask first, or Custom."""
 
     preset: str = Field(min_length=1, max_length=16)
 
@@ -552,7 +552,7 @@ async def connector_activity(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-P04 — what Raiker last did with this connection: the newest ten calls."""
+    """What Raiker last did with this connection: the newest ten calls."""
     session, _principal = _auth_data
     store = SQLiteStore(_ws(request))
     with store.connect() as connection:

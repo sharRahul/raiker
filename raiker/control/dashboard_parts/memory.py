@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Memory review and control: proposals, lifecycle, import and export, integrity,
-observations and the embedding engine (GCR-43).
+observations and the embedding engine.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -40,7 +40,7 @@ _LOG = logging.getLogger(__name__)
 
 
 def _background_index_view(workspace_root: str | Path) -> BackgroundIndexView | None:
-    """FIXED-1426 — the background indexer's last pass, as Memory shows it.
+    """The background indexer's last pass, as Memory shows it.
 
     The worker writes its outcome to ``logs/background-index.json``; before its
     first pass there is nothing to say unless it is switched off.
@@ -82,7 +82,7 @@ class MemoryService:
         """List approved memories with their governance metadata + pin state.
 
         ``include_inactive`` adds archived and expired records for the Memory
-        page, which offers to restore or extend them (UX-MEM-02/03). Every
+        page, which offers to restore or extend them. Every
         other caller — the source resolver and export among them — reads the
         active records only, as before.
         """
@@ -102,7 +102,7 @@ class MemoryService:
             )
             for e in entries
         }
-        # UX-MEM-05 — which turns were given each record, read from the ledger
+        # Which turns were given each record, read from the ledger
         # the transcript's "Remembered" strip reads. The lifecycle `recall`
         # event is the other path into a context (retrieval augmentation); it
         # names no turn, so it can move "last included" but not the link.
@@ -158,7 +158,7 @@ class MemoryService:
             )
             for e in entries
         ]
-        # DEC-13 step 3 — the review order, as named reasons the page can say.
+        # The review order, as named reasons the page can say.
         from dataclasses import asdict, replace
 
         from raiker.memory.review_priority import review_reasons
@@ -211,7 +211,7 @@ class MemoryService:
         )
         if not proposals:
             return proposals
-        # FIXED-1439 — a proposal that repeats an approved memory says so.
+        # A proposal that repeats an approved memory says so.
         repeats = self._repeat_index(acting_principal_id or "")
         rows = []
         for row in proposals:
@@ -361,7 +361,7 @@ class MemoryService:
         acting_principal_id: str | None,
         scope: str = "project",
     ) -> ControlResult:
-        """QUI-F20 — the owner corrected Raiker; offer the correction as a memory.
+        """The owner corrected Raiker; offer the correction as a memory.
 
         Only a proposal: it waits in Memory › Suggestions exactly like one the
         runtime extracted, and becomes a memory only through the same
@@ -379,7 +379,7 @@ class MemoryService:
         user_id = self.store.principal_user_id(acting_principal_id or "")
         if session is None or (session.get("user_id") is not None and str(session["user_id"]) != user_id):
             return ControlResult(ok=False, reason_code="session_not_found")
-        # Review 07 §2 — an Incognito conversation leaves no durable memory.
+        # An Incognito conversation leaves no durable memory.
         if session.get("incognito"):
             return ControlResult(ok=False, reason_code="incognito_conversation")
         if scope not in {"user", "project"}:
@@ -411,7 +411,7 @@ class MemoryService:
             if reused is None:
                 return ControlResult(ok=False, reason_code="memory_already_proposed")
             candidate_id = reused
-        # Review 07 §2 — a fact that repeats or contradicts an approved one says
+        # a fact that repeats or contradicts an approved one says
         # so before it is saved, so the owner can replace it or keep both.
         from raiker.memory.near_duplicate import nearest_approved
 
@@ -489,7 +489,7 @@ class MemoryService:
         })
 
     def memory_maintenance_preview(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """Review 07 §4 — what maintenance would change. Reads only."""
+        """What maintenance would change. Reads only."""
         if not self._is_human(acting_principal_id):
             return ControlResult(ok=False, reason_code="not_authorized_human")
         from raiker.memory.maintenance import maintenance_preview
@@ -501,7 +501,7 @@ class MemoryService:
     def apply_memory_maintenance(
         self: DashboardService, changes: list[dict[str, Any]], acting_principal_id: str | None
     ) -> ControlResult:
-        """Review 07 §4 — apply only the changes the owner picked from a preview."""
+        """Apply only the changes the owner picked from a preview."""
         if not self._is_human(acting_principal_id):
             return ControlResult(ok=False, reason_code="not_authorized_human")
         from raiker.memory.maintenance import apply_maintenance
@@ -591,7 +591,7 @@ class MemoryService:
         from raiker.memory.store import MemoryGovernance, write_memory
 
         if str(candidate["memory_type"]) == "check_fix":
-            # RU-12 — keeping a check-fix lesson fixes the declared check too.
+            # Keeping a check-fix lesson fixes the declared check too.
             from raiker.memory.lessons import apply_check_fix, parse_check_fix
 
             fix = parse_check_fix(text)
@@ -604,7 +604,7 @@ class MemoryService:
             workspace_root=self.workspace_root,
             scope=str(candidate["scope"]),
             memory_type=str(candidate["memory_type"]),
-            # Review 07 §1 — a fact the owner taught from a conversation says
+            # a fact the owner taught from a conversation says
             # so, and keeps the conversation and turn it came from.
             source="owner" if candidate.get("source_role") == "owner_correction" else "human_approved_proposal",
             store=self.store,
@@ -1016,7 +1016,7 @@ class MemoryService:
 
     @staticmethod
     def _import_source_class(memories: list[dict[str, Any]]) -> str:
-        """UX-MEM-08 — what kind of file this is, read from its shape alone.
+        """What kind of file this is, read from its shape alone.
 
         ``raiker_export`` when every record carries the fields Raiker's own
         export writes (an id, a creation time and an approval state);
@@ -1048,7 +1048,7 @@ class MemoryService:
     def preview_memory_import(
         self: DashboardService, memories: list[dict[str, Any]], acting_principal_id: str | None
     ) -> ControlResult:
-        """BUG-244 and UX-MEM-08 — what each record in this file would do.
+        """What each record in this file would do.
 
         A read, and only a read: it writes nothing, proposes nothing, and is
         safe to call as often as a file is chosen. Every record gets one status
@@ -1129,13 +1129,13 @@ class MemoryService:
     ) -> ControlResult:
         """Write reviewed records as one batch the owner can take back.
 
-        BUG-244 — the skip is the default rather than the only behaviour. An
+        The skip is the default rather than the only behaviour. An
         owner who means to store the same sentence at a second scope is doing
         something legitimate, and the record they would be duplicating is named
         in the preview, so ``skip_duplicates=False`` is an informed choice
         rather than a way around a rule.
 
-        UX-MEM-08 — ``exclude_indices`` are the records the owner chose to skip
+        ``exclude_indices`` are the records the owner chose to skip
         in the preview. They are skipped here, by the server, so the receipt
         counts what the owner decided rather than what the browser happened to
         send. The receipt is a batch row naming every record written, which is
@@ -1235,7 +1235,7 @@ class MemoryService:
             data={
                 # `count` is what actually changed, not how many records were
                 # offered. An import that reported four and wrote one was the
-                # half of BUG-244 a reader could not see.
+                # half a reader could not see.
                 "count": imported,
                 "reviewed": len(memories),
                 "imported": imported,
@@ -1251,7 +1251,7 @@ class MemoryService:
     def list_memory_import_batches(
         self: DashboardService, acting_principal_id: str | None
     ) -> ControlResult:
-        """UX-MEM-08 — the recent import receipts, newest first."""
+        """The recent import receipts, newest first."""
         if not self._is_human(acting_principal_id):
             return ControlResult(ok=False, reason_code="not_authorized_human")
         batches = self.store.list_memory_import_batches(
@@ -1284,7 +1284,7 @@ class MemoryService:
     def undo_memory_import(
         self: DashboardService, batch_id: str, acting_principal_id: str | None
     ) -> ControlResult:
-        """UX-MEM-08 — take an import back, record by record.
+        """Take an import back, record by record.
 
         Each record the batch wrote is forgotten through the same governed
         forget the Memory page uses, so it leaves the tombstone and lifecycle
@@ -1353,7 +1353,7 @@ class MemoryService:
     def session_recall(
         self: DashboardService, session_id: str, *, turn_id: str | None, acting_principal_id: str
     ) -> ControlResult:
-        """C17 — the memories a conversation's turns were actually given.
+        """The memories a conversation's turns were actually given.
 
         Read live from the memory store rather than from a copy taken at recall
         time, so a memory corrected since the turn ran reads as it is now, and
@@ -1395,7 +1395,7 @@ class MemoryService:
                 "text": entry.text,
                 "scope": entry.scope,
                 "pinned": memory_id in pinned,
-                # Review 07 §1 — why it reached the turn, where it came from,
+                # Why it reached the turn, where it came from,
                 # and whether it has changed since. "" reason: a turn recorded
                 # before reasons were kept, which the transcript says plainly.
                 "reason": str(row.get("reason") or ""),
@@ -1404,7 +1404,7 @@ class MemoryService:
                 "changed_since_turn": changed_since_turn,
                 "expires_at": entry.expires_at,
             })
-        # MEM-MODE-02 — and which mode and backend each turn ran under, so the
+        # Which mode and backend each turn ran under, so the
         # transcript can say it even for a turn that recalled nothing.
         disclosures = [
             {
@@ -1428,7 +1428,7 @@ class MemoryService:
         )
 
     def memory_integrity(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """MEM-09 — the integrity report, on request, where the owner can read it.
+        """The integrity report, on request, where the owner can read it.
 
         The check itself has existed since the memory audit; nothing called it.
         A report that is computed and never displayed answers the first half of
@@ -1446,7 +1446,7 @@ class MemoryService:
         return ControlResult(ok=True, data={**asdict(report), "clean": report.clean})
 
     def rebuild_conversation_index(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """MEM-09's stated repair for a drifted `conversation_fts`.
+        """The stated repair for a drifted `conversation_fts`.
 
         Owner-started, and safe to run at any time: the index is a projection of
         `turns`, so rebuilding it recomputes every row from the table that owns
@@ -1457,7 +1457,7 @@ class MemoryService:
         return ControlResult(ok=True, data={"indexed_rows": self.store.rebuild_conversation_fts()})
 
     def rebuild_text_indexes(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """DEC-24 step 6's repair for a damaged text index — all three, at once.
+        """The repair for a damaged text index — all three, at once.
 
         Owner-started and as safe as the conversation rebuild above, for the
         same reason: each index is a projection, so dropping and recomputing it
@@ -1467,7 +1467,7 @@ class MemoryService:
         if not self._is_human(acting_principal_id):
             return ControlResult(ok=False, reason_code="not_authorized_human")
         counts = self.store.rebuild_text_indexes()
-        # BUG-322 — the attention item reads the recorded check; re-run it so
+        # The attention item reads the recorded check; re-run it so
         # a repair clears it now rather than at the next five-minute check.
         self.store.check_search_indexes()
         return ControlResult(
@@ -1476,7 +1476,7 @@ class MemoryService:
         )
 
     def remove_damaged_vectors(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """DEC-24 step 6's repair for damaged vectors.
+        """The repair for damaged vectors.
 
         A vector is computed from text that is still stored, so removing one
         that cannot be read loses nothing: the memory or chunk it belonged to
@@ -1495,7 +1495,7 @@ class MemoryService:
         )
 
     def list_observations(self: DashboardService, acting_principal_id: str | None) -> ControlResult:
-        """MEM-04 — what the runtime captured, and what it refused to.
+        """What the runtime captured, and what it refused to.
 
         The counters are part of the answer, not a convenience: an owner looking
         at an empty list needs to know whether nothing was produced or
@@ -1546,7 +1546,7 @@ class MemoryService:
                     gist_summary=gist[2] if gist else "",
                 )
             )
-        # MEM-07 - the retention class of every row was already stated and
+        # The retention class of every row was already stated and
         # nothing ever acted on it, so `turn_only` and `short_term_7_days`
         # records were kept forever. The sweep is still owner-confirmed rather
         # than automatic; what was missing was being *shown* what is due.
@@ -1730,7 +1730,7 @@ class MemoryService:
             # the first one is true today: the question is not embedded into the
             # space, so the vector leg is dropped and matching is still lexical.
             # The card has to say which it has, or it repeats the exact defect
-            # MEM-03 was raised to remove.
+            # this was raised to remove.
             retrieval=cast(
                 EmbeddingSpaceView,
                 {
@@ -1780,7 +1780,7 @@ class MemoryService:
     def build_memory_embedding_index(
         self: DashboardService, provider: str, model: str, acting_principal_id: str | None
     ) -> ControlResult:
-        """MEM-10 - embed the approved memories into a real semantic space.
+        """Embed the approved memories into a real semantic space.
 
         Delegated for the same reason ``create_mcp_server`` is: the capability
         gate, the policy review and the audit event live on the governed path,
@@ -1855,7 +1855,7 @@ class MemoryService:
     def set_memory_embedding_backend(
         self: DashboardService, backend: str, acting_principal_id: str | None
     ) -> ControlResult:
-        """Choose the embedding space recall searches (MEM-03, human-only).
+        """Choose the embedding space recall searches (human-only).
 
         Refused rather than coerced when the named space holds no vectors: a
         selection silently downgraded to the fallback is exactly the kind of
@@ -1882,7 +1882,7 @@ class MemoryService:
     def set_memory_recall_mode(
         self: DashboardService, mode: str, acting_principal_id: str | None
     ) -> ControlResult:
-        """MEM-MODE-02 — choose Off, Brief only or Search when relevant (human-only).
+        """Choose Off, Brief only or Search when relevant (human-only).
 
         An unknown mode is refused rather than coerced. Incognito is separate
         and still wins: this records the owner's choice, it does not lift it.

@@ -1,4 +1,4 @@
-"""Corrections become memory (Quiet UI 06, QUI-F20).
+"""Corrections become memory.
 
 The owner's correction is filed as a proposal and nothing more: it becomes a
 memory only through the human-only decision Memory › Suggestions uses, which

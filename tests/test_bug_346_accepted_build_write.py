@@ -1,6 +1,6 @@
-"""BUG-346 — an accepted Build write is applied once, or says exactly why not.
+"""An accepted Build write is applied once, or says exactly why not.
 
-Found driving BR-D01 live: on a fresh workspace with **File writes** and **Patch
+Found live: on a fresh workspace with **File writes** and **Patch
 apply** on, a Build turn proposed ``write_file``; the owner pressed **Accept**,
 the parked turn resumed, and its row read **Write file notes.txt failed**. No
 file was written, the model called its own call invalid, and the proposal's
@@ -177,7 +177,7 @@ class TestWithTheBuildSetupOn:
         assert [row["status"] for row in rows] == ["success"]
         assert rows[0]["completed_at"]
 
-        # BR-D01 reads those same records: the write is a change now.
+        # This reads those same records: the write is a change now.
         view = client.get(f"/api/sessions/{session_id}/turns/{turn_id}/outcome", headers=headers)
         assert view.status_code == 200, view.text
         assert view.json()["outcome"] == "completed_unverified", view.json()

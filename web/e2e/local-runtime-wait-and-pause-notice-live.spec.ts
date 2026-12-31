@@ -1,9 +1,9 @@
 /**
  * Two follow-ups from earlier live rounds, on a real local Ollama model.
  *
- * RT-WAIT-01 — a run that comes due while Ollama is not up waits for it and
+ * A run that comes due while Ollama is not up waits for it and
  * then completes, instead of being refused.
- * RT-PAUSE-12 — *nothing left to pause* goes away when the next turn starts.
+ * *nothing left to pause* goes away when the next turn starts.
  *
  * The spec starts and stops Ollama itself, so Ollama must not be running.
  * Needs a fresh `raiker-web`, RAIKER_LIVE_LOCAL_PROVIDER=ollama and
@@ -53,7 +53,7 @@ test("a due run waits for Ollama, and a leftover pause notice ends with its turn
   await signInAsOwner(page, BASE);
   await useLocalModel(page, BASE);
 
-  // RT-PAUSE-12 — pause while a plain answer is being written.
+  // Pause while a plain answer is being written.
   await sendTurn(page, "Write three short paragraphs about lighthouses. Use no tools.");
   await expect(page.locator(".message-bubble-raiker").last()).toContainText(/\w+ \w+ \w+/, { timeout: 240_000 });
   await page.getByRole("button", { name: "Pause", exact: true }).click();
@@ -67,7 +67,7 @@ test("a due run waits for Ollama, and a leftover pause notice ends with its turn
   await expect(notice).toHaveCount(0);
   await capture(page, join(SHOTS, "rt-pause-12-next-turn.png"));
 
-  // RT-WAIT-01 — due while Ollama is down.
+  // Due while Ollama is down.
   await stopOllama();
   const created = await page.request.post(`${BASE}/api/tasks`, {
     headers: await csrf(page),

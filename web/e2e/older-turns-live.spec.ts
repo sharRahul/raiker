@@ -4,8 +4,6 @@
  * the fifty-turn first page):
  *
  *   raiker-web --workspace <ws> --port 8765 --no-browser
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md): RT-PAGING-01, RT-PAGING-02.
  */
 import { join } from "node:path";
 

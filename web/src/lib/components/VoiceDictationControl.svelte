@@ -58,7 +58,7 @@
     /**
      * Whether this component draws its own "Dictate" button.
      *
-     * False in Chat and Build, where COMPOSER-02 moved every occasional control
+     * False in Chat and Build, where this work moved every occasional control
      * out of the permanent bar and the Add menu starts dictation through
      * `begin()` instead. The component still renders while dictation is running
      * — "Listening…", Done and Cancel are the state of a session in progress
@@ -90,7 +90,7 @@
     language?: SpeechLanguage;
     disabled?: boolean;
     /**
-     * Which speech runtime dictation will use (BUG-256).
+     * Which speech runtime dictation will use.
      *
      * A fact about this install, not a preference: `local` when the owner has
      * set a transcription runtime up on this machine, `unavailable` otherwise.
@@ -116,7 +116,7 @@
   let listening = $state(false);
   let phase = $state<RecognitionPhase>("listening");
   let errorMessage = $state("");
-  // VD-2 — information, not a failure: shown as a status, not an alert.
+  // Information, not a failure: shown as a status, not an alert.
   let noticeMessage = $state("");
   let snapshotDraft = "";
   let snapshotStart = 0;
@@ -440,7 +440,7 @@
   }
 
   /**
-   * COMPOSER-03 — start dictating from somewhere other than this component.
+   * Start dictating from somewhere other than this component.
    *
    * The trigger moved into the composer's Add menu, where every other way of
    * getting something into a turn now lives. The lifecycle did not move: the

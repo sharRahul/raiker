@@ -98,14 +98,14 @@ class ModelRouter:
         self.gateway_scope = gateway_scope or uuid4().hex
         self.registry = registry
         self.writer = writer
-        # GCR-14 — the connections this router's providers reuse. Every method
+        # The connections this router's providers reuse. Every method
         # below still builds a provider per call and closes it in a `finally`,
         # which is right; what it must not also do is throw away the TCP
         # connection and TLS session to a host it was talking to seconds ago.
         # The shared pool is the default because a router with no pool is the
         # behaviour this defect describes.
         self.client_pool = client_pool if client_pool is not None else provider_client_pool()
-        # BUG-254 — handed to every provider this router builds, so a
+        # Handed to every provider this router builds, so a
         # subscription that states its remaining window has somewhere to state
         # it. A router built without one still runs every turn.
         self.limit_window_sink = limit_window_sink
@@ -333,7 +333,7 @@ class ModelRouter:
         Catalogue membership alone does not prove billing/access is usable. This
         preflight is only called by an explicit owner readiness check and asks for
         a few output tokens with no tools, cache write, reasoning, or response
-        schema. Not one: OpenAI's reasoning models refuse a one-token budget with
+        schema. Not one: the chat-completions provider's reasoning models refuse a one-token budget with
         a 400, which read as "cannot execute this model with the current account".
         """
         model_provider = self._provider(profile, kind="probe")
@@ -476,7 +476,7 @@ class ModelRouter:
     def generate(self, provider: str, model: str, prompt: str) -> str:
         """One prompt, one answer, no conversation.
 
-        GCR-04 — no `context` parameter: one that changes nothing is worse than
+        No `context` parameter: one that changes nothing is worse than
         none. Build the messages you want and call :meth:`chat`.
         """
         return self.chat(provider, model, [ModelMessage(role="user", content=prompt)]).text
@@ -484,7 +484,7 @@ class ModelRouter:
     def default_provider(self) -> tuple[str, str]:
         """The registry's native default backend as ``(provider, model)``.
 
-        GCR-18 — no health check happens here, so it takes no timeout.
+        No health check happens here, so it takes no timeout.
         """
         profile = self.default_profile()
         return profile.provider, profile.model
@@ -507,7 +507,7 @@ class ModelRouter:
     def select_profile(self, profile_id: str) -> ModelProfile:
         """Make *profile_id* the active profile, refusing one that could not run.
 
-        GCR-02: the check is :meth:`~ModelProviderFactory.validate`, not a
+        The check is :meth:`~ModelProviderFactory.validate`, not a
         provider that gets built and dropped — each built provider holds an
         `httpx.AsyncClient` and its connection pool, and an owner selects
         repeatedly while looking for the right model.
@@ -524,7 +524,7 @@ class ModelRouter:
         native default — the profile :meth:`default_provider` returns and the one
         a turn with no selection actually runs on.
 
-        GCR-03: never a position in the shipped registry. `active_profile_id`
+        Never a position in the shipped registry. `active_profile_id`
         is set only by :meth:`select_profile`, which the web and gateway paths do
         not call, and judging a setting against the first registry entry refuses
         every reasoning value for a hosted model.
@@ -580,13 +580,13 @@ class ModelRouter:
             )
         try:
             profile = self.registry.resolve(provider, model)
-            # GCR-01 — through `_factory`, so launch validates the owner's saved
+            # Through `_factory`, so launch validates the owner's saved
             # endpoint, key and workspace rather than the profile's shipped
             # defaults. Built directly, this call could not see the connection
             # vault at all: a hosted profile that runs every turn was reported
             # as missing its API key the moment anyone pressed launch, and a
             # profile pointed at a saved endpoint was validated against the
-            # shipped one. GCR-02 — and it validates without opening a client.
+            # shipped one. It validates without opening a client.
             self.validate_profile(profile)
         except (RegistryError, ModelProviderError) as exc:
             if self.writer is not None:

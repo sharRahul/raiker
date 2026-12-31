@@ -1,4 +1,4 @@
-"""A plugin that is installed now provides something (BUG-221).
+"""A plugin that is installed now provides something.
 
 Installing a plugin used to validate a manifest, verify a supply chain, resolve a
 signature, write a record — and contribute nothing. The tab said so, which was

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BR-D05 — the repository's recent commits, and which of them Raiker made.
+   * The repository's recent commits, and which of them Raiker made.
    *
    * A commit Raiker records carries `Raiker-Session` and `Raiker-Turn`
    * trailers. Anyone can type a trailer, so the server checks each against this

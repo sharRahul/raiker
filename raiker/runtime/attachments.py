@@ -39,7 +39,7 @@ IMAGE_MEDIA_TYPES: dict[str, tuple[bytes, ...]] = {
     "image/webp": (b"RIFF",),  # plus a "WEBP" tag at offset 8, checked below
 }
 
-# Hard per-image size cap. Matches the Anthropic Messages API's 5 MB-per-image
+# Hard per-image size cap. Matches the Messages API's 5 MB-per-image
 # limit. The API body-size override for the upload route is derived from the
 # largest attachment cap.
 MAX_IMAGE_BYTES = 5_000_000
@@ -47,7 +47,7 @@ MAX_IMAGE_BYTES = 5_000_000
 # Plain-text document media types: extraction is a straight UTF-8 decode, so the
 # "magic" check is that the bytes really are clean text (see ``validate_text``).
 TEXT_DOCUMENT_MEDIA_TYPES: frozenset[str] = frozenset(
-    # QUI-C04 (2026-11-07) — JSON is read exactly like plain text: clean UTF-8 or refused.
+    # JSON is read exactly like plain text: clean UTF-8 or refused.
     {"text/plain", "text/markdown", "text/csv", "application/json"}
 )
 
@@ -64,13 +64,13 @@ DOCUMENT_MEDIA_TYPES: frozenset[str] = (
     TEXT_DOCUMENT_MEDIA_TYPES | {PDF_MEDIA_TYPE, DOCX_MEDIA_TYPE, XLSX_MEDIA_TYPE}
 )
 
-# Hard per-document size cap. Matches the Anthropic PDF API's 32 MB request
+# Hard per-document size cap. Matches the hosted provider's PDF API's 32 MB request
 # limit (also ≈ the hosted assistant's per-file upload cap), applied to every document
 # type. Extracted text is separately bounded by ``MAX_DOCUMENT_TEXT_CHARS``, so
 # the byte cap governs only the upload size, never how much lands in context.
 MAX_DOCUMENT_BYTES = 32_000_000
 
-# Largest page count read from a PDF (matches the Anthropic PDF API's 100-page
+# Largest page count read from a PDF (matches the hosted provider's PDF API's 100-page
 # limit). Extra pages are dropped with a truncated flag rather than rejected.
 MAX_PDF_PAGES = 100
 

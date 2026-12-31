@@ -1,4 +1,4 @@
-"""Tell the owner once when a search index is found damaged (BUG-322, DEC-24 step 6)."""
+"""Tell the owner once when a search index is found damaged."""
 
 from __future__ import annotations
 

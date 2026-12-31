@@ -1,4 +1,4 @@
-// DEC-22 steps 1–2 — every stop and steer a tab sends is numbered in order.
+// Every stop and steer a tab sends is numbered in order.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, nextControlSequence } from "./api";
 import { stubFetch } from "./test-helpers";

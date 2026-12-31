@@ -3,7 +3,7 @@
 A local model that does not call tools natively (Qwen 2.5 Coder 7B on Ollama,
 2026-12-05) writes the call as its whole reply instead:
 ``{"name": "memory_reflect", "arguments": {...}}``. The provider reads that
-text as the call it meant once the reply ends (BD-5), but it had already
+text as the call it meant once the reply ends, but it had already
 streamed every character as answer text, so the owner saw the literal JSON
 beside the tool receipt and the cited answer.
 

@@ -1,4 +1,4 @@
-// UX-DESIGN-03 — research becomes a named, sourced reference, sent only on consent.
+// Research becomes a named, sourced reference, sent only on consent.
 import { describe, expect, it } from "vitest";
 import {
   MAX_REFERENCE_TEXT_CHARS,

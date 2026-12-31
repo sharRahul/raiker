@@ -12,7 +12,7 @@ _PREFIXES = {
     "tool_",
     "pol_",
     "ckpt_",
-    # Checkpoint pre-image capture manifest entry (Workstream B / B1).
+    # Checkpoint pre-image capture manifest entry.
     "ckcap_",
     "task_",
     # One row of per-turn token accounting in the model usage ledger.
@@ -104,37 +104,37 @@ _PREFIXES = {
     "cred_",
     # Monitored MCP connections (Phase C): an owner-facing notification.
     "ntf_",
-    # DEC-24 step 5 — an encrypted workspace backup.
+    # An encrypted workspace backup.
     "bkp_",
-    # Scoped standing approval grants (Workstream F / F3).
+    # Scoped standing approval grants.
     "grn_",
     # Build workspace repository references: a workspace-contained local folder
     # or a GitHub `owner/repo` coordinate. A reference holds no credential and
     # grants no capability.
     "repo_",
-    # Capability-agnostic behaviour monitoring (BUG-76/77): one redacted
+    # Capability-agnostic behaviour monitoring: one redacted
     # activity row per governed capability invocation.
     "cact_",
-    # RAIKER-2021: one owner rule on the web egress blocklist. Holds a domain,
+    # One owner rule on the web egress blocklist. Holds a domain,
     # address, network or pattern — never a credential.
     "wbl_",
-    # RAIKER-2022: one owner decision to lend the git credential, scoped to a
+    # One owner decision to lend the git credential, scoped to a
     # single command or to a session. Holds the decision, never the token.
     "grant_",
     # Immutable command credential-delta resolution receipt.
     "dres_",
     # One durable governed command invocation.
     "cmd_",
-    # ADD-27 — the GitHub connection. A credential record (never the secret),
+    # The GitHub connection. A credential record (never the secret),
     # a sign-in attempt, and a repository-bound delegation.
     "gcred_",
     "ghauth_",
     "deleg_",
-    # BR-12 — what GitHub confirmed about a pull request Raiker opened.
+    # What GitHub confirmed about a pull request Raiker opened.
     "prr_",
-    # DW-01 to DW-11 — a Design document, design system, agent proposal,
+    # A Design document, design system, agent proposal,
     # export and Build handoff.
-    # PA-D01 / PA-D02 — a goal, one entry in its history, and an execution profile.
+    # A goal, one entry in its history, and an execution profile.
     "goal_",
     "gevt_",
     "xprof_",
@@ -143,12 +143,12 @@ _PREFIXES = {
     "dprop_",
     "dexp_",
     "dhand_",
-    # QUI-F15 — a block of an answer pinned to the Library.
+    # A block of an answer pinned to the Library.
     "pin_",
-    # ADR-0005 — composer personas.
+    # Composer personas.
     "persona_",
     "toolset_",
-    # QUI-F07 — a further named account on one connector.
+    # A further named account on one connector.
     "cacct_",
     # MCP elicitation — a connected server's question waiting on the owner.
     "elicit_",

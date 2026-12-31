@@ -209,7 +209,7 @@ def test_automatic_install_skips_a_release_still_uploading() -> None:
 
 
 def test_a_release_without_this_machines_build_is_passed_over() -> None:
-    """FIXED-1708 — b13795 settled with half its archives: none for Linux x64 or Windows."""
+    """b13795 settled with half its archives: none for Linux x64 or Windows."""
     from datetime import UTC, datetime
 
     from raiker.models.llama_cpp.releases import has_build

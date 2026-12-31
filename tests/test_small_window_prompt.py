@@ -1,6 +1,6 @@
 """A small context window carries short standing instructions and a smaller brief.
 
-Measured with the same chars/4 estimate the Memory Brief uses. FIXED-1436 cut the
+Measured with the same chars/4 estimate the Memory Brief uses. An earlier change cut the
 tool schemas on a ≤16,384-token window from ~5,500 to ~2,600 tokens; this cuts
 the standing instructions the same way and halves the Memory Brief, so the
 fixed part of a turn fits comfortably in a small window.

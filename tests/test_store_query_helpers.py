@@ -1,4 +1,4 @@
-"""OPT-06 stage B — one statement, one transaction, written once."""
+"""One statement, one transaction, written once."""
 
 from __future__ import annotations
 

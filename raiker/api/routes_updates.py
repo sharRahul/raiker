@@ -1,6 +1,6 @@
 """What Raiker says about its own build, and about updating it.
 
-BUG-44. The distribution design's release bar is that an owner can *understand
+The distribution design's release bar is that an owner can *understand
 whether it is running* and *safely control or remove it*. Half of understanding
 is knowing what "it" is: a signed release from a known channel, an unsigned test
 build, or a source checkout. That answer has to come from the build that produced
@@ -73,7 +73,7 @@ class UpdateNoticeRequest(StrictRequest):
 
 
 def _view(payload: dict[str, Any], workspace: str | Path) -> dict[str, Any]:
-    """DEC-21 Updates — each recovery point says whether it could open this data.
+    """Each recovery point says whether it could open this data.
 
     A build refuses a database a newer build shaped (``store_schema_newer``), so
     rolling back past a migration leaves the workspace locked until a backup

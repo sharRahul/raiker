@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F10 — the one confirmation dialog. Mounted once by the shell; asked
+   * The one confirmation dialog. Mounted once by the shell; asked
    * through `askConfirm` (`confirm.svelte.ts`). Buttons own their keyboard
    * activation; Enter in a valid text field submits. Destructive actions
    * initially focus Cancel.

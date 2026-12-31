@@ -1,4 +1,4 @@
-"""Revisions for what an owner configures on a project (§13.2 item 6).
+"""Revisions for what an owner configures on a project.
 
 Projects can be open in two tabs. The context editor saved whatever its
 textarea held, so a tab opened before the instructions were rewritten saved the

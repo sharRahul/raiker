@@ -338,7 +338,7 @@ def test_an_edit_approval_previews_against_the_copy(tmp_path: Path) -> None:
 
 
 def test_a_bare_read_in_a_managed_project_finds_the_projects_file(tmp_path: Path) -> None:
-    """BUG-361 — a managed project's bare path is read from the project.
+    """A managed project's bare path is read from the project.
 
     Its folder sits under the protected `.raiker/`, so the session stays bound
     to the workspace root; a bare read absent there falls back to the project,

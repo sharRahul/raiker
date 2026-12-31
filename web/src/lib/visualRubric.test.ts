@@ -9,7 +9,7 @@
  * and still be a wall of cards shouting in five colours.
  *
  * Most of that judgement stays human, and the rubric for it lives in
- * `docs/architecture/VISUAL_DESIGN_SPEC.md`. What is mechanised here is the
+ * the visual design rules. What is mechanised here is the
  * subset with an objective answer, and each one is a rule that was *actually
  * broken* at some point rather than a rule invented to have a test:
  *
@@ -98,7 +98,7 @@ describe("visual rubric", () => {
       "BuildView.svelte",
       "TasksView.svelte",
       "BuildSidePanel.svelte",
-      // QUI-G03 — the development-only gallery shows the bare empty state on
+      // The development-only gallery shows the bare empty state on
       // purpose: it is a specimen, not a screen anyone lands on.
       "StateGalleryView.svelte",
     ]);
@@ -171,7 +171,7 @@ describe("visual rubric", () => {
     // Chat is a conversation, Build is a workbench. The gap is not decoration -
     // it is what tells a first-time owner which of the two they are in.
     //
-    // COMPOSER-02 changed what is being counted rather than the rule. The old
+    // An earlier change changed what is being counted rather than the rule. The old
     // list counted `<select` and `<ComposerAttach`, which are no longer on
     // either bar: the attach control, the dictation trigger and the project
     // select are entries in the `+` menu now. What is left on a bar is what a
@@ -205,7 +205,7 @@ describe("visual rubric", () => {
   });
 
   it("keeps Chat and Build to two utility entry points before the model", () => {
-    // COMPOSER-02/COMPOSER-20 rule 3: at most two utility entry points at rest.
+    // At most two utility entry points at rest.
     // The rule exists because a permanent control is the cheapest thing to add
     // and nothing used to say not to — Chat reached four and Build six, one
     // reasonable addition at a time, and the review's count of what *could*
@@ -223,7 +223,7 @@ describe("visual rubric", () => {
   });
 
   it("does not send the owner to a file the product no longer reads", () => {
-    // FIXED-436 removed working-directory config resolution, which turned the
+    // An earlier change removed working-directory config resolution, which turned the
     // Models empty state into an instruction to edit a file that has no effect.
     // Interface copy naming a path is a standing liability; this catches the
     // one that already went stale.

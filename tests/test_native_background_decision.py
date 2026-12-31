@@ -1,4 +1,4 @@
-"""BUG-194 item 1 — the native sandbox offers background runs exactly where the
+"""The native sandbox offers background runs exactly where the
 probe measured that a stopped run takes its whole process tree with it.
 
 A background run outlives the request that started it, so a descendant the

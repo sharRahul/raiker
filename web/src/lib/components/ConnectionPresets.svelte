@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-P04 — what Raiker may do with one connection, as three presets, and
+   * What Raiker may do with one connection, as three presets, and
    * what it last did with it.
    *
    * * **Read only** — the default for a new connection. Reads go ahead under

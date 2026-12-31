@@ -34,7 +34,7 @@ describe("BuildView mode explanation", () => {
     expect(menu).toHaveTextContent(/Research and propose\. No changes\./i);
     expect(menu).toHaveTextContent(/Propose each change and wait for you\./i);
     expect(menu).toHaveTextContent(/Follow your standing permissions\./i);
-    // BUG-70 — the menu has to say whose posture this is, because the chips used
+    // The menu has to say whose posture this is, because the chips used
     // to change the owner's standing permissions without asking.
     expect(menu).toHaveTextContent(/applies to this conversation's turns only/i);
     expect(menu).toHaveTextContent(/never widen it/i);

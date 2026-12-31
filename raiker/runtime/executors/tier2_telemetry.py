@@ -16,7 +16,7 @@ This is that wire, and it is deliberately the *narrow* one:
 
   An account with nothing persisted resolves it **off**: what an account meets
   is `unset_resolution_for("telemetry_export")`, and `telemetry_export` is not in
-  `CAPABILITY_UNSET_RESOLUTION`, whatever the shipped table says (BUG-281). A
+  `CAPABILITY_UNSET_RESOLUTION`, whatever the shipped table says. A
   capability that reaches the network is the owner's explicit yes.
 
   Two things are therefore true and are worth keeping apart, because the second

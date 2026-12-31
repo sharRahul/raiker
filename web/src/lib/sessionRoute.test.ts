@@ -1,4 +1,4 @@
-// BUG-242 — the address bar has to follow the open conversation, and only for
+// The address bar has to follow the open conversation, and only for
 // the surface the browser is actually on. Both halves are asserted here: the
 // pure rewrite, and the guard that stops a hidden view rewriting a visible
 // one's URL.

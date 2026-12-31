@@ -1,4 +1,4 @@
-"""Channels have an owner surface now (BUG-225).
+"""Channels have an owner surface now.
 
 The outbound executor, the inbound receiver, the `external_channel_runtime`
 capability and the channel egress boundary were all built. What was missing was
@@ -7,7 +7,7 @@ empty, both executors refused, and the Channels tab reported that channels did
 not exist. The transport was unreachable because there was no surface, which is a
 different problem with a different fix.
 
-These tests hold that surface to the contract in `docs/architecture/CHANNELS_SPEC.md` →
+These tests hold that surface to the channel contract →
 *What a channel message is in a turn*. Rule 5 is the one most of them are about:
 **nothing is implicit.** Linked is not enabled; enabled is not trusted; and a
 channel that is all three still delivers nothing until the owner allowlists the
@@ -248,7 +248,7 @@ def test_a_test_delivery_never_leaves_for_an_unallowlisted_host(
 def test_the_owners_test_reaches_a_paired_channel_that_is_still_off(
     workspace: Path, owner: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-03 — the checklist tests before it turns on, so the test must run.
+    """The checklist tests before it turns on, so the test must run.
 
     The pairing step is the only one relaxed: the delivery still met the egress
     boundary here, which is what the reason code proves, and the outcome is
@@ -276,7 +276,7 @@ def test_the_owners_test_reaches_a_paired_channel_that_is_still_off(
 def test_a_test_needs_a_bound_destination_and_never_takes_one(
     workspace: Path, owner: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-04 — no destination bound is a named refusal, not a typed URL."""
+    """No destination bound is a named refusal, not a typed URL."""
     monkeypatch.setenv("RAIKER_CHANNEL_EGRESS_ALLOWLIST", "*")
     service = DashboardService(workspace)
     service.pair_channel(owner, WEBHOOKS, "Webhooks", ["ops"])
@@ -349,7 +349,7 @@ def test_a_telegram_channel_has_no_url_to_bind(workspace: Path, owner: str) -> N
 
 
 def test_the_route_scope_says_what_the_receiver_does(workspace: Path, owner: str) -> None:
-    """UX-MSG-05 — DM/group, mention, thread, who starts work, bot loops, reply."""
+    """DM/group, mention, thread, who starts work, bot loops, reply."""
     service = DashboardService(workspace)
     pairing_id = service.pair_channel(
         owner, "channel.telegram", "Telegram", ["4242", "7"]
@@ -381,7 +381,7 @@ def test_the_route_scope_says_what_the_receiver_does(workspace: Path, owner: str
     ).ok
     assert scope()["thread_mapping"] == "new_conversation_each_message"
     assert scope()["starts_work"] == "owner_only"
-    # BUG-315 — the answer to the owner's own message goes back to their chat.
+    # The answer to the owner's own message goes back to their chat.
     assert scope()["reply_path"] == "sent_to_owner_chat"
 
 
@@ -620,7 +620,7 @@ def test_the_surface_says_whether_deliveries_are_signed(
     ] is True
 
 
-# ── Loop guard (DEC-14 step 9) ───────────────────────────────────────────────
+# ── Loop guard ───────────────────────────────────────────────
 
 
 def test_an_echo_of_raikers_own_reply_and_a_third_repeat_are_refused(
@@ -677,7 +677,7 @@ def test_an_echo_of_raikers_own_reply_and_a_third_repeat_are_refused(
 
 
 def test_a_change_made_against_an_older_revision_is_refused(workspace: Path, owner: str) -> None:
-    """§13.2 item 6 — a stale tab cannot re-admit a sender the owner removed elsewhere."""
+    """A stale tab cannot re-admit a sender the owner removed elsewhere."""
     service = DashboardService(workspace)
     paired = service.pair_channel(owner, WEBHOOKS, "Ops", ["ops", "oncall"])
     assert paired.ok, paired.reason_code
@@ -738,7 +738,7 @@ def test_the_route_answers_a_stale_change_with_409(workspace: Path) -> None:
 def test_a_paused_channel_keeps_what_arrives_and_starts_and_sends_nothing(
     workspace: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """DEC-14 step 10 — Pause contains a channel without losing its evidence."""
+    """Pause contains a channel without losing its evidence."""
     from fastapi.testclient import TestClient
 
     from raiker.api.app import create_app

@@ -31,7 +31,7 @@
      */
     defaultModel?: string | null;
     /**
-     * Make one model this provider's default (BUG-264). Supplied by the setup
+     * Make one model this provider's default. Supplied by the setup
      * matrix, where this dialog replaced a dropdown: choosing *which* models are
      * kept and choosing *which one answers* were two controls asking about the
      * same list, and one of them was a `<select>` of four hundred entries.
@@ -46,13 +46,13 @@
   const selected = $derived(pending ?? chosen);
 
   /**
-   * A search box, because a catalogue is not a short list (BUG-260). OpenRouter
-   * publishes four hundred models and OpenAI a hundred and twenty; scrolling a
+   * A search box, because a catalogue is not a short list. OpenRouter
+   * publishes four hundred models and the chat-completions provider a hundred and twenty; scrolling a
    * switch list that long to find one name is not choosing, it is hunting.
    */
   let query = $state("");
 
-  // Opening a different provider's picker starts a new search (BUG-263). Two
+  // Opening a different provider's picker starts a new search. Two
   // ways it otherwise does not: the component is reused when only its props
   // change, and the browser restores a same-named field's value across a
   // navigation. Either leaves an owner looking at "53 of 424" for a provider
@@ -66,7 +66,7 @@
     showAll = false;
   });
 
-  // BUG-258 — a provider's catalogue includes endpoint families that cannot
+  // A provider's catalogue includes endpoint families that cannot
   // answer a turn at all (embeddings, speech, images, moderation). They are not
   // choices on a screen asking where Raiker should think, and one of them being
   // *first* is what made the default an embedding model. A model already kept
@@ -84,7 +84,7 @@
     Array.from(new Set([...ranked, ...selected.filter((m) => catalogue.includes(m))])),
   );
   /**
-   * The short list shown first, as Hermes Agent's picker does: a few chat
+   * The short list shown first: a few chat
    * models, newest first, with a fast one among them, plus the current
    * default. Everything else is one click away under "Show all".
    */

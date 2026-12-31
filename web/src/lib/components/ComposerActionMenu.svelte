@@ -3,7 +3,7 @@
   import { popoverFit } from "../popoverFit";
   import { menuKeys } from "../menuKeys";
   /**
-   * COMPOSER-03 / COMPOSER-04 — the `+` and the Tools control, once.
+   * The `+` and the Tools control, once.
    *
    * Two menus with one implementation, because they differ only in what they
    * list: `+` brings something *into* this turn, Tools asks Raiker to *do* a
@@ -12,13 +12,13 @@
    * copies of it would drift the way the two composers drifted before
    * `Composer.svelte` existed.
    *
-   * The list is derived from the typed registry (COMPOSER-19) rather than
+   * The list is derived from the typed registry rather than
    * written here, so adding a capability does not mean editing a menu, and the
    * rule that visibility never grants authority holds in one place: an entry
    * whose gate is off is drawn with its reason and the route that changes it,
    * and pressing it goes there instead of pretending to run.
    *
-   * COMPOSER-16 — below the split this is a bottom sheet rather than a popover.
+   * Below the split this is a bottom sheet rather than a popover.
    * A dropdown anchored to a 44px control at the bottom of a phone opens
    * upwards into the transcript and is thumb-hostile; the same items in a sheet
    * are one reach away.
@@ -134,7 +134,7 @@
               {/if}
             </button>
           {:else}
-            <!-- COMPOSER-04 — a capability that is off stays listed, with the
+            <!-- A capability that is off stays listed, with the
                  reason and the way to change it. Hiding it teaches the owner
                  that Raiker cannot do the thing at all, which is a worse and
                  less true answer than "this is off, here is the switch". -->

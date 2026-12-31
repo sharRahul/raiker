@@ -1,5 +1,5 @@
 /*
- * QUI-F03 — a goal noticed in conversation is offered once, under the answer,
+ * A goal noticed in conversation is offered once, under the answer,
  * and Not now is sent as the aim so it is never offered again.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";

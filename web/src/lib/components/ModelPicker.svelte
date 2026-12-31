@@ -54,7 +54,7 @@
      */
     onchosen?: (profileId: string, model: string) => void;
     /**
-     * UX-MODEL-03 — the owner went back to the default, so the surface forgets
+     * The owner went back to the default, so the surface forgets
      * its own remembered model. Fired by **Reset to default** and by picking
      * the default row while another model is in use.
      */
@@ -64,7 +64,7 @@
     /** Models are still being read, so "none chosen" is not known yet. */
     loading?: boolean;
     /**
-     * B19 — bindable so `/model` in the composer can open the same menu the
+     * bindable so `/model` in the composer can open the same menu the
      * trigger opens. The slash command is a shortcut to this control, not a
      * second way of choosing a model.
      */
@@ -141,7 +141,7 @@
    *
    * Cleared whenever the menu opens: a query left over from the last time is a
    * filter the owner did not type and cannot see the origin of, which is how
-   * BUG-263 made a provider look like it served three models.
+   * an earlier change made a provider look like it served three models.
    */
   let query = $state("");
   $effect(() => {
@@ -167,7 +167,7 @@
       // A provider with nothing choosable is not a choice, so it does not open
       // a group here; setting one up is one action at the end of the menu.
       if (!isChoosableModel(profile)) continue;
-      // Each named custom endpoint is its own group: four OpenAI-compatible
+      // Each named custom endpoint is its own group: four chat-completions
       // endpoints are four places a model can run, not one.
       const key = profile.provider === "openai-compatible" ? profile.profile_id : profile.provider;
       groups.set(key, [...(groups.get(key) ?? []), profile]);
@@ -216,7 +216,7 @@
 
   const activeProfileId = $derived(profileId || value);
   /*
-   * FIXED-723 — what this work will run, as the bound pair says it. A model
+   * What this work will run, as the bound pair says it. A model
    * reached by search is not one of the quick list's `profiles`, so the pair
    * is not looked up there: the provider comes from the profile and the model
    * from the binding, and the picker never names the default for it.
@@ -252,7 +252,7 @@
   }
 
   /**
-   * UX-MODEL-03 — the override hierarchy, said once at the top of the menu.
+   * The override hierarchy, said once at the top of the menu.
    * *Default model* is the global choice from Models; *This work uses* appears
    * only when this surface is on something else, with the way back beside it.
    */
@@ -455,7 +455,7 @@
         </div>
       {/if}
 
-      <!-- COMPOSER-05/COMPOSER-18 — the composer changes the model for work; it
+      <!-- The composer changes the model for work; it
            does not administer providers. Everything past that is one link, so
            the menu does not grow into the Models page. -->
       <a class="manage-link menu-item" href="#/models" onclick={() => (open = false)}>
@@ -762,7 +762,7 @@
     text-align: left;
     cursor: pointer;
   }
-  /* FIXED-1397 — the same size and weight as the menu's other rows; it drew a
+  /* The same size and weight as the menu's other rows; it drew a
      taller, bolder row at the body size, so "Effort" read as a heading. */
   .effort-row {
     display: grid;
@@ -848,7 +848,7 @@
       transition: none;
     }
   }
-  /* UX-MODEL-03 — the default and this work's model, one line each. */
+  /* The default and this work's model, one line each. */
   .model-name { min-width: 0; overflow-wrap: anywhere; }
   .default-note {
     display: grid;

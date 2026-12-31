@@ -1,4 +1,4 @@
-"""BUG-354 — the workspace key is rotated in place, and nothing is lost."""
+"""The workspace key is rotated in place, and nothing is lost."""
 
 from __future__ import annotations
 

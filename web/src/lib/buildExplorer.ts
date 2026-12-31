@@ -1,5 +1,5 @@
 /**
- * How wide Build's file explorer is, and whether it was left open (B13).
+ * How wide Build's file explorer is, and whether it was left open.
  *
  * Presentation only — nothing here grants, reaches or changes anything. It is
  * stored rather than derived because a file explorer whose width resets on every

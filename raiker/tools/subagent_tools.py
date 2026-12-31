@@ -1,4 +1,4 @@
-"""A governed subagent the model may spawn for itself (B7).
+"""A governed subagent the model may spawn for itself.
 
 `raiker/agents/orchestration.py` already implemented bounded, governed subagents
 — depth, step, tool-call, wall-clock and token budgets, a read-only delegable
@@ -21,7 +21,7 @@ What it may not do
 * **Escape governance.** Every step still runs through the same
   :class:`~raiker.tools.broker.ToolBroker`, policy engine, capability gates and
   audit path as a step the parent ran itself.
-* **Run when the owner has not allowed delegation.** GEP-04 found that the
+* **Run when the owner has not allowed delegation.** An earlier fix found that the
   ``subagents`` capability gate governed nothing: the Capabilities page showed a
   switch, an owner could hold it off, and delegation ran anyway. It answers to
   that gate now. The gate decides *whether the owner allows delegation at all*;
@@ -182,7 +182,7 @@ def spawn_subagent(
     ``withheld`` is what the calling turn's toolset and persona leave out: a
     turn cannot reach through a subagent for a tool it does not have itself.
     """
-    # The owner's switch over delegation itself (GEP-04). Read through the one
+    # The owner's switch over delegation itself. Read through the one
     # shared admission helper, so this cannot drift from the gate the
     # Capabilities page writes or the one chokepoint B reads.
     from raiker.runtime.authority.admission import capability_admission
@@ -291,7 +291,7 @@ def spawn_subagent(
         "summary": outcome.summary,
         "content": content,
     }
-    # BUG-78 — bind the findings to the spawn that produced them. The parent
+    # Bind the findings to the spawn that produced them. The parent
     # verifies this before the result becomes a turn source; without it, a turn
     # that ran several subagents could not prove which one answered.
     attestation = _attest(

@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """MCP server profiles, skills, plugins, channels, connector profiles and
-telemetry destinations (GCR-11).
+telemetry destinations.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -151,14 +151,14 @@ class ExtensionStore:
         server has no tools": a `tools/call` session never enumerates, so it
         leaves the stored list alone. Overwriting it emptied the profile after
         every call — visible as `TOOLS (0)` on a connected server, and fatal to
-        the projected tool set, which is built from exactly that list (BUG-12).
+        the projected tool set, which is built from exactly that list.
         """
         tool_list = list(tools) if tools is not None else None
         declarations = list(tool_schemas) if tool_schemas is not None else None
         with self.connect() as connection:
             approved_json: str | None = None
             if tool_list is not None:
-                # DEC-15 step 10 — an enumeration never widens what the owner
+                # An enumeration never widens what the owner
                 # accepted; it only fills in the record the first time
                 # (`raiker.tools.mcp_review.settle_approved`).
                 previous = connection.execute(
@@ -210,14 +210,13 @@ class ExtensionStore:
         names: Sequence[str],
         shown: Mapping[str, str] | None = None,
     ) -> list[str] | None:
-        """Accept ``names`` as this server declares them now (DEC-15 step 10).
+        """Accept ``names`` as this server declares them now.
 
         Owner-scoped. Returns the names that were held and are now accepted —
         a name the server does not offer, or one already accepted as it is, is
         not in the answer — or ``None`` when the profile is not the caller's.
 
-        ``shown`` is the fingerprint of each declaration the owner read
-        (§13.2 item 6). A server re-enumerates on every session, so the text
+        ``shown`` is the fingerprint of each declaration the owner read. A server re-enumerates on every session, so the text
         can change between the card rendering and the click; accepting "as
         declared now" would then accept words nobody read. When any named tool
         no longer matches what was shown, nothing is accepted and
@@ -280,7 +279,7 @@ class ExtensionStore:
             return cursor.rowcount > 0
 
     def mark_mcp_server_owner_run(self: SQLiteStore, server_id: str, principal_id: str) -> bool:
-        """MCP-HOST — the one write that makes a server run as the owner.
+        """The one write that makes a server run as the owner.
 
         Called only by the human-only ``create_local_mcp_server`` path; every
         other row (a template, a remote, one recorded from a session) stays
@@ -296,7 +295,7 @@ class ExtensionStore:
     def set_mcp_server_call_mode(
         self: SQLiteStore, server_id: str, principal_id: str, mode: str
     ) -> bool:
-        """MCP-HOST — ``ask`` or ``allow`` for one owner-scoped server."""
+        """``ask`` or ``allow`` for one owner-scoped server."""
         if mode not in {"ask", "allow"}:
             raise ValueError("mcp_call_mode_invalid")
         with self.connect() as connection:
@@ -576,7 +575,7 @@ class ExtensionStore:
         data = dict(row)
         data["include_content"] = bool(data.get("include_content", 0))
         data["enabled"] = bool(data.get("enabled", 1))
-        # BUG-276 — a row written before the cadence column existed reads as
+        # A row written before the cadence column existed reads as
         # `off`, which is what it was: on demand only.
         data["delivery_cadence"] = str(data.get("delivery_cadence") or "off")
         return data
@@ -618,7 +617,7 @@ class ExtensionStore:
         cadence: str,
         next_delivery_at: str | None,
     ) -> bool:
-        """BUG-276 — how often this destination is delivered to, and when next.
+        """How often this destination is delivered to, and when next.
 
         Both fields move together on purpose. A cadence with no next run would
         never fire, and a next run with no cadence would fire once and stop; a
@@ -829,7 +828,7 @@ class ExtensionStore:
             return cursor.rowcount > 0
 
     def set_channel_pairing_paused(self: SQLiteStore, pairing_id: str, paused: bool) -> bool:
-        """DEC-14 step 10 — pause or resume one pairing; its allowlist and route stay."""
+        """Pause or resume one pairing; its allowlist and route stay."""
         with self.connect() as connection:
             cursor = connection.execute(
                 "UPDATE channel_pairings SET paused = ?, paused_at = ? WHERE pairing_id = ?",
@@ -857,7 +856,7 @@ class ExtensionStore:
         """Replace the inbound route as one atomic owner decision."""
         with self.connect() as connection:
             cursor = connection.execute(
-                # DEC-14 step 3 — Telegram and Signal deliver to the owner sender's chat,
+                # Telegram and Signal deliver to the owner sender's chat,
                 # so choosing another owner forgets the test of the old one,
                 # as binding a new webhook URL already does.
                 """UPDATE channel_pairings
@@ -884,7 +883,7 @@ class ExtensionStore:
             return cursor.rowcount > 0
 
     def set_channel_sender_routes(self: SQLiteStore, pairing_id: str, routes_json: str) -> bool:
-        """06 §3 — replace the pairing's exact sender bindings as one owner decision."""
+        """Replace the pairing's exact sender bindings as one owner decision."""
         with self.connect() as connection:
             cursor = connection.execute(
                 "UPDATE channel_pairings SET sender_routes_json = ? WHERE pairing_id = ?",
@@ -911,7 +910,7 @@ class ExtensionStore:
     def set_channel_pairing_destination(
         self: SQLiteStore, pairing_id: str, delivery_url: str | None
     ) -> bool:
-        """UX-MSG-04 — where this channel delivers, decided once by the owner.
+        """Where this channel delivers, decided once by the owner.
 
         Changing the destination forgets the last test: a test proved the old
         destination, and the setup checklist must not count it for the new one.
@@ -926,7 +925,7 @@ class ExtensionStore:
             )
             return cursor.rowcount > 0
 
-    #: DEC-14 step 3 — the longest label kept for a sender.
+    #: The longest label kept for a sender.
     CHANNEL_SENDER_LABEL_CHARS = 64
 
     def record_channel_sender_label(
@@ -979,7 +978,7 @@ class ExtensionStore:
             )
             return cursor.rowcount > 0
 
-    # ── Channel receipts (UX-MSG-06) ─────────────────────────────────────────
+    # ── Channel receipts ─────────────────────────────────────────
     #
     # One row per channel message or test delivery, with each stage as its own
     # timestamp. Stages are written forward only and never reset, so a row can
@@ -994,10 +993,10 @@ class ExtensionStore:
         "reply_queued_at",
         "delivered_at",
         "failed_at",
-        # DEC-14 step 7 — settled at the next start for a delivery the host
+        # Settled at the next start for a delivery the host
         # stopped in the middle of: it may or may not have arrived.
         "outcome_unknown_at",
-        # BUG-315 — a reply held for the owner because it carries sensitive
+        # A reply held for the owner because it carries sensitive
         # information. It is not failed and not sent; it waits for Send.
         "held_at",
     )
@@ -1048,7 +1047,7 @@ class ExtensionStore:
                 tuple(values.values()),
             )
             # A reply still held for the owner is not recent activity to trim:
-            # it is the only way to send it (BUG-315).
+            # it is the only way to send it.
             connection.execute(
                 """DELETE FROM channel_receipts
                    WHERE connector_id = ? AND receipt_id NOT IN (
@@ -1095,7 +1094,7 @@ class ExtensionStore:
             )
             return cursor.rowcount > 0
 
-    #: DEC-14 step 4 — how long a provider event id is remembered. Telegram
+    #: How long a provider event id is remembered. Telegram
     #: gives up re-sending an update well inside a day; two leaves margin.
     CHANNEL_INBOUND_EVENT_TTL_HOURS = 48
 
@@ -1196,7 +1195,7 @@ class ExtensionStore:
         )
 
     def settle_unsettled_outbound_receipts(self: SQLiteStore) -> int:
-        """DEC-14 step 7 / 13.2 item 7 — deliveries a stopped host left queued.
+        """Deliveries a stopped host left queued.
 
         A delivery is sent inside the process that queued its receipt, so a row
         that is queued and neither delivered nor failed when the host starts was
@@ -1216,7 +1215,7 @@ class ExtensionStore:
     def list_channel_deliveries_to_review(
         self: SQLiteStore, connector_id: str | None = None, *, limit: int = 50
     ) -> list[dict[str, Any]]:
-        """DEC-14 step 7 — the dead-letter list: outbound deliveries that did not
+        """The dead-letter list: outbound deliveries that did not
         arrive, or may not have, and that the owner has not marked reviewed."""
         sql = (
             "SELECT * FROM channel_receipts WHERE direction = 'outbound' "
@@ -1409,7 +1408,7 @@ class ExtensionStore:
         source_workflow_json: str,
         expected_status: str = "proposed",
     ) -> bool:
-        """06 §2 — record the owner's decision on a waiting draft, once."""
+        """Record the owner's decision on a waiting draft, once."""
         with self.connect() as connection:
             cursor = connection.execute(
                 """

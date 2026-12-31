@@ -1,8 +1,8 @@
 /**
- * BR-D01 — the checks an owner declares on a project, on a running host.
+ * The checks an owner declares on a project, on a running host.
  *
  * The owner declares one check on Projects, saves it, and reads it back after a
- * reload. Then the real-turn half (BUG-346): on the same instance, Ollama's
+ * reload. Then the real-turn half: on the same instance, Ollama's
  * cloud model is kept through the Models picker, Permissions' **Set up for
  * Build** is pressed, and a Build turn in a project with a declared check is
  * asked to create a file. **Accept** applies the write once, the turn carries
@@ -47,7 +47,7 @@ test("the owner's checks are saved on the project and read back after a reload",
   await capture(page, join(SHOTS, "01-project-checks.png"));
 });
 
-/** Keep Ollama's cloud model through the Models picker, as the BUG-346 round did — no Check. */
+/** Keep Ollama's cloud model through the Models picker, as the earlier round did — no Check. */
 async function keepOllamaModel(page: Page): Promise<void> {
   await page.goto(`${BASE}/#/models?tab=add`);
   const row = page.locator(".local-row", { has: page.getByRole("heading", { name: "Ollama", exact: true }) });
@@ -116,7 +116,7 @@ test("an accepted Build write is applied once and the outcome names the check no
   await captureElement(decisions, join(SHOTS, "03-waiting-on-you.png"));
 
   await decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().click();
-  // The resumed call's own row says it ran — not "failed", as BUG-346 read.
+  // The resumed call's own row says it ran — not "failed".
   await expect(page.getByRole("list", { name: "What Raiker did in this turn" }).getByRole("listitem").filter({ hasText: /Write file\s*notes\.txt\s*done/ }).first()).toBeVisible({ timeout: 300_000 });
 
   const outcome = page.getByTestId("build-outcome").last();

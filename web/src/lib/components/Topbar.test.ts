@@ -58,7 +58,7 @@ describe("Topbar scope", () => {
 });
 
 describe("Topbar tooltips", () => {
-  // QUI-Q06 — every icon-only control says what it is on hover, in the same
+  // Every icon-only control says what it is on hover, in the same
   // words its accessible name uses.
   it("gives each icon-only control a tooltip matching its name", async () => {
     stubFetch({ "GET /api/notifications": NOTIFICATIONS, "GET /api/approvals": [] });
@@ -147,7 +147,7 @@ describe("Topbar notifications", () => {
   });
 });
 
-// FIXED-1128 — the count leaves out what can no longer be decided, and follows
+// The count leaves out what can no longer be decided, and follows
 // a decision made in this tab without a reload.
 describe("Topbar approvals count", () => {
   it("counts only decidable approvals and re-reads when a decision is announced", async () => {

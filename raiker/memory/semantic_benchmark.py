@@ -1,4 +1,4 @@
-"""Review 07 §3 — an offline benchmark for semantic memory recall.
+"""An offline benchmark for semantic memory recall.
 
 The recall corpus (``recall_evaluation``) asks what a turn is given. This asks
 how dependable the *semantic* leg is, by running one synthetic corpus through

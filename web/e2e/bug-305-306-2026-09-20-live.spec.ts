@@ -5,8 +5,8 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel } from "./hosted-prov
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * The 2026-09-20 follow-up round, live: BUG-306's retry consequence and
- * BUG-305's one source inventory.
+ * The 2026-09-20 follow-up round, live: the retry consequence and
+ * The one source inventory.
  *
  * Both have a half only a real host can show. A retry warning is computed from
  * the turn's *own settled calls*, so it needs a turn that really ran a tool —
@@ -37,7 +37,7 @@ test("the owner's provider is connected, and a model is ready to answer", async 
 });
 
 /**
- * BUG-306 — Retry re-sends the prompt, so a turn that already had an effect
+ * Retry re-sends the prompt, so a turn that already had an effect
  * does it again. A turn that only answered does not, and must not be made to
  * ask: a warning on every retry is a warning nobody reads.
  */
@@ -66,7 +66,7 @@ test("BUG-306: a turn that only answered retries without a question", async ({ p
 });
 
 /**
- * BUG-305 — the one inventory, over both controllers, on a real workspace.
+ * The one inventory, over both controllers, on a real workspace.
  */
 test("BUG-305: one list answers what Raiker can read", async ({ page }) => {
   await signInAsOwner(page, BASE);
@@ -93,7 +93,7 @@ test("BUG-305: one list answers what Raiker can read", async ({ page }) => {
 });
 
 /**
- * BUG-285 — a turn that fails reports the refusal the runtime named. Live, the
+ * A turn that fails reports the refusal the runtime named. Live, the
  * reachable half: a turn Raiker refuses before it streams says which decision
  * refused it, not an HTTP status and not a reachability claim.
  */

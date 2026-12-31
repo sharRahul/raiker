@@ -1,5 +1,5 @@
 /**
- * Quiet UI 06, second features round, against a running host and a real model.
+ * Second features round, against a running host and a real model.
  *
  * Prerequisites:
  *   1. A fresh workspace served by
@@ -11,9 +11,6 @@
  * The connector and channel set-up steps that have no screen of their own (a
  * manifest, a webhook pairing) go through the same API the page uses, with the
  * signed-in owner's session; everything the owner does is done on the page.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI features,
- * second round"): RT-QUI-71 … RT-QUI-80.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -375,7 +372,7 @@ test("RT-QUI-80 — rewriting Raiker's change offers to remember why, in the own
   await page.getByRole("button", { name: "Propose as a new change" }).click();
   const offer = page.getByRole("form", { name: "Remember why you changed it" });
   await expect(offer).toBeVisible({ timeout: 30_000 });
-  // The routine of RT-QUI-78 left notices docked over the right column; the
+  // An earlier case's routine left notices docked over the right column; the
   // owner closes them as they would (recorded in TO_BE_FIXED).
   const notices = page.getByRole("region", { name: "Notifications" }).or(page.locator("section.notifications"));
   for (let round = 0; round < 5; round += 1) {

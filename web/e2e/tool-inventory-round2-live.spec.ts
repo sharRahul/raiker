@@ -1,5 +1,5 @@
 /**
- * Agent tool inventory, second round (the agent tool inventory, closed 2026-10-26; open items in docs/plans/TO_BE_FIXED.md),
+ * Agent tool inventory, second round (the agent tool inventory, closed 2026-10-26),
  * against a running host and a real hosted model.
  *
  * Prerequisites:
@@ -10,13 +10,10 @@
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
  *
- * The GitHub reads and writes (TOOL-21 – TOOL-29), PDF pages over the web
- * (TOOL-91), a recalled memory's conversation (TOOL-104) and the background
- * command notice (TOOL-01) need a credential, an outside host or a long
+ * The GitHub reads and writes, PDF pages over the web,
+ * a recalled memory's conversation and the background
+ * command notice need a credential, an outside host or a long
  * command this host does not have; the unit suite proves them.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Agent tool inventory,
- * second round"): RT-TOOL-11 … RT-TOOL-16.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 

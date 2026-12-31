@@ -1,10 +1,10 @@
 """What a brand-new account may do before its owner has decided anything.
 
-**Why this exists (BUG-239).** Three rules decide what an empty gate table means
+**Why this exists.** Three rules decide what an empty gate table means
 — :data:`~raiker.runtime.authority.admission.CAPABILITY_UNSET_RESOLUTION` names
 them — and the owner's decision was to **keep all three** rather than collapse
 them, because collapsing either way changes behaviour without looking at what
-each capability is for: everything-``off`` re-opens the defect RAIKER-2021
+each capability is for: everything-``off`` re-opens the defect an earlier fix
 closed, and everything-fallback loosens seven paths including three egress ones.
 
 So the expansion happens somewhere else, and explicitly. A new account is seeded

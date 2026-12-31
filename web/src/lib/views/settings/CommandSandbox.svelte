@@ -55,7 +55,7 @@
     }
   }
 
-  // RU-05 — the MXC measurement, in the probe's own observation names.
+  // The MXC measurement, in the probe's own observation names.
   const MXC_OBSERVATIONS: Record<string, string> = {
     relay: "Raiker reads the command's own output",
     workspace_write: "Writes in the disposable copy",
@@ -137,7 +137,7 @@
 </script>
 
 {#if view && !view.applies && view.native_ready === false}
-  <!-- RU-04 — Linux without Bubblewrap: name the one package that fixes it. -->
+  <!-- Linux without Bubblewrap: name the one package that fixes it. -->
   <section class="settings-card" aria-label="Command sandbox">
     <div class="card-heading"><h3>Command sandbox</h3></div>
     <p class="notice notice-error">

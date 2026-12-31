@@ -1,5 +1,5 @@
 /**
- * QUI-P06 — how long an unanswered approval waits before it expires.
+ * How long an unanswered approval waits before it expires.
  *
  * Kept in step with `raiker.storage.stores.approvals`: the server reads the
  * same setting every time it raises an approval and refuses any value that is

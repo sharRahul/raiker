@@ -8,7 +8,7 @@ application's lifespan and the process signals; the companion has neither and
 stops when the main one does.
 
 Two faults of the plain ``uvicorn.run`` are fixed here, because Restart depends
-on them (found while building BUG-358's apply-and-restart):
+on them (found while building the apply-and-restart):
 
 * **uvicorn re-raises the signal that stopped it.** After a graceful shutdown it
   restores the previous handler and raises SIGTERM again, so the process died
@@ -75,12 +75,12 @@ class RemoteSocket:
 
 _log = logging.getLogger(__name__)
 
-#: How often the remote listener looks at its certificate files (BUG-359).
+#: How often the remote listener looks at its certificate files.
 CERTIFICATE_POLL_SECONDS = 30.0
 
 
 class CertificateReloader:
-    """Serve a renewed certificate without a restart (BUG-359, limit 3).
+    """Serve a renewed certificate without a restart (limit 3).
 
     uvicorn builds one ``SSLContext`` at start and every new handshake reads
     it, so loading the renewed chain into that same context is enough: open
@@ -139,7 +139,7 @@ STOP_REQUEST_POLL_SECONDS = 0.5
 
 
 def _config(app: Any, **options: Any) -> uvicorn.Config:
-    # BUG-347 — uvicorn's own proxy-header handling would rewrite the socket
+    # Uvicorn's own proxy-header handling would rewrite the socket
     # peer from X-Forwarded-For whenever the peer is 127.0.0.1, so a header
     # would decide who the client is. Raiker reads the real peer and decides
     # what a forwarded request is itself (raiker/api/proxy_guard.py).

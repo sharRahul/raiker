@@ -45,7 +45,7 @@ NON_SECRET_TOKEN_COUNT_KEYS = frozenset(
         "max_tokens",
         "output_tokens",
         "prompt_tokens",
-        # BUG-68 — the context contract's per-direction split. FIXED-02 closed
+        # The context contract's per-direction split. An earlier change closed
         # this class of failure for `context_window_tokens`; these two names were
         # added to `ContextUsageView` afterwards and the allowlist was never
         # extended, so the popover formatted "***REDACTED***" as `NaN input ·

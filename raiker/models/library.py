@@ -93,7 +93,7 @@ class ModelLibraryService:
 
     @staticmethod
     def _index_root(owner: str, root: Path, files: list[Path]) -> list[LocalModel]:
-        # GCR-27 — a shard group is a *directory* and a base name, not a base
+        # A shard group is a *directory* and a base name, not a base
         # name. `model-00001-of-00002.gguf` is the commonest filename a split
         # GGUF has, so keying on the name alone indexes two unrelated models one
         # folder apart as one.

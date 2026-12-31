@@ -1,6 +1,6 @@
-"""BUG-40 — the lifecycle around ``raiker-app``: state, service, uninstall.
+"""The lifecycle around ``raiker-app``: state, service, uninstall.
 
-The three obligations from ``docs/architecture/DESKTOP_DISTRIBUTION_DESIGN.md`` that these
+The three obligations these
 tests hold to: the host reports a state an owner can act on, background start is
 registered with the *platform's own* manager rather than a Raiker daemon, and an
 uninstall states what it takes before it takes it.
@@ -259,7 +259,7 @@ def test_linux_registers_a_user_unit_that_restarts_on_the_restart_status(tmp_pat
 def test_linux_registration_turns_lingering_on_and_off_only_if_it_turned_it_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RU-13: without lingering the host stops at sign-out and a routine never runs."""
+    """Without lingering the host stops at sign-out and a routine never runs."""
     from raiker.app import service as service_module
     from raiker.app.service import _linux_plan
 

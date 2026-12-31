@@ -22,12 +22,12 @@ class ChannelEnabledSet(TypedDict):
     ok: bool
     pairing_id: str
     enabled: bool
-    #: §13.2 item 6 — the pairing's revision after this change.
+    #: The pairing's revision after this change.
     revision: NotRequired[str]
 
 
 class ChannelPausedSet(TypedDict):
-    """DEC-14 step 10 — paused keeps receiving and recording; it starts and sends nothing."""
+    """Paused keeps receiving and recording; it starts and sends nothing."""
 
     ok: bool
     pairing_id: str
@@ -56,7 +56,7 @@ class ChannelUnpaired(TypedDict):
 
 
 class ChannelDeliveryReviewed(TypedDict):
-    """DEC-14 step 7 — a failed or unknown delivery is off the review list."""
+    """A failed or unknown delivery is off the review list."""
 
     ok: bool
     receipt_id: str
@@ -72,7 +72,7 @@ class ChannelFailedMessageSettled(TypedDict):
 
 
 class ChannelReplySent(TypedDict):
-    """BUG-315 — a held reply the owner sent: whether it went, never its text."""
+    """A held reply the owner sent: whether it went, never its text."""
 
     ok: bool
     receipt_id: str
@@ -100,7 +100,7 @@ class ChannelTestDelivered(TypedDict):
     messages: int
     status: int
     signed: bool
-    #: DEC-14 step 7 — the platform's own id for the message, when its answer
+    #: The platform's own id for the message, when its answer
     #: carried one.
     provider_message_id: NotRequired[str | None]
 
@@ -133,7 +133,7 @@ class ChannelToolsetSet(TypedDict):
 
 
 class ChannelRoutePreview(TypedDict):
-    """06 §3 — where a message from one sender would land, and why."""
+    """Where a message from one sender would land, and why."""
 
     rule: Literal["sender", "pairing"]
     sender_id: str
@@ -154,11 +154,11 @@ class InboundRoute(TypedDict):
     turn_id: NotRequired[str]
     status: NotRequired[str]
     reply: NotRequired[str]
-    #: BUG-315 — what became of the answer on Telegram: sent back to the
+    #: What became of the answer on Telegram: sent back to the
     #: owner's chat, held for the owner because it carries sensitive
     #: information, or refused (the receipt says why).
     reply_delivery: NotRequired[Literal["delivered", "held", "failed"]]
-    #: 06 §3 — the rule that chose where it landed, and the revision it was read from.
+    #: The rule that chose where it landed, and the revision it was read from.
     route_rule: NotRequired[ChannelRoutePreview]
 
 

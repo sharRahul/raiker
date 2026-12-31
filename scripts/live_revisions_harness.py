@@ -2,11 +2,11 @@
 """Set up the states the 2026-10-10 live round drives through the product.
 
 The round proves that a stale page cannot overwrite newer configuration
-(§13.2 item 6 for MCP, channels and projects), that an MCP tool is accepted as
+(MCP, channels and projects), that an MCP tool is accepted as
 the owner read it, that a backup carries the files its rows point at, that
 Updates says which recovery point can open this data, that the Git credential
 says when it was last lent, and that a run a stopped host left ``running`` is
-settled at the next start (DEC-24 step 3). Some starting states are a server's
+settled at the next start. Some starting states are a server's
 own behaviour or a past release; this makes each with the product's own store
 code, and everything that then decides an outcome is the running host's.
 

@@ -2,7 +2,7 @@
 
 Kept apart from :mod:`raiker.storage.sqlite` so that the application key — which
 the store depends on, and which must refuse to be re-minted over a database it
-did not create (DEC-24 step 6) — can raise the same condition without importing
+did not create — can raise the same condition without importing
 the store.
 """
 
@@ -32,7 +32,7 @@ STORE_KEY_MISSING = "store_key_missing"
 #: key, or the file is damaged. Nothing is written over it.
 STORE_UNREADABLE = "store_unreadable"
 
-#: DEC-17 step 8 — the database was shaped by a newer Raiker than this one.
+#: The database was shaped by a newer Raiker than this one.
 #: Opening it would be a downgrade the migrations cannot undo, so nothing is
 #: written; the lock screen offers the backups this build can open.
 STORE_SCHEMA_NEWER = "store_schema_newer"

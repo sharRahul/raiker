@@ -41,14 +41,14 @@ class GithubConnectorExecutor:
         self._fetch_fn = fetch_fn
 
     def repository_target(self, action: GovernedAction, principal: Principal) -> dict[str, Any] | None:
-        """A write's repository and operation, for the delegation check (GH-50); None for a read."""
+        """A write's repository and operation, for the delegation check; None for a read."""
         operation = str(action.arguments.get("operation", "read")).strip()
         repo = str(action.arguments.get("repo", "")).strip()
         if operation == "create_pull_request":
             head = str(action.arguments.get("head", "")).strip()
             return {"repository": f"github.com/{repo}", "operation": "pull_request", "branch": head or None}
         if operation in ("update_pull_request", "reply_review_comment", "resolve_review_thread"):
-            # TOOL-26 / TOOL-27 — words on an existing pull request name no
+            # Words on an existing pull request name no
             # branch, so a branch-scoped delegation cannot cover them: they ask.
             return {"repository": f"github.com/{repo}", "operation": "pull_request", "branch": None}
         if operation == "update_pull_request_branch":
@@ -127,7 +127,7 @@ class GithubConnectorExecutor:
                     "base": outcome.get("base"),
                     "html_url": outcome.get("html_url"),
                     "content_redacted": True,
-                    # BR-12 — what GitHub itself confirmed on read-back.
+                    # What GitHub itself confirmed on read-back.
                     "receipt": {
                         key: receipt.get(key)
                         for key in ("confirmation", "head_sha", "state", "receipt_id")

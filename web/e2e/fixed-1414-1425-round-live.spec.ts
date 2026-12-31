@@ -1,26 +1,26 @@
 /**
- * FIXED-1414 to FIXED-1425 — the second 2026-11-14 round, against a real host.
+ * The second 2026-11-14 round, against a real host.
  *
- * RT-1114B-01  Choosing a model in one surface makes it the default everywhere
+ * Choosing a model in one surface makes it the default everywhere
  *              else when none was chosen: Models names it in its header, and
  *              Build and Tasks no longer say "No model is chosen".
- * RT-1114B-02  Tasks: the list reads top-down and the composer is docked below
+ * The list reads top-down and the composer is docked below
  *              it, with the templates directly above the composer.
- * RT-1114B-03  Goals carries the shared toolbar, no second title, and one
+ * Goals carries the shared toolbar, no second title, and one
  *              New goal while empty. Approvals keeps its filters, Refresh and
  *              guide on one row.
- * RT-1114B-04  Threads rows draw Evidence and Organise as quiet buttons at the
+ * Threads rows draw Evidence and Organise as quiet buttons at the
  *              row's right edge.
- * RT-1114B-05  A Chat answer is the page, not a grey bubble; one quiet line
+ * A Chat answer is the page, not a grey bubble; one quiet line
  *              under it names the model and cost; "nothing recalled" is gone;
  *              the context meter counts the request's whole prompt.
- * RT-1114B-06  The content area draws no focus frame after a reload, and the
+ * The content area draws no focus frame after a reload, and the
  *              Build Terminal panel lists its facts one per line.
- * RT-1114B-07  Settings › Voice: Preview speaks with the installed Kokoro and
+ * Settings › Voice: Preview speaks with the installed Kokoro and
  *              Test reports that it spoke.
  *
- * Needs a host with Anthropic connected (RT-1114-01 in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`). RT-1114B-07 needs the
+ * Needs a host with the hosted provider connected (the first case in
+ * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`). The voice case needs the
  * Balanced voice profile installed through Settings › Voice.
  */
 import { expect, test } from "@playwright/test";

@@ -5,7 +5,7 @@ UI can say where a number came from:
 
 1. ``owner``    — a price the owner set explicitly. Always wins.
 2. ``provider`` — a fact the provider itself published, cached from its models
-   endpoint. Anthropic publishes ``max_input_tokens``; OpenRouter publishes both
+   endpoint. The hosted provider publishes ``max_input_tokens``; OpenRouter publishes both
    a context length and a per-token price. Most providers publish neither.
 3. ``config``   — a documented list price shipped in ``model-profiles.json``,
    carrying the ``as_of`` date it was recorded.
@@ -52,8 +52,8 @@ def _positive_int(value: Any) -> int | None:
 class ModelPrice:
     """A resolved price for one model, with the source that supplied it.
 
-    Cache-write and cache-read are separate optional components (BUG-21).
-    Providers bill them independently of the normal input rate — Anthropic
+    Cache-write and cache-read are separate optional components.
+    Providers bill them independently of the normal input rate — the hosted provider
     writes cache above the input rate and reads it far below — so they are held
     as their own numbers and stay ``None`` when nobody published them. They are
     never derived from the input rate: an inferred cache rate would be
@@ -152,7 +152,7 @@ def price_from_config(
         # The profile states cache rates per model ("cache_write", "cache_read")
         # precisely so nothing has to infer them. Left unread, every cached
         # token fell back to the plain input rate: a cache read priced at ten
-        # times its bill, a cache write at four-fifths of it (found by the
+        # times its bill, a cache write at four-fifths of it (seen in the
         # 2026-10-05 fifth round's cost-limited routine).
         cache_write_per_mtok=_decimal(entry.get("cache_write")),
         cache_read_per_mtok=_decimal(entry.get("cache_read")),
@@ -166,13 +166,13 @@ def facts_from_provider_metadata(
 
     Handles the two shapes seen in the wild:
 
-    * Anthropic — ``max_input_tokens`` is the usable context window.
-    * OpenRouter (OpenAI-compatible) — ``context_length`` plus ``pricing``
+    * the hosted provider — ``max_input_tokens`` is the usable context window.
+    * OpenRouter (chat-completions) — ``context_length`` plus ``pricing``
       quoted in currency **per single token**, which is scaled to per-million
       here so every price in Raiker shares one unit.
 
     A provider that publishes neither returns empty facts, which is the normal
-    case (OpenAI and Gemini publish no price at all).
+    case (the chat-completions provider and Gemini publish no price at all).
     """
     if not isinstance(metadata, Mapping):
         return ModelFacts(provider=provider, model=model)

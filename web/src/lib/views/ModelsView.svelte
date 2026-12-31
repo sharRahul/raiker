@@ -83,7 +83,7 @@
   } = $props();
 
   /*
-   * QUI-L08 — one page, no tabs: the execution profile card, then My models.
+   * One page, no tabs: the execution profile card, then My models.
    * Adding a model is two steps in one dialog: choose who runs it, then the one
    * thing that choice needs. A provider is chosen by name on the first step, so
    * nobody has to work out which group it was filed under.
@@ -160,7 +160,7 @@
    */
   let decisions = $state<Record<string, ModelDecision> | null>(null);
   /**
-   * UX-MODEL-02 — Chat's model decision, said as four steps and one next action
+   * Chat's model decision, said as four steps and one next action
    * on the profile card while any step is not done. "Check it now" runs the
    * exact-pair check here; every other action opens what owns the fix.
    */
@@ -220,8 +220,8 @@
   let codexSubscriptionBusy = $state(false);
   let codexSubscriptionNotice = $state<string | null>(null);
 
-  // "ChatGPT Plus connected" says which subscription is in use in three words;
-  // the generic line is the fallback when Codex does not name a plan.
+  // "the subscription service Plus connected" says which subscription is in use in three words;
+  // the generic line is the fallback when the subscription client does not name a plan.
   const codexPlanLabel = $derived(
     codexSubscriptionPlan
       ? `ChatGPT ${codexSubscriptionPlan.charAt(0).toUpperCase()}${codexSubscriptionPlan.slice(1)} connected`
@@ -327,7 +327,7 @@
     }
   }
 
-  /** Sign the ChatGPT subscription out of Raiker; Codex keeps its own session. */
+  /** Sign the subscription out of Raiker; the subscription client keeps its own session. */
   async function disconnectCodexSubscription() {
     if (codexSubscriptionBusy) return;
     codexSubscriptionBusy = true;
@@ -409,23 +409,23 @@
   let signInAdvanced = $state(false);
   let signInSaving = $state(false);
   let disconnecting = $state<Record<string, true>>({});
-  // BUG-47 — one provider being tested must not disable, or answer for, any
+  // One provider being tested must not disable, or answer for, any
   // other. Both the in-flight flag and the result are per profile id.
   let testing = $state<Record<string, true>>({});
-  // BUG-47 — a test result belongs to the provider that asked for it. Holding
+  // A test result belongs to the provider that asked for it. Holding
   // one string for the whole view made *"Ollama responded and exposed 9
   // models"* appear beneath every connected card, which reads as three
   // providers answering when one did. Keyed by profile id, a card renders only
   // its own result and hosted cards keep their independent status.
   let testResults = $state<Record<string, string>>({});
-  // BUG-270 — the owner has just installed a runtime and wants the card to stop
+  // The owner has just installed a runtime and wants the card to stop
   // saying it is missing. One flag for the whole view: detection is a single
   // pass over every runtime, not a per-provider operation.
   let detecting = $state(false);
   // Which provider's installer is being opened, and what to say afterwards.
   let installing = $state<string | null>(null);
   let installNotice = $state<string | null>(null);
-  /** UX-MODEL-04 — My models as the inventory list or as a comparison. */
+  /** My models as the inventory list or as a comparison. */
   let modelsLayout = $state<"list" | "compare">("list");
   let detailsFor = $state<ModelProfile | null>(null);
   const signInProfile = $derived(
@@ -437,7 +437,7 @@
     // opens over another; the panel it was reached from closes for the same
     // reason.
     detailsFor = null;
-    // BUG-274 — a readiness answer that says "add the workspace ID to this
+    // A readiness answer that says "add the workspace ID to this
     // connection" has to land on the box, not three clicks away from it.
     signInAdvanced = options.advanced === true;
     signInFor = profileId;
@@ -557,7 +557,7 @@
     return Object.fromEntries(Object.entries(map).filter(([id]) => id !== key));
   }
 
-  // BUG-47 — every test result names the provider it came from. The picker's
+  // Every test result names the provider it came from. The picker's
   // note can be anonymous because it renders inside an open picker you just
   // opened; a test result sits among other providers' cards, and an anonymous
   // "Provider unreachable" is exactly what made the misplacement invisible.
@@ -567,7 +567,7 @@
       case "available":
         return `${name} responded and exposed ${list.models.length} model${list.models.length === 1 ? "" : "s"}.`;
       case "policy_denied": {
-        // BUG-349 — a denial is not always the gate. A refused address or a
+        // A denial is not always the gate. A refused address or a
         // connection bound to another origin has its own repair, and "enable
         // its gate" sent the owner to a control that was already on.
         const denied = providerErrorGuidance(list.reason_code);
@@ -577,30 +577,30 @@
       case "unsupported":
         return `${name} does not support model listing. Type a model id instead.`;
       default: {
-        // BUG-272 — "could not be reached" is the FIXED-355 defect on the
+        // "could not be reached" is the earlier defect on the
         // catalogue path: the server had already classified *why*, and this
         // discarded it and sent the owner to debug their network. A code with
         // guidance says what to do; only a genuinely unclassified failure falls
         // back to reachability.
         const guidance = providerErrorGuidance(list.reason_code);
         if (guidance !== null) return `${name}: ${guidance.message} ${guidance.fix}`;
-        // BUG-289 — the remedy depends on the kind of destination: a hosted
+        // The remedy depends on the kind of destination: a hosted
         // provider this host cannot reach is not a runtime to start.
         return unreachableProviderNote(name, profile.off_machine);
       }
     }
   }
 
-  // BUG-69 — Test is the obvious control on this page, so it has to answer the
+  // Test is the obvious control on this page, so it has to answer the
   // question the owner is actually asking: can this model run? A catalogue
-  // listing does not answer it. A live run on 2026-08-09 reported "Anthropic
+  // listing does not answer it. A live run on 2026-08-09 reported "the hosted provider
   // responded and exposed 10 models" while readiness stayed unchecked and every
   // work surface stayed blocked. When a concrete model is pinned, Test now runs
   // the exact-model readiness check and reports (and records) that verdict;
   // profiles with no model pinned still get the catalogue reachability note,
   // which is the only honest answer available for them.
   /**
-   * BUG-270 — whether this profile may be shown as *naming* a model.
+   * Whether this profile may be shown as *naming* a model.
    *
    * The `<model>` placeholder was never the only way a profile could fail to
    * name a real model. A profile whose runtime is not on this machine names a
@@ -613,7 +613,7 @@
   }
 
   /**
-   * BUG-270 — offer the setup, rather than only reporting its absence.
+   * Offer the setup, rather than only reporting its absence.
    *
    * "Not installed on this machine" is a fact and half an answer: the owner
    * then had to find the install panel further up the page and work out which
@@ -694,7 +694,7 @@
     // Clear this provider's previous answer only. Another card's result is
     // that card's state and is not this test's to discard.
     testResults = without(testResults, id);
-    // BUG-274 — a previous answer about the workspace is this test's to replace.
+    // A previous answer about the workspace is this test's to replace.
     workspaceRefused = without(workspaceRefused, id);
     let message: string;
     if (profile.model && profile.model !== "<model>") {
@@ -727,7 +727,7 @@
   }
 
   /**
-   * BUG-274 — this provider refused because of the workspace, not the key.
+   * This provider refused because of the workspace, not the key.
    *
    * Two sources, because **Test** has two paths and the live run found the
    * second: with a model pinned it runs the readiness check and the verdict is
@@ -757,14 +757,14 @@
   // A short chip label for the exact readiness state, so a card says what a
   // check actually found instead of only whether a credential is stored.
   function readinessChip(profile: ModelProfile): string | null {
-    // MD-5 — the provider said when it will take requests again; say that
+    // The provider said when it will take requests again; say that
     // time rather than a generic "unreachable".
     const limited = rateLimitedLabel(profile.readiness_rate_limited_until);
     if (limited) return limited;
     const label = readinessLabel(profile.readiness_state);
     if (label === null) return null;
     const state = profile.readiness_state;
-    // BUG-83 — a chip that says only "Ready" cannot be told apart from one that
+    // A chip that says only "Ready" cannot be told apart from one that
     // said "Ready" an hour ago. Naming when the check was last confirmed is what
     // makes the expiry legible instead of surprising.
     if (state === "ready" && profile.readiness_checked_at) {
@@ -857,7 +857,7 @@
     }
   }
 
-  // FIXED-160 — the runtime's own request limiter is not a broken page, and
+  // The runtime's own request limiter is not a broken page, and
   // "could not check" tells an owner neither what happened nor that it clears by
   // itself. Every check on this page says so in the same words.
   const THROTTLED =
@@ -902,7 +902,7 @@
    * Connecting a provider *is* consent to use it — `provider_runtime_policy_from_gates`
    * treats a saved connection as the third and lowest-authority route to an open
    * gate, which is what removes the "configure a provider, then separately
-   * discover you must also flip a switch" trap. So an owner with Anthropic
+   * discover you must also flip a switch" trap. So an owner with the hosted provider
    * connected has hosted models running while the gate row is still unset, and
    * this panel printed **Off** directly above the connected card that had just
    * answered.
@@ -913,7 +913,7 @@
    * panel read **On** above providers that would answer
    * `hosted_provider_requires_explicit_policy` at the first turn.
    *
-   * That is FIXED-322's defect on a second surface, and this is its fix, in the
+   * That is the defect on a second surface, and this is its fix, in the
    * same shape: the stored state is reported unchanged and the enforcing answer
    * decides the word. An explicit revocation still outranks a connection, so a
    * gate the owner turned off reads **Off** whatever is connected — which is the
@@ -937,7 +937,7 @@
   }
 
   /**
-   * Named custom endpoints. Raiker ships four OpenAI-compatible slots; the
+   * Named custom endpoints. Raiker ships four chat-completions slots; the
    * first empty one is offered, so four identical blank cards never stand in
    * for one choice.
    */
@@ -1071,7 +1071,7 @@
   );
 
   /**
-   * The profile's fixed posture as one line (BUG-208 slice E).
+   * The profile's fixed posture as one line.
    *
    * These were four chips sitting beside the readiness chip, which made a
    * property of the profile look like a measurement of it. None of them changes
@@ -1083,7 +1083,7 @@
       profile.requires_egress_policy ? "Needs your connection" : "",
       profile.runtime_gate ? capabilityLabel(profile.runtime_gate) : "",
       profile.prompt_cache_ttl ? `Cache ${profile.prompt_cache_ttl}` : "",
-      // BUG-349 (D4) — which route an off-machine request takes. A proxy is the
+      // Which route an off-machine request takes. A proxy is the
       // owner's own environment; a home-lab endpoint is always dialled directly.
       profile.off_machine
         ? profile.proxy_route
@@ -1094,7 +1094,7 @@
     return parts.join(" · ");
   }
 
-  /** BUG-349 (D4) — "No", or which proxy carries how many off-machine profiles. */
+  /** "No", or which proxy carries how many off-machine profiles. */
   const proxyPosture = $derived.by(() => {
     const proxied = (models?.profiles ?? []).filter((p) => p.off_machine && p.proxy_route);
     if (proxied.length === 0) return "No — off-machine requests are dialled directly";
@@ -1103,7 +1103,7 @@
   });
 
   function usesCloudInference(profile: ModelProfile): boolean {
-    // BUG-340 — the running service's own answer (`remote_host`), with the
+    // The running service's own answer (`remote_host`), with the
     // model's Cloud name as the fallback; one rule for every surface.
     return profile.local_only && inferenceLocation(profile, profile.model).kind === "remote";
   }
@@ -1112,7 +1112,7 @@
    * Found 2026-11-07 (beta round) — the Review step said a cloud Ollama model
    * *Stays on this computer* with *No API cost*, beside a card that said
    * *Cloud inference*. Where the model runs and who may bill it now come from
-   * the same BUG-340 rule as every other surface.
+   * the same rule as every other surface.
    */
   function whereLine(profile: ModelProfile): string {
     if (profile.off_machine) return `Sent to ${providerName(profile.provider)}`;
@@ -1226,7 +1226,7 @@
 </script>
 
 {#if view === "routing"}
-  <!-- QUI-L08 — what is serving and what a turn falls back to, now in
+  <!-- What is serving and what a turn falls back to, now in
        Settings › Advanced. The same component, with this page's data. -->
   {#if loadError}
     <PageState state="error" title="Couldn't load models" detail={loadError} />
@@ -1282,7 +1282,7 @@
        page inert here as well made that restore put it back to inert, so the
        page stayed dead after the dialog closed. -->
   <div class="models-page" aria-hidden={adding ? "true" : undefined}>
-  <!-- QUI-L08 — the execution profile in one card: the model in force, whether
+  <!-- The execution profile in one card: the model in force, whether
        it is ready, where it runs and what that means for privacy and cost, and
        Change. It replaces the Model setup and Global model cards that stood
        above every tab. -->
@@ -1394,7 +1394,7 @@
   <section class="my-models" aria-labelledby="my-models-title">
     <div class="lead-row">
       <h2 id="my-models-title">My models</h2>
-      <!-- UX-MODEL-04 — the same models as a comparison. Item 3: offered
+      <!-- The same models as a comparison. Item 3: offered
            only when there is something to compare. -->
       {#if ownedProfiles.length > 1}
       <div class="segmented" role="group" aria-label="Show models as">
@@ -1452,7 +1452,7 @@
             <p class="pc-model"><code>{modelName(p.model)}</code></p>
           {/if}
           <p class="pc-status">
-            <!-- BUG-198 — this line reports whether a connection is
+            <!-- This line reports whether a connection is
                  *saved*, which is not whether the provider answers:
                  a card could read "Connected" directly above
                  "Provider unreachable". Reachability is the
@@ -1480,7 +1480,7 @@
                 >{readinessChip(p)}</span
               >{/if}
           </div>
-          <!-- BUG-208 slice E — these four were chips beside the
+          <!-- These four were chips beside the
                readiness chip, which made a fixed property of the
                profile look like something that had just been
                measured. Readiness is the only state on this card;
@@ -1488,7 +1488,7 @@
           {#if posture(p) !== ""}
             <details class="provider-facts"><summary>Privacy and cost</summary><p class="posture-line">{posture(p)}</p></details>
           {/if}
-          <!-- BUG-270 — a local runtime that is not on this machine
+          <!-- A local runtime that is not on this machine
                is the one thing the card can say without measuring
                anything, and it is exactly what an owner needs to
                read before wondering why a model they never
@@ -1540,7 +1540,7 @@
               {/if}
             </div>
             {#if spendByProfile[p.profile_id] !== undefined}
-              <!-- BUG-37 — a bar, not a meter: this is one provider's
+              <!-- A bar, not a meter: this is one provider's
              share of a comparison, so it carries no capacity tone.
              Same geometry as the context meter, different meaning,
              and both now come from one place. -->
@@ -1585,7 +1585,7 @@
                 >{testing[p.profile_id] === true ? "Testing…" : "Test"}</button
               >
               <!-- Signing in stays reachable while connected: an
-                   owner with more than one ChatGPT plan has no other
+                   owner with more than one subscription plan has no other
                    way to move Raiker to the one they want. -->
               <button
                 type="button"
@@ -1609,7 +1609,7 @@
                 />
               {/if}
             {:else if isCodexSubscription(p)}
-              <!-- FIXED-1390 — the same sign-in control Add model
+              <!-- The same sign-in control Add model
                    uses: install, browser, device code, adoption. -->
               <ChatgptSignIn onconnected={(plan) => void codexConnected(plan)} />
             {:else if !p.connection_configured}
@@ -1642,8 +1642,7 @@
                  once, permanently, on every card. Test is
                  troubleshooting: it belongs where you go when
                  something is wrong, not as a standing invitation to
-                 re-prove a connection that is working. BUG-208
-                 slice E already moved Reconnect and Disconnect into
+                 re-prove a connection that is working. An earlier change moved Reconnect and Disconnect into
                  Details for the same reason. -->
             <RowOverflow
               label={profileLabel(p)}
@@ -1678,7 +1677,7 @@
               data-test-result={p.profile_id}
             >
               {testResults[p.profile_id]}
-              <!-- BUG-274 — the readiness answer names the field;
+              <!-- The readiness answer names the field;
                    this is the field. Without it the owner reads
                    "add the workspace ID to this connection" and
                    then has to find it under Details → Reconnect →
@@ -1765,7 +1764,7 @@
         <dd><code>{data.remote_profile_count}</code></dd>
       </div>
       <div>
-        <!-- BUG-349 (D4) — whether hosted requests go through the owner's
+        <!-- Whether hosted requests go through the owner's
              proxy. Home-lab and local endpoints never do. -->
         <dt>Through your proxy</dt>
         <dd data-testid="proxy-posture">{proxyPosture}</dd>
@@ -1775,7 +1774,7 @@
 {/snippet}
 
 {#if adding && models !== null}
-  <!-- QUI-L04 / QUI-L08 — Add model: choose who runs it, then the one thing
+  <!-- Add model: choose who runs it, then the one thing
        that choice needs. A connected provider gets a tested first model by
        itself, with where data goes and what it costs beside it. -->
   <AddDialog
@@ -1797,7 +1796,7 @@
         <HuggingFacePanel />
       {:else if models !== null}
         {#if models.profiles.length === 0}
-          <!-- FIXED-436 — the shipped registry is never empty, so reaching this
+          <!-- The shipped registry is never empty, so reaching this
                means an override replaced it; the page that names which registry
                loaded is the one that can answer. -->
           <EmptyState
@@ -1849,7 +1848,7 @@
                   <p class="row-model"><code>{modelName(p.model)}</code></p>
                 {/if}
                 <p class="row-help">{providerHelp(p)}</p>
-                <!-- BUG-270 — "On this device" is a section whose whole
+                <!-- "On this device" is a section whose whole
                      claim is about this device, so the one fact it can
                      state without measuring anything belongs here:
                      whether the runtime is installed at all. Rendered
@@ -1977,7 +1976,7 @@
                   ]}
                 />
               </div>
-              <!-- BUG-47 — the local row that ran the test is where its
+              <!-- The local row that ran the test is where its
              answer belongs. Without this the result had nowhere to go
              here and surfaced under the hosted cards instead. -->
               {#if testResults[p.profile_id]}
@@ -2171,7 +2170,7 @@
     grid-column: 2; grid-row: 1 / span 3; align-self: center;
     justify-content: flex-end; margin: 0;
   }
-  /* FIXED-1390 — an open ChatGPT sign-in (code, waiting, error) takes the
+  /* An open subscription sign-in (code, waiting, error) takes the
      card's full width under its header instead of squeezing into the action
      column beside it. */
   .compact-providers .provider-card .pc-actions:has(:global([data-expanded="true"])) {
@@ -2194,7 +2193,7 @@
     align-items: center;
     gap: var(--space-2);
   }
-  /* QUI-L08 — the execution profile card. */
+  /* The execution profile card. */
   /* 2026-12-14 sweep — wraps, so on a phone Change drops under the model's
      name instead of pressing against it. */
   .profile-card {
@@ -2229,7 +2228,7 @@
     font-size: var(--text-sm);
     max-width: 44rem;
   }
-  /* FIXED-1402 — the model select and its Cancel pushed past the card's right
+  /* The model select and its Cancel pushed past the card's right
      edge ("Cance"): the copy beside them would not shrink. The copy now gives
      way and the actions wrap within the card. */
   .profile-actions {
@@ -2339,7 +2338,7 @@
     color: var(--text-3);
     font-size: var(--text-xs);
   }
-  /* BUG-270 — the one line on a provider card that is about this machine
+  /* The one line on a provider card that is about this machine
      rather than about a provider. It carries the warning tone because it is
      the reason nothing on the card will answer, and it wraps rather than
      truncating so the "Look again" action survives a narrow window. */

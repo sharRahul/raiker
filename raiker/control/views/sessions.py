@@ -30,7 +30,7 @@ class SessionView(View):
     # be moved in or out; the project grants nothing and only bounds the
     # context the chat receives.
     project_id: str | None = None
-    # RAIKER-2020 — when this row came from a search, the exchange that matched
+    # When this row came from a search, the exchange that matched
     # and the turn it belongs to. Empty on a plain listing. It is what lets a
     # result say *why* it matched rather than only that it did, which is the
     # difference between finding a chat from years ago and recognising it.
@@ -45,16 +45,16 @@ class SessionView(View):
     archived: bool = False
     archived_at: str | None = None
     # Where the session came from: "chat" for a conversation the owner typed,
-    # "task" for the server-owned session a task runs in (BUG-10). Provenance
+    # "task" for the server-owned session a task runs in. Provenance
     # only — it grants nothing and hides nothing; a task session stays fully
     # readable here and from Tasks.
     origin: str = "chat"
-    # QUI-P02 — the conversation's profile (Careful or Standard), remembered on
+    # The conversation's profile (Careful or Standard), remembered on
     # the conversation so every device opens it the same way. A narrowing label
     # the composer sends with each turn; it grants nothing.
     conversation_profile: str = "standard"
     incognito: bool = False
-    # 06 §5 — the project preset and the exact version this conversation uses.
+    # The project preset and the exact version this conversation uses.
     preset_id: str | None = None
     preset_version: int | None = None
 
@@ -62,7 +62,7 @@ class SessionView(View):
 def _stored_content_parts(summary: Any) -> tuple[ContentPartView, ...]:
     """A stored answer's declared parts, or nothing when it declared none.
 
-    BUG-300. A live turn carries ``content_parts`` because the response object
+    A live turn carries ``content_parts`` because the response object
     derives them; a turn read back from the record is just a string, and every
     surface that reopened one showed the raw ``raiker:table`` fence with its
     JSON. The splitter is pure, so the answer is the same answer split the same
@@ -92,7 +92,7 @@ class TurnView(View):
     created_at: str
     completed_at: str | None
     summary: str | None
-    # BUG-215 — how much working this turn produced, and the working itself when
+    # How much working this turn produced, and the working itself when
     # the owner has asked for it to be kept. `reasoning_chars > 0` with
     # `reasoning is None` is the honest "it thought, and that was not kept" case
     # a re-opened turn has to be able to state.
@@ -104,17 +104,17 @@ class TurnView(View):
     # server-side through the same `raiker.tools.presentation` function the live
     # path uses, so a reloaded row can never say more than the one it replaces.
     tool_rows: tuple[dict[str, Any], ...] = ()
-    # BUG-300 - the parts this answer declared, so a turn reopened from the
+    # The parts this answer declared, so a turn reopened from the
     # record renders as the table it was rather than as the fence that declared
     # one. Derived here rather than in the browser for the same reason the tool
     # rows above are: the split is part of what the runtime decided the answer
     # was, and two implementations of it would eventually disagree. Empty for
     # every answer that declared nothing, which is nearly all of them.
     content_parts: tuple[ContentPartView, ...] = ()
-    # DEC-22 step 3 — the earlier turn of this conversation this one asked
+    # The earlier turn of this conversation this one asked
     # again, when it was a Retry. The source turn is kept as it was.
     retry_of_turn_id: str | None = None
-    # ADR-0005 §5 — the persona this turn ran as (`persona_id`, `name`,
+    # The persona this turn ran as (`persona_id`, `name`,
     # `instructions_sha256`, and `current`: whether the persona still has
     # those instructions). None for an ordinary turn.
     persona: dict[str, Any] | None = None

@@ -1,4 +1,4 @@
-"""BR-D05 — which commits Raiker made, said in the commit and read back from it.
+"""Which commits Raiker made, said in the commit and read back from it.
 
 A recipient of a change should be able to tell what produced it without taking a
 model's word for it. A commit Raiker records on the owner's approval carries two
@@ -84,7 +84,7 @@ def _log(root: Path, limit: int) -> list[dict[str, str]]:
         "%aI",
         f"%(trailers:key={SESSION_TRAILER},valueonly,separator=%x2C)",
         f"%(trailers:key={TURN_TRAILER},valueonly,separator=%x2C)",
-        # BR-D05 — Git's own verdict on the commit's signature. Raiker never
+        # Git's own verdict on the commit's signature. Raiker never
         # signs a commit itself; this reports the owner's signing, when there is any.
         "%G?",
     ]

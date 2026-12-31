@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Drive a routine through failed cycles on a live workspace, for a live round.
 
-DEC-12 step 6 pauses a routine after three cycles in a row that did not
+This pauses a routine after three cycles in a row that did not
 complete. A real routine runs once a day at best, so a round cannot wait for
 three slots. This harness files a real daily routine through ``TaskManager`` —
 the same call the API makes — and, between the host's own ticks, moves its

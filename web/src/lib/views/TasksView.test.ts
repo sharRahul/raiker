@@ -11,7 +11,7 @@ afterEach(() => { vi.unstubAllGlobals(); resetModels(); takeScheduleRequest(); }
 const READY_MODEL = { profile_id: "test-ready", provider: "ollama", model: "test-model", selected: true, configured: true, ready: true, readiness_state: "ready" };
 
 /**
- * COMPOSER-10 — planning work is one instruction now, with the rest behind
+ * Planning work is one instruction now, with the rest behind
  * Details. These two helpers are what changed for every case below: the form's
  * Title/Instructions pair became a single field, and Priority, Repeat, First
  * run and Parent work are opened rather than always on screen.
@@ -22,7 +22,7 @@ async function instruct(text: string): Promise<void> {
   });
 }
 
-/** FIXED-1389 — the timing questions live behind the composer's schedule control. */
+/** The timing questions live behind the composer's schedule control. */
 async function openSchedule(): Promise<void> {
   if (screen.queryByRole("dialog", { name: "Schedule" })) return;
   await fireEvent.click(
@@ -50,8 +50,7 @@ describe("TasksView", () => {
     requestSchedule();
     render(TasksView);
 
-    // The command arranges the control it names, and stops there. REM-TASK-01
-    // split the one chip row into the two questions it was answering, so the
+    // The command arranges the control it names, and stops there. // split the one chip row into the two questions it was answering, so the
     // control /schedule names is the timing one.
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Once/ })).toBeInTheDocument(),
@@ -123,7 +122,7 @@ describe("TasksView", () => {
     expect(screen.queryByText(/Waiting for next scheduled run/)).not.toBeInTheDocument();
   });
 
-  // C11 — background work used to finish into a status line. Each task now runs
+  // Background work used to finish into a status line. Each task now runs
   // its cycles in a conversation of its own, and the card is where the owner
   // reaches it.
   it("links to the task's own conversation once it has run", async () => {
@@ -276,7 +275,7 @@ describe("TasksView", () => {
     render(TasksView);
     await screen.findByText("No work queued");
     await fireEvent.click(await choice("At a time"));
-    // COMPOSER-10 — the model sits in the composer bar as it does on every
+    // The model sits in the composer bar as it does on every
     // other Work surface, rather than under a label of its own. What a schedule
     // captures it *onto* is said by the primary action and the timing line.
     expect(screen.getByRole("button", { name: /model for this turn: haiku/i })).toBeInTheDocument();
@@ -358,7 +357,7 @@ describe("TasksView", () => {
       description: "Prepare the release notes.",
       priority: "high",
       scheduled_at: new Date("2026-07-14T09:30").toISOString(),
-      // UX-TASK-02 — the zone it was composed in and its missed-run policy
+      // The zone it was composed in and its missed-run policy
       // travel with it, so the scheduler reads 09:30 where the owner is.
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       missed_runs: "run_once",
@@ -420,7 +419,7 @@ describe("TasksView", () => {
       description: "Report any failing job.",
       priority: "normal",
       scheduled_at: new Date("2026-07-14T09:30").toISOString(),
-      // UX-TASK-02 — the zone it was composed in and its missed-run policy
+      // The zone it was composed in and its missed-run policy
       // travel with it, so the scheduler reads 09:30 where the owner is.
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       missed_runs: "run_once",
@@ -518,7 +517,7 @@ describe("TasksView blocked-on-approval pointer", () => {
     expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
   });
 
-  // BUG-39 — approving now signals the host directly, so the card must stop
+  // Approving now signals the host directly, so the card must stop
   // presenting the manual button as the way to get a granted run moving.
   it("names automatic continuation and keeps Continue now as the recovery path", async () => {
     stubFetch({
@@ -534,7 +533,7 @@ describe("TasksView blocked-on-approval pointer", () => {
     expect(screen.getByRole("button", { name: "Continue now" })).toHaveClass("btn-ghost");
   });
 
-  // BUG-09 — "failed" was the entire story the finished list told. The reason
+  // "failed" was the entire story the finished list told. The reason
   // the backend recorded is the point of the row.
   it("states why a finished run ended", async () => {
     stubFetch({
@@ -581,7 +580,7 @@ describe("TasksView blocked-on-approval pointer", () => {
   });
 
   // The control is offered only where Build's method can work: a repository.
-  // COMPOSER-10 moved it into Details, so it is opened rather than always on
+  // An earlier change moved it into Details, so it is opened rather than always on
   // screen — the offer is still conditional on the project.
   it("offers the working method only inside a project", async () => {
     stubFetch({ "GET /api/tasks": [], "GET /api/approvals": [] });
@@ -599,7 +598,7 @@ describe("TasksView blocked-on-approval pointer", () => {
   });
 
   it("plans work with one instruction rather than a form of eight controls", async () => {
-    // COMPOSER-10 — asking Raiker to do something in Chat takes one field.
+    // Asking Raiker to do something in Chat takes one field.
     // Asking it to do the same thing later took ten, which taught the owner
     // that scheduling is a more administrative act than asking. It is not.
     stubFetch({ "GET /api/tasks": [], "GET /api/approvals": [] });
@@ -633,7 +632,7 @@ describe("TasksView blocked-on-approval pointer", () => {
       description: "Summarise security news. Flag anything urgent.",
     });
   });
-  // ── BUG-299 — a task's attempts have an address ──────────────────────────
+  // ── A task's attempts have an address ──────────────────────────
 
   const TASK_ROW = {
     task_id: "task_1",
@@ -744,13 +743,13 @@ describe("TasksView blocked-on-approval pointer", () => {
     const link = await screen.findByRole("link", { name: "Nightly digest" });
     expect(link).toHaveAttribute("href", "#/tasks?task=task_1");
   });
-  // BUG-278 — the same composer grammar as asking a question.
+  // The same composer grammar as asking a question.
   //
   // Task creation used to carry its own model picker, its own environment badge
   // and its own capacity chip, in the layout it had before the shared shell
   // existed — so a person who had learned the composer in Chat met a different
   // arrangement of the same controls when they scheduled the same work.
-  // COMPOSER-10 rebuilt it on `Composer.svelte`; this is what stops it drifting
+  // It is built on `Composer.svelte`; this is what stops it drifting
   // back.
   it("composes a task with the same controls Chat composes a question with", async () => {
     stubFetch({
@@ -766,7 +765,7 @@ describe("TasksView blocked-on-approval pointer", () => {
     // everywhere else.
     expect(screen.getByRole("button", { name: "Add to this turn" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tools" })).toBeInTheDocument();
-    // FIXED-1389 — the ordinary case (Chat, no project) says nothing on the
+    // The ordinary case (Chat, no project) says nothing on the
     // bar; the context line appears when there is something to say.
     expect(screen.queryByRole("button", { name: /^Context for this turn:/ })).not.toBeInTheDocument();
     // And the model control is the shared picker, not a select of its own.
@@ -778,7 +777,7 @@ describe("TasksView blocked-on-approval pointer", () => {
 });
 
 /**
- * UX-TASK-02/03/05/06 — the schedule's terms, the two detail groups, one
+ * The schedule's terms, the two detail groups, one
  * lifecycle on the card, and delegated work folded under its parent.
  */
 describe("TasksView schedule terms and lifecycle", () => {
@@ -892,7 +891,7 @@ describe("TasksView schedule terms and lifecycle", () => {
   });
 });
 
-// DEC-12 step 6 — a routine its failures paused says why, offers Continue, and
+// A routine its failures paused says why, offers Continue, and
 // does not print the slot that last ran as its "next" run.
 describe("TasksView — a routine paused after repeated failures", () => {
   it("states the reason and no next run", async () => {
@@ -918,7 +917,7 @@ describe("TasksView — a routine paused after repeated failures", () => {
   });
 });
 
-// DEC-12 step 5 — whether the owner was told is separate from whether it worked.
+// Whether the owner was told is separate from whether it worked.
 describe("TasksView — a completed run whose notice did not arrive", () => {
   it("stays completed and says Delivery failed", async () => {
     const task = {

@@ -60,18 +60,18 @@ def _req(
 def _build_registry() -> dict[str, ActivationRequirement]:
     r: dict[str, ActivationRequirement] = {}
 
-    # Phase 3 — UI contracts (no executor)
+    # UI contracts (no executor)
     for cap in ("desktop_ui", "web_ui", "dashboard"):
         r[cap] = _req(cap, "ui", executor=False, notes="Client contract; surfaced via UI, no executor.")
 
-    # Phase 3 — disabled / planning
+    # Disabled / planning
     for cap in ("plugin_execution",):
         r[cap] = _req(cap, "4", threat_ack=True, human_confirm=True, notes="Phase-7 alias for plugin_execution_cap.")
     for cap in ("graph_codemap_indexing", "graph_codemap_planning",
                 "semantic_memory_writes", "semantic_memory_review_queue"):
         r[cap] = _req(cap, "3", notes="Phase-3 read/write; executors pending.")
 
-    # Phase 4
+    # Orchestration and execution
     for cap in ("external_channels",):
         r[cap] = _req(cap, "5", threat_ack=True, human_confirm=True,
                       notes="Alias for external_channel_runtime.")
@@ -82,7 +82,7 @@ def _build_registry() -> dict[str, ActivationRequirement]:
         r[cap] = _req(cap, "5", threat_ack=True, human_confirm=True,
                       notes="Alias for remote_execution_cap.")
 
-    # B9 — the repository code map. A real executor exists, so this is a switch
+    # The repository code map. A real executor exists, so this is a switch
     # the owner can throw rather than a name on the matrix: Tier 1 because the
     # scan reads workspace files and writes a derived index, and reaches nothing
     # outside the machine.
@@ -91,7 +91,7 @@ def _build_registry() -> dict[str, ActivationRequirement]:
         notes="Local read-derived symbol index; no egress, no mutation outside the index.",
     )
 
-    # B10 — language intelligence. Tier 1 for the same reason and with less
+    # Language intelligence. Tier 1 for the same reason and with less
     # reach: it reads workspace files and writes nothing at all.
     r["language_intelligence"] = _req(
         "language_intelligence", "1",
@@ -103,7 +103,7 @@ def _build_registry() -> dict[str, ActivationRequirement]:
         r[cap] = _req(cap, "1", notes="First-slice caps; executor registered.")
     for cap in ("memory_write_execution", "memory_forget_execution"):
         r[cap] = _req(cap, "1", notes="Memory mutation caps; executor pending.")
-    # BUG-62 — the two local planning mutations an approval carries out, plus the
+    # The two local planning mutations an approval carries out, plus the
     # rewind that was in the same position: a real executor, a gate the owner can
     # see, and no entry here, so *"Activation is blocked. Satisfy the activation
     # requirement first."* was the whole answer. A capability with a registered
@@ -112,13 +112,13 @@ def _build_registry() -> dict[str, ActivationRequirement]:
     for cap in ("checkpoint_restore_execution", "task_management_runtime",
                 "project_assignment_runtime", "note_write_execution"):
         r[cap] = _req(cap, "1", notes="Local, reversible, owner-scoped; executor registered.")
-    # BUG-231 — the audit export. A local, redacted, account-scoped read of the
+    # The audit export. A local, redacted, account-scoped read of the
     # owner's own record written to a file beside it: no egress, no mutation of
     # anything the log describes, and the export is itself an audited event.
     r["audit_export"] = _req(
         "audit_export", "1",
         notes="Redacted, account-scoped export of the owner's own audit log; local file only.")
-    # B11 — the git write path. Local and repository-scoped like the file caps
+    # The git write path. Local and repository-scoped like the file caps
     # above; hooks are disabled for the invocation so an approved commit cannot
     # become an un-governed code-execution path.
     r["git_write_execution"] = _req(
@@ -129,19 +129,19 @@ def _build_registry() -> dict[str, ActivationRequirement]:
     for cap in ("shell_execution", "process_execution", "web_fetch"):
         r[cap] = _req(cap, "2", threat_ack=True, human_confirm=True,
                       notes="Sandbox, allowlist, budget required.")
-    # BUG-308 — the same command capabilities, when what they run is code and
+    # The same command capabilities, when what they run is code and
     # there is no sandbox around it. Acknowledged like them, and named for what
     # it is: the host's network, not a boundary.
     r["host_network_code_execution"] = _req(
         "host_network_code_execution", "2", threat_ack=True, human_confirm=True,
         notes="python/node/npm/npx outside the native sandbox; host network, stated as such.")
-    # BUG-67 — the governed push. Egress, so Tier 2 and acknowledged like the
+    # The governed push. Egress, so Tier 2 and acknowledged like the
     # rest of it; bound to the owner's own credential and the connector egress
     # allowlist, neither of which the gate can substitute for.
     r["git_push_execution"] = _req(
         "git_push_execution", "2", threat_ack=True, human_confirm=True,
         notes="Owner credential + connector egress allowlist; never forces, never deletes.")
-    # ADD-27 GH-23 — fetch and clone. Egress, so Tier 2 like the push.
+    # Fetch and clone. Egress, so Tier 2 like the push.
     r["git_fetch_execution"] = _req(
         "git_fetch_execution", "2", threat_ack=True, human_confirm=True,
         notes="Connector egress allowlist; no submodules, no hooks; credential only under a fetch grant.")
@@ -181,42 +181,39 @@ def _build_registry() -> dict[str, ActivationRequirement]:
         # connector's own auth plus the owner egress allowlist, not a mode.
         r[cap] = _req(cap, "5", threat_ack=True, human_confirm=True,
                       notes="Single-user reference channel: connector auth + owner egress allowlist.")
-    # Remote/cloud execution has its own gate and threat model — see BUG-31 for
+    # Remote/cloud execution has its own gate and threat model —
     # the containment work still owed there.
     for cap in ("remote_execution_cap", "cloud_execution_cap"):
         r[cap] = _req(cap, "5", threat_ack=True, human_confirm=True,
                       notes="Isolation, secrets, egress, budget required.")
     # Hosted / private-network model APIs are called *from* the owner's machine
     # through the owner's saved connection for the profile, which authorizes
-    # that connection's origin only. See docs/threat-models/hosted-models.md.
+    # that connection's origin only.
     for cap in ("hosted_model_runtime", "private_network_model_runtime"):
         r[cap] = _req(cap, "5", threat_ack=True, human_confirm=True,
                       notes="Owner's saved connection (origin-bound), metadata-only events.")
     # Advisor model for local-model turns: the consult re-checks the hosted/
-    # private egress path per call. See docs/threat-models/advisor-model.md.
+    # private egress path per call.
     r["advisor_model_runtime"] = _req(
         "advisor_model_runtime", "5", threat_ack=True, human_confirm=True,
         notes="Default-ask consult of the owner-picked advisor profile; provider policy re-checked per call.")
-    # GitHub read-only service connector (Task 4 reference slice): the read
-    # reaches api.github.com with the owner's env-only token per call. See
-    # docs/threat-models/connectors-github.md.
+    # GitHub read-only service connector : the read
+    # reaches api.github.com with the owner's env-only token per call.
     r["connector_github_runtime"] = _req(
         "connector_github_runtime", "5", threat_ack=True, human_confirm=True,
         notes="Default-ask GitHub issue/PR read; env-only owner token, owner egress allowlist.")
-    # Outlook connector (Microsoft Graph): reads, and approved writes. See
-    # docs/threat-models/connectors-outlook.md.
+    # Outlook connector (Microsoft Graph): reads, and approved writes.
     r["connector_outlook_runtime"] = _req(
         "connector_outlook_runtime", "5", threat_ack=True, human_confirm=True,
         notes="Default-ask Outlook mail/calendar read and approved writes; signed-in owner account, Graph host only.")
     for cap in ("scheduled_routines",):
         r[cap] = _req(cap, "5", threat_ack=True, human_confirm=True,
                       notes="Scheduler storage, owner consent, budget.")
-    # Governed local stdio MCP builder + connector (Control Deck task 4): both
+    # Governed local stdio MCP builder + connector: both
     # run on the local single-user machine. The builder writes a reviewed
     # workspace-relative server template; the connector runs a bounded JSON-RPC
     # stdio session against an owner-allowlisted local interpreter. No remote
-    # transport / OAuth. See docs/threat-models/mcp-builder.md and
-    # docs/threat-models/mcp-connector.md.
+    # transport / OAuth.
     r["mcp_builder_runtime"] = _req(
         "mcp_builder_runtime", "5", threat_ack=True, human_confirm=True,
         notes="Local stdio MCP server template write; workspace-relative path, reviewed template only.")

@@ -1,7 +1,7 @@
 /**
- * Projects §3.12 of the release-readiness review, against a running host.
+ * The project lifecycle, against a running host.
  *
- * UX-PROJ-04 to UX-PROJ-09: a project's shared files by name, an archive with a
+ * A project's shared files by name, an archive with a
  * way back, a move that refuses its own subtree, a delete that counts what it
  * removes and asks for the owner's password, chat rows that resume, and one
  * "current project". The provider key reaches the product through its own

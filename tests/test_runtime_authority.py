@@ -391,7 +391,7 @@ def test_risk_acceptance_event_logged(authority: RuntimeAuthority, store: SQLite
 
 def test_all_runtime_domain_capabilities_in_registry() -> None:
     assert "shell_execution" in RUNTIME_DOMAIN_CAPABILITIES
-    assert "network_execution" not in RUNTIME_DOMAIN_CAPABILITIES  # BUG-232
+    assert "network_execution" not in RUNTIME_DOMAIN_CAPABILITIES  # One gate per network path
     assert "email_runtime" in RUNTIME_DOMAIN_CAPABILITIES
     assert "medical_runtime" in RUNTIME_DOMAIN_CAPABILITIES
     assert "finance_runtime" in RUNTIME_DOMAIN_CAPABILITIES
@@ -399,7 +399,7 @@ def test_all_runtime_domain_capabilities_in_registry() -> None:
     assert "hardware_operator_runtime" in RUNTIME_DOMAIN_CAPABILITIES
     assert "admin_mutation" in RUNTIME_DOMAIN_CAPABILITIES
     assert "role_mutation" in RUNTIME_DOMAIN_CAPABILITIES
-    # BUG-298 — and `policy_mutation` is not, because nothing proposes one.
+    # `policy_mutation` is not, because nothing proposes one.
     # Policy is process configuration the runtime reads; a gate in front of a
     # change no surface, tool or approval can construct was a switch over
     # nothing. Asserted absent rather than deleted, so re-adding the name is a

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F07 / QUI-P04 — the accounts on one connection, each named by the owner.
+   * The accounts on one connection, each named by the owner.
    *
    * Every connection has its default account; the owner can name it ("Work
    * Gmail") and add another ("Personal Gmail"). Each account has its own

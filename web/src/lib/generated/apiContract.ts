@@ -4,7 +4,7 @@
 
 import { call, request, withQuery } from "../api/core";
 
-/** What deleting this account removes and keeps, counted by the server (DEC-10 step 8). */
+/** What deleting this account removes and keeps, counted by the server. */
 export type AccountDeletionPreview = {
   username: string;
   conversations: number;
@@ -43,7 +43,7 @@ export type AdvisorSet = {
   advisor_profile_id: string | null;
 };
 
-/** The agent's standing plan for one conversation (B6); only ``steps`` when there is none. */
+/** The agent's standing plan for one conversation; only ``steps`` when there is none. */
 export type AgentPlan = {
   session_id: string;
   steps: AgentPlanStep[];
@@ -88,7 +88,7 @@ export type AlwaysAllowOffer = {
   rules_apply: boolean;
 };
 
-/** The owner's answer to a mid-turn question (ADD-22). */
+/** The owner's answer to a mid-turn question. */
 export type AnswerOwnerQuestionRequest = {
   answers?: Record<string, unknown>;
   response?: string | null;
@@ -150,7 +150,7 @@ export type ApprovalRelayAnswered = {
   resumable: boolean;
 };
 
-/** BUG-271 — the proposal denied, and the reviewer's own edit raised in its place. */
+/** The proposal denied, and the reviewer's own edit raised in its place. */
 export type ApprovalReplaced = {
   ok: boolean;
   approval_id: string;
@@ -182,7 +182,7 @@ export type ApprovalResolved = {
   resume: ResumeHandle;
 };
 
-/** QUI-F19 — a held send taken back inside its undo window. */
+/** A held send taken back inside its undo window. */
 export type ApprovalSendUndone = {
   ok: boolean;
   approval_id: string;
@@ -247,7 +247,7 @@ export type AttachmentPreview = {
   unavailable_reason: string | null;
 };
 
-/** Which exchange produced a generated file, and the passage that asked for it (BUG-27). */
+/** Which exchange produced a generated file, and the passage that asked for it. */
 export type AttachmentProvenance = {
   status: "resolved" | "no_provenance" | "source_deleted" | "source_changed" | "unsupported_source" | "not_authorized";
   kind: string;
@@ -321,9 +321,7 @@ export type AvailableModelsSet = {
   models: string[];
 };
 
-/**
- * The background indexer's last pass (FIXED-1426), read from ``logs/background-index.json``.
- */
+/** The background indexer's last pass, read from ``logs/background-index.json``. */
 export type BackgroundIndexView = {
   state: string;
   at: string;
@@ -362,7 +360,7 @@ export type BackupTreeView = {
   sha256: string;
 };
 
-/** One encrypted backup of the workspace database (DEC-24 step 5). */
+/** One encrypted backup of the workspace database. */
 export type BackupView = {
   backup_id: string;
   reason: string;
@@ -496,7 +494,7 @@ export type BrainSourceResult = {
   path: string;
 };
 
-/** What adding a source would read, before anything is read (NEW-MAP-03). */
+/** What adding a source would read, before anything is read. */
 export type BrainSourceReview = {
   path: string;
   kind: "folder" | "file";
@@ -557,7 +555,7 @@ export type BreachCheckRequest = {
   enabled?: boolean;
 };
 
-/** BR-D01 — one declared check, and what the turn's command record says of it. */
+/** One declared check, and what the turn's command record says of it. */
 export type BuildCheckRow = {
   command: string;
   result: "passed" | "failed" | "not_run" | "ran_before_change" | "waiting" | "unknown" | "wrong_directory";
@@ -581,7 +579,7 @@ export type BuildFileTargetOther = {
   path: string;
 };
 
-/** BR-D01 — one file the turn wrote, read back from disk after the turn. */
+/** One file the turn wrote, read back from disk after the turn. */
 export type BuildReadBackRow = {
   path: string;
   state: "matches" | "present" | "changed_since" | "missing" | "unreadable";
@@ -595,7 +593,7 @@ export type BuildSkillRequest = {
   command_trigger?: string | null;
 };
 
-/** BR-D01 — the strongest claim a turn's own records support about its change. */
+/** The strongest claim a turn's own records support about its change. */
 export type BuildTurnOutcome = {
   turn_id: string;
   project_id: string | null;
@@ -611,14 +609,14 @@ export type BuildTurnOutcome = {
   review: BuildTurnReviewSummary | null;
 };
 
-/** BR-D04 — the stored review of the patch in the turn's repository now. */
+/** The stored review of the patch in the turn's repository now. */
 export type BuildTurnReviewSummary = {
   fingerprint: string;
   high: number;
   findings: number;
 };
 
-/** BR-D02 — where a turn ran: the target it started on. */
+/** Where a turn ran: the target it started on. */
 export type BuildTurnTargetSummary = {
   repo_kind: string;
   label: string;
@@ -632,7 +630,7 @@ export type BulkDeleteSessionsRequest = {
   session_ids: string[];
 };
 
-/** Every monitored capability's containment, in one owner-facing shape (BUG-77). */
+/** Every monitored capability's containment, in one owner-facing shape. */
 export type CapabilityContainmentView = {
   subjects: ContainedSubject[];
   contained: number;
@@ -746,7 +744,7 @@ export type ChannelApprovalResponse = {
   reason?: string;
 };
 
-/** DEC-14 step 1 — what one channel type can carry, declared by its adapter. */
+/** What one channel type can carry, declared by its adapter. */
 export type ChannelCapabilities = {
   direct_messages: boolean;
   group_chats: boolean;
@@ -762,14 +760,14 @@ export type ChannelCapabilities = {
   authentication: string;
 };
 
-/** DEC-14 step 7 — a failed or unknown delivery is off the review list. */
+/** A failed or unknown delivery is off the review list. */
 export type ChannelDeliveryReviewed = {
   ok: boolean;
   receipt_id: string;
   reviewed_at: string;
 };
 
-/** UX-MSG-04 — where this channel delivers, bound on the pairing. */
+/** Where this channel delivers, bound on the pairing. */
 export type ChannelDestination = {
   kind: "url" | "owner_chat" | "none";
   configured: boolean;
@@ -850,7 +848,7 @@ export type ChannelInboundAccepted = {
   quarantined: boolean;
 };
 
-/** The last owner test delivery, for the setup checklist (UX-MSG-03). */
+/** The last owner test delivery, for the setup checklist. */
 export type ChannelLastTest = {
   at: string;
   ok: boolean;
@@ -871,13 +869,13 @@ export type ChannelPaired = {
   enabled: boolean;
 };
 
-/** DEC-14 step 10 — pause or resume one paired channel. */
+/** Pause or resume one paired channel. */
 export type ChannelPausedRequest = {
   paused: boolean;
   expected_revision?: string | null;
 };
 
-/** DEC-14 step 10 — paused keeps receiving and recording; it starts and sends nothing. */
+/** Paused keeps receiving and recording; it starts and sends nothing. */
 export type ChannelPausedSet = {
   ok: boolean;
   pairing_id: string;
@@ -898,7 +896,7 @@ export type ChannelPersonaSet = {
   revision: string;
 };
 
-/** One connector profile, and each separate fact about it (BUG-225). */
+/** One connector profile, and each separate fact about it. */
 export type ChannelProfile = {
   connector_id: string;
   channel_type: string;
@@ -942,7 +940,7 @@ export type ChannelProfile = {
   capabilities: ChannelCapabilities | null;
 };
 
-/** UX-MSG-06 — one message or test, each stage its own fact. */
+/** One message or test, each stage its own fact. */
 export type ChannelReceipt = {
   receipt_id: string;
   direction: "inbound" | "outbound";
@@ -967,7 +965,7 @@ export type ChannelReceipt = {
   turn_id?: string | null;
 };
 
-/** BUG-315 — a held reply the owner sent: whether it went, never its text. */
+/** A held reply the owner sent: whether it went, never its text. */
 export type ChannelReplySent = {
   ok: boolean;
   receipt_id: string;
@@ -982,7 +980,7 @@ export type ChannelReplySent = {
   provider_message_id?: string | null;
 };
 
-/** 06 §3 — where a message from one sender would land, and why. */
+/** Where a message from one sender would land, and why. */
 export type ChannelRoutePreview = {
   rule: "sender" | "pairing";
   sender_id: string;
@@ -992,7 +990,7 @@ export type ChannelRoutePreview = {
   reason_code: string | null;
 };
 
-/** UX-MSG-05 — what the stored route actually does, stated by the server. */
+/** What the stored route actually does, stated by the server. */
 export type ChannelRouteScope = {
   conversation_scope: "direct_and_group" | "direct" | "endpoint";
   mention_required: boolean;
@@ -1043,7 +1041,7 @@ export type ChannelSenderRouteView = {
   session_id: string | null;
 };
 
-/** 06 §3 — every exact sender binding on one pairing, replaced at once. */
+/** Every exact sender binding on one pairing, replaced at once. */
 export type ChannelSenderRoutesRequest = {
   routes?: ChannelSenderRoute[];
   expected_revision?: string | null;
@@ -1264,7 +1262,7 @@ export type CodeMapSummary = {
   schema_version: string;
 };
 
-/** B13 — one directory of the repository Build is pointed at. */
+/** One directory of the repository Build is pointed at. */
 export type CodeRepoBrowseView = {
   path: string;
   parent: string | null;
@@ -1294,7 +1292,7 @@ export type CodeRepoChangesView = {
   task_copy: CodeRepoTaskCopyChanges | null;
 };
 
-/** B10 — parse-level problems for one file; ``checked`` false means not looked at. */
+/** Parse-level problems for one file; ``checked`` false means not looked at. */
 export type CodeRepoDiagnosticsView = {
   path: string;
   checked: boolean;
@@ -1320,7 +1318,7 @@ export type CodeRepoFileView = {
   source: "project" | "task_copy";
 };
 
-/** BR-D04 — the answer to asking a model to read the current patch. */
+/** The answer to asking a model to read the current patch. */
 export type CodeRepoModelReviewView = {
   fingerprint: string;
   has_changes: boolean;
@@ -1361,7 +1359,7 @@ export type CodeRepoSelected = {
   code_map: CodeMapSummary | null;
 };
 
-/** BR-D02 — the execution target a Build turn on this repository would use. */
+/** The execution target a Build turn on this repository would use. */
 export type CodeRepoTargetView = {
   repo_id: string | null;
   repo_kind: string;
@@ -1407,7 +1405,7 @@ export type CodeRepoView = {
   branch: string | null;
 };
 
-/** BR-03 — a task worktree on a new owned branch, connected as its own repository. */
+/** A task worktree on a new owned branch, connected as its own repository. */
 export type CodeRepoWorktreeCreated = {
   ok: boolean;
   repo_id: string;
@@ -1440,7 +1438,10 @@ export type CodexConnected = {
   connection_configured: boolean;
 };
 
-/** How the owner wants to sign in to ChatGPT: a browser callback or a device code. */
+/**
+ * How the owner wants to sign in to the subscription service: a browser callback or a device
+ * code.
+ */
 export type CodexLoginRequest = {
   method?: "browser" | "device_code";
 };
@@ -1454,7 +1455,7 @@ export type CodexLoginStarted = {
   user_code: string | null;
 };
 
-/** Whether the ChatGPT subscription is connected, offered, signed out or not installed. */
+/** Whether the subscription is connected, offered, signed out or not installed. */
 export type CodexStatus = {
   connection_status: "connected" | "available" | "signed_out" | "codex_missing" | "not_connected";
   plan_type: string | null;
@@ -1581,7 +1582,7 @@ export type CommandStopped = {
   run: CommandRunView;
 };
 
-/** BR-D05 — one recent commit, and what its Raiker trailers prove here. */
+/** One recent commit, and what its Raiker trailers prove here. */
 export type CommitProvenance = {
   commit: string;
   subject: string;
@@ -1640,7 +1641,7 @@ export type ConnectionsView = {
   connector_egress_allowlist_configured: boolean;
 };
 
-/** QUI-F07 — one named account on a connector. Never a credential value. */
+/** One named account on a connector. Never a credential value. */
 export type ConnectorAccount = {
   account_id: string;
   label: string;
@@ -1661,7 +1662,7 @@ export type ConnectorAccountRemoved = {
   account_id: string;
 };
 
-/** QUI-F07 — the owner's name for an account: "Work Gmail". */
+/** The owner's name for an account: "Work Gmail". */
 export type ConnectorAccountRequest = {
   label: string;
 };
@@ -1701,7 +1702,7 @@ export type ConnectorActionRequest = {
   account_id?: string | null;
 };
 
-/** QUI-P04 — recent activity under a connection, newest first. */
+/** Recent activity under a connection, newest first. */
 export type ConnectorActivity = {
   connector_id: string;
   items: ConnectorActivityItem[];
@@ -1759,7 +1760,7 @@ export type ConnectorOperation = {
   compensation?: ConnectorCompensation;
 };
 
-/** QUI-P04 — Read only, Ask first, or Custom. */
+/** Read only, Ask first, or Custom. */
 export type ConnectorPresetRequest = {
   preset: string;
 };
@@ -1888,7 +1889,7 @@ export type ContextUsageView = {
   tools_deferred: number;
 };
 
-/** A second conversation, seeded from a checkpoint; the first is untouched (C14). */
+/** A second conversation, seeded from a checkpoint; the first is untouched. */
 export type ConversationBranch = {
   status: "forked";
   checkpoint_id: string;
@@ -1911,7 +1912,7 @@ export type ConversationBranchOrigin = {
   created_at: string;
 };
 
-/** What branching from a checkpoint would seed (C14), without doing it. */
+/** What branching from a checkpoint would seed, without doing it. */
 export type ConversationBranchPlan = {
   status: "fork_plan";
   checkpoint_id: string;
@@ -1922,7 +1923,7 @@ export type ConversationBranchPlan = {
   requires_approval: boolean;
 };
 
-/** A title for the branch, and nothing else (GAP-CHAT C14). */
+/** A title for the branch, and nothing else. */
 export type ConversationBranchRequest = {
   title?: string;
   with_conversation?: boolean;
@@ -1971,7 +1972,7 @@ export type ConversionPreview = {
   isolation: ConversionIsolation;
 };
 
-/** QUI-F20 — the owner's correction, offered as a memory proposal. */
+/** The owner's correction, offered as a memory proposal. */
 export type CorrectionMemoryRequest = {
   text: string;
   session_id: string;
@@ -1979,7 +1980,7 @@ export type CorrectionMemoryRequest = {
   scope?: "user" | "project";
 };
 
-/** QUI-F20 — a correction waiting in Suggestions until the owner decides it. */
+/** A correction waiting in Suggestions until the owner decides it. */
 export type CorrectionProposed = {
   ok: boolean;
   candidate_id: string;
@@ -1997,7 +1998,7 @@ export type CostEvent = {
   recorded_at: string;
 };
 
-/** BR-03 — a task worktree on a new ``raiker/<name>`` branch of a connected repository. */
+/** A task worktree on a new ``raiker/<name>`` branch of a connected repository. */
 export type CreateCodeWorktreeRequest = {
   name: string;
 };
@@ -2155,7 +2156,7 @@ export type DelegationRequest = {
   note?: string | null;
 };
 
-/** DW-05 — which live documents place an image, so removing it is never silent. */
+/** Which live documents place an image, so removing it is never silent. */
 export type DesignAssetUsage = {
   asset_id: string;
   documents: DesignAssetUse[];
@@ -2171,13 +2172,13 @@ export type DesignBaseVersionRequest = {
   base_version: number;
 };
 
-/** BUG-348 DW-06 — a brand guide PDF, base64, read on this machine. */
+/** A brand guide PDF, base64, read on this machine. */
 export type DesignBrandGuideRequest = {
   filename: string;
   data_base64: string;
 };
 
-/** DW-08 — a change written as a new version. */
+/** A change written as a new version. */
 export type DesignChangeView = {
   ok: boolean;
   version: number;
@@ -2235,7 +2236,7 @@ export type DesignExportRequest = {
   scale?: number;
 };
 
-/** DW-11 — one export, pinned to the version and validation it came from. */
+/** One export, pinned to the version and validation it came from. */
 export type DesignExportView = {
   export_id: string;
   document_id: string;
@@ -2261,7 +2262,7 @@ export type DesignHandoffList = {
   handoffs: DesignHandoffRecord[];
 };
 
-/** DW-11 — what Build was given: a bounded context document, never authority. */
+/** What Build was given: a bounded context document, never authority. */
 export type DesignHandoffRecord = {
   handoff_id: string;
   document_id: string;
@@ -2293,7 +2294,7 @@ export type DesignHandoffView = {
   byte_size: number;
 };
 
-/** DW-04 — one of the owner's own pictures, base64, checked like any image upload. */
+/** One of the owner's own pictures, base64, checked like any image upload. */
 export type DesignImportAssetRequest = {
   filename: string;
   media_type: string;
@@ -2301,19 +2302,19 @@ export type DesignImportAssetRequest = {
   project_id?: string | null;
 };
 
-/** DW-04 — the owner's own picture, stored as an asset without any provider. */
+/** The owner's own picture, stored as an asset without any provider. */
 export type DesignImportedAsset = {
   ok: boolean;
   generation: ImageGeneration;
 };
 
-/** DW-08 — typed operations, made against ``base_version``. */
+/** Typed operations, made against ``base_version``. */
 export type DesignOperationsRequest = {
   base_version: number;
   operations: Record<string, unknown>[];
 };
 
-/** DW-06 — a picture's dominant colours, read on this machine. */
+/** A picture's dominant colours, read on this machine. */
 export type DesignPalette = {
   asset_id: string;
   colors: DesignPaletteColor[];
@@ -2330,7 +2331,7 @@ export type DesignProposalConflict = {
   changed_in_version: number;
 };
 
-/** DW-08 — what accepting or rejecting a proposal did, and what it refused to overwrite. */
+/** What accepting or rejecting a proposal did, and what it refused to overwrite. */
 export type DesignProposalDecision = {
   ok: boolean;
   proposal: DesignProposalView;
@@ -2367,7 +2368,7 @@ export type DesignProposalRequest = {
   persona_id?: string | null;
 };
 
-/** DW-07 — an agent's plan and typed operations, waiting on the owner. */
+/** An agent's plan and typed operations, waiting on the owner. */
 export type DesignProposalView = {
   proposal_id: string;
   document_id: string;
@@ -2393,7 +2394,7 @@ export type DesignSystemChange = {
   after: string;
 };
 
-/** DW-06 — which system a document uses; ``system_id`` null clears it. */
+/** Which system a document uses; ``system_id`` null clears it. */
 export type DesignSystemChoiceRequest = {
   system_id?: string | null;
   version?: number | null;
@@ -2410,7 +2411,7 @@ export type DesignSystemMissing = {
   variable: string;
 };
 
-/** DW-06 — what choosing a system would change in this document, before anything is written. */
+/** What choosing a system would change in this document, before anything is written. */
 export type DesignSystemPreview = {
   system: DesignSystemView | null;
   changes: DesignSystemChange[];
@@ -2424,7 +2425,7 @@ export type DesignSystemRequest = {
   variables: Record<string, unknown>;
 };
 
-/** DW-06 — one version of a design system. */
+/** One version of a design system. */
 export type DesignSystemView = {
   system_id: string;
   version: number;
@@ -2434,7 +2435,7 @@ export type DesignSystemView = {
   created_at: string;
 };
 
-/** DW-06 — what a tokens file holds, as variables for a new system. Writes nothing. */
+/** What a tokens file holds, as variables for a new system. Writes nothing. */
 export type DesignTokenImport = {
   format: string;
   filename: string;
@@ -2444,7 +2445,7 @@ export type DesignTokenImport = {
   skipped: DesignTokenSkip[];
 };
 
-/** DW-06 — a tokens file's text (CSS custom properties or JSON). */
+/** A tokens file's text (CSS custom properties or JSON). */
 export type DesignTokenImportRequest = {
   filename: string;
   text: string;
@@ -2469,7 +2470,7 @@ export type DesignValidationFinding = {
   message: string;
 };
 
-/** DW-10 — each check's honest state, at one document version. */
+/** Each check's honest state, at one document version. */
 export type DesignValidationView = {
   outcome: "passed" | "failed" | "partly_checked";
   validator_version: string;
@@ -2675,7 +2676,7 @@ export type EmbeddingBackendSet = {
   embedding_backend: string;
 };
 
-/** One governed embedding run (MEM-10), as the executor reported it. */
+/** One governed embedding run, as the executor reported it. */
 export type EmbeddingIndexBuilt = {
   ok: boolean;
   operation: "index_memories";
@@ -2743,7 +2744,7 @@ export type EventView = {
   machine_identity: IdentityView | null;
 };
 
-/** DEC-06 step 1 — where a Build turn would run, as the server resolves it. */
+/** Where a Build turn would run, as the server resolves it. */
 export type ExecutionBoundaryView = {
   project_id: string | null;
   project_name: string | null;
@@ -2772,7 +2773,7 @@ export type ExecutionEnvironmentConfigured = {
   profile_id: string;
 };
 
-/** DEC-11 step 6 — an environment turned on or off, and the commands that stopped with it. */
+/** An environment turned on or off, and the commands that stopped with it. */
 export type ExecutionEnvironmentEnabled = {
   ok: boolean;
   profile_id: string;
@@ -2785,7 +2786,7 @@ export type ExecutionEnvironmentProbed = {
   environment: ExecutionEnvironmentView;
 };
 
-/** DEC-11 step 6 — a configured environment removed; what ran there is kept. */
+/** A configured environment removed; what ran there is kept. */
 export type ExecutionEnvironmentRemoved = {
   ok: boolean;
   profile_id: string;
@@ -2883,7 +2884,7 @@ export type ExecutionProfileView = {
   created_at: string;
 };
 
-/** BUG-62 — where an executed action's result now lives. */
+/** Where an executed action's result now lives. */
 export type ExecutionReceipt = {
   kind: string;
   title: string;
@@ -2908,7 +2909,7 @@ export type ExecutionSummary = {
   memory_id?: string;
 };
 
-/** Which rendering of a conversation transcript to produce (BUG-22). */
+/** Which rendering of a conversation transcript to produce. */
 export type ExportSessionRequest = {
   format?: string;
 };
@@ -2998,7 +2999,7 @@ export type GitCredentialGrant = {
   credential_id: string | null;
 };
 
-/** DEC-21 Git credential — when the credential was last lent, and for what. */
+/** When the credential was last lent, and for what. */
 export type GitCredentialLastUse = {
   at: string;
   operation: string | null;
@@ -3153,7 +3154,7 @@ export type GitHubSignInAttempt = {
   credential_id: string | null;
 };
 
-/** §4.2 — the six states, kept apart. No single *Connected* light. */
+/** The six states, kept apart. No single *Connected* light. */
 export type GitHubStates = {
   connected_account: boolean;
   application_installed: boolean;
@@ -3199,7 +3200,7 @@ export type GoalConfirmRequest = {
   note?: string;
 };
 
-/** PA-D01 — one success criterion. ``validator`` is how its evidence is recorded. */
+/** One success criterion. ``validator`` is how its evidence is recorded. */
 export type GoalCriterionInput = {
   text: string;
   mandatory?: boolean;
@@ -3229,7 +3230,7 @@ export type GoalList = {
   active_profile: ExecutionProfileView | null;
 };
 
-/** PA-D01 — one step. ``depends_on`` and ``criteria`` are indices into this plan. */
+/** One step. ``depends_on`` and ``criteria`` are indices into this plan. */
 export type GoalStepInput = {
   title: string;
   instruction: string;
@@ -3265,7 +3266,7 @@ export type GoalSuggestionAnswer = {
   suggestion: GoalSuggestionView | null;
 };
 
-/** QUI-F03 — *Not now*: the aim's keywords, as the suggestion named them. */
+/** *Not now*: the aim's keywords, as the suggestion named them. */
 export type GoalSuggestionDismissRequest = {
   keywords: string[];
 };
@@ -3275,7 +3276,7 @@ export type GoalSuggestionDismissed = {
   aim_key: string;
 };
 
-/** QUI-F03 — an aim that came up in more than one conversation. */
+/** An aim that came up in more than one conversation. */
 export type GoalSuggestionView = {
   aim_key: string;
   keywords: string[];
@@ -3370,7 +3371,7 @@ export type HardwareProfile = {
   detected_at: number;
 };
 
-/** Liveness, and whether the encrypted store opens (BUG-86). */
+/** Liveness, and whether the encrypted store opens. */
 export type HealthView = {
   app: "raiker";
   status: "ok" | "degraded";
@@ -3485,7 +3486,7 @@ export type HooksView = {
   activity_counts: Record<string, number>;
 };
 
-/** BUG-358 — how this host is reached, as the running host reports it. */
+/** How this host is reached, as the running host reports it. */
 export type HostAccessView = {
   state: "disabled" | "enabled" | "suspended" | "pending_restart" | "error";
   mode: "local" | "private" | "proxy";
@@ -3521,7 +3522,7 @@ export type HostPathEntry = {
   is_directory: boolean;
 };
 
-/** BUG-251 — one directory listing from the host, for the Browse… dialog. */
+/** One directory listing from the host, for the Browse… dialog. */
 export type HostPathListing = {
   path: string;
   parent: string | null;
@@ -3536,7 +3537,7 @@ export type HostServiceRequest = {
   action: "install" | "uninstall";
 };
 
-/** BUG-40 — state, in-flight work, and whether the host starts on its own. */
+/** State, in-flight work, and whether the host starts on its own. */
 export type HostView = {
   state: string;
   detail: string;
@@ -3602,7 +3603,7 @@ export type HuggingFaceSelectionRequest = {
   confirmed?: boolean;
 };
 
-/** The most-downloaded repositories; an unreachable Hub is an answer here (BUG-296). */
+/** The most-downloaded repositories; an unreachable Hub is an answer here. */
 export type HuggingFaceTrending = {
   items: HfSearchResult[];
   unreachable?: HuggingFaceUnreachable;
@@ -3706,7 +3707,7 @@ export type ImportRefused = {
   reason_code: string;
 };
 
-/** A6 — a model another agent on this computer is set to use. No key value. */
+/** A model another agent on this computer is set to use. No key value. */
 export type ImportableModel = {
   source: "codex" | "claude_code";
   source_label: string;
@@ -3768,7 +3769,7 @@ export type Installation = {
   assets: string[];
 };
 
-/** BUG-44 — what this installation is, read from the build that produced it. */
+/** What this installation is, read from the build that produced it. */
 export type InstallationView = {
   version: string;
   target: string | null;
@@ -3894,7 +3895,7 @@ export type IssueToPrRequest = {
   delegation_id?: string | null;
 };
 
-/** BUG-339 — a plan and the Build task that would carry it out. Starts nothing. */
+/** A plan and the Build task that would carry it out. Starts nothing. */
 export type IssueToPrRoutineView = {
   repository: string;
   work_branch: string;
@@ -3923,7 +3924,7 @@ export type IssuedSessionView = {
   csrf_token: string | null;
 };
 
-/** BUG-354 — a verified re-key of the workspace database. */
+/** A verified re-key of the workspace database. */
 export type KeyRotated = {
   ok: boolean;
   old_fingerprint: string;
@@ -3933,7 +3934,7 @@ export type KeyRotated = {
   backups_on_retired_key: string[];
 };
 
-/** One thing Raiker may read: a file it holds, or a folder the owner granted (BUG-305). */
+/** One thing Raiker may read: a file it holds, or a folder the owner granted. */
 export type KnowledgeSource = {
   source_id: string;
   kind: "managed_file" | "granted_folder";
@@ -4030,7 +4031,7 @@ export type LibraryItem = {
   match_kind?: "words" | "meaning";
 };
 
-/** QUI-F15 — file a pin in another project, or in none. */
+/** File a pin in another project, or in none. */
 export type LibraryPinMoveRequest = {
   project_id?: string | null;
 };
@@ -4040,7 +4041,7 @@ export type LibraryPinRemoved = {
   pin_id: string;
 };
 
-/** QUI-F15 — pin one block of a stored answer, by its place in that answer. */
+/** Pin one block of a stored answer, by its place in that answer. */
 export type LibraryPinRequest = {
   session_id: string;
   turn_id: string;
@@ -4104,13 +4105,13 @@ export type LimitRuleLimits = {
   sensitive_asks: boolean;
 };
 
-/** QUI-P03 — the limits of an Allow-with-limits rule made from an approval. */
+/** The limits of an Allow-with-limits rule made from an approval. */
 export type LimitRuleRequest = {
   limits?: Record<string, unknown>;
   this_command?: boolean;
 };
 
-/** QUI-P09 — the same narrow action, allowed again and again. */
+/** The same narrow action, allowed again and again. */
 export type LimitRuleSuggestion = {
   tool_name: string;
   targets: string[];
@@ -4388,7 +4389,7 @@ export type McpContainment = {
   monitor_state: "active" | "paused" | "killed";
 };
 
-/** An official remote MCP server Raiker lists, as Claude's connector directory does. */
+/** An official remote MCP server Raiker lists. */
 export type McpDirectoryEntry = {
   id: string;
   name: string;
@@ -4405,7 +4406,7 @@ export type McpDirectoryEntry = {
   already_added: boolean;
 };
 
-/** An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221). */
+/** An MCP server an installed plugin offers. Inert until the owner adds it. */
 export type McpOffer = {
   plugin_id: string;
   name: string;
@@ -4479,7 +4480,7 @@ export type McpResourceView = {
   mime_type: string;
 };
 
-/** A resume and the connection test it re-ran (DEC-15 step 12). */
+/** A resume and the connection test it re-ran. */
 export type McpResumed = {
   ok: boolean;
   server_id: string;
@@ -4489,7 +4490,7 @@ export type McpResumed = {
   pending: string[];
 };
 
-/** UX-MCP-02 — what adding or testing a server exposes, before it is done. */
+/** What adding or testing a server exposes, before it is done. */
 export type McpScope = {
   runs_on: "this_machine" | "remote";
   network: "unrestricted" | "loopback" | "private_network" | "public" | "unknown";
@@ -4536,7 +4537,7 @@ export type McpServerSecretRequest = {
   value: string;
 };
 
-/** DEC-15 step 2 — the secret names one local server is given. Never values. */
+/** The secret names one local server is given. Never values. */
 export type McpServerSecrets = {
   ok: boolean;
   server_id: string;
@@ -4618,7 +4619,7 @@ export type McpToolDeclaration = {
   required: string[];
 };
 
-/** DEC-15 step 10 — tools accepted for a server, and what it still holds. */
+/** Tools accepted for a server, and what it still holds. */
 export type McpToolsApproved = {
   ok: boolean;
   server_id: string;
@@ -4709,7 +4710,7 @@ export type MemoryHistoryEvent = {
   details: Record<string, unknown>;
 };
 
-/** UX-MEM-08 — one import receipt. */
+/** One import receipt. */
 export type MemoryImportBatch = {
   batch_id: string;
   file_name: string;
@@ -4733,7 +4734,7 @@ export type MemoryImportDuplicate = {
   memory_id: string;
 };
 
-/** What an import would change, before it changes anything (BUG-244, UX-MEM-08). */
+/** What an import would change, before it changes anything. */
 export type MemoryImportPreview = {
   ok: boolean;
   total: number;
@@ -4745,7 +4746,7 @@ export type MemoryImportPreview = {
   records: MemoryImportRecord[];
 };
 
-/** UX-MEM-08 — one record of the file, and what importing it would do. */
+/** One record of the file, and what importing it would do. */
 export type MemoryImportRecord = {
   index: number;
   text: string;
@@ -4819,7 +4820,7 @@ export type MemoryPinned = {
   pinned: boolean;
 };
 
-/** DEC-24 step 1 — memory this machine has left, as the operating system reports it. */
+/** Memory this machine has left, as the operating system reports it. */
 export type MemoryPressure = {
   state: "ok" | "low" | "critical" | "unknown";
   available_bytes: number | null;
@@ -4910,7 +4911,7 @@ export type MemorySettingsView = {
   vector_search_exact_limit: number;
 };
 
-/** The passage a memory was drawn from, or the stated reason it cannot be opened (BUG-27). */
+/** The passage a memory was drawn from, or the stated reason it cannot be opened. */
 export type MemorySource = {
   status: "resolved" | "no_provenance" | "source_deleted" | "source_changed" | "unsupported_source" | "not_authorized";
   kind: string;
@@ -5079,7 +5080,7 @@ export type ModelOperations = {
   items: ModelOperationView[];
 };
 
-/** BR-D04 — one connected model's reading of an exact patch, stored by patch and model. */
+/** One connected model's reading of an exact patch, stored by patch and model. */
 export type ModelPatchReview = {
   fingerprint: string;
   provider: string;
@@ -5090,7 +5091,7 @@ export type ModelPatchReview = {
   reviewed_at: string;
 };
 
-/** BR-D04 — which connected model reads the patch; the owner's selection when unset. */
+/** Which connected model reads the patch; the owner's selection when unset. */
 export type ModelPatchReviewRequest = {
   model_profile?: string | null;
   model?: string | null;
@@ -5108,7 +5109,7 @@ export type ModelPriceRequest = {
   reason?: string | null;
 };
 
-/** One exact model's pricing row for the Models → Pricing surface (BUG-21). */
+/** One exact model's pricing row for the Models → Pricing surface. */
 export type ModelPricingEntryView = {
   provider: string;
   model: string;
@@ -5307,14 +5308,14 @@ export type MoveProjectRequest = {
   expected_revision?: string | null;
 };
 
-/** RU-17 — whether first run can open a move file here, and its limits. */
+/** Whether first run can open a move file here, and its limits. */
 export type MoveStatusView = {
   can_import: boolean;
   min_passphrase: number;
   max_bytes: number;
 };
 
-/** RU-05 — the last measurement of Microsoft's MXC ProcessContainer here. */
+/** The last measurement of Microsoft's MXC ProcessContainer here. */
 export type MxcProbeView = {
   available: boolean;
   reason_code: string | null;
@@ -5549,7 +5550,7 @@ export type OAuthClientsView = {
   microsoft: boolean;
 };
 
-/** MEM-04 — one eidetic observation, as the owner reads it. */
+/** One eidetic observation, as the owner reads it. */
 export type ObservationView = {
   observation_id: string;
   session_id: string;
@@ -5655,7 +5656,7 @@ export type PairChannelRequest = {
   senders?: string[] | null;
 };
 
-/** An unresolved approval a parked turn is waiting on (BUG-34) — metadata only. */
+/** An unresolved approval a parked turn is waiting on — metadata only. */
 export type ParkedApproval = {
   approval_id: string;
   turn_id: string;
@@ -5719,7 +5720,7 @@ export type PatchReview = {
   resolved?: ResolvedFinding[];
 };
 
-/** BR-D04 — one deterministic finding on an exact patch. */
+/** One deterministic finding on an exact patch. */
 export type PatchReviewFinding = {
   finding_id: string;
   rule: string;
@@ -5754,7 +5755,7 @@ export type PauseHostRequest = {
   reason?: string | null;
 };
 
-/** A turn the owner paused (RU-14): ids and counts, never the conversation. */
+/** A turn the owner paused: ids and counts, never the conversation. */
 export type PausedTurn = {
   pause_id: string;
   session_id: string;
@@ -5792,7 +5793,7 @@ export type PersonaRemoved = {
   persona_id: string;
 };
 
-/** ADR-0005 — a persona as the owner wrote it. Validated in `raiker.personas`. */
+/** A persona as the owner wrote it. Validated in `raiker.personas`. */
 export type PersonaRequest = {
   name: string;
   description?: string;
@@ -5817,7 +5818,7 @@ export type PersonaView = {
   updated_at: string;
 };
 
-/** BUG-308 — where this plugin's own code would run on this machine. */
+/** Where this plugin's own code would run on this machine. */
 export type PluginCodeRuntime = {
   where: "not_enabled" | "isolated" | "host_network";
   summary: string;
@@ -5830,7 +5831,7 @@ export type PluginContributionKind = {
   summary: string;
 };
 
-/** What a plugin provides, read from the files the runtime loads (BUG-221). */
+/** What a plugin provides, read from the files the runtime loads. */
 export type PluginContributions = {
   hooks: number;
   events: string[];
@@ -5858,7 +5859,7 @@ export type PluginPreflightView = {
   runtime_started: boolean;
 };
 
-/** What a plugin manifest's signature actually proved (BUG-79). */
+/** What a plugin manifest's signature actually proved. */
 export type PluginSignatureView = {
   level: "verified" | "present_only" | "unsigned";
   label: string;
@@ -5887,7 +5888,7 @@ export type PresetList = {
   presets: PresetView[];
 };
 
-/** 06 §5 — a project preset: a persona and/or a model. No tools, no grants. */
+/** a project preset: a persona and/or a model. No tools, no grants. */
 export type PresetRequest = {
   name: string;
   persona_id?: string | null;
@@ -5961,7 +5962,7 @@ export type ProjectArchived = {
   archived: boolean;
 };
 
-/** UX-PROJ-04 — a file shared with every chat in a project, as a person names it. */
+/** A file shared with every chat in a project, as a person names it. */
 export type ProjectAttachmentView = {
   attachment_id: string;
   filename: string;
@@ -6030,7 +6031,7 @@ export type ProjectDeleted = {
   root_kind: "managed" | "attached";
 };
 
-/** UX-PROJ-07 — everything a delete removes, counted before it runs. */
+/** Everything a delete removes, counted before it runs. */
 export type ProjectDeletionPreviewView = {
   project_id: string;
   name: string;
@@ -6095,14 +6096,14 @@ export type ProjectInstructionFilesView = {
   sources: InstructionFileSource[];
 };
 
-/** QUI-F21 — the repositories, sites and connections a project's work may reach. */
+/** The repositories, sites and connections a project's work may reach. */
 export type ProjectLimitsBody = {
   repositories: string[];
   web_domains: string[];
   connections: string[];
 };
 
-/** QUI-F21 — what a project's work may reach; an empty list limits nothing. */
+/** What a project's work may reach; an empty list limits nothing. */
 export type ProjectLimitsRequest = {
   repositories?: string[];
   web_domains?: string[];
@@ -6295,7 +6296,7 @@ export type ProviderWeeklyUsage = {
   subscription?: SubscriptionLimitsView | null;
 };
 
-/** BR-12 — what GitHub confirmed about a pull request Raiker opened. */
+/** What GitHub confirmed about a pull request Raiker opened. */
 export type PullRequestReceipt = {
   receipt_id: string;
   repository: string;
@@ -6359,7 +6360,7 @@ export type ReadCapabilities = {
   readiness: ToolReadinessView[];
 };
 
-/** RU-08 — one first-run fact, with the page that fixes it. */
+/** One first-run fact, with the page that fixes it. */
 export type ReadinessFact = {
   id: string;
   label: string;
@@ -6380,7 +6381,7 @@ export type ReadinessStep = {
   state: "done" | "blocked" | "waiting" | "unchecked";
 };
 
-/** MEM-MODE-02 — the owner's ambient-recall mode, as stored. */
+/** The owner's ambient-recall mode, as stored. */
 export type RecallModeSet = {
   ok: boolean;
   recall_mode: "off" | "brief" | "search_when_relevant";
@@ -6405,7 +6406,7 @@ export type RecordThreatModelAckRequest = {
   as_principal?: string | null;
 };
 
-/** BUG-323 — what the lock screen may restore from, read from manifests only. */
+/** What the lock screen may restore from, read from manifests only. */
 export type RecoveryBackupsView = {
   reason: string;
   key_fingerprint: string;
@@ -6595,7 +6596,7 @@ export type RemoteAccessStatusView = {
   platform: "windows" | "macos" | "linux" | "other";
 };
 
-/** BUG-347 / BUG-358 — how requests reach this host, read from the running process. */
+/** How requests reach this host, read from the running process. */
 export type RemoteAccessView = {
   mode: "loopback" | "proxy_listener" | "private_listener" | "public";
   proxy_listener: string | null;
@@ -6636,7 +6637,7 @@ export type RenameSkillRequest = {
   name: string;
 };
 
-/** BUG-271 — the reviewer corrected a line, so this is a *different action*. */
+/** The reviewer corrected a line, so this is a *different action*. */
 export type ReplaceApprovalRequest = {
   patch?: string;
   text?: string | null;
@@ -6704,7 +6705,7 @@ export type RestorePlanFile = {
   changed_by_other_principal: boolean;
 };
 
-/** The approval a checkpoint restore raised (BUG-230); nothing has been restored. */
+/** The approval a checkpoint restore raised; nothing has been restored. */
 export type RestoreRequested = {
   status: "approval_required";
   approval_id: string;
@@ -6734,7 +6735,7 @@ export type ResumableTurns = {
   turns: ResumableTurn[];
 };
 
-/** Whether a turn was parked on this decision, and where it continues (B2). */
+/** Whether a turn was parked on this decision, and where it continues. */
 export type ResumeHandle = {
   resumable: boolean;
   session_id?: string;
@@ -6753,7 +6754,7 @@ export type RevertImageRequest = {
   to: string;
 };
 
-/** BR-D05 — whether a stored review is exactly what this installation signed. */
+/** Whether a stored review is exactly what this installation signed. */
 export type ReviewAttestationView = {
   state: "verified" | "invalid" | "unknown_key" | "unsigned";
   key_id: string | null;
@@ -6764,7 +6765,7 @@ export type RoutineDeliveries = {
   deliveries: RoutineDelivery[];
 };
 
-/** QUI-F06 — a routine whose results also go to a channel, with the owner's consent. */
+/** A routine whose results also go to a channel, with the owner's consent. */
 export type RoutineDelivery = {
   task_id: string;
   connector_id: string;
@@ -6833,7 +6834,7 @@ export type SaveProjectContextRequest = {
   expected_revision?: string | null;
 };
 
-/** DEC-24 step 1 — due work no pass has claimed, and how long the oldest has waited. */
+/** Due work no pass has claimed, and how long the oldest has waited. */
 export type SchedulerQueue = {
   due: number;
   oldest_due_at: string | null;
@@ -6841,7 +6842,7 @@ export type SchedulerQueue = {
   host_paused: boolean;
 };
 
-/** One search index as the host's last check found it (BUG-322, DEC-24 step 6). */
+/** One search index as the host's last check found it. */
 export type SearchIndexHealth = {
   index_name: string;
   label: string;
@@ -7030,7 +7031,7 @@ export type SessionRenamed = {
   title: string;
 };
 
-/** Who this browser is — all three null when nobody is (BUG-267). */
+/** Who this browser is — all three null when nobody is. */
 export type SessionStateView = {
   principal_id: string | null;
   display_name: string | null;
@@ -7173,7 +7174,7 @@ export type SetupBackupRequest = {
   target: string;
 };
 
-/** One row of the system or installation check (DIST-05, DIST-06). */
+/** One row of the system or installation check. */
 export type SetupCheck = {
   id: string;
   label: string;
@@ -7272,7 +7273,7 @@ export type SignalSetup = {
   code: number[][] | null;
 };
 
-/** FIXED-1439 — the approved memory a proposal closely repeats. */
+/** The approved memory a proposal closely repeats. */
 export type SimilarMemory = {
   memory_id: string;
   text: string;
@@ -7309,7 +7310,7 @@ export type SkillDeleted = {
   deleted: boolean;
 };
 
-/** 06 §2 — a procedure drafted from one settled turn, waiting for review. */
+/** a procedure drafted from one settled turn, waiting for review. */
 export type SkillDraft = {
   candidate_id: string;
   name: string;
@@ -7330,7 +7331,7 @@ export type SkillDraftDecided = {
   skill_id: string | null;
 };
 
-/** 06 §2 — the owner's decision on a drafted skill, with any edits. */
+/** The owner's decision on a drafted skill, with any edits. */
 export type SkillDraftDecisionRequest = {
   decision: "approved" | "rejected";
   name?: string | null;
@@ -7417,7 +7418,7 @@ export type SpeechRuntime = {
   max_audio_bytes: number;
 };
 
-/** The local transcription runtime dictation should use, if any (BUG-256). */
+/** The local transcription runtime dictation should use, if any. */
 export type SpeechRuntimeRequest = {
   endpoint?: string | null;
   model?: string | null;
@@ -7436,12 +7437,12 @@ export type SpeechRuntimeView = {
   cloud_label: string;
 };
 
-/** DEC-24 step 2 — the owner's 24-hour spending limit in US dollars; null clears it. */
+/** The owner's 24-hour spending limit in US dollars; null clears it. */
 export type SpendLimitRequest = {
   limit_usd?: number | null;
 };
 
-/** DEC-24 step 2 — the owner's one spending limit and what the window has spent. */
+/** The owner's one spending limit and what the window has spent. */
 export type SpendLimitView = {
   window: "rolling_24_hours";
   limit_usd: number | null;
@@ -7492,7 +7493,7 @@ export type StandingGrantView = {
   limits_words: string[];
 };
 
-/** GEP-02 — every task, turn and command the stop switch reached, and what would not stop. */
+/** Every task, turn and command the stop switch reached, and what would not stop. */
 export type StopAllResult = {
   tasks: TaskInterrupted[];
   turns: TurnStopped[];
@@ -7511,7 +7512,7 @@ export type StopHostRequest = {
   confirm?: boolean;
 };
 
-/** DEC-24 step 1 — room left on the volume that holds this workspace. */
+/** Room left on the volume that holds this workspace. */
 export type StorageSpace = {
   state: "ok" | "low" | "critical" | "unknown";
   free_bytes: number | null;
@@ -7586,7 +7587,7 @@ export type TargetAuthority = {
   git_credential: boolean;
 };
 
-/** BR-01 — one active repository delegation a Build turn here would act under. */
+/** One active repository delegation a Build turn here would act under. */
 export type TargetDelegation = {
   delegation_id: string;
   operations: string[];
@@ -7641,7 +7642,7 @@ export type TaskDetailView = {
   truncated: boolean;
 };
 
-/** 06 §1 — edits to a routine draft. Left out keeps the stored value. */
+/** Edits to a routine draft. Left out keeps the stored value. */
 export type TaskDraftUpdateRequest = {
   title?: string | null;
   description?: string | null;
@@ -7669,7 +7670,7 @@ export type TaskInterrupted = {
   result: string;
 };
 
-/** QUI-F16 for a task — its own conversation's turn receipts, summed. */
+/** Its own conversation's turn receipts, summed. */
 export type TaskReceipt = {
   task_id: string;
   turns: number;
@@ -7689,7 +7690,7 @@ export type TaskResultsSeen = {
   task_id: string;
 };
 
-/** The owner's retry of a parked run (BUG-25); ``task_status`` and ``summary`` once it ran. */
+/** The owner's retry of a parked run; ``task_status`` and ``summary`` once it ran. */
 export type TaskResumed = {
   ok: boolean;
   reason_code: string | null;
@@ -7992,7 +7993,7 @@ export type TurnDetailView = {
   events: EventView[];
 };
 
-/** MEM-MODE-02 — which recall mode a turn ran under and what answered. */
+/** Which recall mode a turn ran under and what answered. */
 export type TurnMemoryDisclosure = {
   turn_id: string;
   recall_mode: "off" | "brief" | "search_when_relevant";
@@ -8005,7 +8006,7 @@ export type TurnMemoryDisclosure = {
   recall_count: number;
 };
 
-/** QUI-F16 — what one turn used, read, changed and sent, from its own records. */
+/** What one turn used, read, changed and sent, from its own records. */
 export type TurnReceipt = {
   turn_id: string;
   model: string | null;
@@ -8034,13 +8035,13 @@ export type TurnReceiptFailedRead = {
   suggestions: string[];
 };
 
-/** MD-5 — the candidate a fallback replaced, and the reason code it gave. */
+/** The candidate a fallback replaced, and the reason code it gave. */
 export type TurnReceiptFallback = {
   after_provider: string;
   reason: string;
 };
 
-/** QUI-F16 — one thing a turn changed or sent, with when it was approved. */
+/** One thing a turn changed or sent, with when it was approved. */
 export type TurnReceiptLine = {
   label: string;
   approved_at: string | null;
@@ -8059,7 +8060,7 @@ export type TurnReceiptToolset = {
   problem: string | null;
 };
 
-/** One cited source, opened at the passage the turn used (C4). */
+/** One cited source, opened at the passage the turn used. */
 export type TurnSourceExcerpt = {
   source_id: string;
   ordinal: number;
@@ -8082,7 +8083,7 @@ export type TurnSourceExcerpt = {
   anchors?: SourceAnchorView[];
 };
 
-/** What one turn read: a label and a locator, never the passage itself (C6). */
+/** What one turn read: a label and a locator, never the passage itself. */
 export type TurnSourceView = {
   source_id: string;
   ordinal: number;
@@ -8372,7 +8373,7 @@ export type VoiceRuntimeView = {
   installable: boolean;
 };
 
-/** Voice spec §6.2 — every field optional; what is sent is changed. */
+/** Every field optional; what is sent is changed. */
 export type VoiceSettingsRequest = {
   profile?: "off" | "lite" | "balanced" | "high" | null;
   english_only?: boolean | null;
@@ -8489,7 +8490,7 @@ export type WorkThreadPage = {
   scan_truncated: boolean;
 };
 
-/** One thread of the owner's work, whatever started it (GAP-CHAT C18). */
+/** One thread of the owner's work, whatever started it. */
 export type WorkThreadView = {
   session_id: string;
   title: string;

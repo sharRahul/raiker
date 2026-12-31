@@ -1,5 +1,5 @@
 /**
- * The composer's completion menu (B19).
+ * The composer's completion menu.
  *
  * Two behaviours carry the weight: a refusal is shown *instead of* rows, and it
  * is shown in the plain language the surface renders — the governed message is

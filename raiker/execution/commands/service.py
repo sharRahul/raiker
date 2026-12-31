@@ -236,7 +236,7 @@ class CommandService:
             self.store.create(request)
         except SecretMaterialRejected as exc:
             raise CommandServiceError(str(exc)) from None
-        # BUG-197 — name the backend on the row before anything is started, so a
+        # Name the backend on the row before anything is started, so a
         # run in flight already says what is running it. The receipt has always
         # carried this; the list the owner browses read an empty column, and two
         # surfaces describing the same run disagreed.
@@ -267,7 +267,7 @@ class CommandService:
             self._contain_start_failure(request, "command_launch_failed", backend_name)
             raise CommandServiceError("command_launch_failed") from None
         self.store.transition(owner_principal_id, request.run_id, CommandState.STARTING, CommandState.RUNNING)
-        # BUG-194 — the restart-safe handle, written before the run is
+        # The restart-safe handle, written before the run is
         # observable. A supervised run whose handle landed after a crash would
         # be a live process this runtime could never prove was its own.
         supervisor_handle = getattr(handle, "handle", None)
@@ -309,7 +309,7 @@ class CommandService:
             if candidate.profile_id == "native_sandbox"
         )
 
-    # ── Background lifecycle (BUG-194) ───────────────────────────────────────
+    # ── Background lifecycle ───────────────────────────────────────
 
     #: How long a background run's lease is good for, and how often the holder
     #: renews it. Renewing at a third of the term means two consecutive missed
@@ -427,7 +427,7 @@ class CommandService:
         return self.poll(owner_principal_id, run_id)
 
     def send_input(self, owner_principal_id: str, run_id: str, data: str) -> dict[str, Any]:
-        """Type into a run that has a terminal (BUG-194).
+        """Type into a run that has a terminal.
 
         Refused for a run without a PTY rather than written to a pipe: a program
         that is not on a terminal is not reading line-by-line, so "input
@@ -479,7 +479,7 @@ class CommandService:
                     with contextlib.suppress(Exception):
                         handle.terminate()
                 continue
-            # BUG-330 — the receipt is written *before* the process is killed.
+            # The receipt is written *before* the process is killed.
             # Killing first let the run's own watcher see the exit and finalise
             # it with an ordinary receipt (immediately on Windows, where
             # termination is synchronous), and the lease-expired receipt then
@@ -529,7 +529,7 @@ class CommandService:
     def reset_environment(
         self, owner_principal_id: str, session_id: str, profile_id: str, *, recreate: bool
     ) -> bool:
-        """Discard a session's persistent boundary (BUG-194).
+        """Discard a session's persistent boundary.
 
         Returns whether a backend actually took the instruction. `False` means
         the selected profile has no boundary to reset — which the caller reports
@@ -601,7 +601,7 @@ class CommandService:
     def _wait_counting_only_running(handle: Any, budget: float) -> None:
         """Wait for a foreground run; time it spends frozen by Pause is not spent.
 
-        The frozen limit (RU-14) bounds a pause, so this cannot wait forever.
+        The frozen limit bounds a pause, so this cannot wait forever.
         """
         slice_seconds = 0.5
         while budget > 0:
@@ -623,7 +623,7 @@ class CommandService:
         ]
 
     def freeze_session(self, session_id: str) -> int:
-        """RU-14 — freeze every command running for this conversation's turn.
+        """Freeze every command running for this conversation's turn.
 
         Returns how many are frozen now. A command whose tree cannot be frozen
         (a backend without the control, or a sandbox process this account may
@@ -732,7 +732,7 @@ class CommandService:
         return self.store.load(owner_principal_id, run_id) or run
 
     def recover_owner(self, owner_principal_id: str) -> None:
-        """Pick up where a restart left off (BUG-194).
+        """Pick up where a restart left off.
 
         Reattachment is attempted *before* recovery, and the order is the whole
         change: a run whose supervisor still answers is not lost, and declaring
@@ -748,7 +748,7 @@ class CommandService:
                 continue
             self._recover_run(run)
 
-    # ── Restart reattachment (BUG-194) ───────────────────────────────────────
+    # ── Restart reattachment ───────────────────────────────────────
 
     def reattach(self, run: StoredCommandRun) -> Any | None:
         """Take a live supervised run back over, or return ``None``.

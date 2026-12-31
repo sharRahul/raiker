@@ -1,4 +1,4 @@
-"""Session-authorized, view-only previews of stored attachments (BUG-07).
+"""Session-authorized, view-only previews of stored attachments.
 
 The read side of the file inspector, so an attachment can be looked at again,
 and deliberately the narrowest one that works:
@@ -192,7 +192,7 @@ class AttachmentPreviewService:
     def download_bytes(
         self, session_id: str, attachment_id: str, owner_id: str
     ) -> tuple[str, str, bytes] | None:
-        """Authorise one attachment for download (BUG-28).
+        """Authorise one attachment for download.
 
         Download is deliberately *not* ``served_bytes``. That path exists to put
         pixels or a PDF in front of the browser's own viewer, so it is limited to

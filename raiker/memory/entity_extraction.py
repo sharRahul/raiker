@@ -35,7 +35,7 @@ class ExtractionSummary:
     proposed: int = 0
     skipped: int = 0
     already_present: int = 0
-    #: §13.2 item 4 — passages the owner had forgotten, not proposed again.
+    #: Passages the owner had forgotten, not proposed again.
     suppressed: int = 0
 
 
@@ -140,7 +140,7 @@ _REQUEST_START = re.compile(
 
 
 #: "Remember that …", "Please note: …", "From now on, …": the owner asking for a
-#: memory in so many words. Claude saves these at once; so does Raiker.
+#: memory in so many words. Raiker saves these at once.
 _EXPLICIT_REMEMBER = re.compile(
     r"^\s*(?:(?:also|and|please|ok|okay)[,\s]+)*(?:(?:remember|note|keep\s+in\s+mind|don'?t\s+forget|never\s+forget)"
     r"(?:\s+(?:that|this))?|from\s+now\s+on|going\s+forward)\s*[:,\-]?\s*(?P<fact>.+)$",
@@ -255,7 +255,7 @@ def propose_completed_turn_memories(
         ):
             skipped += 1
             continue
-        # §13.2 item 4 — a passage the owner forgot is not proposed again
+        # A passage the owner forgot is not proposed again
         # because the same words came up in a later turn.
         if store.memory_text_forgotten(text, owner_principal_id=owner_principal_id):
             suppressed += 1

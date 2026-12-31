@@ -1,4 +1,4 @@
-﻿/** T-04 slice: real owner import, correction and forget, then local-model recall.
+﻿/** Real owner import, correction and forget, then local-model recall.
  * Use a disposable instance with Qwen 2.5 coder:7B already selected through Models.
  */
 import { expect, test, type Page } from "@playwright/test";

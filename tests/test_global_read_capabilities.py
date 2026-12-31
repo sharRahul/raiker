@@ -156,7 +156,7 @@ class TestSurfaceParity:
         assert read_capabilities_for("") == ()
 
     def test_the_catalogue_is_not_keyed_by_project(self) -> None:
-        """WEB-DECISION-07 — a Project is work context, not a tool inventory.
+        """A Project is work context, not a tool inventory.
 
         Asserted on the signature rather than on a lookup, because that is the
         thing that makes the property structural: a resolver with nowhere to put

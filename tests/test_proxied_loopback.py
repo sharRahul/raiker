@@ -1,4 +1,4 @@
-"""BUG-347 — which requests come from this computer, decided by the listener.
+"""Which requests come from this computer, decided by the listener.
 
 The first fix told a proxy apart by its forwarding headers; review found that a
 proxy which sends none is, on the same socket, indistinguishable from this
@@ -460,7 +460,7 @@ def _drive(middleware: RateLimitMiddleware, scope: dict[str, Any]) -> int:
 
 
 def test_a_proven_proxy_session_gets_its_own_window_and_a_forged_one_does_not() -> None:
-    """BUG-359 limit 4 — the owner's remote session is not throttled by the proxy's other traffic."""
+    """The owner's remote session is not throttled by the proxy's other traffic."""
     valid = {b"Bearer good"}
 
     async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:

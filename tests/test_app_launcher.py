@@ -141,7 +141,7 @@ def _health_server() -> tuple[object, int]:
 
 
 def test_a_host_for_another_workspace_is_not_joined(tmp_path: Path) -> None:
-    """BUG-342 — two workspaces, one preferred port: B starts its own host.
+    """Two workspaces, one preferred port: B starts its own host.
 
     A's host answers `/api/health` on the preferred port and has recorded
     itself in A's workspace. A launch for B must move on to a free port instead

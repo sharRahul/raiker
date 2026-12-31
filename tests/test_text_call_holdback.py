@@ -1,6 +1,6 @@
 """A tool call a local model writes as text stays out of the streamed answer.
 
-2026-12-05 live finding (T-04): Qwen 2.5 Coder 7B on Ollama writes
+2026-12-05 live finding: Qwen 2.5 Coder 7B on Ollama writes
 ``{"name": "memory_reflect", "arguments": {...}}`` as its reply instead of a
 native call. Reproduced against the installed model at the provider boundary:
 three of three replies were exactly that JSON, with no native call. The

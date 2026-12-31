@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compare the TypeScript API mirror against the backend DTOs it mirrors.
 
-GCR-42. ``web/src/lib/apiTypes.ts`` says of itself that it mirrors the backend
+``web/src/lib/apiTypes.ts`` says of itself that it mirrors the backend
 DTOs and that the backend remains the source of truth. That was true and
 unenforced: the file is a hand-maintained copy of a contract defined elsewhere,
 and the guard standing behind it — ``tests/test_api_contract_schemas.py`` —

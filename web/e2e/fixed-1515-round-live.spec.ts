@@ -1,24 +1,24 @@
 /**
- * FIXED-1515 onwards — the 2026-11-19 round, against a real host.
+ * The 2026-11-19 round, against a real host.
  *
- * RT-1119-01  A persona added in Settings › Personalisation › Personas is
+ * A persona added in Settings › Personalisation › Personas is
  *             offered first under `@`, sent as a chip, and its answer reads
  *             *Raiker as @Name*; after an edit it says it ran an earlier version.
- * RT-1119-02  A persona whose ceiling leaves out Web: the turn records
+ * A persona whose ceiling leaves out Web: the turn records
  *             `persona_applied` and no web tool ran.
- * RT-1119-03  A local Ollama model answers a Chat turn.
- * RT-1119-04  Work › Threads finds a chat by meaning with the built-in
+ * A local Ollama model answers a Chat turn.
+ * Work › Threads finds a chat by meaning with the built-in
  *             embedding model (nomic-embed-text on the local Ollama).
- * RT-1119-05  The Library finds a design by meaning.
- * RT-1119-06  A Design deck's shapes and pictures are native slide objects.
- * RT-1119-07  A vector PDF writes Greek and Cyrillic as text.
- * RT-1119-08  A brand guide's swatch-only colours fill the system form.
- * RT-1119-09  Design says what failed when Raiker does not answer.
- * RT-1119-10  OpenAI and OpenRouter connect through Add model and answer.
+ * The Library finds a design by meaning.
+ * A Design deck's shapes and pictures are native slide objects.
+ * A vector PDF writes Greek and Cyrillic as text.
+ * A brand guide's swatch-only colours fill the system form.
+ * Design says what failed when Raiker does not answer.
+ * The chat-completions provider and OpenRouter connect through Add model and answer.
  *
  * Needs `RAIKER_LIVE_ANTHROPIC_KEY` and `RAIKER_LIVE_ANTHROPIC_WORKSPACE`
- * (connected by the 2026-09-15 spec or RT-1118-01 first), the OpenAI and
- * OpenRouter keys for RT-1119-10, and a local Ollama holding
+ * (connected by the 2026-09-15 or 2026-11-18 spec first), the chat-completions provider and
+ * OpenRouter keys for the last case, and a local Ollama holding
  * `nomic-embed-text` and `qwen2.5:0.5b`. Keys are read from the environment and
  * typed into the product's own dialogs. No key is written here.
  */

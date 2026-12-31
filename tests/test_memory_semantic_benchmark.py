@@ -1,4 +1,4 @@
-"""Review 07 §3 — the offline semantic recall benchmark and its hard gates."""
+"""The offline semantic recall benchmark and its hard gates."""
 from __future__ import annotations
 
 from pathlib import Path

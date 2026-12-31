@@ -100,7 +100,7 @@ def _vault_sync(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
 
 
 def _maintenance_seed(ws: Path) -> None:
-    """Review 07 §4 — two near-copies of one fact and one expired memory."""
+    """Two near-copies of one fact and one expired memory."""
     store = SQLiteStore(ws)
     _memory(ws, "The owner drinks oolong tea every morning.")
     _memory(ws, "The owner drinks oolong tea every morning!")
@@ -129,7 +129,7 @@ def _maintenance_apply(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _correction(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """QUI-F20 — the owner's correction in a conversation they own."""
+    """The owner's correction in a conversation they own."""
     with_turn("")(ws, client, h)
     session_id = first(client, h, "/api/sessions", "session_id")
     return "/api/memory/proposals", {"text": "Anna prefers short replies.", "session_id": session_id}

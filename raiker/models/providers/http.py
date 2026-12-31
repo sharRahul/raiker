@@ -1,6 +1,6 @@
 """The HTTP half every hosted-model adapter shares.
 
-OPT-09. The Anthropic and OpenAI-compatible adapters each owned a client, merged
+The hosted provider and chat-completions adapters each owned a client, merged
 their headers into every request, translated ``httpx`` failures and HTTP status
 into provider errors, and read a JSON object off a response — the same code
 twice, with the status ladder copied beside a comment asking it be kept in step.
@@ -8,7 +8,7 @@ Their wire protocols are genuinely different and stay in the adapters: payload
 shape, tool-call mapping, the stream parser, reasoning and model metadata.
 
 Status mapping is a callback rather than a subclass hook, so an adapter that
-has a refusal of its own (Anthropic's thinking-shape 400) puts it in front of
+has a refusal of its own (the hosted provider's thinking-shape 400) puts it in front of
 :func:`provider_status_error` without an inheritance tree.
 """
 
@@ -59,7 +59,7 @@ __all__ = [
     "provider_status_error",
 ]
 
-# DEC-25 — what a provider may send back, counted in bytes as they arrive.
+# What a provider may send back, counted in bytes as they arrive.
 #
 # Every hosted adapter read its answer with ``client.request(...)``, which holds
 # the whole body in memory before anything looks at it, and a refusal's body was
@@ -307,7 +307,7 @@ class ProviderHttpTransport:
         ) as response:
             if response.status_code >= 400:
                 # A streamed body has not been read yet, and classification
-                # needs it — its first part, never all of it (DEC-25).
+                # needs it — its first part, never all of it.
                 body, _over = await _read_capped(response, MAX_ERROR_BODY_BYTES)
                 raise _with_retry_after(
                     self._map_status(response.status_code, body.decode("utf-8", "replace")),

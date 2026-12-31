@@ -1,5 +1,5 @@
 /**
- * Decisions a page is already showing in its own body (BUG-317).
+ * Decisions a page is already showing in its own body.
  *
  * Build lists a turn's pending approvals in its **Waiting on you** card, with
  * the diff and Accept/Deny beside it. The shell's approval card appeared at the
@@ -28,7 +28,7 @@ export function shownInlineNow(approvalId: string): boolean {
 /**
  * True when the page is showing any decision of its own. The floating card
  * steps back then: a decision from another conversation, looking just like
- * the one in front of the owner, read as a duplicate (found live 2026-12-20).
+ * the one in front of the owner, read as a duplicate.
  * The others wait in the bell and in Approvals, and the card returns once the
  * page's own decision is gone.
  */
@@ -57,7 +57,7 @@ function remove(id: string, node: HTMLElement) {
  * A mark registers when its element mounts, which can be before it is laid
  * out (inside a message still rendering, or a page shown a moment later). The
  * card read "not on screen" then and never asked again, so the floating card
- * repeated a decision the page was showing (found live 2026-12-20). Watching
+ * repeated a decision the page was showing. Watching
  * the element's size and visibility re-asks whenever that changes.
  */
 function watch(node: HTMLElement): () => void {

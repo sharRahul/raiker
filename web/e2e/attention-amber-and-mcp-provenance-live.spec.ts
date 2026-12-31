@@ -1,13 +1,10 @@
 /**
  * The owner's 2026-11-08 decisions, against a running host: dark attention is
  * its own amber, apart from the gold primary action, and an MCP server says
- * where it came from (PL-5). No model or key is needed.
+ * where it came from. No model or key is needed.
  *
  * Prerequisite: a fresh workspace served by
  * `raiker-web --workspace <ws> --port 8765 --no-browser`.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Dark attention amber and
- * MCP provenance"): RT-AMB-01, RT-AMB-02, RT-MCP-PL5-01.
  */
 import { expect, test, type Page } from "@playwright/test";
 

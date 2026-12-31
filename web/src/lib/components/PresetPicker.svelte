@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * 06 §5 — choose the project preset this conversation starts its next turns
+   * choose the project preset this conversation starts its next turns
    * with. A preset names a persona and/or a model; it grants no tool, and a
    * turn's own persona or model choice still wins. "Save current as preset"
    * stores the composer's model under a name, scoped to this project.

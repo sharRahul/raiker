@@ -1,5 +1,5 @@
 /**
- * QUI-G06: real host and owner session; inject a failed response only for the
+ * Real host and owner session; inject a failed response only for the
  * operation under test. No model is used by these local Memory controls.
  */
 import { expect, test } from "@playwright/test";

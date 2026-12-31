@@ -1,5 +1,5 @@
 /*
- * QUI-F15 — the Library: one list of everything Raiker made, filtered by kind
+ * The Library: one list of everything Raiker made, filtered by kind
  * and project, each row opening where it came from.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";

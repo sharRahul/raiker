@@ -1,6 +1,6 @@
 """How Raiker authenticates to a remote MCP server: headers and browser sign-in.
 
-The way Claude does it:
+How it works:
 
 * **Headers.** A remote server may be given any request headers, such as an
   ``Authorization: Bearer ...`` or an ``X-Api-Key``. A value written as
@@ -12,7 +12,7 @@ The way Claude does it:
   metadata (from the ``WWW-Authenticate`` header of a 401, or the well-known
   path), then its authorization server's metadata, registers itself as a
   client when the server allows dynamic registration (or uses a client ID the
-  owner gives it, as in Claude's advanced settings), and opens the owner's
+  owner gives it), and opens the owner's
   browser with PKCE and the ``resource`` the token is for. The token is kept
   encrypted and refreshed when it expires.
 

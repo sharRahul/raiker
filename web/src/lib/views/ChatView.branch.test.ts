@@ -1,4 +1,4 @@
-// GAP-CHAT C14, the part that was left open: branch from here.
+// Branch from here.
 //
 // Edit and Retry continue this conversation. Branching opens a *second* one from
 // a chosen point, and the property that makes it safe is what these tests hold:
@@ -80,7 +80,7 @@ async function sendOneTurn() {
   );
 }
 
-/** B18 — Branch now lives behind the per-message overflow handle. */
+/** Branch now lives behind the per-message overflow handle. */
 async function openBranch() {
   await fireEvent.click(screen.getByRole("button", { name: "More actions for this message" }));
   await fireEvent.click(screen.getByRole("menuitem", { name: /^Branch/ }));

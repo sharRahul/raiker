@@ -1,4 +1,4 @@
-"""Identity binding for delegated subagent results (BUG-78).
+"""Identity binding for delegated subagent results.
 
 Raiker already issues and verifies a signed per-turn machine identity
 (:mod:`raiker.runtime.identity`), and a spawned subagent already runs under its

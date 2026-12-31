@@ -21,7 +21,7 @@ function view(partial: Partial<CodeReposView> = {}): CodeReposView {
   };
 }
 
-// B9 — the code map's state, as the panel reads it back from /api/code/map.
+// The code map's state, as the panel reads it back from /api/code/map.
 function codeMap(partial: Partial<CodeMapStatus> = {}): CodeMapStatus {
   return {
     capability: "code_map_indexing",
@@ -234,7 +234,7 @@ describe("RepoConnector", () => {
     expect(screen.getByText(/folder is missing/i)).toBeInTheDocument();
   });
 
-  // BR-03 — a worktree per concurrent piece of work, created and removed here.
+  // A worktree per concurrent piece of work, created and removed here.
   const localRepo = (partial: Record<string, unknown> = {}) => ({
     repo_id: "repo_1",
     kind: "local" as const,

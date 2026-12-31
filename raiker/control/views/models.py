@@ -34,7 +34,7 @@ def _runs_on_this_platform(profile: Any) -> bool:
 
 #: The declaration a profile carries when it is only meant to be offered once its
 #: provider has been found. Shipped on every managed local slot and on the Ollama
-#: native default; inert until BUG-270 gave it an enforcer.
+#: native default; it is enforced when a model is chosen.
 DETECT_FIRST_STATE = "disabled_until_provider_detected"
 
 
@@ -109,9 +109,9 @@ class ModelProfileView(View):
     # sentence about any key currently benched for a rate limit or quota.
     backup_key_count: int = 0
     key_pool_status: str = ""
-    # BUG-349 — the owner opted this connection in to a link-local address.
+    # The owner opted this connection in to a link-local address.
     allows_link_local: bool = False
-    # BUG-349 (D4) — ``host:port`` of the owner's proxy this profile's requests
+    # ``host:port`` of the owner's proxy this profile's requests
     # go through, or "" when they are dialled directly (always "" for a local
     # or home-lab endpoint). Never the proxy URL, which can carry a password.
     proxy_route: str = ""
@@ -122,7 +122,7 @@ class ModelProfileView(View):
     # unset for placeholder or provider-discovered models rather than guessed.
     context_window_tokens: int | None = None
     context_window_source: str | None = None
-    # BUG-270 — "does this profile name a model that exists here", which is more
+    # "does this profile name a model that exists here", which is more
     # than "does it name a model string". A profile that declares
     # `disabled_until_provider_detected` has to earn it: the runtime is detected
     # on this machine, or the owner has connected it or deployed into it.
@@ -137,7 +137,7 @@ class ModelProfileView(View):
     # runtimes Raiker can ask over loopback (Ollama). `None` for every other
     # profile, and for one whose endpoint is off-machine: not asked, not "off".
     provider_running: bool | None = None
-    # BUG-340 — where each model the running local service serves is processed:
+    # Where each model the running local service serves is processed:
     # "device", or the remote host the service itself names. A runtime on this
     # machine can still serve cloud models, so device-only wording is earned per
     # model from this map; a model missing from it has an unknown location.
@@ -148,7 +148,7 @@ class ModelProfileView(View):
     readiness_checked_at: str | None = None
     readiness_expires_at: str | None = None
     readiness_remediation: str = "Set up or check this model before sending."
-    #: MD-5 — ISO time a rate-limited provider may be asked again, else None.
+    #: ISO time a rate-limited provider may be asked again, else None.
     readiness_rate_limited_until: str | None = None
     ready: bool = False
     # Only a provider Raiker authenticates with an API key can accrue an API
@@ -170,8 +170,8 @@ class ModelProfileView(View):
     supports_reasoning: bool = False
     supports_reasoning_effort: bool = False
     reasoning_effort_values: tuple[str, ...] = ()
-    # BUG-207 slice B — a provider declares reasoning as an *effort* (OpenAI) or
-    # as a *mode* (Anthropic). Sending only the effort values meant the composer
+    # A provider declares reasoning as an *effort* (the chat-completions provider) or
+    # as a *mode* (the hosted provider). Sending only the effort values meant the composer
     # could offer a reasoning control for one provider and none for the other,
     # which is why the thinking the product asked for was never asked for.
     reasoning_modes: tuple[str, ...] = ()
@@ -183,7 +183,7 @@ class ModelProfileView(View):
     # empty on every real install, and only looked correct in a fixture that had
     # no image provider either.
     image_models: tuple[str, ...] = ()
-    # UX-MODEL-04 — the comparison's declared facts. ``None`` is "this profile
+    # The comparison's declared facts. ``None`` is "this profile
     # does not say", which the table renders Unknown; ``False`` is a declared
     # absence. A profile config that omits the key never reads as "no tools".
     supports_tool_calls: bool | None = None
@@ -241,7 +241,7 @@ class ContextUsageView(View):
     # apart from ``session_input_tokens`` (the uncached part) so the popover can
     # say how much of what was sent cost the cache rate.
     session_cache_read_tokens: int = 0
-    # BUG-21 — the individual rate components behind `session_cost`, read from
+    # The individual rate components behind `session_cost`, read from
     # the normalised registry. All four are optional and independently sourced:
     # a provider that publishes no cache rate leaves those None rather than
     # having one inferred from the input rate.
@@ -302,7 +302,7 @@ class PricingSyncState(TypedDict):
 
 @dataclass(frozen=True)
 class ModelPricingEntryView(View):
-    """One exact model's pricing row for the Models → Pricing surface (BUG-21)."""
+    """One exact model's pricing row for the Models → Pricing surface."""
 
     provider: str
     model: str
@@ -391,13 +391,13 @@ class ModelsView(View):
     # owner's consent to use that provider (`provider_runtime_policy_from_gates`,
     # resolution 3), so a hosted provider runs with the gate row still unset.
     # Reporting only `..._state` printed "Off" directly above a connected
-    # provider that had just answered — FIXED-322's defect, on a second surface.
+    # provider that had just answered — the defect, on a second surface.
     # `state` is untouched, so nothing that already consumes it changes meaning.
     hosted_model_gate_enforced: bool
     private_network_model_gate_enforced: bool
     remote_profile_count: int
     ready_provider_count: int = 0
-    # BUG-270 — how many models the owner actually has set up, counted where the
+    # How many models the owner actually has set up, counted where the
     # facts are: an empty llama.cpp slot's `local-gguf…` alias and an undetected
     # Ollama default are model strings, not models.
     usable_provider_count: int = 0
@@ -420,7 +420,7 @@ class ModelsView(View):
     # Side-task models: per side task ("summarise", "vision"),
     # the owner's ordered chain of {"profile_id", "model"} pairs.
     side_tasks: dict[str, list[dict[str, str]]] = field(default_factory=dict)
-    # BUG-82 — the advisor is a second model this runtime calls, chosen in the
+    # The advisor is a second model this runtime calls, chosen in the
     # same UI as the chat model and, until now, never readiness-checked: no
     # probe, no state, no chip, and no row in `GET /api/model-readiness`. An
     # owner could pin an advisor whose provider had no credential, no credit or

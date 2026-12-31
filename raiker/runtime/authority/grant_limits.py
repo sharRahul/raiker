@@ -1,4 +1,4 @@
-"""QUI-P03 — **Allow with limits**: a standing grant that names its limits.
+"""**Allow with limits**: a standing grant that names its limits.
 
 A standing grant (``grants.py``) says *this action shape may run unprompted,
 below this risk, until it expires*. That was enough for a Security Settings

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The keyboard map for a composer (B19).
+   * The keyboard map for a composer.
    *
    * Three everyday composer tips, available on demand through `/shortcuts`.
    * The underlying bindings remain sourced from `composerCommands.ts`.

@@ -1,5 +1,5 @@
 /**
- * QUI-G06 — errors that say what to do.
+ * Errors that say what to do.
  *
  * Every error an owner reads names three things, in this order: what failed,
  * what that affected, and one safe next step. A status code is evidence, not
@@ -26,7 +26,7 @@ export const TURN_STOPPED =
 export function failure(what: string, affected: string, next: string, error?: unknown): string {
   if (error !== undefined && !(error instanceof ApiError)) return `${what}. ${affected} Raiker did not answer. Check that it is still running. ${next}`;
   const code = error instanceof ApiError ? ` (HTTP ${error.status}${error.reasonCode ? `, ${error.reasonCode}` : ""})` : "";
-  // UX-4 — a refusal Raiker has words for says why, between what failed and
+  // A refusal Raiker has words for says why, between what failed and
   // what it affected, so the code in brackets is never the only explanation.
   const why = error instanceof ApiError ? knownReasonCopy(error.reasonCode)?.plain : undefined;
   return `${what}${code}.${why ? ` ${why}` : ""} ${affected} ${next}`;

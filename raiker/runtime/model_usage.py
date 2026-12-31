@@ -35,7 +35,7 @@ class UsageTotals:
     requests: int = 0
     turns: int = 0
     compactions: int = 0
-    # BUG-333 — how many of ``requests`` are estimates rather than the
+    # How many of ``requests`` are estimates rather than the
     # provider's own count. Counted in the totals all the same: a stopped call
     # the provider billed is spend, and a limit that skipped it would under-read.
     estimated_requests: int = 0
@@ -50,7 +50,7 @@ class UsageTotals:
 
         Uncached input, cached reads and cache writes are all prompt the model
         read; the answer it wrote is carried into the next request. Counting
-        only ``input_tokens`` made a cached Anthropic conversation look nearly
+        only ``input_tokens`` made a cached hosted provider conversation look nearly
         empty, since most of its prompt is a cache read.
         """
         return (
@@ -105,7 +105,7 @@ class ModelUsageLedger:
 
         A provider that reported no usage writes no row at all, so a missing
         count never becomes a zero that later reads would present as "free".
-        ``estimated`` marks a row Raiker worked out itself (BUG-333) rather than
+        ``estimated`` marks a row Raiker worked out itself rather than
         one the provider reported; it is never read back as settled.
         """
         if request_kind not in {"turn", "compaction", "readiness"}:
@@ -123,10 +123,10 @@ class ModelUsageLedger:
         output_tokens = _count("output_tokens")
         # The orchestrator records `summarize_model_usage`'s normalised keys
         # (`cache_read_tokens` / `cache_write_tokens`); a provider's raw
-        # Anthropic spelling is still accepted. Reading only the raw spelling
+        # the hosted provider spelling is still accepted. Reading only the raw spelling
         # recorded every cached token as zero, so a conversation whose prompt was
-        # cached — eight thousand tokens a call on Anthropic — was priced as
-        # though it had never been sent (found by the 2026-10-05 fifth round).
+        # cached — eight thousand tokens a call on the hosted provider — was priced as
+        # though it had never been sent.
         cache_read = _count("cache_read_tokens") or _count("cache_read_input_tokens")
         cache_write = _count("cache_write_tokens") or _count("cache_creation_input_tokens")
         if input_tokens == 0 and output_tokens == 0 and cache_read == 0 and cache_write == 0:

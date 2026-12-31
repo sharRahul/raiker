@@ -2,8 +2,8 @@
 
 Every proposal used to wait for **Keep**. That made memory a chore: most
 proposals were the owner's own words, and a review queue nobody reads is a
-review queue that protects nothing. ChatGPT updates memory itself and says so
-("Memory updated"); Cursor and Claude Code keep project memory the same way.
+review queue that protects nothing. The subscription service updates memory itself and says so
+("Memory updated"); other assistants keep project memory the same way.
 Raiker now does too, with the owner in charge through *visibility and undo*
 instead of a click per fact:
 
@@ -11,8 +11,7 @@ instead of a click per fact:
   lessons backed by the task's own records.
 * **Kept by the model, shown with Undo:** an everyday fact the model saves with
   ``memory_write`` while the owner has made no Ask or Deny choice for memory.
-* **Still asked:** model proposals filed for review (they may be invented,
-  FIXED-1548), personal identifiers (email, phone, address), and a lesson that would change
+* **Still asked:** model proposals filed for review (they may be invented), personal identifiers (email, phone, address), and a lesson that would change
   a project's declared check, and text that reads like an instruction to the
   agent or hides invisible characters — the "almost" in almost zero approvals.
 * **Never kept:** secret- or credential-like text, and anything in Incognito or

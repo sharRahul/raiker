@@ -1,4 +1,4 @@
-"""BUG-359 — the *Remote access is suspended* notice leaves the tray once MFA is on again."""
+"""The *Remote access is suspended* notice leaves the tray once MFA is on again."""
 
 from __future__ import annotations
 

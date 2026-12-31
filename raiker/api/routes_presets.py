@@ -1,4 +1,4 @@
-"""06 §5 — project agent presets: named, versioned, and granting nothing.
+"""Project agent presets: named, versioned, and granting nothing.
 
 Every write is a human owner action. A preset names a persona and/or a model;
 it carries no tool, grant or data scope, so it can never restore something the

@@ -161,7 +161,7 @@ def test_gateway_stream_stops_when_its_tracked_task_is_cancelled(
 
     final = asyncio.run(main())
     assert final is not None and final.response is not None
-    # B17/C13 — a turn the owner stopped reports `stopped`, not `failed`: the
+    # A turn the owner stopped reports `stopped`, not `failed`: the
     # runtime did what it was told, and calling that a failure blamed it for the
     # owner's decision.
     assert final.response.status == "stopped"

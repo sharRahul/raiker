@@ -1,4 +1,4 @@
-"""Settings → Connections → GitHub (ADD-27 GH-19, GH-31…GH-56).
+"""Settings → Connections → GitHub.
 
 Surfaces over the owner's decisions about their GitHub connection — which
 credential, which repositories, which delegations — and over sign-in. **No route
@@ -9,7 +9,7 @@ with the value.
 Sign-in attempts are bound to the API session that started them: the device
 code is polled, and the browser callback completed, only from that session.
 The webhook receiver is the one unauthenticated route; its own signature check
-is its authentication (§16).
+is its authentication.
 """
 
 from __future__ import annotations
@@ -448,7 +448,7 @@ class IssueToPrRequest(StrictRequest):
 
 
 def _routine_http() -> GitHubHttp:
-    """GitHub, asked whether the delegated repository is still the one named (BUG-338)."""
+    """GitHub, asked whether the delegated repository is still the one named."""
     return GitHubHttp()
 
 
@@ -456,7 +456,7 @@ def _routine_http() -> GitHubHttp:
 async def plan_issue_to_pr_routine(
     body: IssueToPrRequest, request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """BUG-339 — which steps would run, and the Build task that would run them.
+    """Which steps would run, and the Build task that would run them.
 
     Read-only: the owner schedules the returned task through Tasks, where the
     model check and the schedule's terms apply as to any other routine. The
@@ -649,7 +649,7 @@ async def remove_github_app(
     return serialize_dto(connection)
 
 
-# ── webhooks (§16) ──────────────────────────────────────────────────────
+# ── Webhooks ──────────────────────────────────────────────────────
 
 
 @router.post("/api/github/webhook")

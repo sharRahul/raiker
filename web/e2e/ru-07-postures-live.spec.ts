@@ -1,10 +1,8 @@
 /**
- * RU-07 — the three postures on Permissions, against a running host on a fresh
+ * The three postures on Permissions, against a running host on a fresh
  * workspace (no model or key needed):
  *
  *   raiker-web --workspace <ws> --port 8765 --no-browser
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md): RT-POSTURE-01, RT-POSTURE-02.
  */
 import { join } from "node:path";
 
@@ -32,7 +30,7 @@ test("RT-POSTURE-01/02 — postures read, apply Read-only, and return to Ask fir
     await expect(askFirst).toBeChecked({ timeout: 60_000 });
   }
 
-  // RT-POSTURE-01 — a fresh workspace has no enforced sandbox, so that posture is closed.
+  // A fresh workspace has no enforced sandbox, so that posture is closed.
   const sandboxNote = panel.getByText(/stays on Ask first/);
   const sandboxRadio = panel.getByRole("radio", { name: /Work in the sandbox/ });
   const readiness = await (await page.request.get(`${BASE}/api/command-sandbox`)).json();
@@ -40,7 +38,7 @@ test("RT-POSTURE-01/02 — postures read, apply Read-only, and return to Ask fir
   if (await sandboxNote.isVisible()) await expect(sandboxRadio).toBeDisabled();
   await page.screenshot({ path: capturePath(join(SHOTS, "ru-07-postures.png")) });
 
-  // RT-POSTURE-02 — Read-only applies through the mode routes, then Ask first undoes it.
+  // Read-only applies through the mode routes, then Ask first undoes it.
   const readOnly = panel.getByRole("radio", { name: /Read-only/ });
   await readOnly.check();
   await expect(panel).toContainText(/This changes \d+ permissions?/);

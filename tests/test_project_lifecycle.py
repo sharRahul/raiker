@@ -1,10 +1,10 @@
-"""Projects §3.12 of the release-readiness review: the lifecycle around a project.
+"""The lifecycle around a project.
 
-UX-PROJ-04 resolves a project's shared attachments to files. UX-PROJ-05 gives
-an archive a way back. UX-PROJ-06 names every move the server refuses, a cycle
-among them. UX-PROJ-07 counts what a delete removes and holds a managed
+This resolves a project's shared attachments to files. This gives
+an archive a way back. The design names every move the server refuses, a cycle
+among them. This counts what a delete removes and holds a managed
 project's delete — which removes a folder from disk — behind a step-up.
-UX-PROJ-09 says when work last happened in a project.
+This says when work last happened in a project.
 """
 
 from __future__ import annotations
@@ -194,7 +194,7 @@ class TestDeletion:
     ) -> None:
         project_id = service.create_project("Alpha", OWNER).data["project_id"]
         folder = workspace / ".raiker" / "projects" / "alpha"
-        (folder / "notes.md").write_bytes(b"hello\n")  # six bytes on every platform (BUG-330)
+        (folder / "notes.md").write_bytes(b"hello\n")  # six bytes on every platform
         (folder / "sub").mkdir()
         (folder / "sub" / "data.bin").write_bytes(b"\x00" * 10)
         service.store.create_session("sess_a", str(workspace))

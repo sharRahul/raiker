@@ -79,7 +79,7 @@ class AdvisorService:
         return self._store.load_model_advisor(TERMINAL_MODEL_SESSION_ID)
 
     def pinned_model(self, profile_id: str) -> str | None:
-        """The owner's most recent pinned model for *profile_id*, if any (BUG-82).
+        """The owner's most recent pinned model for *profile_id*, if any.
 
         Mirrors ``ModelReadinessService._configured_model``: the pin for a
         profile that is not the currently selected one lives in the
@@ -94,7 +94,7 @@ class AdvisorService:
         """``(profile_id, model)`` the next consult would actually call, or None.
 
         Exposed so readiness can be recorded and shown for the *exact* model the
-        advisor would use — the thing BUG-82 found had no probe, no state, no
+        advisor would use — the thing an earlier fix found had no probe, no state, no
         chip, and no entry in ``GET /api/model-readiness``.
         """
         profile_id = self.advisor_profile_id()
@@ -185,7 +185,7 @@ class AdvisorService:
             state = self._store.load_model_session_state(TERMINAL_MODEL_SESSION_ID)
         if state is not None and state.profile_id == profile.profile_id and state.model:
             profile = profile_with_model(profile, state.model)
-        # BUG-82 — the same defect FIXED-139 closed for the chat chain. The
+        # The same defect an earlier fix closed for the chat chain. The
         # single `ModelSessionState` only ever names the *currently selected*
         # profile, so a hosted advisor the owner pinned through Models → Routing
         # resolved to the profile's `<model>` placeholder and every consult was

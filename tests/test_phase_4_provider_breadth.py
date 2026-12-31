@@ -100,7 +100,7 @@ def test_chat_payload_and_parse() -> None:
     assert seen["messages"] == [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
     assert seen["tools"][0]["input_schema"] == {"type": "object", "properties": {}}
     assert seen["thinking"] == {"type": "adaptive", "display": "summarized"}
-    # Current-generation Anthropic models reject sampling params.
+    # Current-generation hosted provider models reject sampling params.
     assert "temperature" not in seen and "top_p" not in seen
 
 
@@ -185,7 +185,7 @@ def test_router_reads_prompt_cache_ttl_from_profile() -> None:
     profile = profile_with_model(
         ModelProfileRegistry.load().resolve_profile_id("anthropic-hosted"), "claude-sonnet-4"
     )
-    # The shipped hosted-Anthropic profile opts into the default 5-minute cache.
+    # The shipped hosted provider profile opts into the default 5-minute cache.
     assert _cache_ttl(profile) == "5m"
 
 
@@ -210,7 +210,7 @@ def test_stream_chat_yields_text_deltas() -> None:
     events = asyncio.run(main())
     assert "".join(e.text_delta for e in events if e.event_type == "text_delta") == "hello"
     # The streamed finish must arrive in contract vocabulary ("stop", not the raw
-    # Anthropic "end_turn") — a ModelResponse is built from it downstream.
+    # the hosted provider "end_turn") — a ModelResponse is built from it downstream.
     assert events[-1].event_type == "finish" and events[-1].finish_reason == "stop"
 
 

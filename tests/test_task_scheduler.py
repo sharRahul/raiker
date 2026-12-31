@@ -115,7 +115,7 @@ def test_immediate_task_uses_its_pair_while_schedule_uses_global(
     assert captured[1].model == ""
 
 
-# BUG-09 — a run must never end on a state the owner cannot account for. Every
+# A run must never end on a state the owner cannot account for. Every
 # terminal status maps to a task status *and* a stated reason, and a turn that
 # said nothing still leaves the owner something to read.
 class TestRunOutcomeAlwaysStatesWhatHappened:
@@ -238,7 +238,7 @@ def test_background_agent_runs_until_the_governed_task_completes(tmp_path: Path,
     assert saved.summary == "One research cycle complete."
 
 
-# ── BUG-25: continuing a scheduled run after its approval is granted ────────
+# ── Continuing a scheduled run after its approval is granted ────────
 #
 # A scheduler-launched turn has no client watching it, so when its approval was
 # granted nothing continued it and the task sat in `waiting_for_approval`
@@ -370,7 +370,7 @@ def test_owner_retry_continues_a_decided_run(
 def test_one_failing_task_does_not_abort_the_rest_of_the_claimed_batch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GCR-39 — the loop had no per-task containment.
+    """The loop had no per-task containment.
 
     A provider, storage or runtime exception from one claimed task escaped
     `run_due` entirely, the host tick suppressed it, and every task claimed
@@ -444,7 +444,7 @@ def test_a_recurring_task_that_throws_keeps_its_slot(
 
 
 def test_a_background_pass_records_its_failures_and_its_recovery(tmp_path: Path) -> None:
-    """GCR-38 — a suppressed pass now leaves evidence a surface can read."""
+    """A suppressed pass now leaves evidence a surface can read."""
     store = SQLiteStore(tmp_path)
 
     store.record_background_pass("telemetry_delivery", error_class="ProviderConnectionError")
@@ -468,7 +468,7 @@ def test_a_background_pass_records_its_failures_and_its_recovery(tmp_path: Path)
 
 
 def test_a_background_pass_that_stopped_reporting_is_stale_not_ok(tmp_path: Path) -> None:
-    """DEC-24 step 1 — not having heard from a pass is not evidence it is well.
+    """Not having heard from a pass is not evidence it is well.
 
     Health was the failure streak alone, so a tick that stopped running kept
     the last thing it said — "ok" — for ever.
@@ -498,7 +498,7 @@ def test_a_background_pass_that_stopped_reporting_is_stale_not_ok(tmp_path: Path
 def test_a_run_the_host_stopped_in_the_middle_of_is_settled_not_left_running(
     tmp_path: Path,
 ) -> None:
-    """DEC-24 step 3 — a restart leaves no task `running` with nothing advancing it.
+    """A restart leaves no task `running` with nothing advancing it.
 
     Only `queued` work is ever claimed, so a routine left `running` by a stopped
     host used to stay that way and never run again. It is settled at start as a
@@ -532,7 +532,7 @@ def test_a_run_the_host_stopped_in_the_middle_of_is_settled_not_left_running(
     assert TaskScheduler(tmp_path).settle_interrupted_runs() == []
 
 
-# ── DEC-12 step 4: a claim is fenced ─────────────────────────────────────────
+# ── A claim is fenced ─────────────────────────────────────────
 
 
 def _claimed_one_off(tmp_path: Path) -> tuple[SQLiteStore, TaskManager, str, int]:
@@ -598,7 +598,7 @@ def test_a_settle_that_lost_the_claim_leaves_the_run_to_its_worker(tmp_path: Pat
     assert store.fence_task_claim(task_id, stale.claim_generation) is False
 
 
-# ── DEC-12 step 4: a claim is a lease, renewed by its worker ─────────────────
+# ── A claim is a lease, renewed by its worker ─────────────────
 
 
 def test_a_claim_starts_its_lease(tmp_path: Path) -> None:

@@ -1,5 +1,5 @@
 // Signing in, restoring a session after a reload, and the account routes that
-// adopt or drop the session they answer with (OPT-02).
+// adopt or drop the session they answer with.
 import type { InstanceLaunchResult } from "../apiTypes";
 import { contract } from "../generated/apiContract";
 import type {
@@ -28,7 +28,7 @@ export type { HealthView };
  * unauthenticated read: it names whether the server answers and whether the
  * encrypted store opens, and nothing else about the workspace. Both facts are
  * needed pre-auth, because a store that will not open is exactly what makes
- * every sign-in fail (BUG-86) — reporting only reachability let the lock
+ * every sign-in fail — reporting only reachability let the lock
  * screen call the runtime operational while refusing every attempt.
  */
 export function health(): Promise<HealthView> {
@@ -36,7 +36,7 @@ export function health(): Promise<HealthView> {
 }
 
 /**
- * BUG-323 — the lock screen's way back when the store will not open. The
+ * The lock screen's way back when the store will not open. The
  * server answers these only while the store is unreadable or was shaped by a
  * newer Raiker, only to this machine, and the list is manifests only: when
  * each backup was taken, its size and counts, and whether this build can open
@@ -73,14 +73,13 @@ function adoptSession(result: LoginResult): LoginResult {
 }
 
 /**
- * Whether this browser is already signed in, from the server's point of view
- * (BUG-253).
+ * Whether this browser is already signed in, from the server's point of view.
  *
  * After a reload there is no bearer token in memory and the session cookie is
  * `HttpOnly`, so the only honest way to answer is to ask. "Nobody" is one of the
  * two expected answers, and it is what puts the lock screen up.
  *
- * It asks `/api/auth/session-state` rather than `/api/auth/whoami` (BUG-267). Both
+ * It asks `/api/auth/session-state` rather than `/api/auth/whoami`. Both
  * answer the same question; only one answers "nobody" with a `200`. Asking the
  * governed route made the browser log a failed request on every locked load —
  * routine noise in the one place a real fault is supposed to stand out.
@@ -131,13 +130,13 @@ export const auth = {
   enrollMfa: () => contract.mfaEnroll(),
   activateMfa: (code: string) => contract.mfaActivate({ code }),
   disableMfa: () => contract.mfaDisable(),
-  // BUG-358 — sign out every other device; this one stays signed in.
+  // Sign out every other device; this one stays signed in.
   revokeOtherDeviceSessions: () => contract.revokeOtherDeviceSessions(),
   changePassword: (oldPassword: string, newPassword: string) =>
     contract.changePassword({ old_password: oldPassword, new_password: newPassword }),
   listDeviceSessions: () => contract.listDeviceSessions(),
   revokeDeviceSession: (sessionId: string) => contract.revokeDeviceSession(sessionId),
-  // DEC-10 step 8 — the username typed as confirmation travels with the
+  // The username typed as confirmation travels with the
   // request, so the server refuses a delete nobody spelled out.
   deleteAccount: (confirm: string) => contract.deleteAccount({ confirm }),
   deletionPreview: () => contract.accountDeletionPreview(),

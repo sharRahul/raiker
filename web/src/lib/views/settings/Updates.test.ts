@@ -100,7 +100,7 @@ it("names the version, channel and recovery point a signed package would use", a
   expect(screen.getAllByText("1.0.0", { selector: "dd" })).toHaveLength(1);
   expect(screen.getByText("1.0.0", { selector: "strong" })).toBeInTheDocument();
   expect(screen.getByText("stable", { selector: "dd" })).toBeInTheDocument();
-  // REM-SET-UPDATES — "ready to install" claimed a download and a verification
+  // "ready to install" claimed a download and a verification
   // that a channel *check* has not done. What the check establishes is that the
   // release is offered.
   expect(screen.getByText(/Version 2\.0\.0 is offered on the channel/)).toBeInTheDocument();
@@ -129,7 +129,7 @@ it("requires a second confirmation when an update would interrupt work", async (
 
   await fireEvent.click(screen.getByRole("button", { name: /Confirm update and restart/ }));
   await waitFor(() => expect(apply).toHaveBeenLastCalledWith(true));
-  // REM-SET-UPDATES — the response says a helper started, not that an install
+  // The response says a helper started, not that an install
   // happened: it waits for this process to exit before it verifies or replaces
   // anything, and an owner who reads "Installing" and force-quits believes they
   // interrupted an install rather than a handover.
@@ -137,7 +137,7 @@ it("requires a second confirmation when an update would interrupt work", async (
   expect(screen.getByText(/Nothing on this installation has changed yet/)).toBeInTheDocument();
 });
 
-// ── GCR-16 ───────────────────────────────────────────────────────────────────
+// ── Build identity ───────────────────────────────────────────────────────────────────
 
 it("names the build this is, the commit it came from, and the build of the page", async () => {
   vi.spyOn(api, "hostUpdate").mockResolvedValue(
@@ -176,7 +176,7 @@ it("stays quiet about a mismatch this build cannot have", async () => {
   expect(screen.queryByText(/older build than the one now running/)).toBeNull();
 });
 
-// DEC-21 Updates — each recovery point says whether that build can open this data.
+// Each recovery point says whether that build can open this data.
 it("says which recovery point can open this workspace's data and which would refuse it", async () => {
   vi.spyOn(api, "hostUpdate").mockResolvedValue(
     status({
@@ -195,7 +195,7 @@ it("says which recovery point can open this workspace's data and which would ref
   expect(rows[2]).toMatch(/1\.0\.0 — not known whether/);
 });
 
-// ── DEC-21 Updates: size and notes ──────────────────────────────────────────
+// ── Size and notes ──────────────────────────────────────────
 
 it("says what an offered release will download and what it changes", async () => {
   vi.spyOn(api, "hostUpdate").mockResolvedValue({

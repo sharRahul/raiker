@@ -1,4 +1,4 @@
-"""Accept edits: file changes in the workspace run without a prompt, as in Claude Code.
+"""Accept edits: file changes in the workspace run without a prompt.
 
 Everything else still asks, and the edit itself still crosses every check:
 protected paths, the workspace boundary and the critical floor.

@@ -1,6 +1,6 @@
-"""ADD-02 — a batched turn is walked one decision at a time.
+"""A batched turn is walked one decision at a time.
 
-B4 made independent reads run concurrently and B2 made a parked turn resume, but
+Independent reads run concurrently and a parked turn resumes, but
 between them a batch of *mutations* still stopped dead at the first one: the
 calls behind it were dropped with an event and the owner had no way to get them
 back except by re-prompting. A model that proposes three edits in one batch was
@@ -11,7 +11,7 @@ parked with the turn, drained one call at a time on resume, re-governed per call
 rather than inheriting the first decision, and a refusal skips its own call
 instead of abandoning the ones behind it.
 
-BUG-52 extends the last of those rules to the batch's *first* pass, which ADD-02
+This extends the last of those rules to the batch's *first* pass, which earlier work
 deliberately left alone: a policy refusal there ended the turn and dropped the
 calls behind it, so the same refusal produced two different outcomes depending
 only on whether the owner happened to have made a decision earlier in the same
@@ -37,7 +37,7 @@ from raiker.runtime.turn_suspension import (
     serialize_pending_calls,
 )
 from raiker.storage.sqlite import SQLiteStore
-from tests.test_turn_resume_after_approval import (  # reuse the B2 harness verbatim
+from tests.test_turn_resume_after_approval import (  # Reuse the resume tests' harness verbatim
     ScriptedRouter,
     _envelope,
     _event_types,
@@ -54,7 +54,7 @@ def _handle(orchestrator, envelope):  # type: ignore[no-untyped-def]
 
 __all__ = ["headers", "scripted_model", "workspace"]
 
-# Re-exported so the fixtures the B2 suite defines are available here too.
+# Re-exported so the fixtures the resume suite defines are available here too.
 from tests.test_turn_resume_after_approval import (  # noqa: E402
     headers,
     scripted_model,
@@ -324,7 +324,7 @@ class TestTheQueueIsDrainedOnResume:
         assert resumed.status_code == 200, resumed.text
         body = resumed.json()
 
-        # ADD-02's rule: the refusal is reported against its own call and the
+        # The rule: the refusal is reported against its own call and the
         # queue carries on to the third, which still needs its own decision.
         assert body["status"] == "needs_approval"
         assert body["approval"]["tool_name"] == "write_file"
@@ -362,9 +362,9 @@ class TestTheQueueIsDrainedOnResume:
 
 
 class TestAFirstPassDenialSkipsOnlyItsOwnCall:
-    """BUG-52 — a refusal ends its own call on the first pass too.
+    """A refusal ends its own call on the first pass too.
 
-    ADD-02 made a refusal *inside a drained queue* skip its own call and carry
+    An earlier change made a refusal *inside a drained queue* skip its own call and carry
     on. A refusal in the batch's first pass did neither: it set the turn status
     to `denied`, ended the turn, and emitted `model_tool_calls_dropped` for
     everything behind it. Whether a model that proposed three calls got one or
@@ -446,7 +446,7 @@ class TestAFirstPassDenialSkipsOnlyItsOwnCall:
 
         response = _handle(orchestrator, envelope)
 
-        # This is the case BUG-52 names: with no approval ahead of the denial,
+        # This is the case described here: with no approval ahead of the denial,
         # the turn used to end at the refused read and drop both writes. It now
         # reaches the write's approval, with the third call queued behind it.
         assert response.status == "needs_approval"

@@ -1,5 +1,5 @@
 /**
- * MEM-14 / FIXED-236 — an unresolved reference is drawn, not dropped.
+ * An unresolved reference is drawn, not dropped.
  *
  * The Knowledge Map used to draw a cited file that no longer exists exactly
  * like one still on disk, so a conversation grounded in something since deleted
@@ -33,7 +33,7 @@ test("a cited file that no longer exists is drawn as Missing", async ({ page }) 
     if (message.type() === "error") consoleErrors.push(message.text());
   });
 
-  // BUG-248 — the shared sign-in. The copy this replaced waited for either
+  // The shared sign-in. The copy this replaced waited for either
   // "Decide later" or the empty-workspace greeting, and a used workspace shows
   // neither: the wizard resumes on whichever of its five stages it stopped at,
   // and the Workbench says "Welcome back" once anything has run.

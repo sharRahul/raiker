@@ -1,5 +1,5 @@
 /**
- * QUI-G06 — Approvals errors name what failed, what it affected and one safe
+ * Approvals errors name what failed, what it affected and one safe
  * next step. A decision whose answer was lost may have been recorded, so the
  * step is always "check before deciding again", never "try again".
  */

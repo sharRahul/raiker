@@ -1,5 +1,5 @@
 /**
- * COMPOSER-19 — what the composer can offer, declared once and typed.
+ * What the composer can offer, declared once and typed.
  *
  * The composer's bar had grown by accretion: every capability Raiker gained
  * arrived as one more permanent control, because a permanent control is the
@@ -164,7 +164,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
   },
 
   // ── Tools: ask Raiker to do a kind of thing ──────────────────────────────
-  // WEB-DECISION-04/05 — research is three reads, not one button. They are
+  // Research is three reads, not one button. They are
   // listed rather than collapsed because they fail differently: search needs a
   // provider, a URL read needs a reachable public address, and extraction needs
   // a page that is not built in the browser. One "Web" row could only report
@@ -272,7 +272,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     priority: 60,
   },
   {
-    // QUI-C11 — the draft becomes a task that starts now, and the chat stays free.
+    // The draft becomes a task that starts now, and the chat stays free.
     id: "run-background",
     label: "Run in background",
     hint: "Works on what you typed as a task while you keep chatting.",

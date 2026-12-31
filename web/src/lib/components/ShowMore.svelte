@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-L12 — a Work list shows 50 rows, then says how many more there are.
+   * A Work list shows 50 rows, then says how many more there are.
    *
    * Long lists never become long pages: the owner sees the first page and the
    * count of what is left, and asks for the next page when they want it.

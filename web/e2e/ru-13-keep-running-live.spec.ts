@@ -1,7 +1,7 @@
 /**
- * RU-13 — **Keep Raiker running** from the Host panel, on a running host started
+ * **Keep Raiker running** from the Host panel, on a running host started
  * with `raiker-app --no-browser --workspace <ws> --port <port>`. Live case
- * RT-HOST-KEEP-01 (docs/architecture/WEB_APP_LIVE_TEST.md). On Windows this
+ * On Windows this
  * registers the per-user "Raiker host" logon task; the supervision itself
  * (Restart, a crash, closing the window) is driven from a shell and recorded
  * with the case. The spec removes the registration again at the end unless
@@ -169,7 +169,7 @@ test("RT-HOST-KEEP-03 — Restart brings the registered host back as a new proce
     .toBe(true);
 });
 
-// RT-HOST-KEEP-L04 — the host survives a sign-out and a reboot (Linux, with
+// The host survives a sign-out and a reboot (Linux, with
 // lingering). Run `-g "L04 schedule"` just before signing out or rebooting:
 // it schedules a routine due RAIKER_LIVE_DUE_MINUTES later (default 5) and
 // writes its id to RU13_TASK_FILE. After signing back in, `-g "L04 verify"`

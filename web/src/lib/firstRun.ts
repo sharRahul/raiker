@@ -28,7 +28,7 @@ import { isReachableProfile } from "./modelReadiness.svelte";
 /**
  * The stages first launch actually shows, in order.
  *
- * DIST-05/06 add three, each a reading rather than a decision an owner must
+ * Setup adds three, each a reading rather than a decision an owner must
  * understand infrastructure to make: **This device** (what the machine can
  * run, measured locally), **Permissions** (the governance posture setup leaves
  * in place — read-only, it grants nothing) and **Check** (each mandatory
@@ -36,9 +36,9 @@ import { isReachableProfile } from "./modelReadiness.svelte";
  * the chosen model when there is one).
  */
 /**
- * RU-09 — *Account → Model → This machine → Posture*. The screens stay
+ * *Account → Model → This machine → Posture*. The screens stay
  * separate stored stages; {@link SETUP_STEPS} groups them into the four steps
- * the progress line shows. *Talk to Raiker* (voice spec §6.1) is optional and
+ * the progress line shows. *Talk to Raiker* (voice) is optional and
  * sits under *This machine*, since it is about this computer's microphone.
  */
 export const SETUP_STAGES = ["welcome", "model", "system", "voice", "verify", "privacy", "permissions", "finish"] as const;
@@ -46,7 +46,7 @@ export const SETUP_STAGES = ["welcome", "model", "system", "voice", "verify", "p
 export type SetupStage = (typeof SETUP_STAGES)[number];
 
 export const SETUP_STAGE_LABELS: Record<SetupStage, string> = {
-  // QUI-W02 — the stored `welcome` stage is now the Hello step: "What should
+  // The stored `welcome` stage is now the Hello step: "What should
   // I call you?". The progress line shows SETUP_STEPS, not these.
   welcome: "Name",
   system: "This device",
@@ -58,15 +58,15 @@ export const SETUP_STAGE_LABELS: Record<SetupStage, string> = {
   finish: "Start",
 };
 
-/** RU-09 — the four steps first run's progress line shows, and the stages each holds. */
+/** The four steps first run's progress line shows, and the stages each holds. */
 export const SETUP_STEPS: readonly { label: string; stages: readonly SetupStage[] }[] = [
   { label: "Account", stages: ["welcome"] },
   { label: "Model", stages: ["model", "system", "voice", "verify", "privacy", "permissions", "finish"] },
 ];
 
 /**
- * B3 — first run is two steps (account, then model) and ends on a working
- * chat, as Hermes' quickstart does. *This device*, *Voice* and *Check* are
+ * first run is two steps (account, then model) and ends on a working
+ * chat. *This device*, *Voice* and *Check* are
  * readings, not decisions: they leave first run for **Check Raiker** (Home
  * links to it), and Voice stays in Settings. They remain valid stored stages
  * so a row saved on one still opens.
@@ -83,7 +83,7 @@ export function stepsFor(stages: readonly SetupStage[]): { label: string; stages
 /**
  * The stages the installer already covered.
  *
- * DIST-05 — a packaged desktop installation checks this computer during
+ * A packaged desktop installation checks this computer during
  * installation (the Windows installer's own page, the Linux package's
  * pre-install check, and the Setup window every desktop build opens before
  * Raiker does) and verifies every component before the owner account exists.
@@ -99,7 +99,7 @@ export const INSTALLER_STAGES: readonly SetupStage[] = ["system", "verify"];
  * **Permissions** was a read-only summary of a page that exists (Permissions)
  * and changed nothing. It stays a valid stored value, and a row stored on it
  * opens on the stage that follows it. **Welcome** came back as the setup
- * conversation's Hello step (QUI-W02).
+ * conversation's Hello step.
  */
 export const RETIRED_STAGES: readonly SetupStage[] = ["permissions"];
 
@@ -143,7 +143,7 @@ export function visibleStage(stage: string | null | undefined, stages: readonly 
 }
 
 /**
- * Where model requests go, stated rather than asked (FIRST-07, BUG-345).
+ * Where model requests go, stated rather than asked.
  *
  * Setup used to offer *Local only* beside this, and nothing enforced it: a turn
  * on a cloud model was sent exactly as under the other answer. The owner chose
@@ -157,7 +157,7 @@ export const PRIVACY_STATEMENT = {
 };
 
 /**
- * One sentence about permissions, instead of the matrix (FIRST-10).
+ * One sentence about permissions, instead of the matrix.
  *
  * Sixty-six gates is a page an owner visits when they have a reason to. On
  * first run the useful fact is the posture, not the inventory.
@@ -193,7 +193,7 @@ export interface RecommendedPath {
   label: string;
   detail: string;
   /**
-   * BUG-332 — what the recommendation asks for. ``choose`` is a model from a
+   * What the recommendation asks for. ``choose`` is a model from a
    * provider that works; ``workspace`` is the one field an identity-linked key
    * still needs before its provider can list anything.
    */
@@ -201,7 +201,7 @@ export interface RecommendedPath {
 }
 
 /**
- * BUG-340 — what a runtime on this machine promises about where prompts go.
+ * What a runtime on this machine promises about where prompts go.
  *
  * A running Ollama can serve cloud models beside local ones, so "never leave
  * this device" is said only when the service described every model it serves
@@ -231,7 +231,7 @@ function needsWorkspace(profile: ModelProfile, refusals: Readonly<Record<string,
 /**
  * The easiest path to a working model, or none.
  *
- * FIRST-05 — the first screen should not be the full provider matrix. A runtime
+ * The first screen should not be the full provider matrix. A runtime
  * already running on this machine needs no account and no key, so it is the
  * cheapest true answer to "where should Raiker think"; a provider already
  * connected is next. When neither holds there is no recommendation to make, and
@@ -240,14 +240,14 @@ function needsWorkspace(profile: ModelProfile, refusals: Readonly<Record<string,
 export function recommendedPath(
   profiles: ModelProfile[],
   /**
-   * BUG-332 — what each provider said when its models were last listed on this
+   * What each provider said when its models were last listed on this
    * screen (`null` when it listed them). A stored key is not a working
-   * connection: an identity-linked Anthropic key is stored, and lists nothing
+   * connection: an identity-linked hosted provider key is stored, and lists nothing
    * until its workspace is named.
    */
   refusals: Readonly<Record<string, string | null>> = {},
 ): RecommendedPath | null {
-  // REM-MODEL-01 — the recommendation passes through the one reachability
+  // The recommendation passes through the one reachability
   // answer, so a runtime this machine is running but whose last check found no
   // model, or a connected account whose key was rejected, is not offered as the
   // cheapest path to a working model.

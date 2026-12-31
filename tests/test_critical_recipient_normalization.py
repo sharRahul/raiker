@@ -1,4 +1,4 @@
-"""CR-11 — a send's recipients are read wherever they are, and never assumed absent.
+"""A send's recipients are read wherever they are, and never assumed absent.
 
 Criterion (b) extracted destinations from seven flat keys. A connector that
 nested its recipients or used another name produced an empty set, and an empty

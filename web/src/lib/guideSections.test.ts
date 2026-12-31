@@ -59,7 +59,7 @@ describe("guide section map", () => {
   });
 });
 
-// REM-GUIDE — the trade this map exists for is "remove the inline manual
+// The trade this map exists for is "remove the inline manual
 // chapter, keep one contextual link". It only works where the link exists, so a
 // navigable page with no guide target is a page that has to keep teaching on
 // itself — which is the duplication the finding is about.

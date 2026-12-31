@@ -1,5 +1,5 @@
 /**
- * UX-TASK-05 — one lifecycle, and the actions each part of it offers.
+ * One lifecycle, and the actions each part of it offers.
  *
  * The runtime has twelve task statuses and every surface used to decide for
  * itself what an owner could press for which of them. Home said **Cancel** for a

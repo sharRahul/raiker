@@ -1,12 +1,12 @@
 /**
- * Beta release plan, owner-machine GPU round (MD-1, MD-2, MD-3), 2026-11-07.
+ * Beta release plan, owner-machine GPU round, 2026-11-07.
  *
  * Run on the owner's Windows 11 machine with an NVIDIA GeForce RTX 4080 SUPER
  * (16 GB), against a host on RAIKER_LIVE_BASE. Needs the network: the engine
  * comes from ggml-org/llama.cpp on GitHub and the model from Hugging Face.
  *
- * RT-GPU-01  Raiker installs the CUDA llama.cpp build it recommends for this GPU
- * RT-GPU-02  A GGUF downloaded from Hugging Face is verified, served on the GPU,
+ * Raiker installs the CUDA llama.cpp build it recommends for this GPU
+ * A GGUF downloaded from Hugging Face is verified, served on the GPU,
  *            chosen in Chat and answers
  */
 import { execFileSync } from "node:child_process";
@@ -72,7 +72,7 @@ test("RT-GPU-02 — a Hugging Face GGUF is verified, served on the GPU, and answ
   }
 
   // 2. Find, pin and download a real instruct GGUF. The download is checked
-  //    against the hub's LFS SHA-256 before it is indexed (FIXED-1313).
+  //    against the hub's LFS SHA-256 before it is indexed.
   await open(page, "models?tab=huggingface");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("searchbox").or(dialog.getByRole("textbox").first()).first().fill("Qwen2.5-0.5B-Instruct-GGUF");
@@ -106,7 +106,7 @@ test("RT-GPU-02 — a Hugging Face GGUF is verified, served on the GPU, and answ
 
   // 4. Choose it for one Chat turn and get a real answer from the GPU.
   await open(page, "new-chat");
-  // The composer names a served GGUF for the model it serves (E2E-2).
+  // The composer names a served GGUF for the model it serves.
   await chooseModelForTurn(page, /qwen2.5-0.5b|Local GGUF/i);
   await sendTurn(page, "What is the capital of France? Answer in one word.");
   // The evidence is the completed turn and its receipt, not the wording: a
@@ -118,7 +118,7 @@ test("RT-GPU-02 — a Hugging Face GGUF is verified, served on the GPU, and answ
   await test.info().attach("nvidia-smi.txt", { body: onGpu, contentType: "text/plain" });
 });
 
-// The model RT-GPU-03 downloads; defaults to the two-shard 7B. Set
+// The model the download case fetches; defaults to the two-shard 7B. Set
 // RAIKER_GPU_REPO / RAIKER_GPU_QUANT / RAIKER_GPU_FILES to try another.
 const GPU_REPO = process.env.RAIKER_GPU_REPO ?? "Qwen/Qwen2.5-7B-Instruct-GGUF";
 const GPU_QUANT = new RegExp(process.env.RAIKER_GPU_QUANT ?? "Q4_K_M");
@@ -137,7 +137,7 @@ test("RT-GPU-03 — a two-shard 7B GGUF is downloaded, verified and served on th
   await dialog.getByText(GPU_REPO, { exact: true }).first().click();
   await dialog.getByRole("button", { name: GPU_QUANT }).first().click({ timeout: 60_000 });
   await expect(dialog.getByText(/Pinned to [0-9a-f]{12}/)).toBeVisible();
-  // Two shards, each checked against the hub's LFS SHA-256 (FIXED-1313).
+  // Two shards, each checked against the hub's LFS SHA-256.
   await expect(dialog.getByText(GPU_FILES === "1" ? /1 selected file(?!s)/ : new RegExp(`${GPU_FILES} selected files`))).toBeVisible();
   await capture(page, join(OUT, "05-7b-review.png"));
   await dialog.getByRole("button", { name: "Confirm download" }).click();

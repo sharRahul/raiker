@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Approvals, and the preview and evidence an owner decides one from (GCR-43).
+"""Approvals, and the preview and evidence an owner decides one from.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -48,7 +48,7 @@ from raiker.tools.git import (
 if TYPE_CHECKING:
     from raiker.control.dashboard import DashboardService
 
-#: BUG-346 — the names Permissions shows for the switches that can keep an
+#: The names Permissions shows for the switches that can keep an
 #: accepted action from running, so the card names the row the owner will find.
 _GATE_LABELS = {
     "approval_execution_relay": "Approval execution relay",
@@ -66,7 +66,7 @@ _GATE_LABELS = {
 }
 
 
-#: QUI-P07 — the argument keys that name what an action reaches, in the order
+#: The argument keys that name what an action reaches, in the order
 #: a queue row should prefer them.
 _TARGET_KEYS = (
     "path",
@@ -127,7 +127,7 @@ class ApprovalService:
         principal_id: str | None = None,
     ) -> list[ApprovalView]:
         rows = self.store.list_approvals(status=status, user_id=user_id, principal_id=principal_id)
-        # ADD-02 — one join for the whole page rather than a query per row, so a
+        # One join for the whole page rather than a query per row, so a
         # batched turn's approvals can each say which decision they are.
         positions = self.store.suspended_turn_queue_positions(
             [str(row.get("approval_id", "")) for row in rows]
@@ -176,7 +176,7 @@ class ApprovalService:
         view: ApprovalView,
         principal_id: str | None,
     ) -> ApprovalView:
-        """Name the capability a code-running command will really run under (BUG-308).
+        """Name the capability a code-running command will really run under.
 
         The router reclassifies a `shell` or `process` action whose program runs
         code on the host to `host_network_code_execution` when it executes, and
@@ -314,7 +314,7 @@ class ApprovalService:
             raw_args = {}
         arguments = self._redact_arguments(raw_args)
         if view.tool_name == "connector_write":
-            # QUI-F07 — the card names the account the write will really use,
+            # The card names the account the write will really use,
             # read from the intent the server filed, not from the model's text.
             from raiker.runtime.connector_accounts import intent_account_label
 
@@ -326,7 +326,7 @@ class ApprovalService:
             view.tool_name, raw_args, principal_id=principal_id, approval_id=approval_id
         )
         connector_write = view.tool_name == "connector_write"
-        # BUG-06 — the notice is derived from what the server will actually do,
+        # The notice is derived from what the server will actually do,
         # not from a constant. A file mutation executes only when the relay and
         # the target capability are both enabled; either gate being off returns
         # this approval to metadata-only, and the notice says so.
@@ -335,7 +335,7 @@ class ApprovalService:
         relays = reads or bridge.executes_on_resolution(
             view.tool_name, principal_id, critical=view.critical
         )
-        # BUG-346 — which owner switch keeps this from running, when one does.
+        # Which owner switch keeps this from running, when one does.
         blocking_gate = (
             None if relays or view.critical else bridge.metadata_only_gate(view.tool_name, principal_id)
         )
@@ -348,7 +348,7 @@ class ApprovalService:
                 "nothing on GitHub changes."
             )
         elif relays and view.tool_name == "create_task":
-            # BUG-62 — the file wording below promises a checkpointed diff, which
+            # The file wording below promises a checkpointed diff, which
             # a task row does not have. Saying where it lands is the useful part.
             notice = (
                 "Approving this creates the task above in Tasks, once, under a fresh "
@@ -362,7 +362,7 @@ class ApprovalService:
                 "no gate, and is reversed in Projects."
             )
         elif relays and view.tool_name == "git_commit":
-            # B11 — the file wording below promises a checkpointed rewind, and a
+            # The file wording below promises a checkpointed rewind, and a
             # commit is not a file the checkpoint store holds a pre-image of.
             notice = (
                 "Approving this records the change set above as one commit, once, "
@@ -377,7 +377,7 @@ class ApprovalService:
                 "made and no file is changed; delete the branch in git to undo it."
             )
         elif relays and view.tool_name == "git_push":
-            # BUG-67 — the branch and the commit above are local and the owner
+            # The branch and the commit above are local and the owner
             # can undo them in git. This one leaves the machine, so it is worded
             # like the GitHub write below rather than like its own siblings.
             notice = (
@@ -393,7 +393,7 @@ class ApprovalService:
                 "or delete it on GitHub to undo it."
             )
         elif relays and view.tool_name == "checkpoint_restore":
-            # BUG-230 — the rewind. The wording below promises a checkpoint of
+            # The rewind. The wording below promises a checkpoint of
             # the previous contents, which is exactly what this action consumes
             # rather than produces; and the one fact an owner needs here is that
             # the restore is itself captured, so approving is not a one-way door.
@@ -408,7 +408,7 @@ class ApprovalService:
             # A command is not a file write — nothing it changes has a pre-image,
             # so it never promises a checkpointed rewind — and when its code runs
             # with this machine's network, that is the one fact the owner is
-            # deciding on (FIXED-620).
+            # deciding on.
             where = (
                 "It runs on this machine, with this machine's network: anything "
                 "it sends has left and cannot be taken back."
@@ -421,7 +421,7 @@ class ApprovalService:
                 "checkpointed file write, so what it changes cannot be rewound."
             )
         elif relays:
-            # BUG-233 — the rewind sentence was a constant for the whole
+            # The rewind sentence was a constant for the whole
             # file-mutation class, and for a file over the pre-image cap it was
             # false: the write still happens, its pre-image is recorded
             # `oversize`, and nothing can put it back. The owner read the promise
@@ -446,7 +446,7 @@ class ApprovalService:
                     "rewound."
                 )
         elif blocking_gate is not None:
-            # BUG-346 — the generic sentence below was all an owner saw when
+            # The generic sentence below was all an owner saw when
             # Accept would record a write without making it, and they accepted
             # expecting the file. Name the switch, before the decision.
             notice = (
@@ -461,7 +461,7 @@ class ApprovalService:
                 "Approval resolution is metadata-only. Recording a decision does "
                 "NOT execute the action."
             )
-        # BUG-218 — when Auto withheld this action rather than granting it, the
+        # When Auto withheld this action rather than granting it, the
         # owner is looking at an approval they did not expect to see. Saying why,
         # first, is what makes it a question they can answer.
         withheld = self._alignment_withheld(view.approval_id, turn_id=view.turn_id)
@@ -486,7 +486,7 @@ class ApprovalService:
     def _alignment_withheld(self: DashboardService, approval_id: str, *, turn_id: str | None) -> str:
         """The sentence Auto's alignment check left behind, or ``""``.
 
-        BUG-218 — read from the durable ``approval_requested`` event rather than
+        Read from the durable ``approval_requested`` event rather than
         recomputed here. The check is deterministic and would give the same
         answer, but recomputing it would also attach the sentence to approvals
         raised in **manual** mode, where the check never ran and Auto promised
@@ -552,7 +552,7 @@ class ApprovalService:
         return value
 
     def _git_root(self: DashboardService, principal_id: str | None) -> Path:
-        """The repository a git approval was computed against (BUG-66).
+        """The repository a git approval was computed against.
 
         The same resolution the broker and the executor use, so the diff the
         owner reviews, the sentence they are shown, and the repository the change
@@ -601,7 +601,7 @@ class ApprovalService:
     def _oversize_target(self: DashboardService, tool_name: str, args: dict[str, Any]) -> tuple[str, int] | None:
         """``(path, size)`` when the target is too large to checkpoint, else None.
 
-        BUG-233. Only an *existing* file has a pre-image to lose, so a new file is
+        Only an *existing* file has a pre-image to lose, so a new file is
         not oversize however large the proposed content is: there is nothing to
         rewind to either way. A path that does not resolve inside the workspace is
         not this function's problem — the executor refuses it — so it reports no
@@ -635,7 +635,7 @@ class ApprovalService:
     ) -> tuple[str | None, str | None, PreviewKind]:
         """Return (diff, path, preview_kind). File mutations get a unified diff; never executes."""
         if tool_name == "checkpoint_restore":
-            # BUG-230 — the approval carries the same preflight the Checkpoints
+            # The approval carries the same preflight the Checkpoints
             # panel shows, recomputed here from the capture manifest rather than
             # taken from the caller, so the owner decides on what will actually
             # run. Metadata only: paths, operations and sizes, never content.
@@ -745,7 +745,7 @@ class ApprovalService:
         if tool_name == "connector_write":
             connector = str(args.get("connector_id", "connector"))
             operation = str(args.get("operation_id", "operation"))
-            # QUI-F07 — the account the write uses, as the owner named it.
+            # The account the write uses, as the owner named it.
             account = str(args.get("account") or "").strip()
             request_arguments = self._redact_value(args.get("arguments", {}))
             return (
@@ -753,7 +753,7 @@ class ApprovalService:
                 f"{connector} ({account}) / {operation}" if account else f"{connector} / {operation}",
                 "connector_request",
             )
-        # B11 — the git write path. A commit is reviewed the way a file change
+        # The git write path. A commit is reviewed the way a file change
         # is, as a diff; a branch is reviewed as the two refs it moves between,
         # because there is no diff to show and pretending otherwise would be
         # worse than saying so.
@@ -779,7 +779,7 @@ class ApprovalService:
             return (
                 f"{snapshot['file_count']} file(s) on {snapshot['branch']} "
                 f"in repository {repository}\n{header}\n\n"
-                # BR-D05 — said before the decision, not discovered in the log.
+                # Said before the decision, not discovered in the log.
                 "The commit message will end with Raiker-Session and Raiker-Turn lines "
                 "naming the conversation it came from.\n\n"
                 f"{body}{truncated}",
@@ -803,7 +803,7 @@ class ApprovalService:
             if snapshot["uncommitted_files"]:
                 lines.append(f"carried over  {snapshot['uncommitted_files']} uncommitted file(s)")
             return "\n".join(lines), str(snapshot["name"]), "git_change"
-        # BUG-67 — a push has no diff either. What the owner needs before
+        # A push has no diff either. What the owner needs before
         # deciding is where it goes and what it carries, so that is what is
         # shown: the remote and its host, the branch, and the commits that are
         # not there yet.
@@ -822,7 +822,7 @@ class ApprovalService:
             )
             if snapshot["status"] != "success":
                 return None, None, "arguments"
-            # BUG-336 — the commit this approval is bound to. The push sends it
+            # The commit this approval is bound to. The push sends it
             # and nothing newer, and refuses if the branch has moved since.
             binding = self.store.load_git_push_binding(approval_id) if approval_id else None
             bound_sha = str(binding["head_sha"]) if binding else str(snapshot.get("head_sha") or "")

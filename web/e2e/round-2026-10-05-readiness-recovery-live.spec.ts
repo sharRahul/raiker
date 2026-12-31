@@ -6,7 +6,7 @@
  * with `RAIKER_LIVE_WORKSPACE` pointing at it and
  * `RAIKER_CHANNEL_INBOUND_SECRET=live-round-secret`. The harness
  * (`scripts/live_readiness_harness.py`) files the starting states; every
- * outcome is the running host's. Anthropic is entered through the Connect
+ * outcome is the running host's. The hosted provider is entered through the Connect
  * dialog from `RAIKER_LIVE_ANTHROPIC_KEY` and never written anywhere. The last
  * scenario deletes the round's account.
  */

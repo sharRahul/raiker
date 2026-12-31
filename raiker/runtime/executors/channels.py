@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 # relay is metadata-only (it queues a pending approval relay, it never resolves
 # an approval). Inbound traffic is handled separately and always labelled
 # untrusted (see raiker/api/routes_channels.py). This is the one reference
-# transport for Phase 4 slice 4; other transports remain gated/fail-closed.
+# reference transport; other transports remain gated/fail-closed.
 
 
 def sign_delivery(body: bytes) -> tuple[str, bool]:
@@ -60,7 +60,7 @@ def _enabled_pairing(store: SQLiteStore, connector_id: str) -> dict | None:
     return None
 
 
-#: UX-MSG-03 — the authority the control service stamps on the owner's own test
+#: The authority the control service stamps on the owner's own test
 #: delivery. The setup checklist puts *test* before *turn on*, and a test that
 #: needed the channel switched on could only ever be run after the step it was
 #: meant to clear. Runtime-authored like every ``authority_kind``: no model
@@ -114,14 +114,14 @@ class ExternalChannelExecutor:
                 summary="Channel delivery denied: connector is not paired/enabled.",
             )
 
-        # DEC-14 step 7 — the delivery's record exists before anything is sent,
+        # The delivery's record exists before anything is sent,
         # and says what became of it independently of the task that asked: a
         # refusal, a failure at the destination and a delivery are each a
         # stage on the one receipt. Queued now; settled below on every path.
         receipt = _DeliveryReceipt(self._store, action, connector_id, pairing)
 
         if bool(pairing.get("paused")):
-            # DEC-14 step 10 — a paused channel is contained: nothing is sent
+            # A paused channel is contained: nothing is sent
             # to it, a test included, until the owner resumes it.
             return receipt.settle(ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
@@ -143,7 +143,7 @@ class ExternalChannelExecutor:
                 reason_code=f"channel_transport_unsupported:{channel_type}",
                 summary=f"Channel delivery denied: no wire format for '{channel_type}'.",
             ))
-        # DEC-14 step 1 — a reply longer than the channel accepts is refused
+        # A reply longer than the channel accepts is refused
         # with the channel's limit, before anything is sent. Cutting it short
         # would deliver a different message than the one approved; sending it
         # would fail at the platform with nothing said about why.
@@ -275,7 +275,7 @@ class ExternalChannelExecutor:
                 artifacts={"connector_id": connector_id, "channel_type": channel_type,
                            "status": result["status"]},
             )
-        # DEC-14 step 7 — the platform's id for what it accepted, and nothing
+        # The platform's id for what it accepted, and nothing
         # else of its answer: the response body is dropped here.
         provider_id = adapter.provider_message_id(response_body)
         return ExecutionResult(
@@ -296,13 +296,13 @@ class ExternalChannelExecutor:
 
 
 class _DeliveryReceipt:
-    """DEC-14 step 7 — one outbound delivery's receipt, written before it is sent.
+    """One outbound delivery's receipt, written before it is sent.
 
     The receipt id is the governed action's id, so the record, the audit event
     and the approval it went through name the same delivery. An owner's test is
     a ``test_delivery``; anything else is a ``message``. Holding no text, no
     destination and no provider token — roles, stages and a reason, as every
-    channel receipt does (UX-MSG-06).
+    channel receipt does.
     """
 
     def __init__(
@@ -311,7 +311,7 @@ class _DeliveryReceipt:
         self._store = store
         self._id = action.action_id
         if store.load_channel_receipt(action.action_id) is not None:
-            # BUG-315 — a held reply the owner chose to send is delivered under
+            # A held reply the owner chose to send is delivered under
             # the receipt it was held on, so the review list's row and the
             # delivery are one record rather than two.
             store.advance_channel_receipt(action.action_id, stages={"queued_at": utc_now()})

@@ -120,7 +120,7 @@ class TestRevealingOne:
         names = {spec.name for spec in projected}
         assert "outlook_read" not in names
         search = next(spec for spec in projected if spec.name == TOOL_SEARCH)
-        # The index does not change with what was revealed (FIXED-1706): a local
+        # The index does not change with what was revealed: a local
         # server rereads everything behind the first difference in the prompt.
         plain = next(s for s in project_specs(default_tool_specs()) if s.name == TOOL_SEARCH)
         assert search.description == plain.description
@@ -277,7 +277,7 @@ class TestTheOwnerSeesItRun:
 
 
 class TestSmallContextCore:
-    """FIXED-1436 — a small window carries the compact core and names the rest."""
+    """A small window carries the compact core and names the rest."""
 
     def test_the_window_decides(self) -> None:
         from raiker.models.tool_projection import compact_for

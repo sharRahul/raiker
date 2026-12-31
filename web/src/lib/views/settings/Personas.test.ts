@@ -1,5 +1,5 @@
 /**
- * ADR-0005 — Settings › Personalisation › Personas.
+ * Settings › Personalisation › Personas.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";

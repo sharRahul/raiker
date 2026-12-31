@@ -1,4 +1,4 @@
-"""QUI-F07 — named accounts per service.
+"""Named accounts per service.
 
 An installed connector always has its **default** account. Its credential is
 the one the connector always had (``connector_credentials`` keyed by the

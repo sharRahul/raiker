@@ -1,5 +1,5 @@
 /**
- * Regular-use journeys (TESTING.md § Regular-use journeys) — Raiker used the
+ * Regular-use journeys — Raiker used the
  * way its owner uses it, with ordinary requests, on a fresh workspace.
  *
  * Each journey sends a prompt a person would actually write and judges the
@@ -9,14 +9,14 @@
  * asks the model to "reply with exactly …": a journey passes because the work
  * was done, not because a marker word came back.
  *
- * RU-J1  First run: a new owner connects Anthropic through Add model and gets
+ * First run: a new owner connects the hosted provider through Add model and gets
  *        a useful trip plan.
- * RU-J2  Research: a current-events question answered from the web, with
+ * A current-events question answered from the web, with
  *        sources, after the owner allows web access when asked.
- * RU-J3  A document: a budget CSV attached to Chat is read correctly.
- * RU-J4  Build: create a small module with tests, run them in the sandbox,
+ * A document: a budget CSV attached to Chat is read correctly.
+ * Create a small module with tests, run them in the sandbox,
  *        then change the rule and run them again.
- * RU-J5  Memory: something the owner asks Raiker to remember is used in a
+ * Something the owner asks Raiker to remember is used in a
  *        later conversation.
  *
  * Needs a reset workspace (`scripts/reset_live_workspace.py`), an enforced
@@ -39,9 +39,9 @@ import { ANTHROPIC_KEY, ANTHROPIC_MODEL, LIVE_BASE as BASE } from "./live";
 
 const OUT = join(import.meta.dirname, "..", "..", "output", "playwright", process.env.RAIKER_LIVE_TURN_MODEL ? "regular-use-local" : "regular-use");
 const WORKSPACE = process.env.RAIKER_LIVE_ANTHROPIC_WORKSPACE ?? "";
-// E2E-2: set RAIKER_LIVE_TURN_MODEL (a pattern, e.g. "Qwen3.5") to run the
-// journeys on a model already served locally; RU-J1 then skips connecting
-// Anthropic and the screenshots go to a folder of their own.
+// Set RAIKER_LIVE_TURN_MODEL (a pattern, e.g. "Qwen3.5") to run the
+// journeys on a model already served locally; the first journey then skips connecting
+// the hosted provider and the screenshots go to a folder of their own.
 const LOCAL_MODEL = process.env.RAIKER_LIVE_TURN_MODEL ?? "";
 const MODEL = LOCAL_MODEL ? new RegExp(LOCAL_MODEL, "i") : /Haiku/;
 
@@ -163,8 +163,7 @@ test("RU-J3 a budget attached to Chat is read correctly", async ({ page }) => {
   );
   // The two largest rises are unambiguous: Eating out +£120, Shopping +£110.
   for (const category of ["Eating out", "Shopping"]) expect(answer).toContain(category);
-  // The figures are the model's arithmetic: recorded, not failed on (TESTING.md
-  // rule 6). Haiku 4.5 gave Eating out +£90 in one run, the right +£120 in others.
+  // The figures are the model's arithmetic: recorded, not failed on. Haiku 4.5 gave Eating out +£90 in one run, the right +£120 in others.
   test.info().annotations.push({
     type: "figures",
     description: /120/.test(answer) && /110/.test(answer) ? "correct (+120, +110)" : "model arithmetic wrong",
@@ -246,7 +245,7 @@ test("RU-J5 something the owner asks Raiker to remember is used later", async ({
   const request = "Please remember that I prefer metric units, and that my dentist is Dr. Okafor, usually on Thursdays.";
   await ask(page, request);
   // A fresh account keeps Memory store off; the approval card says so in plain
-  // words and names the permission (FIXED-1531). The owner turns it on, as the
+  // words and names the permission. The owner turns it on, as the
   // card says, and asks again.
   const card = page.locator(".message-group-raiker").last();
   if (await card.getByText(/Memory store permission is off/).isVisible().catch(() => false)) {

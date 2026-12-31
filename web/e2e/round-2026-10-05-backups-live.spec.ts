@@ -1,15 +1,15 @@
 /**
- * The 2026-10-05 (fourth) round: backups and restore (DEC-24 step 5), the
- * snapshot before an upgrade (DEC-17 step 8), settings saved from a stale page
- * (13.2 #6), notice deduplication and the record's account of each notice
- * (DEC-21), the scheduler's queue (DEC-24 step 1), a routine's tool-call limit
- * (DEC-12 step 6) and the screenshot manifest (DEC-19 step 5), driven against a
+ * The 2026-10-05 (fourth) round: backups and restore, the
+ * snapshot before an upgrade, settings saved from a stale page
+ * (13.2 #6), notice deduplication and the record's account of each notice,
+ * the scheduler's queue, a routine's tool-call limit
+ * and the screenshot manifest, driven against a
  * running `raiker-web`.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, served
  * with `RAIKER_LIVE_WORKSPACE` pointing at it. Harnesses:
  * `scripts/live_backup_harness.py` and `scripts/live_quiet_hours_harness.py`.
- * Anthropic is entered through the Connect dialog from
+ * The hosted provider is entered through the Connect dialog from
  * `RAIKER_LIVE_ANTHROPIC_KEY` and never written anywhere.
  */
 import { execFileSync } from "node:child_process";

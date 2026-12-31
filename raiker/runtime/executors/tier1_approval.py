@@ -23,14 +23,14 @@ class ApprovalExecutionRelay:
 
     The relay is a governed executor itself (``approval_execution_relay``). Given
     an ``approval_id`` it does *not* trust anything captured at approval time
-    except the immutable intent snapshot (A1):
+    except the immutable intent snapshot:
 
     * TTL — a past-``expires_at`` approval resolves ``expired`` and never runs;
     * arguments hash — a payload that drifted since approval is refused (TOCTOU);
-    * posture (A4) — a revoked approving session denies with ``posture_degraded``.
+    * posture — a revoked approving session denies with ``posture_degraded``.
 
     It then dispatches the approved action's ``action_type`` to its *own*
-    capability's executor by **re-routing through ``RuntimeAuthority``** (A2/A3):
+    capability's executor by **re-routing through ``RuntimeAuthority``**:
     the target runs under its capability gate state, decision mode, and
     PolicyEngine review *at execution time*, not as trusted from approval time.
     Single-execution is enforced by an atomic ``pending → executing → executed``
@@ -95,7 +95,7 @@ class ApprovalExecutionRelay:
 
     # ── execution ─────────────────────────────────────────────────────────────
 
-    # ── B9: keep the code map honest after an approved write ────────────────
+    # ── Keep the code map honest after an approved write ────────────────
     #
     # An index that describes the tree as it was before the agent changed it is
     # worse than no index: it sends the next turn to a line number that has
@@ -162,7 +162,7 @@ class ApprovalExecutionRelay:
                 summary=f"Approval {approval_id} already resolved.",
             )
 
-        # F7 — a critical approval executes only through the critical lifecycle
+        # a critical approval executes only through the critical lifecycle
         # (`RuntimeAuthority.resolve_critical_approval`), which drives this relay
         # with a one-shot `CriticalConfirmation`. Without that confirmation the
         # relay refuses to touch it, so an AI (or a stray direct relay call) can
@@ -174,7 +174,7 @@ class ApprovalExecutionRelay:
                 summary=f"Approval {approval_id} is critical; resolve it via the critical lifecycle.",
             )
 
-        # A1 — TTL check first: an expired approval resolves to `expired` and
+        # TTL check first: an expired approval resolves to `expired` and
         # never executes. `expires_at` is stored in the same canonical UTC
         # ISO-8601 format as `utc_now()`, so a lexicographic compare is
         # chronological.
@@ -188,7 +188,7 @@ class ApprovalExecutionRelay:
                 summary=f"Approval {approval_id} expired at {expires_at}; not executed.",
             )
 
-        # A1 — TOCTOU defense: the immutable intent hash was captured at approval
+        # TOCTOU defense: the immutable intent hash was captured at approval
         # creation. Recompute it from the tool action as it stands now; if the
         # arguments (or tool/risk) drifted since approval, refuse — the human
         # approved a different action than the one about to run.
@@ -218,7 +218,7 @@ class ApprovalExecutionRelay:
                 summary="Approval relay denied: invalid arguments JSON.",
             )
 
-        # A4 — posture snapshot + revoked-session denial. Captured before any
+        # Posture snapshot + revoked-session denial. Captured before any
         # state change so a degraded posture never claims or runs the action.
         posture = capture_posture(self._store, principal, action.session_id)
         degraded = posture_degraded_reason(posture)
@@ -233,7 +233,7 @@ class ApprovalExecutionRelay:
                 artifacts={"approval_id": approval_id, "posture": posture},
             )
 
-        # B14 — the owner accepted part of this change set.
+        # The owner accepted part of this change set.
         #
         # Applied *here*, after the immutable-intent hash check above, and only
         # ever as a narrowing: `select_hunks` copies bytes out of the approved
@@ -271,7 +271,7 @@ class ApprovalExecutionRelay:
                 )
             tool_args = {**tool_args, "patch": narrowed}
 
-        # A2 — resolve the approved action's target capability. A relay may never
+        # Resolve the approved action's target capability. A relay may never
         # execute another relay (no recursion, no relay-approves-relay).
         from raiker.runtime.authority.router import CAPABILITY_GATE_MAP, NON_ALLOW_DECISIONS
 
@@ -311,7 +311,7 @@ class ApprovalExecutionRelay:
                     )
                 approved_repository = str(expected) if expected is not None else ""
 
-        # A2 — single-execution: atomically claim pending → executing. The loser
+        # Single-execution: atomically claim pending → executing. The loser
         # of a race (or a re-entrant call) sees a non-pending row and stops.
         if not self._store.claim_approval_for_execution(approval_id):
             return ExecutionResult(
@@ -320,7 +320,7 @@ class ApprovalExecutionRelay:
                 summary=f"Approval {approval_id} already claimed for execution.",
             )
 
-        # A2/A3 — dispatch by re-routing the target through full governance. The
+        # Dispatch by re-routing the target through full governance. The
         # executing human is the approver; the target runs under its own gate,
         # decision mode, and policy review at execution time.
         from raiker.runtime.authority.router import GovernedAction as _GovernedAction
@@ -335,12 +335,12 @@ class ApprovalExecutionRelay:
             requires_approval=False,
             session_id=action.session_id,
             turn_id=action.turn_id,
-            # BUG-62 — the conversation that proposed the action, carried across
+            # The conversation that proposed the action, carried across
             # from the approval row. The executing session is the inbox's, so a
             # capability whose subject is the proposing chat has to be told which
             # one it was; it is read from the approval rather than from the model.
             origin_session_id=str(approval.get("session_id") or ""),
-            # F7 — carry a live human's critical confirmation (issued only by
+            # Carry a live human's critical confirmation (issued only by
             # `resolve_critical_approval`) onto the re-governed target, so a
             # human-approved critical action clears the deny floor while still
             # running under its own gate, policy review, and posture check.

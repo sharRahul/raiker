@@ -1,4 +1,4 @@
-"""RU-07 — git follows a turn's attached project folder, and nothing wider."""
+"""Git follows a turn's attached project folder, and nothing wider."""
 
 from __future__ import annotations
 

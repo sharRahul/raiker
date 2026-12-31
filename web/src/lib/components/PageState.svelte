@@ -1,5 +1,5 @@
 <script lang="ts">
-  // BUG-37 — loading as a shape, not only a sentence.
+  // Loading as a shape, not only a sentence.
   //
   // A pulsing dot next to "Loading tasks…" tells you something is happening and
   // nothing about what is coming, so the page jumps when it arrives. `lines`

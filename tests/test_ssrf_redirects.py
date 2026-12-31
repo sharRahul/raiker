@@ -1,4 +1,4 @@
-"""SSRF — no outbound helper follows a redirect to a host it was not given (BUG-350).
+"""SSRF — no outbound helper follows a redirect to a host it was not given.
 
 Reproduces the bug record's own evidence: two loopback servers, the first on
 the allowlist answering ``302`` to the second, which is not. Before the fix,

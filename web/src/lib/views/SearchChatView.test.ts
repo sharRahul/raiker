@@ -33,7 +33,7 @@ function thread(partial: Record<string, unknown> = {}) {
     turn_count: 4,
     project_id: null,
     project_name: null,
-    // BUG-303 — the library state the index now carries.
+    // The library state the index now carries.
     pinned: false,
     archived: false,
     tags: [],
@@ -42,7 +42,7 @@ function thread(partial: Record<string, unknown> = {}) {
 }
 
 /**
- * NEW-THREAD-01 — the board reads the server index now, so every case that used
+ * The board reads the server index now, so every case that used
  * to stub a bare array of threads stubs the page it comes in.
  *
  * `projects` and `kinds` are the server's facets, computed over everything that
@@ -136,9 +136,9 @@ describe("SearchChatView", () => {
     expect(await screen.findByText(expected)).toBeInTheDocument();
   });
 
-  // C18 — with an empty box this page stopped being a search and became the
+  // With an empty box this page stopped being a search and became the
   // board: what the owner is working on, across chats, projects and routines.
-  // The routine threads are the half that had no reader at all before C11 gave
+  // The routine threads are the half that had no reader at all before a change gave
   // each task a conversation.
   it("lists every thread of work recent-first while the query is empty", async () => {
     const fetchMock = stubFetch({
@@ -183,7 +183,7 @@ describe("SearchChatView", () => {
     );
   });
 
-  // NEW-THREAD-01 — filtering is the index's job now, so what this asserts is
+  // Filtering is the index's job now, so what this asserts is
   // that the page asks the right question rather than sieving what arrived.
   // Sieving is exactly what stopped a project outside the first page from being
   // offered at all.
@@ -344,7 +344,7 @@ describe("SearchChatView", () => {
     expect(link).toHaveAttribute("href", "#/new-chat?session=sess_hit1");
   });
 
-  // MEM-08 — the coordinate the search already knew. Before this, a hit in turn
+  // The coordinate the search already knew. Before this, a hit in turn
   // 180 of a long conversation opened at turn 1 and the reader scrolled.
   it("opens the exchange that matched when the search names one", async () => {
     stubFetch({
@@ -374,7 +374,7 @@ describe("SearchChatView", () => {
 });
 
 /**
- * BUG-303 — the conversation library, where the conversations are.
+ * The conversation library, where the conversations are.
  *
  * Rename, move to a project, pin, archive and the tag editor were on Sessions,
  * the page whose job is *audit*. They are how somebody organises the chats they
@@ -498,7 +498,7 @@ describe("SearchChatView organises the threads it lists", () => {
       expect(JSON.parse(String(call![1]!.body))).toEqual({ project_id: "prj_1" });
     });
 
-    // BUG-306 — archiving is the one library command that takes a thread off
+    // Archiving is the one library command that takes a thread off
     // the board it is resumed from, so the shared command set marks it as
     // confirmed and the question names what is kept.
     const asked: string[] = [];
@@ -636,7 +636,7 @@ describe("SearchChatView organises the threads it lists", () => {
     const row = await openOrganise("Release planning");
     await fireEvent.click(within(row).getByRole("button", { name: "Pin" }));
 
-    // BUG-306 — the failure sentence is the command's, not this page's, so the
+    // The failure sentence is the command's, not this page's, so the
     // same refusal reads the same way wherever the command is offered from.
     expect(await screen.findByRole("alert")).toHaveTextContent(/could not pin this thread/i);
   });

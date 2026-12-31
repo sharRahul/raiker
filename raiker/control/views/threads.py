@@ -23,12 +23,12 @@ class LiveTurnView(View):
 
 @dataclass(frozen=True)
 class WorkThreadView(View):
-    """One thread of the owner's work, whatever started it (GAP-CHAT C18).
+    """One thread of the owner's work, whatever started it.
 
     Chat search covered titles and message text, which answers *"where did I say
     that"* and not *"what am I working on"*. Those are different questions: the
     second one spans conversations the owner typed **and** the threads a routine
-    is advancing on its own (C11), it wants the project each sits in, and it
+    is advancing on its own, it wants the project each sits in, and it
     wants to know which of them is blocked on the owner.
 
     Every field here is read from a row that already existed. This view invents
@@ -43,7 +43,7 @@ class WorkThreadView(View):
     kind: str
     updated_at: str
     turn_count: int
-    #: REM-THREAD-03 — which surface owns this work: ``chat``, ``build`` or
+    #: Which surface owns this work: ``chat``, ``build`` or
     #: ``design``. A thread is resumed *where it was done*; offering "open in
     #: chat" for a conversation whose repository, diffs and approvals live in
     #: Build sends the owner to a surface that cannot show any of them. Read
@@ -61,7 +61,7 @@ class WorkThreadView(View):
     #: is not waiting on anything. Only ever states a blocker the runtime
     #: actually holds — never a guess about staleness.
     waiting_on: str | None = None
-    # ── BUG-303: what the library needs to organise a thread ─────────────────
+    # ── What the library needs to organise a thread ─────────────────
     #
     # These three were already stored on the session row and read only by
     # Sessions, which is the page whose job is *audit*. So the everyday library
@@ -85,7 +85,7 @@ class WorkThreadView(View):
     live_turn: LiveTurnView | None = None
 
 
-# ── The work index (NEW-THREAD-01) ───────────────────────────────────────────
+# ── The work index ───────────────────────────────────────────
 #
 # Threads derived its Project choices *and* its results from one unpaginated
 # read of a hundred rows. Three things followed, and all three read as facts
@@ -141,7 +141,7 @@ class WorkThreadPage(View):
     projects: list[WorkThreadFacet]
     #: Same, with the *kind* filter lifted.
     kinds: list[WorkThreadFacet]
-    #: BUG-303 — how many threads the *other* archive scope holds, so archiving
+    #: How many threads the *other* archive scope holds, so archiving
     #: from this page is undoable from this page. A control whose effect the
     #: owner cannot reverse on the surface they used is worse than one that has
     #: not moved, which is exactly why Archive stayed in Sessions until now.

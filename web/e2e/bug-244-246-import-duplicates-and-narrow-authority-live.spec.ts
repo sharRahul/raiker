@@ -1,17 +1,17 @@
 /**
- * BUG-244 and BUG-246, against a real instance.
+ * A live check, against a real instance.
  *
  * Both are defects a unit test can describe and only a running product can
  * prove, because both are about what the owner is *told* at the moment they
  * decide.
  *
- * * **BUG-244 — an import was the one way to make a duplicate.** Every other
+ * * **An import was the one way to make a duplicate.** Every other
  *   correction path in memory has an answer for the same sentence arriving
  *   twice; import simply wrote again, and reported the number of records in the
  *   file rather than the number it changed. Recall is budgeted, so four copies
  *   of one sentence occupy four of the slots a turn has for remembering
  *   anything — which is how it was noticed at all.
- * * **BUG-246 — the authority matrix hid its own verdicts on a laptop.** Three
+ * * **The authority matrix hid its own verdicts on a laptop.** Three
  *   columns at 1024 px meant the *Raiker agent* column scrolled off screen and
  *   every row read "Unavail". Nothing was lost and nothing lied; the answer was
  *   simply the part you had to scroll for.

@@ -122,7 +122,7 @@ def offline_default_model(monkeypatch: pytest.MonkeyPatch) -> None:
         return previously_ready(service, owner_principal_id, profile_id, model)
 
     monkeypatch.setattr(ModelReadinessService, "require_ready", previously_ready)
-    # BUG-238 — the gateway and the prompt/task routes admit a turn through
+    # The gateway and the prompt/task routes admit a turn through
     # `require_ready_async`, which re-takes an observation that has aged out.
     # This fixture's whole point is that readiness is not what its tests are
     # about, so both entry points have to answer the same seeded observation;
@@ -239,7 +239,7 @@ def seed_account() -> SeedAccount:
 
 @pytest.fixture(autouse=True)
 def _no_desktop_window(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
-    """DESK-11 — no test opens a real Raiker window on the machine running it.
+    """No test opens a real Raiker window on the machine running it.
 
     ``raiker-app`` opens the desktop window by default, and a source checkout
     with ``desktop/`` built would launch Electron from inside the suite. Pointing
@@ -252,7 +252,7 @@ def _no_desktop_window(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest
 
 @pytest.fixture(autouse=True)
 def _no_github_revalidation(monkeypatch: pytest.MonkeyPatch) -> None:
-    """BUG-338 — a delegated push asks GitHub about its repository; no test may.
+    """A delegated push asks GitHub about its repository; no test may.
 
     A test that exercises that question supplies its own transport.
     """
@@ -265,7 +265,7 @@ def _no_github_revalidation(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _fresh_channel_loop_guard() -> None:
-    """Each test starts with no remembered channel traffic (DEC-14 step 9).
+    """Each test starts with no remembered channel traffic.
 
     The loop guard is process-local by design, like the per-sender budget; a
     message one test sent must not read as a repeat in the next.
@@ -280,7 +280,7 @@ def _fresh_channel_loop_guard() -> None:
 
     _recent_inbound.clear()
     _recent_replies.clear()
-    # DEC-14 step 8 — the per-channel and host-wide budgets are process-local
+    # The per-channel and host-wide budgets are process-local
     # too, and the suite posts far more than a minute's worth across tests.
     _inbound_hits.clear()
     _channel_hits.clear()
@@ -289,7 +289,7 @@ def _fresh_channel_loop_guard() -> None:
 
 @pytest.fixture(autouse=True)
 def _short_undo_window(monkeypatch: pytest.MonkeyPatch) -> None:
-    """QUI-F19 — an approved send waits ten seconds for Undo; no test waits that long.
+    """An approved send waits ten seconds for Undo; no test waits that long.
 
     The window is still real (the write is held, then claimed), only short. A
     test about the window itself sets its own length.

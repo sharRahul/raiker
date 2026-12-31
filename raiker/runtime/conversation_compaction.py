@@ -10,7 +10,7 @@ and an owner who marks a point and asks for everything up to it to be summarised
 Both go through :class:`ConversationCompactor`, which is the only place a
 conversation is summarised and a record written. A second implementation would be
 the second route into a governed action that
-`REFERENCE_PLATFORM_COMPATIBILITY.md` §4.5 refuses — and in practice it would be
+Raiker does not allow — and in practice it would be
 the half that quietly skipped `PreCompact`.
 """
 
@@ -395,7 +395,7 @@ class ConversationCompactor:
         additions = (
             "\n\nHook-provided context:\n" + "\n".join(hook_context) if hook_context else ""
         )
-        # The owner's own words on what to keep, as Claude Code's `/compact [instructions]`.
+        # The owner's own words on what to keep.
         steer = (focus or "").strip()[:1000]
         focus_line = f" The owner asked the summary to focus on: {steer}" if steer else ""
         summary_messages = [
@@ -642,7 +642,7 @@ def compacted_conversation_messages(
             if used + cost > char_budget:
                 if kept:
                     break
-                # GCR-35, the same defect as in `conversation_messages`: the
+                # The same defect as in `conversation_messages`: the
                 # newest exchange after the boundary is over the budget on its
                 # own, and breaking here would replay the summary with no live
                 # exchanges at all. It is elided to fit instead.
@@ -716,7 +716,7 @@ def _completed_turns(
     try:
         rows = store.list_turns(session_id, limit=500)
     except Exception as exc:  # noqa: BLE001 — every read failure is one condition
-        # GCR-36 — an unreadable transcript is not an empty one. Returning `[]`
+        # An unreadable transcript is not an empty one. Returning `[]`
         # here would tell the planner the conversation is short enough to replay
         # whole and replay that there is nothing to replay — a storage failure
         # reaching the model as a first turn.

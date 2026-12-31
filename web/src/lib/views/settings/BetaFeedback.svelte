@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Beta feedback, from inside Raiker (beta plan DOC-4).
+   * Beta feedback, from inside Raiker.
    *
    * Two links to the repository's issue forms, prefilled with the build and a
    * coarse operating system, and a button that copies the redacted support

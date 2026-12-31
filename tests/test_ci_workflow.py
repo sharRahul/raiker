@@ -22,7 +22,7 @@ def _pinned_or_local(reference: str) -> bool:
 
 
 def test_every_action_reference_is_pinned_or_local() -> None:
-    """OPT-19 — moving shared set-up into a local action must not unpin it.
+    """Moving shared set-up into a local action must not unpin it.
 
     A local action is reviewed with the workflows that use it, so it may be
     referenced by path; what it uses in turn is held to the same rule.
@@ -58,7 +58,7 @@ def test_ci_runs_the_suite_under_the_products_memory_security_default() -> None:
 
     # The suite runs in three shards, each serially, each inside the limit the
     # single job used to reach, and under the product's own memory-security
-    # default: fresh workspaces come from a schema template (FIXED-1247), so it
+    # default: fresh workspaces come from a schema template, so it
     # no longer has to be switched off to finish.
     tests = _workflow()["jobs"]["python-tests"]
     assert tests["strategy"]["matrix"]["shard"] == ["1", "2", "3"]
@@ -105,7 +105,7 @@ def test_the_pillow_advisory_exception_stays_narrow() -> None:
 
 
 def test_a_dependency_with_a_known_vulnerability_fails_ci() -> None:
-    """CR-12 — both ecosystems are audited on every change that could ship."""
+    """Both ecosystems are audited on every change that could ship."""
     job = _workflow()["jobs"]["supply-chain"]
     runs = "\n".join(step.get("run", "") for step in job["steps"])
     assert "pip_audit" in runs

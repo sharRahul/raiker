@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Every place Raiker starts a process is reviewed (beta plan SB-4).
+"""Every place Raiker starts a process is reviewed.
 
 The beta rule is that agent commands, plugins, hooks and local MCP servers run
 in the native sandbox or not at all. The way to keep that rule from eroding is

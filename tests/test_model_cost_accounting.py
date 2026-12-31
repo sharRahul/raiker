@@ -380,7 +380,7 @@ class TestMixedModelPricing:
 class TestCachedTokensAreCounted:
     """The orchestrator records normalised usage; cached tokens used to read as zero.
 
-    Found by the 2026-10-05 (fifth) live round: an Anthropic routine wrote 7,976
+    Found by the 2026-10-05 (fifth) live round: an hosted provider routine wrote 7,976
     tokens to the prompt cache on its first call and read them back on each of
     the next three, and the ledger recorded none of it — so the conversation's
     cost, and the routine's cost limit, saw a fraction of what was billed.

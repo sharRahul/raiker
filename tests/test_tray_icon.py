@@ -1,4 +1,4 @@
-"""FIXED-192 — one application icon, resolved the same way everywhere.
+"""One application icon, resolved the same way everywhere.
 
 The tray drew its own rounded rectangle, so the mark in the system tray was not
 the mark the product ships; the AppImage build looked for a filename that has

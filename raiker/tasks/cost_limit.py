@@ -1,6 +1,6 @@
-"""DEC-12 step 6 — a routine's own cost limit for one run.
+"""A routine's own cost limit for one run.
 
-FIXED-786 bounded one run by time and FIXED-797 by tool calls; this bounds it by
+Other limits bound one run by time and by tool calls; this bounds it by
 money. A routine whose instructions send it round a tool loop could otherwise
 spend whatever its provider would bill, every cycle, with nothing on its card
 to say so.
@@ -15,7 +15,7 @@ How it is measured, exactly:
   the owner's Stop is read; the limit is read there too. A run is stopped
   *before* it asks the model again, never in the middle of an answer, so the
   overrun is bounded by one model response — the documented bounded overrun
-  DEC-24 step 2 allows when metering lags.
+  this allows when metering lags.
 * **Unknown is said, not guessed.** A model with no known price cannot be held
   to a dollar figure. The run is not stopped for that; *Will it run?* says the
   limit cannot be measured for that model, so the owner knows the limit is not

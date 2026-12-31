@@ -1,4 +1,4 @@
-"""Will this routine be able to run? (DEC-12 step 8)
+"""Will this routine be able to run?
 
 A routine fails at 03:00 for reasons that were already true at 17:00 — the host
 was paused, nothing had chosen a model, the schedule had ended, the clock it
@@ -199,7 +199,7 @@ def _delivery(store: SQLiteStore, task: TaskRecord, owner: str) -> DoctorCheck:
                 " so the notice will wait for the summary when they end.",
                 "#/settings?tab=notification",
             )
-    # 06 §1 — a routine that also sends to a channel needs that channel still
+    # a routine that also sends to a channel needs that channel still
     # connected; a revoked one blocks it rather than failing at the first send.
     channel = store._row(
         "SELECT connector_id FROM routine_deliveries WHERE task_id = ? AND owner_principal_id = ?",
@@ -272,7 +272,7 @@ def _limits(task: TaskRecord, store: SQLiteStore | None = None, owner: str = "")
     detail = "Each run is stopped after " + (
         bounds[0] if len(bounds) == 1 else ", ".join(bounds[:-1]) + " or " + bounds[-1]
     ) + "."
-    # DEC-12 step 6 — a dollar limit on a model with no known price measures
+    # A dollar limit on a model with no known price measures
     # nothing. Said, so the owner does not believe it is protecting them.
     if usd is not None and store is not None and _cost_price_known(store, task, owner) is False:
         return _check(

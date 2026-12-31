@@ -48,7 +48,7 @@ describe("attentionItems", () => {
     expect(attentionItems(EVERYTHING_FINE)).toEqual([]);
   });
 
-  // The rule REM-HOME-02 settled for Home, held here: a running task is
+  // The rule an earlier fix settled for Home, held here: a running task is
   // progress, and an overview that counts it as attention is permanently red.
   it("does not treat a read it was not given as an exception", () => {
     expect(attentionItems({ ...EVERYTHING_FINE, unreadNotifications: 0 })).toEqual([]);
@@ -75,7 +75,7 @@ describe("attentionItems", () => {
     expect(titles).toContain("1 decision waiting on you");
   });
 
-  // NEW-HOME-01, from the other side: a failed read must never become zero, and
+  // A failed read must never become zero, and
   // zero must never become an all-clear.
   it("reports a failed read as unknown rather than as healthy", () => {
     const items = attentionItems({
@@ -103,7 +103,7 @@ describe("attentionItems", () => {
     });
     const titles = items.map((item) => item.title);
     expect(titles).toContain("Readiness checks are unmet");
-    // QUI-L11 — one card per unset setting, each keeping the runtime's words.
+    // One card per unset setting, each keeping the runtime's words.
     expect(titles).toContain("RAIKER_VAULT_KEY");
     expect(titles).toContain("RAIKER_OWNER_TOKEN");
   });
@@ -120,7 +120,7 @@ describe("attentionItems", () => {
     expect(gap?.technical).toBe("No model profile is selected.");
   });
 
-  // BUG-322 — a damaged index was named only inside Diagnostics' fold.
+  // A damaged index was named only inside Diagnostics' fold.
   it("names a damaged search index above the fold, with the way to its repair", () => {
     const checked = { checked_at: "2026-10-05T10:00:00Z", first_damaged_at: "2026-10-05T10:00:00Z" };
     const items = attentionItems({
@@ -171,7 +171,7 @@ describe("allClearSentence", () => {
     ).toBe("Nothing could be read, so nothing can be said about it yet.");
   });
 
-  // DEC-24 step 1 — the scheduler's queue depth and age.
+  // The scheduler's queue depth and age.
   it("names overdue scheduled work on a running host, and waiting work while paused", () => {
     const fresh = attentionItems({
       ...EVERYTHING_FINE,
@@ -191,7 +191,7 @@ describe("allClearSentence", () => {
     expect(paused.map((item) => [item.title, item.tone])).toEqual([["1 scheduled task is waiting while Raiker is paused", "waiting"]]);
   });
 
-  // DEC-24 step 1 — resource pressure on the workspace's volume.
+  // Resource pressure on the workspace's volume.
   it("names low and critical disk space, and says nothing when there is room or no reading", () => {
     const low = attentionItems({
       ...EVERYTHING_FINE,
@@ -224,7 +224,7 @@ describe("allClearSentence", () => {
     expect(unknown.map((item) => item.title)).toEqual(["Raiker could not check its record of deletions"]);
   });
 
-  // DEC-24 step 1 — memory pressure beside the disk.
+  // Memory pressure beside the disk.
   it("names low and critical memory, and says nothing when there is room or no reading", () => {
     const low = attentionItems({
       ...EVERYTHING_FINE,

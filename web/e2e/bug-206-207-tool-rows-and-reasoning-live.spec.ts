@@ -1,16 +1,16 @@
 /**
- * BUG-206 and BUG-207 against a live model — the evidence behind both entries.
+ * The evidence behind both entries.
  *
- * Not a mocked shell: the runtime holds a real Anthropic credential, every turn
+ * Not a mocked shell: the runtime holds a real hosted provider credential, every turn
  * below reaches the provider, and each screenshot is the shipped product
  * running its own endpoints.
  *
- *   BUG-206 — a tool-using turn shows what it did: one row per call, in call
+ *   A tool-using turn shows what it did: one row per call, in call
  *             order, `[icon] [tool] [action]`. Before this the transcript for a
  *             turn that read three files was identical to one that used no
  *             tools, because the broker's events reached the durable log and
  *             never the stream.
- *   BUG-207 — the model's own reasoning, where the turn produced any, instead
+ *   The model's own reasoning, where the turn produced any, instead
  *             of a disclosure labelled "See what Raiker is thinking" holding
  *             three fixed sentences chosen by lifecycle event type.
  *
@@ -31,8 +31,8 @@ import { LIVE_BASE as BASE, ANTHROPIC_KEY, useAnthropic } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 // Haiku 4.5 refuses `thinking.type.adaptive` and names the budgeted spelling in
-// the refusal, so this model is also what proves the negotiation in BUG-207
-// slice B: the turn thinks rather than failing with a 400.
+// the refusal, so this model is also what proves the negotiation of
+// thinking: the turn thinks rather than failing with a 400.
 
 test.describe.configure({ mode: "serial" });
 
@@ -40,7 +40,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -72,7 +72,7 @@ test("the provider key is added through the UI and a real turn answers", async (
   });
 
   await page.goto(`${BASE}/#/new-chat`);
-  // BUG-292 — pinning Haiku on the provider card made it *available*; this is
+  // Pinning Haiku on the provider card made it *available*; this is
   // what makes it the model for the turn. Without it, a workspace where no
   // global model has ever been chosen leaves Send disabled and says why, and
   // this spec used to wait out its timeout on that disabled button and take the
@@ -114,7 +114,7 @@ test("BUG-206 — a tool-using turn shows one row per call, naming what it acted
   const settled = await page.locator("div.turn").last().innerText();
   console.log("SETTLED TURN:\n" + settled.replace(/\n{2,}/g, "\n"));
 
-  // Every element the turn produced, by class. BUG-206 captured this list on
+  // Every element the turn produced, by class. An earlier fix captured this list on
   // 2026-08-15 and it held no tool row, because none could exist.
   const parts = await page.locator("div.turn").last().evaluate((node) => {
     const seen: string[] = [];
@@ -146,7 +146,7 @@ test("BUG-206 — a tool-using turn shows one row per call, naming what it acted
 
 test("BUG-206 slice E — a call that stops for a decision is that same row, waiting", async () => {
   test.setTimeout(420_000);
-  // QUI-Q05 — "New chat" is offered only once there is a conversation to leave.
+  // "New chat" is offered only once there is a conversation to leave.
   const newChat = page.getByRole("button", { name: "New chat" });
   if (await newChat.isVisible()) await newChat.click();
   const prompt = page.getByPlaceholder("What would you like Raiker to do?");
@@ -172,7 +172,7 @@ test("BUG-206 slice E — a call that stops for a decision is that same row, wai
   expect(spoken.match(/waiting for your decision/g)).toHaveLength(1);
   await capture(page, join(SHOTS, "bug-206-live-tool-row-waiting.png"));
 
-  // The refusal card BUG-52 put at the bottom of the turn is gone: a refused or
+  // The refusal card once put at the bottom of the turn is gone: a refused or
   // parked call is a row now, in the place it happened.
   await expect(page.locator(".refusal-card")).toHaveCount(0);
 
@@ -184,7 +184,7 @@ test("BUG-206 slice E — a call that stops for a decision is that same row, wai
   // ran the turn to stay mounted while the decision is made somewhere else, and
   // five attempts at driving that second surface from this spec produced a
   // flaky step rather than evidence. Rebuilding the conversation instead is not
-  // an option: a reopened turn carries no rows at all (BUG-215). The behaviour
+  // an option: a reopened turn carries no rows at all. The behaviour
   // is covered where it can be asserted deterministically —
   // `test_turn_model_binding.py` for the resolved call the gateway hands the
   // runtime, `resumed_call_row_status` for all three outcomes, and
@@ -199,8 +199,8 @@ test("BUG-207 — the turn shows the model's own reasoning, not three canned sen
   await expect(prompt).toBeVisible({ timeout: 60_000 });
 
   // Reasoning is off unless the owner asks for it, so the control has to exist
-  // for Anthropic at all — which it did not, because the composer only offered
-  // an *effort* and Anthropic declares a *mode*.
+  // for the hosted provider at all — which it did not, because the composer only offered
+  // an *effort* and the hosted provider declares a *mode*.
   const chatComposer = page.locator("form").filter({ has: prompt });
   expect(
     await setThinkingEffort(chatComposer, page, "adaptive"),
@@ -266,7 +266,7 @@ test("BUG-206 and BUG-207 — Build shows the same rows and the same reasoning",
     .click();
   const prompt = page.locator("textarea#build-prompt");
   await expect(prompt).toBeVisible({ timeout: 60_000 });
-  // A turn answers with the model chosen for it (BUG-292), in Build as in Chat.
+  // A turn answers with the model chosen for it, in Build as in Chat.
   await chooseModelForTurn(page, /Haiku 4\.5/i, "Build composer");
   // Chat stays mounted behind Build, so its composer is still in the DOM and
   // every unscoped selector below would match both. `article.turn` is Build's

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * RU-17 — Settings › Backups › Move to another machine.
+   * Settings › Backups › Move to another machine.
    *
    * A backup opens only on this machine. A move file opens anywhere, with a
    * passphrase the owner chooses here. It carries the workspace key inside

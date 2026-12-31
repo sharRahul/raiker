@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F16 — the task receipt: one expandable line at the end of a turn.
+   * The task receipt: one expandable line at the end of a turn.
    *
    * Model · approximate cost · what was read · what changed or was sent, with
    * the approval time · what left this computer. Read from the receipt the

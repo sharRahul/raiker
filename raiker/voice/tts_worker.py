@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The speaking worker: one loopback process that turns text into WAV audio.
 
-Voice spec §5.3. Kokoro-82M runs in Raiker's own Python with ``onnxruntime``
+Kokoro-82M runs in Raiker's own Python with ``onnxruntime``
 and the ``kokoro-onnx`` package. The host talks to the worker through:
 
 * ``GET /health`` → ``{"ok": true, "engine": …, "voices": […]}``

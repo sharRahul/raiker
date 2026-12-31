@@ -123,7 +123,7 @@ function monitorRoutes(agentAccess: McpAgentAccess = access()) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("McpView", () => {
-  // DEC-15 step 2 — a secret for one server: a value goes in, names come back.
+  // A secret for one server: a value goes in, names come back.
   it("gives one server a secret from the vault and lists only its name", async () => {
     const fetchMock = stubFetch({
       "GET /api/mcp/servers": [server({ vault_env: ["WEATHER_API_KEY"] })],
@@ -272,7 +272,7 @@ describe("McpView", () => {
     expect(screen.getAllByText("Run Test to read what this takes")).toHaveLength(2);
   });
 
-  // BUG-234 — a server offering more of the protocol than Raiker uses was
+  // A server offering more of the protocol than Raiker uses was
   // connected with none of that said anywhere.
   it("names what a connected server offers that Raiker does not use", async () => {
     stubFetch({
@@ -394,7 +394,7 @@ describe("McpView", () => {
     );
   });
 
-  // §13.2 item 6 — the confirmation named a server another tab has renamed.
+  // The confirmation named a server another tab has renamed.
   it("keeps a server renamed elsewhere and says why it was not deleted", async () => {
     vi.stubGlobal("confirm", () => true);
     stubFetch({
@@ -411,7 +411,7 @@ describe("McpView", () => {
     ).toBeInTheDocument();
   });
 
-  // REM-SET-NOTIFY — the notification strip moved to the shell, where the
+  // The notification strip moved to the shell, where the
   // account-wide setting that governs it can mean what it says. This page keeps
   // what is its own: the monitor state, the finding, and the controls.
   it("shows live monitoring details, findings, and stop/resume controls", async () => {
@@ -443,7 +443,7 @@ describe("McpView", () => {
     ));
   });
 
-  // DEC-15 step 12 — Resume re-runs the connection test. A server that fails
+  // Resume re-runs the connection test. A server that fails
   // it stays stopped, and the page says so rather than "resumed".
   it("says a server that failed its resume check stays paused, and why", async () => {
     stubFetch({
@@ -461,7 +461,7 @@ describe("McpView", () => {
     expect(screen.queryByText(/resumed after a passing/)).toBeNull();
   });
 
-  // B8 — connecting a server and the agent being able to call it are two
+  // Connecting a server and the agent being able to call it are two
   // different facts. The page used to state only the first, so a withheld
   // server read `Connected` beside tools nothing could reach.
   it("says the connected tools are callable when they really are", async () => {
@@ -524,7 +524,7 @@ describe("McpView", () => {
   });
 });
 
-// BUG-221 — a plugin may *offer* a server. The tab has to make "offered" and
+// A plugin may *offer* a server. The tab has to make "offered" and
 // "added" different things on screen, because the difference is the whole
 // safety property: an offer is inert until the owner runs the create path.
 describe("McpView — servers a plugin offers", () => {
@@ -647,7 +647,7 @@ describe("McpView — servers a plugin offers", () => {
   });
 });
 
-// UX-MCP-02 and UX-MCP-03 — the blast radius before activation, and a trust
+// The blast radius before activation, and a trust
 // explanation rather than tool names.
 describe("McpView — scope and trust", () => {
   it("states what an untested local server can reach, with the cautions first-class", async () => {
@@ -742,7 +742,7 @@ describe("McpView — the name the server kept", () => {
   });
 });
 
-// DEC-15 step 10 — tools a server added or changed after the owner accepted it
+// Tools a server added or changed after the owner accepted it
 // are held: named on the card with the server's own sentence, never offered to
 // the model, and accepted one at a time or all together.
 describe("McpView — tools held for review", () => {
@@ -827,7 +827,7 @@ describe("McpView — tools held for review", () => {
     );
   });
 
-  // §13.2 item 6 — the server reworded the tool after the card was drawn.
+  // The server reworded the tool after the card was drawn.
   it("accepts nothing and says so when the tool changed since the page showed it", async () => {
     const mock = stubFetch({
       "GET /api/mcp/servers": [held],

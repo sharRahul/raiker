@@ -217,7 +217,7 @@ describe("BrainView", () => {
   });
 
   it("offers the same records and the same rejection as a list, with the graph stopped", async () => {
-    // REM-MAP-04 — finding where a memory came from, or rejecting a
+    // Finding where a memory came from, or rejecting a
     // relationship Raiker inferred, are decisions about records. The canvas
     // made them decisions about geometry: locate a dot by eye, at whatever
     // zoom the simulation settled on, before you can act on it.
@@ -268,7 +268,7 @@ describe("BrainView", () => {
   });
 
   it("tells a filtered-empty map apart from an empty one, and offers the way back", async () => {
-    // REM-MAP-02 — "no records match" and "nothing recorded" are different
+    // "no records match" and "nothing recorded" are different
     // answers, and offering "Add a source" to somebody who has records and a
     // typo in the search field is the wrong instruction.
     stubFetch({
@@ -311,7 +311,7 @@ describe("BrainView", () => {
     });
     render(BrainView);
 
-    // REM-MAP-02 — the map used to hand a new workspace three placeholder nodes
+    // The map used to hand a new workspace three placeholder nodes
     // and two placeholder edges. They were flagged `is_real: false` and labelled
     // "Starter view", so they were never covert — and they were still
     // selectable, centreable objects in the one surface whose job is to show
@@ -333,7 +333,7 @@ describe("BrainView", () => {
     expect(screen.getByText("Nothing recorded yet")).toBeInTheDocument();
     screen.getByRole("button", { name: "Graph settings" }).click();
     const settings = await screen.findByRole("complementary", { name: "Graph settings" });
-    // REM-MAP-01 — the panel opens on the section that decides which records
+    // The panel opens on the section that decides which records
     // are on screen. It used to open all five at once: five checkbox groups and
     // eleven sliders, five of which are force-simulation constants.
     expect(settings.querySelector("details[open] > summary")?.textContent).toBe("Filters");
@@ -357,7 +357,7 @@ describe("BrainView", () => {
       },
       "GET /api/brain/settings": { settings: {} },
       // The picker's first read is the boundary itself: named places, never a
-      // listing of the workspace (BUG-88).
+      // listing of the workspace.
       "GET /api/brain/sources/browse": {
         path: "", parent: null, truncated: false, children: [],
         roots: [
@@ -442,7 +442,7 @@ describe("BrainView", () => {
     await fireEvent(dialog, new Event("cancel", { cancelable: true }));
     await waitFor(() => expect(trigger).toHaveFocus());
   });
-  // ── NEW-MAP-01 and NEW-MAP-02 — what the map shows, and when it was true ──
+  // ── What the map shows, and when it was true ──
 
   it("stops calling a graph live once a refresh has failed (NEW-MAP-01)", async () => {
     // The graph an owner reads to decide what Raiker knows about them kept the
@@ -459,7 +459,7 @@ describe("BrainView", () => {
         // refresh" has to be proved against. It used to be proved against the
         // principal node alone, and a map holding only "You" is a map with
         // nothing in it — so the assertion could have passed over an empty
-        // canvas (REM-MAP-02).
+        // canvas.
         { node_id: "entity:rahul", node_type: "entity", label: "Rahul", status: "reviewed", detail: "person", progress_percent: null, is_real: true },
       ],
       edges: [],
@@ -492,7 +492,7 @@ describe("BrainView", () => {
     vi.useRealTimers();
   });
 
-  // Both NEW-MAP-02 cases pick their source from the browser, which is how the
+  // Both cases pick their source from the browser, which is how the
   // dialog is actually used: the "Selected source" field only exists once
   // something is selected.
   const BROWSE = {

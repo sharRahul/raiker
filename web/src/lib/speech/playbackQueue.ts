@@ -1,5 +1,5 @@
 /**
- * Voice spec §5.3/§5.1 — sentences played one after another, stoppable at once.
+ * Sentences played one after another, stoppable at once.
  *
  * Each sentence is fetched as audio while the one before it plays, so speech
  * runs continuously. `stop()` silences the current sentence immediately and

@@ -78,7 +78,7 @@ const REGISTRY = [
   }),
 ];
 
-/** QUI-W03 — the providers open from "An account I have", as an owner opens them. */
+/** The providers open from "An account I have", as an owner opens them. */
 async function openProviders(tile?: string) {
   await fireEvent.click(await screen.findByRole("button", { name: /An account I have/ }));
   // An account shows each provider not yet connected as a tile; picking one
@@ -105,7 +105,7 @@ describe("first-run setup", () => {
     expect(screen.queryByRole("button", { name: "Retry setup" })).toBeNull();
   });
   it("opens on Hello and saves the name Raiker will call the owner (QUI-W02)", async () => {
-    // FIRST-02 — no Account stage after the account exists. QUI-W02 — the
+    // No Account stage after the account exists. The
     // stored `welcome` stage is the Hello step of the setup conversation.
     const fetchMock = stubFetch({
       "GET /api/setup": { ...required, stage: "welcome" },
@@ -119,7 +119,7 @@ describe("first-run setup", () => {
 
     expect(await screen.findByRole("heading", { name: /^Hi, I'm Raiker\./ })).toBeInTheDocument();
     const rail = screen.getByRole("list", { name: "Setup progress" });
-    // B3 — two steps, however many screens each holds.
+    // Two steps, however many screens each holds.
     await waitFor(() => expect(within(rail).getAllByRole("listitem")).toHaveLength(2));
     for (const step of ["Account", "Model"]) {
       expect(within(rail).getByText(step)).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe("first-run setup", () => {
   });
 
   it("leads with the easiest working path and keeps the matrix on request", async () => {
-    // FIRST-05 — a runtime installed here needs no account and no key.
+    // A runtime installed here needs no account and no key.
     stubFetch({
       "GET /api/setup": required,
       "GET /api/models": {
@@ -198,7 +198,7 @@ describe("first-run setup", () => {
 
     expect(await screen.findByText("Recommended")).toBeInTheDocument();
     expect(screen.getByText(/Ollama is installed here/)).toBeInTheDocument();
-    // The full matrix is one press away rather than the opening move (QUI-W03).
+    // The full matrix is one press away rather than the opening move.
     expect(screen.getByRole("button", { name: /An account I have/ })).toBeInTheDocument();
   });
 
@@ -241,7 +241,7 @@ describe("first-run setup", () => {
         chat_profiles: [],
       },
       "GET /api/model-library": { roots: [], models: [] },
-      // BUG-332 — asked once before it is recommended as connected.
+      // Asked once before it is recommended as connected.
       "GET /api/models/openrouter-policy-gated/provider-models": {
         status: "available", models: ["openai/gpt-4o-mini"], reason_code: null,
       },
@@ -251,7 +251,7 @@ describe("first-run setup", () => {
     expect(await screen.findByText(/OpenRouter is connected/)).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Choose a model" }));
     expect(screen.queryByRole("button", { name: "Other options" })).not.toBeInTheDocument();
-    // BUG-344 — one press: that provider's picker opens, not a second button.
+    // One press: that provider's picker opens, not a second button.
     const picker = await screen.findByRole("dialog", { name: "OpenRouter models" });
     expect(within(picker).getAllByRole("button", { name: /^Use / })).toHaveLength(1);
     // 2026-11-16 regular use — which models suit numbers and code, before the choice.
@@ -349,7 +349,7 @@ describe("first-run setup", () => {
     expect(
       await screen.findByRole("heading", { name: "Where should I think?" }),
     ).toBeInTheDocument();
-    // FIRST-06 — the Models page is deeper configuration, not the way out of an
+    // The Models page is deeper configuration, not the way out of an
     // incomplete flow.
     expect(screen.getByRole("link", { name: "Advanced setup" })).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: /Decide later/ }));
@@ -388,7 +388,7 @@ describe("first-run setup", () => {
     for (const label of ["Ollama", "LM Studio"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    // BUG-264 — the row no longer carries a `<select>` of the catalogue. It
+    // The row no longer carries a `<select>` of the catalogue. It
     // reports what the runtime answered and opens the picker, which is the one
     // place a model is chosen and the only one with a search.
     const ollama = await screen.findByRole("group", { name: "Ollama" });
@@ -520,7 +520,7 @@ describe("first-run setup", () => {
     // The key's value never comes back — the row can only say one is stored.
     expect(screen.queryByLabelText("Anthropic API key")).not.toBeInTheDocument();
 
-    // BUG-264 — choosing happens in the picker, which is also where the search
+    // Choosing happens in the picker, which is also where the search
     // is. The catalogue is the provider's own answer; no model name is invented.
     await fireEvent.click(within(row).getByRole("button", { name: "Choose a model" }));
     const dialog = await screen.findByRole("dialog", { name: "Anthropic models" });
@@ -552,7 +552,7 @@ describe("first-run setup", () => {
     await waitFor(() => expect(allProfiles().length).toBeGreaterThan(0));
   });
 
-  // BUG-274 — an identity-linked key authenticates and then acts inside one
+  // An identity-linked key authenticates and then acts inside one
   // workspace. First run is where an owner most often meets that refusal, and
   // it used to answer with a bare reason code and no way forward.
   it("raises the workspace field on the row the provider asked it of", async () => {
@@ -647,7 +647,7 @@ describe("first-run setup", () => {
 
   it("names the connected plan and still offers a way to change accounts", async () => {
     // The row used to replace every account control with a model picker as soon
-    // as Codex reported a session, so an owner holding both a Plus and a Pro
+    // as the subscription client reported a session, so an owner holding both a Plus and a Pro
     // subscription had no way to move Raiker from one to the other.
     stubFetch({
       "GET /api/setup": required,
@@ -729,7 +729,7 @@ describe("first-run setup", () => {
     });
     await fireEvent.click(within(row).getByRole("button", { name: "Save and list models" }));
 
-    // BUG-260/BUG-264 — the search is inside the picker, over the whole
+    // The search is inside the picker, over the whole
     // catalogue, instead of a filter field wedged beside a dropdown.
     await fireEvent.click(await within(row).findByRole("button", { name: "Choose a model" }));
     const dialog = await screen.findByRole("dialog", { name: "OpenRouter models" });
@@ -750,7 +750,7 @@ describe("first-run setup", () => {
   });
 
   it("states where model requests go and offers no unenforced Local only", async () => {
-    // FIRST-07 — not a second Permissions. BUG-345 — *Local only* was a promise
+    // Not a second Permissions. *Local only* was a promise
     // nothing kept, so the owner removed it; Continue records `balanced`.
     const calls = stubFetch({
       "GET /api/setup": { ...required, status: "in_progress", stage: "privacy" },
@@ -759,11 +759,11 @@ describe("first-run setup", () => {
     });
     render(ModelSetupView);
 
-    // QUI-W04 — how Raiker will ask, and where data goes; no connection requests.
+    // How Raiker will ask, and where data goes; no connection requests.
     expect(await screen.findByRole("heading", { name: "Here is how I'll work for you." })).toBeInTheDocument();
     expect(screen.getByText(/I'll ask before I send, delete, pay or share anything/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Permissions" })).toHaveAttribute("href", "#/capabilities");
-    // RU-09 — the posture choice; Ask first is chosen and changes nothing.
+    // The posture choice; Ask first is chosen and changes nothing.
     expect(screen.getByRole("radio", { name: /Ask first/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Work in the sandbox/ })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /Connect/i })).not.toBeInTheDocument();
@@ -826,7 +826,7 @@ describe("first-run setup", () => {
   });
 
   /*
-   * REM-LAUNCH-01 — the last stage may not claim a readiness it has not got.
+   * The last stage may not claim a readiness it has not got.
    */
   it("says setup is saved, not set, when the model was deferred", async () => {
     stubFetch({
@@ -918,7 +918,7 @@ describe("BUG-331 — the model step does not wait on every provider", () => {
 });
 
 
-// 2026-11-15 — owner report: with OpenAI, Anthropic and OpenRouter connected
+// 2026-11-15 — owner report: with the chat-completions provider, the hosted provider and OpenRouter connected
 // and their models listed, the only action at the foot of the Model step was
 // "Decide later", so nothing said a default still had to be chosen. Provider
 // answers are mocked: no key, no network, no charge.
@@ -978,7 +978,7 @@ describe("the Model step with connected providers", () => {
     expect(next).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Decide later" })).not.toBeInTheDocument();
 
-    // Choose Haiku 4.5 from Anthropic's own list.
+    // Choose the small hosted model from the hosted provider's own list.
     const anthropic = screen.getByRole("group", { name: "Anthropic" });
     await fireEvent.click(within(anthropic).getByRole("button", { name: "Choose a model" }));
     const dialog = await screen.findByRole("dialog", { name: "Anthropic models" });
@@ -986,7 +986,7 @@ describe("the Model step with connected providers", () => {
     expect(await screen.findByText(/Haiku 4.5 is selected/)).toBeInTheDocument();
 
     // After a choice: Continue is enabled, the hint has gone, and pressing it
-    // saves the default and opens how Raiker asks (B3).
+    // saves the default and opens how Raiker asks.
     await waitFor(() => expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled());
     expect(screen.queryByText("Choose a default model to continue")).not.toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Continue" }));

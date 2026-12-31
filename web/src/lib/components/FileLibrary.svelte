@@ -186,7 +186,7 @@
   // Dropping files on the library is the same import the buttons run; a
   // library with an obvious place to drop things does not need to be told
   // where the button is. The target itself is shared with every other surface
-  // that accepts an upload (BUG-252) so the gesture behaves identically.
+  // that accepts an upload so the gesture behaves identically.
   const drop = createFileDrop({
     onFiles: (files) => void importFiles(files),
     enabled: () => ready && !importing,

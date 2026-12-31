@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 _MAX_MANIFEST_BYTES = 1_000_000
 _BROKERED_PLUGIN_TOOLS = frozenset({"read_file", "list_directory", "glob", "grep"})
 
-# Plugin code runtime (Phase 4 slice 14): bounded subprocess execution of an
+# Plugin code runtime: bounded subprocess execution of an
 # installed plugin's declared entrypoint. Only interpreters on this allowlist may
 # be launched, only for a plugin the owner has explicitly allowlisted, and only
 # on a script that resolves inside the workspace root.
@@ -51,7 +51,7 @@ def plugin_runtime_allowlist() -> frozenset[str]:
 
 
 def plugin_runtime_digests() -> dict[str, str]:
-    """Owner-pinned SHA-256 of each plugin's entrypoint (BUG-308, CR-05).
+    """Owner-pinned SHA-256 of each plugin's entrypoint.
 
     Read from ``RAIKER_PLUGIN_RUNTIME_DIGESTS`` as comma-separated
     ``<plugin_id>:<sha256>`` entries, the same shape as the scopes beside it.
@@ -72,7 +72,7 @@ def plugin_runtime_digests() -> dict[str, str]:
 def entrypoint_digest_refusal(plugin_id: str, script_path: Path) -> str | None:
     """Re-hash the entrypoint now, immediately before it runs, against the pin.
 
-    CR-05 asked for the artifact to be revalidated at the last moment rather
+    The design asked for the artifact to be revalidated at the last moment rather
     than trusted from install: an install record is about a manifest, and the
     file that runs can change underneath it at any time after.
     """
@@ -87,7 +87,7 @@ def entrypoint_digest_refusal(plugin_id: str, script_path: Path) -> str | None:
 
 
 def plugin_code_runtime(plugin_id: str) -> dict[str, str]:
-    """Where an installed plugin's own code would run, for its card (BUG-308).
+    """Where an installed plugin's own code would run, for its card.
 
     Never a claim of containment this machine cannot keep: not at all, or in
     the native sandbox, which refuses to run it when this machine does not
@@ -193,7 +193,7 @@ class PluginInstallExecutor:
         if plan.plugin_id is None:
             return self._failed(action.action_id, "manifest_missing_plugin_id")
 
-        # DEC-15 step 10 — an update that asks for more than the installed
+        # An update that asks for more than the installed
         # version had is held until the owner accepts exactly the permission
         # set they were shown. Bound to the set, not to a yes: a manifest edited
         # between the plan the owner read and this install asks again.
@@ -568,7 +568,7 @@ class PluginRevocationExecutor:
         if not isinstance(record_id, str) or not self._store.revoke_plugin_install_record(record_id):
             return self._failed(action.action_id, "plugin_revocation_failed")
 
-        # BUG-221 — a revoked plugin's contributions are *deleted*, not annotated.
+        # A revoked plugin's contributions are *deleted*, not annotated.
         # `HooksRegistry.load` reads files and has no store to consult, so leaving
         # the file behind would produce the one state this executor exists to
         # prevent: the page says revoked and the runtime still runs the rule. The

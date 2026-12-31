@@ -52,7 +52,7 @@ def owner_model_runtime(
         connection_resolver=lambda profile_id: get_model_connection(
             store, owner_principal_id, profile_id
         ),
-        # BUG-254 — a subscription states how much of its window is left as part
+        # A subscription states how much of its window is left as part
         # of a turn. This is the one place that knows both the owner and the
         # store, so it is where that statement is recorded.
         limit_window_sink=lambda profile_id, windows: SubscriptionLimitStore(store).record(

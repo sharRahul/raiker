@@ -1,4 +1,4 @@
-"""B4 — a call refused because its switch is off names that switch."""
+"""a call refused because its switch is off names that switch."""
 
 from __future__ import annotations
 

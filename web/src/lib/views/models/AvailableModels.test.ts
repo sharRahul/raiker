@@ -19,7 +19,7 @@ function mount(props: Record<string, unknown> = {}) {
 }
 
 it("shows a search box that is actually visible", () => {
-  // BUG-260 — the search existed in the DOM and could be typed into, and was
+  // The search existed in the DOM and could be typed into, and was
   // invisible on screen: a bare `input` rule meant for the switch's hidden
   // checkbox also matched it, at 26px wide and zero opacity. Asserting the
   // element exists would have passed throughout, which is why this asserts the

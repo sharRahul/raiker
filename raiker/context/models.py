@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from raiker.contracts.views import View
 
-# Phase 1/2-safe context source types. No graph runtime, semantic search, external channel,
+# Safe context source types. No graph runtime, semantic search, external channel,
 # remote/container/cloud, plugin execution, or scheduled automation sources are permitted.
 SOURCE_TYPES = (
     "current_prompt",
@@ -19,10 +19,10 @@ SOURCE_TYPES = (
     "capability_status",
     "connector_status",
     "project_context",
-    # MEM-BRIEF-01 — the bounded, always-present projection of approved memory.
+    # The bounded, always-present projection of approved memory.
     "memory_brief",
     "memory_recall",
-    # B9 — the repository code map: which files declare what, ranked against this
+    # The repository code map: which files declare what, ranked against this
     # turn's prompt. Derived from workspace files, so it is untrusted data.
     "code_map",
 )
@@ -35,12 +35,12 @@ PRIORITY_ORDER = (
     # user this turn, so they outrank ambient metadata when the budget is tight.
     "attachment",
     "project_context",
-    # MEM-BRIEF-01 — small and owner-approved, so it outranks searched recall:
+    # Small and owner-approved, so it outranks searched recall:
     # a durable preference should survive a tight budget before a match does.
     "memory_brief",
     "memory_recall",
     "workspace_summary",
-    # B9 — orientation in the repository outranks the runtime's own bookkeeping:
+    # Orientation in the repository outranks the runtime's own bookkeeping:
     # a turn that knows where the code is can act, and one that does not greps
     # blind however many gate lines it was handed.
     "code_map",
@@ -94,7 +94,7 @@ class ContextBundle(View):
     redaction_applied: bool
     sources: list[str]
     summary: str
-    #: MEM-MODE-02 — which recall mode was in force, what ran and which backend
+    #: Which recall mode was in force, what ran and which backend
     #: answered. Labels and counts only; empty for a turn with no owner.
     memory_disclosure: dict[str, object] = field(default_factory=dict)
 
@@ -110,7 +110,7 @@ class ContextBundle(View):
         return seen
 
     def recalled_memory_ids(self) -> list[str]:
-        """C17 — which approved memories this turn was actually given.
+        """Which approved memories this turn was actually given.
 
         Ids only. The text stays in the bundle that reached the model and never
         enters the event log; the ids are what lets the transcript say *which*
@@ -119,7 +119,7 @@ class ContextBundle(View):
         """
         ids: list[str] = []
         for item in self.included_items:
-            # MEM-BRIEF-01 — brief items are recalled memories too: the
+            # Brief items are recalled memories too: the
             # transcript must name them, and Forget must work on them there.
             if item.source.source_type not in {"memory_brief", "memory_recall"}:
                 continue
@@ -139,7 +139,7 @@ class ContextBundle(View):
         return ids
 
     def recalled_memory_reasons(self) -> dict[str, str]:
-        """Review 07 §1 — why each recalled memory reached this turn.
+        """Why each recalled memory reached this turn.
 
         ``brief`` is the always-given brief, ``search`` matched this message,
         ``inherited`` came with the conversation this one continues. The first

@@ -1,4 +1,4 @@
-// C6 — reading the citation markers a model wrote, against the ledger of what a
+// Reading the citation markers a model wrote, against the ledger of what a
 // turn actually read.
 //
 // The rule everything here follows: **the ledger decides.** A marker is only a

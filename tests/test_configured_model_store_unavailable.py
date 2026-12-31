@@ -1,4 +1,4 @@
-"""GCR-46 — an unreadable pin store is not an unset one.
+"""An unreadable pin store is not an unset one.
 
 A hosted profile ships a `<model>` placeholder, so the model it runs is the one
 the owner pinned. Three readers of that pin — the gateway resolving a turn's

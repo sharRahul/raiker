@@ -1,4 +1,4 @@
-"""NEW-MAP-03 — what one source review is allowed to cost.
+"""What one source review is allowed to cost.
 
 The review walked ``path.rglob("*")`` and stopped when a counter reached 5,000,
 but the counter only advanced on entries it **accepted**. Everything it skipped
@@ -177,7 +177,7 @@ class TestTheAnswerIsUnchangedWhereItWasRight:
     def test_a_single_file_is_reviewed_as_itself(self, tmp_path: Path) -> None:
         folder = tmp_path / "one"
         folder.mkdir()
-        # Bytes, so the size is six on every platform (BUG-310).
+        # Bytes, so the size is six on every platform.
         (folder / "research.md").write_bytes(b"hello\n")
 
         service = _service(tmp_path)

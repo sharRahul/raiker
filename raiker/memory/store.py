@@ -76,7 +76,7 @@ def _entry_path(memory_dir: Path, memory_id: str) -> Path:
 
 
 def _mirror_text(text: str) -> str:
-    """MM-3 — the readable mirror never holds a credential or a card number.
+    """The readable mirror never holds a credential or a card number.
 
     The memory's text lives in the encrypted store; this file beside it is not
     encrypted, so credential, key and card shapes are masked in the mirror only
@@ -326,7 +326,7 @@ def forget_memory(
 def tombstone_memory_file(workspace_root: str | Path, memory_id: str, *, deleted_at: str) -> bool:
     """Turn one memory's Markdown export into the content-free tombstone Forget writes.
 
-    DEC-24 step 5 — used when a restore reapplies a Forget recorded after its
+    Used when a restore reapplies a Forget recorded after its
     backup: the restored export must say forgotten, with no text, exactly as the
     running workspace's did. Returns False when there is no export to change.
     """

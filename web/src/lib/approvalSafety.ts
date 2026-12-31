@@ -1,5 +1,5 @@
 /**
- * QUI-P05 — what the Raiker Safety card says, in the order the plan sets.
+ * What the Raiker Safety card says, in the order the plan sets.
  *
  *   1. What will happen
  *   2. Why it needs you
@@ -36,7 +36,7 @@ const AFFECTS = new Set([
   "Server",
 ]);
 
-/** The undo row, from the capability's side-effect class (BUG-293). */
+/** The undo row, from the capability's side-effect class. */
 const UNDO: Record<string, string> = {
   reversible: "Can be undone afterwards.",
   external: "Can't be taken back once it leaves this machine.",

@@ -37,13 +37,13 @@ class StaticPolicyConfig:
     approval_required_actions: frozenset[str] = field(
         default_factory=lambda: frozenset({
             "shell", "write_file", "edit_file", "apply_patch",
-            # ADD-22 — a question parks the turn through the same transport an
+            # A question parks the turn through the same transport an
             # approval uses, which is the only thing it borrows. It grants
             # nothing, so it carries no capability and stays in the `low` band;
             # what comes back is an answer, and the routes keep the two kinds
             # from ever resolving each other.
             OWNER_QUESTION_TOOL,
-            # B11 — the git write path. A commit rewrites history a file
+            # The git write path. A commit rewrites history a file
             # checkpoint does not cover and a pull request leaves the machine,
             # so both wait for the owner. `git_write_execution` is the
             # capability name the runtime authority routes on, listed for the
@@ -53,17 +53,17 @@ class StaticPolicyConfig:
             # Outlook mail and calendar writes leave the machine with the
             # owner's account, so each waits for the owner.
             "outlook_write", "browser_act",
-            # BUG-67 — the push, and the capability the runtime authority routes
+            # The push, and the capability the runtime authority routes
             # it on. Listed for the same reason the pair above is: a capability
             # in neither set is hard-denied on its way to its own executor.
             "git_push", "git_push_execution",
-            # ADD-27 GH-23 — fetch and clone, on their own capability.
+            # Fetch and clone, on their own capability.
             "git_fetch", "git_clone", "git_fetch_execution",
             "memory_write", "memory_forget",
-            # Checkpoint restore (Workstream B / B2) is itself a workspace
+            # Checkpoint restore is itself a workspace
             # mutation — approval-required, routed through its own governed gate.
             "checkpoint_restore", "checkpoint_restore_execution",
-            # BUG-231 — the redacted, account-scoped audit export.
+            # The redacted, account-scoped audit export.
             "audit_export",
             # Backlog #18 — the same record, over OTLP, to a collector the owner
             # named. Listed here for the same reason every other capability is:
@@ -91,12 +91,12 @@ class StaticPolicyConfig:
             # runs only after the governed path clears.
             "mcp_server_create", "mcp_connect", "mcp_list_tools", "mcp_call_tool",
             "subagents", "multi_agent_teams",
-            # Found while implementing B6/B7: both tools were advertised to the
+            # Both tools were advertised to the
             # model and both were hard-denied here as `unknown_or_denied_tool`,
             # because neither name appeared in either set. They mutate owner
             # data, so they belong on the approval path they were built for.
             "create_task", "assign_session_project",
-            # BUG-62 — and the capability names the runtime authority routes on,
+            # The capability names the runtime authority routes on,
             # for the same reason `remote_execution_cap` is listed below: the
             # relay re-governs the target, and a capability in neither set would
             # be hard-denied on its way to the executor that carries it out.

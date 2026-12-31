@@ -76,7 +76,7 @@ from raiker.storage.sqlite import SQLiteStore
 
 router = APIRouter()
 
-# Inbound channel receiver (Phase 4 slice 4 / Phase 8 gate). Inbound traffic is
+# Inbound channel receiver (behind the external-access gate). Inbound traffic is
 # authenticated by an owner-set channel secret (NOT the owner bearer token).
 # Content remains structurally untrusted; only an owner-stored route may place
 # it in a governed turn, and doing so never increases that turn's authority.
@@ -89,7 +89,7 @@ def _enabled_pairing(store: SQLiteStore, connector_id: str) -> dict[str, Any] | 
     return None
 
 
-# ── Inbound rate limit (BUG-225) ─────────────────────────────────────────────
+# ── Inbound rate limit ─────────────────────────────────────────────
 #
 # An allowlisted sender was unbounded. Allowlisting says *who* may speak; it says
 # nothing about *how often*, and the two are different questions — a compromised
@@ -128,7 +128,7 @@ def channel_inbound_limit() -> int:
     return value if value > 0 else CHANNEL_INBOUND_DEFAULT_MAX
 
 
-# DEC-14 step 8 — per sender was the only budget, so a channel with many
+# Per sender was the only budget, so a channel with many
 # allowlisted senders (a group) or many channels at once had no bound at all.
 # Two more windows sit behind it: one per channel and one for the host. Each is
 # a multiple of the per-sender budget unless set, so raising the sender budget
@@ -213,14 +213,14 @@ def _within_inbound_budget(connector_id: str, sender_id: str, *, record: bool = 
     return True
 
 
-#: DEC-14 step 4 — the shape a webhook caller's ``Idempotency-Key`` must have,
+#: The shape a webhook caller's ``Idempotency-Key`` must have,
 #: the same as every other route that takes one.
 _EVENT_KEY = re.compile(r"^[A-Za-z0-9_.:-]{8,128}$")
 
 
-# ── Loop guard (DEC-14 step 9) ───────────────────────────────────────────────
+# ── Loop guard ───────────────────────────────────────────────
 #
-# Telegram marks another bot's message and it is never routed (UX-MSG-05). The
+# Telegram marks another bot's message and it is never routed. The
 # generic webhook has no such flag: whatever is on the other end — a person, a
 # script, another assistant — reaches Raiker as a sender id and a string, and
 # the reply goes back to it. Two automated parties pointed at each other answer
@@ -275,7 +275,7 @@ def _remember_reply(connector_id: str, reply: str) -> None:
         _recent_replies[connector_id].append((time.monotonic(), _fingerprint(reply)))
 
 
-# ── Owner surface (BUG-225) ──────────────────────────────────────────────────
+# ── Owner surface ──────────────────────────────────────────────────
 #
 # The transport existed and had no way in. These routes are the way in, and they
 # are deliberately thin: every one delegates to the control service, which is
@@ -300,9 +300,9 @@ def _channel_result(result: Any) -> dict[str, Any]:
         return {"ok": True, **result.data}
     reason = result.reason_code or ""
     if reason in {CHANNEL_CONFLICT, "channel_test_required"}:
-        # §13.2 item 6 — another tab changed this pairing since the page read
+        # Another tab changed this pairing since the page read
         # it. Nothing was written; the page re-reads and the owner decides again.
-        # DEC-14 step 3 — the channel's state stands in the way until a test
+        # The channel's state stands in the way until a test
         # to its destination is delivered.
         raise refusal(status.HTTP_409_CONFLICT, reason)
     if reason == "unknown_held_reply":
@@ -390,7 +390,7 @@ async def set_channel_paused(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-14 step 10 — hold a channel: messages are kept, no work starts, nothing is sent."""
+    """Hold a channel: messages are kept, no work starts, nothing is sent."""
     answer = cast(
         ChannelPausedSet,
         _channel_result(
@@ -455,7 +455,7 @@ async def set_channel_sender_routes(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """06 §3 — exact bindings: one verified sender to one project and conversation."""
+    """Exact bindings: one verified sender to one project and conversation."""
     answer = cast(
         ChannelSenderRoutesSet,
         _channel_result(
@@ -515,7 +515,7 @@ async def preview_channel_route(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """06 §3 — where a message from ``sender_id`` would land, and which rule says so."""
+    """Where a message from ``sender_id`` would land, and which rule says so."""
     from raiker.channels.sender_routes import resolve
     # Same gate as saving the rules: only the owner (a human principal) may see
     # where a sender's messages land; delegated agents are refused.
@@ -536,7 +536,7 @@ async def set_channel_destination(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """UX-MSG-04 — bind where a webhook channel delivers. Telegram has no URL."""
+    """Bind where a webhook channel delivers. Telegram has no URL."""
     answer = cast(
         ChannelDestinationSet,
         _channel_result(
@@ -587,7 +587,7 @@ async def set_channel_secret(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """ADR-0007 — keep a channel's bot token encrypted in Raiker. No read returns it."""
+    """Keep a channel's bot token encrypted in Raiker. No read returns it."""
     answer = cast(
         ChannelSecretChanged,
         _channel_result(
@@ -640,7 +640,7 @@ async def mark_channel_delivery_reviewed(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-14 step 7 — take a failed or unknown delivery off the review list.
+    """Take a failed or unknown delivery off the review list.
 
     Nothing is sent: a delivery that may already have arrived is the owner's to
     follow up, not Raiker's to repeat.
@@ -660,7 +660,7 @@ async def send_held_channel_reply(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Send a reply that was held because it carries sensitive information (BUG-315)."""
+    """Send a reply that was held because it carries sensitive information."""
     answer = cast(
         ChannelReplySent,
         _channel_result(
@@ -752,7 +752,7 @@ async def deliver_channel_test(
     runtime authority, so a closed `external_channel_runtime` gate refuses it
     with `disabled_by_capability_gate` and an unallowlisted host refuses it at
     the egress boundary — exactly as a real delivery would. It names no
-    destination: it goes where the channel delivers (UX-MSG-04).
+    destination: it goes where the channel delivers.
     """
     answer = cast(
         ChannelTestDelivered,
@@ -781,7 +781,7 @@ def _require_channel_secret(presented: str | None) -> None:
         raise refusal(status.HTTP_401_UNAUTHORIZED, "invalid_channel_secret")
 
 
-#: DEC-14 step 5 — how far a signed message's timestamp may be from this
+#: How far a signed message's timestamp may be from this
 #: host's clock, either way, before it is refused as a replay or a forgery.
 INBOUND_SIGNATURE_WINDOW_SECONDS = 300
 _SIGNATURE = re.compile(r"^sha256=[0-9a-f]{64}$")
@@ -795,7 +795,7 @@ def inbound_signature_required() -> bool:
 
 
 def _verify_inbound_signature(timestamp: str | None, signature: str, raw: bytes) -> str:
-    """DEC-14 step 5 — verify a signed webhook message; return its replay key.
+    """Verify a signed webhook message; return its replay key.
 
     ``X-Raiker-Signature: sha256=<hex>`` is HMAC-SHA256 over
     ``<X-Raiker-Timestamp>.<raw body>`` keyed by the inbound secret, which a
@@ -837,11 +837,11 @@ async def receive_inbound(
 ) -> dict[str, Any]:
     """One message on the reference webhook.
 
-    DEC-14 step 4 — a caller that may re-send sends ``Idempotency-Key``; a
+    A caller that may re-send sends ``Idempotency-Key``; a
     repeat of a message already accepted under it is answered with the first
     message's receipt and runs nothing.
 
-    DEC-14 step 5 — a caller may sign instead of presenting the secret:
+    A caller may sign instead of presenting the secret:
     ``X-Raiker-Timestamp`` and ``X-Raiker-Signature``, verified before routing,
     within five minutes, once. With
     ``RAIKER_CHANNEL_INBOUND_REQUIRE_SIGNATURE`` set, an unsigned message is
@@ -898,7 +898,7 @@ async def receive_telegram(
         answer: ChannelUpdateIgnored = {"ok": True, "ignored": "unsupported_update"}
         return serialize_dto(answer)
     if parsed.from_bot:
-        # UX-MSG-05 — another bot is never a party to a route. Acknowledged so
+        # Another bot is never a party to a route. Acknowledged so
         # Telegram does not retry it, and recorded so a quiet channel is
         # answerable, but never routed: two automated parties answering each
         # other is the loop the messaging contract names.
@@ -957,7 +957,7 @@ async def _handle_inbound(
     is_owner = bool(owner_sender_id and hmac.compare_digest(sender_id, owner_sender_id))
 
     def _receipt(stages: dict[str, str], *, role: str, reason: str | None = None) -> None:
-        # UX-MSG-06 — the receipt holds the sender's role, never the id.
+        # The receipt holds the sender's role, never the id.
         store.insert_channel_receipt(
             receipt_id=channel_message_id,
             connector_id=connector_id,
@@ -997,14 +997,14 @@ async def _handle_inbound(
         )
 
     if sender_label:
-        # DEC-14 step 3 — an allowed sender's own name for themselves, so
+        # An allowed sender's own name for themselves, so
         # Messaging can show it beside the id. Never used to decide anything.
         with suppress(Exception):
             store.record_channel_sender_label(
                 str(pairing.get("pairing_id") or ""), sender_id, sender_label
             )
 
-    # DEC-14 step 4 — claimed once the sender is known to be allowed and
+    # Claimed once the sender is known to be allowed and
     # before anything spends a budget, so a provider re-sending an update it
     # got no answer for is neither a second turn nor a second hit on the rate
     # limit or the loop guard. A refusal below gives the claim back: a message
@@ -1091,7 +1091,7 @@ async def _handle_inbound(
         )
 
     if bool(pairing.get("paused")):
-        # DEC-14 step 10 — the owner has contained this channel. The message is
+        # The owner has contained this channel. The message is
         # kept as evidence (its receipt and a redacted preview), but no route
         # runs: no turn starts, no interrupt lands, nothing is replied. It is
         # answered as accepted, so a sender's retry logic does not resend what
@@ -1208,7 +1208,7 @@ async def _handle_inbound(
         and routed.get("turn_id")
         and str(routed.get("status") or "") == "completed"
     ):
-        # BUG-315 — the answer to the owner's own message goes back to their
+        # The answer to the owner's own message goes back to their
         # chat (owner decision, 2026-10-13), held instead when it carries
         # sensitive information. Telegram ignores a webhook's response body,
         # so without this the owner read the answer only in Raiker.
@@ -1284,7 +1284,7 @@ def _duplicate_answer(
 def _settle_receipt(
     store: SQLiteStore, receipt_id: str, routed: InboundRoute, *, channel_type: str
 ) -> None:
-    """UX-MSG-06 — what became of an accepted message, stage by stage.
+    """What became of an accepted message, stage by stage.
 
     *Queued* is the route handing it to work; *processed* is that work
     finishing; a failed turn is *failed*, not processed. The reply is its own
@@ -1318,7 +1318,7 @@ def _settle_receipt(
         receipt_id,
         stages=stages,
         session_id=str(routed.get("session_id") or "") or None,
-        # FIXED-720 — the turn's own status ("failed", "stopped") is not a
+        # The turn's own status ("failed", "stopped") is not a
         # reason an owner can act on; its conversation holds the reason, and
         # the receipt links there.
         reason_code=f"turn_{status_value}" if "failed_at" in stages else None,
@@ -1348,7 +1348,7 @@ async def receive_approval_response(
     if pairing is None or not bool(pairing.get("approval_relay_enabled")):
         raise refusal(403, "channel_approval_relay_not_enabled")
     if bool(pairing.get("paused")):
-        # DEC-14 step 10 — a paused channel decides nothing on the owner's behalf.
+        # A paused channel decides nothing on the owner's behalf.
         raise refusal(409, "channel_paused")
     owner_sender = str(pairing.get("owner_sender_id") or "")
     if not owner_sender or not hmac.compare_digest(body.sender_id, owner_sender):
@@ -1590,7 +1590,7 @@ async def _resolve_relay(
         if bridge.executes_on_resolution(
             str(approval.get("tool_name") or ""), principal_id, critical=False
         ):
-            # GCR-05 — off the loop, for the same reason the inbox route is:
+            # Off the loop, for the same reason the inbox route is:
             # resolving an approval here executes the action it approved.
             execution = await asyncio.to_thread(
                 lambda: bridge.execute(
@@ -1676,7 +1676,7 @@ async def _route_inbound_message(
         answer_0: InboundRoute = {"routed": False, "routing_mode": mode}
         return answer_0
     principal_id = str(pairing.get("paired_by") or "")
-    # 06 §3 — an exact sender binding may choose the project and conversation;
+    # An exact sender binding may choose the project and conversation;
     # the message itself chooses nothing. The receipt names the rule used.
     from raiker.channels.sender_routes import resolve as _resolve_route
 
@@ -1751,7 +1751,7 @@ async def _route_inbound_message(
         session_id=session_id,
         turn_id=new_id("turn_"),
         client=ClientMetadata(type=channel_type, name=f"raiker-{channel_type}", version="1.0"),
-        # RR-IDENTITY-01 — resolved from the *paired owner's* principal, never
+        # Resolved from the *paired owner's* principal, never
         # from anything the channel message carries: a name a sender can set is
         # a name a sender can borrow.
         user=owner_user_metadata(store, principal_id),

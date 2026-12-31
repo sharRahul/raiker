@@ -1,4 +1,4 @@
-# OPT-19 — the Python set-up every CI job repeated: the pinned interpreter and,
+# The Python set-up every CI job repeated: the pinned interpreter and,
 # where a job needs the package, an editable install with its dev extras. Local
 # to this repository, so it is reviewed with the workflows that use it; its own
 # action reference is pinned to a commit like every other.

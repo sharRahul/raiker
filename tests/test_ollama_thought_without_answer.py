@@ -1,6 +1,6 @@
 """A local model that only thinks is asked once more with thinking off.
 
-2026-12-20 live finding (RU-07 on the owner's PC): with Raiker's tools offered,
+2026-12-20 live finding (on the owner's PC): with Raiker's tools offered,
 Qwen 3.5 9B on Ollama answered a tool result by thinking ("Let me report what
 I found.") and stopping with no answer, in 3 of 3 replays of the captured
 request. The same request with ``think: false`` answered in 2 of 2 replays.

@@ -1,4 +1,4 @@
-"""B6 and B7 — the agent's plan, and the subagent it can spawn for itself.
+"""The agent's plan, and the subagent it can spawn for itself.
 
 Two gaps in the loop, tested to the same standard as the ones already closed:
 
@@ -70,7 +70,7 @@ def store(workspace: Path) -> SQLiteStore:
 def _set_delegation_gate(workspace: Path, store: SQLiteStore, state: str) -> None:
     """Set the owner's `subagents` switch through the product's own control path.
 
-    GEP-04 — delegation answers to a real gate now. Every test below is about
+    Delegation answers to a real gate now. Every test below is about
     what a subagent may *do* once the owner has allowed delegation, so they each
     start from an owner who has. The refusal when they have not is asserted on
     its own, in `test_delegation_is_refused_when_the_owner_has_not_allowed_it`.
@@ -129,7 +129,7 @@ def _run(broker: ToolBroker, tool_name: str, arguments: dict[str, Any]) -> Any:
     )
 
 
-# ── B6: validation ───────────────────────────────────────────────────────────
+# ── Validation ───────────────────────────────────────────────────────────
 
 
 class TestPlanValidation:
@@ -183,7 +183,7 @@ class TestPlanValidation:
             normalize_steps([{"title": "x" * 5_000, "status": "pending"}])
 
 
-# ── B6: persistence and scoping ──────────────────────────────────────────────
+# ── Persistence and scoping ──────────────────────────────────────────────
 
 
 class TestPlanPersistence:
@@ -258,7 +258,7 @@ class TestPlanPersistence:
         assert "[!] Stuck thing — needs a key" in message
 
 
-# ── B6: the governed tool ────────────────────────────────────────────────────
+# ── The governed tool ────────────────────────────────────────────────────
 
 
 class TestUpdatePlanTool:
@@ -309,7 +309,7 @@ class TestUpdatePlanTool:
         assert stored["steps"][0]["title"] == "Good"
 
 
-# ── B7: the subagent the model may spawn ─────────────────────────────────────
+# ── The subagent the model may spawn ─────────────────────────────────────
 
 
 class TestSpawnSubagent:
@@ -331,7 +331,7 @@ class TestSpawnSubagent:
     def test_delegation_is_refused_when_the_owner_has_not_allowed_it(
         self, workspace: Path, store: SQLiteStore
     ) -> None:
-        """GEP-04 — the `subagents` switch decides, and it decides first.
+        """The `subagents` switch decides, and it decides first.
 
         The gate is read before the step list is validated, so an owner who has
         not allowed delegation is told that, rather than being told which of the
@@ -456,8 +456,8 @@ class TestEveryEmittedEventIsDeclared:
 
     `AgentEvent` validates `event_type` against `EVENT_TYPES` and raises
     `ContractValidationError` otherwise — inside the streaming turn, where it
-    surfaces as "stream ended" with no stated cause. B6's own plan event hit
-    this in live testing, and so did B4's `model_tool_calls_dropped`, which had
+    surfaces as "stream ended" with no stated cause. The own plan event hit
+    this in live testing, and so did the `model_tool_calls_dropped`, which had
     been shipped undeclared: any turn that dropped a tool call died at the
     moment it tried to say so.
 
@@ -515,7 +515,7 @@ class TestEveryEmittedEventIsDeclared:
 
 
 def test_plan_steps_can_wait_on_other_steps() -> None:
-    """TOOL-04 — `blocked_by` names other steps; the plan stays honest about order."""
+    """`blocked_by` names other steps; the plan stays honest about order."""
     from raiker.runtime.agent_plan import PlanValidationError, normalize_steps, plan_context_message
 
     steps = normalize_steps([

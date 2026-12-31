@@ -5,7 +5,7 @@ import { taskView } from "../test-helpers";
 import RoutineCheck from "./RoutineCheck.svelte";
 
 /**
- * DEC-12 steps 6 and 8 — "will this routine run?" asked before the run that
+ * "will this routine run?" asked before the run that
  * would have failed, and how long one run may take.
  */
 afterEach(() => {
@@ -76,7 +76,7 @@ describe("RoutineCheck", () => {
     expect(await screen.findByText("Each run now stops after 60 minutes or 40 tool calls.")).toBeInTheDocument();
   });
 
-  // DEC-12 step 6 — the third limit: what one run may cost.
+  // The third limit: what one run may cost.
   it("sets a cost limit and refuses one outside its bounds", async () => {
     setToken("t");
     vi.spyOn(api, "taskDoctor").mockResolvedValue({ task_id: "task_1", state: "ok", checked_at: "", checks: [] });

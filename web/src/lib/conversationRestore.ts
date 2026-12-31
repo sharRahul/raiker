@@ -1,5 +1,5 @@
 /**
- * BUG-242 — rebuilding a stored conversation into transcript rows.
+ * Rebuilding a stored conversation into transcript rows.
  *
  * Chat and Build show the same governed turn, so they restore it the same way.
  * The pieces here are the parts that carry no view state: what a stored turn
@@ -36,9 +36,9 @@ export interface RestoredTurnCore {
   resumeNote: null;
   retainedReasoning: string | null;
   reasoningChars: number;
-  // DEC-22 step 3 — the turn this one asked again, when it was a Retry.
+  // The turn this one asked again, when it was a Retry.
   retryOf: string | null;
-  // ADR-0005 — the persona the turn ran as, and whether it is unchanged since.
+  // The persona the turn ran as, and whether it is unchanged since.
   persona: { name: string; current: boolean } | null;
 }
 
@@ -90,7 +90,7 @@ export function restoredTurnCore(
           }
         : null,
       last_event_id: null,
-      // BUG-300 — a reopened turn answers in the shapes it answered in. The
+      // A reopened turn answers in the shapes it answered in. The
       // split is the server's, derived from the stored text by the same
       // splitter the live response went through, so reloading a conversation
       // cannot produce a different reading of the same answer.
@@ -108,7 +108,7 @@ export function restoredTurnCore(
   };
 }
 
-/** ADR-0005 — the persona a stored turn ran as, as the transcript draws it. */
+/** The persona a stored turn ran as, as the transcript draws it. */
 function personaOf(record: Record<string, unknown> | null | undefined): { name: string; current: boolean } | null {
   if (!record || typeof record.name !== "string" || record.name === "") return null;
   return { name: record.name, current: record.current === true };

@@ -1,7 +1,7 @@
 /**
  * The key is added through the UI, and a real turn answers.
  *
- * This is the end-to-end half of the RR-MCP-02 round: the endpoint-trust
+ * This is the end-to-end half of the earlier round: the endpoint-trust
  * changes sit on the same governed path a model call takes, so the round is not
  * evidence of anything until a live provider turn still works with them in
  * place. The key is typed into the product's own Connect dialog rather than
@@ -34,7 +34,7 @@ test("the provider key is added through the UI and a real turn answers", async (
 
   // Where an owner chooses the model: the picker beside Send. A workspace that
   // has never chosen one says so rather than guessing, which is right, and it
-  // means the choice has to be made before a turn can go. BUG-292 moved the
+  // means the choice has to be made before a turn can go. An earlier change moved the
   // steps into `chooseModelForTurn`, because every spec that sends a turn needs
   // them and this was the only one that had them.
   await chooseModelForTurn(page, /Haiku 4\.5/i);

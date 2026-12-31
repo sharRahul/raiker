@@ -42,7 +42,7 @@ describe("ModelReadinessStrip", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  // BUG-238 — an observation that aged out is not an unset-up model. The server
+  // An observation that aged out is not an unset-up model. The server
   // re-checks it before admitting the turn, so asking the owner to "set up" a
   // model they already set up was work invented by a timer.
   it("says it is re-checking a stale model rather than asking for setup", () => {

@@ -1,5 +1,5 @@
 /**
- * RT-FEEL — how the interface answers a hand: presses, drags, scrolling, the
+ * How the interface answers a hand: presses, drags, scrolling, the
  * rail, menus, and the system's contrast and transparency settings. Needs a
  * disposable host with one account, named by RAIKER_LIVE_USER and
  * RAIKER_LIVE_PASSWORD. The last case also needs a local model.

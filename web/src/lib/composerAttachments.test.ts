@@ -54,7 +54,7 @@ describe("files dropped on a composer", () => {
     expect(store.error).toContain(String(MAX_ATTACHMENTS));
   });
 
-  // DEC-25 — the host admits a few large uploads at a time.
+  // The host admits a few large uploads at a time.
   it("asks for a moment when the host is still reading other uploads", async () => {
     const { ApiError } = await import("./api");
     uploadAttachment.mockRejectedValueOnce(

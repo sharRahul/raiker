@@ -1,9 +1,9 @@
-"""Option A prompt caching: OpenAI-compatible cache hints + provider-agnostic
+"""Option A prompt caching: chat-completions cache hints + provider-agnostic
 cache-hit metrics.
 
 The KV cache lives inside each provider and is model-specific, so Raiker cannot
 share one cache across models. What it does do: (1) send each backend's own
-cache lever where one exists (OpenAI `prompt_cache_key`, llama.cpp
+cache lever where one exists (the chat-completions provider `prompt_cache_key`, llama.cpp
 `cache_prompt`); (2) normalise every provider's `usage` block into one shape so
 cache activity is visible irrespective of the model in use.
 """
@@ -55,13 +55,13 @@ class TestSummarizeUsage:
         out = summarize_model_usage(
             {"prompt_tokens": 100, "completion_tokens": 20, "prompt_tokens_details": {"cached_tokens": 64}}
         )
-        # OpenAI's cached tokens are a subset of prompt_tokens: the uncached
+        # The chat-completions provider's cached tokens are a subset of prompt_tokens: the uncached
         # part is the canonical input, so a cached token is never billed twice.
         assert out["input_tokens"] == 36
         assert out["output_tokens"] == 20
         assert out["cache_read_tokens"] == 64
         assert out["cache_hit"] == 1
-        assert "cache_write_tokens" not in out  # OpenAI reports no write metric
+        assert "cache_write_tokens" not in out  # The chat-completions provider reports no write metric
 
     def test_openai_responses_shape_subtracts_cached_input(self) -> None:
         out = summarize_model_usage(
@@ -81,7 +81,7 @@ class TestSummarizeUsage:
         assert summarize_model_usage({}) == {}
 
 
-# ── OpenAI-compatible cache hints (only where the backend documents one) ───────
+# ── Chat-completions cache hints (only where the backend documents one) ───────
 
 
 def _caps() -> ModelCapabilities:
@@ -132,7 +132,7 @@ class TestOpenAICompatibleHints:
         assert payload["stream_options"] == {"include_usage": True}
 
     def test_ollama_stream_requests_usage(self) -> None:
-        # Ollama's OpenAI-compatible stream emits token counts only when
+        # Ollama's chat-completions stream emits token counts only when
         # include_usage is requested, so the ledger must ask for them.
         payload = _oai_provider("ollama")._payload(_req(), stream=True)
         assert payload["stream_options"] == {"include_usage": True}
@@ -201,7 +201,7 @@ class TestStreamingUsage:
         events = _collect(provider, _req(cache_ttl="5m", stream=True))
         usage_events = [e for e in events if e.event_type == "usage"]
         assert usage_events
-        # DEC-24 step 2 — the input is said as soon as it is billed, so a stopped
+        # The input is said as soon as it is billed, so a stopped
         # turn can record it; the closing event supersedes it with the total.
         assert usage_events[0].metadata["usage"]["input_tokens"] == 100
         merged = usage_events[-1].metadata["usage"]

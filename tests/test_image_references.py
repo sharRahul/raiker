@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""UX-DESIGN-03 — research the owner chose becomes a named, sourced reference.
+"""Research the owner chose becomes a named, sourced reference.
 
-DEC-07 step 5: reference inputs with a disclosure of what leaves the device,
+Reference inputs with a disclosure of what leaves the device,
 research provenance preserved, and research output never silently fed into a
 provider. The rules pinned here:
 

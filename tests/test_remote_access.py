@@ -1,4 +1,4 @@
-"""BUG-347 / BUG-358 — the remote-access configuration, its checks and its starts.
+"""The remote-access configuration, its checks and its starts.
 
 What these hold:
 

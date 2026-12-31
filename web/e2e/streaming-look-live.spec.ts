@@ -1,5 +1,5 @@
 /**
- * Streaming look and feel against a real model (FIXED-1656).
+ * Streaming look and feel against a real model.
  *
  * Needs a fresh `raiker-web` on RAIKER_LIVE_BASE and Ollama on 127.0.0.1:11434
  * serving RAIKER_LIVE_OLLAMA_MODEL. First run chooses that model, then one

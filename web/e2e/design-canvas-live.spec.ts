@@ -3,7 +3,7 @@
  *
  * The review's composition is Assets │ Canvas │ Inspector, with the canvas
  * dominating whenever an asset exists. Every part of that needs a relationship
- * between pictures, which BUG-277 built: a generation records what it was made
+ * between pictures, which this work built: a generation records what it was made
  * from and which of the three requests made it.
  *
  * What this asserts is that the page derives the composition from those fields
@@ -85,7 +85,7 @@ test("an edited asset shows the chain it came from, not everything before it", a
 
 test("the primary action says Edit once there is something to edit", async ({ page }) => {
   test.setTimeout(180_000);
-  // COMPOSER-15 — the word names the act the press performs, and it follows the
+  // The word names the act the press performs, and it follows the
   // state rather than the other way round.
   await expect(page.getByRole("button", { name: "Generate", exact: true })).toBeVisible({
     timeout: 60_000,

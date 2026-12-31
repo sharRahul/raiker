@@ -23,26 +23,26 @@ class MemoryIntegrityReport:
     orphaned_markdown_count: int
     failed_purge_location_count: int
     project_path_inconsistency_count: int
-    #: RAIKER-2025 — the engine each text index is actually built on, and the
+    #: The engine each text index is actually built on, and the
     #: engine this build supports. They differ exactly when a workspace has been
     #: carried to a host whose SQLite is older, which is a real condition an
     #: owner can act on (upgrade, or accept recency ordering) and which nothing
     #: else would surface: an FTS4 index on an FTS5 host answers every query.
     text_search_engine: str = "fts5"
     index_engine_mismatch_count: int = 0
-    #: MEM-09 — the conversation index is a projection of ``turns`` in exactly
+    #: The conversation index is a projection of ``turns`` in exactly
     #: the way the memory index is a projection of ``approved_memory``, and it
     #: was the one projection this report did not know about. A divergence has
     #: no symptom an owner can see: search simply stops finding conversations it
     #: found last week. ``rebuild_conversation_fts()`` is the stated repair.
     conversation_index_count: int = 0
     stale_conversation_index_count: int = 0
-    #: DEC-24 step 6 — indexes SQLite's own ``integrity-check`` reports as
+    #: Indexes SQLite's own ``integrity-check`` reports as
     #: damaged. Drift above is a count that disagrees; this is an index every
     #: search through it fails on. Both are repaired by a rebuild, and neither
     #: is a reason to touch the rows the index was built from.
     damaged_text_indexes: tuple[str, ...] = ()
-    #: DEC-24 step 6 — stored vectors that are not an array of their own
+    #: Stored vectors that are not an array of their own
     #: dimensions. Retrieval skips them, so the memories behind them are not
     #: found by meaning; removing them lets the index action embed them again.
     damaged_vector_count: int = 0
@@ -84,7 +84,7 @@ def inspect_memory_integrity(*, store: SQLiteStore, workspace_root: str | Path) 
             AND (valid_until IS NULL OR valid_until > ?) AND superseded_at IS NULL""", (now, now, now)
         ).fetchone()[0])
         fts_count = index_count(connection, "approved_memory_fts")
-        # MEM-09 — the same comparison, for the index behind Search chats. The
+        # The same comparison, for the index behind Search chats. The
         # expected count is what `_rebuild_conversation_fts` would insert: one
         # row per non-empty prompt and one per non-empty answer.
         conversation_index_count = index_count(connection, "conversation_fts")

@@ -1,4 +1,4 @@
-"""Move Raiker to another machine (RU-17).
+"""Move Raiker to another machine.
 
 ``POST /api/move/export`` hands the owner a passphrase-sealed move file to
 save; it carries the workspace key inside the seal, so it takes a recent

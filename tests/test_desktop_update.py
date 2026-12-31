@@ -1,4 +1,4 @@
-"""DIST-10 — a desktop package is updated by its own installer, after the same checks."""
+"""A desktop package is updated by its own installer, after the same checks."""
 
 from __future__ import annotations
 

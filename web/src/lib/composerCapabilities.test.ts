@@ -1,4 +1,4 @@
-// COMPOSER-19 — the composer's capability contract, held to its two rules.
+// The composer's capability contract, held to its two rules.
 //
 // The composer's bar grew by accretion: every capability Raiker gained arrived
 // as one more permanent control, because a permanent control is the cheapest

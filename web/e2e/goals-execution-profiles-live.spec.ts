@@ -1,5 +1,5 @@
 /**
- * PA-D01 / PA-D02 / PA-D06, against a running host: an execution profile made
+ * A live check, against a running host: an execution profile made
  * in Settings, a goal drafted, accepted, refused by Private local and run under
  * Balanced on a real hosted model, its outcome assessed from evidence, Home's
  * Goals board, and Stop.
@@ -10,9 +10,6 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Goals and execution
- * profiles"): RT-GOAL-01 … RT-GOAL-07.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -140,7 +137,7 @@ test("RT-GOAL-04 — under Balanced the step runs on the real model and the goal
   await expect(detail.getByText(/Balanced \(version 1\)/)).toBeVisible();
   await expect(detail.getByText(/Answered by: anthropic — all within the profile/)).toBeVisible();
   await capture(page, `${SHOTS}/04-partly-done-steps-finished.png`, detail);
-  // PA-D02: Balanced keeps personal memory off a hosted model, and the step
+  // Balanced keeps personal memory off a hosted model, and the step
   // recorded that it was withheld.
   const goals = await page.evaluate(async () => (await fetch("/api/goals", { credentials: "include" })).json());
   const goal = goals.goals.find((g: { title: string }) => g.title === "Pack for a day hike");

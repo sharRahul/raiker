@@ -1,5 +1,5 @@
 /*
- * DW-02 / DW-07 / DW-11 — the Documents workspace: open a design, edit it by
+ * The Documents workspace: open a design, edit it by
  * typed operations against the version on screen, review an agent proposal
  * before anything applies, and hand a frame to Build as context.
  */

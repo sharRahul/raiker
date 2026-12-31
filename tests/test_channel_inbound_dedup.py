@@ -1,4 +1,4 @@
-"""DEC-14 steps 4 and 8 — a re-sent event is one message, and every scope has a budget.
+"""A re-sent event is one message, and every scope has a budget.
 
 Telegram re-sends an update it got no 2xx for, and a routed turn can outlast
 its patience; before the provider's event id was kept, each re-send was a
@@ -179,7 +179,7 @@ def test_a_repeat_is_recorded_in_the_audit_log(telegram: tuple[Path, TestClient]
     assert any('"duplicate_event"' in payload for payload in rejected)
 
 
-# ── DEC-14 step 8 — the channel's and the host's budgets ─────────────────────
+# ── The channel's and the host's budgets ─────────────────────
 
 
 def test_a_channel_is_bounded_across_all_its_senders(
@@ -246,7 +246,7 @@ def test_the_wider_budgets_default_to_multiples_of_the_senders(monkeypatch: pyte
     assert channel_inbound_global_limit() == 50
 
 
-# ── DEC-14 step 3 — who an allowed sender is, as their own messages say ──────
+# ── Who an allowed sender is, as their own messages say ──────
 
 
 def test_an_allowed_sender_is_named_as_they_name_themselves(

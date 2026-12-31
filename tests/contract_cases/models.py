@@ -191,7 +191,7 @@ def _routing(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
 
 
 class _FakeCodex:
-    """A local Codex client already signed in to a ChatGPT subscription."""
+    """A local subscription client already signed in to a subscription."""
 
     async def status(self, _principal_id: str) -> Any:
         from raiker.models.codex_app_server import CodexAccountStatus
@@ -264,7 +264,7 @@ def _fake_image_provider(monkeypatch: Any) -> None:
 
 
 def _stored_image(deleted: bool, suffix: str = "") -> Seed:
-    """UX-DESIGN-01 — one picture already in the owner's gallery (or in
+    """One picture already in the owner's gallery (or in
     Recently deleted), so the lifecycle routes answer about a real row."""
 
     def seed(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
@@ -301,7 +301,7 @@ def _stored_image(deleted: bool, suffix: str = "") -> Seed:
 
 
 def _image_lineage(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """DEC-07 step 4 — an edit on top of an original, so the head can go back."""
+    """An edit on top of an original, so the head can go back."""
     _stored_image(deleted=False)(ws, client, h)
     store = SQLiteStore(ws)
     store.record_image_generation(

@@ -6,7 +6,7 @@ whether a connector vault has been configured. It is auto-generated on first use
 never entered through the UI, and its absence does not trigger connector
 fail-closed behavior.
 
-DEC-24 step 6 — "first use" is a fact about the workspace, not about the key
+"first use" is a fact about the workspace, not about the key
 file. The same key derives the encrypted store's key, so a key file that has
 gone missing while ``raiker.db`` is still there is not a first use: a new key
 would open nothing, and written into the old key's place it would make the
@@ -35,12 +35,12 @@ def app_key_path(workspace_root: str | Path) -> Path:
 
 
 def next_key_path(workspace_root: str | Path) -> Path:
-    """BUG-354 — where a rotation stages the new key before the re-key."""
+    """Where a rotation stages the new key before the re-key."""
     return app_key_path(workspace_root).with_name(_KEY_FILENAME + ".next")
 
 
 def retired_keys_dir(workspace_root: str | Path) -> Path:
-    """BUG-354 — keys a rotation retired, kept for the backups made with them."""
+    """Keys a rotation retired, kept for the backups made with them."""
     return internal_io_path(Path(workspace_root).resolve() / _KEY_DIRNAME / "retired-keys")
 
 
@@ -101,7 +101,7 @@ def ensure_app_key(workspace_root: str | Path) -> bytes:
 
 
 def app_fernet(workspace_root: str | Path) -> MultiFernet:
-    """Seal with the current key; open with it or any retired one (BUG-354).
+    """Seal with the current key; open with it or any retired one.
 
     A rotation re-seals every token it finds, but a token written by another
     thread in the instant before the new key took over would otherwise be

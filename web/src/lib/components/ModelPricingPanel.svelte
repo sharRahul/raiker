@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Models → Pricing (BUG-21).
+   * Models → Pricing.
    *
    * The registry made visible. Every claim the product makes about what a turn
    * cost traces back to one row here, so this panel states all of it rather than
@@ -373,7 +373,7 @@
 
   .pricing { display: grid; gap: var(--space-3); }
   .pricing-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-  /* FIXED-1406 — the same title size as the usage section above it. */
+  /* The same title size as the usage section above it. */
   .pricing-head h2 { margin: 0 0 .25rem; font-size: var(--text-base); }
   .sub { color: var(--text-2); font-size: var(--text-sm); margin: 0; max-width: 68ch; line-height: 1.5; }
   .ok-note { color: var(--ok); font-size: var(--text-sm); margin: 0; font-weight: 500; }

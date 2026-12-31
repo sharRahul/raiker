@@ -77,7 +77,7 @@ describe("highlight — BUG-23 local grammar path", () => {
   });
 });
 
-// B13 — the file viewer has no fence to read a language off, only a name.
+// The file viewer has no fence to read a language off, only a name.
 describe("languageForFilename", () => {
   it("reads a language off an extension the highlighter ships", () => {
     expect(languageForFilename("src/main.py")).toBe("py");

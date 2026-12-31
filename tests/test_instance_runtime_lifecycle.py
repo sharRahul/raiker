@@ -1,6 +1,6 @@
 """A mounted instance is a workspace, not only a route.
 
-GCR-07, GCR-08 and GCR-09. Three defects that all live in the same half-page of
+Three defects that all live in the same half-page of
 ``raiker/api/app.py``: a second Raiker user's background work never started, a
 failed first-account registration left an instance that blocked its own retry,
 and the registry that says which instances exist was written non-atomically from
@@ -45,7 +45,7 @@ def _create(client: TestClient, name: str, **extra: object) -> object:
     return client.post("/api/instances", json={"name": name, **extra})
 
 
-# ── GCR-07 ───────────────────────────────────────────────────────────────────
+# ── Mounted instances ───────────────────────────────────────────────────────────────────
 
 
 def test_a_mounted_instance_gets_its_own_background_services(app: FastAPI, workspace: Path) -> None:
@@ -81,7 +81,7 @@ def test_an_instance_present_at_boot_is_started_by_the_root_lifespan(
         assert rebooted.state.instance_apps["alex"].state.attached_root_watcher is not None
 
 
-# ── GCR-08 ───────────────────────────────────────────────────────────────────
+# ── A failed first account ───────────────────────────────────────────────────────────────────
 
 
 def test_a_failed_first_account_leaves_nothing_behind_and_the_retry_works(
@@ -116,7 +116,7 @@ def test_a_failed_first_account_leaves_nothing_behind_and_the_retry_works(
         assert client.get("/instances/alex/api/health").status_code == 200
 
 
-# ── GCR-09 ───────────────────────────────────────────────────────────────────
+# ── The instance registry ───────────────────────────────────────────────────────────────────
 
 
 def test_the_registry_is_published_atomically(workspace: Path) -> None:
@@ -129,7 +129,7 @@ def test_the_registry_is_published_atomically(workspace: Path) -> None:
     def read_forever() -> None:
         # Through the product's own reader: on Windows a raw open is refused
         # for a moment around each replace, and the reader waits that out
-        # (BUG-310) rather than reporting the registry missing.
+        # rather than reporting the registry missing.
         while not stop.is_set():
             try:
                 seen.append(_read_instance_registry(workspace))
@@ -176,7 +176,7 @@ def test_the_same_name_twice_is_refused_once(app: FastAPI) -> None:
         assert _create(client, "alex").status_code == 409  # type: ignore[attr-defined]
 
 
-# ── BUG-310 ──────────────────────────────────────────────────────────────────
+# ── Files Windows keeps open ──────────────────────────────────────────────────────────────────
 #
 # Windows refuses two things Linux allows: replacing a file another handle has
 # open, and removing a directory a handle is open in. Neither can be produced on

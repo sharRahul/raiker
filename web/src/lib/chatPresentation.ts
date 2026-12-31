@@ -17,7 +17,7 @@ export type ToolFamily =
   | "plan"
   | "tool";
 
-/** One glyph per family (BUG-206 slice C). An unknown family is still a tool. */
+/** One glyph per family. An unknown family is still a tool. */
 const FAMILY_ICON: Record<ToolFamily, IconName> = {
   "file-read": "file",
   "file-write": "file-edit",
@@ -60,9 +60,9 @@ export interface ToolCallRow {
   /** Named reasons, present only for a refusal or a failure. */
   reasons: string[];
   remediationRoute?: string;
-  /** B4 — the switch that refused this call, when that was the only reason. */
+  /** The switch that refused this call, when that was the only reason. */
   gateCapability?: string;
-  /** TOOL-72 — a suggested connection: the card under the row, from the catalogue. */
+  /** A suggested connection: the card under the row, from the catalogue. */
   connection?: ConnectionSuggestion;
   /** A web read's alerts (owner's decision 2026-10-25: alert, never refuse). */
   alerts?: { kind: string; message: string }[];
@@ -170,7 +170,7 @@ function str(value: unknown): string {
 }
 
 /**
- * Every tool call this turn made, in call order (BUG-206 slices D and E).
+ * Every tool call this turn made, in call order.
  *
  * Built only from `kind: "tool"` events, which the runtime emits beside the
  * durable `tool_started` / `tool_completed` / `tool_failed` record. The client
@@ -266,7 +266,7 @@ export function hasRunningTool(rows: ToolCallRow[]): boolean {
 }
 
 /**
- * The model's own reasoning for this turn, in arrival order (BUG-207 slice C).
+ * The model's own reasoning for this turn, in arrival order.
  *
  * Empty means the turn produced none — reasoning was off, the model did not
  * think, or the provider does not return it. Nothing stands in for absent
@@ -288,7 +288,7 @@ export function collectReasoning(events: StreamEvent[]): string {
 }
 
 /**
- * QUI-C03 — the one line above the running turn's controls that says what it
+ * The one line above the running turn's controls that says what it
  * is doing now.
  *
  * Read from the turn's own events, never invented: a call waiting on the owner
@@ -299,7 +299,7 @@ export function collectReasoning(events: StreamEvent[]): string {
  */
 export function workingLine(rows: readonly ToolCallRow[]): string {
   const waiting = rows.find((row) => row.state === "waiting");
-  // QUI-F02 — a question is not a decision: the turn waits for an answer.
+  // A question is not a decision: the turn waits for an answer.
   if (waiting) return waiting.toolName === "ask_owner_question" ? "Waiting for your answer" : "Waiting for your decision";
   const inFlight = [...rows].reverse().find((row) => row.state === "running");
   if (inFlight) return inFlight.action ? `${inFlight.label} · ${inFlight.action}` : inFlight.label;
@@ -347,7 +347,7 @@ export function stoppedAnswer(status: string | null | undefined, answer: string)
 }
 
 /**
- * QUI-C03 — one line under a settled turn that did something, saying how it
+ * One line under a settled turn that did something, saying how it
  * ended.
  *
  * Only for turns that used tools: a plain answer needs no "Completed" under it.
@@ -376,7 +376,7 @@ export function turnOutcome(status: string | null | undefined, rows: readonly To
 /**
  * A turn Raiker refused before sending it, and where the owner changes that.
  *
- * An execution profile that does not allow the model (BUG-356), or a project
+ * An execution profile that does not allow the model, or a project
  * whose RAIKER.md needs review, ends the stream with its own final event. Such
  * a turn was never sent, so it is drawn the way a goal step's refusal is: the
  * reason in words and one link to the setting, never *Not done — The turn
@@ -405,7 +405,7 @@ export function refusalFromFinal(event: {
   const route = typeof payload.settings_route === "string" && payload.settings_route.startsWith("#/") ? payload.settings_route : known.fallback;
   const message =
     (typeof payload.message === "string" && payload.message) || event.response?.message || "Raiker did not send this turn.";
-  // The label already says it; "Not sent · Not sent: …" read twice (RT-1116-01).
+  // The label already says it; "Not sent · Not sent: …" read twice.
   return { label: "Not sent", message: message.replace(/^Not sent:\s*/i, ""), href: route, action: known.action };
 }
 

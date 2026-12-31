@@ -7,7 +7,7 @@ const SETTLE_MS = 1500;
 
 /**
  * Keeps a transcript at its end while an answer is written, unless the reader
- * scrolls up to read (QUI-C08). Shared by Chat and Build.
+ * scrolls up to read. Shared by Chat and Build.
  *
  * Only an upward scroll stops it. "Not at the end" is not enough: the answer
  * growing, a header wrapping or Thinking folding all move the end away without

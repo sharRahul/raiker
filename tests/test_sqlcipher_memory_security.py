@@ -1,4 +1,4 @@
-"""BUG-86 — locked memory must bound the keyed-connection population, and a
+"""Locked memory must bound the keyed-connection population, and a
 store that will not open must say so instead of failing sign-in generically.
 
 The reproduction on Linux was: ``ulimit -l`` of 8 MB, a request threadpool
@@ -113,7 +113,7 @@ def test_memory_security_auto_enables_only_after_a_passing_probe(
 ) -> None:
     """Unset is ``auto``: lock key pages only once a probe proves the platform allows it.
 
-    The probe is what stands between ``auto`` and BUG-86's lockout, so a passing
+    The probe is what stands between ``auto`` and the lockout, so a passing
     probe enables it and ``on`` is honoured as a requirement. There is no
     ``off`` any more.
     """
@@ -142,7 +142,7 @@ def test_the_pragma_is_set_explicitly_to_off_when_the_probe_fails(
 ) -> None:
     """Set on every connection, so the posture never depends on the build.
 
-    BUG-205 — this used to read the pragma back and demand ``0``. That is not a
+    This used to read the pragma back and demand ``0``. That is not a
     property the platform offers: ``cipher_memory_security`` is process-global in
     the bundled SQLCipher build and latches one way, so any earlier test in the
     same process that enabled it leaves this reading ``1`` however many fresh
@@ -196,7 +196,7 @@ def test_a_process_that_never_enabled_the_pragma_really_reads_it_back_off(
     """The read-back assertion the test above cannot make in a shared process.
 
     Run in a pristine interpreter, so it measures the platform rather than the
-    order the suite happened to run in (BUG-205). This is the check that would
+    order the suite happened to run in. This is the check that would
     catch Raiker opening keyed connections with memory security on after the
     probe said this host cannot hold it.
     """
@@ -226,7 +226,7 @@ def test_the_posture_reports_the_pragma_in_force_not_only_the_one_resolved(
 ) -> None:
     """A latched process must not report ``off`` while every connection is ``on``.
 
-    BUG-205 — the latch sticks only in the safe direction, so this can never
+    The latch sticks only in the safe direction, so this can never
     understate protection. It can overstate a *change*: a re-resolution that
     came back ``off`` would otherwise read ``off`` on the health surface while
     the process kept locking pages. Health says which of the two it is.
@@ -271,7 +271,7 @@ def test_a_refused_lock_fails_closed_by_name_when_the_owner_demanded_it(
     monkeypatch.setattr(SQLiteStore, "_open_keyed", refusing_open)
     # A platform that refuses locked pages refuses them to every store, not
     # only the workspace's: without this the real scratch probe opens, and
-    # the refusal reads as a damaged file (FIXED-812).
+    # the refusal reads as a damaged file.
     monkeypatch.setattr("raiker.storage.sqlite._scratch_store_opens", lambda: False)
     # The probe above is faked as supported, so seeding from the template must
     # not open a real database with locked pages: on a host whose SQLCipher
@@ -306,7 +306,7 @@ def test_store_health_reports_the_unopenable_store_rather_than_ok(
     monkeypatch.setattr(SQLiteStore, "_open_keyed", refusing_open)
     # A platform that refuses locked pages refuses them to every store, not
     # only the workspace's: without this the real scratch probe opens, and
-    # the refusal reads as a damaged file (FIXED-812).
+    # the refusal reads as a damaged file.
     monkeypatch.setattr("raiker.storage.sqlite._scratch_store_opens", lambda: False)
     close_cached_connections()
     view = store_health(tmp_path)

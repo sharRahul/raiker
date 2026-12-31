@@ -1,4 +1,4 @@
-"""One turn in flight per conversation, enforced at the gateway (review 05 §3)."""
+"""One turn in flight per conversation, enforced at the gateway."""
 
 from __future__ import annotations
 

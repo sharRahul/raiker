@@ -126,7 +126,7 @@ def test_enable_requires_threat_model_ack(tmp_path: Path) -> None:
 def test_hosted_embedding_without_a_saved_connection_fails_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """EGR-17: an environment key alone does not authorize an off-machine embedding."""
+    """An environment key alone does not authorize an off-machine embedding."""
     monkeypatch.setenv("OPENAI_API_KEY", "test-key-never-real")
     ws = _ws(tmp_path)
     _enable(ws)

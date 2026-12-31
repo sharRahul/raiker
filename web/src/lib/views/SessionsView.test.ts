@@ -73,7 +73,7 @@ describe("SessionsView organisation", () => {
     expect(rows[1].textContent).toContain("Second chat");
   });
 
-  // BUG-303 — pin, rename, archive, move and the tag editor were here. They
+  // Pin, rename, archive, move and the tag editor were here. They
   // are how somebody organises the conversations they work in; this is the page
   // whose job is audit. The tests that asserted them now live beside the
   // controls, in SearchChatView.test.ts.
@@ -170,7 +170,7 @@ describe("SessionsView organisation", () => {
   });
 
   it("renders a tag as a label rather than as something to edit", async () => {
-    // BUG-303 — reading a tag is finding a record, which is this page's job.
+    // Reading a tag is finding a record, which is this page's job.
     // Applying one is filing a conversation, which is not.
     stubFetch(SESSIONS_ROUTE);
     render(SessionsView);
@@ -260,7 +260,7 @@ describe("SessionsView organisation", () => {
     await fireEvent.click(screen.getByLabelText("Show archived sessions"));
     await waitFor(() => expect(screen.getByText("Archived chat")).toBeInTheDocument());
 
-    // BUG-303 — an archived conversation still has evidence to read, so the
+    // An archived conversation still has evidence to read, so the
     // inspector still reaches it. Restoring it is done on Chats, where
     // archiving it was.
     const row = screen.getByText("Archived chat").closest("tr")!;
@@ -273,7 +273,7 @@ describe("SessionsView organisation", () => {
     ).toHaveAttribute("href", "#/search-chat");
   });
 
-  // REM-SESSIONS — the row used to carry an "Open" link straight into Chat,
+  // The row used to carry an "Open" link straight into Chat,
   // which made the evidence inspector a second place to resume a conversation.
   // Resuming lives in Chats; the row here opens the record.
   it("offers no per-row way to resume a conversation", async () => {
@@ -372,7 +372,7 @@ describe("SessionsView organisation", () => {
 
     await fireEvent.click(await screen.findByText("Second chat"));
 
-    // REM-SESSIONS / REM-THREAD-03 — one way back, named for the surface this
+    // One way back, named for the surface this
     // conversation was done on, rather than the two side-by-side guesses
     // ("Open in chat" / "Open in Build") every session used to be offered.
     expect(screen.getByRole("link", { name: "Resume in Chat" })).toHaveAttribute(
@@ -406,7 +406,7 @@ describe("SessionsView organisation", () => {
 });
 
 describe("SessionsView renders a reopened turn as the parts it declared", () => {
-  // BUG-300 — Sessions reads a stored turn, not a live response, so it printed
+  // Sessions reads a stored turn, not a live response, so it printed
   // the raw `raiker:table` fence and its JSON where the conversation showed a
   // table. The parts arrive already split by the runtime.
   const ANSWER =

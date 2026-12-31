@@ -1,6 +1,6 @@
 """Keeping the connector vault key in the operating system's own key store.
 
-DIST-08 (docs/adr/ADR-0003-desktop-distribution.md, "Secrets"). The connector
+The connector
 vault key encrypts every provider API key and OAuth token Raiker holds. Until
 now it lived only in ``.raiker/vault.key`` at mode 0600 — protected by file
 permissions, and readable by anything that runs as the owner or copies the

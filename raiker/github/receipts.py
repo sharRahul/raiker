@@ -1,6 +1,6 @@
-"""BR-12 — what GitHub confirmed about a pull request Raiker opened.
+"""What GitHub confirmed about a pull request Raiker opened.
 
-The create call's response says a pull request exists. BR-12 asks for more
+The create call's response says a pull request exists. The design asks for more
 than that: *push output alone does not prove a PR exists*, and a reviewer needs
 the branch, commit, number and URL from the provider itself. So after the
 create call succeeds, the pull request is read back from GitHub — the same

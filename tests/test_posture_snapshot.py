@@ -1,4 +1,4 @@
-"""Workstream F / Slice F1 (ZT-3) — posture snapshot on every governed action.
+"""Posture snapshot on every governed action.
 
 A posture snapshot records "who was in control, on what session, how strongly
 authenticated, and by what decision path" for every governed execution. These

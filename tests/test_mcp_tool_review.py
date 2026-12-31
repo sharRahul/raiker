@@ -1,4 +1,4 @@
-"""DEC-15 step 10 — a server's authority grows only by the owner's review.
+"""A server's authority grows only by the owner's review.
 
 A re-enumeration used to replace the stored tool list outright, so a server the
 owner had accepted with harmless tools could come back offering more, or keep a
@@ -333,7 +333,7 @@ def test_a_held_tool_never_speaks_for_the_server(store: SQLiteStore, workspace: 
 
 
 def test_acceptance_is_of_the_declaration_the_owner_read(tmp_path: Path) -> None:
-    """§13.2 item 6 — a tool reworded between the card and the click is not accepted.
+    """A tool reworded between the card and the click is not accepted.
 
     A server re-enumerates on every session. Accepting by name "as declared now"
     would accept the newer sentence that no one read; the page sends the

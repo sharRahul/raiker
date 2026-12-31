@@ -35,7 +35,7 @@ test("capture every application page from a live instance", async ({ page }) => 
   // The one console error a sweep may forgive, and the condition it has to meet
   // — see `hubReachability`. The panel has to be saying it, or this still fails.
   const hub = hubReachability(page);
-  // The five-stage setup wizard is modal over a brand-new instance (FIXED-172),
+  // The five-stage setup wizard is modal over a brand-new instance,
   // so a sweep that does not finish it photographs the wizard once per
   // destination instead of the pages underneath. The shared sign-in does that as
   // part of arriving, from whichever stage the workspace resumes on.
@@ -53,7 +53,7 @@ test("capture every application page from a live instance", async ({ page }) => 
       await expect(page.getByText("Hugging Face could not be reached")).toBeVisible();
     }
     // Found 2026-09-15. This wrote the page catalogue into
-    // `docs/plans/screenshots/pages/`, which `docs/plans/README.md` describes
+    // the old screenshots folder, whose own notes describe it
     // as *historical* evidence that "may intentionally contain obsolete
     // states", while `output/playwright/README.md` names exactly one generator
     // for the current catalogue — `ui-sweep-responsive-live` — and one place
@@ -70,7 +70,7 @@ test("capture every application page from a live instance", async ({ page }) => 
 });
 
 /**
- * The width sweep that found FIXED-395's three mobile bleeds, kept as a guard
+ * The width sweep that found the three mobile bleeds, kept as a guard
  * rather than as a thing somebody remembers to do.
  *
  * It asserts the property rather than a screenshot: nothing in the routed view
@@ -98,7 +98,7 @@ test("no destination bleeds sideways at any width", async ({ page }) => {
 });
 
 /**
- * QUI-G01 — how tall each destination is and how many controls it shows, at
+ * How tall each destination is and how many controls it shows, at
  * the two laptop sizes the budget names. A report for now: it is attached to
  * the run and printed, and fails only if nothing could be measured. Once the
  * long pages are rebuilt the last line becomes `expect(over).toEqual([])`.
@@ -120,6 +120,6 @@ test("size budgets (QUI-G01)", async ({ page }, testInfo) => {
   await testInfo.attach("size-budgets.json", { body: JSON.stringify(rows, null, 2), contentType: "application/json" });
   console.log(`QUI-G01: ${over.length} of ${rows.length} measurements over budget\n${over.join("\n")}`);
   expect(rows.length).toBe(BUDGET_VIEWPORTS.length * DESTINATIONS.length);
-  // QUI-G01 — a failing check since 2026-11-14 (FIXED-1446..1448 fitted the last pages).
+  // A failing check since 2026-11-14 (the last pages were fitted later).
   expect(over).toEqual([]);
 });

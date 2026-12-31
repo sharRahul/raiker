@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What a route answers with, where the route itself assembles the answer.
 
-OPT-01/OPT-02 Stage B. A read model's view already describes its route's
+A read model's view already describes its route's
 response; a route that builds its body in place had nothing that did, so the
 OpenAPI document could not name a field of it and the browser kept its own copy.
 Each view here is that body, built by the route through ``serialize_dto`` — so

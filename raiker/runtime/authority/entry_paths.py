@@ -1,6 +1,6 @@
 """What actually reaches each capability, and what actually governs it.
 
-**Why this exists (GEP-04).** Every capability with a real executor has a gate,
+**Why this exists.** Every capability with a real executor has a gate,
 and the Capabilities page renders that gate as a switch. A gate may decide
 nothing: nothing in the product may construct a governed action for the
 capability, or the work it names may happen through a *different* control the
@@ -24,10 +24,10 @@ every capability the action router can route a gate decision onto**:
 ``tests/test_governance_entry_paths.py`` asserts this table against
 ``REAL_EXECUTOR_CAPABILITIES``, ``CAPABILITY_GATE_MAP``, ``TOOL_DEFINITIONS`` and
 ``EXECUTABLE_ON_APPROVAL``, so a new executor, a new tool, a new relay or a new
-routed gate cannot land without classifying itself. That test is invariant **I3**
-in ``docs/plans/GOVERNANCE_ENTRY_PATHS.md`` §5.
+routed gate cannot land without classifying itself. That test is what
+keeps the table complete.
 
-**I3c (BUG-297)** covers governance gates with no executor of their own:
+It also covers governance gates with no executor of their own:
 anything the router can route onto is classified here, never answered
 ``own_gate`` by default, because that is the set the Permissions page can offer
 a control for.
@@ -48,11 +48,11 @@ ENTRY_APPROVAL_RELAY = "approval_relay"
 #: A control-plane service method builds the action — human-only, owner-scoped.
 ENTRY_CONTROL_PLANE = "control_plane"
 #: The caller reads the gate itself through ``capability_admission`` rather than
-#: routing an action. §4 of ``GOVERNANCE_ENTRY_PATHS.md``.
+#: routing an action. They are the reviewed exceptions.
 ENTRY_LOCAL_ADMISSION = "local_admission"
 
 #: A capability the router assigns *in place of* another, so it is reached by
-#: exactly the paths that reach the one it replaces (BUG-308). A ``shell`` or
+#: exactly the paths that reach the one it replaces. A ``shell`` or
 #: ``process`` action whose program runs code on the host is reclassified to
 #: ``host_network_code_execution`` before any gate is read — by the model tool
 #: that proposed it, and again when an approval relays it — so its entries are
@@ -123,7 +123,7 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("file_write_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("patch_apply_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
     _own("shell_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
-    # BUG-308 — the router reclassifies a `shell`/`process` action that runs
+    # The router reclassifies a `shell`/`process` action that runs
     # code on the host to this capability, and `run_command` asks the same
     # placement under a session grant; both then read this gate by name.
     _own("host_network_code_execution", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY),
@@ -149,7 +149,7 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("graph_indexing_runtime", ENTRY_MODEL_TOOL),
     # The approval relay carries an approved browser_act.
     _own("web_fetch", ENTRY_MODEL_TOOL, ENTRY_APPROVAL_RELAY, ENTRY_LOCAL_ADMISSION),
-    # B7 — delegation answers to its own switch. The subagent's steps are still
+    # Delegation answers to its own switch. The subagent's steps are still
     # re-brokered one at a time against the read-only delegable set, so the gate
     # decides *whether the owner allows delegation at all*, not what a subagent
     # may touch once delegated.
@@ -167,10 +167,10 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     _own("mcp_builder_runtime", ENTRY_CONTROL_PLANE),
     _own("mcp_connector_runtime", ENTRY_CONTROL_PLANE, ENTRY_LOCAL_ADMISSION),
     _own("external_channel_runtime", ENTRY_CONTROL_PLANE),
-    # BUG-234 / GEP-04 — the install is a governed action now, raised by the
+    # The install is a governed action now, raised by the
     # terminal's `/plugin-plan <manifest> --install` and routed like any other.
     _own("plugin_install", ENTRY_CONTROL_PLANE),
-    # ── Reached by a caller that reads the gate itself (§4) ────────────────
+    # ── Reached by a caller that reads the gate itself ────────────────
     _own("advisor_model_runtime", ENTRY_LOCAL_ADMISSION),
     _own("vector_embedding_runtime", ENTRY_LOCAL_ADMISSION),
     _own("hosted_model_runtime", ENTRY_LOCAL_ADMISSION),
@@ -237,7 +237,7 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
         "Local email drafts have no owner surface and no model tool. Nothing "
         "drafts, and nothing has ever sent.",
     ),
-    # ── BUG-297: the governance gates, which have no executor of their own ──
+    # ── The governance gates, which have no executor of their own ──
     #
     # These three are not executed. They are read by `ActionRouter.route` when a
     # governed *identity* mutation is proposed, so the thing a gate decides here
@@ -247,17 +247,17 @@ _ENTRIES: tuple[CapabilityEntry, ...] = (
     # earning it.
     _own("admin_mutation", ENTRY_CONTROL_PLANE),
     _own("role_mutation", ENTRY_CONTROL_PLANE),
-    # BUG-298 — no `policy_mutation` row: a routed gate nothing proposes is a
+    # No `policy_mutation` row: a routed gate nothing proposes is a
     # switch over nothing. Policy is process configuration the runtime reads —
-    # deliberately not editable from a browser session — and `docs/guide/` and `SECURITY_AND_POLICY.md`
-    # say so where an owner looks.
+    # deliberately not editable from a browser session — and the guide
+    # says so where an owner looks.
     # ── The sensitive domains: registered, fail-closed, and reached by nothing ─
     #
     # Each has an executor class that returns `not_implemented`, and none of them
     # is registered in the default registry, so `has_executor` is false and the
     # Permissions page already shows them as futures rather than as controls.
     # They are classified here because the router maps a gate for each, and the
-    # BUG-297 invariant is that a routed gate is classified rather than assumed.
+    # earlier invariant is that a routed gate is classified rather than assumed.
     _no_path(
         "finance_runtime",
         "No surface and no model tool proposes a finance action. The executor "

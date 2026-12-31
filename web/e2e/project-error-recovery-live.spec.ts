@@ -1,4 +1,4 @@
-/** QUI-G06: running host, real project UI writes, explicit fault injection.
+/** Running host, real project UI writes, explicit fault injection.
  * No deletion, move, folder attachment or export reaches the host. One disposable
  * fixture is archived and restored through the UI.
  */

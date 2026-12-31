@@ -4,7 +4,7 @@
   /**
    * What the evidence inspector may do to a conversation.
    *
-   * BUG-303 — organising conversations (rename, move, pin, archive) is on
+   * Organising conversations (rename, move, pin, archive) is on
    * Chats, where work is resumed; this inspector's job is audit.
    *
    * **Delete** is here, deliberately. It removes the audit record — the turns and
@@ -24,7 +24,7 @@
     sessionId, title, origin = "chat", onDelete,
   }: {
     sessionId: string; title: string;
-    /** REM-THREAD-03 — which surface owns this conversation, so the copied
+    /** Which surface owns this conversation, so the copied
      *  link opens where the work was done. */
     origin?: string;
     onDelete: () => void;

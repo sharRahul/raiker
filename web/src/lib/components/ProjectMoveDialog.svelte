@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * UX-PROJ-06 — move a project by choosing where it goes, in the tree it goes into.
+   * Move a project by choosing where it goes, in the tree it goes into.
    *
    * The destinations are drawn as the hierarchy, indented, so "inside what" is
    * visible. The project and everything under it stay in the list, disabled,

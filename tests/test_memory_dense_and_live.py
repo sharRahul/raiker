@@ -1,4 +1,4 @@
-"""Memory that stays dense (Hermes) and live within a conversation (Claude).
+"""Memory that stays dense, and live within a conversation.
 
 * A save that repeats a remembered fact is not stored twice.
 * ``replaces`` patches a fact: the old record is superseded, not piled on.

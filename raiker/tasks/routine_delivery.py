@@ -1,4 +1,4 @@
-"""QUI-F06 — a routine's results, also sent to a connected channel.
+"""A routine's results, also sent to a connected channel.
 
 A routine's result always lands on Home and in its own conversation. The owner
 may also have it sent to a paired channel (Telegram, Slack, a webhook), which

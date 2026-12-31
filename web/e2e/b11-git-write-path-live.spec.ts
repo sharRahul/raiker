@@ -1,5 +1,5 @@
 /**
- * B11 against a running `raiker-web` — the agent can commit and propose the work.
+ * A live check against a running `raiker-web` — the agent can commit and propose the work.
  *
  * Before this, Build's git surface was `status`, `diff` and `log`: it could read
  * a repository and describe a change it could neither commit nor propose. This
@@ -38,7 +38,7 @@ function git(...args: string[]): string {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -73,7 +73,7 @@ async function setCapability(label: string, action: "Turn on" | "Turn off", reas
 async function newChat() {
   await page.goto(`${BASE}/#/new-chat`);
   const reset = page.getByRole("button", { name: "New chat", exact: true });
-  // QUI-Q05 — the control exists only once there is a conversation to leave.
+  // The control exists only once there is a conversation to leave.
   if ((await reset.isVisible()) && (await reset.isEnabled())) await reset.click();
   await expect(page.getByPlaceholder("What would you like Raiker to do?")).toBeVisible({ timeout: 30_000 });
 }
@@ -119,7 +119,7 @@ test("a provider key is added through the UI and a model selected", async () => 
 
 test("Git writes is an owner control on the Permissions page", async () => {
   test.setTimeout(180_000);
-  // B11's capability is the owner's, not the runtime's: one named switch over
+  // The capability is the owner's, not the runtime's: one named switch over
   // "may the agent change my repository", beside the file and memory ones.
   await setCapability("Approval execution relay", "Turn on", "approvals should do what they say");
   await setCapability("Git writes", "Turn on", "let an approved commit really be recorded");
@@ -228,7 +228,7 @@ test("the owner's off switch still wins, and says so before the decision", async
 
 test("proposing the work outward is a decision too, and the connector gate holds", async () => {
   test.setTimeout(300_000);
-  // The outward half of B11. The GitHub connector is off, so this proves the
+  // The outward half of the write path. The GitHub connector is off, so this proves the
   // whole path up to the boundary — the model can propose it, the runtime raises
   // a real decision naming the repository, and the owner's gate keeps it from
   // being sent. Actually sending one is deliberately not automated: it leaves

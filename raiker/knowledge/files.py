@@ -230,7 +230,7 @@ class ManagedFileService:
         return internal_io_path(root.path)
 
     def _managed_project_root(self, root_subpath: str, projects_root: Path) -> Path:
-        """Resolve legacy `projects/<slug>` rows into Task 2's destination."""
+        """Resolve legacy `projects/<slug>` rows into the project destination."""
 
         parts = root_subpath.replace("\\", "/").split("/")
         if any(part in {"", ".", ".."} for part in parts):

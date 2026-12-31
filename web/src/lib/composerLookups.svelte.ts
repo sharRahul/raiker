@@ -1,5 +1,5 @@
 /**
- * UX-CHAT-01 / UX-BUILD-01 — the two server reads behind a composer's menus.
+ * The two server reads behind a composer's menus.
  *
  * Chat and Build each carried their own copy of the `@` mention lookup and the
  * owner's skill slash commands, line for line, differing only in where an
@@ -28,7 +28,7 @@ export class ComposerLookups {
   mentionNotice = $state<MentionNotice | null>(null);
   /** The owner's active skills that declare a command trigger. */
   slashCommands = $state<SlashCommand[]>([]);
-  /** ADR-0005 — the owner's personas, offered first under `@`. */
+  /** The owner's personas, offered first under `@`. */
   personas = $state<PersonaView[]>([]);
   /** A connected MCP server's prompt templates, as `/mcp__server__prompt`. */
   mcpPrompts = $state<McpPromptView[]>([]);
@@ -90,7 +90,7 @@ export class ComposerLookups {
 
   /**
    * One prompt's text with its arguments filled in, in the order the server
-   * declares them, as Claude Code does: `/mcp__docs__review intro.md`. Null
+   * declares them: `/mcp__docs__review intro.md`. Null
    * when the server cannot answer, or a required argument is missing.
    */
   async mcpPromptText(name: string, typed: string): Promise<string | null> {

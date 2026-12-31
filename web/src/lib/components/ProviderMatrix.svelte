@@ -15,7 +15,7 @@
    *    authenticate, so the row *detects*. It asks the runtime what it is
    *    serving and puts the answer in a dropdown. A runtime that is not running
    *    says so; it does not offer an invented model name.
-   *  - **With an API key** (Anthropic, OpenAI, OpenRouter, Ollama Cloud,
+   *  - **With an API key** (the hosted provider, the chat-completions provider, OpenRouter, Ollama Cloud,
    *    Hugging Face, Gemini): the row takes the key, stores it through the same
    *    governed vault path the Models page uses, and *then* asks the provider
    *    for its catalogue. The dropdown is the provider's own answer — model
@@ -59,14 +59,14 @@
     focus = "all",
     openProvider = null,
   }: {
-    /** A6 — open this provider's key box at once (a model found in another agent). */
+    /** Open this provider's key box at once (a model found in another agent). */
     openProvider?: string | null;
     /** Every profile the registry publishes, from `GET /api/models`. */
     profiles: ModelProfile[];
     /**
      * The models this owner already keeps offered, from the same snapshot
      * (`chat_profiles`). Needed by the picker so its switches open showing what
-     * is actually on, rather than all-off (BUG-261). Empty is a safe default:
+     * is actually on, rather than all-off. Empty is a safe default:
      * the picker then opens with nothing selected, which is true of a provider
      * nobody has chosen from yet.
      */
@@ -76,7 +76,7 @@
     /** Something that changes the model view was saved. */
     onchanged?: () => void;
     /**
-     * BUG-332 — what a provider said when its models were listed: `null` when
+     * What a provider said when its models were listed: `null` when
      * it listed them, else its reason code. Setup's recommendation reads it, so
      * it cannot call a key that lists nothing "connected".
      */
@@ -89,7 +89,7 @@
      */
     onselectable?: (counts: Record<string, number>) => void;
     /**
-     * BUG-344 — open this profile's model picker as soon as its catalogue is
+     * Open this profile's model picker as soon as its catalogue is
      * listed, so setup's "Choose a model" answers in one press instead of
      * revealing a second button with the same name.
      */
@@ -98,7 +98,7 @@
      * Which answer to "Where should I think?" opened this list. `account` shows
      * only accounts (a subscription and API keys), with each provider not yet
      * connected as a tile; `local` shows only this machine. `all` is the Models
-     * page's view. Following Hermes Agent: answer the question that was asked,
+     * page's view. Answer the question that was asked,
      * not every question at once.
      */
     focus?: "all" | "local" | "account";
@@ -259,7 +259,7 @@
   let apiKey = $state<Record<string, string>>({});
   let keyShown = $state<Record<string, boolean>>({});
   let endpoint = $state<Record<string, string>>({});
-  // BUG-274 — an identity-linked key acts inside one workspace. Neither field
+  // An identity-linked key acts inside one workspace. Neither field
   // is offered up front: most keys need nothing here, and a box asking for a
   // "workspace ID" on first run is a question most owners cannot answer. The
   // provider's own refusal is what raises it, against the row that hit it.
@@ -277,7 +277,7 @@
    * what left a just-connected provider still showing an empty key box.
    */
   let stored = $state<Record<string, boolean>>({});
-  /** Which ChatGPT plan Codex reports, so the row can name it rather than
+  /** Which subscription plan the subscription client reports, so the row can name it rather than
       leaving an owner with several subscriptions guessing which is in use. */
   let subscriptionPlan = $state<string | null>(null);
   const isConnected = (row: Row) => stored[row.profileId] ?? row.connected;
@@ -325,7 +325,7 @@
       catalogue = set(catalogue, row.profileId, list);
       // A refusal can arrive as a 200 whose body says `unavailable` — the
       // provider answered, and what it said was no. The field has to be raised
-      // from there too, not only from a thrown error (BUG-274).
+      // from there too, not only from a thrown error.
       noteWorkspaceRefusalCode(row, list.reason_code);
       oncatalogue?.(
         row.profileId,
@@ -342,7 +342,7 @@
         );
       }
     } catch (error) {
-      // A bare reason code is not an answer (FIXED-01). The same guidance the
+      // A bare reason code is not an answer. The same guidance the
       // key path already used says what happened and what to do about it, and
       // falls back to the code only when there is nothing better to say.
       const refusal = isRefusal(error) ? error : connectionRefusal(error);
@@ -362,7 +362,7 @@
     }
   }
 
-  /** Raise the workspace field on the row the provider asked it of (BUG-274). */
+  /** Raise the workspace field on the row the provider asked it of. */
   function noteWorkspaceRefusalCode(row: Row, reasonCode: string | null) {
     if (refusedForWorkspace(reasonCode)) wantsWorkspace = set(wantsWorkspace, row.profileId, true);
   }
@@ -477,13 +477,13 @@
   }
 
   /**
-   * Whether the local Codex client is signed in to a ChatGPT account that this
-   * owner has *not* adopted (BUG-259). The row offers it; it never takes it.
+   * Whether the local subscription client is signed in to a subscription account that this
+   * owner has *not* adopted. The row offers it; it never takes it.
    */
   let subscriptionAvailable = $state(false);
 
   /**
-   * The model picker, on the first-run screen too (BUG-261).
+   * The model picker, on the first-run screen too.
    *
    * Setup offered one dropdown per provider and the Models page offered a
    * dialog with a search and a switch per model. The screen where an owner meets
@@ -503,7 +503,7 @@
   });
 
   /**
-   * Install a local runtime from here (BUG-262). Setup could detect Ollama and
+   * Install a local runtime from here. Setup could detect Ollama and
    * LM Studio and, when neither was there, say so and stop — leaving an owner
    * on the one screen whose whole job is "choose where Raiker thinks" with
    * nothing to choose and nowhere to go. The download still comes from the
@@ -550,9 +550,9 @@
       } else if (status.connection_status === "codex_missing") {
         failure = set(failure, row.profileId, "Codex is not installed on this device.");
       } else if (subscriptionAvailable && poll) {
-        // The owner pressed "Sign in with ChatGPT" and has now finished it in
+        // The owner pressed "Sign in with the subscription service" and has now finished it in
         // the browser, so adopting the account is what they asked for. Nothing
-        // adopts on a plain read — that is the whole point of BUG-259.
+        // adopts on a plain read — that is the whole point.
         await connectSubscription(row);
       } else if (poll) {
         note = set(note, row.profileId, "Finish sign-in in the browser. Raiker will check again shortly.");
@@ -563,7 +563,7 @@
     }
   }
 
-  /** Adopt the account Codex is already signed in to — the owner's explicit act. */
+  /** Adopt the account the subscription client is already signed in to — the owner's explicit act. */
   async function connectSubscription(row: Row) {
     busy = set(busy, row.profileId, "saving");
     failure = drop(failure, row.profileId);
@@ -581,7 +581,7 @@
     }
   }
 
-  /** Forget the subscription here; the Codex client keeps its own session. */
+  /** Forget the subscription here; the subscription client keeps its own session. */
   async function disconnectSubscription(row: Row) {
     busy = set(busy, row.profileId, "saving");
     failure = drop(failure, row.profileId);
@@ -611,7 +611,7 @@
     await detect(row);
   }
 
-  /** Point the OpenAI-compatible profile at the owner's own server, then ask it. */
+  /** Point the chat-completions profile at the owner's own server, then ask it. */
   async function saveEndpoint(row: Row) {
     const url = (endpoint[row.profileId] ?? "").trim();
     if (url === "") return;
@@ -669,7 +669,7 @@
   /**
    * Pin one concrete model to this profile. Enforced gate-manager-only
    * server-side. The model is named by the caller now rather than read out of a
-   * dropdown, because there is no dropdown any more (BUG-264).
+   * dropdown, because there is no dropdown any more.
    */
   async function pin(row: Row, chosenModel: string) {
     const model = chosenModel.trim();
@@ -734,7 +734,7 @@
             ? `${list.models.length} models named in ${row.label}'s documentation.`
             : `${list.models.length} model${list.models.length === 1 ? "" : "s"} from ${row.label}.`;
       case "policy_denied": {
-        // BUG-349 — a refused address or a connection bound elsewhere has its
+        // A refused address or a connection bound elsewhere has its
         // own repair; only an unexplained denial is the gate.
         const denied = providerErrorGuidance(list.reason_code);
         if (denied !== null) return `${row.label}: ${denied.message} ${denied.fix}`;
@@ -743,7 +743,7 @@
       case "unsupported":
         return `${row.label} does not publish a model list. Type the exact model id instead.`;
       default:
-        // BUG-257 — "could not be reached" was said about every failure,
+        // "could not be reached" was said about every failure,
         // including a provider that answered perfectly well and rejected the
         // key. Sending the owner to check their network for a credential
         // problem is a wrong instruction, not a vague one, so each cause now
@@ -780,16 +780,16 @@
     if (cause === "provider_timeout") {
       return `${row.label} did not answer in time. Try again.`;
     }
-    // BUG-274 — found on first run while proving the workspace field. A refusal
+    // Found on first run while proving the workspace field. A refusal
     // the *server already classified* arrived here as a 200 whose body says
     // `unavailable`, not as a thrown error, so the four causes above were the
     // whole list and everything else fell through to "check your network" — the
-    // FIXED-355/FIXED-370 defect, alive on the one screen where an owner meets
+    // earlier defect, alive on the one screen where an owner meets
     // it first. The shared guidance is the same table Models uses, so a code
     // either surface learns is known to both.
     const guidance = providerErrorGuidance(reasonCode);
     if (guidance !== null) return `${row.label}: ${guidance.message} ${guidance.fix}`;
-    // BUG-289 — the same last-resort sentence Models uses, from the same
+    // The same last-resort sentence Models uses, from the same
     // helper. This branch is only reached for `row.kind === "key"`, so the
     // destination is always off-machine here; a local runtime took the "is not
     // running on this device" branch above.
@@ -882,7 +882,7 @@
           </button>
         {:else}
           {#if row.kind === "endpoint"}
-            <!-- An OpenAI-compatible server is the one local row whose *address*
+            <!-- A chat-completions server is the one local row whose *address*
                  the owner owns. Without this the row said "any server you run" and
                  could only ever reach the profile's default port, which is a
                  promise it could not keep. Saving the endpoint goes through the
@@ -913,7 +913,7 @@
               {busy[row.profileId] === "saving" ? "Saving…" : "Save endpoint"}
             </button>
           {/if}
-          <!-- BUG-264 — no dropdown. Choosing which models are kept and choosing
+          <!-- No dropdown. Choosing which models are kept and choosing
                which one answers were two controls over the same list, and one of
                them was a `<select>` of four hundred entries with no search. Both
                questions are asked in the picker now, which has one. -->
@@ -929,7 +929,7 @@
             <Icon name="refresh" size="sm" /> Detect
           </button>
           {#if needsInstall(row)}
-            <!-- BUG-262 — a runtime that is not installed is the one case where
+            <!-- A runtime that is not installed is the one case where
                  "Detect" can never help. The download is the vendor's own. -->
             <button
               class="btn btn-sm btn-primary"
@@ -986,7 +986,7 @@
           {#if (catalogue[row.profileId]?.models.length ?? 0) > 0}
             <button class="btn btn-sm btn-primary" type="button" onclick={() => (pickerFor = row)}>{row.pinned ? "Change model" : "Choose a model"}</button>
           {/if}
-          <!-- Reachable while connected: an owner holding more than one ChatGPT
+          <!-- Reachable while connected: an owner holding more than one subscription service
                plan has no other way to move Raiker between them. -->
           <button class="btn btn-ghost btn-sm" type="button" aria-expanded={switchingAccount} disabled={busy[row.profileId] !== undefined} onclick={() => (switchingAccount = !switchingAccount)}>Switch account</button>
           <button class="btn btn-ghost btn-sm" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void disconnectSubscription(row)}>Sign out</button>
@@ -994,7 +994,7 @@
             <ChatgptSignIn label="Sign in to another account" onconnected={(plan) => void subscriptionConnected(row, plan)} />
           {/if}
         {:else if subscriptionAvailable}
-          <!-- BUG-259 — Codex is signed in to somebody's ChatGPT account. That
+          <!-- The subscription client is signed in to somebody's subscription account. That
                is an offer, not a connection: a fresh Raiker on a shared machine
                must not adopt an account nobody here chose. -->
           <button class="btn btn-sm btn-primary" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void connectSubscription(row)}>{busy[row.profileId] === "saving" ? "Connecting…" : "Use this subscription"}</button>
@@ -1003,7 +1003,7 @@
             <ChatgptSignIn label="Sign in to another account" onconnected={(plan) => void subscriptionConnected(row, plan)} />
           {/if}
         {:else}
-          <!-- FIXED-1390 — install, browser sign-in, device code and adoption
+          <!-- Install, browser sign-in, device code and adoption
                in one control shared with the Models page. -->
           <ChatgptSignIn onconnected={(plan) => void subscriptionConnected(row, plan)} />
           <button class="btn btn-ghost btn-sm" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void connectSubscription(row)}>Use existing sign-in</button>
@@ -1121,7 +1121,7 @@
         {/if}
       </div>
 
-      <!-- BUG-274 — raised by the provider's refusal, not offered up front. -->
+      <!-- Raised by the provider's refusal, not offered up front. -->
       {#if wantsWorkspace[row.profileId]}
         <div class="workspace-row">
           <label class="field key-field">
@@ -1168,7 +1168,7 @@
 </div>
 
 {#if pickerFor !== null}
-  <!-- BUG-261 — the same picker the Models page opens, on the screen where an
+  <!-- The same picker the Models page opens, on the screen where an
        owner meets a catalogue for the first time. Its search and its per-model
        switches are the component's, not a second copy of them. -->
   {@const picked = pickerFor}
@@ -1318,7 +1318,7 @@
     justify-content: flex-end;
     min-width: 0;
   }
-  /* FIXED-1390 — an open ChatGPT sign-in gets the row's full line. */
+  /* An open subscription sign-in gets the row's full line. */
   .controls :global([data-expanded="true"]) { flex: 1 1 100%; }
   .field {
     display: block;
@@ -1337,7 +1337,7 @@
     flex: 1 0 100%;
     font-size: var(--text-sm);
   }
-  /* BUG-274 — the same shape as the key row it follows, so a row that gains
+  /* The same shape as the key row it follows, so a row that gains
      this field does not change layout beyond one extra line. It wraps rather
      than shrinking the input on a narrow window. */
   .workspace-row {

@@ -1,7 +1,7 @@
 /**
  * One run, one Stop, one Resume, one Run now — and one account of what happened.
  *
- * REM-TASK-02. Home, the Tasks page and Build's side panel each carried their
+ * Home, the Tasks page and Build's side panel each carried their
  * own copy of "stop this task". The three agreed on the request they sent and on
  * nothing else:
  *
@@ -45,7 +45,7 @@ export interface TaskLifecycleOutcome {
   reasonCode?: string;
   /**
    * Where the owner can see what actually happened, when the outcome is not
-   * knowable from here (BUG-299). Set only on `outcome_unknown`, because that
+   * knowable from here. Set only on `outcome_unknown`, because that
    * is the only settlement whose remedy is "go and look".
    */
   detailHref?: string;
@@ -81,7 +81,7 @@ function settleFailure(
       `Raiker did not answer the request to ${verb} “${title}”, so it may or may ` +
       "not have been applied. Open this task's history to see the run's current " +
       "state before trying again.",
-    // BUG-299 — the remedy this settlement names now has somewhere to go. It
+    // The remedy this settlement names now has somewhere to go. It
     // was written before a task had an address, so "refresh to see the run's
     // current state" asked an owner to look at a page that did not exist.
     detailHref: taskDetailHref(taskId),
@@ -166,7 +166,7 @@ export async function stopTurn(
 /**
  * Continue a run that parked on an approval the owner has since resolved.
  *
- * BUG-25/BUG-39 — granting the approval signals the host directly, so this is
+ * Granting the approval signals the host directly, so this is
  * the recovery path rather than the ordinary one: what to press when that could
  * not proceed. It is the same governed path, so it can never continue something
  * the automatic pass would have refused, and it never re-runs a turn that ran.
@@ -202,7 +202,7 @@ export async function startRunNow(task: TaskView): Promise<TaskLifecycleOutcome>
 }
 
 /**
- * UX-TASK-05 — run finished one-off work again, as new work.
+ * Run finished one-off work again, as new work.
  *
  * A terminal task is never replayed in place: its history is what happened,
  * and re-running its turn would repeat whatever it already did. This files a

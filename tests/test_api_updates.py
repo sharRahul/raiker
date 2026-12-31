@@ -1,4 +1,4 @@
-"""BUG-44 — the update panel's contract: honest, owner-only, and quiet.
+"""The update panel's contract: honest, owner-only, and quiet.
 
 Three properties, in the order they matter. An unauthenticated caller learns
 nothing about the build. A status read makes no outbound request — opening a
@@ -129,7 +129,7 @@ def test_a_pinned_channel_is_reported_without_its_key(
 
 
 def test_a_host_that_never_checked_is_not_reported_as_up_to_date(tmp_path: Path) -> None:
-    """REM-SET-UPDATES — "nobody looked" is not "there is nothing newer".
+    """"nobody looked" is not "there is nothing newer".
 
     A packaged installation with a pinned channel that has never contacted it
     returned ``up_to_date`` carrying the sentence "Not checked yet on this
@@ -164,7 +164,7 @@ def test_a_host_that_never_checked_is_not_reported_as_up_to_date(tmp_path: Path)
 def test_each_recovery_point_says_whether_it_can_open_this_workspace(
     client: TestClient, workspace: Path
 ) -> None:
-    """DEC-21 Updates — an older build refuses data a newer one shaped, so say which is which."""
+    """An older build refuses data a newer one shaped, so say which is which."""
     import json
 
     from raiker.app.installation import recovery_root

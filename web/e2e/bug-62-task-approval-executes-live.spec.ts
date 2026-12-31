@@ -1,5 +1,5 @@
 /**
- * BUG-62 against a running `raiker-web` — approving a proposed task creates it.
+ * A live check against a running `raiker-web` — approving a proposed task creates it.
  *
  * The defect was a worse shape than a missing feature: the model called
  * `create_task`, the runtime raised a real high-risk **Create task** approval
@@ -30,7 +30,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -112,7 +112,7 @@ test("a provider key is added through the UI and a model selected", async () => 
 
 test("Task creation is an owner control on the Permissions page", async () => {
   test.setTimeout(180_000);
-  // BUG-62's capability is the owner's, not the runtime's: it ships as a named
+  // The capability is the owner's, not the runtime's: it ships as a named
   // switch beside the file and memory ones, and nothing below works until the
   // owner turns it — and the relay that carries out any approval — on.
   await setCapability("Approval execution relay", "Turn on", "approvals should do what they say");

@@ -1,4 +1,4 @@
-/** RU-11 / RT-MEM-SUMMARY-01: real host and encrypted store; no API mocks. */
+/** Real host and encrypted store; no API mocks. */
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";

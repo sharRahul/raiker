@@ -24,7 +24,7 @@ export interface ProviderErrorGuidance {
 }
 
 const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
-  // GCR-46 — the one code in this table that is not about a provider at all.
+  // The one code in this table that is not about a provider at all.
   // The owner's chosen model is stored and could not be read back, so every
   // other message here would be a lie about a model nothing has judged. It is
   // included because the readiness refusal it produces arrives on the same
@@ -52,11 +52,11 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
     href: "#/capabilities",
     linkLabel: "Open Permissions",
   },
-  // BUG-272 — the credential is valid and there is nothing to rotate. Its
+  // The credential is valid and there is nothing to rotate. Its
   // *shape* is the problem: an identity-linked key acts inside one workspace,
   // and the provider will not accept it until the request names which.
   //
-  // BUG-274 turned that into something the owner can act on. The old fix sent
+  // Raiker turned that into something the owner can act on. The old fix sent
   // them to fetch a different key, which is a dead end for an owner who has
   // only this one; the connection now carries a Workspace ID field, so the fix
   // is a value they already have rather than a credential they may not.
@@ -64,7 +64,7 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
     message: "This key is identity-linked, so it acts inside one workspace.",
     fix: "Add the workspace ID to this connection — it is beside the key in the provider's console — then connect again. The key you pasted is fine.",
   },
-  // BUG-274 — the other half. A workspace *is* named and the provider refused
+  // The other half. A workspace *is* named and the provider refused
   // it, so repeating the message above would ask for something already given.
   provider_workspace_invalid: {
     message: "The provider did not recognise the workspace named with this key.",
@@ -134,7 +134,7 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
     message: "The address this request would use is not the one the saved connection was authorized for.",
     fix: "Reconnect the provider with the address you want Raiker to use.",
   },
-  // BUG-349 (D5) — the transport refused to attach a key to a request for an
+  // The transport refused to attach a key to a request for an
   // origin other than the connection's. Only an adapter bug reaches this.
   model_credential_origin_mismatch: {
     message: "Raiker refused to send this provider's key to an address other than the connection's own.",
@@ -163,7 +163,7 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
 };
 
 /**
- * BUG-349 — the dial guard's refusals, by detail. Each is a policy answer
+ * The dial guard's refusals, by detail. Each is a policy answer
  * about the address a name resolved to, so none of them sends the owner to
  * check their network or open a gate: the gate is open, and the address is
  * the problem.
@@ -256,11 +256,11 @@ export function providerErrorGuidance(
 }
 
 /**
- * BUG-289 — the last-resort sentence, split by where the destination is.
+ * The last-resort sentence, split by where the destination is.
  *
  * This branch is reached only when the runtime has *no* classified reason: a
  * proxy answering `connect_rejected` is genuinely unclassified, and
- * [BUG-272] is why anything classifiable no longer lands here. What was wrong
+ * this is why anything classifiable no longer lands here. What was wrong
  * was not the diagnosis but the advice. "Check that it is running" was written
  * for a local runtime — a thing the owner can start on their own machine — and
  * it was also being handed to somebody whose host cannot reach `openrouter.ai`,

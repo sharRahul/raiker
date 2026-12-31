@@ -2,7 +2,7 @@
  * Home's Work parity and the Memory hub, on the running product.
  *
  * Both claims are about what an owner sees first: that Home opens with a
- * composer (QUI-H01), and that Memory answers
+ * composer, and that Memory answers
  * *is anything waiting on me* before it shows a category of records.
  */
 import { expect, test } from "@playwright/test";
@@ -19,7 +19,7 @@ test("Home opens with a composer that hands its message to Chat", async ({ page 
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/home`);
 
-  // QUI-H01 / QUI-Q02 — the composer replaced the start cards.
+  // The composer replaced the start cards.
   const box = page.getByLabel("Ask Raiker");
   await expect(box).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("navigation", { name: "Start work" })).toHaveCount(0);

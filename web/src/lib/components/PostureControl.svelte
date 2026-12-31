@@ -35,7 +35,7 @@
     /** Chat has no execution environment of its own; Build and Tasks do. */
     showEnvironment?: boolean;
     /**
-     * COMPOSER-12 — render only when the posture is not the careful default.
+     * Render only when the posture is not the careful default.
      *
      * A composer at rest should not carry a governance control: the owner is
      * typing, and the policy system is not what they came to think about. What
@@ -77,7 +77,7 @@
     })();
   });
 
-  // Beta plan §1 — a host that cannot run commands says so on the chip, in
+  // a host that cannot run commands says so on the chip, in
   // amber, even where the chip is otherwise shown only for an exception.
   const commandsOff = $derived(showEnvironment ? commandsUnavailableReason(environment) : null);
 

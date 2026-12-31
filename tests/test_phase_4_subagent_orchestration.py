@@ -114,7 +114,7 @@ def test_subagent_rejects_mutating_tool(tmp_path: Path) -> None:
         steps=[{"tool_name": "write_file", "arguments": {"path": "x.txt", "text": "nope"}}],
     )
     result = authority.route_action(action, principal)
-    # C2: the subagent never mutates; its write is parked for the parent to
+    # The subagent never mutates; its write is parked for the parent to
     # approve through the existing queue.
     assert result.decision == "allow"
     assert result.error == "subagent_mutation_proposed"

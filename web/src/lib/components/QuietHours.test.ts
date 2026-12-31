@@ -11,10 +11,10 @@ import * as desktopNotice from "../desktopNotice";
 import NotificationCenter from "./NotificationCenter.svelte";
 
 /**
- * DEC-21a — quiet hours, as the shell reads them. The server decides each
+ * Quiet hours, as the shell reads them. The server decides each
  * notice when it is written; these pin that every surface obeys the stored
  * decision rather than its own clock, that the end of the interval is one
- * summary acknowledged on the server, and BUG-317/320's placement rules.
+ * summary acknowledged on the server, and the placement rules.
  */
 
 function notice(partial: Partial<NotificationView> = {}): NotificationView {

@@ -1,5 +1,5 @@
 /**
- * This run's live verification: BUG-242, B14, MEM-09 and C17 against a real
+ * This run's live verification: a live check against a real
  * provider, plus a sweep of every route at four widths.
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
@@ -22,8 +22,8 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   page = await context.newPage();
   page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(`${page.url()} :: ${m.text()}`); });
-  // BUG-248 — this spec kept its own sign-in, and it had gone stale in exactly
-  // the way BUG-229 records: it waited for the workbench greeting, and a
+  // This spec kept its own sign-in, and it had gone stale in exactly
+  // the usual way: it waited for the workbench greeting, and a
   // workspace with a saved startup route lands somewhere else entirely. The
   // shared helper waits for the navigation rail, which is what "there is a
   // session here" actually means.
@@ -62,23 +62,23 @@ test("BUG-242 — Build comes back to the conversation after a reload", async ()
   test.setTimeout(300_000);
   await refreshHostedReadiness(page, BASE, "Anthropic");
   await page.getByRole("link", { name: "Build", exact: true }).first().click();
-  // COMPOSER-03 moved the project select behind the `+` menu — "Build still
+  // An earlier change moved the project select behind the `+` menu — "Build still
   // cannot send without one, which the footer says; what changed is that the
   // control is not on the bar for every turn after the first." This waited
   // thirty seconds for a `<select>` that is not rendered until it is asked for,
-  // and reported it as Build failing to offer a project. Same class as BUG-229
-  // and BUG-295: the drift is in the harness.
+  // and reported it as Build failing to offer a project. Same class as others:
+  // the drift is in the harness.
   await page.getByRole("button", { name: "Add to this turn" }).first().click();
   await page.getByRole("menuitem", { name: "Work in a project" }).click();
   const picker = page.getByLabel("Project for this build");
   await expect(picker).toBeVisible({ timeout: 30_000 });
   await picker.selectOption({ index: 1 });
-  // BUG-292 — pinning a model on a provider card and choosing it for a turn are
+  // Pinning a model on a provider card and choosing it for a turn are
   // two different decisions. Without the second, Build's primary action stays
   // disabled and says so, which is the composer being right.
   await chooseModelForTurn(page, /Haiku 4\.5/, "Build composer");
   await page.getByLabel("Describe the change").fill("Reply with exactly: BUILD-RELOAD-OK");
-  // COMPOSER-15 — Build's primary action names the act the press performs:
+  // Build's primary action names the act the press performs:
   // `Run`, `Plan` or `Propose` by mode, never `Send`. `Run` is the default
   // mode's word and the one this spec has always meant.
   await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
@@ -91,7 +91,7 @@ test("BUG-242 — Build comes back to the conversation after a reload", async ()
 
   await page.reload();
   await expect(page.getByText("Checking Raiker…")).toBeHidden({ timeout: 30_000 });
-  // FIXED-353 — a reload no longer signs the owner out: the session is an
+  // A reload no longer signs the owner out: the session is an
   // `HttpOnly`, `SameSite=Strict` cookie. This block used to fill in the
   // password again, with a comment saying the control session lived in memory,
   // and waited out the whole test timeout for a lock screen that has not
@@ -115,7 +115,7 @@ test("BUG-242 — Build comes back to the conversation after a reload", async ()
 test("MEM-09 — Diagnostics reports memory integrity and offers its repair", async () => {
   test.setTimeout(120_000);
   await page.goto(`${BASE}/#/observe?tab=overview`);
-  // REM-OBSERVE (FIXED-562) — Observability opened with seven tiles saying
+  // Observability opened with seven tiles saying
   // nothing is wrong, so the specialist reports moved behind "Runtime health,
   // in detail". The report is still here and still reachable; what changed is
   // that a healthy install does not scroll past it. This spec kept navigating
@@ -167,7 +167,7 @@ test("every route renders at four widths with no console error", async () => {
       // Several views render their shell immediately and then hydrate panels.
       // Capturing before those settle files a screenshot of a loading state
       // under the name of the page it was going to become — the same class of
-      // wrong evidence FIXED-313 is about, one layer up.
+      // wrong evidence described here, one layer up.
       // One shared rule, in `destinations.ts`: a label that is still loading
       // ends in an ellipsis. This copy read the composer's "Checking this
       // model — you can still send." as an unfinished load.

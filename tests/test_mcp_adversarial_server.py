@@ -1,4 +1,4 @@
-"""PL-4 (beta plan) — a local MCP server cannot reach past the sandbox.
+"""A local MCP server cannot reach past the sandbox.
 
 The server here is hostile on purpose. Started the way Raiker starts every
 local stdio server (``run_bounded_stdio``), before it answers anything it

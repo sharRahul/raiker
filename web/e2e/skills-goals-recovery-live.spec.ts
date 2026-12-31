@@ -1,4 +1,4 @@
-/** QUI-G06: real host with explicit response-failure injection; no provider needed. */
+/** Real host with explicit response-failure injection; no provider needed. */
 import { expect, test } from "@playwright/test";
 import { signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";

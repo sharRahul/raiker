@@ -49,7 +49,7 @@ pub struct LaunchPolicy {
     pub profile_name: String,
 }
 
-/// RU-05 — the boundary a policy asks for by name (`"mxc"`), when it names one.
+/// The boundary a policy asks for by name (`"mxc"`), when it names one.
 /// Absent means the platform's default boundary, exactly as before.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn requested_boundary(text: &str) -> Option<String> {

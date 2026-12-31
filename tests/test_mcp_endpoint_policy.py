@@ -1,4 +1,4 @@
-"""RR-MCP-02 — where a remote MCP server may live.
+"""Where a remote MCP server may live.
 
 The defect these cover: adding a remote server was one scheme check, so the
 owner's own laptop, a box on their LAN, a public endpoint, a public *name* that

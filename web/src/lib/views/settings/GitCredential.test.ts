@@ -1,5 +1,5 @@
 /**
- * Settings → Git credential (REM-SET-GIT).
+ * Settings → Git credential.
  *
  * The page's job is an ordering: what the credential will be used for comes
  * before the field that asks for it, and what it says about the boundary is the
@@ -74,7 +74,7 @@ describe("Settings → Git credential", () => {
       expect(screen.getByText("A scoped GitHub token")).toBeInTheDocument(),
     );
     expect(screen.getByText(/Never this machine's credential manager by default/)).toBeInTheDocument();
-    // ADD-27 GH-21 — chosen deliberately, by username, and checked at each lend.
+    // Chosen deliberately, by username, and checked at each lend.
     expect(screen.getByText(/checked against GitHub each time it is lent/)).toBeInTheDocument();
   });
 
@@ -92,7 +92,7 @@ describe("Settings → Git credential", () => {
     expect(screen.getByText(/Store a token above before approving anything/)).toBeInTheDocument();
   });
 
-  // DEC-21 Git credential — the page says when the credential was last lent.
+  // The page says when the credential was last lent.
   it("says when the credential was last lent and for what", async () => {
     mount({
       credential_configured: true,

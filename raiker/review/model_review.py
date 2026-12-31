@@ -1,7 +1,7 @@
-"""BR-D04 — a selected model's review of the exact patch, kept by that patch.
+"""A selected model's review of the exact patch, kept by that patch.
 
 The deterministic review (:mod:`raiker.review.patch_review`) says what rules
-and the parse validator can prove. BR-10 also asks for *selected model review
+and the parse validator can prove. There is also *selected model review
 where configured*: a model reads the same exact diff and says what it thinks is
 wrong. This module is that read.
 

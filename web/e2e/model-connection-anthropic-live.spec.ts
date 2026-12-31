@@ -1,5 +1,5 @@
 /**
- * ADR-0004, against a real provider: a saved connection is the whole of the
+ * A live check, against a real provider: a saved connection is the whole of the
  * setup, revocation still wins, and disconnecting takes the provider away.
  *
  * Prerequisites:
@@ -9,9 +9,6 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in the environment of this run only.
  *      The key is typed into the product's own dialog; no key is written here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Model connection
- * authorization"): LC-01 … LC-05.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -52,7 +49,7 @@ async function setHostedModels(page: Page, on: boolean, reason: string): Promise
   }
 }
 
-/** The posture sits in Add model's collapsed "Permissions and network" (QUI-L06). */
+/** The posture sits in Add model's collapsed "Permissions and network". */
 async function openPostureDetails(page: Page): Promise<void> {
   const details = page.locator("details.provider-permissions").first();
   await details.waitFor({ timeout: 30_000 });

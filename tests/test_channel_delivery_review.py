@@ -1,6 +1,6 @@
-"""DEC-14 step 7 — what became of a delivery, and the owner's review of one that did not arrive.
+"""What became of a delivery, and the owner's review of one that did not arrive.
 
-The receipt existed before send (FIXED-855). What remained: the platform's own
+The receipt existed before send. What remained: the platform's own
 id for a delivered message, an idempotency key a receiver can deduplicate by,
 a delivery the host stopped in the middle of settled as *outcome unknown* at
 the next start rather than left queued for ever, and a dead-letter list the
@@ -81,7 +81,7 @@ def test_a_delivered_message_keeps_the_receivers_id_and_carries_an_idempotency_k
     assert result.message == "executed"
     (receipt,) = _outbound(ws)
     assert receipt["provider_message_id"] == "msg-7781"
-    # DEC-12 step 4 — the receipt id is the key a deduplicating receiver reads.
+    # The receipt id is the key a deduplicating receiver reads.
     assert _Answering.headers_seen[0]["Idempotency-Key"] == action.action_id
     assert json.loads(_Answering.bodies[0])["delivery_id"] == action.action_id
     # Only the id is kept from the answer: never what the receiver echoed.

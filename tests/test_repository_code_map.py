@@ -1,4 +1,4 @@
-"""B9 — the repository code map.
+"""The repository code map.
 
 Every turn used to start cold. There was no symbol index and no map of the tree,
 so on a repository of any size the agent's only way to find a declaration was to
@@ -204,7 +204,7 @@ def test_a_deny_decision_mode_refuses_by_its_own_name(tmp_path: Path) -> None:
 
 
 def test_the_events_it_emits_are_declared() -> None:
-    # FIXED-97: an undeclared event type raises inside the streaming turn, so a
+    # An undeclared event type raises inside the streaming turn, so a
     # turn that tried to report indexing would die at the moment it said so.
     assert {"code_map_indexed", "code_map_refreshed"} <= EVENT_TYPES
 
@@ -216,7 +216,7 @@ def test_the_tool_is_advertised_read_shaped_and_never_falls_through_to_a_hard_de
     spec = next(s for s in default_tool_specs() if s.name == "code_map_search")
     assert spec.parameters["required"] == ["query"]
     assert "code_map_search" in TOOLS
-    # PolicyEngine.review hard-denies anything in neither policy set (FIXED-98).
+    # PolicyEngine.review hard-denies anything in neither policy set.
     policy = StaticPolicyConfig(workspace_root=Path("."))
     assert "code_map_search" in policy.allowed_read_actions
 
@@ -402,7 +402,7 @@ def test_connecting_still_succeeds_when_the_map_cannot_be_built(tmp_path: Path) 
     assert CodeMapService(tmp_path, store, principal_id="principal_owner").index_row("app") is None
 
 
-# ── B19: `@`-mention completion over the map the owner built ─────────────────
+# ── `@`-mention completion over the map the owner built ─────────────────
 
 
 def test_mention_completion_lists_paths_and_nothing_else(tmp_path: Path) -> None:

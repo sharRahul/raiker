@@ -19,7 +19,7 @@
   // When a project is active (topbar switcher) the list is scoped to it.
   let { projectId = null, sessionId = null }: { projectId?: string | null; sessionId?: string | null } = $props();
 
-  /** REM-SESSIONS — what the one way back is called, per work mode. */
+  /** What the one way back is called, per work mode. */
   const RESUME_LABELS = { "new-chat": "Chat", build: "Build", design: "Design" } as const;
 
   let sessions = $state<SessionSummary[] | null>(null);
@@ -37,7 +37,7 @@
   let actionError = $state<string | null>(null);
   let deleting = $state(false);
 
-  // BUG-303 — tags are *read* here and edited on Chats. Filtering by one is
+  // Tags are *read* here and edited on Chats. Filtering by one is
   // finding a record, which is this page's job; applying one is filing a
   // conversation, which is not.
   let tagFilter = $state("");
@@ -100,7 +100,7 @@
     if (kept.length !== selected.size) selected = new Set(kept);
   });
 
-  // BUG-303 — this page is audit; organising conversations (pin, rename,
+  // This page is audit; organising conversations (pin, rename,
   // archive, move, tags) is on Chats. What stays is Delete, which removes the
   // audit record itself.
 
@@ -164,7 +164,7 @@
       const ids = new Set((sessions ?? []).map((s) => s.session_id));
       selected = new Set([...selected].filter((id) => ids.has(id)));
     } catch (e) {
-      // QUI-G06 — keep the rows already read; a failed refresh does not delete them.
+      // Keep the rows already read; a failed refresh does not delete them.
       loadError = failure(
         "Chats could not be loaded",
         sessions === null ? "Which conversations exist is unknown." : "The list below may be out of date.",
@@ -358,7 +358,7 @@
                 />
               </td>
               <td onclick={() => openSession(s.session_id)}>
-                <!-- QUI-G05 — the title is the row's keyboard entry: a real
+                <!-- The title is the row's keyboard entry: a real
                      button, so Tab reaches it and Enter or Space opens the
                      record. The rest of the row stays clickable for a pointer. -->
                 <button
@@ -371,7 +371,7 @@
                   {s.title ?? shortId(s.session_id)}
                 </button>
                 <span class="title-sub">
-                  <!-- REM-SESSIONS — the row opens the record, and nothing
+                  <!-- The row opens the record, and nothing
                        else; resuming lives in Chats, which sends each thread
                        to the surface that owns it. -->
                   <span class="mono sub">{shortId(s.session_id)}</span>
@@ -389,7 +389,7 @@
                 {/each}
               </td>
               <td onclick={() => openSession(s.session_id)}>{s.turn_count}</td>
-              <!-- BUG-303 — read-only here. The editor is on Chats. -->
+              <!-- Read-only here. The editor is on Chats. -->
               <td class="tags-col" onclick={() => openSession(s.session_id)}>
                 <span class="tag-chips">
                   {#each s.tags as t (t)}
@@ -425,7 +425,7 @@
           <h2 id="session-detail-h">{detail.session.title ?? shortId(detail.session.session_id)}</h2>
           <p class="sub">Created {relativeTime(detail.session.created_at)} · {turnTotal} {turnTotal === 1 ? "turn" : "turns"}</p>
           <p class="session-links">
-            <!-- REM-SESSIONS / REM-THREAD-03 — one way back, to the surface
+            <!-- One way back, to the surface
                  this conversation was done on, decided by its recorded origin:
                  a Build conversation opened in Chat loses its repository, its
                  pending diffs and the approvals over them. -->
@@ -479,7 +479,7 @@
         <section class="card" id="turn-detail" aria-labelledby="turn-detail-h">
           <div class="turn-head">
             <h3 id="turn-detail-h" tabindex="-1" bind:this={turnHeading}>Turn {shortId(turnDetail.turn.turn_id.replace(/^turn_/, ""))}</h3>
-            <!-- MEM-08 — the audit record of a turn and the exchange itself are
+            <!-- The audit record of a turn and the exchange itself are
                  the same turn seen twice. This is the way back to it. -->
             <a
               class="btn btn-ghost btn-sm"
@@ -501,7 +501,7 @@
             <p class="prompt-text">{turnDetail.turn.prompt_text}</p>
           {/if}
           {#if turnDetail.turn.summary}
-            <!-- BUG-300 — a stored turn's parts arrive already split by the
+            <!-- A stored turn's parts arrive already split by the
                  runtime, so the inspector shows the answer the conversation
                  showed, never a raw `raiker:table` fence. -->
             {#if (turnDetail.turn.content_parts ?? []).length > 0}

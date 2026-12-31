@@ -1,7 +1,7 @@
 /**
- * BUG-52 against a running `raiker-web` — the evidence behind that entry.
+ * A live check against a running `raiker-web` — the evidence behind that entry.
  *
- * ADD-02 made a policy refusal *inside a drained queue* skip its own call and
+ * An earlier change made a policy refusal *inside a drained queue* skip its own call and
  * let the batch carry on. A refusal in the batch's **first pass** did neither:
  * it ended the turn and dropped the calls behind it. The same refusal therefore
  * produced two different outcomes depending only on whether the owner happened
@@ -19,14 +19,14 @@
  *
  * **On the model backend.** This spec drives a real `raiker-web` — its own
  * orchestrator, broker, policy engine, approvals inbox, suspended-turn store and
- * resume endpoints — but the provider behind it is a local OpenAI-compatible
+ * resume endpoints — but the provider behind it is a local chat-completions
  * stub (`127.0.0.1:8811`) rather than a hosted model, and the spec says so
- * rather than implying otherwise. What BUG-52 changes is how the runtime handles
+ * rather than implying otherwise. What this work changes is how the runtime handles
  * one specific batch shape, and a hosted model does not reliably emit the same
  * batch twice. The stub guarantees the input; everything downstream is shipped.
  *
  * Prerequisites:
- *   1. `python tests/fixtures/stub_model.py 8811` (the batching model, as ADD-02)
+ *   1. `python tests/fixtures/stub_model.py 8811` (the batching model)
  *   2. `python -m raiker.api.serve --workspace <ws> --port 8765 --no-browser`
  *      (the stub is a loopback model, which needs no saved connection)
  */
@@ -46,7 +46,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -60,7 +60,7 @@ async function signIn(target: Page) {
 /**
  * The refused call's own transcript row, for the most recent turn.
  *
- * BUG-206 slice E replaced the "Policy refused …" card that used to sit at the
+ * An earlier change replaced the "Policy refused …" card that used to sit at the
  * bottom of the turn. It existed because a refused call was the *only* call the
  * transcript could speak about; now that every call has a row, a refused one is
  * that same row in a refused state, in the place it was refused.
@@ -103,12 +103,12 @@ test("a refused first call no longer ends the turn — the read behind it still 
     .fill("Read ../escape.md and list the workspace.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
 
-  // The turn answers. Before BUG-52 it ended on the refused read with
+  // The turn answers. Before this was fixed it ended on the refused read with
   // "Action denied by policy" and the listing behind it was dropped.
   await expect(page.getByRole("main").getByText(/policy refused that one call/i)).toBeVisible({
     timeout: 180_000,
   });
-  // BUG-53: these are two model requests in one turn. They must remain two
+  // These are two model requests in one turn. They must remain two
   // paragraphs, while deltas within either request still join without spaces.
   const answer = page.locator(".message-bubble-raiker").last();
   await expect(answer.locator(".markdown > p")).toHaveCount(2);

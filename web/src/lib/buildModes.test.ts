@@ -23,7 +23,7 @@ describe("build composer modes", () => {
   });
 
   it("never lets a mode loosen anything", () => {
-    // BUG-70 — the chips used to POST four standing decision-mode changes with
+    // The chips used to POST four standing decision-mode changes with
     // no step-up. A turn-scoped posture may only ever tighten, so no mode may
     // carry `allow` or `auto`: those loosen, and loosening is a change to
     // standing authority that belongs to the Permissions step-up.
@@ -80,7 +80,7 @@ describe("the map a mode sends with its turn", () => {
   });
 
   it("sends nothing at all for Auto", () => {
-    // This is the whole of BUG-70's fix on the wire: Auto asks for no override,
+    // This is the whole of the fix on the wire: Auto asks for no override,
     // so the turn runs under the owner's standing permissions and the chip
     // changes nothing.
     expect(turnCapabilityModes("auto")).toEqual({});

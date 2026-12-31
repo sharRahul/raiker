@@ -261,7 +261,7 @@ class VectorEmbeddingExecutor:
 
 
 class CodeMapIndexExecutor:
-    """B9 — build or refresh the repository code map, under the owner's switch.
+    """Build or refresh the repository code map, under the owner's switch.
 
     This is what makes ``graph_codemap_indexing`` a capability the owner can turn
     on rather than a name on a matrix. A capability with no executor is stripped
@@ -333,7 +333,7 @@ class CodeMapIndexExecutor:
 
 
 class LanguageIntelligenceExecutor:
-    """B10 — outline a file, resolve a definition, or check a file for problems.
+    """Outline a file, resolve a definition, or check a file for problems.
 
     The three reads have to be reachable through the governed action path and not
     only through the model's tool broker, for the same reason the code map's scan

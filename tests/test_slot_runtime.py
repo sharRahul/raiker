@@ -1,4 +1,4 @@
-"""OPT-10 / OPT-20 — one lifecycle for managed local servers, one slot declaration."""
+"""One lifecycle for managed local servers, one slot declaration."""
 
 from __future__ import annotations
 

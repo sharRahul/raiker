@@ -1,6 +1,6 @@
-"""``raiker mcp``: add and manage MCP servers the way Claude Code does.
+"""``raiker mcp``: add and manage MCP servers from the terminal.
 
-The commands and the config shape follow Claude Code's ``claude mcp``:
+The commands:
 
     raiker mcp add <name> -- <command> [args...]          a local (stdio) server
     raiker mcp add --transport http <name> <url>          a remote server
@@ -10,18 +10,17 @@ The commands and the config shape follow Claude Code's ``claude mcp``:
     raiker mcp import [path | --from claude-desktop]      every server in an mcpServers file
     raiker mcp list | get <name> | remove <name>
 
-``import`` reads the ``{"mcpServers": {...}}`` file Claude Code keeps as a
-project's ``.mcp.json`` and Claude Desktop keeps as its config, so a server
-set up for Claude moves over as it is.
+``import`` reads the ``{"mcpServers": {...}}`` format used by a
+project's ``.mcp.json`` and by other assistants' config files, so a server
+set up elsewhere moves over as it is.
 
-Where Raiker is stricter than Claude, it says so:
+What Raiker is strict about:
 
 * Adding is done by the owner, here or in Extensions -> MCP servers. A model
   can build a server but never add one.
 * An added server starts unconnected. Its tools reach the model only after the
   owner connects it and accepts each tool, in Extensions -> MCP servers, which
-  is Raiker's form of the approval Claude asks for before a project's servers
-  run.
+  is how Raiker asks for approval before a server's tools run.
 * A remote server's token is never stored. It is named as ``${VAR}``, an
   environment variable read when Raiker connects, the way ``.mcp.json``
   expands it. A literal token is refused.
@@ -60,7 +59,7 @@ def _checked_headers(name: str, headers: dict[str, str]) -> dict[str, str]:
 
 
 def parse_server_entry(name: str, entry: Any) -> dict[str, Any]:
-    """One ``mcpServers`` entry, in Claude's shape, as what Raiker will add.
+    """One ``mcpServers`` entry as what Raiker will add.
 
     Returns ``{"transport": "stdio", "command", "args", "env"}`` or
     ``{"transport": "http", "url", "auth_ref", "headers"}``.
@@ -114,7 +113,7 @@ def _expand(value: str) -> str:
 
 
 def claude_desktop_config_path() -> Path:
-    """Where Claude Desktop keeps its config on this platform."""
+    """Where a desktop assistant keeps its MCP config on this platform."""
     system = platform.system()
     if system == "Darwin":
         return Path.home() / "Library/Application Support/Claude/claude_desktop_config.json"
@@ -192,7 +191,7 @@ def _describe(row: dict[str, Any]) -> str:
 
 
 def user_config_path() -> Path:
-    """The owner's servers for every workspace, as Claude Code's user scope."""
+    """The owner's servers for every workspace."""
     from raiker.app.launcher import default_workspace
 
     return default_workspace() / "mcp.json"
@@ -266,7 +265,7 @@ def scopes_of(workspace: Path, name: str) -> list[str]:
 
 
 def login(workspace: Path, name: str, *, client_id: str | None, open_browser: bool) -> int:
-    """Sign in to a remote server in the browser, as Claude Code's ``/mcp`` does: a
+    """Sign in to a remote server in the browser: a
     one-time listener on the loopback address takes the browser's return."""
     import http.server
     import threading

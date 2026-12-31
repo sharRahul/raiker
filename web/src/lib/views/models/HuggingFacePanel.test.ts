@@ -26,7 +26,7 @@ describe("HuggingFacePanel", () => {
   });
 
   // This test used to assert that an unreachable Hub leaves "Search the Hub
-  // catalogue" on screen, and it was pinning the defect FIXED-414 records: that
+  // catalogue" on screen, and it was pinning the defect described here: that
   // copy is what the panel says when *nothing has been asked for yet*, so the
   // surface read identically whether the Hub had answered with nothing or could
   // not be reached at all. An owner on a host with no route to huggingface.co
@@ -155,7 +155,7 @@ describe("HuggingFacePanel", () => {
     expect(screen.getByText("Requires isolated conversion")).toBeTruthy();
   });
   it("queues the download and follows it instead of blocking on it", async () => {
-    // GCR-22/GCR-23 — the snapshot download used to run inside the request, so
+    // The snapshot download used to run inside the request, so
     // a multi-gigabyte pull held a request worker for its whole duration and
     // the completion written at the end could not see a Cancel pressed in
     // between. It is a durable background operation now: the panel gets the

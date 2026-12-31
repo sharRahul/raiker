@@ -1,4 +1,4 @@
-"""MEM-10 — the owner can build a semantic recall space, not just select one.
+"""The owner can build a semantic recall space, not just select one.
 
 ``list_embedding_spaces`` reads the spaces a workspace *holds vectors in*, which
 is right for choosing one and useless for getting one: a default install holds
@@ -228,7 +228,7 @@ def test_a_second_run_does_not_re_embed_what_the_first_one_did(
 def test_query_is_embedded_once_and_a_paraphrase_reaches_the_vector_leg(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-240: the selected semantic space now embeds both sides of recall."""
+    """The selected semantic space now embeds both sides of recall."""
     ws = _ws(tmp_path)
     _enable(ws)
     store = SQLiteStore(ws)
@@ -281,7 +281,7 @@ def test_query_is_embedded_once_and_a_paraphrase_reaches_the_vector_leg(
 def test_managed_file_passage_is_semantic_and_revision_safe(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-240: the same governed query reaches owned document projections."""
+    """The same governed query reaches owned document projections."""
     ws = _ws(tmp_path)
     _enable(ws)
     store = SQLiteStore(ws)

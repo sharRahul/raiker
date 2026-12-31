@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Keep the semantic recall space current in the background, on this computer.
 
-The governed ``index_memories`` action (MEM-10) embeds every approved memory
+The governed ``index_memories`` action embeds every approved memory
 and managed-file chunk that has no vector in the chosen space. It ran only when
 the owner pressed **Index** in Memory, so a new memory or a newly added file
 was invisible to semantic recall until someone remembered to press it.

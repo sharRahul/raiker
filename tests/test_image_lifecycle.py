@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""UX-DESIGN-01 — a generated picture can be exported, put away and brought back.
+"""A generated picture can be exported, put away and brought back.
 
-DEC-07 step 4 asks for export and governed delete/restore on Design's assets.
+The design asks for export and governed delete/restore on Design's assets.
 The rules pinned here:
 
 * deleting is recoverable — the row and its bytes stay, listed apart from the
@@ -179,7 +179,7 @@ def test_a_deleted_picture_cannot_be_the_subject_of_an_edit(
 def test_the_gallery_returns_what_research_a_picture_was_sent_with(
     setup: tuple[TestClient, SQLiteStore, dict[str, str]],
 ) -> None:
-    # UX-DESIGN-03 — provenance travels with the picture.
+    # Provenance travels with the picture.
     client, store, auth = setup
     store.record_image_generation(
         generation_id="img_ref",

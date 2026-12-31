@@ -48,7 +48,7 @@ class CodeRepoDisconnected(TypedDict):
 
 
 class CodeRepoBrowseView(TypedDict):
-    """B13 — one directory of the repository Build is pointed at.
+    """One directory of the repository Build is pointed at.
 
     The same entry shape as a project's tree, so one explorer serves both;
     ``index_state`` is always null here. ``reason_code`` says why there is
@@ -119,7 +119,7 @@ class CodeRepoChangesView(TypedDict):
 
 
 class CodeRepoDiagnosticsView(TypedDict):
-    """B10 — parse-level problems for one file; ``checked`` false means not looked at."""
+    """Parse-level problems for one file; ``checked`` false means not looked at."""
 
     path: str
     checked: bool
@@ -130,7 +130,7 @@ class CodeRepoDiagnosticsView(TypedDict):
 
 
 class TargetDelegation(TypedDict):
-    """BR-01 — one active repository delegation a Build turn here would act under."""
+    """One active repository delegation a Build turn here would act under."""
 
     delegation_id: str
     operations: list[str]
@@ -149,7 +149,7 @@ class TargetAuthority(TypedDict):
 
 
 class CodeRepoTargetView(TypedDict):
-    """BR-D02 — the execution target a Build turn on this repository would use."""
+    """The execution target a Build turn on this repository would use."""
 
     repo_id: str | None
     repo_kind: str
@@ -167,7 +167,7 @@ class CodeRepoTargetView(TypedDict):
     code_placement: str
     code_placement_reason: str
     fingerprint: str
-    #: BR-01 — the delegations and Git credential a turn here would act under.
+    #: The delegations and Git credential a turn here would act under.
     authority: NotRequired[TargetAuthority]
 
 
@@ -191,7 +191,7 @@ class BuildFileTarget(TypedDict):
 
 
 class PatchReviewFinding(TypedDict):
-    """BR-D04 — one deterministic finding on an exact patch."""
+    """One deterministic finding on an exact patch."""
 
     finding_id: str
     rule: str
@@ -208,12 +208,12 @@ class PatchReviewFinding(TypedDict):
     since: NotRequired[Literal["new", "still_present"] | None]
     #: ``model`` for a selected model's reading (a claim nothing checked).
     source: NotRequired[Literal["model"]]
-    #: BR-11 — how many reviews in a row have raised this finding, this one included.
+    #: How many reviews in a row have raised this finding, this one included.
     reviews_present: NotRequired[int]
 
 
 class ModelPatchReview(TypedDict):
-    """BR-D04 — one connected model's reading of an exact patch, stored by patch and model."""
+    """One connected model's reading of an exact patch, stored by patch and model."""
 
     fingerprint: str
     provider: str
@@ -256,7 +256,7 @@ class PatchReviewSummary(TypedDict):
 
 
 class ReviewAttestationView(TypedDict):
-    """BR-D05 — whether a stored review is exactly what this installation signed.
+    """Whether a stored review is exactly what this installation signed.
 
     ``verified``: signed here and unchanged; ``invalid``: the review or its
     signature was changed after it was taken; ``unknown_key``: signed by a key
@@ -287,13 +287,13 @@ class CodeRepoReviewView(TypedDict):
     previous: PatchReviewSummary | None
     #: The latest selected-model reading of this exact patch, if one was asked for.
     model_review: NotRequired[ModelPatchReview | None]
-    #: BR-D05 — the signature state of ``review`` and of ``model_review``.
+    #: The signature state of ``review`` and of ``model_review``.
     attestation: NotRequired[ReviewAttestationView | None]
     model_attestation: NotRequired[ReviewAttestationView | None]
 
 
 class CodeRepoModelReviewView(TypedDict):
-    """BR-D04 — the answer to asking a model to read the current patch."""
+    """The answer to asking a model to read the current patch."""
 
     fingerprint: str
     has_changes: bool
@@ -304,7 +304,7 @@ class CodeRepoModelReviewView(TypedDict):
 
 
 class CommitProvenance(TypedDict):
-    """BR-D05 — one recent commit, and what its Raiker trailers prove here."""
+    """One recent commit, and what its Raiker trailers prove here."""
 
     commit: str
     subject: str
@@ -312,7 +312,7 @@ class CommitProvenance(TypedDict):
     provenance: Literal["recorded", "unrecorded", "none"]
     session_id: str | None
     turn_id: str | None
-    #: BR-D05 — Git's verdict on the commit's own signature (``%G?``).
+    #: Git's verdict on the commit's own signature (``%G?``).
     signature: Literal["good", "untrusted", "bad", "expired", "revoked", "unverifiable", "none"]
 
 
@@ -322,7 +322,7 @@ class CodeRepoProvenanceView(TypedDict):
 
 
 class PullRequestReceipt(TypedDict):
-    """BR-12 — what GitHub confirmed about a pull request Raiker opened."""
+    """What GitHub confirmed about a pull request Raiker opened."""
 
     receipt_id: str
     repository: str
@@ -351,7 +351,7 @@ class CodeRepoPullRequestsView(TypedDict):
 
 
 class CodeRepoWorktreeCreated(TypedDict):
-    """BR-03 — a task worktree on a new owned branch, connected as its own repository."""
+    """A task worktree on a new owned branch, connected as its own repository."""
 
     ok: bool
     repo_id: str

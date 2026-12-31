@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The running voice engines of one workspace: started on use, stopped when idle.
 
-Voice spec §7, *warm and cold*. Engines start when a voice feature is used
+Warm and cold: engines start when a voice feature is used
 (dictation, read-aloud, the Test button, a conversation) and stop after the
 idle timeout, or first of all when memory runs short. Each is a separate,
 contained process on loopback, started with a fixed argv through the same

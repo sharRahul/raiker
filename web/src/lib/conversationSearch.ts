@@ -1,5 +1,5 @@
 /**
- * QUI-C01 — search in conversation.
+ * Search in conversation.
  *
  * Which turns of the conversation on screen mention the words typed, in order.
  * A turn matches when its prompt or its answer contains every word, ignoring

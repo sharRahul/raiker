@@ -53,14 +53,14 @@ _MAX_FETCH_BYTES = 200_000
 _READ_RISK = tool_risk_band("connector_read")
 
 _RESOURCE_PATHS = {"issue": "issues", "pull_request": "pulls"}
-#: TOOL-20/22/23/24 — the read-only GitHub reads beyond one issue or pull request.
+#: The read-only GitHub reads beyond one issue or pull request.
 GITHUB_EXTRA_RESOURCES: tuple[str, ...] = (
     "checks", "workflow_runs", "run_jobs", "commits", "file",
-    # Second round: TOOL-23 history, TOOL-24 code search, TOOL-27 review
-    # comments, TOOL-28 issues beyond one number, TOOL-29 the account.
+    # History, code search, review
+    # comments, issues beyond one number, and the account.
     "branches", "tags", "releases", "search_code", "issues", "search_issues",
     "issue_comments", "review_comments", "account",
-    # Third round: TOOL-29 who has access, TOOL-28 an issue's sub-issues.
+    # Who has access, and an issue's sub-issues.
     "collaborators", "teams", "sub_issues",
 )
 #: The most characters a model-written search query may carry.
@@ -79,7 +79,7 @@ _BRANCH_REF_RE = re.compile(r"^[A-Za-z0-9_.\-/]{1,255}$")
 
 
 # The four connector services below all ask the same question of the same store.
-# One helper (GEP-01), so a fifth connector cannot answer it slightly differently.
+# One helper, so a fifth connector cannot answer it slightly differently.
 def _admission(
     store: SQLiteStore, principal_id: str | None, capability: str
 ) -> CapabilityAdmission:
@@ -125,7 +125,7 @@ class GithubConnectorService:
     def _mode(self) -> DecisionMode:
         return _admission(self._store, self._principal_id, _CAP).decision_mode
 
-    # ── Credential (ADD-27 GH-56) ────────────────────────────────────────
+    # ── Credential ────────────────────────────────────────
     def _broker(self) -> Any | None:
         """The owner's GitHub connection, or None for a caller with no principal.
 
@@ -192,7 +192,7 @@ class GithubConnectorService:
     ) -> dict[str, Any]:
         """Run one governed GitHub read; returns a tool-result-shaped dict.
 
-        ``issue`` and ``pull_request`` read one by number. TOOL-20/22/23/24 added
+        ``issue`` and ``pull_request`` read one by number. An earlier change added
         the reads in :data:`GITHUB_EXTRA_RESOURCES`: a commit's check runs with
         the failures' annotations, recent workflow runs, a run's jobs with the
         steps that failed, recent commits, and one file at a ref.
@@ -265,7 +265,7 @@ class GithubConnectorService:
         True under *Ask me* with everything else in place. A read that would be
         refused anyway — switched off, denied, no account, a malformed request —
         is not a question worth putting to anybody, so it answers False and the
-        read's own checks say why (FIXED-1707).
+        read's own checks say why.
         """
         if not self._gate_enabled() or self._mode() not in (DecisionMode.ASK, DecisionMode.AUTO):
             return False
@@ -329,7 +329,7 @@ class GithubConnectorService:
         authority: object | None,
         query: str | None = None,
     ) -> dict[str, Any]:
-        """TOOL-20 – TOOL-29 — CI, history, files, issues, reviews and the account, read-only."""
+        """CI, history, files, issues, reviews and the account, read-only."""
         repo = (repo or "").strip()
         if not _REPO_RE.match(repo):
             return _failed("invalid_repo", "repo must be 'owner/name'.")
@@ -622,9 +622,9 @@ class GithubConnectorService:
         authority: object | None = None,
         receipt_context: dict[str, str | None] | None = None,
     ) -> dict[str, Any]:
-        """Open one governed pull request on a GitHub repository (B11).
+        """Open one governed pull request on a GitHub repository.
 
-        It opens as a draft unless ``draft`` is false, as Claude does: the
+        It opens as a draft unless ``draft`` is false: the
         owner marks it ready once they have looked at it.
 
         The companion to the local half of the git write path: `git_branch` and
@@ -636,7 +636,7 @@ class GithubConnectorService:
         ``authority`` is as for :meth:`read` — the router's live token, or the
         gate and decision mode apply.
 
-        BR-12 — once GitHub accepts it, the pull request is read back with the
+        Once GitHub accepts it, the pull request is read back with the
         same credential and a receipt records what GitHub confirmed: number,
         head and base branch, head commit, state and URL. ``receipt_context``
         names the session, turn and action it came from.
@@ -729,7 +729,7 @@ class GithubConnectorService:
         *,
         authority: object | None = None,
     ) -> dict[str, Any]:
-        """Change one pull request's title or description (TOOL-26).
+        """Change one pull request's title or description.
 
         Only the title and the body: never the state, the base branch or a
         merge, which stay the owner's. Governed exactly like opening one.
@@ -867,7 +867,7 @@ class GithubConnectorService:
     def resolve_review_thread(
         self, repo: str, number: Any, comment_id: Any, *, authority: object | None = None
     ) -> dict[str, Any]:
-        """Mark the review thread holding one comment resolved (TOOL-27), asked first.
+        """Mark the review thread holding one comment resolved, asked first.
 
         REST has no way to do this; GraphQL does, by thread id, which the model
         never sees. So the thread is found here by the REST comment id that
@@ -922,7 +922,7 @@ class GithubConnectorService:
     def reply_review_comment(
         self, repo: str, number: Any, comment_id: Any, body: str, *, authority: object | None = None
     ) -> dict[str, Any]:
-        """Reply in one pull request review thread (TOOL-27). Asked first, like every write."""
+        """Reply in one pull request review thread. Asked first, like every write."""
         repo = (repo or "").strip()
         if not _REPO_RE.match(repo):
             return _failed("invalid_repo", "repo must be 'owner/name'.")
@@ -953,7 +953,7 @@ class GithubConnectorService:
     def update_pull_request_branch(
         self, repo: str, number: Any, *, authority: object | None = None
     ) -> dict[str, Any]:
-        """Merge the base branch into a pull request's branch on GitHub (TOOL-26).
+        """Merge the base branch into a pull request's branch on GitHub.
 
         GitHub's own *Update branch*: never a rebase or a force-push, so a
         contributor's checkout stays valid.
@@ -980,7 +980,7 @@ class GithubConnectorService:
     def rerun_failed_jobs(
         self, repo: str, run_id: Any, *, authority: object | None = None
     ) -> dict[str, Any]:
-        """Re-run a workflow run's failed jobs once (TOOL-21), asked first."""
+        """Re-run a workflow run's failed jobs once, asked first."""
         repo = (repo or "").strip()
         if not _REPO_RE.match(repo):
             return _failed("invalid_repo", "repo must be 'owner/name'.")
@@ -1010,7 +1010,7 @@ class GithubConnectorService:
         created: dict[str, Any],
         context: dict[str, str | None],
     ) -> dict[str, Any] | None:
-        """BR-12 — read the new pull request back from GitHub and record what it said.
+        """Read the new pull request back from GitHub and record what it said.
 
         Never raises: a read-back that fails is recorded as ``unconfirmed`` with
         what the create response said, and a store that cannot record is
@@ -1263,7 +1263,7 @@ def _failed(reason: str, message: str) -> dict[str, Any]:
     return {"status": "failed", "error": {"type": reason, "message": message}}
 
 
-#: TOOL-27 — the review threads of one pull request, with each thread's comment ids.
+#: The review threads of one pull request, with each thread's comment ids.
 _REVIEW_THREADS_QUERY = (
     "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name)"
     "{pullRequest(number:$number){reviewThreads(first:100){nodes{id isResolved "

@@ -40,7 +40,7 @@ def _line_offsets(path: Path) -> list[int] | None:
 def _unindexed_lines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Lines present in a session's JSONL that the index has never heard of.
 
-    GCR-40 — verification that starts from the index can only check lines the
+    Verification that starts from the index can only check lines the
     index already knows, so a line it is missing would be invisible to the very
     check whose job is to say whether the log and the index agree — and
     permanent, because the next append chains past it.
@@ -125,7 +125,7 @@ def verify_session_events(
         "chain_intact": chain_ok and not orphans,
         # A line the physical log holds and the index does not. Reported
         # separately from `failed`, which counts *indexed* events that did not
-        # verify: these are events the index cannot count at all (GCR-40).
+        # verify: these are events the index cannot count at all.
         "unindexed_lines": orphans,
         "details": results,
     }

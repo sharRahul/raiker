@@ -133,7 +133,7 @@ def test_local_templates_never_see_a_system_message_mid_conversation() -> None:
 
 
 def test_every_system_message_reaches_the_model_as_one_first_message() -> None:
-    """E2E-2 (2026-11-29) — Qwen3.5's template accepts one system message, first.
+    """Qwen3.5's template accepts one system message, first.
 
     Raiker sent its instructions as several system messages; the template
     raised *System message must be at the beginning* and llama.cpp answered 500.

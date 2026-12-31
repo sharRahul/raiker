@@ -1,4 +1,4 @@
-"""BUG-70 — a composer mode is the turn's posture, not an edit to standing rights.
+"""A composer mode is the turn's posture, not an edit to standing rights.
 
 Build's **Plan / Edit / Auto** chips used to issue four
 ``POST /api/capability-modes/<cap>/<mode>`` calls. That change was global,
@@ -187,7 +187,7 @@ class TestThePostureSurvivesAnApproval:
 
 
 class TestPlanStillRunsReadOnlyCommands:
-    """As Claude Code's Plan mode: a command that only reads is not a write."""
+    """A command that only reads is not a write."""
 
     def _shell(self, command: str) -> ToolAction:
         return ToolAction(new_id("act_"), "shell", {"command": command}, "medium", True)

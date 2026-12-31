@@ -78,7 +78,7 @@ class TestDiagnostics:
     def test_fresh_workspace_without_the_runtime_names_the_gap(
         self, workspace: Path, client: TestClient
     ) -> None:
-        # BUG-270 — and this is the answer it was hiding. With no `ollama` on
+        # This is the answer it was hiding. With no `ollama` on
         # the machine there is genuinely no model selected, and diagnostics
         # saying so is the difference between a fixable gap and a turn that
         # fails for reasons the owner cannot see.
@@ -95,7 +95,7 @@ class TestDiagnostics:
 
 
 class TestBuiltinConfigSource:
-    """GCR-45 — where the built-in model registry came from, said out loud."""
+    """Where the built-in model registry came from, said out loud."""
 
     def test_diagnostics_names_the_packaged_registry(
         self, workspace: Path, client: TestClient, monkeypatch: pytest.MonkeyPatch
@@ -109,7 +109,7 @@ class TestBuiltinConfigSource:
 
 
 class TestModelOperationRecovery:
-    """GCR-25 — the row is durable, the worker that drives it is not."""
+    """The row is durable, the worker that drives it is not."""
 
     def test_startup_settles_operations_a_restart_abandoned(
         self, workspace: Path

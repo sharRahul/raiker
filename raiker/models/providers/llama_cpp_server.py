@@ -41,7 +41,7 @@ def _http_post_json(endpoint: str, path: str, payload: dict[str, Any], timeout: 
     try:
         conn.request("POST", path, body=body, headers={"Content-Type": "application/json"})
         response = conn.getresponse()
-        # DEC-25 — read one byte past the bound, never the whole body.
+        # Read one byte past the bound, never the whole body.
         raw = response.read(MAX_RESPONSE_BYTES + 1)
         if response.status != 200:
             raise ProviderConnectionError(f"http_status:{response.status}")
@@ -76,7 +76,7 @@ def _http_get_ok(endpoint: str, path: str, timeout: float) -> bool:
 
 @dataclass(frozen=True)
 class LlamaCppServerProvider:
-    """Provider for a running llama.cpp ``llama-server`` over its OpenAI-compatible HTTP API.
+    """Provider for a running llama.cpp ``llama-server`` over its chat-completions HTTP API.
 
     Uses only the Python standard library (``http.client``) so Raiker keeps zero runtime
     dependencies. Model output (text and tool calls) is untrusted and validated downstream.
@@ -205,7 +205,7 @@ def _json_call_span(text: str, start: int, end: int) -> tuple[int, int]:
 
 
 def _parse_fenced_tool_calls(text: str) -> list[tuple[ToolCallProposal, tuple[int, int]]]:
-    """BD-5 — a small model's ``raiker:<tool> key=value`` fence, read as the call it meant.
+    """A small model's ``raiker:<tool> key=value`` fence, read as the call it meant.
 
     A local 7B model shown Raiker's typed-answer fences wrote tool calls in the
     same shape instead of calling the tool. The fence is only a proposal: the

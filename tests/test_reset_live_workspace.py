@@ -1,4 +1,4 @@
-"""BUG-266 — a reset that cannot complete must stop the round, not hide."""
+"""A reset that cannot complete must stop the round, not hide."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def test_a_round_starts_on_an_empty_directory(tmp_path: Path) -> None:
 def test_a_removal_that_leaves_the_directory_behind_is_a_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The exact shape of BUG-266: no exception, and the data still there.
+    """The original failure: no exception, and the data still there.
 
     The Windows case reported success and left the previous round's account in
     place. The answer has to come from the filesystem, not from the absence of an

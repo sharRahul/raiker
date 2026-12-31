@@ -318,7 +318,7 @@ def test_owner_present_stop_pauses_in_one_call(tmp_path: Path) -> None:
 
 
 def test_kill_then_resume_re_runs_the_connection_test(tmp_path: Path) -> None:
-    """DEC-15 step 12 — Resume re-checks rather than restoring the old trust.
+    """Resume re-checks rather than restoring the old trust.
 
     The seeded server's command cannot start, so its test fails and Resume puts
     it back to the state it was resumed from, with the check as its reason.
@@ -442,7 +442,7 @@ def test_api_pause_resume_kill_flow(tmp_path: Path) -> None:
 
     resumed = client.post(f"/api/mcp/servers/{sid}/resume")
     assert resumed.status_code == 200, resumed.text
-    # DEC-15 step 12 — a server that passes its test again is active again.
+    # A server that passes its test again is active again.
     assert resumed.json()["check"] == "passed"
     assert client.get("/api/mcp/servers").json()[0]["monitor_state"] == "active"
 

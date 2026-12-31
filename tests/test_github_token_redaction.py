@@ -1,4 +1,4 @@
-"""ADD-27 GH-15 — every GitHub token shape is redacted by its own rule.
+"""Every GitHub token shape is redacted by its own rule.
 
 Only `ghp_` and `github_pat_` had explicit patterns; OAuth (`gho_`), App user
 (`ghu_`), refresh (`ghr_`) and installation (`ghs_`) tokens relied on the

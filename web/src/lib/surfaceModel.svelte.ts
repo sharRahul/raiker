@@ -72,7 +72,7 @@ export async function rememberSurfaceModel(
 }
 
 /**
- * UX-MODEL-03 — **Reset to default**: forget this surface's own model, so it
+ * **Reset to default**: forget this surface's own model, so it
  * follows the global default again. Choosing the default in the picker cleared
  * the choice for this page and left the remembered one in place, so the next
  * reload brought the override back — a reset that did not hold.

@@ -1,5 +1,5 @@
 /**
- * QUI-F02 — a mid-task question's answer, built exactly as chosen.
+ * A mid-task question's answer, built exactly as chosen.
  *
  * A turn asks with `ask_owner_question`, which parks it through the approval
  * transport without being an approval. The answer route takes either the

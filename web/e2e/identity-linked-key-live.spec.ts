@@ -1,8 +1,8 @@
 /**
- * BUG-274 — an identity-linked key acts inside one workspace, and Raiker can
+ * An identity-linked key acts inside one workspace, and Raiker can
  * now name it.
  *
- * [FIXED-370](../../../docs/plans/FIXED_ITEMS.md) classified the refusal and
+ * An earlier change classified the refusal and
  * left the owner a dead end: *"use a standard API key from the provider's
  * console"*, which is no repair at all for an owner who has only this key. The
  * remediation now names a field the product has, and the field is where the

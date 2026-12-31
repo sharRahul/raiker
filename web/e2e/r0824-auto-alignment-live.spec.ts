@@ -1,5 +1,5 @@
 /**
- * FIXED-282 (BUG-218) — Auto's alignment check, against a real model.
+ * Auto's alignment check, against a real model.
  *
  * The unit and broker tests prove the rule. What only a live run proves is that
  * the rule survives contact with a real turn: that a real model writing a file
@@ -37,7 +37,7 @@ let page: Page;
 test.describe.configure({ mode: "serial" });
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —

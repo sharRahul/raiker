@@ -1,4 +1,4 @@
-"""Suspending and resuming a turn across an approval (B2).
+"""Suspending and resuming a turn across an approval.
 
 A turn parked on an approval resumes with the model's working state, rather
 than stopping dead and making the owner re-prompt and re-pay for the context.
@@ -10,7 +10,7 @@ This module holds the parts that are pure data:
   the encrypted store can hold, and back again, without losing tool-call
   identity (a `tool` message is only valid against the `assistant` message whose
   `tool_calls` carry the same `call_id`);
-* **the pending-call queue** (ADD-02) — the rest of the model's batch, parked
+* **the pending-call queue** — the rest of the model's batch, parked
   with the turn so the owner walks the whole batch one decision at a time and a
   refusal skips its own call instead of ending the turn;
 * **the resolution outcome** — the tool result the model is handed when the turn
@@ -35,7 +35,7 @@ from raiker.models.contracts import ModelImage, ModelMessage, ToolCallProposal
 # that would fail at resume time.
 MAX_SUSPENDED_MESSAGES_BYTES = 4_000_000
 
-#: BUG-346 — the reason code carried when an owner's gate kept an approved,
+#: The reason code carried when an owner's gate kept an approved,
 #: otherwise-executable action from running: ``metadata_only:<capability>``.
 METADATA_ONLY_PREFIX = "metadata_only:"
 
@@ -122,7 +122,7 @@ def deserialize_messages(raw: str) -> list[ModelMessage]:
 
 
 def serialize_pending_calls(calls: list[ToolCallProposal]) -> str:
-    """Serialise the rest of the model's batch so it survives the pause (ADD-02).
+    """Serialise the rest of the model's batch so it survives the pause.
 
     Only the three fields a call *is* — its id, its tool, and its arguments. A
     queued call is re-validated and re-governed when it is drained, so nothing
@@ -178,7 +178,7 @@ def deserialize_pending_calls(raw: str | None) -> list[ToolCallProposal]:
 
 
 def queued_denial_outcome(*, tool_name: str, reasons: list[str]) -> dict[str, Any]:
-    """The tool result for a queued call policy refused while draining (ADD-02).
+    """The tool result for a queued call policy refused while draining.
 
     A denial inside a batch skips its own call and the queue carries on, so the
     model has to be able to tell "this one was refused" apart from "the turn
@@ -211,7 +211,7 @@ def owner_answer_outcome(
     answers: dict[str, Any],
     response: str | None = None,
 ) -> dict[str, Any]:
-    """The tool result the model is handed when the owner answers a question (ADD-22).
+    """The tool result the model is handed when the owner answers a question.
 
     Deliberately shaped nothing like :func:`approval_outcome`. An approval's
     outcome tells the model whether it may act; this one tells it what the owner
@@ -246,7 +246,7 @@ def owner_answer_outcome(
     }
 
 
-#: QUI-F19 — a held send taken back inside its undo window.
+#: A held send taken back inside its undo window.
 SEND_UNDONE = "send_undone"
 
 
@@ -263,14 +263,14 @@ def approval_outcome(
 ) -> dict[str, Any]:
     """The tool result the model is handed when the turn resumes.
 
-    UX-BUILD-04 — ``failed`` is the fifth: the owner approved it and it ran once,
+    ``failed`` is the fifth: the owner approved it and it ran once,
     and it did not succeed. A failing test command is the ordinary case, and it
     is exactly what the model has to read in order to diagnose and retry, so the
     output travels with it.
 
     Four genuinely different things can have happened, and the model has to be
     able to tell them apart — a rejection it must not retry, a rejection where
-    the owner wrote their own version instead (BUG-271), an approval that ran,
+    the owner wrote their own version instead, an approval that ran,
     and an approval that was recorded but deliberately not executed for this
     capability.
     """
@@ -293,7 +293,7 @@ def approval_outcome(
             "status": "rejected",
             "executed": False,
             "note": (
-                # BUG-271 — "rejected, try something else" would be wrong here.
+                # "rejected, try something else" would be wrong here.
                 # The owner did not decline the work; they corrected it, and
                 # their version is waiting on their own approval. Proposing an
                 # alternative would compete with a change they have written.
@@ -329,7 +329,7 @@ def approval_outcome(
             "note": "The owner approved this action and it was executed once.",
         }
     if reason_code == SEND_UNDONE:
-        # QUI-F19 — approved, held for its undo window, and taken back by the
+        # Approved, held for its undo window, and taken back by the
         # owner (Undo) or by Stop before it left. Nothing was sent.
         return {
             "status": "not_executed",
@@ -343,7 +343,7 @@ def approval_outcome(
             ),
         }
     if reason_code and reason_code.startswith(METADATA_ONLY_PREFIX):
-        # BUG-346 — the action is one Raiker performs on approval, and an owner
+        # The action is one Raiker performs on approval, and an owner
         # switch kept it from running this time. Saying so stops the model from
         # reading the outcome as "invalid" or as a reason to propose it again.
         return {
@@ -374,7 +374,7 @@ def approval_outcome(
 
 
 def resumed_call_row_status(outcome: dict[str, Any]) -> str:
-    """The transcript row's state for the call a decision just closed (BUG-206).
+    """The transcript row's state for the call a decision just closed.
 
     The row said *waiting for your decision* while the turn was parked. Once the
     decision is made it must stop saying that: it either ran, it was refused, or
@@ -383,7 +383,7 @@ def resumed_call_row_status(outcome: dict[str, Any]) -> str:
     row can render, so the two never disagree.
     """
     status = str(outcome.get("status", ""))
-    # QUI-F02 — an answered question did what it was for: the owner answered.
+    # An answered question did what it was for: the owner answered.
     # Reading it as "failed" turned every answered question into a partially
     # completed turn.
     if status in ("success", "answered"):

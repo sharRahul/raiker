@@ -1,5 +1,5 @@
 /**
- * BUG-280, the half a host without weather egress can still measure: does a
+ * The clock, which is the half a host without weather egress can still measure: does a
  * real model answer a relative-time question from Raiker's clock?
  *
  * The 2026-09-07 round proved the whole environment contract against the

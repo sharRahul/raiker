@@ -1,5 +1,5 @@
 /**
- * What happened to a notice, in words, for the record (DEC-21a, DEC-21).
+ * What happened to a notice, in words, for the record.
  *
  * The server decides when a notice is written whether it may interrupt, and
  * keeps that apart from whether it has been read. The record is where an owner

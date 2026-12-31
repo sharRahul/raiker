@@ -1,4 +1,4 @@
-"""BUG-358 — remote access is protected by the owner's password and MFA.
+"""Remote access is protected by the owner's password and MFA.
 
 Owner's decision (2026-10-26): ``RAIKER_OWNER_TOKEN`` is removed; every remote
 session needs the password *and* a verified code; MFA must stay on while

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Browse to a folder instead of spelling one (BUG-251).
+   * Browse to a folder instead of spelling one.
    *
    * Four fields asked the owner to *type* an absolute filesystem location:
    * attaching an existing project folder, approving a models folder, naming a

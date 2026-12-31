@@ -93,7 +93,7 @@ class SkillView:
     created_at: str
     updated_at: str
     command_trigger: str | None = None
-    # ADD-21 — how this skill measures against the Agent Skills standard, so an
+    # How this skill measures against the Agent Skills standard, so an
     # owner can answer "will this work anywhere else?" without leaving the page.
     # Derived from the stored document on every read rather than persisted, so
     # tightening a rule re-measures what is already installed.
@@ -198,7 +198,7 @@ class SkillsService:
         ]
 
     def sync_plugin_skills(self, principal_id: str) -> dict[str, int]:
-        """Reconcile plugin-contributed skills with what is on disk (BUG-221).
+        """Reconcile plugin-contributed skills with what is on disk.
 
         One direction only. ``.raiker/plugins/<id>/skills/`` decides what exists —
         it is what revocation deletes — and the store keeps the owner's on/off

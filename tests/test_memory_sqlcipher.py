@@ -16,7 +16,7 @@ def test_memory_database_uses_sqlcipher_not_plain_sqlite(tmp_path: Path) -> None
     )
     assert not store.db_path.read_bytes().startswith(b"SQLite format 3")
     with store.connect() as encrypted:
-        # The engine is whichever one this build actually has (RAIKER-2025).
+        # The engine is whichever one this build actually has.
         # Asserting the literal `fts4` here is what let the plan documents keep
         # claiming the shipped SQLCipher had no FTS5 long after it did.
         engine = SQLiteStore.text_search_engine(encrypted)

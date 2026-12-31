@@ -24,7 +24,7 @@ from raiker.storage.sqlite import SQLiteStore
 
 _METHODS = frozenset({"get", "post", "put", "patch", "delete"})
 
-# ── The connector response-size contract (GCR-34) ────────────────────────────
+# ── The connector response-size contract ────────────────────────────
 #
 # A connector answer is read into memory and handed to a model, so it needs a
 # bound, and the bound is a stated contract rather than a silent slice: slicing
@@ -393,7 +393,7 @@ def mark_reauth_required(
     vault.put(principal_id, credential_key, credential, utc_now())
 
 
-# GCR-33 — one refresh at a time per (owner, connector).
+# One refresh at a time per (owner, connector).
 #
 # An expired credential is noticed by every invocation that reaches it, and all
 # of them read the same stored refresh token R0. For a provider that rotates
@@ -424,7 +424,7 @@ def _refresh_lease(principal_id: str, connector_id: str) -> asyncio.Lock:
     return lock
 
 
-#: E2E-2 — activities Raiker ships for a catalogue connection, so connecting
+#: Activities Raiker ships for a catalogue connection, so connecting
 #: the account is enough to use it. Reads only; an owner who imports a manifest
 #: of their own replaces the built-in one.
 _BUILT_IN_MANIFESTS: dict[str, str] = {}
@@ -515,7 +515,7 @@ class ConnectorInvoker:
         # manifest updated while the approval waited needs a fresh one.
         if expected_digest is not None and operation_digest(operation, base_url) != expected_digest:
             raise ValueError("connector_operation_changed")
-        # QUI-P04 — a Read only connection changes nothing, even when a write
+        # A Read only connection changes nothing, even when a write
         # was approved before the owner chose Read only. Checked here as well as
         # at the route, so no caller reaches a write around the preset.
         from raiker.runtime import connector_policy
@@ -529,10 +529,10 @@ class ConnectorInvoker:
         if parsed.scheme != "https" or parsed.hostname != definition.host:
             raise ValueError("connector_manifest_host_denied")
         vault = ConnectorVault(self.store)
-        # QUI-F07 — the named account's own credential; none means the default.
+        # The named account's own credential; none means the default.
         key = credential_key(connector_id, account_id)
         credential = vault.get(principal_id, key)
-        # E2E-2 — connecting the account here is the owner's consent to reach
+        # Connecting the account here is the owner's consent to reach
         # its one fixed host (checked above against the catalogue), as signing
         # in to Gmail is. Without a stored credential the allowlist alone
         # decides, and any other host is still refused.

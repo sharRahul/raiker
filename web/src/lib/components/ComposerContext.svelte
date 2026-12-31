@@ -4,7 +4,7 @@
   import { popoverFit } from "../popoverFit";
   import { popoverFocus } from "../popoverFocus";
   /**
-   * COMPOSER-06 — the turn's context as one line you can open.
+   * The turn's context as one line you can open.
    *
    * The composer said the same things with separate permanent controls: a
    * project `<select>`, an execution-environment badge, a context ring, and in
@@ -20,7 +20,7 @@
    * and opening it gives the same facts with room to breathe, plus the one
    * control that changes each. What is *not* here is management: renaming a
    * project, connecting a repository and editing memory are page-level actions
-   * (COMPOSER-18) and the line links to them rather than reproducing them.
+   * and the line links to them rather than reproducing them.
    *
    * Only what is true appears. A Chat turn with no project and no attachments
    * has nothing to say, so the control is absent rather than rendering "No
@@ -76,7 +76,7 @@
   const summary = $derived(
     [
       ...facts.filter((fact) => fact.short).map((fact) => fact.short as string),
-      // FIXED-1397 — labelled: a bare "0%" on the bar said nothing about what
+      // Labelled: a bare "0%" on the bar said nothing about what
       // it measured.
       // 2026-12-13 — "0% context" before anything is sent says nothing; the
       // figure appears once the turn has something in it. The inspector

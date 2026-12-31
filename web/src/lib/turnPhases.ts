@@ -23,32 +23,32 @@ const EVENT_PHASE: Record<string, PhaseId> = {
   context_gathered: "gather",
   plan_created: "plan",
   plan_skipped: "plan",
-  // B6 — the agent's own checklist. It belongs in the plan phase whether it was
+  // The agent's own checklist. It belongs in the plan phase whether it was
   // written this turn or carried in from the last one.
   agent_plan_updated: "plan",
   agent_plan_replayed: "plan",
   model_request_started: "act",
   model_request_completed: "act",
   model_request_failed: "act",
-  // DEC-08 step 6 — the turn moved to another model, and why.
+  // The turn moved to another model, and why.
   model_request_retried: "act",
-  // FIXED-1706 — a reply that had begun repeating itself was closed.
+  // A reply that had begun repeating itself was closed.
   model_reply_stopped: "act",
   model_request_stopped: "act",
   model_fallback_engaged: "act",
   model_tool_call_rejected: "act",
   model_tool_calls_dropped: "act",
-  // ADD-02 — calls held behind an approval boundary. Still the act phase: they
+  // Calls held behind an approval boundary. Still the act phase: they
   // are work this turn will do, not work it abandoned.
   model_tool_calls_queued: "act",
-  // BUG-52 — one call of a batch policy refused while the rest carried on. The
+  // One call of a batch policy refused while the rest carried on. The
   // turn no longer ends on it, so this is the only thing in the transcript that
   // says the call was asked for and refused.
   model_tool_call_refused: "act",
-  // B7 — a delegated read-only investigation. Metadata only: the findings go to
+  // a delegated read-only investigation. Metadata only: the findings go to
   // the model, never to the transcript.
   subagent_completed: "act",
-  // C6 — the material this turn read, ledgered so the answer can name it. The
+  // The material this turn read, ledgered so the answer can name it. The
   // Sources strip under the answer is the surface; this line is the governance
   // record that the ledger was written and how much went into it.
   turn_sources_recorded: "act",
@@ -187,9 +187,9 @@ export function summarizeEvent(ev: StreamEvent): string {
       return `Risk: ${str(p.risk_level)}${p.requires_approval ? " — approval required" : ""}.`;
     case "context_gathered":
       return "Workspace context gathered (bounded local metadata only).";
-    // FIXED-1429 — these two are the governance pipeline's pre-flight review,
+    // These two are the governance pipeline's pre-flight review,
     // not the plan an owner asks for in Build's Plan posture. "No plan required"
-    // sat under a Plan turn that was busy writing one (RT-TOOL-22).
+    // sat under a Plan turn that was busy writing one.
     case "plan_created":
       return "Governance review: multi-step checks planned before acting.";
     case "plan_skipped":

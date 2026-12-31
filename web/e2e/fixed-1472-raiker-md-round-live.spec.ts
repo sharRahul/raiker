@@ -1,24 +1,24 @@
 /**
- * FIXED-1472 to FIXED-1486 — the 2026-11-16 round, against a real host.
+ * The 2026-11-16 round, against a real host.
  *
- * RT-1116-01  A project's RAIKER.md: turning file instructions on approves
+ * A project's RAIKER.md: turning file instructions on approves
  *             nothing; *Review and use* approves the exact revision; a real
  *             Build turn follows it; a changed file stops the next Build turn
  *             as *Not sent* with *Review RAIKER.md*, and Build's context
  *             inspector names the file that needs review.
- * RT-1116-02  The account's global RAIKER.md in Settings › Personalisation:
+ * The account's global RAIKER.md in Settings › Personalisation:
  *             *Create starter file*, then *Review and use*.
- * RT-1116-03  An execution-profile refusal in Chat reads *Not sent* with
- *             *Open Settings*, names the provider *Anthropic*, and is not drawn
+ * An execution-profile refusal in Chat reads *Not sent* with
+ *             *Open Settings*, names the provider *the hosted provider*, and is not drawn
  *             as *Not done — The turn failed before it finished*.
- * RT-1116-04  Leaving Settings with an unsaved edit asks in Raiker's own
+ * Leaving Settings with an unsaved edit asks in Raiker's own
  *             dialog; Cancel stays, *Leave without saving* goes; no native
  *             dialog fires.
- * RT-1116-05  A project's overview counts settle: no *Loading … count…* left.
+ * A project's overview counts settle: no *Loading … count…* left.
  *
- * Needs a host with Anthropic connected (RT-1114-01 in
+ * Needs a host with the hosted provider connected (the first case in
  * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`) and running on this machine,
- * because RT-1116-01 writes the project's folder itself. No key, token or
+ * because the first case writes the project's folder itself. No key, token or
  * workspace ID is written here.
  */
 import { mkdirSync, writeFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 /**
- * Voice spec §5.1, §9 — the microphone, open only while it is shown to be.
+ * the microphone, open only while it is shown to be.
  *
  * Echo cancellation and noise suppression are asked for, so Raiker's own voice
  * is not heard as the owner interrupting. Frames arrive at 16 kHz in 512-sample

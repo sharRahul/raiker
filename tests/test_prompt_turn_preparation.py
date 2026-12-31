@@ -1,4 +1,4 @@
-"""GCR-12 — one preparation for a turn, two ways of saying it was refused.
+"""One preparation for a turn, two ways of saying it was refused.
 
 ``/api/prompts`` and ``/api/prompts/stream`` each carried their own copy of the
 preparation sequence, and the copies had begun to differ. They now share

@@ -1,7 +1,7 @@
 import { ApiError } from "./api";
 import { failure } from "./errorCopy";
 /**
- * Raiker Design's structured documents, as the canvas reads them (DW-01 to DW-12).
+ * Raiker Design's structured documents, as the canvas reads them.
  *
  * The server owns the document: every change is a typed operation it applies
  * and versions. What lives here is the reading side — walking the layer tree,
@@ -49,13 +49,13 @@ export interface DesignNode {
   component_id?: string | null;
 }
 
-/** DW-06 — a reusable layer tree kept in the document, drawn from (0, 0). */
+/** A reusable layer tree kept in the document, drawn from (0, 0). */
 export interface DesignComponent {
   name: string;
   nodes: DesignNode[];
 }
 
-/** DW-08 — a note on a layer or a frame. Versioned like any change; never drawn into an export. */
+/** A note on a layer or a frame. Versioned like any change; never drawn into an export. */
 export interface DesignNote {
   id: string;
   target: string;
@@ -231,7 +231,7 @@ export function addLayerOperation(
   };
 }
 
-/** Place an image from the owner's gallery, linked to it rather than copied (DW-05). */
+/** Place an image from the owner's gallery, linked to it rather than copied. */
 export function placeImageOperation(
   frame: DesignFrame,
   assetId: string,
@@ -331,7 +331,7 @@ export function designReason(code: string | null | undefined): string {
 }
 
 /**
- * QUI-G06 — a failed Design action, said the way every other surface says it.
+ * A failed Design action, said the way every other surface says it.
  *
  * A refusal Design has words for keeps them (*That layer is locked*); anything
  * else — Raiker not answering, a refusal with no sentence here — names what
@@ -347,7 +347,7 @@ export function designFailure(what: string, error: unknown, affected = "Nothing 
   return failure(what, affected, "Try again.", error);
 }
 
-/* ── Direct manipulation (DW-02) ───────────────────────────────────────── */
+/* ── Direct manipulation ───────────────────────────────────────── */
 
 export interface Box {
   x: number;
@@ -535,7 +535,7 @@ export function snapMove(
   return { dx: round2(solve("x", dx)), dy: round2(solve("y", dy)), guides };
 }
 
-/* ── Components (DW-06) ──────────────────────────────────────────────────── */
+/* ── Components ──────────────────────────────────────────────────── */
 
 function shapeOf(nodes: readonly DesignNode[], originX: number, originY: number): unknown[] {
   return nodes.map((node) => {

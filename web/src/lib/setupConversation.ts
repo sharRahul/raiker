@@ -1,5 +1,5 @@
 /**
- * QUI-W02 – W05 — first run as a setup conversation.
+ * First run as a setup conversation.
  *
  * Raiker asks, the owner answers with a card's buttons, and each answered step
  * stays above the next as a short exchange. Nothing secret is typed into the
@@ -10,14 +10,14 @@ import { api } from "./api";
 
 export const HELLO_LINE = "Hi, I'm Raiker. Two short steps: you, then a model. Then we do something useful. What should I call you?";
 export const MODEL_QUESTION = "Where should I think?";
-/** Voice spec §6.1 — optional; nothing is downloaded until the owner picks a profile. */
+/** Optional; nothing is downloaded until the owner picks a profile. */
 export const VOICE_QUESTION = "Should I be able to listen and answer aloud, on this computer?";
 export const ASK_LINE = "Here is how I'll work for you.";
 export const PROFILE_LINE = "I'll research and prepare on my own. I'll ask before I send, delete, pay or share anything.";
 export const FIRST_TASK_READY = "You're set. What should we do first?";
 export const FIRST_TASK_UNTESTED = "Setup is saved. What should we do first?";
 export const FIRST_TASK_NO_MODEL = "Setup is saved. Chat and Build need a model before they can answer.";
-/** QUI-W05 — the first conversation is kept in Threads under this name. */
+/** The first conversation is kept in Threads under this name. */
 export const FIRST_TASK_TITLE = "Getting started";
 /** Item 12 — the setup "Say hello" check: kept in Work › Threads, left out of the sidebar's recent chats. */
 export const HELLO_CHAT_TITLE = "Setup check";
@@ -53,7 +53,7 @@ export function answeredExchanges(
     exchanges.push({ id: "voice", asked: VOICE_QUESTION, answered: answers.voice ?? "Not now" });
   }
   if (passed.includes("privacy")) {
-    // The posture chosen on that step (RU-09), not a fixed word.
+    // The posture chosen on that step, not a fixed word.
     exchanges.push({ id: "privacy", asked: ASK_LINE, answered: answers.posture ?? "Ask first" });
   }
   return exchanges;

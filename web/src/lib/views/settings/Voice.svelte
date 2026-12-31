@@ -2,7 +2,7 @@
   import { explain } from "../../explain";
   import { failure } from "../../errorCopy";
   /**
-   * Settings › Voice — voice spec §6.2.
+   * Settings › Voice.
    *
    * Four sections: Engines (listening and speaking, each with its state, where
    * it runs, Test and Remove), Models (profile and Whisper tier, voice and
@@ -206,7 +206,7 @@
             checked={settings.profile === profile.profile_id} disabled={busy !== null}
             onchange={() => save({ profile: profile.profile_id as "lite" | "balanced" | "high" })} />
           <span>
-            <!-- FIXED-1391 — the name and its tag share a line; as a row of the
+            <!-- The name and its tag share a line; as a row of the
                  grid the tag stretched into a full-width bar. -->
             <span class="title"><strong>{profile.name}</strong>
               {#if profile.recommended}<span class="badge tone-accent">Recommended for this computer</span>{/if}</span>

@@ -92,7 +92,7 @@ def test_workspace_summary_item_is_included(tmp_path: Path) -> None:
 
 
 def test_workspace_summary_sends_no_absolute_path_to_a_provider(tmp_path: Path) -> None:
-    """§13.1 — the item reaches hosted providers; local paths stay local."""
+    """The item reaches hosted providers; local paths stay local."""
     bundle = _gather(tmp_path)
     summary = next(
         i for i in bundle.included_items if i.source.source_type == "workspace_summary"
@@ -105,7 +105,7 @@ def test_workspace_summary_sends_no_absolute_path_to_a_provider(tmp_path: Path) 
 def test_workspace_summary_reports_the_live_runtime_rather_than_a_fixed_string(
     tmp_path: Path,
 ) -> None:
-    """BUG-57: two hardcoded lines told every model the runtime was off."""
+    """Two hardcoded lines told every model the runtime was off."""
 
     store = SQLiteStore(tmp_path)
     principal_id = _account(store)
@@ -139,11 +139,11 @@ def test_workspace_summary_reports_the_live_runtime_rather_than_a_fixed_string(
 def test_capability_status_reports_what_the_tools_will_actually_do(
     tmp_path: Path,
 ) -> None:
-    """GEP-01 — the bundle reports the gate the *tool* will read, not its own.
+    """The bundle reports the gate the *tool* will read, not its own.
 
     This used to assert every gate reads ``disabled`` on a fresh workspace, and
     that was not true of the product: `web_fetch` resolves an empty gate table
-    to the shipped default (RAIKER-2021), so the model was told the capability
+    to the shipped default, so the model was told the capability
     was off while `WebAccessService` would have allowed the fetch. Both now read
     through ``capability_admission``, so there is one answer rather than two.
     """
@@ -159,7 +159,7 @@ def test_capability_status_reports_what_the_tools_will_actually_do(
         expected = capability_admission(store, None, capability).gate_enabled
         assert caps[0].metadata[capability]["enabled"] is expected, capability  # type: ignore[index]
         assert f"{capability}: {'enabled' if expected else 'disabled'}" in content
-        # BUG-57: naming the tools each gate governs is what stops a model
+        # Naming the tools each gate governs is what stops a model
         # reasoning from one capability's state to a neighbouring one.
         for tool in tools:
             assert tool in content
@@ -170,7 +170,7 @@ def test_capability_status_reports_what_the_tools_will_actually_do(
 
 
 def test_capability_status_reports_a_gate_the_owner_enabled(tmp_path: Path) -> None:
-    """BUG-57's required assertion: an owner's decision reaches the model."""
+    """The required assertion: an owner's decision reaches the model."""
 
     store = SQLiteStore(tmp_path)
     principal_id = _account(store)

@@ -1,4 +1,4 @@
-// MEM-08, at the surface: a link that names an exchange lands on it.
+// A live check, at the surface: a link that names an exchange lands on it.
 //
 // `turnAnchor.test.ts` holds the helpers; this holds the thing an owner does.
 // A search result, a citation, a checkpoint, or a link somebody was sent opens

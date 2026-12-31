@@ -126,7 +126,7 @@ def test_probe_reads_the_catalogue_over_loopback_without_a_proxy(
 def test_a_cloud_model_is_located_where_the_service_says_it_runs(
     real_probe: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-340 — a model the local service lists is not therefore a local model."""
+    """A model the local service lists is not therefore a local model."""
     recorder = _Recorder(
         httpx.Response(
             200,
@@ -369,7 +369,7 @@ def test_the_watch_only_reads_watched_local_profiles(
 
 
 def test_a_managed_loopback_slot_is_located_on_this_device() -> None:
-    """RT-GPU-02 — a Raiker-started llama.cpp slot is not 'not confirmed'."""
+    """A Raiker-started llama.cpp slot is not 'not confirmed'."""
     from types import SimpleNamespace
 
     from raiker.control.dashboard_parts.models import _model_locations

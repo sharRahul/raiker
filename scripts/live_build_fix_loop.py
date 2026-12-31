@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""BD-5 (beta plan) — a real model in Build fixes a failing test within three attempts.
+"""A real model in Build fixes a failing test within three attempts.
 
 Drives a running ``raiker-web`` over loopback, as its owner, with whatever model
 the host serves for Build (the beta round serves a 7B GGUF on the owner's GPU):

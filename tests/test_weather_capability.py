@@ -113,7 +113,7 @@ def _enable_gate(workspace: Path, store: SQLiteStore) -> RuntimeControlService:
 def _disable_gate(store: SQLiteStore) -> None:
     """Turn the gate *off*, explicitly.
 
-    RAIKER-2021: no row means the owner has never touched this gate and the
+    No row means the owner has never touched this gate and the
     shipped default applies, so a test that simply omits the enable step is
     testing an *enabled* capability. An owner who really turns it off writes a
     row, and that row is what this writes.

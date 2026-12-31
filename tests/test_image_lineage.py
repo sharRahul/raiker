@@ -1,6 +1,6 @@
 """Editing an image, asking for variations of one, and knowing what came from what.
 
-BUG-277. The governed image endpoint took a prompt, a size and a model and
+The governed image endpoint took a prompt, a size and a model and
 returned one picture. There was no subject for "edit this" to be about, no
 relationship between a variation and its original, and no versions for a version
 picker to show — so the Design canvas's canvas had nothing to compose, and the composer
@@ -11,7 +11,7 @@ Three things are held here, and the first is the one that matters most:
 * **A subject is an action argument, and an action argument is a thing a model
   can propose.** The subject is resolved owner-scoped, and an id belonging to
   somebody else answers exactly as an id that was never issued.
-* An edit reaches the provider's *edit* path — multipart for OpenAI, an inline
+* An edit reaches the provider's *edit* path — multipart for the chat-completions provider, an inline
   part for Gemini — through the same egress allowlist a generation answers to.
 * Lineage is recorded on refusals as well as successes, because an edit that was
   denied is still a thing the owner asked of a particular image.

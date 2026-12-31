@@ -1,7 +1,7 @@
-// BUG-245 — a cited past conversation names its exchanges and can now open one.
+// A cited past conversation names its exchanges and can now open one.
 //
 // The two halves that did not meet: `conversation_search` became a citable
-// source (FIXED-317), and a turn coordinate became openable (FIXED-316). The
+// source, and a turn coordinate became openable. The
 // panel showed each exchange's title and date as text, so verifying one meant
 // retyping the title into chat search.
 import { render, screen } from "@testing-library/svelte";

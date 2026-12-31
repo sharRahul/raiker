@@ -1,4 +1,4 @@
-"""ADR-0005 — composer personas."""
+"""Composer personas."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _delete(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _project_session(ws: Path) -> None:
-    """06 §5 — one project with one conversation in it."""
+    """One project with one conversation in it."""
     from raiker.storage.sqlite import SQLiteStore
 
     store = SQLiteStore(ws)

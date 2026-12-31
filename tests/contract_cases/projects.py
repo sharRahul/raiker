@@ -133,7 +133,7 @@ def _delete_attached(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 CONTEXT = {"instructions": "Be brief.", "attachment_ids": [], "memory_enabled": False, "memory_mode": "inherit"}
 
 def _routine_delivery(_ws: Path, client: TestClient, h: dict[str, str]) -> str:
-    """QUI-F06 — a routine whose results also go to a paired channel."""
+    """A routine whose results also go to a paired channel."""
     import pytest
 
     from raiker.models.readiness import ModelReadinessService
@@ -168,7 +168,7 @@ def _stop_delivery(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _task_receipt(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """QUI-F16 — a task's receipt, across its own conversation."""
+    """A task's receipt, across its own conversation."""
     return f"/api/tasks/{_routine_delivery(ws, client, h)}/receipt"
 
 

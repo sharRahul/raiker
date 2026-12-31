@@ -1,4 +1,4 @@
-"""BUG-233 — an approval that knows when its own promise does not hold.
+"""An approval that knows when its own promise does not hold.
 
 The notice for a file mutation read *"The previous file contents are
 checkpointed first, so it can be rewound."* It was a constant for the whole

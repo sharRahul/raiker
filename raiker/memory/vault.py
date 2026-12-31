@@ -1,7 +1,7 @@
 """A memory vault: Raiker's memory as linked Markdown any tool can read.
 
 Obsidian's insight is that plain Markdown files with wikilinks and properties
-are a database every tool already speaks: Claude Code, other agents and a
+are a database every tool already speaks: other agents and a
 person in Obsidian can all read, link and edit them with no integration at all.
 Hindsight's is that memory is atomic facts plus the entities that connect them.
 The vault is both, kept in step with Raiker's governed store:
@@ -24,7 +24,7 @@ Two-way, with the store in charge. Editing a fact's text in the vault edits the
 memory; deleting its line archives it (restorable in Memory, never a silent
 purge). Unknown files and anything outside a list item are left alone, so the
 vault can hold the owner's own notes too. Secrets are masked exactly as in the
-readable mirror (MM-3); secret- and credential-like memories are left out.
+readable mirror; secret- and credential-like memories are left out.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-// 06 §3 — routing rules are saved per sender and previewed by the host.
+// Routing rules are saved per sender and previewed by the host.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-H01 — Home opens with a composer, so landing on Home feels like
+   * Home opens with a composer, so landing on Home feels like
    * landing in Chat. It is the same frame, the same controls in the same order
    * and the same send button as Chat, Build, Design and Tasks.
    *
@@ -9,7 +9,7 @@
    * the one governed send path; Home then opens Chat to show it. The model,
    * mode and project chosen here go with it.
    *
-   * QUI-H02 — on a first day, with nothing in the workspace yet, the four
+   * On a first day, with nothing in the workspace yet, the four
    * starters sit under it. A question starter fills the box for the owner to
    * edit; a place starter opens Build or Design.
    */
@@ -49,7 +49,7 @@
   let text = $state(restoredDraft?.text ?? "");
   let sendNotice = $state<string | null>(null);
   let remainingDrafts = $state(homeDraftCount());
-  // QUI-P02 — the new conversation's profile, chosen before it starts.
+  // The new conversation's profile, chosen before it starts.
   let profile = $state<ConversationProfile>(restoredDraft?.profile ?? "standard");
   let input = $state<HTMLTextAreaElement>();
   const attachStore = createAttachmentStore();
@@ -114,7 +114,7 @@
   const profiles = $derived(chatProfiles());
   const selectedProfile = $derived(profiles.find((entry) => entry.selected) ?? null);
   const activeProfile = $derived(activeComposerProfile(profiles, modelProfile, model, allProfiles()));
-  // QUI-F17 — where the message will go, said here too.
+  // Where the message will go, said here too.
   const dataLocation = $derived(
     activeProfile === null ? null : inferenceLocation(activeProfile, model || activeProfile.model),
   );

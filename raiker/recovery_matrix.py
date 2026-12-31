@@ -1,6 +1,6 @@
-"""How each subsystem recovers, said once and held to the code (DEC-24 step 3).
+"""How each subsystem recovers, said once and held to the code.
 
-DEC-24 step 3 asks for a recovery matrix per subsystem: its source of truth,
+The design asks for a recovery matrix per subsystem: its source of truth,
 how work is claimed, how a restart is reconciled, what is done about an effect
 whose outcome is unknown, what is cleaned up, and what is left to the owner.
 Without one, "what happens if Raiker stops in the middle of this?" had a

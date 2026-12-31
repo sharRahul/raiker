@@ -69,7 +69,7 @@ def _join_origin(base: str, path: str) -> str:
 
 
 def _model_facts_metadata(item: Mapping[str, Any]) -> dict[str, Any]:
-    """Capacity and price facts an OpenAI-compatible catalogue may publish.
+    """Capacity and price facts a chat-completions catalogue may publish.
 
     Most endpoints publish neither and return an empty dict. OpenRouter is the
     exception: it exposes `context_length` and a `pricing` block quoted per
@@ -174,7 +174,7 @@ def _raise_in_band_error(value: Any) -> None:
 
 
 def _content_text(content: Any) -> tuple[str, bool]:
-    """Normalize OpenAI-compatible string/part-array content without leaking shape."""
+    """Normalize chat-completions string/part-array content without leaking shape."""
     if isinstance(content, str):
         return content, False
     if not isinstance(content, list):
@@ -196,11 +196,11 @@ def _content_text(content: Any) -> tuple[str, bool]:
 def _reasoning_text(block: Any) -> str:
     """The model's reasoning out of a delta or message, under either name.
 
-    OpenAI-compatible servers that expose extended thinking disagree on the key:
-    `reasoning_content` (DeepSeek, vLLM, Ollama) and `reasoning` (OpenRouter).
+    Chat-completions servers that expose extended thinking disagree on the key:
+    `reasoning_content` (several servers) and `reasoning` (OpenRouter).
     Both are read; anything that is not a plain string is ignored rather than
     coerced, because a shape Raiker does not recognise is not reasoning it can
-    honestly label as such (BUG-207).
+    honestly label as such.
     """
     if not isinstance(block, dict):
         return ""
@@ -263,7 +263,7 @@ def _streamed_text_tool_calls(
     return events, holdback.finish([span for _, span in parsed])
 
 
-#: OpenAI models that reason before answering and accept only the default temperature.
+#: The chat-completions provider models that reason before answering and accept only the default temperature.
 _OPENAI_REASONING_MODEL = re.compile(r"^(?:gpt-5|o\d)(?:$|[-.])", re.IGNORECASE)
 
 
@@ -272,7 +272,7 @@ _OPENAI_REASONING_MODEL = re.compile(r"^(?:gpt-5|o\d)(?:$|[-.])", re.IGNORECASE)
 _COMPLETION_TOKEN_PROVIDERS = frozenset({"openai", "moonshot", "minimax", "perplexity"})
 
 #: Providers sent no temperature. Moonshot refuses any value but its fixed one,
-#: MiniMax fixes it at 1, and Perplexity passes the request to other makers'
+#: MiniMax fixes it at 1, and one hosted provider passes the request to other makers'
 #: models, some of which accept only their default.
 _DEFAULT_TEMPERATURE_PROVIDERS = frozenset({"moonshot", "minimax", "perplexity"})
 
@@ -313,8 +313,8 @@ class AsyncOpenAICompatibleProvider:
     _context_maximum: dict[str, int] = field(default_factory=dict, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        # OpenAI reports an exhausted allowance as 429 `insufficient_quota` and
-        # OpenAI-compatible routers as a bare 402; the shared mapper reads both
+        # The chat-completions provider reports an exhausted allowance as 429 `insufficient_quota` and
+        # chat-completions routers as a bare 402; the shared mapper reads both
         # as quota, never as a rate limit.
         self._http = ProviderHttpTransport(
             self.client,
@@ -355,7 +355,7 @@ class AsyncOpenAICompatibleProvider:
                 return ProviderHealth(self.provider, detail == "model_available", True, detail)
             return ProviderHealth(self.provider, True, True, detail)
         except ModelProviderError as exc:
-            # Every provider-domain failure is a health answer (GCR-30);
+            # Every provider-domain failure is a health answer;
             # anything else is a bug and still escapes.
             return ProviderHealth(self.provider, False, False, type(exc).__name__)
 
@@ -486,7 +486,7 @@ class AsyncOpenAICompatibleProvider:
             "stream": stream,
         }
         if self.provider in _COMPLETION_TOKEN_PROVIDERS:
-            # On OpenAI's own API the GPT-5 and o-series models refuse
+            # On the chat-completions provider's own API the GPT-5 and o-series models refuse
             # `max_tokens` and any temperature but the default, and every
             # current chat model accepts `max_completion_tokens`.
             payload["max_completion_tokens"] = payload.pop("max_tokens")
@@ -513,15 +513,15 @@ class AsyncOpenAICompatibleProvider:
                 },
             }
         if request.cache_ttl and self.provider == "llama.cpp":
-            # OpenAI prompt caching is automatic. Its Chat Completions API does
-            # not accept Anthropic-style message breakpoints or the obsolete
+            # The chat-completions provider prompt caching is automatic. Its Chat Completions API does
+            # not accept Messages-style message breakpoints or the obsolete
             # `prompt_cache_options` envelope; sending either makes an otherwise
             # valid tool call fail with HTTP 400. llama.cpp's explicit switch is
-            # the only OpenAI-compatible hint used here.
+            # the only chat-completions hint used here.
             payload["cache_prompt"] = True
         # Without usage on a stream the ledger records nothing for the turn, and
         # every cost limit reads it as free. OpenRouter and LM Studio accept
-        # OpenAI's switch.
+        # the chat-completions provider's switch.
         if stream and self.provider in _STREAM_USAGE_PROVIDERS:
             payload["stream_options"] = {"include_usage": True}
         reasoning = request.reasoning
@@ -692,7 +692,7 @@ class AsyncOpenAICompatibleProvider:
                         },
                     )
                     return
-        # MD-5 — the connection closed in order before `done`: a lost answer.
+        # The connection closed in order before `done`: a lost answer.
         raise ProviderStreamError("stream_ended_without_finish")
 
     async def chat(self, request: ModelRequest) -> ModelResponse:
@@ -760,7 +760,7 @@ class AsyncOpenAICompatibleProvider:
             return
         tool_calls: dict[int, dict[str, str]] = {}
         finish_emitted = False
-        # BD-5 — the streamed answer, kept so a model that wrote its tool call
+        # The streamed answer, kept so a model that wrote its tool call
         # as text (JSON, or a ```raiker:<tool>``` fence) is read once it ends.
         holdback = TextCallHoldback() if self._text_calls_allowed() else None
 
@@ -821,9 +821,9 @@ class AsyncOpenAICompatibleProvider:
                         shown = text if holdback is None else holdback.feed(text)
                         if shown:
                             yield ModelStreamEvent(event_type="text_delta", text_delta=shown)
-                    # BUG-207 slice B, mirrored. An OpenAI-compatible server that
+                    # A chat-completions server that
                     # streams reasoning puts it beside the content under one of
-                    # two names — `reasoning_content` (DeepSeek, vLLM, Ollama)
+                    # two names — `reasoning_content` (several servers)
                     # or `reasoning` (OpenRouter). Neither is answer text, so
                     # both are carried as reasoning or not at all.
                     thought = _reasoning_text(delta)
@@ -866,7 +866,7 @@ class AsyncOpenAICompatibleProvider:
                         )
                         yield ModelStreamEvent(event_type="finish", finish_reason=finish)
                         finish_emitted = True
-                # MD-5 — no `[DONE]` and no finish reason: the connection closed
+                # No `[DONE]` and no finish reason: the connection closed
                 # in order before the answer ended. Reported as a lost answer, so
                 # a turn never records partial text as a completed reply.
                 if not finish_emitted:
@@ -876,7 +876,7 @@ class AsyncOpenAICompatibleProvider:
         except ProviderStreamError:
             raise
         except Exception as exc:
-            # BUG-72 — see the same guard in the Anthropic adapter: a classified
+            # See the same guard in the hosted provider adapter: a classified
             # provider error keeps its own reason code instead of collapsing
             # into one that names only the stream.
             raised = stream_failure(exc)

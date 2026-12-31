@@ -43,7 +43,7 @@ class ModelReadinessState(StrEnum):
     UNREACHABLE = "unreachable"
     UNSUPPORTED = "unsupported"
     STALE = "stale"
-    #: Raiker could not read which model the owner chose (GCR-46). Not a verdict
+    #: Raiker could not read which model the owner chose. Not a verdict
     #: about the model — a verdict about Raiker's own storage. It is separate
     #: from NOT_CONFIGURED because that one means the owner has not chosen yet,
     #: and answering a storage failure with "you have not chosen" sends them to
@@ -106,7 +106,7 @@ class ModelReadiness:
 #: and only one of them is safe to resolve without the owner:
 #:
 #: * **expired** — nothing changed; nobody has looked recently. Re-looking is
-#:   exactly what the owner would do, so Raiker does it (BUG-238).
+#:   exactly what the owner would do, so Raiker does it.
 #: * **invalidated** — something changed *under* the model: a connection, an
 #:   endpoint, a credential, a pulled model. The previous observation does not
 #:   describe reality any more, and the owner asked for that check by changing
@@ -133,7 +133,7 @@ def _nothing_has_been_measured(readiness: ModelReadiness, connected: frozenset[s
     is known to be wrong, and the only thing between the owner and their turn is
     a look nobody has taken. Refusing there asked the owner to press **Test** on
     a provider they had just connected and a model they had just selected — the
-    complaint BUG-238 removed for expiry, arriving instead on first use.
+    complaint an earlier fix removed for expiry, arriving instead on first use.
 
     The limit is the one the original invariant exists for: Raiker must never
     quietly reach a provider the owner never configured. So this covers only
@@ -258,7 +258,7 @@ class ModelReadinessStore(Protocol):
     # Readiness resolves the target it reports on, and for a profile shipping a
     # `<model>` placeholder that target is whatever the owner pinned. The read
     # goes through `raiker.models.configured_models.pinned_model`, which tells an
-    # unreadable store apart from an unset one (GCR-46); it is declared here
+    # unreadable store apart from an unset one; it is declared here
     # because it is genuinely part of what readiness needs from a store, and was
     # previously reached through an `# type: ignore[attr-defined]`.
     def list_configured_models(self, principal_id: str) -> list[tuple[str, str]]: ...
@@ -268,7 +268,7 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-# BUG-83 — the observation window is the owner's, bounded so neither end can be
+# The observation window is the owner's, bounded so neither end can be
 # set to something dishonest: under a minute is a check on every keystroke, over
 # two hours is not a check.
 DEFAULT_READINESS_TTL_MINUTES = 5
@@ -309,12 +309,12 @@ def readiness_ttl_minutes(store: Any, owner_principal_id: str) -> int:
 
 
 def _is_workspace_invalid(error: Exception | None) -> bool:
-    """True when the refusal names the workspace the owner supplied (BUG-274).
+    """True when the refusal names the workspace the owner supplied.
 
     Reads the exception's own reason code, never a provider message: both
     conditions raise :class:`ProviderWorkspaceRequiredError`, and the code is the
     fixed string the classifier chose. A caller that has no exception to hand —
-    the pre-BUG-274 call shape — gets the missing-workspace answer, which is the
+    the earlier call shape — gets the missing-workspace answer, which is the
     safe one: it asks for a value rather than doubting one.
     """
     return error is not None and str(error).startswith("provider_workspace_invalid")
@@ -361,7 +361,7 @@ class ReadinessFailure:
     reason_code: str
     summary: str
     remediation: str
-    #: MD-5 — the provider's `Retry-After`, when it gave one.
+    #: The provider's `Retry-After`, when it gave one.
     retry_after_seconds: float | None = None
 
 
@@ -386,7 +386,7 @@ class _FailureRule:
 
 _S = ModelReadinessState
 
-#: OPT-12 — how ``check`` classifies a provider failure, as one table per
+#: How ``check`` classifies a provider failure, as one table per
 #: stage. Workspace and quota refusals are not rows: each has its own explicit
 #: answer below because its repair is neither a network fix nor a new key.
 _FAILURE_RULES: dict[ProbeStage, tuple[_FailureRule, ...]] = {
@@ -490,7 +490,7 @@ _UNCLASSIFIED: dict[ProbeStage, _FailureRule] = {
 
 
 def _workspace_failure(label: str, error: Exception) -> ReadinessFailure:
-    """BUG-272/BUG-274 — the key is valid and the workspace is the problem.
+    """The key is valid and the workspace is the problem.
 
     Its own answer for the same reason quota has one: the repair is neither
     a network fix nor a new key. An identity-linked key is the wrong *shape*
@@ -498,7 +498,7 @@ def _workspace_failure(label: str, error: Exception) -> ReadinessFailure:
     the owner to rotate it would send them round the same loop.
 
     Two answers, because two things can be wrong and they have opposite
-    repairs. **BUG-274** made the first one actionable: Raiker can now send
+    repairs. This made the first one actionable: Raiker can now send
     the workspace, so the remediation names the field instead of telling the
     owner to go and find another key — which was a dead end for an owner who
     only has this one. Once a workspace *is* named, a refusal means that id
@@ -564,7 +564,7 @@ def classify_provider_failure(
         )
     retry_after = getattr(error, "retry_after_seconds", None)
     if isinstance(error, ProviderRateLimitError) and isinstance(retry_after, int | float) and retry_after > 0:
-        # MD-5 — the provider said when; the owner is told, and Raiker does
+        # The provider said when; the owner is told, and Raiker does
         # not knock again before then (`ModelReadinessService.check`).
         return ReadinessFailure(
             ModelReadinessState.UNREACHABLE,
@@ -730,7 +730,7 @@ class ModelReadinessService:
         self.store = store
         self.probe = probe
         self.clock = clock
-        # ``None`` means "ask the owner's settings at check time" (BUG-83). An
+        # ``None`` means "ask the owner's settings at check time". An
         # explicit value stays fixed, which is what tests and one-off callers
         # want; the running product takes the owner's.
         self._fixed_ttl = ttl
@@ -777,7 +777,7 @@ class ModelReadinessService:
     def _configuration_unreadable(
         key: ModelReadinessKey, reason_code: str
     ) -> ModelReadiness:
-        """GCR-46 — the chain says the store failed rather than resolving anyway.
+        """The chain says the store failed rather than resolving anyway.
 
         Never stored: it describes the moment the question was asked, not an
         observation of a provider, and it clears the moment the store is
@@ -806,7 +806,7 @@ class ModelReadinessService:
     ) -> ModelReadiness:
         key = self.key(owner_principal_id, profile_id, model, endpoint_fingerprint)
         now = self.clock().astimezone(UTC)
-        # MD-5 — a provider that said "retry after" is not asked again before
+        # A provider that said "retry after" is not asked again before
         # then: the stored refusal, with its time, is the answer until it passes.
         earlier = self.store.load_model_readiness(key)
         until = rate_limited_until(earlier)
@@ -905,7 +905,7 @@ class ModelReadinessService:
     def _configured_model(self, owner_principal_id: str, profile_id: str) -> str | None:
         """The owner's most recent pinned model for one profile, if any.
 
-        GCR-46 — an unreadable store raises rather than resolving ``None``, which
+        An unreadable store raises rather than resolving ``None``, which
         would have readiness report on a placeholder as though the owner had
         never chosen a model.
         """
@@ -997,7 +997,7 @@ class ModelReadinessService:
                 model,
             )
         except ConfiguredModelStoreUnavailable as exc:
-            # GCR-46 — the owner's pinned model could not be read, so there is no
+            # The owner's pinned model could not be read, so there is no
             # honest target to report on. Resolving anyway would fall back to the
             # profile's shipped `<model>` placeholder and report `not_configured`
             # about an owner who *had* configured it, sending them to redo a
@@ -1079,7 +1079,7 @@ class ModelReadinessService:
     ) -> ModelReadiness:
         """The same admission, re-checking a model whose observation aged out.
 
-        BUG-238. A readiness observation has a TTL so that no turn runs on a
+        A readiness observation has a TTL so that no turn runs on a
         claim older than the owner's window. It was also, wrongly, the thing
         that decided whether the model was *set up at all*: once the window
         passed, `state` became ``stale``, ``ready`` became false, and the
@@ -1121,7 +1121,7 @@ class ModelReadinessService:
                 or _nothing_has_been_measured(readiness, connected)
                 or _managed_slot_reloaded(readiness, managed)
                 # A model on this computer has no saved credential, but choosing
-                # it is the same deliberate act (E2E-2, 2026-11-29). Without
+                # it is the same deliberate act. Without
                 # this, choosing one local model refused the next turn on another.
                 or _connection_just_saved(readiness, connected | chosen_local)
             ):

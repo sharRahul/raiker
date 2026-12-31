@@ -1,8 +1,7 @@
 /**
- * RU-05 — Settings → Advanced → Runtime measures Microsoft's MXC
+ * Settings → Advanced → Runtime measures Microsoft's MXC
  * ProcessContainer with Raiker's own runner, on a running Windows host whose
- * runner was built by `scripts/build_native_runner.py`. Live case RT-MXC-01
- * (docs/architecture/WEB_APP_LIVE_TEST.md). Synthetic fixtures only; nothing
+ * runner was built by `scripts/build_native_runner.py`. Synthetic fixtures only; nothing
  * changes which boundary runs commands.
  */
 import { join } from "node:path";

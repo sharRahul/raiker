@@ -9,7 +9,7 @@ from pathlib import Path
 
 LEGACY_PROJECT_ROOT = "projects"
 MANAGED_PROJECT_ROOT = ".raiker/projects"
-#: Where a project made for Build gets its own folder (RU-21).
+#: Where a project made for Build gets its own folder.
 PROJECTS_HOME_ENV = "RAIKER_PROJECTS_HOME"
 PROJECTS_HOME_NAME = "Raiker Projects"
 _UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')

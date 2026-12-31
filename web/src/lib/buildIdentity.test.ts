@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { UNRELEASED, clientBuild, clientIsStale, describeBuild } from "./buildIdentity";
 
-// GCR-16 — one build identity, said the same way everywhere it is read.
+// One build identity, said the same way everywhere it is read.
 
 describe("describeBuild", () => {
   it("names the release and the commit it came from", () => {

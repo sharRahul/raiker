@@ -1,4 +1,4 @@
-// Coverage for the Models view: one page (QUI-L08) with the profile card and
+// Coverage for the Models view: one page with the profile card and
 // My models, the three-step Add model dialog, provider selection and catalogue,
 // and the fallback-sequence and advisor editors it draws for Settings ›
 // Advanced (`view: "routing"`). The read is the single GET
@@ -20,7 +20,7 @@ beforeEach(() => { window.location.hash = "#/models"; });
 afterEach(() => vi.unstubAllGlobals());
 
 /**
- * The dialog on top. Add model is a dialog of its own (QUI-L08), so a
+ * The dialog on top. Add model is a dialog of its own, so a
  * provider's sign-in or details opens over it.
  */
 function topDialog(): HTMLElement {
@@ -438,7 +438,7 @@ describe("BUG-270 — a card never claims a runtime that is not here", () => {
     });
     render(ModelsView);
 
-    // QUI-L08 — My models lists what the server says serves something, so
+    // My models lists what the server says serves something, so
     // two empty slots are not two models.
     expect(await screen.findByText("No models yet")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "No default model is chosen" })).toBeInTheDocument();
@@ -559,7 +559,7 @@ describe("ModelsView state grammar", () => {
 
     expect(await screen.findByText("ChatGPT Plus connected")).toBeInTheDocument();
     expect(screen.queryByText("Connection saved")).not.toBeInTheDocument();
-    // An owner with more than one ChatGPT plan must be able to move Raiker
+    // An owner with more than one subscription plan must be able to move Raiker
     // between them, so neither control disappears once one is connected.
     expect(screen.getByRole("button", { name: "Switch account" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
@@ -642,7 +642,7 @@ describe("ModelsView state grammar", () => {
     });
     render(ModelsView);
 
-    // QUI-L08 — the profile card's Change offers every configured pair.
+    // The profile card's Change offers every configured pair.
     await fireEvent.click(await screen.findByRole("button", { name: "Change" }));
     const select = screen.getByRole("combobox", { name: "Global model" });
     expect(select).toHaveValue('["ollama","gemma4:31b-cloud"]');
@@ -661,7 +661,7 @@ describe("ModelsView state grammar", () => {
     );
   });
 
-  // BUG-69 — the headline counted providers with a saved credential and called
+  // The headline counted providers with a saved credential and called
   // them "set up". A saved key is not a working model: on 2026-08-09 a live run
   // showed "1 of 10 providers set up" on this page while Chat, correctly, said
   // "No readiness check exists for this exact model" and refused to send.
@@ -843,7 +843,7 @@ describe("ModelsView state grammar", () => {
       }),
     });
     render(ModelsView);
-    // QUI-L08 — My models names the state on the row and in its detail.
+    // My models names the state on the row and in its detail.
     expect(await screen.findByRole("option", { name: /No credit/ })).toBeInTheDocument();
   });
 
@@ -935,7 +935,7 @@ describe("ModelsView state grammar", () => {
   });
 
   it("does not say a cloud-tagged Ollama model keeps data on this computer", async () => {
-    // Found 2026-11-28 (RU-12 live run): the card said *Sent to ollama.com*
+    // Found 2026-11-28 (live run): the card said *Sent to ollama.com*
     // and, one line below, *Nothing you send leaves this computer*.
     stubFetch({
       "GET /api/models": models({
@@ -975,7 +975,7 @@ describe("ModelsView state grammar", () => {
     });
     render(ModelsView, { tab: "add", source: "anthropic-hosted" });
 
-    // BUG-208 slice E — a provider with no turns has no cost to report, so the
+    // A provider with no turns has no cost to report, so the
     // usage strip is not rendered at all. What must never happen is the opposite
     // claim, and that is what this test was really guarding.
     await screen.findByRole("heading", { name: "Anthropic" });
@@ -1261,7 +1261,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
   });
 
   it("selects the model a connected hosted card shows, not its placeholder", async () => {
-    // Reported 2026-10-18: OpenAI and OpenRouter answered **Select** with
+    // Reported 2026-10-18: the chat-completions provider and OpenRouter answered **Select** with
     // `model_required_for_profile`, because the card showed the kept model
     // and the button sent none.
     const mock = stubFetch({
@@ -1318,7 +1318,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     await waitFor(() => expect(onchanged).toHaveBeenCalled());
   });
 
-  // BUG-69 — "Test" listed the catalogue and reported "Anthropic responded and
+  // "Test" listed the catalogue and reported "Provider A responded and
   // exposed 10 models", which reads as "this works". It proved nothing about
   // the pinned model and wrote no readiness observation, so every surface
   // stayed blocked while the page said success. The obvious control has to be
@@ -1370,7 +1370,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     ).toBeInTheDocument();
   });
 
-  // BUG-274 — an identity-linked key acts inside one workspace. The old answer
+  // An identity-linked key acts inside one workspace. The old answer
   // sent the owner to fetch a different key, which is a dead end for an owner
   // who has only this one. The connection now carries the workspace itself.
   describe("an identity-linked key", () => {
@@ -1429,7 +1429,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
       );
     });
 
-    // Found while proving BUG-274 against a live provider: Reconnect is reached
+    // Reconnect is reached
     // through Details, and saving left that modal over the card it had just
     // changed, so the next click hit an overlay.
     it("closes Model details after saving from Reconnect", async () => {
@@ -1538,7 +1538,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     vi.stubGlobal("confirm", vi.fn(() => true));
     render(ModelsView, { props: { tab: "add", source: "anthropic-hosted" } });
 
-    // BUG-208 slice E moved credential management into Details: it is not the
+    // An earlier change moved credential management into Details: it is not the
     // thing an owner came to the card to do, and the card had five controls.
     await rowAction("Details");
     await fireEvent.click(await screen.findByRole("button", { name: "Disconnect Anthropic" }));
@@ -1561,8 +1561,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     );
   });
 
-  // A live run against an identity-linked Anthropic key found the FIXED-355 /
-  // FIXED-370 defect alive in the *other* control on this page. The provider
+  // A live run against an identity-linked hosted provider key found the earlier defect alive in the *other* control on this page. The provider
   // answered in full, naming the workspace id it wanted; `testNote` reads that
   // classification and the picker did not, so the one control on the path an
   // owner actually walks — connect, then choose a model — said "Provider
@@ -1693,7 +1692,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     });
     render(ModelsView, { tab: "add", source: "openai-hosted" });
     await rowAction("Select models…");
-    // BUG-349 — a classified denial is explained by its own guidance (here the
+    // A classified denial is explained by its own guidance (here the
     // gate), not the generic sentence that was said of every denial.
     await waitFor(() =>
       expect(screen.getByText(/stays off until you open its runtime gate/i)).toBeTruthy(),
@@ -1732,7 +1731,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
   });
 
   it("names an identity-linked key's refusal, beside the field that fixes it", async () => {
-    // BUG-291 — this assertion used to live only in a *live* spec, written for
+    // This assertion used to live only in a *live* spec, written for
     // one round's credential. That key authenticated only with the id of the
     // workspace it acts inside, so `anthropic-key-live` asserted the dialog
     // said so; the next round's key worked normally, and the spec spent ninety
@@ -1765,7 +1764,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
     await rowAction("Select models…");
     await waitFor(() => expect(screen.getByText(/identity-linked/i)).toBeTruthy());
     // The provider answered. Saying it could not be reached is the defect
-    // FIXED-370 closed, and this is the assertion that keeps it closed.
+    // an earlier change closed, and this is the assertion that keeps it closed.
     expect(screen.queryByText(/Provider unreachable/i)).toBeNull();
   });
 
@@ -1966,7 +1965,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
   });
 
   it("shows My models as a comparison on request, with Unknown for unstated facts", async () => {
-    // UX-MODEL-04 — cost, context, privacy and tool support were spread over
+    // Cost, context, privacy and tool support were spread over
     // tabs and cards; Compare puts them in one row per model.
     stubFetch({
       "GET /api/models": models({
@@ -2002,7 +2001,7 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
   });
 
   it("folds fallback order and the advisor into advanced routing", async () => {
-    // REM-MODEL-02 / UX-MODEL-05 — "Runtime & routing" opened on four things at
+    // "Runtime & routing" opened on four things at
     // once: what is serving, what is on disk, what each surface starts on, and
     // then two orchestration controls at the same weight as all of it. Most
     // owners need the selected model, where it runs and what it costs long
@@ -2053,11 +2052,10 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
     expect(posture.closest('[role="dialog"]')).not.toBeNull();
   });
 
-  // Found live, 2026-09-06: with Anthropic connected and a model pinned, this
+  // Found live, 2026-09-06: with the hosted provider connected and a model pinned, this
   // panel printed "Off" for the hosted gate directly above the connected card.
   // Connecting a provider *is* consent to use it, so the enforcing path had
-  // said yes and the panel was reporting the gate row alone — FIXED-322's
-  // defect on a second surface.
+  // said yes and the panel was reporting the gate row alone — the defect on a second surface.
   it("says a gate is on by connection when the enforcing path allows it", async () => {
     stubFetch({
       "GET /api/models": models({
@@ -2119,13 +2117,13 @@ describe("ModelsView — one page, Add model and Settings › Advanced (QUI-L08)
 
 });
 
-// BUG-47 — a provider test answers for the provider that ran it and no other.
+// A provider test answers for the provider that ran it and no other.
 // The reported defect was Ollama's *"responded and exposed 9 models"* appearing
-// beneath the Anthropic and OpenRouter cards: the view held one result string
+// beneath the hosted provider and OpenRouter cards: the view held one result string
 // for every card, and the local row that started the test had nowhere to show
 // it at all. Two connected providers, one test, one message, in the right place.
 describe("ModelsView provider test feedback", () => {
-  // BUG-47 — every test result names the provider it came from and attaches to
+  // Every test result names the provider it came from and attaches to
   // the card whose Test produced it. Two local runtimes prove attribution
   // between sibling cards; the cross-layout leak that first exposed this (a
   // local result surfacing under the hosted cards) is now structurally
@@ -2355,7 +2353,7 @@ describe("Models modals answer to Escape", () => {
   });
 });
 
-// UX-MODEL-02 — the profile card says Chat's readiness as four steps and one
+// The profile card says Chat's readiness as four steps and one
 // next action while any step is not done, and nothing extra once it is ready.
 describe("the profile card's readiness steps", () => {
   const steps = (states: string[]) =>

@@ -24,7 +24,7 @@
   import { api } from "../api";
   import { stopRun } from "../taskLifecycle";
   import { haltAction, taskActionLabel } from "../taskPhase";
-  // BUG-299 — the panel could stop a run and report `outcome_unknown`, and had
+  // The panel could stop a run and report `outcome_unknown`, and had
   // nowhere to send the owner it told to refresh. This is that address.
   import { taskDetailHref } from "../taskHistory";
   import type { ProjectsList, TaskView } from "../apiTypes";
@@ -50,7 +50,7 @@
   let tasks = $state<TaskView[] | null>(null);
   let loadError = $state<string | null>(null);
   let notice = $state<string | null>(null);
-  // BUG-299 — where to look when the runtime could not say what happened.
+  // Where to look when the runtime could not say what happened.
   let noticeHref = $state<string | null>(null);
   let busyTask = $state<string | null>(null);
 
@@ -82,7 +82,7 @@
   }
 
   /**
-   * REM-TASK-02 — the same controller Home and Tasks use.
+   * The same controller Home and Tasks use.
    *
    * This copy discarded the runtime's reason on failure and said "Could not
    * request the stop" for a refusal it had been told about *and* for a request
@@ -100,7 +100,7 @@
     busyTask = null;
   }
 
-  // §13.2 item 6 — this draft's key, kept until the server accepts it.
+  // This draft's key, kept until the server accepts it.
   let draftKey = newIdempotencyKey();
 
   async function createAgent() {
@@ -115,7 +115,7 @@
         ...(firstRunAt && cadence !== "background"
           ? { scheduled_at: new Date(firstRunAt).toISOString() }
           : {}),
-        // UX-TASK-02 — a routine is read in the zone it was composed in, so a
+        // A routine is read in the zone it was composed in, so a
         // daily 09:00 stays 09:00 here across a clock change.
         ...(cadence !== "background" ? { timezone: scheduleZoneName() } : {}),
         ...(agentProjectId ? { project_id: agentProjectId } : projectId ? { project_id: projectId } : {}),

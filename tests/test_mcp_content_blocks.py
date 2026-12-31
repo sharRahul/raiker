@@ -1,4 +1,4 @@
-"""BUG-234 — a tool result had one shape, and the revision defines six.
+"""A tool result had one shape, and the revision defines six.
 
 Raiker negotiates the current MCP revision and read exactly one thing out of a
 ``tools/call`` answer: the ``text`` field of every content block, concatenated.

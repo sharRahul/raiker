@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * 06 §1 — a routine saved switched off, for the owner to review.
+   * a routine saved switched off, for the owner to review.
    *
    * The instruction, first run and repeat are edited here and saved to the
    * draft itself, so reopening it shows the edits. "Check" asks the host's

@@ -1,6 +1,6 @@
 """An approval executes exactly what was proposed, even when it looks sensitive.
 
-Found by BD-5 (2026-11-08): a Build write to ``bd5-stats-1778230000/stats.py``
+Found by an earlier fix (2026-11-08): a Build write to ``bd5-stats-1778230000/stats.py``
 was stored with the path redacted as a phone-like ID, so approving it failed
 as ``approval_payload_tampered``, and executing it would have written to the
 masked path. The stored action keeps its exact arguments; the event does not.

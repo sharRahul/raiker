@@ -71,7 +71,7 @@ describe("what a picker can reach", () => {
   });
 
   it("keeps the same model name apart when two providers both serve it", () => {
-    // `gpt-4o` from a direct OpenAI connection and from a router are different
+    // `gpt-4o` from a direct chat-completions provider connection and from a router are different
     // choices: different credentials, different price, different policy.
     const choices = catalogueChoices(
       [profile({ profile_id: "openai-hosted", provider: "openai", model: "gpt-4o" })],

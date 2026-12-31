@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 def _with_module_note(summary: str, result: Mapping[str, Any]) -> str:
-    """A failed run's summary, plus why when it could not import a module the owner has (BD-5)."""
+    """A failed run's summary, plus why when it could not import a module the owner has."""
     if result.get("returncode") == 0:
         return summary
     output = f"{result.get('stderr') or ''}\n{result.get('stdout') or ''}"
@@ -98,7 +98,7 @@ class ShellExecutor:
     ) -> None:
         self._workspace_root = Path(workspace_root).resolve()
         self._commands = command_service or CommandService.for_workspace(self._workspace_root)
-        # BUG-308 — true only for the instance `HostNetworkCodeExecutor` holds,
+        # True only for the instance `HostNetworkCodeExecutor` holds,
         # which the router reaches after `host_network_code_execution`'s own
         # switch and decision mode. Anything else that runs code is placed in
         # the sandbox or refused by the command service.
@@ -374,7 +374,7 @@ class ProcessExecutor:
 
 
 class HostNetworkCodeExecutor:
-    """Code that runs with this machine's network, once the owner has said so (BUG-308).
+    """Code that runs with this machine's network, once the owner has said so.
 
     The router reclassifies a ``shell`` or ``process`` action whose program runs
     code — ``python``, ``node``, ``npm``, ``npx`` — to

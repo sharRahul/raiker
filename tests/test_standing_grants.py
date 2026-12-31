@@ -1,9 +1,9 @@
-"""Workstream F / Slice F3 (ZT-5) — scoped standing approval grants.
+"""Scoped standing approval grants.
 
 Covers the grant model invariants and its router integration:
 
 * invariants — human-created only, sub-critical ceiling, mandatory expiry;
-* creating a grant is itself a critical, human-decided action (F6 (d));
+* creating a grant is itself a critical, human-decided action;
 * an active matching grant satisfies an AI-proposed action's approval
   requirement without a fresh prompt (the "frictionless" mechanism), and every
   such use is logged with the grant id;
@@ -249,7 +249,7 @@ def test_grants_listed_for_owner(authority: RuntimeAuthority, store: SQLiteStore
 def test_never_wins_over_a_standing_grant(
     authority: RuntimeAuthority, store: SQLiteStore, ws: Path
 ) -> None:
-    """Claude's rule order is deny, then ask, then allow: a deny is never
+    """The rule order is deny, then ask, then allow: a deny is never
     outranked by an allow, however specific. Here *Never* on the capability is
     the deny and the standing grant is the allow."""
     outcome = authority.create_standing_grant(
@@ -268,7 +268,7 @@ def test_never_wins_over_a_standing_grant(
     assert row is not None and row["use_count"] == 0
 
 
-# ── until revoked (Claude Code's allow rules last until removed) ─────────────
+# ── Until revoked (allow rules last until removed) ─────────────
 
 
 def test_a_low_local_grant_can_last_until_revoked(

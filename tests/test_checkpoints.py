@@ -22,7 +22,7 @@ def test_checkpoint_write_and_read(tmp_path) -> None:  # type: ignore[no-untyped
 
 
 def test_plan_restore_is_executable_metadata_plan(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # B2 upgraded plan_restore from a can_execute=False stub into a real,
+    # plan_restore was upgraded from a can_execute=False stub into a real,
     # metadata-only dry-run plan for an approval-required governed restore.
     service = CheckpointService(SQLiteStore(tmp_path))
     checkpoint, _ = service.write_turn_checkpoint(
@@ -41,7 +41,7 @@ def test_plan_restore_is_executable_metadata_plan(tmp_path) -> None:  # type: ig
 
 
 def test_plan_fork_is_executable_preview(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # B3 upgraded plan_fork from a can_execute=False stub into a real,
+    # plan_fork was upgraded from a can_execute=False stub into a real,
     # metadata-only preview: a fork mutates no workspace files, so it is not an
     # approval-required governed mutation.
     service = CheckpointService(SQLiteStore(tmp_path))

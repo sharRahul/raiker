@@ -46,7 +46,7 @@
   let buildOpen = $state(false);
 
   /**
-   * REM-SKILL-01 — where a skill comes from, chosen before a form appears.
+   * Where a skill comes from, chosen before a form appears.
    *
    * `null` is "the add entry is closed"; `"choose"` is "open, and the mode is
    * not decided yet". Keeping those distinct is the point of the row: showing
@@ -139,7 +139,7 @@
         return "Imported from a link";
       case "built":
         return "Built here";
-      // BUG-221 — a contributed skill has to be readable as a plugin's, not as
+      // A contributed skill has to be readable as a plugin's, not as
       // something the owner installed and forgot. The plugin id is the answer to
       // "who put this here", so it is on the row rather than only in Details.
       case "plugin":
@@ -353,7 +353,7 @@
   {#if notice}<div class="notice notice-ok" role="status"><Icon name="check" size="sm" /> {notice}</div>{/if}
 
   <!--
-    REM-SKILL-01 — one way in, and the acquisition mode chosen before a form.
+    One way in, and the acquisition mode chosen before a form.
 
     Three full add forms sat side by side above the installed list: a file
     picker, a URL field with its own submit, and a builder toggle. All three
@@ -618,7 +618,7 @@
 
           {#if expanded === skill.skill_id}
             {#if skill.conformance}
-              <!-- ADD-21 — measured against the Agent Skills standard and
+              <!-- Measured against the Agent Skills standard and
                    reported, never enforced: a skill that installs today keeps
                    installing. The one field Raiker reads and refuses is
                    `allowed-tools`, and saying so is stronger than ignoring a
@@ -686,7 +686,7 @@
 </section>
 
 <style>
-  /* ADD-21 — the standard-conformance block. Severity is carried by a text
+  /* The standard-conformance block. Severity is carried by a text
      label as well as by colour, so the row reads the same to a screen reader
      and in a high-contrast theme. */
   .conformance {
@@ -752,7 +752,7 @@
   }
   .header h2 { margin: 0 0 0.2rem; }
   .notice { margin-bottom: var(--space-3); }
-  /* REM-SKILL-01 — one column, because there is one entry now. It was a
+  /* One column, because there is one entry now. It was a
      three-column grid when three forms competed for it. */
   .add {
     display: grid;
@@ -763,7 +763,7 @@
   .add .modes,
   .add .add-block,
   .add .add-head { justify-self: stretch; }
-  /* REM-SKILL-01 — the mode chooser: three choices at one weight, each with
+  /* The mode chooser: three choices at one weight, each with
      the one line that decides between them. */
   .add-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .add-head h3 { margin: 0; font-size: var(--text-base); }

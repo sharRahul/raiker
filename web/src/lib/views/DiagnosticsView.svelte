@@ -18,11 +18,11 @@
 
   let diag = $state<Diagnostics | null>(null);
   let loadError = $state<string | null>(null);
-  // Redacted self-monitoring transitions (Task 5). A failed read degrades to
+  // Redacted self-monitoring transitions. A failed read degrades to
   // its own in-card message; it never hides the rest of the diagnostics.
   let health = $state<SecurityHealth[] | null>(null);
   let healthError = $state<string | null>(null);
-  // MEM-09 — the memory integrity report. It has existed since the memory audit
+  // The memory integrity report. It has existed since the memory audit
   // and nothing displayed it, so a divergence between a table and its index was
   // invisible: search simply stopped finding things. Read-only, owner-started.
   let integrity = $state<MemoryIntegrity | null>(null);
@@ -78,7 +78,7 @@
     }
   }
 
-  /** DEC-24 step 6 — the indexes SQLite itself reports as damaged, by name. */
+  /** The indexes SQLite itself reports as damaged, by name. */
   const TEXT_INDEX_LABELS: Record<string, string> = {
     approved_memory_fts: "Memory search",
     conversation_fts: "Conversation search",
@@ -108,7 +108,7 @@
   }
 
   /**
-   * BUG-322 — Observability's attention list sits above this view and reads
+   * Observability's attention list sits above this view and reads
    * the same records, so a repair here announces itself and the list re-reads
    * rather than keep naming an index that has just been rebuilt.
    */
@@ -116,7 +116,7 @@
     window.dispatchEvent(new Event(RUNTIME_HEALTH_CHANGED));
   }
 
-  /** DEC-24 step 6 — vectors that cannot be read, removed so they are indexed again. */
+  /** Vectors that cannot be read, removed so they are indexed again. */
   async function removeDamagedVectors() {
     integrityBusy = true;
     integrityNotice = null;
@@ -192,7 +192,7 @@
   }
 
   /**
-   * DEC-24 step 3 — what happens if Raiker stops in the middle of each kind of
+   * What happens if Raiker stops in the middle of each kind of
    * work. The same rows the code is tested against; read once, beside the
    * health it explains. A failed read says so rather than hiding the card.
    */
@@ -210,7 +210,7 @@
   }
 
   /**
-   * RU-08 — this machine's readiness, the same local checks first run and
+   * This machine's readiness, the same local checks first run and
    * `raiker doctor` read, each with the fix beside it. Measured on the host;
    * nothing leaves the machine. Problems first, so a fix is never below a tick.
    */
@@ -240,10 +240,10 @@
   }
   const MACHINE_LABEL: Record<string, string> = { fail: "needs a fix", warn: "check", info: "info", pass: "ok", ok: "ok", unknown: "not read" };
 
-  /** RU-08 — what works on this computer, each with the page that fixes it. */
+  /** What works on this computer, each with the page that fixes it. */
   let facts = $state<HealthFact[] | null>(null);
   async function loadFacts() {
-    // BUG-364 — the host computes the list, so Health and `raiker doctor` agree.
+    // The host computes the list, so Health and `raiker doctor` agree.
     try {
       facts = (await api.healthFacts()).facts;
     } catch {
@@ -395,7 +395,7 @@
           />
         </p>
         {#if damagedIndexes.length > 0}
-          <!-- DEC-24 step 6 — a rebuildable degraded state, said as one. The
+          <!-- A rebuildable degraded state, said as one. The
                index is damaged, not the data: every row it held is recomputed
                from the table that owns the text. -->
           <p class="notice notice-warn" role="status" data-testid="damaged-text-indexes">
@@ -443,7 +443,7 @@
             </button>
           {/if}
           {#if damagedIndexes.length === 0 && integrity.stale_conversation_index_count > 0}
-            <!-- MEM-09 — the stated repair, offered where the drift is reported.
+            <!-- The stated repair, offered where the drift is reported.
                  The index is a projection of the turns, so a rebuild recomputes
                  every row and can lose nothing. -->
             <button
@@ -461,7 +461,7 @@
     </section>
 
     <!--
-      GCR-45 — which file the built-in model registry came from, independent of
+      Which file the built-in model registry came from, independent of
       the working directory the host was launched from; the page states which
       of the two answers this host got.
     -->
@@ -494,7 +494,7 @@
     {/if}
 
     <!--
-      GCR-38 — the host tick's four background passes. Each was wrapped in
+      The host tick's four background passes. Each was wrapped in
       `with suppress(Exception)`: isolated from the others, which is right, and
       silent, which is not. A pass could throw every fifteen seconds for days
       while this page reported a healthy runtime, because nothing counted it and
@@ -514,7 +514,7 @@
         <ul class="monitor">
           {#each diag.background_workers as worker (worker.pass_name)}
             <li>
-              <!-- DEC-24 step 1 — a pass that has stopped reporting is not
+              <!-- A pass that has stopped reporting is not
                    well; it says so instead of keeping its last "ok". -->
               <Badge
                 variant={worker.healthy ? "implemented" : "approval-required"}

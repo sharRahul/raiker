@@ -112,7 +112,7 @@ describe("ObserveView", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Retry notifications" }));
     expect(await screen.findByText("Nothing has been raised")).toBeInTheDocument();
   });
-  // BUG-239 — a gate the enforcing path would run is not a closed gate.
+  // A gate the enforcing path would run is not a closed gate.
   // Counting `!runtime_enabled` alone said "2 closed" on a workspace where one
   // of the two would have run, which is the defect Permissions had one surface
   // over.
@@ -147,7 +147,7 @@ describe("ObserveView", () => {
       }),
     );
     render(ObserveView, { props: { tab: "overview" } });
-    // QUI-L11 — the count is a row under "What is working" now.
+    // The count is a row under "What is working" now.
     const row = (await screen.findByText("Permissions", { selector: "dt" })).closest("div");
     expect(row).toHaveTextContent("1 turned off");
   });
@@ -217,15 +217,15 @@ describe("ObserveView", () => {
     stubFetch(routes());
     render(ObserveView, { props: { tab: "overview" } });
 
-    // REM-OBSERVE — exceptions first, then what changed, then the resting
+    // Exceptions first, then what changed, then the resting
     // state. The page used to open with seven tiles reading Ready and 0 on any
     // working install, which made the one that mattered exactly as easy to
     // miss as the six that did not.
-    // QUI-L11 — "What needs attention" leads; healthy systems, changes and
+    // "What needs attention" leads; healthy systems, changes and
     // sharing are folded below it.
     await waitFor(() => expect(screen.getByText("What needs attention")).toBeInTheDocument());
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    // B5 — the one-button Check Raiker leads; the attention list follows it.
+    // The one-button Check Raiker leads; the attention list follows it.
     expect(headings.slice(0, 2)).toEqual(["Check Raiker", "What needs attention"]);
 
     expect(screen.getByText("What is working")).toBeInTheDocument();
@@ -252,7 +252,7 @@ describe("ObserveView", () => {
     render(ObserveView, { props: { tab: "overview" } });
 
     await waitFor(() => expect(screen.getByText("1 approval expired")).toBeInTheDocument());
-    // REM-OBSERVE — an expired approval is a different job from a live one, so
+    // An expired approval is a different job from a live one, so
     // it is its own card in the attention list.
     const attention = screen.getByText("1 approval expired").closest("section");
     expect(attention?.textContent).toContain("1 approval expired");
@@ -299,7 +299,7 @@ describe("ObserveView", () => {
     expect(screen.queryByLabelText(/redacted support bundle/i)).not.toBeInTheDocument();
   });
 
-  // DEC-24 step 4 — the server refuses a bundle its own check finds unclean.
+  // The server refuses a bundle its own check finds unclean.
   it("explains a support bundle the server refused for holding a secret", async () => {
     stubFetch(
       routes({
@@ -456,7 +456,7 @@ describe("ObserveView", () => {
       "aria-selected",
       "true",
     );
-    // BUG-208 slice C moved the panel's explanation into the guide, so the panel
+    // An earlier change moved the panel's explanation into the guide, so the panel
     // is identified by what it is rather than by the paragraph that described it.
     expect(
       await screen.findByRole("link", { name: /how checkpoints work/i }),

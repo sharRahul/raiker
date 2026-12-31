@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Export this conversation (BUG-22).
+   * Export this conversation.
    *
    * The order matters and is the whole design: **review, then choose, then
    * download**. The manifest is fetched first and shown in full — how many
@@ -156,7 +156,7 @@
           <li><strong>{manifest.message_count}</strong> messages</li>
           <li><strong>{manifest.file_count}</strong> attached files</li>
           {#if (manifest.typed_part_count ?? 0) > 0}
-            <!-- BUG-300 — an answer that declared a table is exported as a
+            <!-- An answer that declared a table is exported as a
                  table. Saying so here is the difference between the owner
                  knowing that and discovering it from the file. -->
             <li>

@@ -119,7 +119,7 @@ describe("ChatView streaming transcript", () => {
     const box = screen.getByRole("textbox", { name: /prompt/i });
     await fireEvent.input(box, { target: { value: "keep this prompt" } });
     await waitFor(() => expect(screen.getByText("Ollama is not reachable.")).toBeInTheDocument());
-    // QUI-Q04 — Send is never a dead button: the message is kept and says it is
+    // Send is never a dead button: the message is kept and says it is
     // waiting; the notice's own button opens the dialog. Nothing is sent.
     await fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
     expect(setupDialog.open).toBe(false);
@@ -669,7 +669,7 @@ describe("ChatView streaming transcript", () => {
     expect(screen.queryByText("archive.zip")).not.toBeInTheDocument();
   });
 
-  // BUG-285 — honest means "says what is known". A dropped connection is a
+  // Honest means "says what is known". A dropped connection is a
   // dropped connection; it is not evidence that the local runtime is
   // unreachable, and saying so sent owners to check a service that was running.
   it("says the connection ended, rather than blaming the local runtime", async () => {
@@ -706,7 +706,7 @@ describe("ChatView streaming transcript", () => {
   });
 
   /**
-   * BUG-306 — Retry re-sends the prompt, so a turn that already wrote a file or
+   * Retry re-sends the prompt, so a turn that already wrote a file or
    * ran a command will do it again. Raiker cannot know whether that is safe.
    */
   it("asks before repeating a turn that already had an effect", async () => {
@@ -760,7 +760,7 @@ describe("ChatView streaming transcript", () => {
     expect(streamPromptMock).not.toHaveBeenCalled();
   });
 
-  // DEC-22 step 3 — a Retry names the turn it asks again, and a reopened
+  // A Retry names the turn it asks again, and a reopened
   // conversation says which turn a retry was of.
   it("sends a retry linked to its source turn and shows the link on reload", async () => {
     vi.stubGlobal("confirm", () => true);
@@ -865,7 +865,7 @@ describe("ChatView streaming transcript", () => {
     expect(setupDialog.open).toBe(false);
   });
 
-  // QUI-C08 — scrolling up to read stops the transcript following the answer,
+  // Scrolling up to read stops the transcript following the answer,
   // and Jump to latest brings it back.
   it("offers Jump to latest once the owner scrolls away from the bottom", async () => {
     stubFetch(MODELS_ROUTE);
@@ -894,7 +894,7 @@ describe("ChatView streaming transcript", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Jump to latest" })).toBeNull());
   });
 
-  // QUI-C01 — the conversation's title is in the header and renames in place.
+  // The conversation's title is in the header and renames in place.
   it("shows the conversation title and renames it", async () => {
     const fetchMock = stubFetch({
       ...MODELS_ROUTE,
@@ -920,7 +920,7 @@ describe("ChatView streaming transcript", () => {
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ title: "Lisbon trip" });
   });
 
-  // QUI-C03 — a turn that used tools says how it ended, in one line.
+  // A turn that used tools says how it ended, in one line.
   it("says how a turn that used tools ended", async () => {
     stubFetch(MODELS_ROUTE);
     streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
@@ -942,7 +942,7 @@ describe("ChatView streaming transcript", () => {
     expect(screen.getByText(/1 of 2 steps did not go through/)).toBeInTheDocument();
   });
 
-  // QUI-C10 — an empty conversation offers four starters; a question fills the
+  // An empty conversation offers four starters; a question fills the
   // composer and never sends on its own.
   it("offers four starters on an empty conversation", async () => {
     stubFetch(MODELS_ROUTE);
@@ -957,7 +957,7 @@ describe("ChatView streaming transcript", () => {
     expect(streamPromptMock).not.toHaveBeenCalled();
   });
 
-  // QUI-H01 — Home's composer hands its message to Chat. A Chat that mounts
+  // Home's composer hands its message to Chat. A Chat that mounts
   // after the hand-off sends it once; a mounted one sends it as a new chat.
   it("sends a message handed over from Home, once, in a new conversation", async () => {
     stubFetch(MODELS_ROUTE);
@@ -994,7 +994,7 @@ describe("ChatView streaming transcript", () => {
     });
   });
 
-  // Found live in RT-QUI-03: a hand-off judged before Chat read the model it
+  // Found live: a hand-off judged before Chat read the model it
   // was last set to opened "Set up a model" for a model that was ready.
   it("sends a handed-over message on the model Chat was last set to, without a setup dialog", async () => {
     const remembered = {
@@ -1190,7 +1190,7 @@ describe("ChatView streaming transcript", () => {
     render(ChatView, { props: { sessionId: "sess_tools" } });
 
     await waitFor(() => expect(screen.getByText("Two lines changed.")).toBeInTheDocument());
-    // Scoped to the transcript's own list: REM-CHAT-01 added a collapsed
+    // Scoped to the transcript's own list: an earlier change added a collapsed
     // evidence inspector under the turn that pairs each call with its action
     // id, so the label is deliberately in two places — the reading order, and
     // the record behind it.
@@ -1244,7 +1244,7 @@ describe("ChatView streaming transcript", () => {
     expect(screen.queryByText(/context compacted/i)).not.toBeInTheDocument();
   });
 
-  // BUG-207 slice A. The disclosure this used to open was labelled "See what
+  // The disclosure this used to open was labelled "See what
   // Raiker is thinking" and held three fixed sentences keyed off lifecycle event
   // type — not the model's reasoning, which is requested from the provider and
   // then dropped by the stream parser. What the test was really protecting is
@@ -1319,7 +1319,7 @@ describe("ChatView streaming transcript", () => {
     expect(screen.queryByText("Thinking…")).not.toBeInTheDocument();
     finishStream?.();
 
-    // BUG-208 slice F — the emoji this asserted was appended to the *owner's*
+    // The emoji this asserted was appended to the *owner's*
     // message and computed from the prompt, so it could not be a reaction to
     // anything Raiker did. What remains is the pair of bubbles.
     expect(document.querySelector(".reaction")).toBeNull();
@@ -1328,7 +1328,7 @@ describe("ChatView streaming transcript", () => {
     expect(screen.queryByText(/governing this turn|cache hit|completed/i)).not.toBeInTheDocument();
   });
 
-  // BUG-03 regression. The DOM audit taken against the running app recorded
+  // The DOM audit taken against the running app recorded
   // `h1: 0, table: 0, pre: 0, code: 0, ul: 0` for a reply that was entirely
   // markdown; every heading, table and code block reached the user as literal
   // syntax. This asserts the same audit now comes back non-zero.
@@ -1413,7 +1413,7 @@ describe("ChatView streaming transcript", () => {
   });
 });
 
-// ── BUG-07: attachment chips open a view-only file inspector ───────────────
+// ── Attachment chips open a view-only file inspector ───────────────
 // A chip used to be dead text. It is now a button, and clicking it opens a
 // session-authorized preview beside the transcript. Nothing is fetched until
 // the click, and the pane carries no upload, edit, or download control.

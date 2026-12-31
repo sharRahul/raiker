@@ -6,7 +6,7 @@ from raiker.review.diff_parser import classify_file
 from raiker.review.models import ReviewFinding, ReviewInput
 
 # Disabled runtime capability flags that must stay false. An added line that enables any of
-# them is a Phase 3/4 scope-expansion signal during Phase 2.5.
+# them is a scope-expansion signal during review.
 _DISABLED_FLAGS = (
     "plugin_execution",
     "graph_indexing",

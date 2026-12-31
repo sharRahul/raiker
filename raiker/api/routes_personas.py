@@ -1,4 +1,4 @@
-"""ADR-0005 — composer personas: owner-scoped records the `@` menu offers.
+"""Composer personas: owner-scoped records the `@` menu offers.
 
 Every write is an authenticated, human-only owner action, never a model tool.
 A persona's tool ceiling is validated against known families, so a stored

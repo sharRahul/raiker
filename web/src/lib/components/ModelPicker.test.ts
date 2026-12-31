@@ -230,7 +230,7 @@ describe("ModelPicker", () => {
     ).toBeInTheDocument();
   });
 
-  // UX-MODEL-03 — the default and this work's model are two facts, and the way
+  // The default and this work's model are two facts, and the way
   // back to the default is a control rather than knowing which row it is.
   it("names the default, the model this work uses, and resets to the default", async () => {
     const onreset = vi.fn();

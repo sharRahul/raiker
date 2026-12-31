@@ -1,5 +1,5 @@
 /**
- * Agent tool inventory, first round (the agent tool inventory, closed 2026-10-26; open items in docs/plans/TO_BE_FIXED.md),
+ * Agent tool inventory, first round (the agent tool inventory, closed 2026-10-26),
  * against a running host and a real hosted model.
  *
  * Prerequisites:
@@ -11,13 +11,11 @@
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
  *
- * GitHub reads and writes (TOOL-20 – TOOL-26), the push secret scan (TOOL-30),
- * web search domains and the fetch cap (TOOL-90, TOOL-91) need a GitHub
+ * GitHub reads and writes, the push secret scan,
+ * web search domains and the fetch cap need a GitHub
  * credential, a remote or a search provider this host does not have; they are
  * proved by the unit suite, not here.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Agent tool inventory"):
- * RT-TOOL-01 … RT-TOOL-10.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

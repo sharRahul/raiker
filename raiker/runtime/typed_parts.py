@@ -1,6 +1,6 @@
 """A turn's answer, as declared parts rather than as characters to guess at.
 
-**Why this exists (BUG-288).** Raiker's renderer already speaks a fair
+**Why this exists.** Raiker's renderer already speaks a fair
 vocabulary — headings, fenced code, lists, tables, citation chips — and the
 product has purpose-built panes beside it. What it did not have was a *typed
 channel*. A model's answer was one Markdown string and everything above it was
@@ -9,7 +9,7 @@ table of these columns*, only write something that happened to parse as one. And
 there was no chart at all, so a turn whose answer was genuinely a shape had to
 describe the shape in words.
 
-The order that worked for Design (BUG-277) is the order here: **the channel
+The order that worked for Design is the order here: **the channel
 first, then the components that draw it.** A chart component with no runtime
 producing chart data is the dead-button problem this product refuses everywhere
 else.
@@ -18,7 +18,7 @@ else.
 
     ```raiker:table
     {"caption": "Cost by provider", "columns": ["Provider", "Spend"],
-     "rows": [["Anthropic", "$4.10"], ["Ollama", "$0.00"]]}
+     "rows": [["Provider A", "$4.10"], ["Ollama", "$0.00"]]}
     ```
 
 The runtime parses it here, validates it the way any action argument is
@@ -60,19 +60,19 @@ PART_TABLE: Final = "table"
 PART_CHART: Final = "chart"
 #: A declared block the runtime would not accept, with the reason it refused.
 PART_REFUSED: Final = "refused"
-#: QUI-A04 — up to four headline numbers, each with its unit and what it is of.
+#: Up to four headline numbers, each with its unit and what it is of.
 PART_FIGURES: Final = "figures"
-#: QUI-A05 — items side by side, with the best value per row computed here.
+#: Items side by side, with the best value per row computed here.
 PART_COMPARE: Final = "compare"
-#: QUI-A06 — one value on a known scale.
+#: One value on a known scale.
 PART_MEASURE: Final = "measure"
-#: QUI-A07 — one verdict, warning or recommended action.
+#: One verdict, warning or recommended action.
 PART_CALLOUT: Final = "callout"
-#: QUI-A07 — two short lists per option.
+#: Two short lists per option.
 PART_PROSCONS: Final = "proscons"
-#: QUI-A07 — an ordered or dated sequence.
+#: An ordered or dated sequence.
 PART_STEPS: Final = "steps"
-#: QUI-A08 — a flow or a structure: boxes and the arrows between them.
+#: A flow or a structure: boxes and the arrows between them.
 PART_DIAGRAM: Final = "diagram"
 
 #: Every declared block an owner sees as something other than prose.
@@ -328,7 +328,7 @@ def _provenance(payload: dict[str, Any], kind: str) -> tuple[dict[str, Any] | No
 
 
 def _validate_figures(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A04. Up to four headline numbers, each with a unit and a label.
+    """Up to four headline numbers, each with a unit and a label.
 
     The unit is required: "18" is not a figure an owner can act on, "18 h" is.
     """
@@ -383,7 +383,7 @@ def _best(values: list[Any], better: str) -> list[int]:
 
 
 def _validate_compare(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A05. Items as columns, criteria as rows, the best per row computed here.
+    """Items as columns, criteria as rows, the best per row computed here.
 
     The model states the rule (``better``: higher or lower) and the values; the
     runtime picks the winner. A ``best`` the model sent is never read, because
@@ -451,7 +451,7 @@ def _validate_compare(payload: Any) -> tuple[dict[str, Any] | None, str]:
 
 
 def _validate_measure(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A06. One value on a known scale: 4.2 of 5, 31 of 40 checks."""
+    """One value on a known scale: 4.2 of 5, 31 of 40 checks."""
     if not isinstance(payload, dict):
         return None, "measure_not_an_object"
     label = _short(payload.get("label"), MAX_LABEL_CHARS, required=True)
@@ -482,7 +482,7 @@ CALLOUT_TONES = ("verdict", "warning", "action")
 
 
 def _validate_callout(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A07. One verdict, warning or recommended action, in a sentence or two."""
+    """One verdict, warning or recommended action, in a sentence or two."""
     if not isinstance(payload, dict):
         return None, "callout_not_an_object"
     tone = payload.get("tone", "verdict")
@@ -509,7 +509,7 @@ def _short_list(value: Any) -> list[str] | None:
 
 
 def _validate_proscons(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A07. Two short lists per option."""
+    """Two short lists per option."""
     if not isinstance(payload, dict):
         return None, "proscons_not_an_object"
     options = payload.get("options")
@@ -538,7 +538,7 @@ def _validate_proscons(payload: Any) -> tuple[dict[str, Any] | None, str]:
 
 
 def _validate_steps(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A07. An ordered or dated sequence, in the order given."""
+    """An ordered or dated sequence, in the order given."""
     if not isinstance(payload, dict):
         return None, "steps_not_an_object"
     steps = payload.get("steps")
@@ -564,7 +564,7 @@ def _validate_steps(payload: Any) -> tuple[dict[str, Any] | None, str]:
     return {"caption": caption, "steps": clean}, ""
 
 
-#: QUI-A08 — how a diagram reads: top to bottom (a flow), or left to right (a
+#: How a diagram reads: top to bottom (a flow), or left to right (a
 #: pipeline or a structure).
 DIAGRAM_DIRECTIONS = ("down", "right")
 #: A step, a start or end, and a question. Three shapes are enough to tell a
@@ -617,7 +617,7 @@ def _diagram_ranks(ids: list[str], edges: list[dict[str, str]]) -> list[int]:
 
 
 def _validate_diagram(payload: Any) -> tuple[dict[str, Any] | None, str]:
-    """QUI-A08. Nodes and the arrows between them; Raiker lays them out.
+    """Nodes and the arrows between them; Raiker lays them out.
 
     The model sends structure, never a picture or a diagram language: there is
     no Mermaid or Graphviz text to interpret, so nothing in a label can become
@@ -865,7 +865,7 @@ def has_typed_part(parts: list[ContentPart]) -> bool:
 def renders_as_parts(parts: Sequence[ContentPart]) -> bool:
     """True when a surface should render the parts rather than the raw answer.
 
-    The difference from :func:`has_typed_part` is the refusal (BUG-300). A
+    The difference from :func:`has_typed_part` is the refusal. A
     refusal is not *content* — nothing was accepted — but it is something the
     answer declared and a reader has to see, so any surface that renders parts
     at all has to take the typed route when one is present. Every surface that

@@ -1,4 +1,4 @@
-"""DW-06 — bringing brand material into a design system, on this machine only.
+"""Bringing brand material into a design system, on this machine only.
 
 Two readers, neither of which calls a model or a provider:
 
@@ -175,7 +175,7 @@ def extract_palette(data: bytes, size: int = PALETTE_SIZE) -> list[dict[str, Any
 __all__ = ["extract_palette", "parse_tokens"]
 
 
-# ── Brand guides (BUG-348 DW-06) ──────────────────────────────────────────
+# ── Brand guides ──────────────────────────────────────────
 
 #: A brand guide's text read here; the rest of a long guide adds nothing.
 MAX_BRAND_GUIDE_CHARS = 120_000

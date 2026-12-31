@@ -5,7 +5,7 @@ import { capture } from "./capture";
 import { LIVE_BASE as BASE } from "./live";
 
 /**
- * BUG-301 — a reference from one guide chapter to another is a link that opens
+ * A reference from one guide chapter to another is a link that opens
  * that chapter in place.
  *
  * The defect was visible on the page and nowhere else: `working-in-build.md`

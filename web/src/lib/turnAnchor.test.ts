@@ -1,4 +1,4 @@
-// MEM-08 — a turn coordinate you can open.
+// A turn coordinate you can open.
 //
 // `conversation_search` returns `session_id` and `turn_id`, chat search returns
 // `match_turn_id`, and every checkpoint names the turn it was taken at. All
@@ -84,7 +84,7 @@ describe("forgetTurnInRoute", () => {
   });
 });
 
-// REM-THREAD-03 / REM-SESSIONS — a thread is resumed where it was done, and the
+// A thread is resumed where it was done, and the
 // technical record behind it is a separate destination.
 describe("workModeRoute", () => {
   it("sends each surface's conversations back to that surface", () => {

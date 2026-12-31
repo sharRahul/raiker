@@ -13,7 +13,7 @@ from raiker.storage.sqlite import SQLiteStore
 
 # What a task's outcome says when the run that ended it left no words of its own.
 # A terminal task must always carry a reason: an empty summary is what made a
-# failed background run unreadable in the UI and the audit log (BUG-09).
+# failed background run unreadable in the UI and the audit log.
 NO_STATED_FAILURE_REASON = "The run ended without a stated reason."
 NO_STATED_APPROVAL_REASON = "The run is waiting for your approval to continue."
 NO_STATED_CANCEL_REASON = "The run was stopped without a stated reason."
@@ -31,7 +31,7 @@ class TaskManager:
     that started it: a scheduled run has no turn at all. `TaskCreated` and
     `TaskCompleted` are therefore dispatched here rather than from any caller,
     because here is the only place that sees every task regardless of who asked
-    for it (BUG-223).
+    for it.
 
     The dispatcher is optional and built lazily from the workspace when it is not
     supplied, so a caller that never had one — the scheduler, a CLI command —
@@ -220,7 +220,7 @@ class TaskManager:
     def complete_task(self, task_id: str, summary: str | None = None) -> TaskRecord | None:
         """Finish a task - unless it delegated work that has not finished.
 
-        BUG-220 - ``parent_task_id`` recorded the structure and nothing owned
+        ``parent_task_id`` recorded the structure and nothing owned
         it, so a task that split its work into children reported ``completed``
         the moment its own run ended, while a child sat parked on an approval.
         That is a false completion: it tells the owner the work is done and
@@ -234,7 +234,7 @@ class TaskManager:
         """
         if self._unfinished_children(task_id):
             return self._hold_for_children(task_id, summary)
-        # C10 — read before the write, because the write is what changes it. A
+        # Read before the write, because the write is what changes it. A
         # parent settling out of `waiting_for_children` is `completed` by the
         # time the notice is sent, and asking then would answer about the wrong
         # moment.
@@ -247,7 +247,7 @@ class TaskManager:
                 turn_id=task.parent_turn_id,
                 event_type="task_completed",
                 actor="task_manager",
-                # BUG-302 — `summary` says what this event did. The task's own
+                # `summary` says what this event did. The task's own
                 # outcome text rides beside it under `outcome_summary`, where
                 # the per-task attempt timeline reads it, rather than in a
                 # column whose job is to describe the event.
@@ -308,7 +308,7 @@ class TaskManager:
             self.writer.append(event)
         return task
 
-    # ── Telling the owner it ended (GAP-CHAT C10) ───────────────────────────
+    # ── Telling the owner it ended ───────────────────────────
 
     def _was_unwatched(self, task_id: str) -> bool:
         """True when this task was parked for delegated children before it ended.
@@ -334,7 +334,7 @@ class TaskManager:
                 self.store, task, outcome=outcome, was_background=was_background
             )
         except Exception as exc:  # noqa: BLE001 - the task's outcome is already recorded
-            # DEC-12 step 5 — the work's outcome stands; the notice about it
+            # The work's outcome stands; the notice about it
             # is what failed, and the task says so rather than nothing.
             with contextlib.suppress(Exception):
                 self.store.record_task_delivery(
@@ -343,7 +343,7 @@ class TaskManager:
                 )
             return
 
-    # ── Delegation ownership (BUG-220) ──────────────────────────────────────
+    # ── Delegation ownership ──────────────────────────────────────
 
     def _unfinished_children(self, task_id: str) -> list[str]:
         """Delegated tasks that have not reached a terminal state."""
@@ -404,7 +404,7 @@ class TaskManager:
     def mark_task_started(
         self, task_id: str, *, trigger: str = "schedule", note: str = ""
     ) -> TaskRecord | None:
-        """Record that one cycle of this task has begun (BUG-299).
+        """Record that one cycle of this task has begun.
 
         ``task_started`` was declared in the event vocabulary and never written,
         so a task's history had ends without beginnings: a completion, a failure
@@ -443,7 +443,7 @@ class TaskManager:
     def record_cycle_outcome(
         self, task_id: str, *, outcome: str, summary: str, next_run_at: str | None = None
     ) -> TaskRecord | None:
-        """Record how one cycle of a *routine* settled (BUG-299).
+        """Record how one cycle of a *routine* settled.
 
         A recurring task is rescheduled rather than completed, so none of the
         terminal events ever fires for it and its attempt timeline would show
@@ -475,7 +475,7 @@ class TaskManager:
     def pause_routine_after_failures(
         self, task_id: str, *, failures: int, last_summary: str
     ) -> TaskRecord | None:
-        """Pause a routine whose last ``failures`` cycles did not complete (DEC-12 step 6).
+        """Pause a routine whose last ``failures`` cycles did not complete.
 
         Paused, not failed: the routine keeps its schedule terms and its thread,
         and *Continue now* runs it once more and puts it back on its schedule.
@@ -532,7 +532,7 @@ class TaskManager:
 
         The card moves off *waiting for approval* the moment the continuation
         starts, so the owner sees the decision take effect rather than watching
-        an unchanged card and wondering whether approving did anything (BUG-25).
+        an unchanged card and wondering whether approving did anything.
         From here the run lands on running, completed or failed like any other.
         """
         step = (
@@ -551,7 +551,7 @@ class TaskManager:
                     "task_id": task_id,
                     "tool_name": tool_name,
                     "status": task.status,
-                    # BUG-299 — *which* decision is being replayed. Without it a
+                    # *which* decision is being replayed. Without it a
                     # continuation could be read back but not tied to the
                     # approval that released it, which is half the question an
                     # attempt timeline is opened to answer.

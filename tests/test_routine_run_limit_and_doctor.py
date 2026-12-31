@@ -1,4 +1,4 @@
-"""DEC-12 steps 6 and 8 — a run is bounded, and a routine can be asked if it will run.
+"""A run is bounded, and a routine can be asked if it will run.
 
 Step 6: one run of a routine had no time limit. It now has one — the routine's
 own or the default — and at the limit the turn is asked to stop at its next
@@ -239,7 +239,7 @@ def test_a_routine_tool_limit_reaches_the_turn_and_the_doctor(
 def test_a_routine_cost_limit_reaches_the_turn_and_the_doctor(
     tmp_path: Path, routine: tuple[SQLiteStore, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """DEC-12 step 6 — a routine's own cost limit per run."""
+    """A routine's own cost limit per run."""
     store, task_id = routine
     seen: list[object] = []
 

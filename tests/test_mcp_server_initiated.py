@@ -1,4 +1,4 @@
-"""BUG-234 — a server-initiated request was filed as an answer to Raiker's own.
+"""A server-initiated request was filed as an answer to Raiker's own.
 
 Both transports sorted messages by one test:
 

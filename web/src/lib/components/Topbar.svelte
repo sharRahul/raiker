@@ -41,7 +41,7 @@
     onOpenAllPages?: (trigger: HTMLElement) => void;
     /** Opens the command palette. */
     onOpenPalette?: () => void;
-    /** QUI-L05 — opens the help panel on this page's article. */
+    /** Opens the help panel on this page's article. */
     onOpenHelp?: () => void;
   } = $props();
 
@@ -53,12 +53,12 @@
   let pendingApprovals = $state(0);
   async function loadApprovals() {
     try {
-      // QUI-P06 — an approval past its time limit can no longer be decided, so
+      // An approval past its time limit can no longer be decided, so
       // it is not "waiting on you": it is a turn marked not done.
       const count = (await api.approvals("pending")).filter((item) => !item.is_expired).length;
       if (count !== pendingApprovals) publishPendingApprovalCount(count);
       pendingApprovals = count;
-      // QUI-F11 — the desktop tray shows a dot while a decision waits.
+      // The desktop tray shows a dot while a decision waits.
       desktopBridge()?.setAttention?.(pendingApprovals);
     } catch {
       // A failed read leaves the last known count. Never a broken shell.
@@ -104,7 +104,7 @@
   const navigationLabel = $derived(
     compactNavigation ? (navigationOpen ? "Close navigation" : "Open navigation") : (navigationOpen ? "Collapse navigation" : "Expand navigation"),
   );
-  // QUI-Q06 — icon-only controls carry their name as a tooltip too, in the
+  // Icon-only controls carry their name as a tooltip too, in the
   // same words, so a pointer user learns what each one is without guessing.
   const approvalsLabel = $derived(
     pendingApprovals > 0 ? `Approvals (${pendingApprovals} waiting on you)` : "Approvals",
@@ -171,7 +171,7 @@
     void loadNotifications();
     void loadApprovals();
     void loadBackups();
-    // QUI-P05 — the count was read once, on mount, so a decision made in Chat,
+    // The count was read once, on mount, so a decision made in Chat,
     // on Approvals or in another tab left it showing until a reload. It is
     // re-read when a decision is announced and on the same cadence as the
     // floating card's own read.
@@ -184,7 +184,7 @@
     }, BACKUPS_POLL_MS);
     const rereadBackups = () => void loadBackups();
     window.addEventListener(BACKUPS_CHANGED, rereadBackups);
-    // BUG-309 — the dock marks a notice read when the page shows its subject.
+    // The dock marks a notice read when the page shows its subject.
     // The count re-reads then, instead of disagreeing until the next poll.
     const reread = () => void loadNotifications();
     window.addEventListener(NOTICES_CHANGED, reread);
@@ -330,7 +330,7 @@
   {/if}
   <div class="status" role="status" aria-live="polite">
     {#if connecting}<span class="badge">Connecting…</span>{/if}
-    <!-- QUI-F04 — what is running, from every page; absent when nothing is. -->
+    <!-- What is running, from every page; absent when nothing is. -->
     <LiveWorkLine />
   </div>
   <div class="controls">

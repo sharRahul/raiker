@@ -107,7 +107,7 @@ def credential_config(token_var: str, hosts: Sequence[str] = CREDENTIAL_HOSTS) -
 CREDENTIAL_HELPER = credential_helper(RUNTIME_TOKEN_VAR)
 
 
-#: The dimensions a grant can be narrowed on (GH-17), in the order a refusal
+#: The dimensions a grant can be narrowed on, in the order a refusal
 #: names the first one that does not match.
 GRANT_BOUNDS: tuple[str, ...] = ("operation", "repository", "branch")
 
@@ -140,7 +140,7 @@ def grant_repository(repository: str | None) -> str | None:
     """The repository a grant names, in :func:`repository_key`'s spelling.
 
     GitHub names ignore case and every use is compared as a key, so a grant kept
-    as typed (``github.com/Owner/Repo``) would cover nothing (FIXED-1702). Only
+    as typed (``github.com/Owner/Repo``) would cover nothing. Only
     the spelling changes: a value that names no repository still matches none.
     """
     value = (repository or "").strip()
@@ -166,7 +166,7 @@ class GitCredentialGrant(TypedDict):
 
 
 class GitCredentialLastUse(TypedDict):
-    """DEC-21 Git credential — when the credential was last lent, and for what."""
+    """When the credential was last lent, and for what."""
 
     at: str
     operation: str | None
@@ -182,7 +182,7 @@ class GitCredentialStatus(TypedDict):
 
     credential_configured: bool
     credential_source: str
-    #: ADD-27 GH-18 — the selected credential's method, id and account.
+    #: The selected credential's method, id and account.
     credential_method: str | None
     credential_id: str | None
     account_login: str | None
@@ -268,7 +268,7 @@ class GitCredentialBroker:
 
         self._store = store
         self._principal_id = principal_id
-        #: ADD-27 GH-18 — which credential, by method, is the one in use.
+        #: Which credential, by method, is the one in use.
         self.methods: CredentialMethods = methods or CredentialMethods(
             store, principal_id, record=self._record, **method_options
         )
@@ -284,7 +284,7 @@ class GitCredentialBroker:
             )
 
     def _record(self, event_type: str, payload: dict[str, Any]) -> None:
-        """GH-14 — one metadata-only event per credential decision. Never the token."""
+        """One metadata-only event per credential decision. Never the token."""
         from raiker.events.types import make_event
         from raiker.events.writer import EventLogWriter
 
@@ -300,7 +300,7 @@ class GitCredentialBroker:
             )
 
     def _journal(self, kind: str, object_id: str) -> None:
-        """GH-16 — written outside the database, so restoring a backup cannot undo it."""
+        """Written outside the database, so restoring a backup cannot undo it."""
         from raiker.storage.deletion_journal import record_deletion
 
         record_deletion(self._store, kind, object_id, self._principal_id)
@@ -315,7 +315,7 @@ class GitCredentialBroker:
         """Encrypt and keep the owner's personal token, and make it the one in use.
 
         Never echoed back by any read. The token keeps the vault key it has had
-        since RAIKER-2022, so an existing deployment's token is the same entry.
+        since that was fixed, so an existing deployment's token is the same entry.
         """
         from raiker.github.credentials import LEGACY_VAULT_KEY, METHOD_PAT
 
@@ -391,9 +391,9 @@ class GitCredentialBroker:
     ) -> GrantView:
         """Record the owner's decision to lend the credential.
 
-        A session grant has to name its session (BUG-335): one made without a
+        A session grant has to name its session: one made without a
         session lent the credential to every chat and routine for its hour.
-        ``operation``, ``repository`` and ``branch`` narrow it further (GH-17).
+        ``operation``, ``repository`` and ``branch`` narrow it further.
         """
         if scope not in GRANT_SCOPES:
             raise GitCredentialError(
@@ -423,7 +423,7 @@ class GitCredentialBroker:
             repository=grant_repository(repository),
             branch=(branch or None),
             # A grant lends the credential it was made for, not whichever one is
-            # selected later (DEC-21b-H: methods are never interchangeable).
+            # selected later (methods are never interchangeable).
             credential_id=selected.get("credential_id"),
             account_id=selected.get("account_id"),
         )
@@ -504,7 +504,7 @@ class GitCredentialBroker:
     def borrow_for_api(
         self, *, repository: str, operation: str, session_id: str | None = None
     ) -> Iterator[str]:
-        """The selected credential as a bearer token for one GitHub API request (GH-56).
+        """The selected credential as a bearer token for one GitHub API request.
 
         Selection and lending only: the API connector keeps its own gate,
         decision mode and approvals, and nothing here grants it anything. What
@@ -553,7 +553,7 @@ class GitCredentialBroker:
         repository: str | None,
         branch: str | None,
     ) -> GrantView:
-        """The owner's delegation, as the grant a lend is made under (GH-50)."""
+        """The owner's delegation, as the grant a lend is made under."""
         from raiker.github.delegations import DelegationError, DelegationService
 
         try:
@@ -636,10 +636,10 @@ class GitCredentialBroker:
 
         The grant has to cover this use: its session, and any operation,
         repository or branch it was narrowed to. The legacy
-        ``RAIKER_GITHUB_TOKEN`` is lent under exactly the same rule (GH-13).
+        ``RAIKER_GITHUB_TOKEN`` is lent under exactly the same rule.
 
         With *delegation_id* the router has already found the owner's
-        delegation covering this use (GH-50); it stands in for the grant, is
+        delegation covering this use; it stands in for the grant, is
         checked again here against the same operation, repository and branch,
         and is not consumed — its budget was spent when the router let it run.
         """

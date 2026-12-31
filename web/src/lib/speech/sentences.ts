@@ -1,5 +1,5 @@
 /**
- * Voice spec §5.3 — an answer as speakable sentences, ready before it ends.
+ * an answer as speakable sentences, ready before it ends.
  *
  * Speaking starts after the first sentence rather than after the whole answer,
  * so text is cut into sentences as it streams. A cut is made at `.`, `!` or `?`

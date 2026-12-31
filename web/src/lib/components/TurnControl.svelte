@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-   * B17 / C13, 03 Composer execution states (2026-11-07) — the composer's row
+   * The composer's row
    * for a turn that is *already running*.
    *
    * What the turn is doing, and each step it took, is written in the
@@ -18,7 +18,7 @@
     activity = "",
   }: {
     control: RunningTurn;
-    /** QUI-C03 — what the turn is doing now, from its own events (`workingLine`). */
+    /** What the turn is doing now, from its own events (`workingLine`). */
     activity?: string;
   } = $props();
 </script>
