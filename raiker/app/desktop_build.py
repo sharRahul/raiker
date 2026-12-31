@@ -195,7 +195,10 @@ def builder_environment(*, target_id: str, signed: bool, environ: dict[str, str]
     env["RAIKER_TARGET"] = target_id
     if not signed:
         env["CSC_IDENTITY_AUTO_DISCOVERY"] = "false"
-        for name in ("CSC_LINK", "CSC_KEY_PASSWORD", "WIN_CSC_LINK", "WIN_CSC_KEY_PASSWORD",
+        if target_id.startswith("macos-"):
+            # PR builds also need the explicit ad hoc (-) seal after replacing Electron resources.
+            env["CSC_FOR_PULL_REQUEST"] = "true"
+        for name in ("CSC_NAME", "CSC_LINK", "CSC_KEY_PASSWORD", "WIN_CSC_LINK", "WIN_CSC_KEY_PASSWORD",
                      "APPLE_API_KEY", "APPLE_API_KEY_ID", "APPLE_API_ISSUER"):
             env.pop(name, None)
     return env
