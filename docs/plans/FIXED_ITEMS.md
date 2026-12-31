@@ -1,5 +1,11 @@
 # Fixed items
 
+## A stalled package download no longer holds a check — 2026-12-31
+
+- **One test job waited 45 minutes on an Ubuntu mirror and ran no tests.** The sandbox packages now get
+  two minutes per download and three attempts, in all four jobs that need them
+  (`ci_install_sandbox_packages.sh`).
+
 ## Comments say what the code does — 2026-12-31
 
 - **Comments cited tracking IDs, document names and other products**, so a reader needed the tracker to

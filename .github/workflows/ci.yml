@@ -155,13 +155,8 @@ jobs:
           install: dev
           cache: pip
       - name: Install native sandbox prerequisites
-        run: |
-          # Only Ubuntu's own archive: a third-party list on the image (the
-          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
-          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap apparmor-profiles
-          sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+        timeout-minutes: 15
+        run: bash scripts/ci_install_sandbox_packages.sh
       - name: Build native runner
         run: python scripts/build_native_runner.py
       - name: Show the native sandbox measurement
@@ -348,13 +343,8 @@ jobs:
           cargo --version
       - name: Install Bubblewrap for native enforcement tests
         if: runner.os == 'Linux'
-        run: |
-          # Only Ubuntu's own archive: a third-party list on the image (the
-          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
-          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap apparmor-profiles
-          sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+        timeout-minutes: 15
+        run: bash scripts/ci_install_sandbox_packages.sh
       - name: Check formatting
         working-directory: native
         run: cargo fmt --check
@@ -419,13 +409,8 @@ jobs:
         run: cargo build -p raiker-command-runner
       - name: Provision Bubblewrap
         if: runner.os == 'Linux'
-        run: |
-          # Only Ubuntu's own archive: a third-party list on the image (the
-          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
-          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap apparmor-profiles
-          sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+        timeout-minutes: 15
+        run: bash scripts/ci_install_sandbox_packages.sh
       - name: Provision the restricted account
         if: runner.os == 'Windows'
         working-directory: native
@@ -625,13 +610,8 @@ jobs:
           install: dev
           cache: pip
       - name: Install native sandbox prerequisites
-        run: |
-          # Only Ubuntu's own archive: a third-party list on the image (the
-          # Microsoft repository returned 403 on 2026-12-15) must not fail the job.
-          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap apparmor-profiles
-          sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+        timeout-minutes: 15
+        run: bash scripts/ci_install_sandbox_packages.sh
       - name: Build native runner
         run: python scripts/build_native_runner.py
       - name: Kill the host mid-check and read the outcome

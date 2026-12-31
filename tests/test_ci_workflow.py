@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 
@@ -87,8 +91,49 @@ def test_execution_jobs_provision_native_runner_before_testing() -> None:
         assert names.index("Install native sandbox prerequisites") < names.index(test_step)
         assert names.index("Build native runner") < names.index(test_step)
         runs = {step["name"]: step.get("run", "") for step in steps}
-        assert "bwrap-userns-restrict" in runs["Install native sandbox prerequisites"]
+        assert "scripts/ci_install_sandbox_packages.sh" in runs["Install native sandbox prerequisites"]
         assert "scripts/build_native_runner.py" in runs["Build native runner"]
+
+
+def test_every_sandbox_job_installs_its_packages_through_the_retrying_script() -> None:
+    using = 0
+    for job in _workflow()["jobs"].values():
+        names = [str(step.get("run", "")) for step in job.get("steps", [])]
+        for index, run in enumerate(names):
+            assert "apt-get install -y bubblewrap" not in run
+            if "ci_install_sandbox_packages.sh" in run:
+                using += 1
+                # The script comes from the checkout, so that has to be first.
+                assert any("actions/checkout" in str(s.get("uses", "")) for s in job["steps"][:index])
+    assert using == 4
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a bash script for Linux runners")
+@pytest.mark.parametrize(("stalls", "code", "installs"), [(0, 0, 1), (2, 0, 1), (3, 1, 0)])
+def test_a_stalled_download_is_retried_and_then_reported(
+    tmp_path: Path, stalls: int, code: int, installs: int
+) -> None:
+    log = tmp_path / "log"
+    # `sudo` stands in for every privileged command: a timed-out download ends 124.
+    fake = tmp_path / "sudo"
+    fake.write_text(
+        f"""#!/usr/bin/env bash
+echo "$*" >> "{log}"
+if [[ "$*" == *"apt-get update"* ]]; then
+  [[ $(grep -c "apt-get update" "{log}") -gt {stalls} ]] || exit 124
+fi
+""",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}", "RAIKER_CI_RETRY_DELAY": "0"}
+    done = subprocess.run(
+        ["bash", "scripts/ci_install_sandbox_packages.sh"], env=env, capture_output=True, text=True, check=False
+    )
+    assert done.returncode == code, done.stderr
+    calls = log.read_text(encoding="utf-8").splitlines()
+    assert sum("--no-download" in call for call in calls) == installs
+    assert sum("bwrap-userns-restrict" in call for call in calls) == installs
 
 
 def test_the_pillow_advisory_exception_stays_narrow() -> None:
