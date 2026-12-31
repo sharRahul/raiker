@@ -81,8 +81,15 @@ async function choose(model: string): Promise<void> {
 }
 
 async function send(prompt: string): Promise<void> {
+  // These are read-only recovery checks. Run requires a verified command
+  // sandbox, which the web test job does not install.
+  const mode = composer().getByRole("button", { name: /^How much Raiker may do this turn:/ });
+  if ((await mode.getAttribute("aria-label")) !== "How much Raiker may do this turn: Plan") {
+    await mode.click();
+    await page.getByRole("menuitemradio", { name: /^Plan/ }).click();
+  }
   await page.locator("#build-prompt").fill(prompt);
-  await composer().getByRole("button", { name: /^(Run|Send)$/ }).click();
+  await composer().getByRole("button", { name: "Plan", exact: true }).click();
 }
 
 /** Send and return the finished answer. */
