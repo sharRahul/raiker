@@ -44,9 +44,12 @@ need a published release with stable download URLs.
 - **A source install on Windows cannot use the WSL2 sandbox by itself.** Setup does not build
   the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing` until the owner
   builds one by hand ([troubleshooting](../guide/troubleshooting.md)). Installers include one.
-- **The WSL2 Build check used an older runner** than this code, because setting the shared
-  sandbox up again needs the owner's agreement.
 - **Signal on Windows was tested with a stand-in**, not the real signal-cli.
+- **A step can show its internal name after a quick decision.** When a decision is made while a
+  reopened conversation is still loading, its row can read `write_file` with no file name instead
+  of *Write file notes.md*. The answer and the record are right.
+- **Installers have not been tried on the owner's own Windows computer.** CI installs, opens and
+  removes them on Windows x86-64 and on Arm (emulated).
 - **Type checks run on Windows itself report five errors** that Linux and macOS do not:
   `keyring` (two), `workspaces.py` (two) and `tests/test_promotion_link_races.py` (one). CI
   checks the Linux and macOS settings only.
@@ -103,10 +106,9 @@ code and a public release.
 
 - **The public page has no way to install Raiker in one step.** There is no release
   yet. After the first release, follow [the step in Releasing](../guide/releasing.md#after-the-first-release-is-published).
-- **Installers are proven for macOS only, on macOS 27.** The Windows x86-64 app was built and
-  started, but not installed or removed. Windows x86-64, Windows on Arm,
-  Linux x86-64, Linux Arm and macOS 26 itself need `desktop-package.yml` to pass on the
-  release commit.
+- **Installers must pass on the release commit.** `desktop-package.yml` passed for Windows,
+  Linux and macOS arm64 on `43a953d3` (2026-12-31). It has to pass again on the commit that is
+  released, and macOS 26 itself is still untested.
 - **The new-version pop-up has not seen a real release**, because none is published. It ran
   against a stand-in list; the real address was read once and answered with an empty one.
   After the first release, check that an older copy offers it on macOS, Windows and Linux.

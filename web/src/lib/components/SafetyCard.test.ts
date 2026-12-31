@@ -342,6 +342,17 @@ it("offers only the exact command when the turn asks whatever the rules", async 
   expect(screen.queryByRole("button", { name: /don't ask again for/ })).toBeNull();
 });
 
+it("offers a rule for the task only once the server says rules apply", async () => {
+  stub(detail({ tool_name: "shell", capability: "shell_execution", target: "npm test", session_id: "sess_1" }, "arguments"));
+  let answer!: (offer: Awaited<ReturnType<typeof contract.alwaysAllowOffer>>) => void;
+  vi.spyOn(contract, "alwaysAllowOffer").mockReturnValue(new Promise((done) => { answer = done; }));
+  render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });
+  await screen.findByRole("button", { name: /don't ask again in this conversation for npm test/ });
+  expect(screen.queryByRole("button", { name: "Allow for this task…" })).toBeNull();
+  answer({ approval_id: "ap_1", kind: "command", subject: "npm test", rules_apply: true });
+  expect(await screen.findByRole("button", { name: "Allow for this task…" })).toBeInTheDocument();
+});
+
 it("offers no conversation grant for a command a shell would reinterpret", async () => {
   stub(detail({ tool_name: "shell", capability: "shell_execution", target: "rm -rf build && ls", session_id: "sess_1" }, "arguments"));
   render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });

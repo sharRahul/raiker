@@ -54,6 +54,21 @@ it("sets WSL2 up from a root filesystem the owner names", async () => {
   expect(await screen.findAllByText("WSL2 is set up.")).not.toHaveLength(0);
 });
 
+it("updates another version's runner in place, without asking for a file", async () => {
+  vi.spyOn(api, "commandSandbox").mockResolvedValue({ ...windows, windows_backend: "wsl", wsl_missing: ["runner_current"] });
+  const setup = vi
+    .spyOn(api, "setupCommandSandboxWsl")
+    .mockResolvedValue({ ...windows, windows_backend: "wsl", wsl_configured: true, wsl_missing: [] });
+  render(CommandSandbox);
+
+  expect(await screen.findByText(/WSL2 needs an update, so commands will be refused until it is updated/)).toBeInTheDocument();
+  expect(screen.queryByRole("textbox", { name: /Linux root filesystem/ })).not.toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Update WSL2" }));
+
+  await waitFor(() => expect(setup).toHaveBeenCalledWith());
+  expect(await screen.findByText("WSL2 is up to date.")).toBeInTheDocument();
+});
+
 it("explains a refused setup in words the owner can act on", async () => {
   vi.spyOn(api, "commandSandbox").mockResolvedValue(windows);
   vi.spyOn(api, "setupCommandSandboxWsl").mockRejectedValue(

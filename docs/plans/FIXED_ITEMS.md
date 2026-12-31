@@ -85,6 +85,29 @@
   model is told so, and a repeated step is listed once with a count (`tier2_shell.py`,
   `conversation_history.py`).
 
+## Windows: updating WSL2 and stopping a command that is starting — 2026-12-31
+
+Found by bringing the WSL2 sandbox up to this code and repeating the Windows checks
+([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-31-windows)).
+
+- **An update that changed the command runner left WSL2 commands off**, while Settings said
+  *WSL2 is set up* and offered only **Remove WSL2…**, which deletes every task copy, including
+  changes not yet applied. Settings and Health now say it needs an update, and **Update WSL2**
+  replaces the runner and keeps the copies (`CommandSandbox.svelte`, `routes_commands.py`,
+  `readiness_facts.py`, `native.py`).
+- **Stopping a command that was still starting did not stop it on Windows.** It ran on until its
+  own time limit. Raiker now freezes the command's processes before ending them, so none can
+  start another (`runner.py`, `process_freeze.py`). Each process is checked by its start time, so a
+  program that was given a reused process id is never touched.
+- **On an Ask first turn, *Allow for this task…* appeared for a moment and then vanished.** No rule
+  can apply to such a turn, so it is now shown only once the host says one can
+  (`DecisionChoices.svelte`).
+- **A decision made just as a conversation reopened could leave it saying it was still waiting**,
+  although Raiker had gone on. The page was still replaying the waiting turn and drew it over the
+  answer. The replay now stops when the turn continues, in Chat and in Build (`ChatView.svelte`,
+  `BuildView.svelte`).
+- **Two code-review tests failed when the temporary folder's path held a word they ban.**
+
 ## The Raiker Raven shows everywhere — 2026-12-31
 
 - **A Chrome tab always showed the navy icon**, whatever the theme or the choice in Personalisation.
@@ -145,6 +168,7 @@
   (`LoginView.svelte`).
 - *Response copied* now goes away by itself, and a receipt says *4 memories*, not *4 memorys*
   (`ChatView.svelte`, `turnReceipt.ts`).
+
 
 ## Windows: the checks that had only run on macOS — 2026-12-30
 

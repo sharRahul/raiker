@@ -44277,18 +44277,22 @@
       },
       "WslSetupRequest": {
         "additionalProperties": false,
-        "description": "The root filesystem tarball to import as Raiker's WSL2 distribution.",
+        "description": "The root filesystem tarball to import as Raiker's WSL2 distribution.\n\nLeft out, a distribution that is already there gets this version's runner.",
         "properties": {
           "rootfs_path": {
-            "maxLength": 1024,
-            "minLength": 1,
-            "title": "Rootfs Path",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rootfs Path"
           }
         },
-        "required": [
-          "rootfs_path"
-        ],
         "title": "WslSetupRequest",
         "type": "object"
       }
@@ -49490,7 +49494,7 @@
     },
     "/api/command-sandbox/wsl/setup": {
       "post": {
-        "description": "Import and configure Raiker's own WSL2 distribution (Windows).\n\nRuns the runner's `--setup-wsl` with the Linux runner this install ships.\nNo elevation is needed. It can take several minutes (the import, and\ninstalling Bubblewrap inside), so the answer comes when it is done.",
+        "description": "Import and configure Raiker's own WSL2 distribution (Windows).\n\nRuns the runner's `--setup-wsl` with the Linux runner this install ships.\nNo elevation is needed. It can take several minutes (the import, and\ninstalling Bubblewrap inside), so the answer comes when it is done.\nWithout a root filesystem it updates the runner in the distribution already\nthere and keeps the task copies.",
         "operationId": "setup_command_sandbox_wsl_api_command_sandbox_wsl_setup_post",
         "requestBody": {
           "content": {

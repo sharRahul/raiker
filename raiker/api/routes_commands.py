@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -358,10 +359,19 @@ def sandbox_view(workspace_root: str | Path, choice: str) -> CommandSandboxView:
         else None
     )
     configured = bool(status and status.get("configured") is True)
+    # Commands refuse a runner from another version of Raiker, so neither
+    # Settings nor Health may call that set up.
+    outdated = configured and (
+        linux_runner is None
+        or (status or {}).get("runner_sha256") != hashlib.sha256(linux_runner.read_bytes()).hexdigest()
+    )
+    configured = configured and not outdated
     native_ready, native_install = _native_readiness()
     missing = (
         []
         if configured or not applies
+        else ["runner_current"]
+        if outdated
         else [name for name in _WSL_REQUIREMENTS if not (status or {}).get(name)]
     )
     return {
@@ -456,12 +466,16 @@ def setup_command_sandbox_wsl(
     Runs the runner's `--setup-wsl` with the Linux runner this install ships.
     No elevation is needed. It can take several minutes (the import, and
     installing Bubblewrap inside), so the answer comes when it is done.
+    Without a root filesystem it updates the runner in the distribution already
+    there and keeps the task copies.
     """
     from raiker.execution.commands.backends.native import NativeSandboxDriver  # noqa: PLC0415
     from raiker.execution.commands.sandbox_backend import load_windows_backend  # noqa: PLC0415
 
     root = request.app.state.workspace_root
-    ok, reason = NativeSandboxDriver(root).setup_wsl(Path(body.rootfs_path))
+    ok, reason = NativeSandboxDriver(root).setup_wsl(
+        Path(body.rootfs_path) if body.rootfs_path is not None else None
+    )
     _audit_workspace(
         request, auth_data[0].principal_id, "", "command_sandbox_wsl_setup",
         {"ok": ok, "reason_code": reason or None},

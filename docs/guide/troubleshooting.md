@@ -111,7 +111,7 @@ still set.
 | `disabled_by_capability_gate` from an API call | Gate off for your account | Permissions → find the capability → Turn on |
 | Windows: `native_sandbox_account_profile_isolation_unavailable` | Commands are set to the restricted-account sandbox, which stays off until its isolation gaps are closed | Choose **WSL2** in Settings › Advanced › Command sandbox (it sets up its own distribution). Since 2026-11-25 Raiker uses WSL2 by itself when it is set up and you never chose; an explicit choice is kept. Commands and generated MCP servers then run there, on the distribution's own `python3` and `node` |
 | Windows: `native_sandbox_wsl_runner_missing` (source checkout) | The Linux runner that WSL2 uses is not in `raiker/native/wsl-x86_64/` | In a WSL distribution with Rust's `x86_64-unknown-linux-musl` target: `cargo build --release -p raiker-command-runner --target x86_64-unknown-linux-musl` in `native/`, then on Windows `python scripts/build_native_runner.py --wsl --from <that file>` |
-| Windows: `native_sandbox_wsl_runner_mismatch` | Raiker's command runner has changed since WSL2 was set up, so commands are turned off | Settings › Advanced › Command sandbox: choose **Set up WSL2** again. If only **Remove WSL2…** is shown, use it first. Your other WSL distributions are not touched |
+| Windows: `native_sandbox_wsl_runner_mismatch` | Raiker's command runner has changed since WSL2 was set up, so commands are turned off | Settings › Advanced › Command sandbox: choose **Update WSL2**. Your task copies are kept, commands running in WSL2 are stopped, and your other WSL distributions are not touched |
 
 ## Chat and turns
 

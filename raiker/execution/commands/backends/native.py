@@ -298,12 +298,14 @@ class NativeSandboxDriver:
             check=False,
         )
 
-    def setup_wsl(self, rootfs: Path) -> tuple[bool, str]:
+    def setup_wsl(self, rootfs: Path | None) -> tuple[bool, str]:
         """Import and configure Raiker's distribution with the bundled runner.
 
         Returns ``(True, "")`` or ``(False, reason)``. No elevation: WSL
         distributions belong to the user. The root filesystem must be a
-        tarball the owner chose; Raiker never exports one of theirs.
+        tarball the owner chose; Raiker never exports one of theirs. ``None``
+        updates a distribution that is already there: its runner is replaced
+        and every task copy inside it is kept.
         """
         if not _on_windows():
             return False, "native_sandbox_wsl_unavailable"
@@ -313,9 +315,14 @@ class NativeSandboxDriver:
         linux_runner = self.wsl_runner()
         if linux_runner is None:
             return False, "native_sandbox_wsl_runner_missing"
+        argv = [str(binary), "--setup-wsl", "--linux-runner", str(linux_runner)]
+        if rootfs is None:
+            if (self.wsl_status() or {}).get("distribution_present") is not True:
+                return False, "native_sandbox_wsl_rootfs_invalid"
+            return self._setup_outcome(argv)
         if not rootfs.is_file() or not rootfs.name.lower().endswith((".tar", ".tar.gz", ".tgz")):
             return False, "native_sandbox_wsl_rootfs_invalid"
-        argv = [str(binary), "--setup-wsl", "--linux-runner", str(linux_runner), "--rootfs", str(rootfs)]
+        argv += ["--rootfs", str(rootfs)]
         return self._setup_outcome(argv)
 
     def reset_wsl(self) -> tuple[bool, str]:

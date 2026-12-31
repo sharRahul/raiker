@@ -36,6 +36,21 @@ inspected.
 
 Not run: sending in Design, a signed app, and a real iPhone or iPad.
 
+## Result — 2026-12-31 Windows
+
+Windows 11 Pro on x86-64, disposable hosts, `qwen/qwen3.5-9b` in LM Studio. WSL2 used the Linux
+runner built from this code. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-WIN-WSL-01 | Put an older runner in WSL2, open Settings › Advanced › Command sandbox and choose **Update WSL2** | It says an update is needed, then *WSL2 is up to date*; the task copies stay | Pass: 4,299 copies before and after, all eight sandbox checks enforced |
+| RT-WIN-BUILD-02 | `scripts/live_build_fix_loop.py` in the WSL2 sandbox with that runner | *Verified* within three attempts | Pass, 59 seconds: the check failed once, then passed |
+| RT-WIN-STOP-03 | Stop a WSL2 command 0 to 1.5 seconds after starting it, 16 times | It stops at once and nothing is left running | Pass after a fix. Before, some ran on until their time limit. |
+| RT-WIN-ASK-11 | `approval-redesign-live.spec.ts`: a file write in Chat on **Ask first**, at 1440 and 1024 px; open it in Approvals, go back and choose **No** | Approvals sends you to the conversation, the turn goes on, and no file is written | Pass after two fixes: *Allow for this task…* showed for a moment, and 1 of 12 quick declines left the page saying it was still waiting |
+| RT-WIN-ICON-01 | Settings → Personalisation → **Raiker icon**: follow the theme, **Always dark**, save and reload; open the desktop window | The icon changes at once and stays; the window shows it | Pass |
+
+Not run: Signal with a real phone, channel accounts, hosted providers and NVDA.
+
 ## Result — 2026-12-31 the Raiker Raven on every surface
 
 Chrome on the Mac, Safari on iPhone 18 Pro and iPad Pro 11-inch simulators, and the desktop shell on
@@ -96,6 +111,7 @@ simulators trusted. `qwen3.5:4b` answered. The screenshots were inspected.
 | RT-1231-MOTION-01 | Open notifications with Reduce Motion off, then on | It animates, then does not | Pass |
 | RT-1231-NET-01 | Open the private network address on both | The sign-in page, with no recovery or other instances | Pass after a fix |
 | RT-1231-NET-02 | Sign in with a password and a code through the remote route | Raiker opens; signed out, the host answers 401 | Pass on both |
+
 
 ## Result — 2026-12-30 Windows
 
