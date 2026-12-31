@@ -347,6 +347,7 @@ function announceBackground(): void {
   if (hostUrl === null || readShellState().backgroundNoticeShown === true) return;
   if (!Notification.isSupported()) return;
   new Notification({
+    icon: iconPath(),
     title: "Raiker is still running",
     body: "Scheduled work and approvals continue. Open Raiker again from your applications menu or the tray; quit it from Host.",
     silent: true,
@@ -784,6 +785,10 @@ async function start(): Promise<void> {
   // Electron defaults to automatic DoH, which can contact public resolvers
   // independently of the page's request handlers.
   app.configureHostResolver({ secureDnsMode: "off", enableBuiltInResolver: false });
+  if (process.platform === "darwin" && !app.isPackaged) {
+    const icon = iconPath();
+    if (icon) app.dock?.setIcon(icon);
+  }
   hardenSession();
   installMenu();
   installIpc();

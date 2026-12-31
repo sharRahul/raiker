@@ -279,6 +279,11 @@ def test_the_installers_check_this_computer_before_they_install() -> None:
 
 def test_the_installers_carry_raikers_artwork() -> None:
     config = yaml.safe_load((ROOT / "desktop/electron-builder.yml").read_text(encoding="utf-8"))
+    for platform, suffix in (("win", ".ico"), ("mac", ".icns"), ("linux", ".png")):
+        icon = ROOT / "desktop" / config[platform]["icon"]
+        assert icon.is_file() and icon.suffix == suffix
+    assert config["dmg"]["icon"] == config["mac"]["icon"]
+    assert config["nsis"]["installerIcon"] == config["nsis"]["uninstallerIcon"] == config["win"]["icon"]
     for key in ("installerSidebar", "uninstallerSidebar", "installerHeader"):
         assert (ROOT / "desktop" / config["nsis"][key]).is_file(), key
     background = ROOT / "desktop" / config["dmg"]["background"]

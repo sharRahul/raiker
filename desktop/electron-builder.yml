@@ -38,7 +38,7 @@ publish: null
 
 mac:
   category: public.app-category.productivity
-  icon: ../raiker/assets/raiker-icon.png
+  icon: ../raiker/assets/raiker-icon.icns
   # dmg is what an owner downloads; zip is what the signed updater swaps in.
   target: [dmg, zip]
   hardenedRuntime: true
@@ -52,6 +52,7 @@ mac:
     # permission; macOS shows this sentence when it asks the owner.
     NSMicrophoneUsageDescription: Raiker uses the microphone only when you start voice input.
 dmg:
+  icon: ../raiker/assets/raiker-icon.icns
   title: "Install Raiker ${version}"
   writeUpdateInfo: false
   # Drag-to-install, on the Setup window's palette (scripts/desktop_installer_art.py).
@@ -71,7 +72,7 @@ dmg:
       path: /Applications
 
 win:
-  icon: ../raiker/assets/raiker-icon.png
+  icon: ../raiker/assets/raiker-icon.ico
   target: [nsis, msi]
   # Authenticode applies only when the release workflow provides a
   # certificate; electron-builder then signs the app and both installers.
@@ -79,6 +80,8 @@ win:
     signingHashAlgorithms: [sha256]
     rfc3161TimeStampServer: http://timestamp.digicert.com
 nsis:
+  installerIcon: ../raiker/assets/raiker-icon.ico
+  uninstallerIcon: ../raiker/assets/raiker-icon.ico
   artifactName: "${productName}-${version}-${env.RAIKER_TARGET}-setup.${ext}"
   oneClick: false
   # Per-user: no administrator prompt, no write outside the owner's profile.

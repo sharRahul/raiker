@@ -52,7 +52,7 @@ export interface DesktopNotice {
 export function raiseDesktopNotice(notice: DesktopNotice, onDelivery?: (shown: boolean) => void): boolean {
   if (!canRaiseDesktopNotice()) return false;
   try {
-    const shown = new Notification(notice.title, { body: notice.body, tag: notice.tag });
+    const shown = new Notification(notice.title, { body: notice.body, tag: notice.tag, icon: "/icon-192.png" });
     if (onDelivery) {
       shown.onshow = () => onDelivery(true);
       shown.onerror = () => onDelivery(false);

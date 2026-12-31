@@ -49,8 +49,13 @@ def ring(size: int, colour: tuple[int, int, int], inset: float = 0.0) -> Image.I
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def tile(size: int, ground: tuple[int, int, int], colour: tuple[int, int, int]) -> Image.Image:
-    """The ring on a rounded square: app icons, where a bare ring floats."""
+def tile(size: int, ground: tuple[int, int, int], colour: tuple[int, int, int], *,
+         rounded: bool = True) -> Image.Image:
+    """Leave corners opaque when the OS supplies its own mask."""
+    if not rounded:
+        square = Image.new("RGBA", (size, size), (*ground, 255))
+        square.alpha_composite(ring(size, colour, inset=9.0))
+        return square
     big = size * SCALE
     image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     ImageDraw.Draw(image).rounded_rectangle((0, 0, big - 1, big - 1), radius=big * 0.225, fill=ground + (255,))
@@ -66,10 +71,16 @@ def main() -> None:
     ring(256, ACCENT_LIGHT).save(PUBLIC / "raiker-mark.png")
     ring(256, ACCENT_DARK).save(PUBLIC / "raiker-mark-dark.png")
     ring(48, ACCENT_LIGHT, inset=0.5).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-    tile(180, ACCENT_LIGHT, PAPER).save(PUBLIC / "apple-touch-icon.png")
+    tile(180, ACCENT_LIGHT, PAPER, rounded=False).save(PUBLIC / "apple-touch-icon.png")
     tile(192, ACCENT_LIGHT, PAPER).save(PUBLIC / "icon-192.png")
-    tile(512, ACCENT_LIGHT, PAPER).save(PUBLIC / "icon-512.png")
-    tile(512, ACCENT_LIGHT, PAPER).save(ROOT / "raiker" / "assets" / "raiker-icon.png")
+    tile(512, ACCENT_LIGHT, PAPER, rounded=False).save(PUBLIC / "icon-maskable-512.png")
+    assets = ROOT / "raiker" / "assets"
+    app = tile(512, ACCENT_LIGHT, PAPER)
+    app.save(PUBLIC / "icon-512.png")
+    app.save(assets / "raiker-icon.png")
+    app.save(assets / "raiker-icon.ico", sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    tile(1024, ACCENT_LIGHT, PAPER).save(assets / "raiker-icon.icns")
+    ring(192, ACCENT_DARK).save(ROOT / "desktop" / "static" / "raiker-mark-dark.png")
     ring(192, ACCENT_LIGHT).save(ROOT / "desktop" / "static" / "raiker-mark.png")
 
 
