@@ -17,6 +17,7 @@ from raiker.execution.commands.process_freeze import (
     freeze_tree,
     thaw_quietly,
     thaw_tree,
+    windows_descendants,
 )
 from raiker.execution.commands.redactor import StreamingRedactor
 from raiker.execution.windows_system import system_program
@@ -264,11 +265,25 @@ class _PopenProcess:
         if self._process.poll() is not None:
             return
         if os.name == "nt":
+            taskkill = system_program("taskkill.exe")
+            # Frozen first: a command still starting could otherwise start its
+            # next process while the tree is being ended, and that one would
+            # run on. Twice, for one started during the first pass.
+            for _ in range(2):
+                with contextlib.suppress(OSError):
+                    freeze_tree(self._process.pid)
             stopped = subprocess.run(  # noqa: S603,S607 - fixed OS process-tree utility
-                [system_program("taskkill.exe"), "/PID", str(self._process.pid), "/T", "/F"],
+                [taskkill, "/PID", str(self._process.pid), "/T", "/F"],
                 capture_output=True,
                 check=False,
             )
+            if stopped.returncode != 0:
+                # One process that had just ended fails the whole call; end
+                # what is left one by one, so nothing stays frozen.
+                for pid in windows_descendants(self._process.pid):
+                    subprocess.run(  # noqa: S603 - fixed OS utility
+                        [taskkill, "/PID", str(pid), "/F"], capture_output=True, check=False
+                    )
             # A surrounding Windows sandbox can deny taskkill even for this
             # process's own child. The run must still become terminal rather
             # than claiming it was cancelled forever. Closing stdin releases

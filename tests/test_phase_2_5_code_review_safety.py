@@ -98,7 +98,9 @@ def test_review_output_has_no_private_reasoning(tmp_path: Path) -> None:
     result = CodeReviewWorkflow(emit_events=False).review(workspace_root=tmp_path)
     blob = (render_text(result) + render_json(result)).lower()
     # The workspace path is the machine's, and may itself hold a banned word.
-    blob = blob.replace(str(tmp_path).lower(), "")
+    # JSON doubles the backslashes of a Windows path.
+    for path in (json.dumps(str(tmp_path))[1:-1], str(tmp_path)):
+        blob = blob.replace(path.lower(), "")
     for banned in ("chain-of-thought", "chain of thought", "scratchpad", "reasoning_trace"):
         assert banned not in blob
 

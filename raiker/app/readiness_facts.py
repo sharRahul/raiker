@@ -71,6 +71,8 @@ def sandbox_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
         if view.get("wsl_configured"):
             return _fact(base, "ok", "Commands run in Raiker's WSL2 distribution.")
         missing = list(view.get("wsl_missing") or [])
+        if missing == ["runner_current"]:
+            return _fact(base, "fail", "WSL2 has another version's command runner, so commands are refused. Update WSL2.")
         suffix = f" (missing: {', '.join(missing)})" if missing else ""
         return _fact(base, "fail", f"WSL2 is chosen but not set up{suffix}.")
     return _fact(

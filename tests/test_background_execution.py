@@ -314,3 +314,28 @@ def test_a_stopped_command_is_collected_while_something_still_holds_its_output(
     process.terminate_tree()
     with pytest.raises(ProcessLookupError):
         os.kill(process.pid, 0)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the Windows process tree has no group to signal")
+@pytest.mark.parametrize("attempt", range(6))
+def test_stopping_while_a_command_is_still_starting_leaves_nothing_running(tmp_path: Path, attempt: int) -> None:
+    """The WSL2 runner starts short helpers, then the command itself.
+
+    A stop that ended only a helper let the runner go on to start the command,
+    which then held its output open until its own time limit.
+    """
+    script = (
+        "import subprocess, sys\n"
+        "print('ready', flush=True)\n"
+        "for _ in range(12):\n"
+        "    subprocess.run([sys.executable, '-S', '-c', ''])\n"
+        "subprocess.run([sys.executable, '-c', 'import time; time.sleep(25)'])\n"
+    )
+    process = _PopenProcess([sys.executable, "-c", script], tmp_path, dict(os.environ), pty=False)
+    events = process.iter_events()
+    assert next(events)[1].strip() == b"ready"
+    time.sleep(0.05 + attempt * 0.037)
+    began = time.monotonic()
+    process.terminate_tree()
+    assert list(events) == []  # ends only when no process holds the output
+    assert time.monotonic() - began < 15

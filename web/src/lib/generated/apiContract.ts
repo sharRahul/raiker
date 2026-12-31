@@ -8513,7 +8513,7 @@ export type WorkThreadView = {
 
 /** The root filesystem tarball to import as Raiker's WSL2 distribution. */
 export type WslSetupRequest = {
-  rootfs_path: string;
+  rootfs_path?: string | null;
 };
 
 /** One typed wrapper per verified operation, on the shared transport core. */

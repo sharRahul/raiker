@@ -1542,9 +1542,12 @@ class CommandSandboxRequest(StrictRequest):
 
 
 class WslSetupRequest(StrictRequest):
-    """The root filesystem tarball to import as Raiker's WSL2 distribution."""
+    """The root filesystem tarball to import as Raiker's WSL2 distribution.
 
-    rootfs_path: str = Field(min_length=1, max_length=1024)
+    Left out, a distribution that is already there gets this version's runner.
+    """
+
+    rootfs_path: str | None = Field(default=None, min_length=1, max_length=1024)
 
 
 class PromoteTaskWorkspaceRequest(StrictRequest):

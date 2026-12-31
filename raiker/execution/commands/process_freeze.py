@@ -103,6 +103,11 @@ def _windows_each(root: int, call: str) -> bool:
     return every
 
 
+def windows_descendants(root: int) -> list[int]:
+    """Every live descendant of ``root``, deepest first. ``root`` must still be held open."""
+    return _windows_tree(root)[:0:-1]
+
+
 def _posix_parents() -> dict[int, int]:
     """Every visible process's parent id: ``/proc`` on Linux, ``ps`` elsewhere."""
     parents: dict[int, int] = {}

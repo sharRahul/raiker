@@ -11,7 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -333,6 +335,13 @@ def test_setup_runs_the_bundled_linux_runner_with_the_owners_tarball(
     assert argv[3] == str(helper.parent / "wsl-x86_64" / "raiker-command-runner")
     assert argv[4:] == ["--rootfs", str(rootfs)]
 
+    # Without a tarball only a distribution that exists is updated, in place.
+    monkeypatch.setattr(driver, "wsl_status", lambda: {"distribution_present": False})
+    assert driver.setup_wsl(None) == (False, "native_sandbox_wsl_rootfs_invalid")
+    monkeypatch.setattr(driver, "wsl_status", lambda: {"distribution_present": True})
+    assert driver.setup_wsl(None) == (True, "")
+    assert sent[-1][1:] == argv[1:4]
+
     assert driver.setup_wsl(tmp_path / "missing.tar") == (False, "native_sandbox_wsl_rootfs_invalid")
     notes = tmp_path / "notes.txt"
     notes.write_text("x")
@@ -438,3 +447,26 @@ def test_wsl_program_receives_only_its_constructed_environment(
     assert "ANTHROPIC_API_KEY" not in environment
     assert not any(name.partition("/")[0].upper() in {"PATH", "HOME", "USERPROFILE", "WSLENV"}
                    for name in shared)
+
+
+@pytest.mark.parametrize("current", [False, True])
+def test_settings_and_health_say_when_the_wsl_runner_is_another_versions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current: bool
+) -> None:
+    from raiker.api.routes_commands import sandbox_view
+    from raiker.app.readiness_facts import sandbox_fact
+
+    linux_runner = tmp_path / "raiker-command-runner"
+    linux_runner.write_bytes(b"\x7fELF this version")
+    digest = hashlib.sha256(linux_runner.read_bytes()).hexdigest() if current else "0" * 64
+    driver = native_backend.NativeSandboxDriver
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(driver, "wsl_status", lambda _self: {"configured": True, "runner_sha256": digest})
+    monkeypatch.setattr(driver, "wsl_runner", lambda _self: linux_runner)
+    monkeypatch.setattr(driver, "locate", lambda _self: (tmp_path / "runner.exe", None))
+    monkeypatch.setattr(driver, "probe", lambda _self: SimpleNamespace(available=current))
+
+    view = sandbox_view(tmp_path, "wsl")
+    assert view["wsl_configured"] is current
+    assert view["wsl_missing"] == ([] if current else ["runner_current"])
+    assert ("Update WSL2" in str(sandbox_fact(view))) is not current
