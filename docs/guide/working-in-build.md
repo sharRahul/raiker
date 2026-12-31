@@ -53,10 +53,11 @@ could break for someone else, and fixes what those questions find. The reply
 ends with *Questions I asked of this plan*, naming the ones that changed it.
 
 **Approving a plan.** After a Plan turn writes a plan with steps still to do,
-the plan card says *Made in Plan, so nothing has changed yet.* with **Approve
-plan · Suggest changes**. Pressing it switches to Suggest changes, where every
-change still asks, and tells Raiker to go ahead with the plan. That press is the
-only way from planning to acting besides choosing a mode yourself.
+the plan card asks *Go ahead with this plan?* **Yes, and ask me before each
+change** switches to Suggest changes. **Yes, and work within my limits** switches
+to Run within limits, which follows your standing permissions. **No, keep
+planning and tell Raiker what to change** stays in Plan and sends your words.
+That answer is the only way from planning to acting besides choosing a mode yourself.
 
 **Background commands.** A command Raiker started in the background is reported
 at the start of the next turn — finished, with its exit code, or still running —
@@ -186,13 +187,14 @@ proposal, so a change either lands complete or does not land.
 
 **You read the diff where it was proposed.** A pending decision in Build shows
 the change under it — the file it touches, `+n −m`, and the hunk with its own
-line numbers — with **Accept** and **Reject** beneath. It is the same governed
+line numbers — with the same numbered answers as Chat beneath: **Yes, just this once**, **No**, and
+**No, and tell Raiker what to do instead** ([Working in Chat](working-in-chat.md)). It is the same governed
 preview the Approvals inbox reads and the same record either surface resolves;
 **Open in Approvals** is still there when you want the full detail, the execution
 evidence, or the identity chain.
 
 **You can accept part of it.** Each hunk carries a checkbox; clear the ones you
-do not want and press **Accept**, and only the hunks you kept are applied. A file
+do not want and choose **Yes, with the parts I kept**, and only the hunks you kept are applied. A file
 whose hunks you all declined is not touched at all. The count above the diff says
 where you are — *"2 of 5 hunks"* — with **Select all** and **Select none**.
 
@@ -203,8 +205,8 @@ instead, which says what happened. The checkbox appears only where all of that
 holds: a pending decision, on a diff the applier understands, with more than one
 hunk in it.
 
-**You can also correct it — as your own proposal.** **Edit…** beside Accept and
-Reject opens the proposed diff for you to change. Pressing **Propose as a new
+**You can also correct it — as your own proposal.** **Edit first** under the
+answers opens the proposed diff for you to change. Pressing **Propose as a new
 change** denies what Raiker offered and raises *yours* in its place, with its own
 preview and its own approval. Nothing runs until you accept that.
 
@@ -796,7 +798,8 @@ without reaching you.
 
 ## Why a turn was slow, or wrong
 
-The line under an answer opens its receipt. **Time** splits the turn into loading
+An answer ends with how long it took and how fast it was written, such as
+*33.1 s · 32 tok/s*. The line under it opens the receipt. **Where the time went** splits the turn into loading
 the model, reading the prompt, reading files and writing; loading and prompt
 times come from the model's server when it reports them. **Files opened** gives
 the paths Raiker opened. **Reads that failed** names each file that was not found

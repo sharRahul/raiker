@@ -108,14 +108,14 @@ test("an accepted Build write is applied once and the outcome names the check no
       );
     await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
     await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
-    if (await decisions.getByRole("button", { name: "Accept" }).first().isVisible().catch(() => false)) break;
+    if (await decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().isVisible().catch(() => false)) break;
   }
   await expect(decisions.getByText("notes.txt").first()).toBeVisible({ timeout: 60_000 });
   // The relay is on, so the card carries no "will not be applied" warning.
   await expect(decisions.getByTestId("decision-record-only")).toHaveCount(0);
   await captureElement(decisions, join(SHOTS, "03-waiting-on-you.png"));
 
-  await decisions.getByRole("button", { name: "Accept" }).first().click();
+  await decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().click();
   // The resumed call's own row says it ran — not "failed", as BUG-346 read.
   await expect(page.getByRole("list", { name: "What Raiker did in this turn" }).getByRole("listitem").filter({ hasText: /Write file\s*notes\.txt\s*done/ }).first()).toBeVisible({ timeout: 300_000 });
 

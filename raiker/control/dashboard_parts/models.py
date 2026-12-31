@@ -808,6 +808,7 @@ class ModelService:
         *,
         user_id: str | None,
         owner_principal_id: str,
+        timing: list[tuple[int, int]] | None = None,
     ) -> dict[str, Any] | None:
         """QUI-F16 — one turn's receipt, or ``None`` when it is not this owner's.
 
@@ -843,6 +844,9 @@ class ModelService:
         ]
         receipt = build_turn_receipt(turn_id, events, local_providers=LOCAL_ANSWER_PROVIDERS)
         usage = receipt.pop("_usage")
+        timed = receipt.pop("_timed")
+        if timing is not None:
+            timing.append(timed)
         model = receipt["model"]
         repeated = [
             item for item in receipt["failed_reads"]
@@ -916,12 +920,17 @@ class ModelService:
         cost = 0.0
         bases: set[str] = set()
         local = True
+        timing: list[tuple[int, int]] = []
+        duration: int | None = None
         for turn in turns:
             one = self.turn_receipt(
-                session_id, str(turn["turn_id"]), user_id=user_id, owner_principal_id=owner_principal_id
+                session_id, str(turn["turn_id"]), user_id=user_id, owner_principal_id=owner_principal_id,
+                timing=timing,
             )
             if one is None:
                 continue
+            if one["duration_ms"] is not None:
+                duration = (duration or 0) + int(one["duration_ms"])
             if one["model"] and one["model"] not in models:
                 models.append(str(one["model"]))
             for noun, count in one["reads"].items():
@@ -935,6 +944,7 @@ class ModelService:
                 bases.add(str(one["cost_basis"]))
             if one["cost_usd"] is not None:
                 cost += float(one["cost_usd"])
+        written, writing_ms = sum(pair[0] for pair in timing), sum(pair[1] for pair in timing)
         basis = "unknown" if "unknown" in bases else "priced" if "priced" in bases else "free"
         return {
             "task_id": task_id,
@@ -946,6 +956,8 @@ class ModelService:
             "reads": reads,
             "changes": changes,
             "left_computer": services,
+            "duration_ms": duration,
+            "tokens_per_second": round(written * 1000 / writing_ms, 1) if writing_ms >= 250 else None,
         }
 
     def get_context_usage(

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
+  import { formatTimestamp } from "../format";
   import { onMount } from "svelte";
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
@@ -38,7 +39,12 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   const agents = $derived(nodes.filter((node) => node.node_type === "agent"));
   const tasks = $derived(nodes.filter((node) => node.node_type === "task" && ACTIVE.has(node.status)));
   const finished = $derived(nodes.filter((node) => node.node_type === "task" && FINISHED.has(node.status)).slice(0, 10));
-  const schedules = $derived(nodes.filter((node) => node.node_type === "schedule"));
+  // The record keeps the due time as written; an owner reads their own clock.
+  const schedules = $derived(
+    nodes
+      .filter((node) => node.node_type === "schedule")
+      .map((node) => ({ ...node, detail: node.detail ? formatTimestamp(node.detail) : node.detail })),
+  );
 
   /**
    * REM-LIVE — the same records, without the picture.

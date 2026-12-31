@@ -108,19 +108,23 @@ def test_a_task_receipt_sums_its_own_conversation(tmp_path: Any, monkeypatch: An
         store.complete_turn(turn_id, "completed", "Done.")
     receipts = {
         "turn_a": {"model": "claude-haiku-4-5", "local": False, "reads": {"web page": 2}, "changes": [],
-                   "left_computer": ["the web"], "cost_usd": 0.01, "cost_basis": "priced"},
+                   "left_computer": ["the web"], "cost_usd": 0.01, "cost_basis": "priced", "duration_ms": 4000},
         "turn_b": {"model": "claude-haiku-4-5", "local": False, "reads": {"web page": 1, "file": 1},
                    "changes": [{"label": "Send email", "approved_at": "2026-10-26T08:00:00Z"}],
-                   "left_computer": ["Gmail", "the web"], "cost_usd": 0.02, "cost_basis": "priced"},
+                   "left_computer": ["Gmail", "the web"], "cost_usd": 0.02, "cost_basis": "priced", "duration_ms": None},
     }
     monkeypatch.setattr(
         DashboardService, "turn_receipt",
-        lambda _self, _session, turn_id, **_kw: {"turn_id": turn_id, **receipts[turn_id]},
+        lambda _self, _session, turn_id, *, timing, **_kw: (
+            timing.append((100, 2000)), {"turn_id": turn_id, **receipts[turn_id]}
+        )[1],
     )
     answer = client.get("/api/tasks/task_brief/receipt", headers=h)
     assert answer.status_code == 200, answer.text
     body = answer.json()
     assert body["turns"] == 2
+    assert body["duration_ms"] == 4000
+    assert body["tokens_per_second"] == 50.0
     assert body["models"] == ["claude-haiku-4-5"]
     assert body["reads"] == {"web page": 3, "file": 1}
     assert body["changes"] == [{"label": "Send email", "approved_at": "2026-10-26T08:00:00Z"}]
@@ -165,6 +169,25 @@ def test_no_speed_without_a_long_enough_timed_request() -> None:
     brief = {"event_type": "model_request_completed", "payload": {"usage": {"output_tokens": 3}, "generation_ms": 40}}
     assert build_turn_receipt("turn_b", [brief], local_providers=LOCAL)["tokens_per_second"] is None
     assert build_turn_receipt("turn_n", _model(output_tokens=10), local_providers=LOCAL)["tokens_per_second"] is None
+
+
+def test_time_taken_adds_requests_and_stops_and_is_none_when_untimed() -> None:
+    whole = {"event_type": "model_request_completed", "payload": {"elapsed_ms": 5000, "generation_ms": 4000}}
+    older = {"event_type": "model_request_completed", "payload": {"first_output_ms": 700, "generation_ms": 300}}
+    stopped = {"event_type": "model_request_stopped", "payload": {"elapsed_ms": 1200}}
+    assert build_turn_receipt("t", [whole, older, stopped], local_providers=LOCAL)["duration_ms"] == 7200
+    assert build_turn_receipt("t", _model(output_tokens=9), local_providers=LOCAL)["duration_ms"] is None
+
+
+def test_time_taken_leaves_out_waiting_for_a_decision() -> None:
+    asked = {"event_type": "model_request_completed", "payload": {"elapsed_ms": 1000}}
+    events = [
+        _at(1, asked), _at(1, _proposed("w1", "write_file", path="a.md")),
+        _at(50, {"event_type": "approval_received", "payload": {"action_id": "w1"}}),
+        _at(50, {"event_type": "tool_started", "payload": {"action_id": "w1"}}),
+        _at(52, _done("w1")), _at(53, asked),
+    ]
+    assert build_turn_receipt("t", events, local_providers=LOCAL)["duration_ms"] == 4000
 
 
 def _at(second: float, event: dict[str, Any]) -> dict[str, Any]:

@@ -48,6 +48,22 @@ async function openFirst() {
 }
 
 describe("ApprovalsView recovery (QUI-G06)", () => {
+  it("says an allowed action ran and failed, instead of that nothing is known", async () => {
+    stubFetch({
+      "GET /api/approvals": [PENDING],
+      "GET /api/approvals/appr_1": DETAIL,
+      "POST /api/approvals/appr_1/resolve": {
+        __status: 409,
+        detail: { reason_code: "target_not_executed:exit_code:1", decision_recorded: true, resume: { resumable: false } },
+      },
+    });
+    render(ApprovalsView);
+    await openFirst();
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
+    expect(await screen.findByText("Allowed, but it did not succeed (exit code 1).")).toBeInTheDocument();
+    expect(screen.queryByText(/was not confirmed/)).toBeNull();
+  });
+
   it("retries a failed read and keeps rows already read when a refresh fails", async () => {
     const routes: Record<string, unknown> = { "GET /api/approvals": { __status: 503 } };
     stubFetch(routes);
@@ -77,7 +93,7 @@ describe("ApprovalsView recovery (QUI-G06)", () => {
 
     routes["GET /api/approvals/appr_1"] = DETAIL;
     await fireEvent.click(screen.getByRole("button", { name: "Open it again" }));
-    expect(await screen.findByRole("button", { name: /^approve once$/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^yes, just this once$/i })).toBeInTheDocument();
   });
 
   it("says a lost decision may have run and to check History before deciding again", async () => {
@@ -88,7 +104,7 @@ describe("ApprovalsView recovery (QUI-G06)", () => {
     });
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: /^yes, just this once$/i }));
     const notice = await screen.findByText(/allowing this was not confirmed \(HTTP 502\)/i);
     expect(notice).toHaveTextContent(/may have been recorded/i);
     expect(notice).toHaveTextContent(/check History for this approval before deciding again/i);
@@ -103,7 +119,7 @@ describe("ApprovalsView recovery (QUI-G06)", () => {
     });
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: /^yes, just this once$/i }));
     await waitFor(() => expect(document.querySelector(".notice-danger")).not.toBeNull());
     expect(document.querySelector(".notice-danger")?.textContent).not.toMatch(/was not confirmed/i);
   });
@@ -146,8 +162,7 @@ describe("ApprovalsView recovery (QUI-G06)", () => {
     });
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("radio", { name: /^A/ }));
-    await fireEvent.click(screen.getByRole("button", { name: /send answer/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: /^A/ }));
     expect(await screen.findByText(/the answer was not confirmed \(HTTP 504\)\. It may have reached the turn/i)).toBeInTheDocument();
   });
 
@@ -169,7 +184,7 @@ describe("ApprovalsView recovery (QUI-G06)", () => {
     });
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: /^yes, just this once$/i }));
     const notice = await screen.findByText(/allowing this was not confirmed \(HTTP 503, injected_failure\)/i);
     expect(notice).toHaveTextContent(/check History/i);
   });

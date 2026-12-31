@@ -556,16 +556,18 @@
   }
   .goals { display: grid; gap: var(--space-4); }
   .profile-line { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
-  .goal-form { display: grid; gap: 0.75rem; }
+  .goal-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .goal-form label { display: grid; gap: 0.25rem; }
   .model-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .goal-form label.inline, .chips label { display: inline-flex; gap: 0.3rem; align-items: center; }
-  fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.75rem; display: grid; gap: 0.5rem; min-width: 0; }
+  fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
   /* FIXED-1408 — Add criterion and Add step at their own width, like every
      other add action, not stretched across the fieldset. */
   fieldset > button { justify-self: start; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .row input { flex: 1 1 12rem; min-width: 0; }
+  .row input[type="checkbox"] { flex: none; }
+  .row select { min-width: 0; max-width: 100%; }
   .step-draft { display: grid; gap: 0.4rem; padding-bottom: 0.5rem; border-bottom: 1px dashed var(--border); }
   .step-no { font-weight: 600; min-width: 1.5rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }

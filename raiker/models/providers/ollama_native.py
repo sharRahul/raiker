@@ -239,6 +239,12 @@ def prompt_duration_ms(data: Mapping[str, Any]) -> int | None:
     return duration // 1_000_000 if type(duration) is int and duration >= 0 else None
 
 
+def generation_duration_ms(data: Mapping[str, Any]) -> int | None:
+    """Ollama's reported time writing the answer, in whole milliseconds."""
+    duration = data.get("eval_duration")
+    return duration // 1_000_000 if type(duration) is int and duration >= 0 else None
+
+
 def usage(data: Mapping[str, Any]) -> dict[str, Any] | None:
     """Ollama's counts under the names the ledger reads."""
     prompt = data.get("prompt_eval_count")

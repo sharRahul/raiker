@@ -89,7 +89,7 @@ test("BUG-317: Build's own decision is not repeated by a card over it", async ({
 
   const decisions = page.locator("section.decisions");
   await expect(decisions).toBeVisible({ timeout: 240_000 });
-  await expect(decisions.getByRole("button", { name: "Accept", exact: true }).first()).toBeVisible();
+  await expect(decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first()).toBeVisible();
   // The floating card polls every five seconds; give it two chances to appear.
   await page.waitForTimeout(11_000);
   await expect(page.getByRole("region", { name: "Approval needed" })).toBeHidden();
@@ -103,6 +103,6 @@ test("BUG-317: Build's own decision is not repeated by a card over it", async ({
   await capture(page, join(SHOTS, "18-same-decision-floats-elsewhere.png"));
   await page.goBack();
   await settled(page);
-  await decisions.getByRole("button", { name: "Accept", exact: true }).first().click();
+  await decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().click();
   await expect(page.getByText(/quiet-round/).first()).toBeVisible({ timeout: 240_000 });
 });

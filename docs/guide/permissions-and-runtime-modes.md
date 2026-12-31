@@ -190,15 +190,15 @@ allow**.
 
 ### Always allow a command or an MCP tool
 
-When Raiker asks before a shell command, the card can offer **Always allow
-`npm test …`**: a grant for that command's first one or two words, so
+When Raiker asks before a shell command, the card can offer **Yes, and don't
+ask again for `npm test …`**, the first time it asks: a grant for that command's first one or two words, so
 `npm test` and `npm test -- --watch` run without asking from then on. It is
 offered only for a single plain command — not a list or a pipe, not one that
 starts with `cd`, and never for `rm`, `mv`, `cp`, `chmod`, `chown`, `dd`,
 `git`, or an interpreter such as `python`, `node` or `npx`, whose words do not
 say what they will do. It is made from the stored approval, is listed under
 **Settings → Security** as *Runs “npm test …” without asking*, and stops at
-once when you revoke it. An MCP tool call offers **Always allow *server · tool***, which covers that one
+once when you revoke it. An MCP tool call offers **Yes, and don't ask again for *server · tool***, which covers that one
 tool on that server — a new or reworded tool is still held for you to accept,
 and a paused server still refuses. There is no per-site version: Raiker never asks before
 reading a page — **Settings → Web access** and its deny list decide where it
@@ -255,7 +255,8 @@ executor's own checks. Each limit fails closed:
 | Attachments still ask | On by default |
 | Sensitive content still asks | On by default: text that looks like a password, key or token keeps the action outside the rule |
 
-**Careful** still asks under every rule. **Memory → Controls** and **Settings →
+**Careful** still asks under every rule but one: *don't ask again in this
+conversation*, given to that exact command. **Memory → Controls** and **Settings →
 Security** list each rule in these words, with **Undo** or **Revoke**, and a
 rule revoked in one place disappears from the others at once, in every open tab.
 
@@ -385,7 +386,7 @@ five rows in a list of sixty-seven is how people end up either giving up or
 turning on more than they meant to. **Set up for Build** is those five, offered
 once.
 
-The relay lets **Approve once** execute a supported proposed action. Without it,
+The relay lets **Yes, just this once** execute a supported proposed action. Without it,
 the decision is recorded without execution, and the decision card names the
 missing switch before you approve. A file change in a copied Build workspace
 stays in that copy; **Apply** to the source project is a separate decision.
@@ -702,17 +703,19 @@ Approving does one of two things, and the approval detail tells you which
 **before** you decide — it is computed by the server from your own capability
 gates, not assumed:
 
-The decision itself is **Approve once** or **Don't do this** on every surface: the
-Raiker Safety card in Chat and Approvals. There is no separate floating card: a decision is answered where it came up, and the bell and the top bar's count lead to it. When Raiker's window is hidden, a desktop notice says a decision is waiting (quiet hours hold it). On Approvals a
-record-only decision reads **Approve once (record only)**. An unanswered approval
+The decision is the same numbered list on every surface (Chat, Build and
+Approvals): **Yes, just this once**, **Yes, and don't ask again …** where a rule
+is possible, **No**, and **No, and tell Raiker what to do instead**. There is no separate floating card: a decision is answered where it came up, and the bell and the top bar's count lead to it. When Raiker's window is hidden, a desktop notice says a decision is waiting (quiet hours hold it). On Approvals a
+record-only decision says *Recorded only. Raiker does not run this one.* under **Yes**. An unanswered approval
 expires after the time limit in **Settings → Security** (30 minutes by default)
 and never runs on its own.
 
 A command whose words are plain (no quoting, `&&`, `|`, `*` or `$`) also offers,
-on the Safety card, **Allow `python3 -m unittest` in this conversation**. It
-approves this run and lets that exact command run again in the sandbox for this
-conversation for eight hours without asking; nothing else is widened, and
-`DELETE /api/sessions/{id}/command-grant` (or the grant's expiry) ends it.
+on its card, **Yes, and don't ask again in this conversation for `python3 -m unittest`**. It
+approves this run and lets that exact command, in the same folder, run again in
+this conversation without asking, for eight hours and up to 100 times. Nothing else is
+widened, and every check on commands still applies. Each answer adds its own
+rule, listed in **Settings → Security**, where you can turn it off.
 
 - **Approve and execute once.** A proposed file change (`write_file`,
   `edit_file`, `apply_patch`) is carried out, once, when both the
@@ -758,15 +761,15 @@ conversation for eight hours without asking; nothing else is widened, and
   push still needs `RAIKER_GITHUB_TOKEN` today). Unlike a
   commit, this leaves your machine and git cannot take it back — undo it on the
   remote.
-- **Approve once (record only).** Any capability outside the supported relay
+- **Recorded only.** Any capability outside the supported relay
   set records your decision and executes nothing. General process execution
   remains record-only; supported bounded shell, remote/cloud commands, GitHub,
   memory and planning actions have their own governed execution paths. The
   response carries `executes_action: false`.
 
 Disabling any of these capabilities in Permissions returns its approvals to
-record-only, and the detail view says so **before** you decide — the button reads
-**Approve once (record only)** rather than **Approve once**. A **critical**
+record-only, and the detail view says so **before** you decide — **Yes**
+carries *Recorded only. Raiker does not run this one.* A **critical**
 approval never takes either path: it uses the human-only, step-up-verified
 critical lifecycle.
 

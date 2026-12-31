@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ApprovalDecisionButton from "./ApprovalDecisionButton.svelte";
   /**
    * QUI-P05 — the approval card ("Raiker Safety"), where the conversation parked.
    *
@@ -10,11 +9,11 @@
    * the top bar's count, the floating card and the Approvals queue, because
    * every one of them reads the same record and hears the same announcement.
    *
-   * "Always allow" is offered only for one command's first words or one
-   * website, read by the server from this approval, and kept until revoked
-   * in Security. **Allow for this task** waits for limits the runtime can
-   * enforce (QUI-P03). A
-   * critical action keeps its password-or-code ceremony, here in the card.
+   * The card asks one plain question, shows the exact command, file or address
+   * it is about, and answers it with the shared numbered list
+   * (`DecisionChoices`). Everything else it knows is one press away under
+   * Details. A critical action keeps its password-or-code ceremony, here in
+   * the card.
    *
    * QUI-P06 — an approval nobody answered within the owner's time limit is
    * past deciding. The task did not proceed and does not proceed on its own;
@@ -42,12 +41,9 @@
   import { shownInline } from "../inlineDecisions.svelte";
   import Icon from "./Icon.svelte";
   import DiffView from "./DiffView.svelte";
-  import LimitRuleForm from "./LimitRuleForm.svelte";
-  import { alwaysAllowSubject, limitRuleReason } from "../limitRules";
-  import { GRANT_TIMEOUT_SECONDS, GRANT_TTL_MINUTES, grantableCommand } from "../commandGrant";
-  import { announcePermissionsChanged } from "../permissionSync";
+  import DecisionChoices from "./DecisionChoices.svelte";
+  import { approvalAsk, type DecideOptions } from "../approvalDecision";
   import { showToast } from "../toast.svelte";
-  import type { AlwaysAllowOffer, LimitRuleLimits } from "../generated/apiContract";
 
   let {
     approval,
@@ -83,8 +79,7 @@
   let holdLeft = $state<number | null>(null);
   let undoing = $state(false);
   let undone = $state(false);
-  // QUI-P05 — Allow for this task: the limits form, and what became of the rule.
-  let limiting = $state(false);
+  // What became of a rule kept with the decision.
   let ruleNote = $state<string | null>(null);
   // A held memory save can be edited before it is kept.
   const isMemory = $derived(approval.tool_name === "memory_write");
@@ -121,9 +116,15 @@
       repositoryFolder: detail?.repository_folder ?? null,
     }),
   );
+  const ask = $derived(approvalAsk(approval.tool_name, detail?.arguments ?? approval.arguments));
+  // Said in the open: why it asks, whether it can be undone, and a file that
+  // is not where this turn works. The rest is under Details.
+  const why = $derived(rows.find((row) => row.key === "why"));
+  const undo = $derived(rows.find((row) => row.key === "undo"));
+  const folder = $derived(rows.find((row) => row.key === "folder"));
+  const folded = $derived(rows.filter((row) => !["why", "undo", "folder"].includes(row.key)));
   /**
-   * A file change can be edited here before it is applied, as Claude Code
-   * lets you adjust a proposed edit and then say Yes. The owner's version
+   * A file change can be edited here before it is applied. The owner's version
    * replaces Raiker's (the original is declined and recorded), and saving it
    * is the approval of that version.
    */
@@ -156,7 +157,7 @@
       onDecided?.(true, true);
     } catch (error) {
       failure = error instanceof ApiError && error.reasonCode === "replacement_unchanged"
-        ? "That is the same as Raiker's version. Allow once instead."
+        ? "That is the same as Raiker's version. Say yes to it instead."
         : "Your version was not applied. Check Approvals for a waiting copy before trying again.";
     } finally {
       busy = false;
@@ -229,100 +230,7 @@
     })();
   });
 
-  /**
-   * Allow this once, then keep a rule with these limits for what follows.
-   * The approval is decided first, so a rule the runtime refuses never leaves
-   * the owner's decision unrecorded; the card then says the rule was not kept.
-   */
-  async function allowWithLimits(limits: LimitRuleLimits) {
-    const allowed = await decide(true);
-    if (!allowed) return;
-    limiting = false;
-    try {
-      const made = await contract.createLimitRule(approval.approval_id, { limits });
-      ruleNote = `Allowed. ${made.grant.limits_words.slice(0, 3).join(" · ")}.`;
-      announcePermissionsChanged("rules");
-    } catch (error) {
-      ruleNote = `Allowed once. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`;
-    }
-  }
-
-  let offer = $state<AlwaysAllowOffer | null>(null);
-  // Item 6 — "Always allow" is asked only once the owner has chosen Approve
-  // once for the same command words or tool three times, counted in this
-  // browser. The rule it makes is unchanged: listed and revoked in Security.
-  const APPROVED_ONCE_KEY = "raiker.approvedOnce";
-  const ASK_AFTER = 3;
-  function approvedOnceCounts(): Record<string, number> {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(APPROVED_ONCE_KEY) ?? "{}");
-      return parsed && typeof parsed === "object" ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-  function offerKey(item: AlwaysAllowOffer): string {
-    return `${item.kind}:${item.subject}`;
-  }
-  function countApprovedOnce() {
-    if (offer === null) return;
-    const counts = approvedOnceCounts();
-    counts[offerKey(offer)] = (counts[offerKey(offer)] ?? 0) + 1;
-    try { localStorage.setItem(APPROVED_ONCE_KEY, JSON.stringify(counts)); } catch { /* private mode */ }
-  }
-  const askAlways = $derived(offer !== null && (approvedOnceCounts()[offerKey(offer)] ?? 0) >= ASK_AFTER);
-  $effect(() => {
-    if (detail === null || settled || critical) { offer = null; return; }
-    let live = true;
-    contract.alwaysAllowOffer(approval.approval_id).then(
-      (answer) => { if (live) offer = answer.kind ? answer : null; },
-      () => {},
-    );
-    return () => { live = false; };
-  });
-
-  /** Allow this one, then keep "always allow" for the same command words or site. */
-  async function alwaysAllow() {
-    const allowed = await decide(true);
-    if (!allowed) return;
-    try {
-      await contract.createAlwaysAllow(approval.approval_id);
-      ruleNote = offer
-        ? `Allowed. “${alwaysAllowSubject(offer)}” now runs without asking, until you revoke it in Security.`
-        : "Allowed.";
-      announcePermissionsChanged("rules");
-    } catch (error) {
-      ruleNote = `Allowed once. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`;
-    }
-  }
-
-  /**
-   * RU-07 — this exact command, in the sandbox, for this conversation for
-   * eight hours. Moved here from the removed floating card, so the one place
-   * a command is decided still offers it; nothing else is widened.
-   */
-  const grantWords = $derived(
-    detail === null || settled || critical ? null : grantableCommand(detail.approval),
-  );
-
-  async function allowInConversation() {
-    if (grantWords === null || busy || disabled || !detail?.approval.session_id) return;
-    try {
-      await api.putSessionCommandGrant(detail.approval.session_id, {
-        commands: [grantWords],
-        timeout_seconds: GRANT_TIMEOUT_SECONDS,
-        ttl_minutes: GRANT_TTL_MINUTES,
-      });
-    } catch {
-      ruleNote = "It was not allowed for this conversation. Nothing changed; choose again, or Allow once.";
-      return;
-    }
-    if (await decide(true)) {
-      ruleNote = `Allowed. “${grantWords.join(" ")}” runs without asking in this conversation for 8 hours.`;
-    }
-  }
-
-  async function decide(approve: boolean): Promise<boolean> {
+  async function decide(approve: boolean, options: DecideOptions = {}): Promise<boolean> {
     if (busy || disabled) return false;
     busy = true;
     failure = null;
@@ -337,20 +245,30 @@
       const result = await api.resolveApproval(approval.approval_id, {
         approve,
         reason: approve ? "allowed once in the conversation" : "declined in the conversation",
+        ...(options.feedback ? { feedback: options.feedback } : {}),
       });
       undone = result.status === "undone";
       const stored = (result.execution as { memory_id?: string } | undefined)?.memory_id;
       savedMemoryId = approve && typeof stored === "string" ? stored : null;
+      await options.kept?.();
       publishApprovalResolved({
         approvalId: result.approval_id,
         sessionId: result.resume?.session_id ?? sessionId,
         turnId: result.resume?.turn_id ?? null,
         approved: approve,
       });
-      if (approve) countApprovedOnce();
       onDecided?.(approve, result.resume?.resumable ?? false);
       return true;
     } catch (error) {
+      if (error instanceof ApiError && error.decided) {
+        // The yes was recorded and the action ran once and failed. The turn is
+        // told what went wrong; the answer, and any rule with it, still stands.
+        const { sessionId: resumed, turnId, resumable } = error.decided;
+        await options.kept?.();
+        publishApprovalResolved({ approvalId: approval.approval_id, sessionId: resumed ?? sessionId, turnId, approved: true });
+        onDecided?.(true, resumable);
+        return true;
+      }
       if (error instanceof ApiError && error.reasonCode === "approval_expired") {
         expired = true;
         void readTimeLimit();
@@ -369,16 +287,16 @@
   }
 
   /** Save a held memory, then offer Undo in the pop-up. */
-  async function saveMemory(text: string | null = null): Promise<void> {
+  async function saveMemory(text: string | null = null): Promise<boolean> {
     const saved = await decide(true);
-    if (!saved || savedMemoryId === null) return;
+    if (!saved || savedMemoryId === null) return saved;
     const id = savedMemoryId;
     if (text !== null && text.trim() !== "" && text.trim() !== memoryText.trim()) {
       try {
         await api.editMemory(id, text.trim());
       } catch {
         showToast("Saved, but the edit was not applied. Edit it in Memory.", "error");
-        return;
+        return true;
       }
     }
     editing = false;
@@ -393,34 +311,12 @@
         }
       },
     });
+    return true;
   }
 
   function startEditing() {
     editText = isMemory ? memoryText : (fileEdit?.value ?? "");
     editing = true;
-  }
-
-  /**
-   * A for approve, D for don't, E for edit, while focus is inside this card
-   * and not in a text field: a key never decides a card the owner is not on.
-   */
-  function onCardKey(event: KeyboardEvent) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const target = event.target as HTMLElement | null;
-    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-    if (busy || disabled || settled || undone || expired || critical || limiting || editing) return;
-    const key = event.key.toLowerCase();
-    if (key === "a") {
-      event.preventDefault();
-      if (isMemory) void saveMemory();
-      else void decide(true);
-    } else if (key === "d") {
-      event.preventDefault();
-      void decide(false);
-    } else if (key === "e") {
-      event.preventDefault();
-      if (editable) startEditing();
-    }
   }
 
   async function undoSend() {
@@ -437,16 +333,11 @@
   }
 </script>
 
-<!-- The key handler hears only keys bubbling from this card's own buttons;
-     the card itself takes no focus, so a key never decides a card the owner
-     is not on. -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class="safety-card"
   class:expired
   data-raiker-safety="approval"
   aria-label="Raiker Safety"
-  onkeydown={onCardKey}
   use:shownInline={approval.approval_id}
 >
   <header>
@@ -468,19 +359,13 @@
     {/if}
   </header>
 
-  <dl class="rows">
-    {#each rows as row (row.key)}
-      <div class:mismatch={row.key === "folder"} data-testid={`safety-${row.key}`}>
-        <dt>{row.label}</dt>
-        <dd>
-          {row.value}
-          {#if row.key === "why" && !settled && !expired}
-            <a class="rule-link" href={ruleHref}>Change this rule</a>
-          {/if}
-        </dd>
-      </div>
-    {/each}
-  </dl>
+  <p class="ask">{ask.question}</p>
+  {#if ask.subject !== null && !(detail?.diff && !expired && ask.subject === detail.diff_path)}
+    <pre class="subject" class:prose={ask.prose} data-testid="safety-subject">{ask.subject}</pre>
+  {/if}
+  {#if folder}
+    <p class="mismatch" data-testid="safety-folder"><strong>{folder.label}.</strong> {folder.value}</p>
+  {/if}
 
   {#if detail?.diff && (detail.preview_kind === "file_diff" || detail.preview_kind === "patch") && !expired}
     <!-- FIXED-1430 — RT-TOOL-04: the card said it writes "this exact change"
@@ -490,6 +375,23 @@
       <DiffView diff={detail.diff} path={detail.diff_path} open={detail.diff.split("\n").length <= 16} />
     </div>
   {/if}
+
+  {#if why || undo}
+    <p class="note">
+      {#if why}<span data-testid="safety-why">{why.value}</span>
+        {#if !settled && !expired}<a class="rule-link" href={ruleHref}>Change this rule</a>{/if}
+      {/if}
+      {#if undo}<span class="undo" data-testid="safety-undo">{undo.value}</span>{/if}
+    </p>
+  {/if}
+  <details class="details" open={ask.subject === null}>
+    <summary>Details</summary>
+    <dl class="rows">
+      {#each folded as row (row.key)}
+        <div data-testid={`safety-${row.key}`}><dt>{row.label}</dt><dd>{row.value}</dd></div>
+      {/each}
+    </dl>
+  </details>
 
   {#if expired}
     <p class="note">
@@ -535,13 +437,6 @@
         Undo
       </button>
     </div>
-  {:else if !settled && !undone && limiting}
-    <LimitRuleForm
-      approvalId={approval.approval_id}
-      busy={busy || disabled}
-      onallow={(limits) => void allowWithLimits(limits)}
-      oncancel={() => (limiting = false)}
-    />
   {:else if !settled && !undone}
     {#if failure}<p class="note failure" role="alert">{failure}</p>{/if}
     {#if editing}
@@ -555,43 +450,25 @@
         </div>
       </div>
     {:else}
-    <div class="actions">
-      <ApprovalDecisionButton decision="deny" shortcut="D" {busy} {disabled} onclick={() => void decide(false)} />
-      {#if editable}
-        <button type="button" class="btn btn-ghost btn-sm" aria-keyshortcuts="E" disabled={busy || disabled}
-          onclick={startEditing}>Edit first<kbd aria-hidden="true">E</kbd></button>
-      {/if}
-      <!-- QUI-P05 — where policy allows: never on a critical action, which
-           returns earlier with its own ceremony, nor on a question. -->
-      <ApprovalDecisionButton decision="task" {busy} {disabled} onclick={() => (limiting = true)} />
-      <ApprovalDecisionButton decision="approve" shortcut="A" {busy} {disabled}
+      <DecisionChoices
+        approvalId={approval.approval_id}
+        view={detail?.approval ?? null}
+        yes={isMemory ? "Yes, save it" : undefined}
         recordOnly={detail?.executes_on_approval === false}
-        onclick={() => (isMemory ? void saveMemory() : void decide(true))} />
-    </div>
-    {/if}
-    {#if offer !== null && askAlways}
-      <div class="actions always-ask" role="group" aria-label="Always allow">
-        <span class="note">You have approved <code>{alwaysAllowSubject(offer)}</code> {ASK_AFTER} times. Always allow it?</span>
-        <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
-          title="Until you revoke it in Settings → Security" onclick={() => void alwaysAllow()}>
-          Always allow
-        </button>
-      </div>
-    {/if}
-    {#if grantWords !== null}
-      <div class="actions">
-        <button type="button" class="btn btn-ghost btn-sm" disabled={busy || disabled}
-          onclick={() => void allowInConversation()}>
-          Allow <code>{grantWords.join(" ")}</code> in this conversation
-        </button>
-      </div>
+        canTell={approval.resumable !== false}
+        {busy}
+        {disabled}
+        decide={(approve, options) => (approve && isMemory && !options ? saveMemory() : decide(approve, options))}
+        onedit={editable ? startEditing : null}
+        onnote={(note) => (ruleNote = note)}
+      />
     {/if}
   {/if}
   {#if ruleNote}<p class="note rule-note" role="status">{ruleNote}</p>{/if}
 </section>
 
 <style>
-  .mismatch { padding: var(--space-2); border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft); }
+  .mismatch { margin: 0; font-size: var(--text-sm); padding: var(--space-2); border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft); }
   /* Not a message: no bubble, no avatar. Calm and minimal: a quiet card with
      one hairline edge; the attention colour is kept to the header, so the
      card says "needs you" without shouting it. */
@@ -603,7 +480,9 @@
     border-radius: var(--approval-radius);
     background: var(--approval-bg);
     padding: var(--approval-pad);
-    max-width: 680px;
+    width: 680px;
+    max-width: 100%;
+    box-sizing: border-box;
     animation: card-in var(--motion-calm) var(--ease-calm);
   }
   .safety-card.expired {
@@ -631,7 +510,25 @@
     font-size: var(--text-xs);
     font-weight: 650;
   }
-  .inline-diff { margin: 0 0 var(--space-3); min-width: 0; }
+  .ask { margin: 0; font-weight: 600; color: var(--text-1); overflow-wrap: anywhere; }
+  .subject {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    max-height: 12rem;
+    overflow: auto;
+    border-radius: var(--r-sm);
+    background: var(--approval-quote-bg);
+    color: var(--text-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .subject.prose { font-family: inherit; }
+  .details summary { cursor: pointer; font-size: var(--text-xs); color: var(--text-2); }
+  .details .rows { margin-top: var(--space-2); }
+  .undo { margin-inline-start: var(--space-2); }
+  .inline-diff { min-width: 0; }
   .rows {
     display: grid;
     gap: 0.3rem;
@@ -691,12 +588,6 @@
     display: grid;
     gap: var(--space-2);
     max-width: 26rem;
-  }
-  kbd {
-    margin-inline-start: var(--space-2);
-    font: inherit;
-    font-size: var(--text-xs);
-    opacity: 0.65;
   }
   .actions {
     display: flex;

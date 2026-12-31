@@ -75,11 +75,21 @@ export function authHeaders(headers: Headers, method: string | undefined): Heade
   return headers;
 }
 
+/** An approved action that ran once and failed: the decision stands. */
+export interface FailedAfterYes {
+  resumable: boolean;
+  sessionId: string | null;
+  turnId: string | null;
+  queuedCalls: number;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly reasonCode: string | null,
     message: string,
+    /** Set when the owner's yes was recorded and the action then failed. */
+    readonly decided: FailedAfterYes | null = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -102,15 +112,30 @@ export function reasonCodeFrom(body: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
+function failedAfterYes(body: unknown): FailedAfterYes | null {
+  const detail = (body as { detail?: { decision_recorded?: unknown; resume?: Record<string, unknown> } } | null)?.detail;
+  if (detail?.decision_recorded !== true) return null;
+  const resume = detail.resume ?? {};
+  return {
+    resumable: resume.resumable === true,
+    sessionId: typeof resume.session_id === "string" ? resume.session_id : null,
+    turnId: typeof resume.turn_id === "string" ? resume.turn_id : null,
+    queuedCalls: typeof resume.queued_calls === "number" ? resume.queued_calls : 0,
+  };
+}
+
 /** The `ApiError` a failed response stands for, with its reason code when it sent one. */
 async function failure(resp: Response, path: string): Promise<ApiError> {
   let reasonCode: string | null = null;
+  let decided: FailedAfterYes | null = null;
   try {
-    reasonCode = reasonCodeFrom(await resp.json());
+    const body: unknown = await resp.json();
+    reasonCode = reasonCodeFrom(body);
+    decided = failedAfterYes(body);
   } catch {
     /* Non-JSON error response */
   }
-  return new ApiError(resp.status, reasonCode, `Request failed: ${resp.status} ${path}`);
+  return new ApiError(resp.status, reasonCode, `Request failed: ${resp.status} ${path}`, decided);
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

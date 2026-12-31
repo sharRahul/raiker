@@ -47,7 +47,7 @@ switch in Permissions, and a run whose result could not be sent says *the last
 one was not sent* on its row. Remove it from the task at any time.
 
 **Each task has a receipt.** Its row in Tasks carries one line adding up its
-run — model, approximate cost, what was read, what changed or was sent, and
+run — model, time taken, writing speed, approximate cost, what was read, what changed or was sent, and
 what left this computer — which opens to the details, as a turn's receipt does
 in Chat.
 

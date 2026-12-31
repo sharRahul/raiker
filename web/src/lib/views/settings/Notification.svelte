@@ -308,6 +308,7 @@
 </section>
 
 <style>
+  .card { margin-bottom: var(--space-4); }
   .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: var(--space-4); }
   .toggle {
     display: flex;

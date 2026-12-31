@@ -132,6 +132,9 @@
   .directory { margin-top: var(--space-5); }
   h2 { font-size: var(--text-md); margin: 0 0 var(--space-2); }
   .intro, .muted { color: var(--text-2); font-size: var(--text-sm); }
+  .filters > * { min-width: 0; }
+  .filters .input { flex: 1 1 auto; }
+  .filters .select { flex: 0 1 11rem; }
   .filters { display: flex; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
   .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
   .card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3); display: grid; gap: var(--space-2); grid-template-rows: auto 1fr auto; }

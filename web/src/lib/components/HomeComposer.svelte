@@ -354,6 +354,7 @@
 
   .starter {
     display: flex;
+    height: 100%;
     align-items: center;
     gap: var(--space-2);
     width: 100%;

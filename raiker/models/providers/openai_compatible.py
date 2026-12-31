@@ -610,6 +610,7 @@ class AsyncOpenAICompatibleProvider:
             usage=ollama_native.usage(data),
             reasoning=thinking if isinstance(thinking, str) else "",
             model_load_ms=ollama_native.load_duration_ms(data),
+            generation_ms=ollama_native.generation_duration_ms(data),
         )
 
     async def _ollama_stream(

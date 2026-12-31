@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, ApiError, auth, setToken } from "../api";
 import { contract } from "../generated/apiContract";
@@ -52,7 +52,7 @@ function stub(view: ApprovalDetailView, sideEffect = "reversible") {
   vi.spyOn(api, "capabilityGate").mockResolvedValue({ side_effect: sideEffect } as never);
 }
 
-it("says the six things in order, and offers Decline, Edit first and Approve once", async () => {
+it("asks one question, shows its subject, and answers with a numbered list", async () => {
   stub({ ...detail(), arguments: { path: "notes.md", text: "one\ntwo\n" } } as ApprovalDetailView);
   render(SafetyCard, { props: { approval: INFO } });
 
@@ -61,19 +61,26 @@ it("says the six things in order, and offers Decline, Edit first and Approve onc
   const labels = Array.from(document.querySelectorAll("dt")).map((node) => node.textContent);
   expect(labels).toEqual([
     "What will happen",
-    "Why it needs you",
     "Affects",
     "Data involved",
-    "Undo",
     "Safer alternative",
   ]);
+  expect(screen.getByText("Allow Raiker to write this file?")).toBeInTheDocument();
+  expect(screen.getByTestId("safety-subject")).toHaveTextContent("notes.md");
+  expect(screen.getByTestId("safety-why")).toBeInTheDocument();
+  // Numbered as drawn, and nothing starts out picked.
+  const rows = within(screen.getByRole("group", { name: "Your decision" })).getAllByRole("button");
+  expect(rows.map((row) => row.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+    "1 Yes, just this once", "2 No", "3 No, and tell Raiker what to do instead",
+  ]);
+  expect(document.querySelector(".choice.picked")).toBeNull();
   expect(screen.getByTestId("safety-affects")).toHaveTextContent("notes.md");
   expect(screen.getByTestId("safety-data")).toHaveTextContent("2 lines of text.");
-  expect(screen.getByRole("button", { name: "Don't do this" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "No" })).toBeInTheDocument();
   // A file change is edited in place; nothing sends the owner to Approvals.
   expect(screen.getByRole("button", { name: /Edit first/ })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Approvals/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "Approve once" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent(/always allow/i);
   expect(document.querySelector("[data-raiker-safety]")).not.toBeNull();
 });
@@ -90,7 +97,7 @@ it("decides in place and announces it, so every other place clears", async () =>
   const onDecided = vi.fn();
   render(SafetyCard, { props: { approval: INFO, sessionId: "sess_1", onDecided } });
 
-  await fireEvent.click(await screen.findByRole("button", { name: "Approve once" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
   await waitFor(() => expect(onDecided).toHaveBeenCalledWith(true, true));
   expect(resolve).toHaveBeenCalledWith("ap_1", { approve: true, reason: "allowed once in the conversation" });
   expect(heard).toHaveBeenCalledTimes(1);
@@ -111,7 +118,7 @@ it("marks an unanswered approval Not done, with Ask again and the time limit", a
     "href",
     "#/settings?tab=security",
   );
-  expect(screen.queryByRole("button", { name: "Approve once" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Yes, just this once" })).not.toBeInTheDocument();
   // Nothing to change any more, so no safer alternative pointing at Change.
   expect(screen.queryByTestId("safety-alternative")).not.toBeInTheDocument();
   await fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
@@ -126,7 +133,7 @@ it("turns a decision the server refused as expired into the Not done state", asy
   );
   render(SafetyCard, { props: { approval: INFO } });
 
-  await fireEvent.click(await screen.findByRole("button", { name: "Don't do this" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "No" }));
   expect(await screen.findByText("Not done: no decision")).toBeInTheDocument();
   expect(await screen.findByText(/Nobody answered within 30 minutes/)).toBeInTheDocument();
 });
@@ -139,7 +146,7 @@ it("decides a critical action in place, after the password", async () => {
   render(SafetyCard, { props: { approval: INFO, sessionId: "sess_1", onDecided } });
 
   expect(await screen.findByText(/Confirm it is you/)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Approve once" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Yes, just this once" })).not.toBeInTheDocument();
   await fireEvent.click(screen.getByRole("button", { name: "Approve…" }));
   await fireEvent.input(screen.getByLabelText(/Why are you approving/), { target: { value: "needed for the release" } });
   await fireEvent.input(screen.getByLabelText("Password"), { target: { value: "pw" } });
@@ -172,9 +179,9 @@ it("holds an allowed connector write with a countdown and Undo, and says when it
   const connectorWrite = { ...INFO, tool_name: "connector_write", arguments: { connector_id: "gmail", operation_id: "send", account: "Personal Gmail" } } as ApprovalInfo;
   render(SafetyCard, { props: { approval: connectorWrite, sessionId: "sess_1" } });
 
-  await fireEvent.click(await screen.findByRole("button", { name: "Approve once" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
   expect(await screen.findByText("Sending in 10 s")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Approve once" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Yes, just this once" })).not.toBeInTheDocument();
   await fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   expect(undo).toHaveBeenCalledWith("ap_1");
   finish({ approval_id: "ap_1", status: "undone", resume: { resumable: true, session_id: "sess_1", turn_id: "turn_1" } });
@@ -185,7 +192,7 @@ it("does not hold anything that is not sent through a connection", async () => {
   stub(detail());
   vi.spyOn(api, "resolveApproval").mockResolvedValue({ approval_id: "ap_1", status: "approved", resume: { resumable: false } } as never);
   render(SafetyCard, { props: { approval: INFO } });
-  await fireEvent.click(await screen.findByRole("button", { name: "Approve once" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
   expect(screen.queryByText(/Sending in/)).not.toBeInTheDocument();
 });
 
@@ -305,7 +312,7 @@ it("D declines a held memory while focus is in the card", async () => {
     approval_id: "ap_1", status: "approved",
   } as never);
   render(SafetyCard, { props: { approval: MEMORY } });
-  const deny = await screen.findByRole("button", { name: /Don't do this/ });
+  const deny = await screen.findByRole("button", { name: "No" });
   await fireEvent.keyDown(deny, { key: "d" });
   await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_1", expect.objectContaining({ approve: false })));
 });
@@ -314,41 +321,109 @@ it("D declines a held memory while focus is in the card", async () => {
 // is decided still offers this exact command for this conversation.
 it("allows a plain command in this conversation, then approves it", async () => {
   stub(detail({ tool_name: "shell", capability: "shell_execution", target: "python3 -m unittest -q", session_id: "sess_1" }, "arguments"));
-  const grant = vi.spyOn(api, "putSessionCommandGrant").mockResolvedValue({} as never);
+  const rule = vi.spyOn(contract, "createLimitRule").mockResolvedValue({ ok: true } as never);
   const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({
     approval_id: "ap_1", status: "approved", resume: { resumable: true, session_id: "sess_1", turn_id: "t" },
   } as never);
   render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });
-  await fireEvent.click(await screen.findByRole("button", { name: /Allow python3 -m unittest -q in this conversation/ }));
-  await waitFor(() => expect(resolve).toHaveBeenCalled());
-  expect(grant).toHaveBeenCalledWith("sess_1", {
-    commands: [["python3", "-m", "unittest", "-q"]], timeout_seconds: 300, ttl_minutes: 480,
-  });
+  await fireEvent.click(await screen.findByRole("button", { name: /don't ask again in this conversation for python3 -m unittest -q/ }));
+  await waitFor(() => expect(rule).toHaveBeenCalledWith("ap_1", {
+    limits: { scope: "conversation", max_uses: 100, expires_hours: 8 }, this_command: true,
+  }));
+  expect(resolve).toHaveBeenCalled();
+});
+
+it("offers only the exact command when the turn asks whatever the rules", async () => {
+  stub(detail({ tool_name: "shell", capability: "shell_execution", target: "npm test", session_id: "sess_1" }, "arguments"));
+  vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: "command", subject: "npm test", rules_apply: false });
+  render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });
+  expect(await screen.findByRole("button", { name: /don't ask again in this conversation for npm test/ })).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Allow for this task…" })).toBeNull());
+  expect(screen.queryByRole("button", { name: /don't ask again for/ })).toBeNull();
 });
 
 it("offers no conversation grant for a command a shell would reinterpret", async () => {
   stub(detail({ tool_name: "shell", capability: "shell_execution", target: "rm -rf build && ls", session_id: "sess_1" }, "arguments"));
   render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1" } });
-  expect(await screen.findByRole("button", { name: "Approve once" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /in this conversation/ })).toBeNull();
+  expect(await screen.findByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /don't ask again in this conversation/ })).toBeNull();
 });
 
-it("asks Always allow only after three Approve once for the same command (item 6)", async () => {
-  localStorage.removeItem("raiker.approvedOnce");
+it("offers don't ask again only for what the server offers, and keeps the rule before the turn continues", async () => {
   stub(detail({ capability: "shell_execution" }, "command"));
-  vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: "command", subject: "npm test" } as never);
-  vi.spyOn(api, "resolveApproval").mockResolvedValue({ approval_id: "ap_1", status: "approved" } as never);
-  const info = { ...INFO, tool_name: "run_command", arguments: { command: "npm test" } } as ApprovalInfo;
-  for (let round = 0; round < 3; round += 1) {
-    const view = render(SafetyCard, { props: { approval: info } });
-    await screen.findByRole("button", { name: /Approve once/ });
-    await waitFor(() => expect(contract.alwaysAllowOffer).toHaveBeenCalled());
-    expect(screen.queryByRole("group", { name: "Always allow" })).toBeNull();
-    await fireEvent.click(screen.getByRole("button", { name: /Approve once/ }));
-    await waitFor(() => expect(api.resolveApproval).toHaveBeenCalledTimes(round + 1));
-    view.unmount();
-  }
-  render(SafetyCard, { props: { approval: info } });
-  const ask = await screen.findByRole("group", { name: "Always allow" });
-  expect(ask).toHaveTextContent(/You have approved npm test.* 3 times\. Always allow it\?/);
+  vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: "command", subject: "npm test", rules_apply: true });
+  const order: string[] = [];
+  vi.spyOn(api, "resolveApproval").mockImplementation(async () => { order.push("decided"); return { approval_id: "ap_1", status: "approved" } as never; });
+  vi.spyOn(contract, "createAlwaysAllow").mockImplementation(async () => { order.push("rule"); return {} as never; });
+  const info = { ...INFO, tool_name: "run_command", arguments: { command: "npm test -- --run" } } as ApprovalInfo;
+  render(SafetyCard, { props: { approval: info, onDecided: () => { order.push("continues"); } } });
+  expect(screen.getByText("Allow Raiker to run this command?")).toBeInTheDocument();
+  expect(screen.getByTestId("safety-subject")).toHaveTextContent("npm test -- --run");
+  await fireEvent.click(await screen.findByRole("button", { name: /^Yes, and don't ask again for npm test …/ }));
+  await waitFor(() => expect(order).toEqual(["decided", "rule", "continues"]));
+  expect(await screen.findByText(/“npm test …” now runs without asking/)).toBeInTheDocument();
+});
+
+it("offers no standing yes when the server offers none", async () => {
+  stub(detail());
+  vi.spyOn(contract, "alwaysAllowOffer").mockResolvedValue({ approval_id: "ap_1", kind: null, subject: null, rules_apply: true });
+  render(SafetyCard, { props: { approval: INFO } });
+  await screen.findByRole("button", { name: "Yes, just this once" });
+  await waitFor(() => expect(contract.alwaysAllowOffer).toHaveBeenCalled());
+  expect(screen.queryByRole("button", { name: /don't ask again/ })).toBeNull();
+});
+
+it("declines with what to do instead, in the owner's words", async () => {
+  stub(detail());
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({ approval_id: "ap_1", status: "denied", resume: { resumable: true } } as never);
+  const onDecided = vi.fn();
+  render(SafetyCard, { props: { approval: INFO, onDecided } });
+  await fireEvent.click(await screen.findByRole("button", { name: "No, and tell Raiker what to do instead" }));
+  const box = screen.getByLabelText("What should Raiker do instead?");
+  expect(screen.getByRole("button", { name: "Decline and send" })).toBeDisabled();
+  // Escape goes back with nothing decided.
+  await fireEvent.keyDown(box, { key: "Escape" });
+  expect(resolve).not.toHaveBeenCalled();
+  await fireEvent.click(screen.getByRole("button", { name: "No, and tell Raiker what to do instead" }));
+  const again = screen.getByLabelText("What should Raiker do instead?");
+  await fireEvent.input(again, { target: { value: "  Put it in ideas.md  " } });
+  await fireEvent.keyDown(again, { key: "Enter" });
+  await waitFor(() => expect(onDecided).toHaveBeenCalledWith(false, true));
+  expect(resolve).toHaveBeenCalledWith("ap_1", { approve: false, reason: "declined in the conversation", feedback: "Put it in ideas.md" });
+});
+
+it.each([["1", true], ["2", false], ["Escape", false], ["a", true]])("%s decides while focus is in the list", async (key, approve) => {
+  stub(detail());
+  const resolve = vi.spyOn(api, "resolveApproval").mockResolvedValue({ approval_id: "ap_1", status: "approved" } as never);
+  render(SafetyCard, { props: { approval: INFO } });
+  const row = await screen.findByRole("button", { name: "No" });
+  await fireEvent.keyDown(document.body, { key });
+  expect(resolve).not.toHaveBeenCalled();
+  await fireEvent.keyDown(row, { key });
+  await waitFor(() => expect(resolve).toHaveBeenCalledWith("ap_1", expect.objectContaining({ approve })));
+  expect(resolve).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the answer and its rule when the allowed command ran and failed", async () => {
+  stub(detail({ tool_name: "shell", capability: "shell_execution", target: "npm test", session_id: "sess_1" }, "arguments"));
+  const rule = vi.spyOn(contract, "createLimitRule").mockResolvedValue({ ok: true } as never);
+  vi.spyOn(api, "resolveApproval").mockRejectedValue(
+    new ApiError(409, "target_not_executed:exit_code:1", "", { resumable: true, sessionId: "sess_1", turnId: "t", queuedCalls: 0 }),
+  );
+  const onDecided = vi.fn();
+  render(SafetyCard, { props: { approval: { ...INFO, tool_name: "shell" }, sessionId: "sess_1", onDecided } });
+  await fireEvent.click(await screen.findByRole("button", { name: /don't ask again in this conversation for npm test/ }));
+  await waitFor(() => expect(onDecided).toHaveBeenCalledWith(true, true));
+  expect(rule).toHaveBeenCalled();
+  expect(screen.queryByText(/Nothing ran/)).toBeNull();
+});
+
+it("says nothing ran only when the action was stopped before it ran", async () => {
+  stub(detail());
+  vi.spyOn(api, "resolveApproval").mockRejectedValue(new ApiError(409, "target_not_executed:gate_closed", ""));
+  const onDecided = vi.fn();
+  render(SafetyCard, { props: { approval: INFO, onDecided } });
+  await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
+  expect(await screen.findByText(/Nothing ran/)).toBeInTheDocument();
+  expect(onDecided).not.toHaveBeenCalled();
 });

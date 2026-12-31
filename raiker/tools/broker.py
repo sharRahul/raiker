@@ -839,7 +839,7 @@ class ToolBroker:
                     "background": True,
                     "next": "Use background_run with this run_id to poll, log, wait or kill.",
                 }
-            # Claude-style `timeout`: the model may ask for a shorter deadline,
+            # `timeout`: the model may ask for a shorter deadline,
             # never a longer one -- the grant's deadline is the owner's ceiling.
             timeout_seconds = float(grant["timeout_seconds"])
             requested = args.get("timeout")
@@ -2003,7 +2003,7 @@ class ToolBroker:
             return True
         if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "deny":
             return False
-        # Claude and Hermes remember on their own; so does Raiker, by default.
+        # Raiker remembers on its own, by default.
         # Everyday facts are kept and shown with Undo. Sensitive material, text
         # that reads like an instruction and owners who turned on Ask before
         # remembering still get the question.
@@ -2080,7 +2080,7 @@ class ToolBroker:
     def _mcp_decision(
         self, action: ToolAction, base: PolicyDecision, session_id: str
     ) -> PolicyDecision:
-        """Ask before an MCP tool call, as Claude does, unless the owner said not to.
+        """Ask before an MCP tool call, unless the owner said not to.
 
         Under the default *Ask me* each call stops on an ordinary approval card
         and the turn resumes with what the tool returned. An **Always allow**
@@ -2205,7 +2205,9 @@ class ToolBroker:
 
         return is_read_only_command(command)
 
-    def _covering_limit_rule(self, action: ToolAction, session_id: str) -> dict[str, Any] | None:
+    def _covering_limit_rule(
+        self, action: ToolAction, session_id: str, *, exact_command_only: bool = False
+    ) -> dict[str, Any] | None:
         """QUI-P03 — the owner's Allow-with-limits rule that covers this action, if any.
 
         Only rules the owner made (``granted_by``), active, for this exact tool,
@@ -2227,6 +2229,8 @@ class ToolBroker:
         for row in self.store.list_standing_grants(granted_by=self.principal_id, include_inactive=False):
             limits = grant_limits.load(row)
             pattern = str(row.get("scope_pattern") or "")
+            if exact_command_only and (limits is None or "command" not in limits):
+                continue
             if limits is None and subject_grants.is_subject_pattern(pattern):
                 # An "always allow" that names one command or one site: the
                 # same shape and risk checks, then exactly what it names.
@@ -2728,7 +2732,7 @@ class ToolBroker:
         # write capabilities for *this turn*, Edit forces each one to a decision,
         # and neither touches what the owner set in Permissions.
         turn_mode = self._turn_capability_mode(action, turn_capability_modes)
-        # Accept edits — as in Claude Code: a file change inside the workspace
+        # Accept edits: a file change inside the workspace
         # runs without asking, while everything else asks as in Manual. The
         # edit still crosses the runtime authority below (protected paths such
         # as .git and .raiker, the workspace boundary, the critical floor and
@@ -2739,8 +2743,7 @@ class ToolBroker:
             approval_mode = "manual"
         # A turn-scoped deny means "this turn writes nothing" (Plan). A shell
         # command that only reads — the same list that runs without asking —
-        # writes nothing, so Plan lets it through to normal policy, as Claude
-        # Code's Plan mode lets read-only commands run.
+        # writes nothing, so Plan lets it through to normal policy.
         if turn_mode == "deny" and self._is_read_only_shell(action):
             turn_mode = None
         if turn_mode == "deny" and decision.decision != "deny":
@@ -2748,6 +2751,14 @@ class ToolBroker:
         elif turn_mode == "ask":
             if decision.decision == "allow":
                 decision = self._turn_posture_ask_decision(action, decision)
+            # The one exception is an answer the owner gave to this very
+            # command, in this conversation: "don't ask again" is later and more
+            # specific than the mode. Every broader rule still asks.
+            exact = (
+                self._covering_limit_rule(action, session_id, exact_command_only=True)
+                if decision.decision == "needs_approval" and approval_mode in {"manual", "sandbox"}
+                else None
+            )
             # An `ask` the owner set for this turn is a request to *see* the
             # decision, so the unattended approval modes must not swallow it —
             # including when policy had already routed the call to approval.
@@ -2756,7 +2767,10 @@ class ToolBroker:
             # for a run with nobody watching, so "show me this" has no one to show
             # it to. Forcing `manual` there would park the turn on a queue entry
             # that is never read, which is the outcome the mode exists to avoid.
-            if approval_mode != "dont_ask":
+            if exact is not None:
+                self._limit_rule_applied[action.action_id] = exact
+                approval_mode = "limit_rule"
+            elif approval_mode != "dont_ask":
                 approval_mode = "manual"
         elif (
             decision.decision == "needs_approval"
@@ -2776,7 +2790,7 @@ class ToolBroker:
             and self._is_read_only_shell(action)
         ):
             # A command that only reads (`ls`, `git status`, `find` without
-            # -exec …) runs without asking, as in Claude Code. The authority
+            # -exec …) runs without asking. The authority
             # still applies the owner's deny setting, the capability's switch
             # and every command check before anything runs.
             approval_mode = "standing_allow"

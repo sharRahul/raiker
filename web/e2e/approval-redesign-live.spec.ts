@@ -20,10 +20,10 @@ test("shared approval actions stay reviewable at desktop and laptop widths", asy
     "Do not run commands or do anything else. Let the runtime ask for its decision.",
   );
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Approve once", exact: true }).first()).toBeVisible({ timeout: 240_000 });
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first()).toBeVisible({ timeout: 240_000 });
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 1000 });
-    await expect(page.getByRole("button", { name: "Don't do this", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "No", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Allow for this task…", exact: true }).first()).toBeVisible();
     expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await capture(page, join(import.meta.dirname, "..", "..", "output", "playwright", `approval-redesign-chat-${width}.png`));
@@ -33,10 +33,10 @@ test("shared approval actions stay reviewable at desktop and laptop widths", asy
   const item = page.getByRole("option", { name: /Write file.*approval-demo/i }).first();
   await expect(item).toBeVisible();
   await item.click();
-  await expect(page.getByRole("button", { name: "Approve once", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Don't do this", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "No", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Allow for this task…", exact: true })).toBeVisible();
   await capture(page, join(import.meta.dirname, "..", "..", "output", "playwright", "approval-redesign-inbox.png"));
-  await page.getByRole("button", { name: "Don't do this", exact: true }).click();
+  await page.getByRole("button", { name: "No", exact: true }).click();
   await expect(page.getByRole("main")).toContainText(/declined|denied/i);
 });

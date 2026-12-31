@@ -76,7 +76,7 @@ test("RT-WSL-BUILD-01 — sandbox posture writes and tests without approval", as
   // Only this Build conversation's decisions count. A floating decision from
   // an older conversation is unrelated to the current copy's authorization.
   const approval = page.locator("section.decisions").getByRole("button", {
-    name: /^(Accept|Approve once)$/, disabled: false,
+    name: /^Yes, (just this once|with the parts I kept|save it)/, disabled: false,
   }).first();
   const outcome = page.getByTestId("build-outcome").last();
   const answered = page.getByRole("button", { name: "Copy response" }).last();

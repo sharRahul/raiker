@@ -151,7 +151,7 @@ test("a task worktree, a real commit in it, and its provenance read back", async
   await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
   for (let step = 0; step < 8; step += 1) {
     await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
-    const accept = decisions.getByRole("button", { name: "Accept" }).first();
+    const accept = decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first();
     // The next proposal's card can render a moment after the stream settles.
     await accept.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
     if (!(await accept.isVisible().catch(() => false))) break;

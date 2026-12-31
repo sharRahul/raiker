@@ -79,6 +79,9 @@ class TurnReceipt(TypedDict):
     #: Streamed output tokens per second, first token to finish; ``None`` when
     #: no request was streamed and timed (or too briefly to say).
     tokens_per_second: float | None
+    #: Milliseconds of model requests and tools, without time spent waiting for a
+    #: decision; ``None`` when no request was timed.
+    duration_ms: int | None
     #: Elapsed time by stage, in order; a stage nothing timed is left out.
     stages: list[TurnReceiptStage]
     #: The files actually opened, by the path Raiker resolved.
@@ -105,6 +108,10 @@ class TaskReceipt(TypedDict):
     reads: dict[str, int]
     changes: list[TurnReceiptLine]
     left_computer: list[str]
+    #: Working time summed across the timed turns; ``None`` when none was timed.
+    duration_ms: int | None
+    #: Output tokens per second across every timed request in those turns.
+    tokens_per_second: float | None
 
 
 class BuildCheckRow(TypedDict):

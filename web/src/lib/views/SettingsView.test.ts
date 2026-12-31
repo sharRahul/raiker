@@ -539,6 +539,23 @@ describe("appearance is a reversible preview", () => {
     await waitFor(() => expect(document.documentElement.dataset.spacing).toBeUndefined());
   });
 
+  it("previews and discards the raven, then saves it on this device only", async () => {
+    const { putBodies } = stubApi();
+    render(SettingsView, { props: { principal: "alice" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Personalisation" }));
+    await fireEvent.click(await screen.findByRole("radio", { name: "Always dark" }));
+    expect(window.localStorage.getItem("raiker.icon")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: /discard/i }));
+    expect(screen.getByRole("radio", { name: "Follow theme" })).toHaveAttribute("aria-checked", "true");
+    await fireEvent.click(screen.getByRole("radio", { name: "Always light" }));
+    await fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(window.localStorage.getItem("raiker.icon")).toBe("light");
+    expect(putBodies).toHaveLength(0);
+    await fireEvent.click(screen.getByRole("radio", { name: "Follow theme" }));
+    await fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(window.localStorage.getItem("raiker.icon")).toBeNull();
+  });
+
   it("previews a theme, keeps it only on Save, and restores it on Discard", async () => {
     const { putBodies } = stubApi();
     render(SettingsView, { props: { principal: "alice" } });

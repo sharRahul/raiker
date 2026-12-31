@@ -26,9 +26,9 @@ describe("LoginView", () => {
     render(LoginView, { props: { onAuthenticated } });
     expect(screen.getByRole("heading", { name: "Unlock Raiker" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlock Raiker" })).toBeInTheDocument();
-    // QUI-V04 — the large open ring is the one labelled image; the small mark
+    // QUI-V04 — the large raven is the one labelled image; the small mark
     // beside the visible wordmark is decorative.
-    expect(screen.getAllByRole("img", { name: "Raiker" })).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Raiker" })).toHaveAttribute("src", "/raiker-mark.png?v=raven2");
     await waitFor(() => expect(screen.getByText("I am ready when you are.")).toBeInTheDocument());
     // The greeting and the idle statement are never shown together.
     expect(screen.queryByText("Hello! I am Raiker.")).not.toBeInTheDocument();
@@ -42,6 +42,15 @@ describe("LoginView", () => {
     expect(screen.getByRole("button", { name: "Forgot password?" })).toBeInTheDocument();
     // The status bar carries only the health-probe-backed item.
     await waitFor(() => expect(screen.getByText("Runtime operational")).toBeInTheDocument());
+  });
+
+  it("offers no recovery or other instance from another device, where the host refuses both", async () => {
+    vi.stubGlobal("location", { ...window.location, hostname: "raiker.example" });
+    stubFetch({ ...HEALTH_OK });
+    render(LoginView, { props: { onAuthenticated } });
+    expect(await screen.findByTestId("remote-recovery-note")).toHaveTextContent("Reset it on the computer Raiker runs on.");
+    expect(screen.queryByRole("button", { name: "Forgot password?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use or create another instance" })).not.toBeInTheDocument();
   });
 
   it("submits the unlock form from the keyboard", async () => {

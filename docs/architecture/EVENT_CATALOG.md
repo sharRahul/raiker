@@ -40,6 +40,7 @@ human authorizer, runtime authority, or other literal actor.
 | `subagent_completed` | A bounded, read-only subagent finished — its name, contract id, steps run, and the read-only tools it used. The findings reach the calling model and nothing else |
 | `model_tool_calls_dropped` | Tool calls a turn proposed but did not run, with proposed/accepted/dropped counts and the boundary that stopped them (budget, approval, or policy) |
 | `model_tool_calls_queued` | Tool calls held behind an approval boundary rather than dropped, with proposed/queued counts and the parked call's place in its batch. The calls are parked with the turn and drained one decision at a time on resume |
+| `model_request_stopped` | The owner stopped a turn while a model was answering — the provider, the model, the reason and how long the request had run. Never the answer's text |
 | `turn_stopped` | A turn the owner ended early was honoured at a safe boundary — the reason, the boundary it stopped at, and how many tool calls it had made |
 | `turn_cost_limit_reached` | A routine run reached its own cost limit (DEC-12 step 6) and was stopped before the model was asked again — the limit, the spend by the provider's token counts, the boundary and how many tool calls it had made |
 | `turn_spend_limit_reached` | The owner's 24-hour spending limit across every model and surface was reached (DEC-24 step 2) and the turn was stopped before the model was asked again — the limit, the window's spend by the providers' token counts, the window, the boundary and how many tool calls it had made |

@@ -83,6 +83,7 @@
   import SafetyCard from "../components/SafetyCard.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
+  import TurnSpeed from "../components/TurnSpeed.svelte";
   import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
   import { neededPermission } from "../neededPermission";
   import { capabilityLabel } from "../capabilityModel";
@@ -90,7 +91,7 @@
   import CorrectionMemory from "../components/CorrectionMemory.svelte";
   import TurnMemoryProposals from "../components/TurnMemoryProposals.svelte";
   import { correctionToRemember } from "../corrections";
-  import { ownerQuestions } from "../clarify";
+  import { OWNER_QUESTION_TOOL, ownerQuestions } from "../clarify";
   import SkillLinkNotice from "../components/SkillLinkNotice.svelte";
   import SourceChips from "../components/SourceChips.svelte";
   import RecallStrip from "../components/RecallStrip.svelte";
@@ -2874,7 +2875,9 @@
       exportNotice = "Response copied.";
       copiedTurnId = String(turn.id);
       window.setTimeout(() => {
-        if (copiedTurnId === String(turn.id)) copiedTurnId = null;
+        if (copiedTurnId !== String(turn.id)) return;
+        copiedTurnId = null;
+        if (exportNotice === "Response copied.") exportNotice = null;
       }, 2000);
     } catch {
       exportNotice = "Could not copy — your browser blocked clipboard access.";
@@ -3306,13 +3309,14 @@
                 <!-- QUI-P05 — the decision itself, in place: Decline, Change,
                      Allow once. Decided here, it clears the top bar's count,
                      the floating card and the Approvals queue too. -->
-                {@const asked = ownerQuestions(turn.response.approval)}
-                {#if asked !== null && asked.length > 0}
+                {#if turn.response.approval.tool_name === OWNER_QUESTION_TOOL}
                 <!-- QUI-F02 — a question is answered, not allowed: its own
-                     card and its own route, never Decline / Allow once. -->
+                     card and its own route, never an approval. A reopened
+                     conversation names the tool but not the questions, so the
+                     card reads those itself. -->
                 <ClarifyCard
                   approvalId={turn.response.approval.approval_id}
-                  questions={asked}
+                  questions={ownerQuestions(turn.response.approval)}
                   {sessionId}
                   disabled={streaming}
                   onAnswered={(resumable) => {
@@ -3441,9 +3445,12 @@
                   title="Save as persona"
                 ><Icon name="agent" size="sm" /></button>
               {/if}
+              {#if uiPrefs.turnSummary && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
+                <TurnSpeed {sessionId} turnId={turn.response.turn_id} />
+              {/if}
               </div>
             {/if}
-          {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && !turn.refusal}
+          {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && turn.response.status !== "stopped" && !turn.refusal}
             <!-- BUG-73 — a turn with no answer has a state, not an answer; a
                  placeholder stored as the answer becomes a durable false claim.
                  BUG-206 — a parked turn says so on the waiting call's own row and
@@ -3616,8 +3623,7 @@
                asked for keep the primary reading order; it reads nothing until
                it is opened. -->
           {#if !turn.streaming && turn.response?.turn_id && uiPrefs.turnSummary && (toolRows.length > 0 || turnSourceList.length > 0 || turn.response?.approval)}
-            <!-- One quiet line under the answer, the way ChatGPT and Claude keep
-                 theirs: the receipt (model and cost; QUI-F16) and the turn's
+            <!-- One quiet line under the answer, quietly: the receipt (model and cost; QUI-F16) and the turn's
                  evidence (REM-CHAT-01) side by side. Shown for the newest answer
                  and on hover or focus for earlier ones, so a conversation reads
                  as answers rather than as answers interleaved with metadata. -->
@@ -4247,7 +4253,7 @@
     line-height: 1.45;
   }
   .branch-origin > :global(svg) { flex: none; margin-top: 0.15rem; color: var(--accent); }
-  .response-actions { display: inline-flex; align-items: center; gap: 0.15rem; }
+  .response-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; }
   .copy-message {
     display: inline-flex;
     align-items: center;
@@ -4492,6 +4498,7 @@
   }
   .chat-starter {
     display: flex;
+    height: 100%;
     align-items: center;
     gap: var(--space-2);
     width: 100%;
@@ -4511,6 +4518,12 @@
     color: var(--danger);
     font-size: var(--text-sm);
     margin: 0.35rem 0 0;
+  }
+  /* The width belongs here: the message column sizes to its content, so a card
+     asking for 680px on its own ran past the edge of a phone. */
+  .inline-decision {
+    width: 680px;
+    max-width: 100%;
   }
   .approval-card {
     margin-top: 0.65rem;

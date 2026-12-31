@@ -112,7 +112,7 @@ test("B14 — a proposed file change is read as a diff where it was proposed", a
   // The decision and the change it proposes are on one screen.
   const decisions = page.locator("section.decisions");
   await expect(decisions).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("button", { name: "Accept" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first()).toBeVisible();
   // The diff itself: added and removed lines, the file it touches, and the
   // decision, all in one place.
   await expect(decisions.getByText("diff-demo.txt").first()).toBeVisible({ timeout: 60_000 });

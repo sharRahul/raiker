@@ -4,6 +4,7 @@
 // standing — a connected repository must actually ride the turn, a chat must
 // reach the project it was filed under, and background work must be reachable
 // and dismissible.
+import { resetWorkProject, setWorkProject, workProject } from "../workProject.svelte";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { takeGoalDraft } from "../goalHandoff";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1124,6 +1125,18 @@ describe("Build conversation restore", () => {
     ).toBeInTheDocument();
   });
 
+  it("continues a reopened conversation in its own project", async () => {
+    setWorkProject("proj_other");
+    stubFetch({
+      ...restoreRoutes(),
+      "GET /api/sessions/sess_prior": { ...PRIOR_SESSION, session: { ...PRIOR_SESSION.session, project_id: "proj_own" } },
+    });
+    render(BuildView, { props: { projects: BUILD_PROJECTS, sessionId: "sess_prior" } });
+    await screen.findByText("Write the settings page");
+    expect(workProject()).toBe("proj_own");
+    resetWorkProject();
+  });
+
   it("pages back to turns older than the first page", async () => {
     const older = {
       ...PRIOR_SESSION.turns[0],
@@ -1287,7 +1300,7 @@ describe("Build inline diff review", () => {
     expect(await screen.findByText("old()")).toBeInTheDocument();
     const turn = screen.getByText("Rename the entry point").closest("article");
     expect(turn).not.toBeNull();
-    const accept = within(turn!).getByRole("button", { name: "Accept" });
+    const accept = within(turn!).getByRole("button", { name: "Yes, just this once" });
     const evidence = within(turn!).getByText("Evidence", { exact: false });
     expect(accept.compareDocumentPosition(evidence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -1330,7 +1343,7 @@ describe("Build inline diff review", () => {
 
     await fireEvent.click(send);
 
-    expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Background work" })).not.toBeInTheDocument(),
     );
@@ -1361,7 +1374,7 @@ describe("Build inline diff review", () => {
     });
     await fireEvent.click(sendButton());
 
-    expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
     expect(screen.queryByText("src/app.py")).toBeNull();
   });
 });

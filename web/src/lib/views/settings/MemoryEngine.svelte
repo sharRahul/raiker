@@ -230,6 +230,7 @@
 </section>
 
 <style>
+  .section-heading { margin: var(--space-4) 0 var(--space-3); }
   .section-heading h2 { margin: 0; }
   .local-action { margin-top: var(--space-3); white-space: normal; }
   .section-heading p { color: var(--text-2); margin: 0.3rem 0 var(--space-5); }

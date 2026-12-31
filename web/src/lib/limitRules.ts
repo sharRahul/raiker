@@ -78,6 +78,7 @@ const REASONS: Record<string, string> = {
   grant_limit_targets_invalid: "That is more than 20 recipients or sites.",
   grant_limit_uses_invalid: "Choose how many times, from 1 to 100.",
   grant_limit_expiry_invalid: "Choose an expiry from 1 hour to 1 week.",
+  grant_limit_not_a_command: "This rule can only be made for a command.",
   grant_limit_needs_project: "This conversation is not in a project.",
   grant_limit_needs_conversation: "This rule needs the conversation it was allowed in.",
   grant_target_is_critical: "This kind of action is always decided by you, every time.",

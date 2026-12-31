@@ -264,4 +264,8 @@
   .setting-row p { color: var(--text-2); margin: 0.3rem 0 0; font-size: var(--text-sm); }
   .notes-heading { margin: 0.5rem 0 0.2rem; font-size: var(--text-sm); }
   .release-notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; }
+  /* A phone: a 9rem label column left the value too narrow for one word. */
+  @media (max-width: 40rem) {
+    .settings-card :global(dl > div) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  }
 </style>

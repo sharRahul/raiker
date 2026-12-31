@@ -134,6 +134,8 @@ def build_turn_receipt(
     usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
     timed_tokens = 0
     timed_ms = 0
+    # Model requests end to end. Waiting for a decision is not in it.
+    requests_ms: int | None = None
     stages = _Stages()
     path_by_action: dict[str, str] = {}
     started_at: dict[str, str] = {}
@@ -156,8 +158,17 @@ def build_turn_receipt(
         elif kind == "model_request_started":
             model = str(payload.get("model") or "") or model
             provider = str(payload.get("provider") or "") or provider
+        elif kind == "model_request_stopped":
+            if (stopped_ms := _ms(payload.get("elapsed_ms"))) is not None:
+                requests_ms = (requests_ms or 0) + stopped_ms
         elif kind == "model_request_completed":
             stages.request(payload)
+            took = _ms(payload.get("elapsed_ms"))
+            if took is None and (first := _ms(payload.get("first_output_ms"))) is not None:
+                # A turn recorded before the whole request was timed.
+                took = first + (_ms(payload.get("generation_ms")) or 0)
+            if took is not None:
+                requests_ms = (requests_ms or 0) + took
             counts = payload.get("usage")
             if isinstance(counts, Mapping):
                 for key in usage:
@@ -263,6 +274,8 @@ def build_turn_receipt(
         "output_tokens": usage["output_tokens"],
         # Too short a window says nothing about speed; a quarter second is the floor.
         "tokens_per_second": round(timed_tokens * 1000 / timed_ms, 1) if timed_ms >= 250 else None,
+        # The time Raiker worked: model requests and tools. ``None`` when no request was timed.
+        "duration_ms": None if requests_ms is None else requests_ms + stages.ms.get("file_read", 0) + stages.ms.get("tools", 0),
         "stages": stages.rows(),
         "files": files,
         "failed_reads": [
@@ -271,4 +284,5 @@ def build_turn_receipt(
         ],
         "toolset": toolset,
         "_usage": usage,
+        "_timed": (timed_tokens, timed_ms),
     }

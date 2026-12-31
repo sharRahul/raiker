@@ -10,7 +10,9 @@ class FakeNotification {
   onclick: (() => void) | null = null;
   onshow: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor(title: string, options: { body: string }) {
+  readonly icon?: string;
+  constructor(title: string, options: { body: string; icon?: string }) {
+    this.icon = options.icon;
     FakeNotification.latest = this;
     FakeNotification.shown.push({ title, body: options.body });
   }
@@ -37,6 +39,7 @@ describe("desktop delivery checks", () => {
     const sample = { title: "Test", body: "", tag: "test" };
 
     const confirmed = testDesktopNotice(sample);
+    expect(FakeNotification.latest?.icon).toBe("/raiker-mark.png?v=raven2");
     FakeNotification.latest?.onshow?.();
     await expect(confirmed).resolves.toBe("shown");
 

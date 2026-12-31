@@ -389,6 +389,10 @@
             ],
             "title": "Kind"
           },
+          "rules_apply": {
+            "title": "Rules Apply",
+            "type": "boolean"
+          },
           "subject": {
             "anyOf": [
               {
@@ -404,7 +408,8 @@
         "required": [
           "approval_id",
           "kind",
-          "subject"
+          "subject",
+          "rules_apply"
         ],
         "title": "AlwaysAllowOffer",
         "type": "object"
@@ -21063,6 +21068,11 @@
             "additionalProperties": true,
             "title": "Limits",
             "type": "object"
+          },
+          "this_command": {
+            "default": false,
+            "title": "This Command",
+            "type": "boolean"
           }
         },
         "title": "LimitRuleRequest",
@@ -34434,6 +34444,17 @@
             "title": "Approve",
             "type": "boolean"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
@@ -39615,6 +39636,17 @@
             ],
             "title": "Cost Usd"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "left_computer": {
             "items": {
               "type": "string"
@@ -39644,6 +39676,17 @@
             "title": "Task Id",
             "type": "string"
           },
+          "tokens_per_second": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Second"
+          },
           "turns": {
             "title": "Turns",
             "type": "integer"
@@ -39658,7 +39701,9 @@
           "cost_basis",
           "reads",
           "changes",
-          "left_computer"
+          "left_computer",
+          "duration_ms",
+          "tokens_per_second"
         ],
         "title": "TaskReceipt",
         "type": "object"
@@ -41364,6 +41409,17 @@
             ],
             "title": "Cost Usd"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "failed_reads": {
             "items": {
               "$ref": "#/components/schemas/TurnReceiptFailedRead"
@@ -41478,6 +41534,7 @@
           "left_computer",
           "output_tokens",
           "tokens_per_second",
+          "duration_ms",
           "stages",
           "files",
           "failed_reads",

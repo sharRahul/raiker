@@ -164,7 +164,7 @@ test("RT-TOOL-15 — Build leaves Plan only when the owner approves the plan (TO
     .getByLabel("Describe the change")
     .fill("Call update_plan once with three pending steps for adding a README to this project. Change nothing.");
   await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
-  const approve = page.getByRole("button", { name: "Approve plan · Suggest changes" });
+  const approve = page.getByRole("button", { name: "Yes, and ask me before each change" });
   await expect(approve).toBeVisible({ timeout: 300_000 });
   await expect(page.getByText("Made in Plan, so nothing has changed yet.")).toBeVisible();
   await capture(page, `${SHOTS}/15-approve-plan.png`, page.locator(".plan-slot"));

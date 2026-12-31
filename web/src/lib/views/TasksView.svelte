@@ -1547,4 +1547,13 @@
   .next-run { margin: 0; font-size: var(--text-xs); color: var(--text-3); }
   .results-go { margin: 0; font-size: var(--text-xs); color: var(--text-3); }
   .beside { margin-left: var(--space-1); }
+  .history-row .btn { white-space: nowrap; }
+  /* A phone: what the work was takes the row, and its state and actions go
+     under it. One line of them squeezed the answer to a sliver and pushed the
+     page sideways. The whole answer is behind the title. */
+  @media (max-width: 40rem) {
+    .history-row, footer { flex-wrap: wrap; justify-content: flex-start; row-gap: var(--space-2); }
+    .history-main, .task-actions { flex: 1 1 100%; }
+    .history-main .outcome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  }
 </style>

@@ -274,6 +274,8 @@ class ModelResponse:
     # no reasoning, rather than reasoning withheld (BUG-207).
     reasoning: str = ""
     model_load_ms: int | None = None
+    # Time spent writing the answer, when the provider timed it itself.
+    generation_ms: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.text, str):

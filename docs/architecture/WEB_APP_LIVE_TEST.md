@@ -1,5 +1,66 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-31 the Raiker Raven on every surface
+
+Chrome on the Mac, Safari on iPhone 18 Pro and iPad Pro 11-inch simulators, and the desktop shell on
+macOS. No model was used. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-ICON-01 | Every generated icon against the two masters, and every icon the host serves | Identical pixels, and the served file is the source file | Pass |
+| RT-ICON-02 | The Chrome tab in light, dark, and each with the other icon pinned | The tab icon follows the theme or the pin | Pass after a fix. Before, it was always navy. |
+| RT-ICON-03 | Sign-in on the iPad in light and dark; the menu on the iPhone in dark | Ivory in light, navy in dark | Pass |
+| RT-ICON-04 | Add to Home Screen on the iPhone and iPad | The navy raven, filling the tile | Pass |
+| RT-ICON-05 | The desktop Dock and tray when the page's icon changes | Both change with it | Pass, read from the images the app sets |
+
+Safari tabs show the navy raven in light mode too. Home Screen shortcuts
+and Safari tabs from before the change keep the old icon until they are added or opened again.
+Not run: a packaged installer.
+
+## Result — 2026-12-31 questions, approvals and plan answers
+
+Chrome at 1280 px, and Safari on iPhone 18 Pro and iPad Pro 11-inch simulators, against a real host
+with `qwen3.5:4b`. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-ASK-01 | Two questions, the second allowing several answers; answer by number key and by click | A tab each, a review, then the turn uses both answers | Pass |
+| RT-ASK-02 | One question on the iPhone; tap one answer | It is sent by that tap and the turn continues | Pass: the reply named *Warm white* |
+| RT-ASK-03 | Reload the iPhone while the question waits | The question is still a question | Pass after a fix. Before, it came back as an approval. |
+| RT-ASK-04 | A file write; choose **No, and tell Raiker what to do instead** and give another file name | It is declined, and the next proposal uses that name and asks again | Pass: `ideas.md`, then `plans.md` |
+| RT-ASK-05 | A command in Chat; choose **don't ask again in this conversation** | It runs, the turn continues, and the same command does not ask again. Another command does | Pass after two fixes. `git --version` ran again with no card and used the rule once; `git --exec-path` asked. |
+| RT-ASK-06 | A command in Build | Both *don't ask again* answers, each with how long it lasts, all in view | Pass after a fix: the last answers were below the fold. |
+| RT-ASK-07 | A plan made in Plan | *Go ahead with this plan?* with three answers | Pass |
+| RT-ASK-08 | The cards on the iPhone, and on the iPad in dark | Nothing wider than the screen, every answer at least 44 px tall on the iPhone | Pass after a fix: the Chat card ran off the iPhone. |
+| RT-ASK-09 | Reopen a Build conversation by its link and send a message | It runs in that conversation's project | Pass after a fix. Before, it was refused. |
+| RT-ASK-10 | Allow a command that runs and fails (`git status` outside a repository), with *don't ask again* | The answer and its rule are kept, and the turn is told the command failed | Pass after a fix. Before, the rule was dropped. |
+
+Not run live: repeating a command in Build after *don't ask again*, a critical action, a question from
+an MCP server, and the plan answers other than *keep planning*. Unit tests cover these.
+
+## Result — 2026-12-31 answer time and speed, on iPhone and iPad
+
+iPhone 18 Pro and iPad Pro 11-inch simulators, opened from the Home Screen icon. One host on the
+Mac served both, and also answered on its private network address over HTTPS with a certificate the
+simulators trusted. `qwen3.5:4b` answered. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-SPEED-01 | Send a message in Chat | Time and speed when the answer ends | Pass: *36.0 s · 32 tok/s* |
+| RT-SPEED-02 | The same in Build | The same | Pass: *33.1 s · 32 tok/s* |
+| RT-SPEED-03 | Run a finished task again and open its receipt | Time taken and speed | Pass: 45.8 s, 33 tokens a second |
+| RT-SPEED-04 | Stop an answer part way | Its text stays, with the time | Pass after a fix: *34.6 s*. Before, the text was lost. |
+| RT-SPEED-05 | Design research | Time and speed under the summary | Not run: no image model was connected |
+| RT-1231-HOME-01 | Add Raiker to the Home Screen on both and open it | Full screen, with the Raiker icon | Pass |
+| RT-1231-PAGES-01 | Open the pages in the menu, More and Settings on both, and scroll each | Nothing wider than the screen | Pass after fixes to New goal, Chats and Design documents |
+| RT-1231-PAGES-02 | Ten iPad pages on its side, and thirteen in dark mode | The same, and readable | Pass |
+| RT-1231-POPUP-01 | Open menus, dialogs, search, STOP, notifications and side panels: 32 on the iPhone, 17 on the iPad | Each fits | Pass after a fix to **More actions** |
+| RT-1231-TAP-01 | One real tap on **Copy response**, on both | The answer is on the clipboard | Pass after a fix. Before, it took two taps. |
+| RT-1231-DRAG-01 | Drag a layer on the Design canvas with a finger, on the iPhone | It moves and is saved | Pass |
+| RT-1231-MOTION-01 | Open notifications with Reduce Motion off, then on | It animates, then does not | Pass |
+| RT-1231-NET-01 | Open the private network address on both | The sign-in page, with no recovery or other instances | Pass after a fix |
+| RT-1231-NET-02 | Sign in with a password and a code through the remote route | Raiker opens; signed out, the host answers 401 | Pass on both |
+
 ## Result — 2026-12-30 iPhone and iPad
 
 iPhone 18 Pro and iPad Air 11-inch simulators, opened from the Home Screen icon. The iPhone
@@ -1604,7 +1665,7 @@ unit suite proves them.
 ## Result — 2026-10-25 (Quiet UI brand, Diagnostics and open items, hosted Anthropic Haiku 4.5)
 
 The round of 2026-10-25 across the [Quiet UI plan](../plans/QUIET_UI_PLAN.md):
-the open ring and the QUI-V01 palette, Diagnostics and Recovery, the pages that
+the Raiker Raven and the QUI-V01 palette, Diagnostics and Recovery, the pages that
 already fit, Build and Design, and the open items of earlier rounds
 ([FIXED-1168](../plans/FIXED_ITEMS.md#fixed-1168--the-app-mark-was-the-eye-orb-qui-w01-qui-v03-qui-v04)
 to [FIXED-1187](../plans/FIXED_ITEMS.md#fixed-1187--the-readiness-strip-and-a-footer-line-disagreed-closed-as-not-reproducing)).
@@ -1618,7 +1679,7 @@ RT-QUI-66 to 70 after the fix found in that run).
 
 | Case | Check | Result |
 |---|---|---|
-| RT-QUI-57 | The lock screen shows one labelled open ring (a round-capped SVG path), the lowercase wordmark *raiker*, no orbit rings or rendered orb; the favicon is served | ✅ |
+| RT-QUI-57 | The lock screen shows one labelled Raiker Raven (loaded PNG), the lowercase wordmark *raiker*, no orbit rings or rendered orb; the favicon is served | ✅ |
 | RT-QUI-58 | Signed out, `#/quick-entry` at 560×120 reads *Sign in to Raiker first.* with no lock-screen form; **Open Raiker** opens Home in a browser | ✅ |
 | RT-QUI-59 | Anthropic connected without making it the default; Chat on Haiku 4.5 shows at most one readiness line and never *No readiness check exists*; Home's gap offers **Use Haiku 4.5, as in Chat**, and pressing it clears *No default model is chosen.* | ✅ |
 | RT-QUI-60 | A conversation set to Careful is Careful in a second browser with empty storage | ✅ |

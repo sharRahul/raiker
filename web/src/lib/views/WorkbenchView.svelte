@@ -453,7 +453,7 @@
 
 <!-- `data-ready` is Home's own signal that the greeting has its name and the
      board its first answer: what a test waits for instead of guessing. -->
-<section class="workbench" aria-labelledby="workbench-title" data-ready={nameRead && tasks !== null ? "true" : "false"}>
+<section class="workbench" class:settling={sessions === null} aria-labelledby="workbench-title" data-ready={nameRead && tasks !== null ? "true" : "false"}>
   <!-- REM-HOME-03 — the next action, before the commentary.
        Home opened with a greeting, a sentence restating counts the boards
        below state exactly, and a platform-state strip, so an owner met three
@@ -864,7 +864,7 @@
      "ready" it is on screen constantly, which is the one condition under which
      a colour stops carrying information. Exceptions keep their tone. */
   .notice { margin: 0; color: var(--text-2); font-size: var(--text-sm); font-weight: 650; }
-  .rows { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+  .rows { list-style: none; margin: var(--space-3) 0 0; padding: 0; container-type: inline-size; }
   /* One row: what it is, what state it is in, and the one control that changes
      it. The three parts hold their own columns wide and stack narrow. */
   .rows li {
@@ -874,6 +874,10 @@
     gap: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border);
     padding: var(--row-y) 0;
+  }
+  @container (max-width: 34rem) {
+    .rows li { grid-template-columns: minmax(0, 1fr) auto; }
+    .rows .row-main { grid-column: 1 / -1; }
   }
   .row-main { display: grid; gap: 0.15rem; min-width: 0; }
   /* The row's own title is the link to its attempt history (BUG-299). It keeps
@@ -906,12 +910,15 @@
   .week-line .sep { color: var(--text-3); margin: 0 0.35em; white-space: pre; }
   /* A phone held upright: what is waiting comes first, and the composer sits
      where a thumb is, as it does in Chat. A first day has starters instead and
-     keeps its order. */
+     keeps its order. Until Home knows which day it is, the composer waits at
+     the bottom, so it does not jump there under a finger. */
   @media (max-width: 40rem) {
-    .workbench:has([data-testid="home-decision"], .continue-card) { display: flex; flex-direction: column; min-height: var(--content-h); }
-    .workbench:has([data-testid="home-decision"], .continue-card) .start {
+    .workbench:is(.settling, :has([data-testid="home-decision"], .continue-card)) { display: flex; flex-direction: column; min-height: var(--content-h); }
+    .workbench:is(.settling, :has([data-testid="home-decision"], .continue-card)) .start {
       order: 2; margin-top: auto; position: sticky; bottom: calc(-1 * var(--space-5)); margin-bottom: calc(-1 * var(--space-5));
       z-index: var(--z-raised); padding-block: var(--space-2) var(--space-4); background: var(--bg);
+      /* Covers the strip by the home bar, where the page showed through. */
+      box-shadow: 0 var(--space-6) 0 var(--space-1) var(--bg);
     }
     /* An offer waits behind a decision. */
     .workbench:has([data-testid="home-decision"]) .brief-slot { order: 1; }

@@ -44,7 +44,7 @@ async function clearPending(page: Page): Promise<void> {
   const queue = page.getByRole("listbox", { name: "Decisions waiting on you" });
   await expect(queue.or(page.getByText("Nothing waiting on you"))).toBeVisible({ timeout: 30_000 });
   for (let left = await queue.getByRole("option").count(); left > 0; left -= 1) {
-    await page.getByRole("button", { name: "Decline" }).click();
+    await page.getByRole("button", { name: "No", exact: true }).click();
     await expect(queue.getByRole("option")).toHaveCount(left - 1, { timeout: 30_000 });
   }
 }
@@ -144,7 +144,7 @@ test("RT-QUI-28 — the mode chip: four modes, said in consequences, and no seco
   await enableCapability(page, BASE, "Approval execution relay", "Live round: Quiet UI approvals");
 });
 
-test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow once in place continues it, and every count clears", async ({ page }) => {
+test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Yes in place continues it, and every count clears", async ({ page }) => {
   test.skip(KEY === "", "RAIKER_LIVE_ANTHROPIC_KEY is unset");
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -155,11 +155,14 @@ test("RT-QUI-29 — Careful: a file write stops on the Raiker Safety card, Allow
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card).toBeVisible({ timeout: 240_000 });
   await expect(card.getByText("Waiting for your decision")).toBeVisible();
-  for (const label of ["What will happen", "Why it needs you", "Affects"]) {
+  await expect(card.getByText("Allow Raiker to write this file?")).toBeVisible();
+  await expect(card.getByTestId("safety-why")).toBeVisible();
+  await card.getByText("Details", { exact: true }).click();
+  for (const label of ["What will happen", "Affects"]) {
     await expect(card.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(card).toContainText("careful-live.txt");
-  await expect(card.getByRole("button", { name: "Decline" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "No", exact: true })).toBeVisible();
   await expect(card.getByRole("link", { name: "Change" })).toHaveCount(0);
   await expect(card.getByText(/always allow/i)).toHaveCount(0);
   // The same decision is counted in the top bar, and not repeated in a floating card.
@@ -190,7 +193,7 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   await expect(queue.getByRole("option")).toHaveCount(1, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /^Review / })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/waiting in its conversation/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Allow once/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ })).toHaveCount(0);
   await capture(page, `${SHOTS}/30-approvals-queue-and-decision-1440.png`);
 
   await page.setViewportSize({ width: 1680, height: 1000 });
@@ -200,7 +203,7 @@ test("RT-QUI-30 — Approvals: queue and decision side by side; History names th
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByLabel("Selected item").getByRole("link", { name: "Open the conversation" }).click();
-  await page.getByRole("region", { name: "Raiker Safety" }).last().getByRole("button", { name: "Decline" }).click();
+  await page.getByRole("region", { name: "Raiker Safety" }).last().getByRole("button", { name: "No", exact: true }).click();
   await page.getByRole("link", { name: /^Approvals/ }).first().click();
   await expect(queue.getByRole("option")).toHaveCount(0, { timeout: 30_000 });
   await page.getByRole("tab", { name: "History" }).click();
@@ -248,7 +251,7 @@ test("RT-QUI-31 — an approval nobody answered is Not done: no decision, with A
   const again = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(again.getByText("Waiting for your decision")).toBeVisible({ timeout: 240_000 });
   // Leave nothing waiting for the next case.
-  await again.getByRole("button", { name: "Decline" }).click();
+  await again.getByRole("button", { name: "No", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Raiker Safety" }).filter({ hasText: "Waiting for your decision" }),
   ).toHaveCount(0, { timeout: 120_000 });

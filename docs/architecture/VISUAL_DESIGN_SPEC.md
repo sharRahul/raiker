@@ -275,9 +275,12 @@ restated here so this document is complete:
 - **Type.** Inter for all interface text and JetBrains Mono for code, both
   bundled (`web/src/assets/fonts/`, SIL OFL 1.1). Inter replaced Manrope on
   2026-10-25 (QUI-V02).
-- **The mark.** The open ring (QUI-V04): one SVG path in the accent, drawn by
-  `Logo.svelte`, never rotated or animated. Every PNG is rendered from the same
-  geometry by `scripts/render_brand_icons.py`.
+- **The mark.** The Raiker Raven (QUI-V04) pairs the [ivory tile](../brand/raiker-raven-light.png)
+  with light mode and the [navy tile](../brand/raiker-raven.png) with dark mode.
+  Personalisation can pin either variant. Fixed package icons use navy.
+  Run `python scripts/render_brand_icons.py` followed by
+  `python scripts/desktop_installer_art.py` with Pillow, fonttools and brotli
+  installed to refresh the launcher, web, and installer assets.
 - **Success and risk are facts rather than decoration.** `--ok` (a run happened)
   and `--danger` (a run was refused) are how the four governed states — allow,
   pending, deny, read-only — stay tellable apart at a glance. Pending/ask is the

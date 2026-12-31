@@ -80,14 +80,14 @@ test("RT-APPROVAL-RECOVERY-03: an approval that cannot be opened offers Open it 
   await capture(page, `${SHOTS}/03-detail.png`);
   await page.unroute(DETAIL);
   await page.getByRole("button", { name: "Open it again", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Allow once/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ })).toBeVisible();
 });
 
 test("RT-APPROVAL-RECOVERY-04: a lost decision says check History; the real decision then executes", async ({ page }) => {
   await openApprovals(page);
   await page.getByRole("listbox").getByRole("option").first().click();
   await page.route("**/api/approvals/*/resolve", (route) => route.fulfill(failed));
-  await page.getByRole("button", { name: /^Allow once/ }).click();
+  await page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   const notice = page.locator(".notice-danger").filter({ hasText: "Allowing this was not confirmed" });
   await expect(notice).toContainText("check History for this approval before deciding again");
   await capture(page, `${SHOTS}/04-decision.png`);
@@ -95,7 +95,7 @@ test("RT-APPROVAL-RECOVERY-04: a lost decision says check History; the real deci
   // The injected failure never reached the host: the approval is still waiting.
   await page.getByRole("button", { name: "Refresh approvals", exact: true }).click();
   await page.getByRole("listbox").getByRole("option").first().click();
-  await page.getByRole("button", { name: /^Allow once/ }).click();
+  await page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   await expect(page.locator(".notice-ok").filter({ hasText: /Executed once|Recorded/ })).toBeVisible({ timeout: 60_000 });
 });
 

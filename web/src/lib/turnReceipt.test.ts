@@ -16,6 +16,7 @@ const base: TurnReceipt = {
   left_computer: [],
   output_tokens: 110,
   tokens_per_second: null,
+  duration_ms: null,
   stages: [],
   files: [],
   failed_reads: [],
@@ -39,6 +40,11 @@ describe("QUI-F16 task receipt", () => {
 
   it("says model, cost and reads, and leaves the normal case to the rows", () => {
     expect(receiptLine(base)).toBe("Haiku 4.5 · ≈ $0.0143 · 2 files read");
+  });
+
+  it("counts memories, not memorys", () => {
+    expect(receiptLine({ ...base, reads: { memory: 4 } })).toContain("4 memories read");
+    expect(receiptLine({ ...base, reads: { memory: 1 } })).toContain("1 memory read");
   });
 
   it("names a change with its approval time and the services reached", () => {
@@ -83,7 +89,10 @@ describe("QUI-F16 a task's receipt", () => {
       reads: { "web page": 3 },
       changes: [],
       left_computer: ["the web"],
+      duration_ms: 65_000,
+      tokens_per_second: 41.6,
     });
+    expect(line).toContain("1 min 5 s · 42 tok/s");
     expect(line.startsWith("Across 3 turns · ")).toBe(true);
     expect(line).toContain(" + ");
     expect(line).toContain("3 web pages read");
@@ -91,7 +100,7 @@ describe("QUI-F16 a task's receipt", () => {
 
   it("says plainly when nothing has run", () => {
     expect(
-      taskReceiptLine({ task_id: "t", turns: 0, models: [], local: false, cost_usd: null, cost_basis: "free", reads: {}, changes: [], left_computer: [] }),
+      taskReceiptLine({ task_id: "t", turns: 0, models: [], local: false, cost_usd: null, cost_basis: "free", reads: {}, changes: [], left_computer: [], duration_ms: null, tokens_per_second: null }),
     ).toBe("Nothing has run yet.");
   });
 });

@@ -89,3 +89,17 @@ it("still resumes an accepted decision in its owning conversation", async () => 
   expect(review.notice).toMatch(/Applied once/);
   expect(review.busy).toBeNull();
 });
+
+it("sends what to do instead with a no, and keeps a rule before the turn continues", async () => {
+  const order: string[] = [];
+  const resolve = vi.spyOn(api, "resolveApproval").mockImplementation(async () => {
+    order.push("decided");
+    return { approval_id: "approval_current", action_id: "action_current", status: "denied", executes_action: false, reason: "", proposed_by: null, approved_by: null, machine_identity: null, resume: { resumable: true, session_id: "current", turn_id: "turn_current" } };
+  });
+  vi.spyOn(api, "approvals").mockResolvedValue([]);
+  const review = new ApprovalReview(() => "current", async () => { order.push("continues"); }, () => {});
+  expect(await review.resolve(approval("current"), false, { feedback: "Use notes.md", kept: async () => { order.push("rule"); } })).toBe(true);
+  expect(resolve).toHaveBeenCalledWith("approval_current", expect.objectContaining({ approve: false, feedback: "Use notes.md" }));
+  expect(order).toEqual(["decided", "rule", "continues"]);
+  expect(review.notice).toBe("Declined. Raiker has your note.");
+});

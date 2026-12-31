@@ -1,3 +1,4 @@
+import { iconTheme } from "./theme";
 import { requestNewConversation } from "./conversationStart";
 
 /**
@@ -44,6 +45,7 @@ export interface DesktopBridge {
   /** QUI-F11 — the tray's attention dot; absent from older shells. */
   setAttention?(count: number): void;
   /** QUI-F11 — keep running in the tray when the window closes. */
+  setIconTone?(tone: "light" | "dark"): void;
   setMinimizeToTray?(enabled: boolean): void;
   /** QUI-F13 — open one of Raiker's own places in a new window. */
   openWindow?(hash: string): void;
@@ -181,6 +183,7 @@ export function startDesktopShell(): () => void {
   const unsubscribe = bridge.onCommand((command) => {
     handleDesktopCommand(command);
   });
+  const stopIcon = iconTheme.subscribe((tone) => bridge.setIconTone?.(tone));
   const sync = () => syncTitleBar(bridge);
   // The theme is an attribute on <html> or the OS preference; follow both.
   const themeWatch = new MutationObserver(sync);
@@ -190,6 +193,7 @@ export function startDesktopShell(): () => void {
   requestAnimationFrame(sync);
   const stopControls = watchWindowControls(root);
   return () => {
+    stopIcon();
     stopControls();
     unsubscribe();
     themeWatch.disconnect();

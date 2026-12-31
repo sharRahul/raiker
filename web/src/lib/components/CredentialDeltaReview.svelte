@@ -2,6 +2,7 @@
   import { askConfirm } from "../confirm.svelte";
   import { onMount } from "svelte";
   import { api } from "../api";
+  import { randomId } from "../idempotency";
   import type { CredentialDeltaView } from "../apiTypes";
 
   let { runId, profileId }: { runId: string; profileId: string } = $props();
@@ -20,7 +21,7 @@
     if (!(await askConfirm({ title: "Discard every file change from this credentialed worker?", confirmLabel: "Discard changes", danger: true }))) return;
     busy = true; message = null;
     try {
-      await api.discardCredentialDelta(runId, crypto.randomUUID());
+      await api.discardCredentialDelta(runId, randomId());
       delta = null;
       message = "Credentialed worker changes discarded.";
     } catch { message = "The quarantined changes could not be discarded. They are still held apart from your files; choose Discard again."; }

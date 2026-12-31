@@ -30,6 +30,8 @@ need a published release with stable download URLs.
 - **With a phone on its side in Safari, a waiting task copy leaves no room for the chat.** The
   row with **Review** and **Apply to project** fills the space between the top bar and the
   message box. Turning the phone upright shows the conversation again.
+- **Time and speed for Design research have not been checked with a real answer.** No image model
+  was connected on the test computer, so Design could not start one. Unit tests cover the line.
 - **A photo from a phone is slow with a small model.** It is sent at full size, so a 1.4 MB
   photo became about 17,800 tokens and took `qwen3.5:4b` over a minute to read. Shrinking it
   first would help.

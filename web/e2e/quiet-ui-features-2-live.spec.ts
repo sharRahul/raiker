@@ -263,7 +263,7 @@ test("RT-QUI-77 — an approved send is held, names its account, and Undo takes 
   await open(page, `#/approvals?item=${approvalId}`);
   await expect(page.getByText(/github \(Personal GitHub\) \/ createIssue/)).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/77-account-on-approval.png`);
-  await page.getByRole("button", { name: /^Allow once/ }).click();
+  await page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   await expect(page.getByRole("status").filter({ hasText: /Sending in \d+ s/ })).toBeVisible({ timeout: 10_000 });
   await capture(page, `${SHOTS}/77-sending-undo.png`);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
@@ -366,7 +366,7 @@ test("RT-QUI-80 — rewriting Raiker's change offers to remember why, in the own
   await expect(page.locator("[data-raiker-safety]").last()).toBeVisible({ timeout: 240_000 });
   await open(page, "#/approvals");
   await page.getByTestId("approval-row").first().click();
-  const edit = page.getByRole("button", { name: "Edit…" });
+  const edit = page.getByRole("button", { name: "Edit first" });
   await expect(edit).toBeVisible({ timeout: 60_000 });
   await edit.click();
   const patch = page.getByLabel("Your version of this change");

@@ -325,10 +325,10 @@ second from the first:
 - the `mcp_connector_runtime` **capability gate**, on as soon as you add a server
   unless you turned it off; and
 - that capability's **decision mode**. Under the default `ask` the tools are
-  offered and **each call asks first**, as Claude does: the turn stops on an
-  approval card showing the tool and what it will send, **Allow once** runs
-  that call and the turn carries on with what the tool returned, and **Always
-  allow *server · tool*** stops asking for that one tool until you revoke it in
+  offered and **each call asks first**: the turn stops on an approval card
+  showing the tool and what it will send, **Yes, just this once** runs
+  that call and the turn carries on with what the tool returned, and **Yes, and
+  don't ask again for *server · tool*** stops asking for that one tool until you revoke it in
   **Settings → Security**. **Use its accepted tools without asking** on a server
   card does the same for every tool on that server; `allow` does it for all of
   them; `deny` offers none. What a tool returns reaches the turn and nowhere

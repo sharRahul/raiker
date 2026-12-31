@@ -8,9 +8,12 @@
  * attempt already went through with different content.
  */
 export function newIdempotencyKey(): string {
-  const random =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-  return `draft-${random}`;
+  return `draft-${randomId()}`;
+}
+
+/** `crypto.randomUUID` exists only on a secure page, so a plain-HTTP address has none. */
+export function randomId(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }

@@ -42,6 +42,7 @@ from raiker.runtime.authority.capability_authority import (
     ungoverned_consequence,
 )
 from raiker.runtime.authority.entry_paths import OWN_GATE, entry_for
+from raiker.runtime.authority.grant_limits import CommandLimit
 from raiker.runtime.authority.models import (
     RAIKER_RUNTIME,
     RUNTIME_STATUS_ACTIVE,
@@ -549,6 +550,7 @@ class RuntimeControlService:
         session_id: str | None = None,
         project_id: str | None = None,
         until_revoked: bool = False,
+        command: CommandLimit | None = None,
     ) -> ControlResult:
         from raiker.runtime.authority import grant_limits, grants
 
@@ -558,7 +560,9 @@ class RuntimeControlService:
         cleaned: dict[str, Any] | None = None
         if limits is not None:
             try:
-                rule, hours = grant_limits.clean(limits, session_id=session_id, project_id=project_id)
+                rule, hours = grant_limits.clean(
+                    limits, session_id=session_id, project_id=project_id, command=command
+                )
             except grant_limits.LimitsError as exc:
                 return ControlResult(ok=False, reason_code=str(exc))
             cleaned = dict(rule)

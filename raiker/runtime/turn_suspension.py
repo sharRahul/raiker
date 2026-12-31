@@ -259,6 +259,7 @@ def approval_outcome(
     reason_code: str | None = None,
     replaced: bool = False,
     failed: bool = False,
+    owner_feedback: str | None = None,
 ) -> dict[str, Any]:
     """The tool result the model is handed when the turn resumes.
 
@@ -273,6 +274,20 @@ def approval_outcome(
     and an approval that was recorded but deliberately not executed for this
     capability.
     """
+    if not approved and owner_feedback and not replaced:
+        # The owner said no *and* what to do instead. Their words are the next
+        # instruction, but not permission: anything it takes asks again.
+        return {
+            "status": "rejected",
+            "executed": False,
+            "owner_feedback": owner_feedback,
+            "note": (
+                "The owner declined this action, so it did not run, and told you "
+                "what to do instead in owner_feedback. Follow that and continue. "
+                "It is not permission: propose any action it needs in the usual "
+                "way, and do not propose the declined action again unchanged."
+            ),
+        }
     if not approved:
         return {
             "status": "rejected",

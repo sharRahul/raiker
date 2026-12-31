@@ -409,6 +409,10 @@ class TestAFailedExecutionStillReachesTheTurn:
         resp = _resolve(client, headers, "appr_1")
         # The response contract is unchanged: the decision could not be carried out.
         assert resp.status_code == 409
+        # It says the yes was recorded, so no card reports that nothing happened.
+        detail = resp.json()["detail"]
+        assert detail["decision_recorded"] is True
+        assert (detail["resume"]["resumable"], detail["resume"]["turn_id"]) == (True, "turn_a")
         assert store.load_approval("appr_1")["status"] == "execution_failed"  # type: ignore[index]
 
         row = store.load_suspended_turn("appr_1")

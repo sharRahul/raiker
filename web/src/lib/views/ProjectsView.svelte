@@ -1695,4 +1695,6 @@
     font-size: var(--text-xs);
     color: var(--text-3);
   }
+  .attach-form { display: grid; gap: var(--space-2); justify-items: start; }
+  .attach-form > * { margin: 0; max-width: 100%; }
 </style>

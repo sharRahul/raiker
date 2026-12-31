@@ -85,6 +85,7 @@ export type AlwaysAllowOffer = {
   approval_id: string;
   kind: string | null;
   subject: string | null;
+  rules_apply: boolean;
 };
 
 /** The owner's answer to a mid-turn question (ADD-22). */
@@ -4106,6 +4107,7 @@ export type LimitRuleLimits = {
 /** QUI-P03 — the limits of an Allow-with-limits rule made from an approval. */
 export type LimitRuleRequest = {
   limits?: Record<string, unknown>;
+  this_command?: boolean;
 };
 
 /** QUI-P09 — the same narrow action, allowed again and again. */
@@ -6650,6 +6652,7 @@ export type ResolveApprovalRequest = {
   approve: boolean;
   reason: string;
   accepted_hunks?: string[] | null;
+  feedback?: string | null;
 };
 
 export type ResolvedExecutable = {
@@ -7677,6 +7680,8 @@ export type TaskReceipt = {
   reads: Record<string, number>;
   changes: TurnReceiptLine[];
   left_computer: string[];
+  duration_ms: number | null;
+  tokens_per_second: number | null;
 };
 
 export type TaskResultsSeen = {
@@ -8014,6 +8019,7 @@ export type TurnReceipt = {
   left_computer: string[];
   output_tokens: number;
   tokens_per_second: number | null;
+  duration_ms: number | null;
   stages: TurnReceiptStage[];
   files: string[];
   failed_reads: TurnReceiptFailedRead[];

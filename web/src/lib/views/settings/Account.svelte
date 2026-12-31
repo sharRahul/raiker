@@ -334,4 +334,5 @@
     .settings-card label { grid-template-columns: minmax(0, 1fr); }
     .settings-card label > input { grid-column: 1; grid-row: auto; margin-top: var(--space-1); }
   }
+  .delete-row .btn { flex: none; white-space: nowrap; }
 </style>

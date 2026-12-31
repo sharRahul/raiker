@@ -295,6 +295,8 @@ class LimitRuleRequest(StrictRequest):
     """
 
     limits: dict[str, Any] = Field(default_factory=dict)
+    #: Cover only the command this approval shows, read from it on the server.
+    this_command: bool = False
 
 
 class ProjectLimitsRequest(StrictRequest):
@@ -1307,6 +1309,11 @@ class ResolveApprovalRequest(StrictRequest):
     # against the approval's own patch and refuses the decision if one names no
     # hunk in it.
     accepted_hunks: list[str] | None = None
+    # What the owner wants done instead, on a decline. It is handed to the
+    # parked turn as the owner's words and grants nothing: whatever the model
+    # tries next is decided again. Kept apart from `reason`, which is the audit
+    # record's own note and never reaches a model.
+    feedback: str | None = None
 
 
 class ReplaceApprovalRequest(StrictRequest):

@@ -479,8 +479,7 @@
 
   <main id="main" class="lock-layout" bind:this={layout} style:padding-bottom={keyboard > 0 ? `${keyboard}px` : undefined} onfocusin={aboveKeyboard} aria-busy={isVerifying || restoring} tabindex="-1">
     <section class="hero">
-      <!-- QUI-V03 / QUI-V04 — the open ring, drawn at size. The eye-orb render
-           and the orbit rings around it are gone: the mark stands on its own. -->
+      <!-- QUI-V03 / QUI-V04 — the Raiker Raven stands on its own. -->
       <div class="core">
         <Logo size={168} />
       </div>
@@ -693,7 +692,12 @@
             I have a backup
           </button>
         {/if}
-        {#if !isFirstRun}
+        {#if signingInRemotely && !isRegister}
+          <!-- The host refuses recovery and other instances from another device. -->
+          <p class="instance-note recovery-note" data-testid="remote-recovery-note">
+            Forgot your password? Reset it on the computer Raiker runs on.
+          </p>
+        {:else if !isFirstRun}
           <div class="divider" aria-hidden="true"><span>or</span></div>
 
           {#if bootstrapAllowed || isRegister}
@@ -808,7 +812,7 @@
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    /* Flat canvas: the open ring is the one figure on this screen, and a glow
+    /* Flat canvas: the raven is the one figure on this screen, and a glow
        behind it was decoration (QUI-V03). */
     background: var(--bg);
     color: var(--text-1);
@@ -992,6 +996,7 @@
     line-height: 1.45;
     text-align: center;
   }
+  .instance-note.recovery-note { margin-top: var(--space-3); }
   .eye-toggle:focus-visible,
   .secondary:focus-visible,
   .verify:focus-visible,
@@ -1103,7 +1108,7 @@
     .lock-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
     .hero { position: static; }
     .core { margin-bottom: var(--space-3); }
-    .core :global(svg) { width: 5rem; height: auto; }
+    .core :global(.logo) { width: 5rem; height: auto; }
     /* Room for the usual two lines, so the form does not move down under a
        finger when the server answers. */
     .hero-message { min-height: 3.75rem; }
@@ -1113,7 +1118,7 @@
   @media (max-height: 30rem) {
     .lock-layout { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-block: var(--space-2); }
     .core { margin-bottom: var(--space-2); }
-    .core :global(svg) { width: 4rem; height: auto; }
+    .core :global(.logo) { width: 4rem; height: auto; }
     .hero { top: 0; }
     .hero-title { font-size: var(--text-xl); }
     .hero-sub { font-size: var(--text-md); }

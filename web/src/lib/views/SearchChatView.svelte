@@ -902,6 +902,10 @@
     border-top: 1px solid var(--border);
     padding-top: var(--space-2);
   }
+  /* A picker is as wide as its longest name unless told otherwise. */
+  .library select,
+  .library input { min-width: 0; max-width: 100%; }
+  .library > * { min-width: 0; max-width: 100%; }
   .library select,
   .library input,
   .rename input {

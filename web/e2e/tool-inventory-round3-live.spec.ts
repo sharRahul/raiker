@@ -187,7 +187,7 @@ test("RT-TOOL-23 — on a proxy host that blocks DNS over HTTPS, a web read fail
     timeout: 240_000,
   });
   if (await card.getByText("Waiting for your decision").isVisible().catch(() => false)) {
-    await card.getByRole("button", { name: /Allow once/ }).click();
+    await card.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   }
   const done = await finished(page);
   await expect(done).toContainText(/look(ed)? up|verif|check where it leads|proxy/i, { timeout: 60_000 });

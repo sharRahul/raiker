@@ -266,3 +266,16 @@ def test_a_wheel_install_reports_no_checkout_and_no_artefacts(tmp_path: Path) ->
     )
     assert plan.source_checkout is None
     assert plan.build_artefacts == []
+
+
+def test_native_launcher_icons(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("RAIKER_ICON_PATH", raising=False)
+    mac = entry_plan(os_name="macos", home=tmp_path)
+    assert mac.path is not None
+    install(mac, activate=False)
+    contents = mac.path / "Contents"
+    info = plistlib.loads((contents / "Info.plist").read_bytes())
+    assert info["CFBundleIconFile"] == "raiker-icon.icns"
+    assert (contents / "Resources" / info["CFBundleIconFile"]).read_bytes().startswith(b"icns")
+    windows = entry_plan(os_name="windows", home=tmp_path)
+    assert "raiker-icon.ico" in windows.described_activation()

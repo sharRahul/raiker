@@ -34,6 +34,7 @@ const EVENT_PHASE: Record<string, PhaseId> = {
   model_request_retried: "act",
   // FIXED-1706 — a reply that had begun repeating itself was closed.
   model_reply_stopped: "act",
+  model_request_stopped: "act",
   model_fallback_engaged: "act",
   model_tool_call_rejected: "act",
   model_tool_calls_dropped: "act",
@@ -219,6 +220,8 @@ export function summarizeEvent(ev: StreamEvent): string {
       return `Retried ${str(p.provider)} / ${str(p.model)} once after ${str(p.reason) || "a connection failure"}.`;
     case "model_reply_stopped":
       return `Stopped a reply from ${str(p.provider)} / ${str(p.model)} that was repeating itself.`;
+    case "model_request_stopped":
+      return `Stopped the request to ${str(p.provider)} / ${str(p.model)} because you asked.`;
     case "model_fallback_engaged":
       return `Switched to ${str(p.provider)} / ${str(p.model)} (fallback ${str(p.fallback_rank)})${
         p.after_provider ? ` because ${str(p.after_provider)} was unavailable${p.after_reason ? ` — ${str(p.after_reason)}` : ""}` : ""

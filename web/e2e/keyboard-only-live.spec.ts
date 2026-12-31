@@ -125,9 +125,9 @@ test("KB-05 — approve: Approvals and its decisions are reachable by keyboard",
   await tabTo(page, /^Approvals/);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/approvals/);
-  const decisions = page.getByRole("button", { name: /^(Approve|Deny|Allow|Reject)/ });
+  const decisions = page.getByRole("button", { name: /^(Yes, |No$|Approve|Decline)/ });
   if ((await decisions.count()) > 0) {
-    await tabTo(page, /^(Approve|Allow)/);
+    await tabTo(page, /^(Yes, |No$|Approve)/);
   } else {
     // Nothing waiting: the page still says so in words a keyboard user reaches.
     await expect(page.getByRole("main")).toContainText(/Nothing|No approvals|waiting/i);

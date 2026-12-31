@@ -155,10 +155,10 @@ test("a real Build turn's outcome says where it ran and what it can claim", asyn
       );
     await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
     await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
-    if (await decisions.getByRole("button", { name: "Accept" }).first().isVisible().catch(() => false)) break;
+    if (await decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().isVisible().catch(() => false)) break;
   }
   await expect(decisions.getByText("NOTES.md").first()).toBeVisible({ timeout: 60_000 });
-  await decisions.getByRole("button", { name: "Accept" }).first().click();
+  await decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().click();
 
   const outcome = page.getByTestId("build-outcome").last();
   await expect(outcome).toHaveAttribute("data-outcome", "completed_unverified", { timeout: 300_000 });

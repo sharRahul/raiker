@@ -273,7 +273,7 @@ test("Build closes the loop: run the tests, read the failure, fix, re-run, green
   let approvals = 0;
   const deadline = Date.now() + 780_000;
   while (Date.now() < deadline) {
-    const accept = page.getByRole("button", { name: "Accept", exact: true }).first();
+    const accept = page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first();
     const done = page.getByTestId("turn-control");
     if (await accept.isVisible().catch(() => false)) {
       if (approvals === 0) await capture(page, join(SHOTS, "07-build-approval-interrupts.png"));
@@ -330,10 +330,10 @@ test("a narrow window steps the workbench aside for an approval", async ({ page 
   await page.getByRole("button", { name: /background work/i }).first().click();
   await expect(page.getByRole("dialog", { name: "Background work" })).toBeVisible();
   // UX-BUILD-03 — the drawer was over the transcript; the approval takes priority.
-  await expect(page.getByRole("button", { name: "Accept", exact: true }).first()).toBeVisible({ timeout: 300_000 });
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first()).toBeVisible({ timeout: 300_000 });
   await expect(page.getByRole("dialog", { name: "Background work" })).toBeHidden();
   await capture(page, join(SHOTS, "09-build-approval-over-drawer-1024.png"));
-  await page.getByRole("button", { name: "Accept", exact: true }).first().click();
+  await page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first().click();
   await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
 });
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, ApiError, type ElicitationField, type ElicitationQuestion } from "../api";
   import { knownReasonCopy } from "../reasonCodes";
+  import ChoiceList from "./ChoiceList.svelte";
 
   /**
    * A connected server's question, asked mid-call (MCP elicitation).
@@ -136,11 +137,19 @@
       <p class="address"><code>{question.url}</code></p>
       <p class="hint">Check the site before you open it. Anything you enter there goes to that site, not to Raiker.</p>
       {#if errors[question.question_id]}<p class="error" role="alert">{errors[question.question_id]}</p>{/if}
-      <div class="actions">
-        <button type="button" class="btn btn-primary btn-sm" disabled={sending === question.question_id} onclick={() => openPage(question)}>Open page</button>
-        <button type="button" class="btn btn-ghost btn-sm" disabled={sending === question.question_id} onclick={() => void reply(question, "decline")}>Don't open</button>
-        <button type="button" class="btn btn-ghost btn-sm" disabled={sending === question.question_id} onclick={() => void reply(question, "cancel")}>Not now</button>
-      </div>
+      <ChoiceList
+        label={`${question.server} asks to open a page`}
+        disabled={sending === question.question_id}
+        choices={[
+          { id: "open", label: "Yes, open the page" },
+          { id: "decline", label: "No, don't open it" },
+          { id: "cancel", label: "Not now" },
+        ]}
+        onpick={(id) => {
+          if (id === "open") openPage(question);
+          else void reply(question, id === "decline" ? "decline" : "cancel");
+        }}
+      />
     {:else}
     <form onsubmit={(event) => { event.preventDefault(); void reply(question, "accept"); }}>
       {#each question.fields as field (field.name)}

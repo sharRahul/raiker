@@ -120,7 +120,7 @@ async function acceptEverything(page: Page): Promise<void> {
   const decisions = page.locator("section.decisions");
   for (let step = 0; step < 8; step += 1) {
     await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 300_000 });
-    const accept = decisions.getByRole("button", { name: "Accept" }).first();
+    const accept = decisions.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first();
     await accept.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
     if (!(await accept.isVisible().catch(() => false))) return;
     await accept.click();

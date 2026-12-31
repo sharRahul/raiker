@@ -141,7 +141,7 @@ test("RT-TOOL-04 — edit_file replaces every occurrence after one approval (TOO
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card.getByText("Waiting for your decision")).toBeVisible({ timeout: 240_000 });
   await capture(page, `${SHOTS}/04-replace-all-approval.png`, card);
-  await card.getByRole("button", { name: /Allow once/ }).click();
+  await card.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   if (SERVED_WORKSPACE !== "") {
     // The approved edit runs as the turn resumes; the file is the evidence.
     await expect
@@ -166,16 +166,16 @@ test("RT-TOOL-05 — a question marks the recommended option and previews a choi
   );
   const card = page.getByTestId("clarify-card");
   await expect(card).toBeVisible({ timeout: 180_000 });
-  const recommended = card.locator(".option").filter({ hasText: "Recommended" });
+  const recommended = card.locator(".choice").filter({ hasText: "Recommended" });
   await expect(recommended).toHaveCount(1);
   await expect(recommended).toContainText("For loop");
   // Recommended is a tag, never a pre-selection.
-  await expect(card.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(card.locator(".choice.picked")).toHaveCount(0);
   await expect(card.getByTestId("clarify-preview")).toHaveCount(0);
-  await card.getByRole("radio", { name: /Comprehension/ }).check();
+  await card.getByRole("button", { name: /Comprehension/ }).click();
   await expect(card.getByTestId("clarify-preview")).toContainText("[print(item) for item in items]");
   await capture(page, `${SHOTS}/05-question-recommended-preview.png`, card);
-  await card.getByRole("button", { name: "Confirm and continue" }).click();
+  await card.getByRole("button", { name: "Send answer" }).click();
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible({ timeout: 240_000 });
 });
 

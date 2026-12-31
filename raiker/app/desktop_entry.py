@@ -69,6 +69,7 @@ class DesktopEntryPlan:
     directories: tuple[Path, ...]
     activate: list[list[str]]
     note: str
+    bundle_icon: Path | None = None
 
     @property
     def path(self) -> Path | None:
@@ -125,7 +126,7 @@ def entry_plan(
     if icon is None:
         from raiker.assets import icon_path
 
-        icon = icon_path()
+        icon = icon_path(platform=name)
     if name == "linux":
         return _linux_plan(root, command, icon)
     if name == "macos":
@@ -195,7 +196,7 @@ def _macos_plan(home: Path, command: list[str], icon: Path | None) -> DesktopEnt
     plist = bundle / "Contents" / "Info.plist"
     resources = bundle / "Contents" / "Resources"
     icon_line = (
-        "    <key>CFBundleIconFile</key>\n    <string>raiker-icon.png</string>\n"
+        f"    <key>CFBundleIconFile</key>\n    <string>raiker-icon{icon.suffix}</string>\n"
         if icon is not None
         else ""
     )
@@ -236,6 +237,7 @@ exec {shlex.join(command)}
         files=files,
         executable=(runner,),
         directories=(bundle,),
+        bundle_icon=icon,
         # Tells Launch Services the bundle exists now rather than at the next
         # scan, so it is searchable from Spotlight immediately.
         activate=[
@@ -351,14 +353,12 @@ def _copy_icon(plan: DesktopEntryPlan) -> None:
     """
     if not plan.directories:
         return
-    from raiker.assets import ICON_FILENAME, icon_path
-
-    source = icon_path()
+    source = plan.bundle_icon
     if source is None:
         return
     resources = plan.directories[0] / "Contents" / "Resources"
     resources.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, resources / ICON_FILENAME)
+    shutil.copyfile(source, resources / f"raiker-icon{source.suffix}")
 
 
 def uninstall(plan: DesktopEntryPlan) -> ServiceActionResult:

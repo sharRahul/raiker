@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -257,7 +258,7 @@ def test_approving_an_mcp_call_runs_it_and_hands_the_turn_its_output(
     owner: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """As in Claude: Allow once on an MCP tool call runs that call, once."""
+    """Allow once on an MCP tool call runs that call, once."""
     client, h, ws = owner
     seen: list[tuple[str, dict[str, Any], bool]] = []
 
@@ -332,3 +333,134 @@ def test_an_mcp_tool_always_allow_names_exactly_that_tool() -> None:
     assert not subject_grants.subject_covers(pattern, "mcp__docs__delete", {})
     assert not subject_grants.subject_covers(pattern, "mcp__other__search", {})
     assert not subject_grants.valid_pattern("mcp:not-an-mcp-tool")
+
+
+def _shell_turn(tmp_path: Path, command: str) -> tuple[Any, Any]:
+    """An orchestrator whose model runs *command*, in a Careful conversation."""
+    import dataclasses
+
+    from raiker.models.contracts import ModelResponse, ToolCallProposal
+    from tests.test_model_tool_call_loop import FakeRouter, _envelope, _orchestrator
+
+    call = ToolCallProposal(call_id="c1", tool_name="shell", arguments={"command": command})
+    router = FakeRouter(
+        [
+            ModelResponse(text="", tool_calls=[call], finish_reason="tool_calls"),
+            ModelResponse(text="Done.", finish_reason="stop"),
+        ]
+    )
+    orchestrator = _orchestrator(tmp_path, router)
+    envelope = _envelope("run it")
+    envelope = dataclasses.replace(
+        envelope,
+        options=dataclasses.replace(envelope.options, capability_modes={"shell_execution": "ask"}),
+    )
+    orchestrator.tool_broker.store.create_session(envelope.session_id, str(tmp_path), user_id="owner")
+    return orchestrator, envelope
+
+
+def _exact_rule(broker: Any, session_id: str, command: str) -> None:
+    from raiker.runtime.authority import grant_limits
+
+    person = Principal(
+        principal_id=broker.principal_id, principal_type=PrincipalType.HUMAN, display_name="Owner"
+    )
+    limits, hours = grant_limits.clean(
+        {"scope": "conversation", "max_uses": 100, "expires_hours": 8},
+        session_id=session_id,
+        command=grant_limits.exact_command({"command": command}),
+    )
+    broker.store.insert_standing_grant(
+        grants.build_grant_record(
+            principal_id=broker.principal_id,
+            granted_by=person,
+            action_type="shell",
+            tool_name="shell",
+            scope_pattern="*",
+            risk_ceiling="high",
+            ttl_days=hours / 24,
+            limits_json=json.dumps(limits),
+        )
+    )
+
+
+def test_dont_ask_again_in_this_conversation_holds_in_careful_for_that_command_only(tmp_path: Path) -> None:
+    from tests.factories import tool_action
+
+    orchestrator, envelope = _shell_turn(tmp_path, "npm test")
+    broker = orchestrator.tool_broker
+    _exact_rule(broker, envelope.session_id, "npm test")
+
+    def covered(arguments: dict[str, Any], session_id: str = envelope.session_id) -> bool:
+        action = tool_action("shell", arguments, risk_level="high", requires_approval=True)
+        return broker._covering_limit_rule(action, session_id, exact_command_only=True) is not None
+
+    assert covered({"command": "npm test"})
+    assert not covered({"command": "npm test -- --watch"})
+    assert not covered({"command": "npm test && rm -rf x"})
+    assert not covered({"command": "npm test", "cwd": "elsewhere"})
+    assert not covered({"command": "npm test", "background": True})
+    broker.store.create_session("sess_other", str(tmp_path), user_id="owner")
+    assert not covered({"command": "npm test"}, "sess_other")
+
+
+def test_careful_runs_the_answered_command_and_still_asks_about_another(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.test_model_tool_call_loop import _handle
+
+    for command, asks in (("npm test", False), ("npm install", True)):
+        ws = tmp_path / command.replace(" ", "-")
+        ws.mkdir()
+        orchestrator, envelope = _shell_turn(ws, command)
+        broker = orchestrator.tool_broker
+        _exact_rule(broker, envelope.session_id, "npm test")
+        used: list[str] = []
+        real = broker._execute_preapproved_action
+
+        def seen(
+            *args: Any, _real: Any = real, _used: list[str] = used, **kwargs: Any
+        ) -> Any:
+            _used.append(kwargs["approval_mode"])
+            return _real(*args, **kwargs)
+
+        monkeypatch.setattr(broker, "_execute_preapproved_action", seen)
+        response = _handle(orchestrator, envelope)
+        assert (response.status == "needs_approval") is asks, command
+        assert ("limit_rule" in used) is not asks, command
+
+
+def test_a_rule_for_this_command_is_read_from_the_approval(owner: Any) -> None:  # noqa: F811
+    client, h, ws = owner
+    limits = {"scope": "conversation", "max_uses": 100, "expires_hours": 8}
+    approval_id = _approval_for_owner(ws, "shell", {"command": "npm test"})
+    made = client.post(
+        f"/api/approvals/{approval_id}/limit-rule",
+        json={"limits": {**limits, "command": {"command": "rm -rf /"}}, "this_command": True},
+        headers=h,
+    )
+    assert made.status_code == 200, made.text
+    assert "Only the command npm test" in made.json()["grant"]["limits_words"]
+    write = _approval_for_owner(ws, "write_file", {"path": "a.txt", "text": "x"})
+    refused = client.post(
+        f"/api/approvals/{write}/limit-rule", json={"limits": limits, "this_command": True}, headers=h
+    )
+    assert (refused.status_code, refused.json()["detail"]["reason_code"]) == (422, "grant_limit_not_a_command")
+
+
+def test_the_card_is_told_when_the_turn_asks_whatever_the_rules(owner: Any) -> None:  # noqa: F811
+    from raiker.storage.sqlite import SQLiteStore
+
+    client, h, ws = owner
+    approval_id = _approval_for_owner(ws, "shell", {"command": "npm test"})
+    url = f"/api/approvals/{approval_id}/always-allow"
+    assert client.get(url, headers=h).json()["rules_apply"] is True
+    SQLiteStore(ws).insert_suspended_turn(
+        {
+            "approval_id": approval_id, "session_id": "sess_shell", "turn_id": "turn_shell",
+            "request_id": "req_1", "principal_id": "principal_owner", "action_id": "act_shell",
+            "tool_name": "shell", "call_id": "c1", "prompt_text": "x", "messages_json": "[]",
+            "options_json": '{"capability_modes": {"shell_execution": "ask"}}', "client_json": "{}",
+        }
+    )
+    assert client.get(url, headers=h).json()["rules_apply"] is False

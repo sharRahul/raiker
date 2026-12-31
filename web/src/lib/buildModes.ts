@@ -220,11 +220,13 @@ export function buildPrimaryAction(mode: BuildMode): string {
  * TOOL-09 — leaving Plan is the owner's decision, made on the plan itself.
  *
  * A Plan turn changes nothing, so a plan it wrote is a proposal. When one is
- * on screen with work still to do, the plan card offers to approve it: the
- * posture moves to Suggest changes (every change still asks) and the turn is
- * told to go ahead. Nothing moves to acting without that press.
+ * on screen with work still to do, the plan card asks whether to go ahead:
+ * asking before each change (Suggest changes), or within the owner's standing
+ * permissions (Run within limits), which adds no authority of its own. A no
+ * stays in Plan with the owner's words. Nothing moves to acting without a yes.
  */
 export const APPROVED_PLAN_PROMPT = "Go ahead with the plan. Every change still asks me first.";
+export const APPROVED_PLAN_WITHIN_LIMITS_PROMPT = "Go ahead with the plan, within my permissions.";
 
 export function offerPlanApproval(
   mode: BuildMode,

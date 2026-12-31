@@ -369,6 +369,7 @@
 </section>
 
 <style>
+  .section-heading { margin-bottom: var(--space-3); }
   .section-heading h2 { margin: 0; }
   .section-heading p { color: var(--text-2); margin: 0.3rem 0 var(--space-5); }
   .card { margin-bottom: var(--space-4); }

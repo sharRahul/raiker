@@ -1,6 +1,6 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
-import { applyTheme, loadThemeChoice } from "./lib/theme";
+import { applyTheme, loadThemeChoice, startIconTheme } from "./lib/theme";
 import { applyAccent, loadAccent } from "./lib/accent";
 import { startDesktopShell } from "./lib/desktopShell";
 import { watchKeyboard } from "./lib/keyboardRoom";
@@ -8,6 +8,7 @@ import "./app.css";
 
 // Apply the stored theme before mounting so there is no flash of the wrong theme.
 applyTheme(loadThemeChoice());
+startIconTheme();
 applyAccent(loadAccent());
 // In Raiker's desktop window, mark the document before the first frame so the
 // window chrome is right from the start; in a browser this does nothing.

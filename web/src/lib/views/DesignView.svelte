@@ -1,4 +1,6 @@
 <script lang="ts">
+  import TurnSpeed from "../components/TurnSpeed.svelte";
+  import { duration } from "../turnReceipt";
   import { dropKeyboard } from "../keyboardRoom";
   import { failure as recoveryFailure } from "../errorCopy";
   import { isSendKeystroke, sendHint } from "../sendKey";
@@ -103,6 +105,8 @@
   let gatesRead = $state<"reading" | "read" | "failed">("reading");
   let models = $state<ModelsView | null>(null);
   let busy = $state(false);
+  /** How long the last picture took; images have no tokens to count. */
+  let madeIn = $state<number | null>(null);
   /** What is being made, shown on the placeholder while the provider works. */
   let generatingPrompt = $state("");
   const generatingAspect = $derived.by(() => {
@@ -742,6 +746,8 @@
     const sentText = sentDraft.text;
     busy = true;
     generatingPrompt = sentText.trim();
+    madeIn = null;
+    const startedAt = performance.now();
     dropKeyboard();
     failure = null;
     // REM-DESIGN-02 — what this request made, so it can be put on the canvas
@@ -767,6 +773,7 @@
           : {}),
       });
       made = created.generation_id;
+      madeIn = Math.round(performance.now() - startedAt);
       if (sentDraft.text === sentText) sentDraft.text = "";
     } catch (error) {
       failure =
@@ -1019,6 +1026,8 @@
           <span class="generating-prompt">{generatingPrompt}</span>
         </figcaption>
       </figure>
+    {:else if madeIn !== null && uiPrefs.turnSummary}
+      <p class="made-in" role="status">Made in {duration(madeIn)}</p>
     {/if}
   </div>
 
@@ -1062,6 +1071,9 @@
         <!-- The answer is model prose, so it renders the way Chat renders one;
              printed raw it showed the model's markdown as asterisks. -->
         <div class="research-body research-answer"><Markdown text={research.answer} /></div>
+        {#if uiPrefs.turnSummary && researchSession !== null && research.turnId && !researchWaiting}
+          <p class="research-body research-note"><TurnSpeed sessionId={researchSession} turnId={research.turnId} /></p>
+        {/if}
         {#if researchSourcesNote}
           <p class="research-body research-note" role="status">{researchSourcesNote}</p>
         {/if}
@@ -1490,4 +1502,5 @@
   @media (prefers-reduced-motion: reduce) {
     .generating-sheen, .generating-tile { animation: none; }
   }
+  .made-in { margin: var(--space-2) 0 0; color: var(--text-3); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 </style>

@@ -49,7 +49,10 @@ def pyinstaller_command(
         "--noconfirm",
         "--clean",
         "--onedir",
-        *(["--windowed"] if platform_name == "win32" else []),
+        *(
+            ["--windowed", "--icon", str(source_root / "raiker" / "assets" / "raiker-icon.ico")]
+            if platform_name == "win32" else []
+        ),
         "--name",
         "Raiker",
         "--paths",

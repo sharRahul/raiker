@@ -303,6 +303,7 @@ EVENT_TYPES = {
     "model_request_retried",
     # FIXED-1706 — Raiker closed a reply that had begun repeating itself.
     "model_reply_stopped",
+    "model_request_stopped",
     "model_profile_selected",
     # Which of a provider's models the owner keeps offered in every picker. A
     # separate decision from selecting the default, and separately audited.

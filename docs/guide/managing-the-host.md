@@ -419,7 +419,8 @@ Open **Settings → Security → Remote access**. It is off by default
 From another device, sign in with your password **and** a code. Password
 alone is not enough, and a session made on this computer does not work from
 another device. Password recovery, instances, host Quit and Restart, and
-remote-access changes are refused from other devices. **Turn off** works from
+remote-access changes are refused from other devices; the sign-in page there
+says to reset a password on the computer Raiker runs on. **Turn off** works from
 any signed-in device and takes effect at once; **Details → Go back** restores
 the previous setting for the next start. If a saved setting cannot open at
 start, Raiker falls back to the previous one or to this device only, and says

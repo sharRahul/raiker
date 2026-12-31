@@ -70,6 +70,7 @@
   import { retryConfirmation, retryConsequence } from "../conversationCommands";
   import TurnEvidence from "../components/TurnEvidence.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
+  import TurnSpeed from "../components/TurnSpeed.svelte";
   import BuildFileTarget from "../components/BuildFileTarget.svelte";
   import ModelEvidence from "../components/ModelEvidence.svelte";
   import RewindPanel from "../components/RewindPanel.svelte";
@@ -111,6 +112,7 @@
   } from "../apiTypes";
   import {
     APPROVED_PLAN_PROMPT,
+    APPROVED_PLAN_WITHIN_LIMITS_PROMPT,
     BUILD_WRITE_CAPABILITIES,
     buildMode,
     DEFAULT_BUILD_MODE,
@@ -190,6 +192,10 @@
   import { reportForegroundWork } from "../liveWork.svelte";
   import { announceResponseReady } from "../desktopNotice";
   import { delivery } from "../deliveryPolicy.svelte";
+  import ChoiceList from "../components/ChoiceList.svelte";
+  import DecisionChoices from "../components/DecisionChoices.svelte";
+  import TellInstead from "../components/TellInstead.svelte";
+  import { approvalAsk } from "../approvalDecision";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import { OWNER_QUESTION_TOOL } from "../clarify";
   import {
@@ -504,6 +510,10 @@
       const detail = await api.session(id);
       if (request !== historyRequest || sessionId !== id) return;
       sessionPresetId = detail.session?.preset_id ?? null;
+      // A Build turn runs inside its conversation's own project. Opened from a
+      // link or another project, the picker still named whichever was current,
+      // so the next message was refused or would have named the wrong one.
+      if (detail.session?.project_id) setWorkProject(detail.session.project_id);
       const parked = parkedByTurn(detail);
       // Number the restored turns from 1 so the next turn continues after
       // them; resetting after the map reused a restored turn's id (a
@@ -1480,11 +1490,13 @@
     }
   }
 
-  /** TOOL-09 — the owner approves the plan: Suggest changes, and go ahead. */
-  function approvePlan() {
+  /** TOOL-09 — the owner's answer to a plan: go ahead, or keep planning. */
+  let replanning = $state(false);
+  function answerPlan(next: BuildMode, text: string) {
     if (streaming) return;
-    setMode("edit");
-    draft.text = APPROVED_PLAN_PROMPT;
+    replanning = false;
+    setMode(next);
+    draft.text = text;
     void submit();
   }
 
@@ -2382,6 +2394,20 @@
     if (typeof scrollEl?.scrollTo === "function") scrollEl.scrollTo({ top: scrollEl.scrollHeight });
   }
 
+  // The list arrives after the turn has ended and scrolled, so a new decision
+  // would otherwise open with its answers below the fold.
+  let decisionsShown = 0;
+  $effect(() => {
+    const count = review.approvals.length;
+    const grew = count > decisionsShown;
+    decisionsShown = count;
+    if (!grew || anchoredTurnId) return;
+    void tick().then(() => {
+      const last = [...(scrollEl?.querySelectorAll(".decision") ?? [])].at(-1);
+      if (typeof last?.scrollIntoView === "function") last.scrollIntoView({ block: "nearest" });
+    });
+  });
+
   // MEM-08 — land on the exchange the link named, as Chat does. The anchor is
   // spent on arrival so a reload opens the conversation as it is.
   let anchorNotice = $state<string | null>(null);
@@ -2579,14 +2605,20 @@
     <section class="decisions" aria-label="Waiting on you">
       <h2>Waiting on you</h2>
       {#each items as approval (approval.approval_id)}
-        <div class="decision" use:shownInline={approval.approval_id}>
-          <div class="decision-head">
-            <span class="decision-title">{humanize(approval.tool_name)}</span>
-            <Badge variant={approvalBadge(approval.status)} label={`${approval.risk_level} risk`} />
-          </div>
-          <p class="decision-meta">
-            {humanize(approval.capability)} · raised {relativeTime(approval.created_at)}
-          </p>
+        <div class="decision" class:question={approval.tool_name === OWNER_QUESTION_TOOL} use:shownInline={approval.approval_id}>
+          {#if approval.tool_name !== OWNER_QUESTION_TOOL}
+            {@const ask = approvalAsk(approval.tool_name, /^https?:/.test(approval.target) ? { url: approval.target } : null)}
+            <div class="decision-head">
+              <span class="decision-title">{ask.question}</span>
+              <Badge variant={approvalBadge(approval.status)} label={`${approval.risk_level} risk`} />
+            </div>
+            {#if approval.target && !review.diffs[approval.approval_id]?.diff}
+              <pre class="decision-subject">{approval.target}</pre>
+            {/if}
+            <p class="decision-meta">
+              {humanize(approval.capability)} · raised {relativeTime(approval.created_at)}
+            </p>
+          {/if}
           {#if approval.tool_name === OWNER_QUESTION_TOOL}
             <!-- QUI-F02 — a question is answered, never accepted. -->
             <ClarifyCard
@@ -2657,40 +2689,20 @@
               </div>
             </div>
           {:else}
-            <div class="decision-actions">
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                disabled={review.busy === approval.approval_id}
-                onclick={() => review.resolve(approval, true)}
-              >
-                Accept
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm"
-                disabled={review.busy === approval.approval_id}
-                onclick={() => review.resolve(approval, false)}
-              >
-                Reject
-              </button>
-              {#if approval.status === "pending" && review.diffs[approval.approval_id]?.editable}
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  disabled={review.busy === approval.approval_id}
-                  onclick={() =>
-                    (review.edits = {
-                      ...review.edits,
-                      [approval.approval_id]:
-                        review.diffs[approval.approval_id]?.editable ?? "",
-                    })}
-                >
-                  Edit…
-                </button>
-              {/if}
-              <a class="btn btn-ghost btn-sm" href="#/approvals">Open in Approvals</a>
-            </div>
+            <DecisionChoices
+              approvalId={approval.approval_id}
+              view={approval}
+              yes={review.hunks[approval.approval_id] !== undefined ? "Yes, with the parts I kept" : undefined}
+              recordOnly={Boolean(review.recordOnly[approval.approval_id])}
+              busy={review.busy === approval.approval_id}
+              disabled={streaming}
+              decide={(approve, options) => review.resolve(approval, approve, options)}
+              onedit={approval.status === "pending" && review.diffs[approval.approval_id]?.editable
+                ? () => (review.edits = { ...review.edits, [approval.approval_id]: review.diffs[approval.approval_id]?.editable ?? "" })
+                : null}
+              onnote={(note) => (review.ruleNote = note)}
+            />
+            <a class="decision-link" href="#/approvals">Open in Approvals</a>
           {/if}
           {/if}
         </div>
@@ -2924,10 +2936,27 @@
       <div class="plan-slot">
         <PlanChecklist {plan} bind:collapsed={planCollapsed} />
         {#if offerPlanApproval(mode, plan, streaming)}
-          <div class="plan-approval" role="group" aria-label="Approve this plan">
-            <span>Made in Plan, so nothing has changed yet.</span>
-            <button type="button" class="btn btn-primary btn-sm" onclick={approvePlan}>Approve plan · Suggest changes</button>
-          </div>
+          <section class="plan-approval" aria-label="Approve this plan">
+            <p><strong>Go ahead with this plan?</strong> Nothing has changed yet.</p>
+            {#if replanning}
+              <TellInstead id="replan" label="What should change in the plan?" send="Keep planning"
+                onsend={(text) => answerPlan("plan", text)} oncancel={() => (replanning = false)} />
+            {:else}
+              <ChoiceList
+                label="Go ahead with this plan?"
+                choices={[
+                  { id: "edit", label: "Yes, and ask me before each change" },
+                  { id: "auto", label: "Yes, and work within my limits", detail: "Follows your standing permissions." },
+                  { id: "plan", label: "No, keep planning and tell Raiker what to change" },
+                ]}
+                onpick={(id) => {
+                  if (id === "edit") answerPlan("edit", APPROVED_PLAN_PROMPT);
+                  else if (id === "auto") answerPlan("auto", APPROVED_PLAN_WITHIN_LIMITS_PROMPT);
+                  else replanning = true;
+                }}
+              />
+            {/if}
+          </section>
         {/if}
       </div>
     {/if}
@@ -3053,7 +3082,9 @@
                  order. Build is where a turn makes the most of them, and where
                  a silent one was hardest to account for. -->
             <ToolActivity rows={toolRows} />
-            {#if turn.response?.status === "needs_approval" || turn.resumeState}
+            <!-- The card below already says it is waiting; the line stays for
+                 a decision listed elsewhere, or when it carries a button. -->
+            {#if (turn.response?.status === "needs_approval" || turn.resumeState) && (liveChannelDown || (turn.resumeState ?? "waiting") !== "waiting" || !review.approvals.some((approval) => belongsToTurn(approval, turn)))}
               <!-- BUG-24 — parity with Chat: the parked turn states its own
                    status and flips the moment a decision lands anywhere. -->
               <div class="parked" class:continuing={turn.resumeState === "continuing"}>
@@ -3079,7 +3110,7 @@
             {/if}
             {@render decisions(review.approvals.filter((approval) => belongsToTurn(approval, turn)))}
             {#if review.notice && review.noticeTurnId && review.noticeTurnId === turn.response?.turn_id}
-              <p class="line-notice" role="status">{review.notice}</p>
+              <p class="line-notice" role="status">{review.notice} {#if review.ruleNote}{review.ruleNote}{/if}</p>
             {/if}
 
 
@@ -3146,9 +3177,12 @@
                     title="Make this a goal"
                   ><Icon name="goal" size="sm" /></button>
                 {/if}
+                {#if uiPrefs.turnSummary && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
+                  <TurnSpeed {sessionId} turnId={turn.response.turn_id} />
+                {/if}
                 </div>
               {/if}
-            {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && !turn.refusal}
+            {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && turn.response.status !== "stopped" && !turn.refusal}
               <!-- BUG-73 / BUG-206 — see ChatView: a turn with no answer reports
                    its state, never a claim about whether anything ran, and the
                    parked case is left to the row and the card that state it. -->
@@ -3264,7 +3298,7 @@
       {/each}
 
       {@render decisions(review.approvals.filter((approval) => !turns.some((turn) => belongsToTurn(approval, turn))))}
-      {#if review.notice && !turns.some((turn) => review.noticeTurnId && review.noticeTurnId === turn.response?.turn_id)}<p class="line-notice" role="status">{review.notice}</p>{/if}
+      {#if review.notice && !turns.some((turn) => review.noticeTurnId && review.noticeTurnId === turn.response?.turn_id)}<p class="line-notice" role="status">{review.notice} {#if review.ruleNote}{review.ruleNote}{/if}</p>{/if}
 
       {#if pauseNotice}<p class="line-notice" role="status">{pauseNotice}</p>{/if}
 
@@ -3941,14 +3975,14 @@
 
 
   .plan-approval {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
     gap: var(--space-2);
     margin-top: var(--space-2);
     font-size: var(--text-sm);
     color: var(--text-2);
   }
+  .plan-approval p { margin: 0; }
+  .plan-approval strong { color: var(--text-1); }
   .plan-slot {
     flex: 0 0 auto;
     margin-bottom: var(--space-3);
@@ -4059,24 +4093,27 @@
     }
   }
   .decisions {
-    border: 1px solid var(--warn-border);
-    background: var(--warn-soft);
-    border-radius: var(--r-md);
-    padding: var(--space-3);
+    box-sizing: border-box;
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
+    width: 680px;
+    max-width: 100%;
   }
   .decisions h2 {
     margin: 0;
-    font-size: var(--text-md);
+    font-size: var(--text-xs);
+    font-weight: 600;
     color: var(--warn);
   }
   .decision {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    padding: 0.55rem 0.7rem;
+    min-width: 0;
+    background: var(--approval-bg);
+    border: 1px solid var(--approval-edge);
+    border-radius: var(--approval-radius);
+    padding: var(--approval-pad);
   }
+  /* A question brings its own card. */
+  .decision.question { padding: 0; border: 0; background: none; }
   .decision-head {
     display: flex;
     align-items: center;
@@ -4084,9 +4121,22 @@
     gap: var(--space-2);
   }
   .decision-title {
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     font-weight: 650;
   }
+  .decision-subject {
+    margin: 0.35rem 0;
+    padding: var(--space-2) var(--space-3);
+    max-height: 12rem;
+    overflow: auto;
+    border-radius: var(--r-sm);
+    background: var(--sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .decision-link { display: inline-block; margin-top: var(--space-2); font-size: var(--text-xs); }
   .decision-record-only {
     margin: 0.2rem 0 0.5rem;
     padding: 0.4rem 0.6rem;
@@ -4120,14 +4170,13 @@
   }
 
   .turn-attachments { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
-  .response-actions { display: inline-flex; align-items: center; gap: 0.15rem; }
+  .response-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; margin-top: var(--space-2); }
   .copy-message {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 28px;
     height: 28px;
-    margin-top: var(--space-2);
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
@@ -4237,7 +4286,9 @@
     transition: opacity var(--motion-fast, 120ms) var(--ease, ease);
   }
   .turn-meta > :global(*) { margin-top: 0 !important; }
-  .turn-meta:not(.turn-meta-latest):not(:has(details[open])):not(:focus-within) { opacity: 0; }
+  @media (hover: hover) {
+    .turn-meta:not(.turn-meta-latest):not(:has(details[open])):not(:focus-within) { opacity: 0; }
+  }
   .turn:hover .turn-meta,
   .turn:focus-within .turn-meta { opacity: 1; }
   .refusal-line {
@@ -4277,6 +4328,7 @@
   }
   .build-starter {
     display: flex;
+    height: 100%;
     align-items: center;
     gap: var(--space-2);
     width: 100%;

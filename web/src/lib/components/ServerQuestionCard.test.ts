@@ -102,7 +102,7 @@ describe("ServerQuestionCard", () => {
     expect(screen.getByText("https://auth.example.com/connect?state=x")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Send answer" })).not.toBeInTheDocument();
     expect(open).not.toHaveBeenCalled();
-    await fireEvent.click(screen.getByRole("button", { name: "Open page" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Yes, open the page" }));
     expect(open).toHaveBeenCalledWith("https://auth.example.com/connect?state=x", "_blank", "noopener,noreferrer");
     await waitFor(() => {
       const post = fetchMock.mock.calls.find(([url, init]) => String(url).includes("/api/elicitations/elicit_1") && init?.method === "POST");

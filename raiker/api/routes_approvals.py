@@ -639,6 +639,15 @@ async def resolve_approval(
     if str(approval_row.get("tool_name", "")) == OWNER_QUESTION_TOOL:
         raise refusal(status.HTTP_409_CONFLICT, "approval_is_a_question")
 
+    # What to do instead belongs to a decline, and is bounded like every other
+    # free text that reaches a model. Checked before anything is recorded.
+    feedback = (body.feedback or "").strip() or None
+    if feedback is not None:
+        if body.approve:
+            raise refusal(status.HTTP_400_BAD_REQUEST, "feedback_requires_decline")
+        if len(feedback) > MAX_FREE_TEXT_ANSWER_CHARS:
+            raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "answer_too_long")
+
     # B14 — the owner accepted part of the change set. Recorded as a decision
     # before anything runs, so what executes is decided by a row rather than by
     # an argument travelling beside a request, and validated here against the
@@ -699,7 +708,7 @@ async def resolve_approval(
                 # without this left the turn suspended with no outcome: never
                 # resumable, the model never shown the failure it was asked to
                 # fix, and the edit → test → fix loop dead at its first red test.
-                _record_resume_outcome(
+                resume = _record_resume_outcome(
                     request,
                     store,
                     approval_id,
@@ -711,6 +720,20 @@ async def resolve_approval(
                         artifacts=dict(execution.artifacts),
                         reason_code=execution.reason_code,
                     ),
+                )
+                # Said outright, because the status and the reason are the same
+                # as for an action governance stopped before it ran: a card that
+                # could not tell them apart said "nothing ran" after a red test.
+                raise HTTPException(
+                    status_code=_EXECUTION_ERRORS.get(
+                        execution.reason_code or "", status.HTTP_409_CONFLICT
+                    ),
+                    detail={
+                        "ok": False,
+                        "reason_code": execution.reason_code,
+                        "decision_recorded": True,
+                        "resume": resume,
+                    },
                 )
             raise refusal(_EXECUTION_ERRORS.get(
                     execution.reason_code or "", status.HTTP_409_CONFLICT
@@ -927,7 +950,7 @@ async def resolve_approval(
             return serialize_dto(wrote)
     approved_tool = str(approval_row.get("tool_name", ""))
     if body.approve and is_mcp_tool(approved_tool) and not approval_row.get("critical"):
-        # As in Claude: approving an MCP tool call runs that call, once, and the
+        # Approving an MCP tool call runs that call, once, and the
         # parked turn reads what the tool returned. The output goes to the turn
         # and nowhere else; events and the audit log keep metadata only.
         return serialize_dto(
@@ -981,6 +1004,7 @@ async def resolve_approval(
                 capability=executable_capability(str(approval_row.get("tool_name", "")))
                 or str(approval_row.get("tool_name", "")),
                 reason_code=f"{METADATA_ONLY_PREFIX}{blocking_gate}" if blocking_gate else None,
+                owner_feedback=feedback,
             ),
         ),
     }

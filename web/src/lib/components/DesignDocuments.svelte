@@ -79,6 +79,7 @@
   import { modelName } from "../modelPresentation";
   import { providerName, relativeTime } from "../format";
   import { offerDesignHandoff } from "../designHandoff.svelte";
+  import { isPhone } from "../phone.svelte";
 
   let { projects = null }: { projects?: ProjectsList | null } = $props();
 
@@ -1433,7 +1434,7 @@
         {#if frame}
           <p class="stage-head muted">
             {#if enteredName}<span class="entered-note" data-testid="entered-group">Inside {enteredName} — Escape leaves the group.</span>{/if}
-            {frame.name} · {frame.width}×{frame.height} — double-click a group to select inside it; drag a layer to move it (it snaps to edges and centres; hold Alt to place freely), drag a handle to resize or rotate, Shift-click to select more. Arrow keys nudge (Shift for 10px), Delete removes, Ctrl+Z undoes.
+            {frame.name} · {frame.width}×{frame.height} — {#if isPhone()}drag a layer to move it, or a handle to resize or rotate.{:else}double-click a group to select inside it; drag a layer to move it (it snaps to edges and centres; hold Alt to place freely), drag a handle to resize or rotate, Shift-click to select more. Arrow keys nudge (Shift for 10px), Delete removes, Ctrl+Z undoes.{/if}
           </p>
           <!-- The canvas is one keyboard stop: arrows move the selected layer,
                Delete removes it, Escape clears the selection, Ctrl+Z undoes.
@@ -1943,7 +1944,7 @@
 </div>
 
 <style>
-  .documents { display: grid; gap: var(--space-3); min-width: 0; }
+  .documents { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
   .notice, .error { color: var(--danger); margin: 0; }
   .muted { color: var(--text-3); font-size: var(--text-xs); }
   .start { display: grid; gap: var(--space-3); max-width: 48rem; }
@@ -2038,6 +2039,15 @@
   @media (max-width: 79.9rem) {
     .workspace { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); }
     .right { grid-column: 1 / -1; }
+  }
+  /* A phone: one column, the canvas first and its frames and layers under it.
+     Side by side left the canvas a strip and ran the page off the screen. */
+  @media (max-width: 40rem) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .stage { order: -1; }
+    .doc-name { flex-basis: 100%; order: -1; min-width: 0; }
+    .filed, .filed select { min-width: 0; max-width: 100%; }
+    .new-doc input { min-width: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     .canvas :global(*) { transition: none; }

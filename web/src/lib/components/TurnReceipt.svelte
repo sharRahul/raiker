@@ -9,8 +9,8 @@
    * A receipt that cannot be read is simply not shown: the outcome line and the
    * evidence below still say how the turn ended.
    */
-  import { api } from "../api";
   import type { TurnReceipt } from "../generated/apiContract";
+  import { readReceipt } from "../readReceipt";
   import { receiptLine, receiptRows, turnSummaryParts } from "../turnReceipt";
 
   /** `summary`: only what the turn did, and nothing at all for a plain answer. */
@@ -30,8 +30,7 @@
   let receipt = $state<TurnReceipt | null>(null);
   $effect(() => {
     let cancelled = false;
-    void api
-      .turnReceipt(sessionId, turnId)
+    void readReceipt(sessionId, turnId)
       .then((value) => {
         if (!cancelled) receipt = value;
       })

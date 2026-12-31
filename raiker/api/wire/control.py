@@ -344,6 +344,8 @@ class AlwaysAllowOffer(TypedDict):
     approval_id: str
     kind: str | None
     subject: str | None
+    #: False when the waiting turn asks about this whatever rules exist.
+    rules_apply: bool
 
 
 class LimitRuleCreated(TypedDict):

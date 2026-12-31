@@ -1,5 +1,6 @@
 <script lang="ts">
   import { menuKeys } from "../menuKeys";
+  import { popoverFit } from "../popoverFit";
   /**
    * Per-message actions on the owner's own prompt (C14 / B19).
    *
@@ -153,7 +154,7 @@
         <!-- UX-CHAT-05 — these three are Continuity: where the conversation
              goes from this point. Named the same here and in the header menu,
              so a group means one thing wherever it is met. -->
-        <div class="more-menu" role="menu" use:menuKeys aria-label="Continuity">
+        <div class="more-menu" role="menu" use:popoverFit={{ within: ".thread" }} use:menuKeys aria-label="Continuity">
           <p class="more-group" aria-hidden="true">Continuity</p>
           {#if onbranch}
             <button
@@ -275,13 +276,17 @@
     display: flex;
     gap: 0.15rem;
     margin-top: 0.15rem;
-    opacity: 0;
     transition: opacity 0.12s ease;
   }
-  :global(.message-group:hover) .message-actions,
-  :global(.turn:hover) .message-actions,
-  .message-actions:focus-within {
-    opacity: 1;
+  /* A touch screen has no hover: hidden there, these could not be seen, and a
+     phone spent the first tap on any button in the turn on revealing them. */
+  @media (hover: hover) {
+    .message-actions { opacity: 0; }
+    :global(.message-group:hover) .message-actions,
+    :global(.turn:hover) .message-actions,
+    .message-actions:focus-within {
+      opacity: 1;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .message-actions { transition: none; }

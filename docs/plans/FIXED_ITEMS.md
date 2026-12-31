@@ -1,5 +1,66 @@
 # Fixed items
 
+## The Raiker Raven shows everywhere — 2026-12-31
+
+- **A Chrome tab always showed the navy icon**, whatever the theme or the choice in Personalisation.
+  The fixed `favicon.ico` was declared as any size, which outranked the light and dark icons. It now
+  gives its real size (`web/index.html`), with a test in `theme.test.ts`.
+- The desktop app's Dock and tray icons now have a test that they follow the page's icon
+  (`shell.spec.ts`).
+
+## Questions and approvals are one numbered list of answers — 2026-12-31
+
+- **Approvals had a row of buttons that did not say what each one would lead to.** Chat, Build and
+  Approvals now ask a plain question and list the answers: *Yes, just this once*, *Yes, and don't ask
+  again …* where a rule is possible, *No*, and *No, and tell Raiker what to do instead*. Number keys,
+  arrows and Esc work while the list has focus, and nothing is chosen beforehand
+  (`ChoiceList.svelte`, `DecisionChoices.svelte`, `SafetyCard.svelte`).
+- **Declining could not tell the model what you wanted.** The reason stayed in the record. What you
+  type now goes to the model with the refusal, marked as not being permission, and is kept out of the
+  event log (`turn_suspension.py`, `routes_approvals.py`, `TellInstead.svelte`).
+- **"Don't ask again" for a command or tool appeared only after three approvals.** It is now offered
+  the first time, and says what it covers and how to turn it off.
+- **"Don't ask again in this conversation" did not hold: the same command asked again.** The answer
+  was kept for a different command tool, a second answer replaced the first, and Ask first looked past
+  it. It is now a rule for that exact command, folder and conversation, for 8 hours and up to 100
+  uses. Ask first honours it and still asks about everything else. An answer that could not apply is
+  no longer offered (`grant_limits.py`, `broker.py`, `routes_limit_rules.py`,
+  `DecisionChoices.svelte`).
+- **When an allowed command ran and failed, Chat said nothing had run and to try again**, and dropped
+  *don't ask again*. The host now says the decision was recorded, and Chat, Build and Approvals act on
+  that (`routes_approvals.py`, `SafetyCard.svelte`, `ApprovalsView.svelte`, `approvalReview.svelte.ts`).
+- **A question with one answer needed two presses, and several questions could not be changed.** One
+  answer is now sent when picked. Several have a tab each, a way back and a review before sending
+  (`ClarifyCard.svelte`).
+- **A plan could be approved one way only.** You can now also let it work within your limits, or say
+  what to change and keep planning (`BuildView.svelte`).
+- **A reopened chat showed a waiting question as something to allow.** It is a question again
+  (`ChatView.svelte`).
+- **A reopened Build conversation lost its project**, so the next message was refused
+  (`BuildView.svelte`).
+
+## Answers show their time and speed, and an iPhone and iPad pass — 2026-12-31
+
+- **An answer did not say how long it took or how fast it was written.** When it ends, Chat, Build
+  and Design research now show both, for example *36.0 s · 32 tok/s*. A task's receipt has them too.
+  Time leaves out waiting for your approval. Speed is the tokens written each second; it is left out
+  when the model's server does not report enough to work it out, and for a stopped answer. A picture
+  shows only its time (`TurnSpeed.svelte`, `turn_receipt.py`, `orchestrator.py`).
+- **Stopping an answer threw away the text already on screen.** The text is now kept, with its time
+  (`agent_gateway.py`).
+- **On a touch screen, the first tap on a button under an answer did nothing.** Raiker was using that
+  tap to reveal buttons that were hidden until hover. They now always show there
+  (`MessageActions.svelte`, `BuildView.svelte`).
+- **The Design document editor ran off a phone's screen.** It is now one column with the canvas
+  first (`DesignDocuments.svelte`).
+- **The New goal form and the project picker in Chats ran off a phone's screen**, and a message's
+  **More actions** menu was cut off (`GoalsView.svelte`, `SearchChatView.svelte`, `popoverFit.ts`).
+- **Signing in from another device offered password recovery and other instances**, which the host
+  refuses from there. It now says to reset the password on the computer Raiker runs on
+  (`LoginView.svelte`).
+- *Response copied* now goes away by itself, and a receipt says *4 memories*, not *4 memorys*
+  (`ChatView.svelte`, `turnReceipt.ts`).
+
 ## Notes fits a phone, and setup stays with the computer — 2026-12-30
 
 - **The Notes graph was too small to read on a phone.** It now draws the 16 most-connected notes at

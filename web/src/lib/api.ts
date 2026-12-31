@@ -1447,7 +1447,7 @@ export const api = {
   // means the whole change set, which is what a decision has always meant.
   resolveApproval: (
     id: string,
-    body: { approve: boolean; reason: string; accepted_hunks?: string[] },
+    body: { approve: boolean; reason: string; accepted_hunks?: string[]; feedback?: string },
   ) => contract.resolveApproval(id, body),
   // BUG-271 — the reviewer corrected a line rather than narrowing the change.
   // An edit is a *different action*, so this is not a field on the decision: it

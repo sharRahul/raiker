@@ -2264,6 +2264,16 @@ class RuntimeOrchestrator:
             # Must never take the turn down with it; the turn simply carries on.
             return {"stop_requested": False, "stop_reason": None, "steer_texts": []}
 
+    def request_stop(self, envelope: PromptEnvelope) -> None:
+        """Ask this turn to end at its next check, as the owner's Stop does."""
+        if self._stop_requested(envelope) is not None:
+            return
+        store = getattr(self.tool_broker, "store", None)
+        if store is not None:
+            store.request_turn_stop(
+                envelope.session_id, self._turn_control_principal(envelope), reason="user requested stop"
+            )
+
     def _stop_requested(self, envelope: PromptEnvelope) -> str | None:
         """Peek at a stop without consuming a queued steer (used mid-stream)."""
         store = getattr(self.tool_broker, "store", None)
@@ -2893,6 +2903,7 @@ class RuntimeOrchestrator:
                 "model_request_started",
                 {"provider": provider, "model": model, "message_count": len(messages)},
             )
+            requested_at = time.monotonic()
             try:
                 with model_request_context(session_id=envelope.session_id, turn_id=envelope.turn_id):
                     reasoning = self._turn_reasoning(envelope, provider, model)
@@ -2933,6 +2944,8 @@ class RuntimeOrchestrator:
                     "tool_call_count": len(response.tool_calls),
                     "text_length": len(response.text),
                     "usage": usage,
+                    "elapsed_ms": int((time.monotonic() - requested_at) * 1000),
+                    **({"generation_ms": response.generation_ms} if response.generation_ms is not None else {}),
                     **_model_load_evidence(response.model_load_ms),
                 },
             )
@@ -3198,6 +3211,16 @@ class RuntimeOrchestrator:
                             },
                             estimated=True,
                         )
+                    self._event(
+                        envelope,
+                        "model_request_stopped",
+                        {
+                            "provider": provider,
+                            "model": model,
+                            "reason": "stopped_by_owner",
+                            "elapsed_ms": int((time.monotonic() - requested_at) * 1000),
+                        },
+                    )
                     # Any half-streamed tool call is discarded rather than
                     # reconstructed: the owner stopped the turn, so nothing the
                     # model was in the middle of asking for should run.
@@ -3277,6 +3300,7 @@ class RuntimeOrchestrator:
                     "tool_call_count": len(response.tool_calls),
                     "text_length": len(response.text),
                     "usage": normalised_usage,
+                    "elapsed_ms": int((time.monotonic() - requested_at) * 1000),
                     **_model_load_evidence(response.model_load_ms),
                     **(
                         {

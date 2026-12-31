@@ -27,13 +27,16 @@ export function fitHeight(top: number, height: number, room: number, floor = MAR
 }
 
 /** `flip`: a pop-up that opens upward opens downward instead when it would not fit above. */
-export function popoverFit(panel: HTMLElement, options: { flip?: boolean } = {}) {
+export function popoverFit(panel: HTMLElement, options: { flip?: boolean; within?: string } = {}) {
   function place() {
     const anchor = panel.offsetParent;
     if (anchor === null) return;
     // Layout sizes, not the drawn box: the opening motion is scaling that.
     const left = anchor.getBoundingClientRect().left + anchor.clientLeft + panel.offsetLeft;
-    const shift = Math.round(fitShift(left, panel.offsetWidth, document.documentElement.clientWidth));
+    // Inside a scrolling list narrower or shorter than the page, the list cuts it off.
+    const list = options.within ? panel.closest(options.within)?.getBoundingClientRect() : undefined;
+    const wide = document.documentElement.clientWidth;
+    const shift = Math.round(fitShift(left, panel.offsetWidth, list ? Math.min(wide, list.right + MARGIN) : wide));
     panel.style.maxHeight = "";
     const edge = () => anchor.getBoundingClientRect().top + anchor.clientTop + panel.offsetTop;
     // The top bar is drawn over the page, so what goes behind it is out of sight.
@@ -49,7 +52,8 @@ export function popoverFit(panel: HTMLElement, options: { flip?: boolean } = {})
     const top = edge();
     // The part an on-screen keyboard leaves, where the browser says.
     const view = window.visualViewport;
-    const room = view ? view.pageTop - window.scrollY + view.height : window.innerHeight;
+    const whole = view ? view.pageTop - window.scrollY + view.height : window.innerHeight;
+    const room = list ? Math.min(whole, list.bottom) : whole;
     const tallest = fitHeight(top, panel.offsetHeight, room, floor);
     panel.style.maxHeight = tallest === null ? "" : `${Math.round(tallest)}px`;
     panel.style.overflowY = tallest === null ? "" : "auto";

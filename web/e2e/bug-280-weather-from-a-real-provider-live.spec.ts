@@ -80,7 +80,7 @@ test("a real turn reads today's weather from Open-Meteo and says how old it is",
   await page.getByRole("button", { name: "Send", exact: true }).click();
 
   // A governed read may ask first; the owner allows this one read.
-  const allow = page.getByRole("button", { name: /^(Approve|Allow once|Allow)$/ }).first();
+  const allow = page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first();
   const answer = page.locator(".message-bubble-raiker").last();
   await expect
     .poll(

@@ -98,7 +98,7 @@ test("asks: a write stops for a decision and reads clearly while it waits", asyn
   await page.getByRole("radio", { name: /Ask first/ }).click();
   await expect(page.getByRole("button", { name: /without asking: Ask first/ })).toBeVisible();
   await sendTurn(page, "Use write_file once to create review-demo.txt containing exactly: Synthetic approval review. Do nothing else.");
-  await expect(page.getByRole("button", { name: "Approve once", exact: true }).first()).toBeVisible({ timeout: 240_000 });
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).first()).toBeVisible({ timeout: 240_000 });
   await settle(page);
   await page.screenshot({ path: `${SHOTS}/approval.png` });
   const asking = await serious(page);

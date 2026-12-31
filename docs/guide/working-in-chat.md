@@ -222,6 +222,8 @@ Critical actions always ask, whatever the mode.
   applies it to that turn, so it can only make Raiker ask more, never less. It
   also asks when the account's approval mode would otherwise approve for you,
   and when a rule you made with **Allow with limits** would cover the action.
+  The one exception is a command you answered with *don't ask again in this
+  conversation*: that exact command goes ahead there.
 - **Within limits** is Standard plus the rules you made with **Allow with
   limits** for a project or for future work: inside a rule's limits the action
   goes ahead; anything outside them still waits for you. A rule you made for
@@ -276,7 +278,7 @@ Neither is offered as a bypass. See [Permissions](permissions-and-runtime-modes.
 ### Output style
 
 **Settings › General › Output style** sets how Raiker answers in every
-conversation, as Claude Code's output styles do. **Default** is Raiker's usual
+conversation. **Default** is Raiker's usual
 way. **Concise** leads with the result and skips preamble. **Explanatory**
 explains its choices with short insights. **Learning** teaches as it goes and
 leaves small parts for you to write, marked `TODO(human)`. **Proactive** takes
@@ -393,14 +395,20 @@ through, *Outcome unknown* when a step never reported how it ended, or *Not
 done*. A plain answer has no such line, and a stopped or parked turn says so in
 its own words.
 
-**A plain answer has no footer**, as in Claude and Hermes Agent. A turn that
-read, changed or sent something ends with **one line saying what it did**, for
+**When an answer ends, its time and speed show beside its buttons**, for example
+*36.0 s · 32 tok/s*. The time leaves out waiting for your approval. The speed is
+the tokens written each second, and is left out when the model's server does not
+report enough to work it out. An answer you stop keeps its text and shows its
+time only.
+
+**A plain answer has no other footer.** A turn that read, changed or sent something ends with **one line saying what it did**, for
 example *1 file read* or *notes.txt (approved 10:41)*. Open it for the full
 receipt: the model, roughly what it cost, what it read, what it changed or sent
 (with the time you approved each change) and what left this computer. Raiker
 builds it from the turn's own audit records, never from what the model says it
 did, and a step that failed or was refused is not on it. The model is named on
-that line only when a fallback model answered. You can switch the line off in
+that line only when a fallback model answered. You can switch this line, and the
+time and speed, off in
 **Settings › Personalisation**.
 
 **The message box** names the model and shows how full its context is. When a
@@ -839,7 +847,19 @@ names them:
 5. whether it can be undone, and
 6. the safer alternative, when there is one.
 
-Decide in place with **Decline**, **Allow for this task…** or **Allow once**.
+Answer from a numbered list. Nothing is chosen for you:
+
+1. **Yes, just this once** runs this action and nothing else.
+2. **Yes, and don't ask again …** appears only where a rule is possible. It names
+   exactly what it covers and for how long: this conversation for eight hours, or
+   until you turn it off in **Settings → Security**. While Raiker is asking before
+   every change, only the first kind is offered, because the second would not apply.
+3. **No** declines it, and the task carries on without it.
+4. **No, and tell Raiker what to do instead** opens a box for your words. Raiker
+   gets them with the refusal and tries again your way. Your note is not
+   permission: the next action still asks.
+
+**Allow for this task…** and **Edit first** sit under the list.
 **Allow for this task…** allows this action once and keeps a rule for what
 follows, with the limits you choose: where it applies (this conversation, its
 project, or future work), who or where it may reach, at most how many times, for
@@ -855,16 +875,18 @@ The card also:
   names the reason (*Personal details such as phone numbers are asked about
   first*), with **Change this rule**, which opens Memory for memory saves and
   Permissions for everything else;
-- **answers to keys** while focus is in the card: **A** allows once, **D**
-  declines, and **E** edits first;
+- **answers to keys** while focus is in the card: the number beside an answer,
+  the up and down arrows to move, **A** for *Yes, just this once*, **D** or
+  **Esc** for *No*, and **E** to edit first;
 - **edits first, in place.** **Edit first** opens the memory wording, the file's
   new text or the patch. For a memory, **Save** stores your version and a notice
   offers **Undo**; for a file, **Apply my version** declines Raiker's draft and
   applies yours instead;
 - **allows a plain command for this conversation.** A command with plain words
-  (no quoting, `&&`, `|`, `*` or `$`) offers **Allow `python3 -m unittest` in this
-  conversation**: this run, and the same exact command for eight hours in the
-  sandbox, nothing else.
+  (no quoting, `&&`, `|`, `*` or `$`) offers **Yes, and don't ask again in this
+  conversation for `python3 -m unittest`**: this run, and the same exact command for
+  eight hours, up to 100 times, nothing else. If the command runs and fails, your
+  answer still stands and Raiker is told what went wrong.
 
 There is one card per decision. Nothing floats over the page; the top bar's
 count and the bell lead back to it, and a desktop notice tells you when Raiker's
@@ -876,7 +898,7 @@ An approved email or message is **held for ten seconds** before it is sent: the
 card reads *Sending in N s* with **Undo**, and **Undo** (or **Stop** on the
 turn) means it is never sent. When the service has more than one account, the
 card names the one it will use. A critical action asks for your password or code on the card itself, and never offers
-*Always allow*. A shell command or an MCP tool call can offer **Always allow** for that command
+*don't ask again*. A shell command or an MCP tool call can offer **Yes, and don't ask again for …** that command
 or tool ([Permissions](permissions-and-runtime-modes.md#always-allow-a-command-or-an-mcp-tool)). Answering anywhere clears the card, the count in the top bar
 and the Approvals queue together.
 
@@ -917,14 +939,17 @@ Permissions do not allow. Raiker carries on with what it can do without it.
 
 Sometimes a task cannot go on without your choice — which account, which day.
 Raiker then stops on a question card, not an approval card: *Waiting for your
-answer*, one question at a time (*1 of 2*), where you pick one option, pick
-several, or type your own answer, with **Skip** and **Confirm and continue**.
+answer*, with numbered options and a last row, **Something else…**, for your own
+words. One question with one answer is sent as soon as you pick. Several
+questions have a tab each (*1 of 2*): you can go back to change an answer, and
+**Review** lists them all before **Send answers**. Number keys work here too, the
+left and right arrows move between questions, and **Skip** leaves one out.
 When Raiker has a view, one option carries a **Recommended** tag; it is never
 chosen for you. An option may also show a short preview — a code snippet or a
 draft line — once you pick it.
 Your answer goes back exactly as you gave it and the task continues in the same
-conversation. A question never grants anything, so it never offers **Allow
-once**; it is answered in Chat, in Build, from Home's *Answer a question* row, or on Approvals.
+conversation. A question never grants anything, so it never offers **Yes, just
+this once**; it is answered in Chat, in Build, from Home's *Answer a question* row, or on Approvals.
 
 ### Deciding in another tab
 
@@ -1082,8 +1107,8 @@ preflight opens from Diagnostics → Checkpoints; it is one control, reachable
 from the record and from the conversation.
 
 **Rewinding the conversation too.** A rewind changes files, not the
-conversation. To go back in the conversation as well, as Claude Code's rewind
-can, choose **Branch** on the same message: the new conversation carries every
+conversation. To go back in the conversation as well,
+choose **Branch** on the same message: the new conversation carries every
 completed exchange up to that turn, so the model continues from there with the
 real history rather than a summary, and the original keeps every turn. Do both
 to restore code and conversation; the code half still waits for your approval.

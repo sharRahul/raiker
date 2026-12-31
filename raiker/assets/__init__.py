@@ -8,7 +8,7 @@ never existed in this repository — and, finding nothing, wrote a **zero-byte**
 ``raiker.png`` into the AppImage, which is why a Linux install showed a blank
 square in its launcher.
 
-One resolver, one file, three consumers. It looks in the wheel first so a frozen
+One resolver for the PNG and native launcher formats. It looks in the wheel first so a frozen
 or installed build needs no repository, falls back to the source tree, and lets
 ``RAIKER_ICON_PATH`` override both for a build that brands its own.
 """
@@ -20,12 +20,13 @@ from pathlib import Path
 ICON_FILENAME = "raiker-icon.png"
 
 
-def icon_path() -> Path | None:
+def icon_path(*, platform: str = "") -> Path | None:
     """The application icon, or ``None`` when no readable copy exists."""
     override = os.environ.get("RAIKER_ICON_PATH", "").strip()
-    candidates = [
-        *( [Path(override)] if override else [] ),
-        Path(__file__).resolve().parent / ICON_FILENAME,
-        Path(__file__).resolve().parents[2] / "assets" / "icons" / ICON_FILENAME,
-    ]
+    suffix = {"macos": ".icns", "windows": ".ico"}.get(platform)
+    packaged = Path(__file__).resolve().with_name(ICON_FILENAME)
+    candidates = [Path(override)] if override else []
+    if suffix:
+        candidates.append(packaged.with_suffix(suffix))
+    candidates.extend([packaged, packaged.parents[2] / "assets" / "icons" / ICON_FILENAME])
     return next((path for path in candidates if path.is_file()), None)

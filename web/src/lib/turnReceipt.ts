@@ -11,7 +11,8 @@ import { localTime, providerName } from "./format";
 import { modelName } from "./modelPresentation";
 
 function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+  if (count === 1) return `1 ${noun}`;
+  return `${count} ${/[^aeiou]y$/.test(noun) ? `${noun.slice(0, -1)}ies` : `${noun}s`}`;
 }
 
 function at(iso: string): string {
@@ -54,10 +55,28 @@ const STAGES: Record<TurnReceipt["stages"][number]["stage"], string> = {
   writing: "writing",
 };
 
-function duration(ms: number): string {
+export function duration(ms: number): string {
   if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+  if (ms < 59_950) return `${(ms / 1000).toFixed(1)} s`;
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
+type Timed = Pick<TurnReceipt, "duration_ms" | "tokens_per_second">;
+
+/** "12.4 s · 38 tok/s" under a finished answer, or null when nothing was measured. */
+export function speedLine(receipt: Timed): string | null {
+  const parts = [receipt.duration_ms ? duration(receipt.duration_ms) : null, tokensPerSecond(receipt)];
+  return parts.filter((part) => part !== null).join(" · ") || null;
+}
+
+/** The same in words, for the tooltip and a screen reader. */
+export function speedSentence(receipt: Timed): string | null {
+  const speed = tokensPerSecond(receipt)?.replace("tok/s", "tokens a second");
+  if (receipt.duration_ms) {
+    return `Took ${duration(receipt.duration_ms)}, without time spent waiting for you.${speed ? ` Written at ${speed}.` : ""}`;
+  }
+  return speed ? `Written at ${speed}.` : null;
 }
 
 /** "4.0 s loading the model, 9.0 s reading the prompt, …", or null when nothing was timed. */
@@ -104,7 +123,7 @@ export function receiptParts(receipt: TurnReceipt): string[] {
   // cost when there is one. "No charge", "cost not known" and "nothing else
   // left this computer" are the normal case and stay in the expanded rows;
   // anything unusual (a fallback, a change, another destination) stays here.
-  const speed = tokensPerSecond(receipt);
+  const speed = speedLine(receipt);
   if (speed) parts.push(speed);
   if (receipt.cost_basis === "priced" && receipt.cost_usd !== null) {
     parts.push(`≈ ${formatCost(String(receipt.cost_usd), "USD") ?? `$${receipt.cost_usd}`}`);
@@ -138,11 +157,12 @@ export function receiptRows(receipt: TurnReceipt): { label: string; value: strin
   if (receipt.toolset) rows.push({ label: "Toolset", value: toolsetLine(receipt.toolset) });
   const why = fallbackReason(receipt);
   if (why) rows.push({ label: "Fallback", value: `Answered by a fallback because ${why}.` });
+  if (receipt.duration_ms) rows.push({ label: "Time taken", value: `${duration(receipt.duration_ms)}, without time spent waiting for you.` });
   const speed = tokensPerSecond(receipt);
   if (speed) {
     rows.push({
       label: "Speed",
-      value: `${speed.replace("tok/s", "tokens a second")} while writing, ${receipt.output_tokens.toLocaleString()} tokens in all.`,
+      value: `${speed.replace("tok/s", "tokens a second")} while writing${receipt.output_tokens > 0 ? `, ${receipt.output_tokens.toLocaleString()} tokens in all` : ""}.`,
     });
   }
   rows.push({
@@ -160,7 +180,7 @@ export function receiptRows(receipt: TurnReceipt): { label: string; value: strin
   const failed = failedReadLines(receipt);
   if (failed.length > 0) rows.push({ label: "Reads that failed", value: failed.join("; ") });
   const time = stageLine(receipt);
-  if (time) rows.push({ label: "Time", value: time });
+  if (time) rows.push({ label: "Where the time went", value: time });
   rows.push({
     label: "Changed or sent",
     value:
@@ -195,8 +215,8 @@ function asTurn(receipt: TaskReceipt): TurnReceipt {
     changes: receipt.changes,
     left_computer: receipt.left_computer,
     output_tokens: 0,
-    // Speed is per turn; a task's sum of turns has none.
-    tokens_per_second: null,
+    duration_ms: receipt.duration_ms,
+    tokens_per_second: receipt.tokens_per_second,
     // Timing and failed reads are read on the turn they belong to.
     stages: [],
     files: [],
@@ -221,10 +241,10 @@ export function taskReceiptRows(receipt: TaskReceipt): { label: string; value: s
 }
 
 /**
- * The one-line turn summary, as Hermes Agent closes a turn: only what the turn
+ * The one-line turn summary: only what the turn
  * did. The model is named only when a fallback answered (it is otherwise in the
- * message box, once); speed and cost are on /usage. Empty for a plain answer,
- * which then has no footer at all, as in Claude and Hermes.
+ * message box, once); time and speed sit beside the answer's actions. Empty for
+ * a plain answer, which then has no footer at all.
  */
 export function turnSummaryParts(receipt: TurnReceipt): string[] {
   const parts: string[] = [];

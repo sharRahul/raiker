@@ -22,7 +22,7 @@ from raiker.contracts.models import (
     normalize_input_mode,
     normalize_prompt_surface,
 )
-from raiker.contracts.streaming import FINAL, StreamEvent
+from raiker.contracts.streaming import FINAL, REASONING_DELTA, TEXT_DELTA, TOOL, StreamEvent
 from raiker.events.summaries import checkpoint_created_summary, turn_closed_summary
 from raiker.events.types import make_event
 from raiker.events.writer import EventLogWriter
@@ -1186,9 +1186,23 @@ class AgentGateway:
             )
 
             async def source():  # type: ignore[no-untyped-def]
+                written: list[str] = []
+                ending = False
                 async for event in self.runtime.astream_handle(prompt_envelope, identity=identity):
+                    if event.kind == TEXT_DELTA:
+                        written.append(event.text)
+                    elif event.event_type == "model_request_started" and written:
+                        written.append("\n\n")
                     current = tasks.get_task(task.task_id)
-                    if current is not None and current.status == "cancelled":
+                    cancelled = current is not None and current.status == "cancelled"
+                    if cancelled and not ending and event.kind in (TEXT_DELTA, REASONING_DELTA):
+                        # Stopped while a reply is being written: the runtime
+                        # ends it within a second, keeps the text already shown
+                        # and records what the call used and how long it took.
+                        # Asked for here too, for a task cancelled on its own.
+                        self.runtime.request_stop(prompt_envelope)
+                        ending = True
+                    if cancelled and event.kind != FINAL and (not ending or event.kind == TOOL):
                         yield StreamEvent(
                             kind=FINAL,
                             response=AgentResponse(
@@ -1201,7 +1215,7 @@ class AgentGateway:
                                 # and made Chat render the owner's own decision as
                                 # an error.
                                 status="stopped",
-                                message="Stopped by user at a safe boundary.",
+                                message="".join(written).strip() or "Stopped by user at a safe boundary.",
                                 client=prompt_envelope.client,
                             ),
                         )
