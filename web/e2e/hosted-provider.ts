@@ -815,3 +815,28 @@ export async function chooseModelForTurn(
     composer.getByRole("button", { name: /^Model for this turn: (?!Choose a model)/ }),
   ).toBeVisible({ timeout: 30_000 });
 }
+
+/** The model test lives inside Usage details in the Build context inspector. */
+export async function openBuildEvidence(page: Page): Promise<Locator> {
+  const trigger = page.getByRole("button", { name: /^Context for this turn/ });
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+  const context = page.getByRole("dialog", { name: "Context for this turn" });
+  const evidence = context.getByTestId("model-evidence");
+  if (!(await evidence.locator("summary").isVisible())) {
+    await context.getByText("Usage details", { exact: true }).click();
+  }
+  await expect(evidence.locator("summary")).toBeVisible();
+  return evidence;
+}
+
+/** An empty, unfiled Build has no context button until it has a draft. */
+export async function testBuildModel(page: Page, timeout: number): Promise<void> {
+  const prompt = page.locator("#build-prompt");
+  await prompt.fill("Check model tools");
+  const evidence = await openBuildEvidence(page);
+  await evidence.locator("summary").click();
+  await evidence.getByRole("button", { name: /^Test (this model|again)$/ }).click();
+  await expect(evidence.locator("summary")).toContainText("Tools verified", { timeout });
+  await page.keyboard.press("Escape");
+  await prompt.clear();
+}

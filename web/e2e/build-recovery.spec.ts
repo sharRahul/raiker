@@ -19,7 +19,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { modelName } from "../src/lib/modelPresentation";
-import { chooseModelForTurn, keepModelAvailable, signInAsOwner } from "./hosted-provider";
+import { chooseModelForTurn, keepModelAvailable, openBuildEvidence, signInAsOwner } from "./hosted-provider";
 
 const BASE = process.env.RAIKER_RECOVERY_BASE ?? "";
 const REPO = process.env.RAIKER_RECOVERY_REPO ?? "";
@@ -120,13 +120,8 @@ const receipt = () => page.getByTestId("turn-receipt").last();
 
 test("each model shows what it proved, and a stopped service keeps that proof", async () => {
   const evidence = page.getByTestId("model-evidence");
-  // The test is in the context panel, beside the model it describes.
-  const openContext = async () => {
-    const trigger = page.getByRole("button", { name: /^Context for this turn/ });
-    if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
-  };
   const run = async () => {
-    await openContext();
+    await openBuildEvidence(page);
     if (!(await evidence.evaluate((node: HTMLDetailsElement) => node.open))) await evidence.locator("summary").click();
     await evidence.getByRole("button", { name: /^Test (this model|again)$/ }).click();
     await expect(evidence.locator("summary")).not.toContainText("Testing…", { timeout: ANSWER });
@@ -143,7 +138,7 @@ test("each model shows what it proved, and a stopped service keeps that proof", 
 
   await choose(TOOL_CALLER);
   await expect(page.getByTestId("model-evidence-problem")).toHaveCount(0);
-  await openContext();
+  await openBuildEvidence(page);
   await expect(evidence.locator("summary")).toContainText("Not tested");
   await run();
   await expect(evidence.locator("summary")).toContainText("Tools verified");

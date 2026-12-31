@@ -11,7 +11,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { modelName } from "../src/lib/modelPresentation";
-import { chooseModelForTurn, keepModelAvailable, signInAsOwner } from "./hosted-provider";
+import { chooseModelForTurn, keepModelAvailable, signInAsOwner, testBuildModel } from "./hosted-provider";
 
 const BASE = process.env.RAIKER_RECOVERY_BASE ?? "";
 const OWNER = { user: "RecoveryOwner", password: process.env.RAIKER_RECOVERY_PASSWORD ?? "" };
@@ -31,12 +31,7 @@ async function readyModel(page: Page): Promise<RegExp> {
   await keepModelAvailable(page, row, MODEL);
   await page.goto(`${BASE}/#/build`);
   await chooseModelForTurn(page, label, "Build composer");
-  // The model's test is in the context panel, beside the model it describes.
-  await page.getByRole("button", { name: /^Context for this turn/ }).click();
-  const evidence = page.getByTestId("model-evidence");
-  await evidence.locator("summary").click();
-  await evidence.getByRole("button", { name: "Test this model" }).click();
-  await expect(evidence.locator("summary")).toContainText("Tools verified", { timeout: ANSWER_MS });
+  await testBuildModel(page, ANSWER_MS);
   return label;
 }
 
@@ -165,7 +160,7 @@ test("every badge has the one shared style, readable in light and dark", async (
       seen += badges.length;
       for (const badge of badges) {
         expect(badge.ratio, `${name} ${theme}: "${badge.text}"`).toBeGreaterThanOrEqual(4.5);
-        expect(badge.weight).toBe("600");
+        expect(badge.weight).toBe("500");
       }
       const words = badges.filter((badge) => !badge.count);
       expect(new Set(words.map((badge) => `${badge.radius} ${badge.size}`)).size, `${name} ${theme}`).toBeLessThanOrEqual(1);

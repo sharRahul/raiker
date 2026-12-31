@@ -9,7 +9,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { modelName } from "../src/lib/modelPresentation";
-import { chooseModelForTurn, keepModelAvailable, signInAsOwner } from "./hosted-provider";
+import { chooseModelForTurn, keepModelAvailable, signInAsOwner, testBuildModel } from "./hosted-provider";
 
 const BASE = process.env.RAIKER_RECOVERY_BASE ?? "";
 const OWNER = { user: "RecoveryOwner", password: process.env.RAIKER_RECOVERY_PASSWORD ?? "" };
@@ -55,12 +55,7 @@ async function openChat(page: Page): Promise<void> {
   // A tested model is what lets a message be sent at all.
   await page.goto(`${BASE}/#/build`);
   await chooseModelForTurn(page, label, "Build composer");
-  // The model's test is in the context panel, beside the model it describes.
-  await page.getByRole("button", { name: /^Context for this turn/ }).click();
-  const evidence = page.getByTestId("model-evidence");
-  await evidence.locator("summary").click();
-  await evidence.getByRole("button", { name: /^Test (this model|again)$/ }).click();
-  await expect(evidence.locator("summary")).toContainText("Tools verified", { timeout: ANSWER_MS });
+  await testBuildModel(page, ANSWER_MS);
   await page.goto(`${BASE}/#/new-chat`);
   await chooseModelForTurn(page, label, "Message composer");
   await expect(page.getByText("Set up or check this model before sending.")).toBeHidden({ timeout: 30_000 });
