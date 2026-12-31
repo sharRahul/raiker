@@ -865,6 +865,8 @@
   <div id="panel-controls" role="tabpanel" aria-labelledby="tab-controls">
   <h2 class="sr-only">Controls</h2>
   <MemoryControls />
+  <div class="control-columns">
+  <div>
 {#if settings}
   <section class="control-card">
     <div><h3>Use memory</h3><p use:explain>Use approved memories in conversations and tasks. Turning this off keeps stored memories and blocks recall and memory searches.</p></div>
@@ -874,30 +876,6 @@
   <section class="control-card">
     <div><h3>Ask before remembering</h3><p use:explain>Off: Raiker keeps everyday facts and lessons from its own work, shows each under the answer, and Undo forgets it. Personal details like an email or phone number, and facts it is unsure of, wait for you.</p></div>
     <button class="switch" class:on={settings.ask_before_remembering} role="switch" aria-checked={settings.ask_before_remembering} aria-label="Ask before remembering" disabled={busy} onclick={() => void toggleAskFirst()}><span></span><b>{settings.ask_before_remembering ? "On" : "Off"}</b></button>
-  </section>
-
-  <section class="control-card">
-    <MemoryMaintenance onchanged={load} />
-  </section>
-
-  <section class="control-card vault-card">
-    <div>
-      <h3>Notes folder</h3>
-      <p use:explain>Choose the folder used by Notes and Raiker's linked Markdown memory, such as an Obsidian vault. With no folder chosen, Notes uses <code>Notes/</code> beside the workspace data. Edit a fact to correct it, delete its line to archive it, and add new memories to <code>Inbox.md</code>. Notes are plain files; secrets are masked when memory is exported.</p>
-      {#if settings.vault_path}
-        <p class="vault-path">Kept in <code>{settings.vault_path}</code></p>
-        <div class="vault-actions">
-          <button type="button" class="btn btn-soft btn-sm" disabled={busy} onclick={() => void syncVault()}>Sync now</button>
-          <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => void saveVault(null)}>Use default Notes folder</button>
-        </div>
-      {:else}
-        <form class="vault-actions" onsubmit={(event) => { event.preventDefault(); void saveVault(vaultDraft.trim()); }}>
-          <input type="text" aria-label="Notes folder" placeholder={NOTES_EXAMPLE} bind:value={vaultDraft} disabled={busy} />
-          <button type="submit" class="btn btn-soft btn-sm" disabled={busy || !vaultDraft.trim()}>Keep notes here</button>
-        </form>
-      {/if}
-      {#if vaultNotice}<p class="saved" role="status">{vaultNotice}</p>{/if}
-    </div>
   </section>
 
   <section class="control-card recall-mode-card">
@@ -958,9 +936,38 @@
   </section>
 {/if}
 
+  </div>
   <MemoryEngine onchanged={load} />
+  </div>
 
-  <details class="advanced"><summary><span><strong>Advanced memory management</strong><small>Import or export governed memory records.</small></span><Icon name="chevron-down" size="md" /></summary><div class="advanced-body"><button class="btn btn-ghost" onclick={() => void exportMemories()}>Export memories</button><label class="btn btn-ghost file-button">Review import<input type="file" accept="application/json,.json,.md,.markdown,.txt,text/markdown,text/plain" onchange={(e) => void reviewImport(e)} /></label>{#if importPreview}
+  <details class="advanced"><summary><span><strong>Advanced memory management</strong><small>Notes folder, maintenance, import and export.</small></span><Icon name="chevron-down" size="md" /></summary>
+{#if settings}
+  <section class="control-card">
+    <MemoryMaintenance onchanged={load} />
+  </section>
+
+  <section class="control-card vault-card">
+    <div>
+      <h3>Notes folder</h3>
+      <p use:explain>Choose the folder used by Notes and Raiker's linked Markdown memory, such as an Obsidian vault. With no folder chosen, Notes uses <code>Notes/</code> beside the workspace data. Edit a fact to correct it, delete its line to archive it, and add new memories to <code>Inbox.md</code>. Notes are plain files; secrets are masked when memory is exported.</p>
+      {#if settings.vault_path}
+        <p class="vault-path">Kept in <code>{settings.vault_path}</code></p>
+        <div class="vault-actions">
+          <button type="button" class="btn btn-soft btn-sm" disabled={busy} onclick={() => void syncVault()}>Sync now</button>
+          <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => void saveVault(null)}>Use default Notes folder</button>
+        </div>
+      {:else}
+        <form class="vault-actions" onsubmit={(event) => { event.preventDefault(); void saveVault(vaultDraft.trim()); }}>
+          <input type="text" aria-label="Notes folder" placeholder={NOTES_EXAMPLE} bind:value={vaultDraft} disabled={busy} />
+          <button type="submit" class="btn btn-soft btn-sm" disabled={busy || !vaultDraft.trim()}>Keep notes here</button>
+        </form>
+      {/if}
+      {#if vaultNotice}<p class="saved" role="status">{vaultNotice}</p>{/if}
+    </div>
+  </section>
+
+{/if}
+<div class="advanced-body"><button class="btn btn-ghost" onclick={() => void exportMemories()}>Export memories</button><label class="btn btn-ghost file-button">Review import<input type="file" accept="application/json,.json,.md,.markdown,.txt,text/markdown,text/plain" onchange={(e) => void reviewImport(e)} /></label>{#if importPreview}
       <!-- What this would change, before it changes anything. A
            re-import must not duplicate: recall is budgeted, and four copies of
            one sentence take four of the slots a turn has for remembering. -->
@@ -1053,7 +1060,7 @@
 {/if}
 
 <style>
-  .map-view { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(22rem, 1fr); height:calc(var(--view-h) - var(--topbar-h)); }
+  .map-view { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(22rem, 1fr); height:var(--content-h); }
   .map-view > :global(.tab-strip) { max-width:calc(100% - 2 * var(--content-gutter)); margin:var(--space-3) var(--content-gutter); }
   /* On a phone on its side the map fits the room, so the tabs never scroll away:
      a drag on the map moves the map, not the page. */
@@ -1179,4 +1186,10 @@
   .review-list li { display: grid; gap: 0.25rem; padding-top: var(--space-2); border-top: 1px solid var(--border); min-width: 0; }
   .review-text { overflow-wrap: anywhere; }
   .review-reasons { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .control-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: var(--space-3); }
+  @media (min-width: 75rem) {
+    .control-columns .control-card { padding: var(--space-2); }
+    .control-columns .recall-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .advanced { margin-top: var(--space-2); padding: var(--space-2); }
+  }
 </style>

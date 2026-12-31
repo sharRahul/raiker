@@ -691,7 +691,7 @@
       <div class="welcome">
         <h2>Your notes</h2>
         <p use:explain>Write in Markdown and link ideas with <code>[[Note name]]</code>. Tag with <code>#tag</code>. Links work both ways, so every note shows what links to it.</p>
-        <p use:explain>Choose a <a href="#/memory?tab=controls">Notes folder in Memory Controls</a> to share this notebook with Raiker's linked memory. Ask in Chat about something you wrote, and Raiker can read your notes to answer.</p>
+        <p use:explain>Choose a <a href="#/memory?tab=controls">Notes folder in Memory Controls</a> under Advanced memory management to share this notebook with Raiker's linked memory. Ask in Chat about something you wrote, and Raiker can read your notes to answer.</p>
       </div>
       {#if index.notes.length > 0}<NotesGraph /><NotesTable />{/if}
       <NotesCanvas notes={index.notes} onflush={(flush) => { flushBoard = flush; }} />

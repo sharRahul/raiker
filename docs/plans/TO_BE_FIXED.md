@@ -2,8 +2,7 @@
 
 - The [simplified UI checks](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
   cover the local cases. Complete the hosted account and provider rounds on
-  the candidate. Recheck the layout and Settings size assertions in RT-QUI-17
-  and RT-QUI-63 against the current interface before closing the wider suite.
+  the candidate.
 - Exercise the [remaining approval journeys](APPROVAL_REDESIGN.md#implementation-plan),
   including a lost response and racing decisions. The local copy tests stop
   before publishing a branch or opening a pull request.
@@ -1606,17 +1605,6 @@ These parts of the same items are not done:
   ([FIXED-1460](FIXED_ITEMS.md#fixed-1460--tasks-ran-9-px-past-one-screen-and-the-size-budgets-were-only-a-report-qui-g01)). The pattern and the
   helper are in `web/src/lib/errorCopy.ts`; the ones on Stop, steer, continuing,
   export, upload, file lookup and saving a task are done.
-* **QUI-L11 — the moves out of Diagnostics.** Overview as issue cards and
-  Recovery shipped 2026-10-25 ([FIXED-1170](FIXED_ITEMS.md#fixed-1170--diagnostics-opened-on-seven-tiles-reading-ready-and-0-qui-l11),
-  [FIXED-1171](FIXED_ITEMS.md#fixed-1171--restoring-a-checkpoint-was-the-dominant-button-and-named-little-qui-l11)).
-  Recovery reached from the affected task shipped 2026-11-17
-  ([FIXED-1498](FIXED_ITEMS.md#fixed-1498--recovery-could-not-be-reached-from-the-task-that-changed-files-qui-l11)).
-  Sessions moved to Work › Threads and each project's Evidence lists its
-  activity and opens its own Recovery on 2026-11-18
-  ([FIXED-1509](FIXED_ITEMS.md#fixed-1509--sessions-lived-in-diagnostics-instead-of-work--threads-qui-l11),
-  [FIXED-1510](FIXED_ITEMS.md#fixed-1510--a-project-had-no-activity-of-its-own-and-its-recovery-link-opened-everything-qui-l11));
-  a task's activity is its **History** (BUG-299). Still open: live work on Home
-  only (Diagnostics › Work in action remains).
 * **Older live specs still drive the pages the layout round replaced.** About
   70 specs under `web/e2e/*-live.spec.ts` (written before 2026-10-21) open
   Models by its old tabs, Extensions tabs, Permissions rows that opened in
@@ -1977,7 +1965,7 @@ Browser fault-injection cases cover library read/scan and Activity retry,
 cancel, inspection and record cleanup. The other nine paths still need
 individual running-host fault-injection evidence. Synthetic Activity rows in
 these checks do not close real download, installer or provider acceptance.
-The remaining cross-app error audit and QUI-G01/G04/G07 stay open.
+The remaining cross-app error audit and QUI-G07 stay open.
 
 ### QUI-G06 connection slice — remaining acceptance evidence
 

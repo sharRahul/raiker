@@ -1161,4 +1161,8 @@
     .setting-row > :last-child:not(.setting-value) { grid-column: 2; grid-row: 1 / span 2; }
     .setting-row > .setting-value { grid-column: 1; }
   }
+  @media (min-width: 75rem) and (max-height: 56.25rem) {
+    .setting-row { min-height: 48px; }
+    section.card + :global(section.card), :global(section.card) + section.card { margin-top: var(--space-2); }
+  }
 </style>

@@ -77,7 +77,8 @@ def _simplified_ui(workspace: Path, env: dict[str, str], first_launch: bool) -> 
     # First launch needs an unregistered workspace. The approval fixtures then
     # provide real owner sessions for the task-copy review cases.
     groups = [["first-launch-live"]] if first_launch else [
-        ["quiet-ui-.*-live", "--grep", "RT-QUI-(14|15|28|61|67) |UX-6 — the composer"],
+        ["all-pages-live", "--grep", "size budgets"],
+        ["quiet-ui-.*-live", "--grep", "RT-QUI-(14|15|17|25|28|61|63|67) |UX-6 — the composer"],
         ["allow-with-limits-live"],
         ["beta-release-round-live", "--grep", "RT-BETA-(07|08|12) "],
     ]

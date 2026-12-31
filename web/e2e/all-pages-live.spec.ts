@@ -1,6 +1,6 @@
 /**
  * Every destination the app has, photographed from a live instance, and every
- * one of them checked for a sideways bleed at four widths.
+ * one of them checked for a sideways bleed at the configured widths.
  *
  * The list is no longer written here. It is derived from the app's own nav
  * registry by `destinations.ts`, which says why: this file's own comment —
@@ -97,12 +97,7 @@ test("no destination bleeds sideways at any width", async ({ page }) => {
   expect(bleeds).toEqual([]);
 });
 
-/**
- * How tall each destination is and how many controls it shows, at
- * the two laptop sizes the budget names. A report for now: it is attached to
- * the run and printed, and fails only if nothing could be measured. Once the
- * long pages are rebuilt the last line becomes `expect(over).toEqual([])`.
- */
+/** Attach every measurement before failing on any height or control excess. */
 test("size budgets (QUI-G01)", async ({ page }, testInfo) => {
   test.setTimeout(600_000);
   await signInAsOwner(page, BASE);

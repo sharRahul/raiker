@@ -1,5 +1,23 @@
 # Fixed items
 
+## Quiet UI layout and navigation — PR #274
+
+* **QUI-L11 — the moves out of Diagnostics.** Overview as issue cards and
+  Recovery shipped 2026-10-25 ([FIXED-1170](FIXED_ITEMS.md#fixed-1170--diagnostics-opened-on-seven-tiles-reading-ready-and-0-qui-l11),
+  [FIXED-1171](FIXED_ITEMS.md#fixed-1171--restoring-a-checkpoint-was-the-dominant-button-and-named-little-qui-l11)).
+  Recovery reached from the affected task shipped 2026-11-17
+  ([FIXED-1498](FIXED_ITEMS.md#fixed-1498--recovery-could-not-be-reached-from-the-task-that-changed-files-qui-l11)).
+  Sessions moved to Work › Threads and each project's Evidence lists its
+  activity and opens its own Recovery on 2026-11-18
+  ([FIXED-1509](FIXED_ITEMS.md#fixed-1509--sessions-lived-in-diagnostics-instead-of-work--threads-qui-l11),
+  [FIXED-1510](FIXED_ITEMS.md#fixed-1510--a-project-had-no-activity-of-its-own-and-its-recovery-link-opened-everything-qui-l11));
+  a task's activity is its **History** (BUG-299). Home now shows running and waiting work in both themes.
+* RT-QUI-17 checks the full available width at both desktop sizes. RT-QUI-63
+  still enforces the Settings height limits. Memory, Connections and Settings
+  now fit the original budgets across all 80 measurements. Discover previews
+  six connectors and searches the complete directory. Memory › Controls keeps
+  recall and permissions visible and groups folder setup with maintenance.
+
 ## Repository approval, runner manifests and simplified UI checks — PR #274
 
 - A delayed Build write could lose its original target evidence. Approval now
@@ -11,7 +29,7 @@
   runner. Missing, invalid and mismatched manifests fail verification.
 - A model card could move its action into More between detection and a
   click. The browser harness checks for that transition and follows the menu.
-- The Web UI job runs [16 simplified UI cases](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+- The Web UI job runs [20 simplified UI cases](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
   on disposable hosts. The separate Ollama run verified a named chat and its
   answer after reload. Hosted-provider qualification remains open.
 

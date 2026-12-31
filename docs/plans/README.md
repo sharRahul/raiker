@@ -3,7 +3,7 @@
 ## Implementation review for PR #274
 
 The approval redesign has delivered its implementation. Voice V1 and the V2
-Preview are implemented. Quiet UI sections 02, 04 and 06 are closed, with
+Preview are implemented. Quiet UI sections 01, 02, 04 and 06 are closed, with
 deferred items in the defect ledger. Each of these still has separate
 qualification or follow-up work.
 

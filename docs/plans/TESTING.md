@@ -3,7 +3,7 @@
 ## Current simplified UI checks
 
 Run `python scripts/live_browser_smoke.py --simplified-ui` after building the
-web app and installing Playwright Chromium. The Web UI job runs all 16 cases
+web app and installing Playwright Chromium. The Web UI job runs all 20 cases
 on disposable hosts. Run `python scripts/build_recovery.py` separately for the
 21 recovery and setup cases with controlled models. Both passed locally on
 PR #274. RT-QUI-22 also passed with a real Ollama `qwen3.5:4b` answer and a

@@ -28,7 +28,7 @@ async function open(page: Page, hash: string): Promise<void> {
   await settled(page);
 }
 
-test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in a narrow window, 1,180 px pages", async ({ page }) => {
+test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in a narrow window, full-width pages", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
@@ -38,7 +38,15 @@ test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in
   const row = sidebar.getByRole("link", { name: "Home", exact: true });
   expect(Math.round((await row.boundingBox())!.height)).toBe(40);
   const canvas = page.getByTestId("responsive-page");
-  expect((await canvas.boundingBox())!.width).toBeLessThanOrEqual(1180);
+  const expectFullWidth = async () => {
+    await expect.poll(() => canvas.evaluate((element) => {
+      const parent = element.parentElement!;
+      const style = getComputedStyle(parent);
+      const available = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return Math.abs(available - element.getBoundingClientRect().width);
+    })).toBeLessThanOrEqual(1);
+  };
+  await expectFullWidth();
   await capture(page, `${SHOTS}/17-shell-1440.png`);
 
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -48,7 +56,8 @@ test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(232);
-  expect((await canvas.boundingBox())!.width).toBeLessThanOrEqual(1180);
+  await expectFullWidth();
+  expect((await canvas.boundingBox())!.width).toBeGreaterThan(1500);
 });
 
 test("RT-QUI-18 — Connections lists what is connected and adds a service in a dialog", async ({ page }) => {

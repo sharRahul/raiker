@@ -115,6 +115,7 @@
   </p>
 </header>
 
+<div class="appearance-options">
 <section class="settings-card">
   <div class="card-heading"><h3>Theme</h3><p use:explain>Choose a light or dark appearance, or follow your device. Theme and accent colour are kept on this device. In dark, Blue keeps gold main buttons; the other colours apply to buttons too.</p></div>
   <div class="row" role="radiogroup" aria-label="Theme">
@@ -160,6 +161,7 @@
     {/each}
   </div>
 </section>
+</div>
 
 <section class="settings-card">
   <div class="card-heading"><h3>Conversation text</h3><p use:explain>The size of messages in Chat, separate from the rest of Raiker.</p></div>
@@ -361,4 +363,10 @@
   .settings-input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   label.check { display: flex; flex-direction: row; align-items: flex-start; gap: var(--space-2); }
   label.check input { margin-top: 3px; }
+  .appearance-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); column-gap: var(--space-3); }
+  @media (min-width: 75rem) and (max-height: 56.25rem) {
+    .settings-card { padding-block: var(--space-2); margin-bottom: var(--space-2); }
+    .row, label, .density { margin-top: var(--space-2); }
+    .density-opt { padding: var(--space-2); }
+  }
 </style>

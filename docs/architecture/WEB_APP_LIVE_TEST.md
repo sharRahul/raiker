@@ -9,6 +9,8 @@ A separate disposable host runs the remaining checks with setup skipped so
 the default mode and first-run choices can be tested independently.
 
 * RT-QUI-16 checks the setup conversation and the first task.
+* The size budget test checks 40 destinations at 1440×900 and 1280×800.
+  RT-QUI-17/25/63 cover the desktop layout and Settings checks.
 * RT-QUI-14/15/28/61/67 and the composer test check keyboard access, zoom,
   mode menus, the pre-send permission hint, More, Check Raiker and History.
 * RT-LIM-01 through 06 follow the bell to a waiting conversation, save and

@@ -3,7 +3,6 @@
   import { mcpProvenance } from "../mcpProvenance";
   import { argsFromLines, envFromLines, serversFromConfig } from "../mcpLocalConfig";
   import ConnectorLogo from "../components/ConnectorLogo.svelte";
-  import EmptyState from "../components/EmptyState.svelte";
   import { mcpServiceId } from "../brandMarks";
   import { askConfirm } from "../confirm.svelte";
   import { formatTimestamp } from "../format";
@@ -772,19 +771,14 @@
 {:else if servers.length === 0}
   <!-- An empty state that ignores an offer sitting directly above it reads as a
        contradiction. When a plugin has offered one, that is the shortest route. -->
-  <!-- The shared carded empty state, not a dashed text box. -->
-  <div class="card">
-    <EmptyState
-      icon="tool"
-      title="No MCP servers yet"
-      body={offers.length > 0
+  <div class="card server-empty">
+    <div>
+      <h2 class="local-h">No MCP servers yet</h2>
+      <p>{offers.length > 0
         ? "Add one your plugins offer above, or generate the developer example below."
-        : "Browse connectors to add a service such as Notion or Linear, or add a server by its address below."}
-    >
-      {#snippet action()}
-        <a class="btn btn-primary" href="#/connections?tab=discover&kind=connectors">Browse connectors</a>
-      {/snippet}
-    </EmptyState>
+        : "Browse connectors to add a service such as Notion or Linear, or add a server by its address below."}</p>
+    </div>
+    <a class="btn btn-primary" href="#/connections?tab=discover&kind=connectors">Browse connectors</a>
   </div>
 {:else}
   <ul class="list">
@@ -1079,6 +1073,7 @@
 {#if (servers ?? []).length > 0}<p class="local-scope"><a href="#/connections?tab=discover&kind=connectors">Browse connectors</a> to add a service's official server in one step.</p>{/if}
 
 <ComputerSetup task="Add your own servers" name="Add your own servers">
+<div class="server-options">
 <section class="local" aria-labelledby="mcp-remote-h" data-testid="mcp-remote">
   <h2 id="mcp-remote-h" class="local-h">Add custom connector</h2>
   <p use:explain class="local-scope">
@@ -1158,6 +1153,7 @@
   </details>
 </section>
 
+</div>
 <details class="example">
   <summary>Developer example — generate a local sample server</summary>
   <!-- The reviewed scope, not an adjective. -->
@@ -1298,4 +1294,15 @@
   .vault-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; }
   .vault-form label { display: grid; gap: 0.2rem; font-size: var(--text-sm); min-width: 0; flex: 1 1 12rem; }
   .wraps { white-space: normal; }
+  .server-empty { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .server-empty > div { flex: 1 1 20rem; }
+  .server-empty p { margin: 0; color: var(--text-2); }
+  .server-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); column-gap: var(--space-4); }
+  .server-options .field { flex: 1 1 11rem; min-width: 0; }
+  .server-options .input { width: 100%; min-width: 0; }
+  @media (min-width: 75rem) {
+    .server-options .local-scope { margin-bottom: var(--space-1); }
+    .server-options .local { margin-top: var(--space-3); }
+    .server-options .create { padding: var(--space-2); margin-bottom: var(--space-2); }
+  }
 </style>

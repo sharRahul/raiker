@@ -162,7 +162,7 @@ the linked memory folder cannot bypass the recall opt-out.
 Raiker can keep its memory as linked Markdown notes in a folder you choose, such
 as an Obsidian vault. Every tool that reads files can then use it: external coding assistant,
 reference personal agent, a script, or you in Obsidian. No plugin or integration is needed.
-Choose **Memory › Controls › Notes folder** with a full folder path. This sets
+Choose **Memory › Controls › Advanced memory management › Notes folder** with a full folder path. This sets
 both the notebook folder and linked memory sync. Without a chosen folder, Notes
 uses `Notes/` beside the workspace data; linked memory export stays off until
 you choose a folder. **Use default Notes folder** returns to that default and

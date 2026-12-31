@@ -253,4 +253,9 @@
   .background.attention :global(svg) { color: var(--warn, var(--text-3)); }
   .background a { margin-left: 0.35rem; }
   .note :global(svg) { flex: none; align-self: center; color: var(--text-3); }
+  @media (min-width: 75rem) {
+    .section-heading { margin-block: 0 var(--space-2); }
+    .section-heading p { margin-bottom: var(--space-2); }
+    .card { padding-block: var(--space-2); margin-bottom: var(--space-2); }
+  }
 </style>

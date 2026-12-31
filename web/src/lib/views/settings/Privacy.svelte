@@ -351,4 +351,14 @@
   .destinations dd { margin: 0; color: var(--text-2); }
   .setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
   .setting-row h3 { margin: 0; font-size: var(--text-base); }
+
+  @media (min-width: 75rem) and (max-height: 56.25rem) {
+    .settings-card { --card-pad-y: var(--space-2); margin-bottom: var(--space-2); }
+    .rows { margin-top: var(--space-2); }
+    .rows li { padding-block: var(--space-1); }
+    @container (width > 40rem) {
+      .rows.egress li { grid-template-columns: 10rem minmax(0, 1fr) auto 7rem; }
+    }
+    .how { margin-top: var(--space-1); }
+  }
 </style>
