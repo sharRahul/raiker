@@ -17,8 +17,9 @@
 # The Python on the runner is build tooling and the test harness only. The
 # installed product never uses it: the host is frozen with its own interpreter.
 #
-# Run on pull requests and on main as an unsigned test build; the release
-# workflow calls it with `signed: true` and the signing identities.
+# Run on pull requests and on main as a test build, and by the release workflow
+# for the installers it publishes. Every build is unsigned unless a caller passes
+# `signed: true` and the signing identities; no workflow does today.
 name: Desktop package
 
 on:
@@ -63,7 +64,7 @@ on:
         default: false
         type: boolean
       unsigned_os:
-        description: "OS families built unsigned even when signed is true (IN-3: macos until an Apple Developer ID exists)"
+        description: "OS families built unsigned even when signed is true, comma-separated"
         required: false
         default: ""
         type: string

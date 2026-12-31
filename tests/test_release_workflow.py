@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from raiker.app.release import TARGETS_BY_ID
-from scripts import release_gate
+from scripts import next_version, release_gate
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "release.yml"
@@ -33,37 +33,63 @@ def _step(job: dict[str, Any], name: str) -> dict[str, Any]:
     raise AssertionError(f"missing workflow step: {name}")
 
 
-def test_release_workflow_is_manual_and_publishes_only_a_draft() -> None:
+def test_release_workflow_is_manual_and_creates_only_a_draft() -> None:
     workflow = _workflow()
-
     assert set(workflow["on"]) == {"workflow_dispatch"}
-    assert workflow["jobs"]["channel"]["if"] == "inputs.signing != 'skip'"
-    publish = workflow["jobs"]["publish"]
-    assert "inputs.publish" in publish["if"]
-    assert "inputs.signing != 'skip'" in publish["if"]
-    # No platform needs a certificate: the default publishes on either channel.
-    assert workflow["on"]["workflow_dispatch"]["inputs"]["signing"]["default"] == "skip"
-    assert "inputs.signing" not in str(workflow["jobs"]["plan"])
-    assert "--draft" in _step(publish, "Create the draft")["run"]
+    assert set(workflow["jobs"]) == {"plan", "packages", "draft"}
+    # The owner says what kind of change it is; the version follows from that.
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"change", "notes"}
+    assert inputs["change"]["options"] == list(next_version.CHANGES)
+    assert inputs["change"]["default"] == "update"
+    assert workflow["concurrency"]["group"] == "release"
 
-    unsigned = workflow["jobs"]["unsigned_publish"]
-    assert "inputs.channel" not in unsigned["if"]
-    assert "inputs.signing == 'skip'" in unsigned["if"]
-    draft = _step(unsigned, "Create the draft")["run"]
-    assert "--draft" in draft
+    job = workflow["jobs"]["draft"]
+    assert "select_release_assets.py" in _step(job, "Choose one installer per platform")["run"]
+    draft = _step(job, "Create the draft")["run"]
+    assert "--draft" in draft and "${{" not in draft
+    assert "assets/Raiker-*" in draft and "assets/SHA256SUMS.txt" in draft
     assert "does not update these downloads by itself" in draft
     assert "Privacy & Security → Open Anyway" in draft and "Run anyway" in draft
+    # Installed copies read What's new from this heading (raiker/app/new_version.py).
+    assert "## What changed" in draft
 
-    # One installer per platform, chosen by the same function the tests pin,
-    # and nothing else attached to either draft.
-    for job in (publish, unsigned):
-        assert "select_release_assets.py" in _step(job, "Choose one installer per platform")["run"]
-    assert "assets/Raiker-*" in _step(publish, "Create the draft")["run"]
-    assert "assets/Raiker-*" in draft
-    # RU-01 — the checksums are a download on the release page, not only text
-    # in its notes or a workflow artifact.
-    assert "assets/SHA256SUMS.txt" in _step(publish, "Create the draft")["run"]
-    assert "assets/SHA256SUMS.txt" in draft
+
+def test_no_signing_identity_can_stop_a_release() -> None:
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    assert "secrets." not in text and "secrets:" not in text
+    assert "signed" not in _workflow()["jobs"]["packages"]["with"]
+
+
+@pytest.mark.parametrize(
+    ("released", "change", "expected"),
+    [
+        ([], "update", "0.1.0"),
+        ([], "major-change", "0.1.0"),
+        (["v0.1.0"], "update", "0.1.1"),
+        (["v0.1.9", "v0.1.10", "v0.1.2"], "update", "0.1.11"),
+        (["v0.1.7"], "major-change", "0.2.0"),
+        (["v0.1.7", "v0.2.0"], "update", "0.2.1"),
+        (["v1.4.2"], "major-change", "2.0.0"),
+        (["v0.1.0", "v0.9.0-beta1", "vnext", "v01.2.3"], "update", "0.1.1"),
+    ],
+)
+def test_each_release_gets_the_next_version(released: list[str], change: str, expected: str) -> None:
+    assert next_version.next_version(released, change) == expected
+
+
+def test_a_waiting_draft_is_refused_and_a_bare_tag_counts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    releases: list[list[object]] = [["v0.1.0", False]]
+    monkeypatch.setattr(
+        next_version, "_github", lambda path, jq: releases if path.startswith("releases") else [["v0.1.1"]]
+    )
+    assert next_version.main(["--change", "update"]) == 0
+    assert capsys.readouterr().out.strip() == "0.1.2"
+    releases.append(["v0.1.2", True])
+    with pytest.raises(SystemExit, match="a draft is waiting"):
+        next_version.main(["--change", "update"])
 
 
 def test_release_workflow_covers_supported_cross_platform_runners() -> None:
@@ -77,18 +103,19 @@ def test_release_workflow_covers_supported_cross_platform_runners() -> None:
     }
 
 
-def test_the_release_builds_the_desktop_installers_with_its_signing_decision() -> None:
+def test_the_release_builds_the_desktop_installers_at_the_planned_version() -> None:
     """DIST-01 — the release publishes the desktop package, not a venv installer."""
-    workflow = _workflow()
-    desktop = workflow["jobs"]["desktop"]
-    assert desktop["uses"] == "./.github/workflows/desktop-package.yml"
-    assert desktop["with"]["signed"] == "${{ inputs.signing != 'skip' }}"
-    assert desktop["with"]["unsigned_os"] == "${{ inputs.signing == 'require-except-macos' && 'macos' || '' }}"
-    assert desktop["secrets"] == "inherit"
-    assert "build" not in workflow["jobs"], "the venv-based payload installers are retired"
-    text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    assert "build_installer.py --artifact" not in text
-    assert "raiker-release desktop-channel" in text
+    packages = _workflow()["jobs"]["packages"]
+    assert packages["uses"] == "./.github/workflows/desktop-package.yml"
+    assert packages["with"] == {"version": "${{ needs.plan.outputs.version }}"}
+
+
+def test_a_release_is_one_download_for_each_of_the_five_platforms() -> None:
+    from raiker.app.desktop_release import release_asset_names
+
+    assert [platform for _built, platform in release_asset_names("1.2.3").values()] == [
+        "windows-x86_64", "windows-arm64", "macos-arm64", "linux-x86_64", "linux-arm64",
+    ]
 
 
 def test_desktop_packages_are_built_from_the_hash_locked_set() -> None:
@@ -150,7 +177,7 @@ def test_release_artifact_actions_are_immutable() -> None:
         )
     ]
 
-    assert len(artifact_uses) == 12
+    assert len(artifact_uses) == 9
     assert all(
         re.fullmatch(r"actions/(?:upload|download)-artifact@[0-9a-f]{40}", use)
         for use in artifact_uses
@@ -215,8 +242,8 @@ def test_a_release_requires_the_complete_beta_critical_suite() -> None:
     plan = _workflow()["jobs"]["plan"]
     assert plan["permissions"]["checks"] == "read"
     assert plan["permissions"]["actions"] == "read"
-    step = _step(plan, "Refuse a commit whose required verification did not pass")
-    assert step["run"].strip() == "python scripts/release_gate.py"
+    step = _step(plan, "Refuse a commit whose required checks did not pass")
+    assert step["run"].strip() == "python3 scripts/release_gate.py"
     for workflow_file in ("ci.yml", "macos.yml"):
         jobs = _workflow(ROOT / ".github" / "workflows" / workflow_file)["jobs"]
         assert jobs["all-checks-pass"]["name"] in release_gate.AGGREGATE, (
@@ -235,10 +262,9 @@ def test_a_release_requires_the_complete_beta_critical_suite() -> None:
 
 
 def test_every_published_download_is_signed_with_the_repository_identity() -> None:
-    """Item 11 — keyless Sigstore signing, verified before either draft exists."""
+    """Item 11 — keyless Sigstore signing, verified before the draft exists."""
     workflow = _workflow()
-    for name in ("publish", "unsigned_publish"):
-        job = workflow["jobs"][name]
+    for job in (workflow["jobs"]["draft"],):
         assert job["permissions"]["id-token"] == "write"
         assert job["permissions"]["attestations"] == "write"
         steps = [step.get("name", "") for step in job["steps"]]
@@ -277,8 +303,7 @@ def test_a_failed_mac_build_does_not_skip_the_windows_arm_test() -> None:
 def test_the_release_tag_is_made_at_the_commit_that_was_built() -> None:
     """Without --target, publishing a draft tags whatever main holds by then."""
     jobs = _workflow()["jobs"]
-    assert "check_release_tag.sh" in _step(jobs["plan"], "Refuse a version tag that names another commit")["run"]
-    for name in ("publish", "unsigned_publish"):
+    for name in ("draft",):
         draft = _step(jobs[name], "Create the draft")["run"]
         assert '--target "$GITHUB_SHA"' in draft
         assert draft.index("check_release_tag.sh") < draft.index("gh release create")

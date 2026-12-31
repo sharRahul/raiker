@@ -185,9 +185,9 @@ Reproducibility is checked rather than asserted: each target builds its payload
 twice from one checkout, with `SOURCE_DATE_EPOCH` pinned to the commit, and the
 two digests must match.
 
-**A build never claims a signature it does not have.** `signing: require` fails a
-target whose identity secrets are absent; `signing: skip`, the default, produces
-artifacts whose `installation.json` records `signing.applied = false`. The running product reads that record and says
+**A build never claims a signature it does not have.** Releases are built without
+platform certificates, and their `installation.json` records
+`signing.applied = false`. The running product reads that record and says
 *unsigned build* — see the Host control's **Install & updates** section.
 
 The first release must still test fresh install, upgrade, restart, offline use,

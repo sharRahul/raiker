@@ -1,5 +1,17 @@
 # Fixed items
 
+## A new release workflow that numbers itself — 2026-12-31
+
+- **Releasing took five inputs, and a wrong one failed the run or produced no release.** The old workflow,
+  with its signing modes, channels and update index, is gone. The new one asks what kind of change it is
+  and for the notes, then drafts the release (`release.yml`).
+- **The version was typed by hand.** The first release is `0.1.0`; each update raises the last number, and
+  a major change starts `0.2.0`. A waiting draft stops the next run (`scripts/next_version.py`).
+- **A missing signing identity could stop a release.** The workflow reads none. Each download is still
+  signed with the repository's GitHub identity.
+- **The five downloads are held by a test**: Windows x86-64 and Arm, macOS Apple silicon, Linux x86-64
+  and ARM64 (`test_release_workflow.py`).
+
 ## Lighter text, a slim composer and steadier answers — 2026-12-31
 
 - **Almost everything was bold.** About 390 rules used weights from 550 to 850, and a `strong` inside

@@ -467,7 +467,7 @@ for every row that is not `Implemented`, `N/A` or `Different by design`.
 | Web egress control | external coding assistant `network.allowedDomains` (allowlist) | Settings → Web access | Different by design | Owner **blocklist** plus an address guard that cannot be switched off | — | **Different — see [3.8](#38-a-blocklist-plus-an-address-guard-instead-of-an-allowlist)** |
 | Redaction before storage or display | Coding agents suppress known secrets in logs | Platform-wide | Implemented | Incremental UTF-8 redaction at every split, exact loaned secrets, PEM blocks, stream boundaries | — | **YES — improvement** |
 | Owner-visible containment of a misbehaving component | Config-level disable in external coding assistant and local subscription client | Settings → Security | Implemented | Per-subject `active`/`paused`/`killed`, revocable in one press | — | **YES — differentiator** |
-| Signed, verifiable releases | Not established by cited source | Platform-wide | Partial | `.github/workflows/release.yml` refuses to build without signing identities | No signed artifact has been published yet | PARITY |
+| Signed, verifiable releases | Not established by cited source | Platform-wide | Partial | `.github/workflows/release.yml` signs each download with the repository's GitHub identity | No platform certificates; no release has been published yet | PARITY |
 | A hardware root of trust for the owner credential | None | Platform-wide | Proposed | — | ADD-14 | **YES — differentiator** |
 
 ### 2.13 Interfaces and developer controls

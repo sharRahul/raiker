@@ -96,7 +96,7 @@ def test_a_release_carries_exactly_one_installer_per_platform() -> None:
 
 def test_the_release_workflow_publishes_only_the_release_assets() -> None:
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    assert "release_asset_names" in workflow
+    assert "select_release_assets.py" in workflow
     assert "dist/*" not in workflow
     assert "-unsigned" not in workflow
 
@@ -171,7 +171,7 @@ def test_manifests_and_the_signed_desktop_channel_are_what_the_updater_accepts(t
 
 
 def test_a_target_built_without_os_signing_is_not_offered_as_an_update(tmp_path: Path) -> None:
-    """`require-except-macos`: the manifest is release-signed, but the package is not OS-signed."""
+    """A mixed release: the manifest is release-signed, but the package is not OS-signed."""
     key = _key()
     for target in DESKTOP_TARGETS:
         for name in artifact_names("1.2.3", target.target_id).values():

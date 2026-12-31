@@ -60,13 +60,11 @@ never acquired by a runner and no job that ran failed.
 
 ### `release.yml` — `workflow_dispatch` only
 
-Builds a reproducible payload per platform on that platform's own runner, proves
-it rebuilds to the same bytes, runs an encrypted-database packaging test there,
-and builds the installer. **Platform certificates are optional**: the default,
-`signing: skip`, publishes a stable or beta draft whose builds the product
-itself calls unsigned, signed with the repository's GitHub identity. A run that
-signs also signs the channel index the updater verifies, and refuses a missing
-identity. A draft carries one installer per platform (see
+Works out the version (`scripts/next_version.py`: `0.1.0` first, then `0.1.1` and
+so on; a major change starts `0.2.0`), refuses a commit whose required checks did
+not pass, and runs `desktop-package.yml` for every target. It then drafts a
+release with one installer per platform, each signed with the repository's GitHub
+identity. It reads no platform certificate, so none can stop it (see
 [Releasing](../guide/releasing.md)).
 
 ### `user-release-qualification.yml` — `workflow_dispatch` only

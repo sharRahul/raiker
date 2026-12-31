@@ -329,9 +329,9 @@ Its release and desktop changes are covered by unit tests here. These need a
 real run:
 
 - **Per-target SBOM and acceptance matrix.** The new `desktop-package.yml`
-  steps and the `release.yml` merge run only on CI. Acceptance: one
-  `desktop-package` run with every target listed and a per-target
-  `.spdx.json` uploaded, then a release whose merged SBOM verifies.
+  steps run only on CI. Acceptance: one `desktop-package` run with every
+  target listed and a per-target `.spdx.json` uploaded. (Releases no longer
+  merge the SBOMs, since 2026-12-31.)
 - **Packaged smoke and setup relaunch.** The disposable `RAIKER_HOME` and the
   "setup window comes forward" path are checked on a packaged build only.
   Acceptance: the packaged-live round on Windows, plus a second launch

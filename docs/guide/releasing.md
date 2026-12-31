@@ -15,11 +15,9 @@ safe. The decisions behind it are in
 | `linux-arm64` | `ubuntu-22.04-arm` | `Raiker-<v>-linux-arm64.AppImage`, `.deb`, `.rpm` |
 
 Windows on Arm uses the x86-64 installer under emulation; CI tests that on a
-`windows-11-arm` runner. Beside the installers each release carries a schema-1
-manifest and signature per file (`<file>.manifest.json`, `.sig`),
-`desktop-<channel>.json` and its `.sig` (the signed update index),
-`release-public-key.txt`, the SPDX SBOM `raiker-<v>.spdx.json`, the signed
-`release-provenance.json`, and `SHA256SUMS`.
+`windows-11-arm` runner. Beside the five
+downloads a release carries `SHA256SUMS.txt`. The other formats stay in the run's
+artifacts.
 
 The list of targets is code: `raiker.app.desktop_release.DESKTOP_TARGETS`.
 `tests/test_desktop_release.py` fails if the workflow matrix, the
@@ -98,20 +96,48 @@ resources/host/Raiker>`.
 
 ## Publishing a release
 
-No Apple, Windows or Linux certificate is needed. Run **Actions → Release → Run
-workflow** with the version (`X.Y.Z`), the channel (`stable` or `beta`) and
-`publish: true`, and leave `signing` on `skip`. The workflow builds, installs and
-tests every target and creates a **draft** with one installer per platform.
-Review the draft, then publish it.
+1. Merge to `main` and wait for its checks to pass.
+2. Run **Actions → Release → Run workflow** on `main`. Choose what kind of release
+   it is and write what changed.
+3. Review the draft it creates, then publish it. Publishing makes the version tag.
 
-What an owner sees without certificates:
+The workflow works out the version, refuses a commit whose required checks did
+not pass, and builds, installs, tests and uninstalls every target. It then
+creates a **draft** with one installer per platform:
+
+| Platform | Release asset |
+|---|---|
+| Windows x86-64 | `Raiker-<version>-windows-x86_64-setup.exe` |
+| Windows on Arm | `Raiker-<version>-windows-arm64-setup.exe`: the x86-64 setup program, tested on a Windows on Arm runner; it runs under Windows' built-in emulation |
+| macOS (Apple silicon) | `Raiker-<version>-macos-arm64.dmg` |
+| Linux x86-64 | `Raiker-<version>-linux-x86_64.AppImage` |
+| Linux ARM64 | `Raiker-<version>-linux-arm64.AppImage` |
+
+### Version numbers
+
+Nobody types a version. `scripts/next_version.py` reads the published releases
+and tags:
+
+| Choice | When | Example |
+|---|---|---|
+| *(first release)* | Nothing is released yet | `0.1.0` |
+| `update` | Every ordinary release, fixes included | `0.1.0` → `0.1.1` → `0.1.2` |
+| `major-change` | A major change | `0.1.x` → `0.2.0`; after `1.0.0`, `1.x.y` → `2.0.0` |
+
+A waiting draft stops the next run, because it would get the same number. Publish
+or delete it first. Never push a `vX.Y.Z` tag by hand: the next release counts
+from the highest one. Raiker only offers a strictly newer version, so a stray
+`v0.9.0` would hide every later `0.1.x`.
+
+### What an owner sees
+
+No Apple, Windows or Linux certificate is needed, and the workflow reads none.
 
 - macOS and Windows ask them to confirm the first start. The release notes say how.
 - Raiker does not update such a build by itself. Once a day it reads this
   repository's releases, says when a newer one is out, and **Update** downloads the
-  installer. It passes over drafts, and over prereleases unless the build came from
-  the `beta` channel, so publish a beta as a prerelease (the workflow marks it).
-  What you type as the release's notes is shown under **What's new**.
+  installer. It passes over drafts. What you type as the release's notes is shown
+  under **What's new**.
 - Each download can still be checked: it is signed with this repository's GitHub
   identity (`gh attestation verify`) and listed in `SHA256SUMS.txt`.
 
@@ -119,65 +145,12 @@ A Mac build without a certificate is signed ad hoc, which needs no account.
 Without that, macOS calls a downloaded app damaged and offers no way to open it,
 so the build refuses an app whose signature does not match its contents.
 
-### With platform certificates (optional)
+`desktop-package.yml` can still sign with platform certificates when a workflow
+passes it `signed: true` and the identities. The release workflow does not.
 
-Signing removes those questions and turns on updates from inside Raiker.
-
-1. Configure the repository secrets once:
-
-   | Secret | For |
-   |---|---|
-   | `APPLE_DEVELOPER_ID_CERTIFICATE`, `APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD` | Developer ID Application certificate (base64 `.p12`) |
-   | `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`, `APPLE_NOTARY_PRIVATE_KEY` | App Store Connect API key for notarisation (base64 `.p8`) |
-   | `WINDOWS_AUTHENTICODE_CERTIFICATE`, `WINDOWS_AUTHENTICODE_PASSWORD` | Authenticode certificate (base64 `.pfx`) |
-   | `LINUX_PACKAGE_SIGNING_KEY`, `LINUX_PACKAGE_SIGNING_KEY_PASSWORD` | GPG key for detached package signatures |
-   | `RAIKER_RELEASE_SIGNING_KEY` | Raw Ed25519 private key (hex) for manifests, the update index and provenance |
-
-   Optionally set the repository variable `RAIKER_DESKTOP_CHANNEL_URL` to the
-   HTTPS URL where `desktop-stable.json` will be served. Signed builds then
-   carry it, so owners can check for updates from Settings without pinning a
-   channel. The host must serve files directly: redirects are refused, so a
-   GitHub Releases download URL does not work. GitHub Pages or any static host
-   does.
-
-   The public halves are pinned in `desktop/signing/identities.json` (Windows
-   thumbprint, Linux key and fingerprint, release public key). Every signed
-   installer, and the installed program, is checked against those pins by
-   `python -m raiker.app.platform_signatures`. When you rotate a secret,
-   update its pin in the same change, or the release refuses. The Windows
-   pin's `self_signed: true` lets Windows' *untrusted root* status pass and
-   records the build as self-signed; set it to `false` with a CA certificate.
-
-2. Run **Actions → Release → Run workflow** with the version (`X.Y.Z`), channel
-   (`stable` or `beta`), `signing: require`, and `publish: true`. Without an
-   Apple Developer ID, use `signing: require-except-macos`: Windows and Linux
-   are signed, macOS is built unsigned, and the notes say so.
-3. The workflow builds and tests every target with its identity, refuses a
-   target whose identity is missing, builds and signs `desktop-<channel>.json`,
-   the SBOM and the provenance, verifies all of it the way an installed Raiker
-   will, and creates a **draft** release.
-4. Review the draft, then publish it. The draft carries exactly **one
-   installer per platform**, named for the platform, with their SHA-256 in the
-   notes:
-
-   | Platform | Release asset |
-   |---|---|
-   | Windows x86-64 | `Raiker-<version>-windows-x86_64-setup.exe` |
-   | Windows on Arm | `Raiker-<version>-windows-arm64-setup.exe` — the x86-64 setup program, installed, smoke-tested and uninstalled on a Windows on Arm runner; it runs under Windows' built-in emulation |
-   | macOS (Apple silicon) | `Raiker-<version>-macos-arm64.dmg` |
-   | Linux x86-64 | `Raiker-<version>-linux-x86_64.AppImage` |
-   | Linux ARM64 | `Raiker-<version>-linux-arm64.AppImage` |
-
-   The other formats (`.msi`, macOS `.zip`, `.deb`, `.rpm`) are still built,
-   installed and tested on every run and stay in the workflow artifacts
-   (`scripts/select_release_assets.py` chooses the five). Copy the run's
-   `release-channel` artifact — `desktop-<channel>.json` and its `.sig`, every
-   installer the updater replaces an installation with, and their manifests and
-   signatures — to the channel host.
-
-The version tag is made at the commit the run built, never at whatever the branch points to
-by then. A run stops before building, and again before publishing, when the tag already
-names another commit, and each download's provenance must name the same commit
+The version tag is made at the commit the run built, never at whatever the branch
+points to by then. A run stops before drafting when the tag already names another
+commit, and each download's provenance must name the same commit
 (`scripts/check_release_tag.sh`).
 
 ### After the first release is published
@@ -188,42 +161,21 @@ is not), remove that sentence from both and put the download first in the README
 opposite if a release is withdrawn and none is left. `tests/test_install_docs.py` fails
 when only one of the two is changed, or when a page links to one fixed release.
 
-## Prerelease, stable, rollback and patches
+## Fixing a bad release
 
-- **Prerelease:** release to the `beta` channel. Only installations pinned to
-  `desktop-beta.json` are offered it.
-- **Stable:** release the same commit again to `stable` with a new version, or
-  promote by publishing a stable release of the version that soaked on beta.
-- **Rollback:** the updater never installs a version that is not strictly
-  newer, so a bad release is withdrawn by publishing a fixed **patch** version
-  (`X.Y.Z+1`), not by re-pointing the channel at an older one. An owner can
-  return to the previous build locally: macOS and AppImage keep a `.previous`
-  copy, and Windows reinstalls the earlier installer. An older build refuses to
-  open data a newer one migrated, which is why rollback of a migrating release
-  needs the backup taken before the update.
-- **Patch:** branch from the release tag, fix, and release `X.Y.Z+1` to the
-  same channel.
-
-## The first release: 0.1.0
-
-Numbering starts at `0.1.0`. Never push a tag or publish a release above
-`0.1.0` before it: the updater only offers a strictly newer version, so a stray
-`0.9.0` would hide every later `0.x` release. (A local-only `v0.9.0` tag from an
-earlier draft was never pushed; remove it with `git tag -d v0.9.0`.) Then run **Actions → Release** with version `0.1.0`
-and channel `beta`, soak it, and promote it to `stable` as `0.1.1` or later.
+The updater never installs a version that is not strictly newer, so replace a bad
+release with a fixed `update`, not with an older one. An owner can return to the
+previous build locally: macOS and AppImage keep a `.previous` copy, and Windows
+reinstalls the earlier installer. An older build refuses to open data a newer one
+migrated, so going back past a migration needs the backup taken before the update.
 
 ## User release checklist
 
 Every release delivered to users follows the
 [user release criteria](../plans/USER_RELEASE_PLAN.md#user-release-criteria)
 and [test acceptance checklist](../plans/TESTING.md#user-release-acceptance).
-Use a final `X.Y.Z` version and record the candidate commit and artifact
-digests in the draft evidence.
-
-The workflow's `stable` and `beta` inputs select the technical distribution
-path. Neither needs platform certificates, and both follow the same user
-release readiness policy. Installations configured for the historical beta
-feed need a verified update or manual migration path before moving to stable.
+The run summary names the version and commit; the draft lists each download's
+SHA-256.
 
 In the release notes, list qualified platforms and capabilities, installer
 signing and checksum verification, the supported install or update path,

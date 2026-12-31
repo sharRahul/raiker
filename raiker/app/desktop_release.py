@@ -272,7 +272,7 @@ def write_manifests(
         manifest_path.write_bytes(manifest_bytes)
         # Whether the OS signing step ran, beside the manifest: the manifest is
         # signed with the release key either way, so its signature is not
-        # evidence of platform signing (a `require-except-macos` build).
+        # evidence of platform signing (a build with no Apple identity, say).
         (directory / f"{name}{PLATFORM_SIGNING_SUFFIX}").write_bytes(_canonical({"platform_signed": signed}))
         signature_path: Path | None = None
         if private_key is not None:
