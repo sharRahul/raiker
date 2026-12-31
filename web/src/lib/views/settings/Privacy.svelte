@@ -353,7 +353,6 @@
   .setting-row h3 { margin: 0; font-size: var(--text-base); }
 
   @media (min-width: 75rem) and (max-height: 56.25rem) {
-    .settings-card { --card-pad-y: var(--space-2); margin-bottom: var(--space-2); }
     .rows { margin-top: var(--space-2); }
     .rows li { padding-block: var(--space-1); }
     @container (width > 40rem) {

@@ -1749,6 +1749,12 @@ dialog.modal-card[open]::backdrop {
   padding: var(--card-pad-y, var(--space-4)) var(--card-pad-x, var(--space-4));
   margin-bottom: var(--space-3);
 }
+@media (min-width: 75rem) and (max-height: 56.25rem) {
+  .settings-card {
+    --card-pad-y: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+}
 .settings-card .card-heading h3 { margin: 0; }
 .settings-card .card-heading { margin-bottom: var(--space-2); }
 

@@ -365,7 +365,6 @@
   label.check input { margin-top: 3px; }
   .appearance-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); column-gap: var(--space-3); }
   @media (min-width: 75rem) and (max-height: 56.25rem) {
-    .settings-card { padding-block: var(--space-2); margin-bottom: var(--space-2); }
     .row, label, .density { margin-top: var(--space-2); }
     .density-opt { padding: var(--space-2); }
   }

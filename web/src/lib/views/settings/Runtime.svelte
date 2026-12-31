@@ -559,7 +559,6 @@
   .danger-zone { margin-top: var(--space-5); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); } .danger-zone h4 { margin-top: var(--space-4); } .error { color: var(--danger); }
 
   @media (min-width: 75rem) and (max-height: 56.25rem) {
-    .settings-card { --card-pad-y: var(--space-2); margin-bottom: var(--space-2); }
     .environment-settings, .danger-zone { margin-top: var(--space-3); }
     .environment-grid { margin-block: var(--space-2); }
     .environment-grid article { padding-block: var(--space-2); }
