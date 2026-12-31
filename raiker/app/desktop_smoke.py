@@ -248,10 +248,17 @@ def main(argv: list[str] | None = None) -> int:
     except SmokeFailure as failure:
         lines = [f"FAIL {failure}"]
         code = 1
-    for line in lines:
-        print(line, flush=True)
+    # Keep the original diagnostic even if the runner cannot display it.
     if args.report:
         Path(args.report).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for line in lines:
+        try:
+            print(line, flush=True)
+        except UnicodeEncodeError as error:
+            # Redirected Windows stdout can use CP1252. Escape only characters
+            # it cannot represent, including U+FFFD from a damaged host log.
+            printable = line.encode(error.encoding, errors="backslashreplace").decode(error.encoding)
+            print(printable, flush=True)
     return code
 
 
