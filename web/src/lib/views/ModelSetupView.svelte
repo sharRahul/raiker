@@ -1350,6 +1350,9 @@
      included, fixed to the window so the two line up and no edge shows. */
   .setup-top { max-width: none; position: sticky; top: 0; z-index: 1; display: grid; gap: var(--space-4); padding: var(--space-3) 0 var(--space-4); border-bottom: 1px solid transparent; }
   .setup-top::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--setup-ground, var(--bg)); background-attachment: fixed; }
+  /* The desktop window keeps a strip above this bar clear for its own buttons;
+     the band covers that too, or the page shows through above the bar. */
+  :global(:root[data-desktop-shell]) .setup-top::before { top: calc(var(--space-3) - var(--topbar-h)); }
   .setup-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .skip { padding: .35rem .75rem; }
   /* QUI-W02 – W05 — the setup conversation: Raiker's lines on the left, the

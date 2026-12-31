@@ -9,11 +9,17 @@ from __future__ import annotations
 import ctypes
 import os
 import secrets
+import time
 from ctypes import wintypes
 from pathlib import Path
 from typing import Any, BinaryIO
 
 from raiker.storage.internal_paths import display_path
+
+#: A virus scanner or indexer holds a new file for a moment. The same open is
+#: tried again after each of these, then the path is reported as in use.
+_BUSY_WAITS_SECONDS = (0.05, 0.1, 0.2, 0.4)
+_IN_USE = {32, 33}  # ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
 
 
 def _absolute(path: Path) -> Path:
@@ -81,9 +87,14 @@ def _open(
         access |= 0x10000
     share = sharing if sharing is not None else (0 if writable else (1 if directory else 5))
     flags = 0x02200000 | (0x04000000 if delete_on_close else 0)
-    handle = kernel.CreateFileW(transport_path(path), access, share, None, 1 if create else 3, flags, None)
-    if handle == ctypes.c_void_p(-1).value:
-        raise _error()
+    for wait in (*_BUSY_WAITS_SECONDS, None):
+        handle = kernel.CreateFileW(transport_path(path), access, share, None, 1 if create else 3, flags, None)
+        if handle != ctypes.c_void_p(-1).value:
+            break
+        error = _error()
+        if wait is None or getattr(error, "winerror", None) not in _IN_USE:
+            raise error
+        time.sleep(wait)
     try:
         info = _FileInformation()
         if not kernel.GetFileInformationByHandle(handle, ctypes.byref(info)):

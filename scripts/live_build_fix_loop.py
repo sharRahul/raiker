@@ -35,7 +35,8 @@ from typing import Any
 # The standard library's runner: the command sandbox reaches only a system
 # Python, and pytest is often installed for the owner's account alone.
 # macOS has no `python`, only `python3`; Windows has it the other way round.
-CHECK = f"{'python' if sys.platform == 'win32' else 'python3'} -m unittest discover -q"
+# With the WSL2 sandbox chosen, commands run on Linux: pass ``--python python3``.
+PYTHON = "python" if sys.platform == "win32" else "python3"
 BUGGY = "def average(values):\n    return sum(values) / (len(values) + 1)\n"
 TEST = (
     "import unittest\n\nfrom stats import average\n\n\n"
@@ -51,7 +52,7 @@ class Host:
         self.token = ""
         self.csrf = ""
 
-    def call(self, method: str, path: str, body: Any = None, *, timeout: float = 600) -> Any:
+    def call(self, method: str, path: str, body: Any = None, *, timeout: float = 600, allow: str = "") -> Any:
         data = None if body is None else json.dumps(body).encode("utf-8")
         request = urllib.request.Request(f"{self.base}{path}", data=data, method=method)  # noqa: S310 — loopback
         request.add_header("Content-Type", "application/json")
@@ -63,7 +64,10 @@ class Host:
             with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 — loopback
                 raw = response.read()
         except urllib.error.HTTPError as exc:
-            raise SystemExit(f"{method} {path} answered {exc.code}: {exc.read()[:400]!r}") from None
+            text = exc.read()
+            if allow and allow.encode() in text:
+                return None
+            raise SystemExit(f"{method} {path} answered {exc.code}: {text[:400]!r}") from None
         return json.loads(raw) if raw else None
 
 
@@ -100,6 +104,7 @@ CONFIRMATION_WORD = "confirm"
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
+    check = f"{args.python} -m unittest discover -q"
     workspace = Path(args.workspace)
     repo = _seed(workspace)
     host = Host(args.base)
@@ -107,9 +112,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     host.token, host.csrf = str(login["token"]), str(login.get("csrf_token") or "")
     for capability in ("file_write_execution", "patch_apply_execution", "approval_execution_relay"):
         _turn_on(host, capability)
+    _turn_on(host, "shell_execution", acknowledge=True)
     _turn_on(host, "host_network_code_execution", acknowledge=True)
     project = host.call("POST", "/api/projects", {"name": f"BD-5 fix loop {int(time.time())}"})["project_id"]
-    host.call("PUT", f"/api/projects/{project}/context", {"instructions": "", "attachment_ids": [], "checks": [CHECK]})
+    host.call("PUT", f"/api/projects/{project}/context", {"instructions": "", "attachment_ids": [], "checks": [check]})
     repo_id = host.call("POST", "/api/code/repos", {"kind": "local", "path": repo.name})["repo_id"]
     host.call("PUT", "/api/code/repos/selection", {"repo_id": repo_id})
     first = host.call("POST", "/api/prompts", {
@@ -118,13 +124,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     })
     session = str(first["session_id"])
     host.call("PUT", f"/api/sessions/{session}/command-grant", {
-        "commands": [CHECK.split()], "timeout_seconds": 180, "ttl_minutes": 60,
+        "commands": [check.split()], "timeout_seconds": 180, "ttl_minutes": 60,
     })
     attempts: list[dict[str, Any]] = []
     answer = host.call("POST", "/api/prompts", {
         "text": (
-            f"test_stats.py fails. Fix the bug in stats.py so that `{CHECK}` passes. "
-            f"Edit the file with the write tool, then run `{CHECK}` with the command tool "
+            f"test_stats.py fails. Fix the bug in stats.py so that `{check}` passes. "
+            f"Edit the file with the write tool, then run `{check}` with the command tool "
             "and read its output. If it still fails, fix it again. Make at most three attempts, "
             "and report each attempt."
         ),
@@ -138,7 +144,15 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         approval = answer["approval"]
         attempts.append({"approved": approval.get("tool_name"), "summary": approval.get("summary", "")[:160]})
         approval_id = str(approval["approval_id"])
-        host.call("POST", f"/api/approvals/{approval_id}/resolve", {"approve": True, "reason": "owner approves"})
+        if approval.get("tool_name") == "ask_owner_question":
+            host.call("POST", f"/api/approvals/{approval_id}/answer", {"response": "Yes, go ahead."})
+        else:
+            # A check that ran and failed answers 409; the turn still goes on,
+            # so the model can read the failure and fix it.
+            host.call(
+                "POST", f"/api/approvals/{approval_id}/resolve", {"approve": True, "reason": "owner approves"},
+                allow="target_not_executed:exit_code:",
+            )
         answer = host.call("POST", f"/api/approvals/{approval_id}/resume")
     runs = host.call("GET", f"/api/command-runs?session_id={session}")
     rows = runs if isinstance(runs, list) else runs.get("runs", [])
@@ -169,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--password-env", default="RAIKER_LIVE_PASSWORD")
     parser.add_argument("--profile", default="raiker-local-llama-cpp")
     parser.add_argument("--model", default="local-gguf")
+    parser.add_argument("--python", default=PYTHON, help="the Python name the command sandbox has")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args(argv)
     report = run(args)

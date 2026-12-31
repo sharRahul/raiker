@@ -19,6 +19,7 @@ from raiker.execution.commands.process_freeze import (
     thaw_tree,
 )
 from raiker.execution.commands.redactor import StreamingRedactor
+from raiker.execution.windows_system import system_program
 
 
 class StreamProcess(Protocol):
@@ -264,7 +265,7 @@ class _PopenProcess:
             return
         if os.name == "nt":
             stopped = subprocess.run(  # noqa: S603,S607 - fixed OS process-tree utility
-                ["taskkill", "/PID", str(self._process.pid), "/T", "/F"],
+                [system_program("taskkill.exe"), "/PID", str(self._process.pid), "/T", "/F"],
                 capture_output=True,
                 check=False,
             )

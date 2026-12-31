@@ -17,6 +17,20 @@ need a published release with stable download URLs.
   install, upgrade and uninstall with the owner's data kept. Then add the commands
   to `README.md` and [Getting started](../guide/getting-started.md).
 
+## Left open by the 2026-12-30 Windows run
+
+- **A source install on Windows cannot use the WSL2 sandbox by itself.** Setup does not build
+  the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing` until the owner
+  builds one by hand ([troubleshooting](../guide/troubleshooting.md)). Installers include one.
+- **The WSL2 Build check used an older runner** than this code, because setting the shared
+  sandbox up again needs the owner's agreement.
+- **Signal on Windows was tested with a stand-in**, not the real signal-cli.
+- **Type checks run on Windows itself report five errors** that Linux and macOS do not:
+  `keyring` (two), `workspaces.py` (two) and `tests/test_promotion_link_races.py` (one). CI
+  checks the Linux and macOS settings only.
+- **Design and Notes took over 15 seconds once**, with four browsers and the whole test suite
+  running on the same computer. Alone they open in under 4.
+
 ## Left open by the 2026-12-30 iPhone and iPad work
 
 - **A spoken conversation has not been held.** The voice engines are not installed on the test
@@ -38,9 +52,9 @@ need a published release with stable download URLs.
 
 ## Left open by the 2026-12-29 source setup
 
-- **Setup has not run on Windows or Linux.** The PowerShell starter has not been run at
-  all. The `source-setup` CI job covers both once it is pushed, but not the Setup window:
-  that has been opened from setup on macOS alone.
+- **Setup has not run on Linux.** The `source-setup` CI job covers it once it is pushed, but
+  not the Setup window. Windows has run both
+  ([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-windows)).
 - **A C compiler is still a separate step** on a computer without one, because it needs an
   administrator. Installers include the runner. Once releases are published, setup could
   download a ready-built runner and need neither Rust nor a compiler.
@@ -67,7 +81,8 @@ code and a public release.
 
 - **The public page has no way to install Raiker in one step.** There is no release
   yet. After the first release, follow [the step in Releasing](../guide/releasing.md#after-the-first-release-is-published).
-- **Installers are proven for macOS only, on macOS 27.** Windows x86-64, Windows on Arm,
+- **Installers are proven for macOS only, on macOS 27.** The Windows x86-64 app was built and
+  started, but not installed or removed. Windows x86-64, Windows on Arm,
   Linux x86-64, Linux Arm and macOS 26 itself need `desktop-package.yml` to pass on the
   release commit.
 - **The new-version pop-up has not seen a real release**, because none is published. It ran
@@ -107,8 +122,7 @@ code and a public release.
 - **No one has listened with a screen reader.** Names, roles, headings and
   announcements were checked by an automated scan on every page. A person still
   needs to use Chat and Approvals with VoiceOver, and with NVDA on Windows.
-- **The desktop window was checked on macOS only.** Windows and Linux still need the
-  same run.
+- **The desktop window has not been checked on Linux.** macOS and Windows have been.
 
 ## Left open by the 2026-12-29 round
 

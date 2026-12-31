@@ -34,6 +34,7 @@ from typing import Any, Literal
 
 from raiker.channels.qr import encode
 from raiker.channels.secrets import signal_port
+from raiker.execution.windows_system import system_program
 from raiker.models.llama_cpp.process import _assign_to_job, _process_command
 
 _LOG = logging.getLogger(__name__)
@@ -83,6 +84,15 @@ def _start(argv: list[str], output: Any) -> subprocess.Popen[bytes]:
 
 def _stop(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is None:
+        if sys.platform == "win32":
+            # signal-cli is a batch file there: ending it alone leaves the
+            # program it started linking, or holding the port.
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(  # noqa: S603 - fixed arguments, no shell
+                    [system_program("taskkill.exe"), "/PID", str(process.pid), "/T", "/F"],
+                    capture_output=True, check=False, timeout=10,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
         with contextlib.suppress(OSError):
             process.terminate()
         try:

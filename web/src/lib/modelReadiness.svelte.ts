@@ -62,6 +62,7 @@ export function readinessForProfile(profile: ModelProfile): ModelReadinessView {
     evidence: {
       provider: profile.provider,
       connection_configured: profile.connection_configured === true,
+      on_this_computer: profile.off_machine === false,
     },
     ready: profile.ready === true,
   };
@@ -376,11 +377,24 @@ let revalidationInFlight = false;
 const NOT_ANSWERING = new Set(["runtime_stopped", "unreachable"]);
 
 /**
- * Ask a model that was not answering once more, for the owner who has just
- * reopened its app. True when it is ready.
+ * A model on this computer that nobody has checked yet. Its server may well be
+ * running: asking it is the whole fix, so the owner is not sent to set it up.
+ */
+function neverChecked(readiness: ModelReadinessView): boolean {
+  return (
+    readiness.state === "not_configured" &&
+    readiness.evidence?.on_this_computer === true &&
+    !readiness.model.includes("<")
+  );
+}
+
+/**
+ * Ask a model that was not answering, or was never asked, for the owner who has
+ * just pressed Send. True when it is ready.
  */
 export async function recheckStoppedModel(readiness: ModelReadinessView | null): Promise<boolean> {
-  if (readiness === null || !NOT_ANSWERING.has(readiness.state) || !readiness.model) return false;
+  if (readiness === null || !readiness.model) return false;
+  if (!NOT_ANSWERING.has(readiness.state) && !neverChecked(readiness)) return false;
   try {
     const view = await api.checkModelReadiness(readiness.profile_id, readiness.model);
     rememberCheckedReadiness(view);

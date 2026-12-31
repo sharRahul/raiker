@@ -73,7 +73,9 @@ def start_host(
     if before_serve is not None:
         before_serve()
     try:
-        server_runner.serve(app, local, plan.remote)
+        server_runner.serve(
+            app, local, plan.remote, stop_requested=lambda: control.stop_requested(os.getpid())
+        )
     finally:
         control.clear()
         local.close()

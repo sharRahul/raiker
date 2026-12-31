@@ -23,6 +23,13 @@ def install(folder: Path, number: str = NUMBER) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "number").write_text(number, encoding="utf-8")
     (folder / "mode").write_text("fresh", encoding="utf-8")
+    if sys.platform == "win32":
+        # A batch file that starts the real program, as signal-cli's own is there.
+        program = folder / "signal-cli.bat"
+        program.write_text(
+            f'@echo off\n"{sys.executable}" "{Path(__file__).resolve()}" "%~dp0signal-cli" %*\n', encoding="utf-8"
+        )
+        return program
     program = folder / "signal-cli"
     program.write_text(
         f"#!/bin/sh\nexec '{sys.executable}' '{Path(__file__).resolve()}' \"$(dirname \"$0\")/signal-cli\" \"$@\"\n",

@@ -56,6 +56,47 @@ if (args[0] === "system-check") {
   setTimeout(() => process.exit(0), 60000);
 }`;
 
+test("every setup step is in view without scrolling, at any size the window allows", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "raiker-setup-fit-"));
+  const titles = ["Node.js", "Python packages", "Web packages", "Web build", "Desktop packages", "Desktop build", "Desktop window (Electron)", "Sandbox runner", "Check that Raiker starts"];
+  const installer = join(folder, "installer.js");
+  writeFileSync(installer, `const say = (e) => console.log(JSON.stringify(e)); const s = ${JSON.stringify(titles)};
+say({ type: "manifest", stages: s.map((title, i) => ({ id: "install-" + i, title })) });
+s.forEach((_, i) => { say({ type: "stage", id: "install-" + i, state: "running" }); say({ type: "stage", id: "install-" + i, state: "done", detail: "Up to date" }); });
+say({ type: "complete", notes: [] });`);
+  const host = join(folder, "host.js");
+  const checks = Array.from({ length: 8 }, (_, i) => ({ id: "c" + i, label: "Free storage " + i, state: i === 5 ? "warn" : "pass", detail: "256.1 GB free where Raiker keeps its data on this computer", remedy: "" }));
+  // The host never becomes ready, so the page stays on its longest state.
+  writeFileSync(host, `const args = process.argv.slice(2);
+if (args[0] === "system-check") require("fs").writeFileSync(args[2], JSON.stringify({ checks: ${JSON.stringify(checks)}, blocking: [], ready: true }));
+else setTimeout(() => process.exit(0), 30000);`);
+  const app = await electron.launch({
+    args: ["--no-sandbox", SHELL_DIR, "--raiker-setup-command", JSON.stringify(["node", installer]), "--raiker-setup-opened", join(folder, "opened")],
+    env: { ...process.env, RAIKER_DESKTOP_USER_DATA: join(folder, "profile"), RAIKER_HOST_COMMAND: JSON.stringify(["node", host]) },
+  });
+  try {
+    const page = await app.firstWindow();
+    await expect(page.locator("#stages li.stage")).toHaveCount(12);
+    await expect(page.locator(".check")).toHaveCount(8);
+    const hidden = () => page.evaluate(() => {
+      const list = document.getElementById("stages")!;
+      return Math.max(list.scrollHeight - list.clientHeight, document.documentElement.scrollHeight - window.innerHeight);
+    });
+    for (const log of ["closed", "open"]) {
+      if (log === "open") await page.getByRole("button", { name: "Show details" }).click();
+      for (const height of [700, 620]) {
+        await app.evaluate(({ BrowserWindow }, tall) => BrowserWindow.getAllWindows()[0].setSize(880, tall), height);
+        await expect.poll(() => page.evaluate((tall) => Math.abs(window.outerHeight - tall), height)).toBeLessThan(40);
+        if (SHOTS) await page.waitForTimeout(700);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `setup-fit-${height}-${log}.png`) });
+        await expect.poll(hidden, `${height} px, details ${log}`).toBeLessThanOrEqual(0);
+      }
+    }
+  } finally {
+    await app.evaluate(({ app: shell }) => shell.exit(0)).catch(() => undefined);
+  }
+});
+
 test("a source checkout is installed in the window: live line, clock, failure, retry, ready", async () => {
   const folder = mkdtempSync(join(tmpdir(), "raiker-source-setup-"));
   const file = (name: string, body = "") => {

@@ -355,7 +355,9 @@ def _shell_turn(tmp_path: Path, command: str) -> tuple[Any, Any]:
         envelope,
         options=dataclasses.replace(envelope.options, capability_modes={"shell_execution": "ask"}),
     )
-    orchestrator.tool_broker.store.create_session(envelope.session_id, str(tmp_path), user_id="owner")
+    store = orchestrator.tool_broker.store
+    assert store is not None
+    store.create_session(envelope.session_id, str(tmp_path), user_id="owner")
     return orchestrator, envelope
 
 

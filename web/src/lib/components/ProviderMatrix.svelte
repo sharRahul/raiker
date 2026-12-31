@@ -246,6 +246,8 @@
 
   /** Per-row transient state, keyed by profile id. */
   let catalogue = $state<Record<string, ProviderModelList>>({});
+  // Runtimes found on disk. An empty list alone cannot tell "stopped" from "absent".
+  let onDisk = $state<Record<string, boolean>>({});
   let choice = $state<Record<string, string>>({});
   $effect(() => {
     const counts: Record<string, number> = {};
@@ -294,6 +296,16 @@
       files — rather than for the server that reads them. */
   const rowTitle = (row: Row) => (row.kind === "gguf" ? "Local GGUF" : row.label);
 
+  /** Which runtimes are installed here. A failed look leaves the offer to install. */
+  async function lookOnDisk() {
+    try {
+      const { runtimes } = await api.detectLocalRuntimes();
+      onDisk = Object.fromEntries(runtimes.map((found) => [found.runtime, found.present]));
+    } catch {
+      onDisk = {};
+    }
+  }
+
   /** The provider's own catalogue, or an honest statement of why there is none. */
   async function detect(row: Row) {
     busy = set(busy, row.profileId, "detecting");
@@ -309,6 +321,7 @@
       // order. (This is the second half of the OpenRouter finding — the first
       // half was the redaction layer flattening three distinct ids into one.)
       const list = { ...answer, models: [...new Set(answer.models)] };
+      if (row.provider === "ollama" && list.models.length === 0) await lookOnDisk();
       catalogue = set(catalogue, row.profileId, list);
       // A refusal can arrive as a 200 whose body says `unavailable` — the
       // provider answered, and what it said was no. The field has to be raised
@@ -519,6 +532,7 @@
   /** True when this local runtime answered with nothing to offer. */
   function needsInstall(row: Row): boolean {
     if (row.provider !== "ollama" && row.provider !== "lm-studio") return false;
+    if (onDisk[row.provider]) return false;
     const list = catalogue[row.profileId];
     return list !== undefined && list.models.length === 0;
   }

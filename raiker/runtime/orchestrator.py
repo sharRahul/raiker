@@ -1958,7 +1958,8 @@ class RuntimeOrchestrator:
             ).strip()
             if surface != "build" or not project_id:
                 return []
-            from raiker.control.build_outcome import checks_due
+            from raiker.control.build_outcome import check_command, checks_due
+            from raiker.control.build_target import load_turn_target
             from raiker.execution.commands.store import CommandStore
 
             context = store.load_effective_project_context(project_id)
@@ -1972,7 +1973,14 @@ class RuntimeOrchestrator:
                 if run.turn_id == envelope.turn_id
             ]
             actions = store.list_turn_tool_actions(envelope.session_id, envelope.turn_id)
-            return checks_due(tool_actions=actions, command_runs=runs, checks=checks)
+            # The outcome accepts a check only from the selected repository's
+            # folder, so that is where the runtime runs it.
+            target = load_turn_target(store, owner_principal_id=str(owner or ""), turn_id=envelope.turn_id)
+            folder = (
+                str(target.get("folder") or ".") if target and target.get("repo_kind") == "local" else None
+            )
+            due = checks_due(tool_actions=actions, command_runs=runs, checks=checks, expected_cwd=folder)
+            return [check_command(check, folder) for check in due]
         except Exception:  # noqa: BLE001 — a record that cannot be read proposes nothing
             _LOGGER.debug("declared checks could not be read", exc_info=True)
             return []

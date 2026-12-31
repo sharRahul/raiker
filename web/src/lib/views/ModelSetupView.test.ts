@@ -401,6 +401,36 @@ describe("first-run setup", () => {
     expect(screen.queryByLabelText("Anthropic API key")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [true, false],
+    [false, true],
+  ])("with Ollama stopped and installed=%s, offers to install it: %s", async (present, offered) => {
+    const mock = stubFetch({
+      "GET /api/setup": required,
+      "GET /api/models": { profiles: REGISTRY, chat_profiles: [] },
+      "GET /api/model-library": { roots: [], models: [] },
+      "GET /api/models/ollama-local/provider-models": {
+        profile_id: "ollama-local",
+        provider: "ollama",
+        status: "unavailable",
+        reason_code: "provider_unreachable",
+        models: [],
+      },
+      "POST /api/local-runtimes/detect": {
+        runtimes: [{ runtime: "ollama", present, executable: null, detected_at: "" }],
+      },
+    });
+    render(ModelSetupView);
+    await openLocal();
+
+    const ollama = await screen.findByRole("group", { name: "Ollama" });
+    await waitFor(() =>
+      expect(mock).toHaveBeenCalledWith("/api/local-runtimes/detect", expect.anything()),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(within(ollama).queryByRole("button", { name: "Install Ollama" }) !== null).toBe(offered);
+  });
+
   it("shows accounts as tiles, and one key box for the provider picked", async () => {
     stubFetch({
       "GET /api/setup": required,

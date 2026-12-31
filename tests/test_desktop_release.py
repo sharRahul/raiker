@@ -217,9 +217,11 @@ def test_the_builder_is_pinned_and_an_unsigned_build_cannot_pick_up_an_identity(
     )
     assert "CSC_LINK" not in env
     assert env["CSC_IDENTITY_AUTO_DISCOVERY"] == "false"
+    assert env["CSC_FOR_PULL_REQUEST"] == "true"
     assert env["RAIKER_TARGET"] == "macos-arm64"
     signed = builder_environment(target_id="macos-arm64", signed=True, environ={"CSC_LINK": "x"})
     assert signed["CSC_LINK"] == "x"
+    assert "CSC_FOR_PULL_REQUEST" not in signed
 
 
 def test_the_frozen_host_carries_the_keyring_backends_where_it_uses_them(tmp_path: Path) -> None:

@@ -26,6 +26,8 @@ def test_a_running_request_does_not_hold_up_a_stop(monkeypatch: pytest.MonkeyPat
         await asyncio.sleep(60)
 
     with server_runner.bind_local("127.0.0.1", 0) as listener:
+        # Queue the client connection while the server thread starts its event loop.
+        listener.listen()
         url = f"http://127.0.0.1:{listener.getsockname()[1]}/slow"
         server = threading.Thread(target=server_runner.serve, args=(app, listener), daemon=True)
         server.start()

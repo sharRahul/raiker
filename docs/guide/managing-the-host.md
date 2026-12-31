@@ -210,8 +210,17 @@ raiker-app quit
 ```
 
 Pausing prevents new background work from starting. Work that is already
-approved may finish. `quit` reports waiting work before stopping the host. The
-**Host** menu in the dashboard top bar exposes the same lifecycle controls.
+approved may finish. The **Host** menu in the dashboard top bar exposes the same
+lifecycle controls.
+
+If work is running or waiting, `quit` names it and does not stop. To stop anyway:
+
+```bash
+raiker-app quit --force
+```
+
+Raiker then shuts down within about 10 seconds, on Windows as on macOS and Linux.
+A reply it cut off is marked as interrupted the next time you start.
 
 The dashboard's **STOP** control is different: it requests cancellation of
 queued, running, paused, and approval-waiting tasks at the next safe boundary.

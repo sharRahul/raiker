@@ -31,7 +31,7 @@ import os
 import signal
 import socket
 import threading
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -134,6 +134,9 @@ class CertificateReloader:
 #: The turn that is cut off is recorded as interrupted when the host next starts.
 STOP_GRACE_SECONDS = 10
 
+#: How often the host looks for a stop request left by another process.
+STOP_REQUEST_POLL_SECONDS = 0.5
+
 
 def _config(app: Any, **options: Any) -> uvicorn.Config:
     # BUG-347 — uvicorn's own proxy-header handling would rewrite the socket
@@ -159,8 +162,14 @@ def companion_config(app: Any, remote: RemoteSocket) -> uvicorn.Config:
     return config
 
 
-def serve(app: Any, local: socket.socket, remote: RemoteSocket | None = None) -> None:
-    """Serve until stopped, by a signal or by ``app.state.request_stop()``."""
+def serve(
+    app: Any,
+    local: socket.socket,
+    remote: RemoteSocket | None = None,
+    *,
+    stop_requested: Callable[[], bool] | None = None,
+) -> None:
+    """Serve until stopped: by a signal, ``app.state.request_stop()`` or ``stop_requested``."""
     main = _MainServer(_config(app))
     companion = _CompanionServer(companion_config(app, remote)) if remote is not None else None
 
@@ -179,7 +188,19 @@ def serve(app: Any, local: socket.socket, remote: RemoteSocket | None = None) ->
         else None
     )
 
+    async def watch_for_stop(asked: Callable[[], bool]) -> None:
+        while not main.should_exit:
+            if asked():
+                request_stop()
+                return
+            await asyncio.sleep(STOP_REQUEST_POLL_SECONDS)
+
     async def run() -> None:
+        stopper = (
+            asyncio.create_task(watch_for_stop(stop_requested))
+            if stop_requested is not None
+            else None
+        )
         task = (
             asyncio.create_task(companion.serve(sockets=[remote.sock]))
             if companion is not None and remote is not None
@@ -193,8 +214,9 @@ def serve(app: Any, local: socket.socket, remote: RemoteSocket | None = None) ->
         try:
             await main.serve(sockets=[local])
         finally:
-            if watcher is not None:
-                watcher.cancel()
+            for watching in (watcher, stopper):
+                if watching is not None:
+                    watching.cancel()
             if companion is not None and task is not None:
                 companion.should_exit = True
                 await task

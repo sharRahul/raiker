@@ -209,7 +209,7 @@ def test_the_live_line_never_wraps(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     terminal = _Terminal()
     progress = _progress(tmp_path, terminal)
     with progress.step("Web build"):
-        progress.run(_python("import time; print('\\x1b[31m' + '界x' * 200, flush=True); time.sleep(.4)"))
+        progress.run(_python("import sys, time; sys.stdout.reconfigure(encoding='utf-8'); print('\\x1b[31m' + '界x' * 200, flush=True); time.sleep(.4)"))
     drawn = re.split(r"[\r\n]", terminal.getvalue())
     assert max(map(len, drawn)) <= 39
     assert not any("\x1b" in part or "界" in part for part in drawn)
@@ -589,7 +589,7 @@ def test_a_python_package_that_lost_a_file_is_named(tmp_path: Path, monkeypatch:
     """The installer compares versions, so it keeps a package whose files are gone."""
     for name in ("whole", "damaged", "emptied"):
         (tmp_path / name).mkdir()
-        (tmp_path / name / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+        (tmp_path / name / "__init__.py").write_bytes(b"x = 1\n")
         info = tmp_path / f"{name}-1.0.dist-info"
         info.mkdir()
         (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n", encoding="utf-8")

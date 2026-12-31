@@ -125,5 +125,5 @@ def check_app(app: Path) -> list[str]:
         problems.append(f"{app.name} says it needs macOS {named(stated) if stated else 'nothing'}, not {named(MACOS_MINIMUM)}")
     if not any(True for _ in binaries(app)):
         problems.append(f"no program was found in {app}")
-    problems += [f"{path.relative_to(app)} needs macOS {named(minimum)}" for path, minimum in too_new(app)]
+    problems += [f"{path.relative_to(app).as_posix()} needs macOS {named(minimum)}" for path, minimum in too_new(app)]
     return problems
