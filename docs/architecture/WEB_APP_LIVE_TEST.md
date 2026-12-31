@@ -4479,3 +4479,21 @@ real host. The waiting email approval and the running task were sample answers p
 | RT-PHONEBAR-11 | **Settings** on an iPad Pro 11-inch simulator, upright, as another device, with a task running | The tablet layout, the computer's own sections left out, and a whole title | Pass after a fix: the running task's name cut the title. |
 
 Not run: a real second device, and VoiceOver.
+
+## Result — 2026-12-30 (Notes on a phone, and setup from another device)
+
+Safari on an iPhone 18 Pro simulator and Chrome, against a real host with 22 notes and one board,
+through an address Raiker treats as another device.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-PHONENOTES-01 | Open **Notes** upright on the iPhone and go to the graph | 16 named notes at full width, then a short list with **Show all** | Pass. |
+| RT-PHONENOTES-02 | Swipe across the canvas, starting on a card | The board moves and the card stays where it is | Pass. |
+| RT-PHONENOTES-03 | Tap a card, then drag **Move** | The card is selected, then moves, and the board file has its new place | Pass after a fix: in Safari the tap did not select it. |
+| RT-PHONENOTES-04 | **Notes** at 1440 px in Chrome | Laid out as before | Pass. |
+| RT-PHONENOTES-05 | **Notes** on an 11-inch iPad Pro simulator; tap a card that another card covers | Graph and list side by side, the whole board in view, and the tapped card comes to the front with **Move** | Pass. |
+| RT-REMOTESETUP-01 | Open **Models** on the iPhone | One line about adding models and provider keys, with **Use this device** | Pass. |
+| RT-REMOTESETUP-02 | Open **Connections**, **Advanced**, **Skills** and choose **Use this device** | **Add a skill** appears | Pass. |
+| RT-REMOTESETUP-03 | MCP servers and the audit log's export at 402 px in Chrome | The same one line, and nothing scrolls sideways | Pass. |
+
+Not run: a real second device, and VoiceOver.

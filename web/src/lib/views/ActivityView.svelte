@@ -2,6 +2,7 @@
   import { failure } from "../errorCopy";
   import { onMount } from "svelte";
   import EmptyState from "../components/EmptyState.svelte";
+  import ComputerSetup from "../components/ComputerSetup.svelte";
   import Icon from "../components/Icon.svelte";
   import IdentityChip from "../components/IdentityChip.svelte";
   import PageState from "../components/PageState.svelte";
@@ -224,6 +225,7 @@
       <button type="submit" class="btn btn-sm apply">Apply</button>
     </form>
 
+    <ComputerSetup task="Export this record" name="Export this record">
     <h2>Export this record</h2>
     <p class="quiet">
       Your account only, redacted exactly as this page is. Each file carries a manifest hash over
@@ -257,6 +259,7 @@
         {/each}
       </ul>
     {/if}
+    </ComputerSetup>
   </div>
 {/if}
 

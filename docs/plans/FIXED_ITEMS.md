@@ -1,5 +1,18 @@
 # Fixed items
 
+## Notes fits a phone, and setup stays with the computer — 2026-12-30
+
+- **The Notes graph was too small to read on a phone.** It now draws the 16 most-connected notes at
+  full width, with room to tap each one. The list goes under it, eight at first, with a button for
+  the rest (`NotesGraph.svelte`).
+- **On a touch screen, a finger on a canvas card moved the card, so a full board could not be
+  scrolled.** A finger now pans, a tap selects, and **Move** under the selected card moves it. A
+  mouse and the arrow keys work as before (`NotesCanvas.svelte`).
+- **Another device showed long setup forms first.** Adding models and provider keys, your own MCP
+  servers and skills, and exporting the audit record are now one line that names the computer, with
+  **Use this device** to do it there anyway. Importing a connection manifest is on the computer only
+  (`ComputerSetup.svelte`, `ConnectionsView.svelte`).
+
 ## A phone gets its own top bar, menu, host page and Settings list — 2026-12-30
 
 - **The top bar had seven or more controls on a phone.** It now has four: the menu, STOP with its

@@ -426,6 +426,11 @@ start, Raiker falls back to the previous one or to this device only, and says
 why in Settings and Diagnostics — an invalid setting never leaves Raiker more
 exposed.
 
+Adding models and provider keys, your own MCP servers and skills, and
+exporting the audit log each show one line on another device,
+pointing to the computer Raiker runs on. Choose **Use this device** to
+do it there instead. **Import manifest** is on the computer only.
+
 **On an iPhone or iPad**, open Raiker's address in Safari, then **Share → Add to
 Home Screen**. It opens in its own window. The Raiker icon needs a certificate the
 device trusts; without one iOS shows a letter instead. Models still run on the

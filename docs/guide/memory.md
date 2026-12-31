@@ -131,6 +131,10 @@ format, so Obsidian opens the same board; layout saves itself, and a board
 changed elsewhere is never overwritten. If a board cannot be saved, Notes keeps
 it on screen rather than opening another note over it.
 
+On a phone, the graph draws the 16 most-connected notes and the list goes under it, with a
+button to show the rest. On any touch screen, drag anywhere on a board to look around it. To
+move a card, tap it and drag **Move** below it.
+
 **Edit** opens the Markdown source. Changes save after a short pause, on leaving
 the editor, or with Ctrl+S (Command+S on macOS). If another tool changed the note,
 Raiker keeps your draft and offers **Use the newer version** or **Keep mine**.

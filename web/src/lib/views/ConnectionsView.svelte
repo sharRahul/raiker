@@ -12,6 +12,7 @@
    * session access. Nothing here grants anything; a connection stores a
    * credential and the capability gates in Permissions still decide.
    */
+  import { onAnotherDevice } from "../phone.svelte";
   import { leaveSurface } from "../dialogMotion";
   import ConnectionPresets from "../components/ConnectionPresets.svelte";
   import ConnectorLogo from "../components/ConnectorLogo.svelte";
@@ -311,7 +312,7 @@
     <!-- FIXED-1391 — "Refresh", like every other page toolbar; the
          accessible name still says what it refreshes. -->
     <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} disabled={busy} aria-label="Refresh connections" title="Refresh connections"><Icon name="refresh" size="sm" /></button>
-    {#if services.length > 0}
+    {#if services.length > 0 && !onAnotherDevice()}
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => (showManifest = true)}>
         <Icon name="file" size="sm" /> Import manifest
       </button>

@@ -18,6 +18,7 @@
    * refusal here is a refusal there.
    */
   import { onMount } from "svelte";
+  import ComputerSetup from "../components/ComputerSetup.svelte";
   import Icon from "../components/Icon.svelte";
   import Badge from "../components/Badge.svelte";
   import PageState from "../components/PageState.svelte";
@@ -365,6 +366,7 @@
     are unchanged; what changed is that nothing is on screen until the owner
     has said which of them they mean.
   -->
+  <ComputerSetup task="Add skills" name="Add skills" open={addMode !== null || buildOpen}>
   <div class="add">
     {#if addMode === null}
       <button
@@ -499,6 +501,7 @@
       </button>
     </form>
   {/if}
+  </ComputerSetup>
 
   {#if skills === null && error === null}
     <PageState state="loading" title="Reading installed skills…" />
