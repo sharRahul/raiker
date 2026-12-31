@@ -10,6 +10,7 @@ runner built from this code. The screenshots were inspected.
 | RT-WIN-WSL-01 | Put an older runner in WSL2, open Settings › Advanced › Command sandbox and choose **Update WSL2** | It says an update is needed, then *WSL2 is up to date*; the task copies stay | Pass: 4,299 copies before and after, all eight sandbox checks enforced |
 | RT-WIN-BUILD-02 | `scripts/live_build_fix_loop.py` in the WSL2 sandbox with that runner | *Verified* within three attempts | Pass, 59 seconds: the check failed once, then passed |
 | RT-WIN-STOP-03 | Stop a WSL2 command 0 to 1.5 seconds after starting it, 16 times | It stops at once and nothing is left running | Pass after a fix. Before, some ran on until their time limit. |
+| RT-WIN-ASK-11 | `approval-redesign-live.spec.ts`: a file write in Chat on **Ask first**, at 1440 and 1024 px; open it in Approvals, go back and choose **No** | Approvals sends you to the conversation, the turn goes on, and no file is written | Pass after two fixes: *Allow for this task…* showed for a moment, and 1 of 12 quick declines left the page saying it was still waiting |
 | RT-WIN-ICON-01 | Settings → Personalisation → **Raiker icon**: follow the theme, **Always dark**, save and reload; open the desktop window | The icon changes at once and stays; the window shows it | Pass |
 
 Not run: Signal with a real phone, channel accounts, hosted providers and NVDA.

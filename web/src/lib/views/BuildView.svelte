@@ -568,6 +568,7 @@
       await followLiveTurn(
         id,
         (event) => {
+          if (controller.signal.aborted) return;
           if (request !== historyRequest || sessionId !== id) {
             controller.abort();
             return;
@@ -2193,23 +2194,16 @@
 
   /** Continue the turn this approval parked, streaming into its own transcript row. */
   async function resumeTurn(approvalId: string, outcomeStatus = "") {
+    const turn = turns.findLast((candidate) => candidate.response?.status === "needs_approval");
+    // A conversation still being redrawn has no waiting row for a moment. The
+    // id stays unclaimed then, so the poll continues the turn once it has one.
+    if (turn === undefined || turn.streaming) return;
     // BUG-196 — claim the id before the request, so the poller cannot start the
     // same continuation and report losing that race as a failed turn.
     resumeWatcher?.claim(approvalId);
-    const parked = turns.findLast((candidate) => candidate.response?.status === "needs_approval");
-    const turn =
-      parked ??
-      (() => {
-        turns = [
-          ...turns,
-          {
-            id: nextId++, prompt: "", mode, attachments: [],
-            events: [], response: null, streaming: true, error: null,
-          },
-        ];
-        return turns[turns.length - 1];
-      })();
-    if (turn.streaming && turn !== parked) return;
+    // A reopened conversation may still be replaying this turn as it waited. Its
+    // end would put the settled card back over the continuation.
+    rejoining?.abort();
     turn.streaming = true;
     turn.error = null;
     turn.resumeState = "continuing";

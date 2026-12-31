@@ -14,13 +14,12 @@ from typing import Any, Protocol
 from raiker.execution.commands.models import CommandRequest, CommandState
 from raiker.execution.commands.process_freeze import (
     DEFAULT_FROZEN_LIMIT_SECONDS,
+    end_windows_descendants,
     freeze_tree,
     thaw_quietly,
     thaw_tree,
-    windows_descendants,
 )
 from raiker.execution.commands.redactor import StreamingRedactor
-from raiker.execution.windows_system import system_program
 
 
 class StreamProcess(Protocol):
@@ -265,35 +264,23 @@ class _PopenProcess:
         if self._process.poll() is not None:
             return
         if os.name == "nt":
-            taskkill = system_program("taskkill.exe")
             # Frozen first: a command still starting could otherwise start its
             # next process while the tree is being ended, and that one would
             # run on. Twice, for one started during the first pass.
             for _ in range(2):
                 with contextlib.suppress(OSError):
                     freeze_tree(self._process.pid)
-            stopped = subprocess.run(  # noqa: S603,S607 - fixed OS process-tree utility
-                [taskkill, "/PID", str(self._process.pid), "/T", "/F"],
-                capture_output=True,
-                check=False,
-            )
-            if stopped.returncode != 0:
-                # One process that had just ended fails the whole call; end
-                # what is left one by one, so nothing stays frozen.
-                for pid in windows_descendants(self._process.pid):
-                    subprocess.run(  # noqa: S603 - fixed OS utility
-                        [taskkill, "/PID", str(pid), "/F"], capture_output=True, check=False
-                    )
-            # A surrounding Windows sandbox can deny taskkill even for this
-            # process's own child. The run must still become terminal rather
-            # than claiming it was cancelled forever. Closing stdin releases
-            # stdin-bound tools; kill is the final direct-child fallback.
-            if stopped.returncode != 0 and self._process.poll() is None:
+            with contextlib.suppress(OSError):
+                end_windows_descendants(self._process.pid)
+            try:
+                self._process.kill()
+            except OSError:
+                # A surrounding sandbox can deny even this. The run must still
+                # end: let it go on, and close the input it may be waiting for.
+                thaw_quietly(self._process.pid)
                 if self._process.stdin is not None:
                     with contextlib.suppress(OSError):
                         self._process.stdin.close()
-                with contextlib.suppress(OSError):
-                    self._process.kill()
         else:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(  # type: ignore[attr-defined]  # Unix-only branch

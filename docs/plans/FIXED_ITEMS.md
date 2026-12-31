@@ -12,7 +12,15 @@ Found by bringing the WSL2 sandbox up to this code and repeating the Windows che
   `readiness_facts.py`, `native.py`).
 - **Stopping a command that was still starting did not stop it on Windows.** It ran on until its
   own time limit. Raiker now freezes the command's processes before ending them, so none can
-  start another (`runner.py`, `process_freeze.py`).
+  start another (`runner.py`, `process_freeze.py`). Each process is checked by its start time, so a
+  program that was given a reused process id is never touched.
+- **On an Ask first turn, *Allow for this task…* appeared for a moment and then vanished.** No rule
+  can apply to such a turn, so it is now shown only once the host says one can
+  (`DecisionChoices.svelte`).
+- **A decision made just as a conversation reopened could leave it saying it was still waiting**,
+  although Raiker had gone on. The page was still replaying the waiting turn and drew it over the
+  answer. The replay now stops when the turn continues, in Chat and in Build (`ChatView.svelte`,
+  `BuildView.svelte`).
 - **Two code-review tests failed when the temporary folder's path held a word they ban.**
 
 ## The Raiker Raven shows everywhere — 2026-12-31

@@ -36,7 +36,9 @@ from typing import Any
 DEFAULT_FROZEN_LIMIT_SECONDS = 30 * 60
 
 _TH32CS_SNAPPROCESS = 0x00000002
+_PROCESS_TERMINATE = 0x0001
 _PROCESS_SUSPEND_RESUME = 0x0800
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 _INVALID_HANDLE = ctypes.c_void_p(-1).value
 
 
@@ -55,13 +57,39 @@ class _PROCESSENTRY32W(ctypes.Structure):
     ]
 
 
-def _windows_tree(root: int) -> list[int]:
+def _windows_open(kernel32: Any, pid: int, access: int) -> tuple[Any, int | None]:
+    """A handle to ``pid`` and when that process started, or ``(None, None)``."""
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    handle = kernel32.OpenProcess(access | _PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return None, None
+    handle = wintypes.HANDLE(handle)
+    times = [wintypes.FILETIME() for _ in range(4)]
+    if not kernel32.GetProcessTimes(handle, *(ctypes.byref(item) for item in times)):
+        return handle, None
+    return handle, (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+
+
+def _windows_started(kernel32: Any, pid: int) -> int | None:
+    handle, started = _windows_open(kernel32, pid, 0)
+    if handle is not None:
+        kernel32.CloseHandle(handle)
+    return started
+
+
+def _windows_tree(root: int) -> list[tuple[int, int | None]]:
+    """``root`` and its descendants, parents first, each with its start time.
+
+    Windows reuses process ids and never clears a parent id, so a program that
+    has nothing to do with the command can name one of its ids as its parent.
+    Such a program started before that "parent" did, and is left out.
+    """
     """The root and every descendant, parents before children."""
     kernel32: Any = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
     kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
     snapshot = kernel32.CreateToolhelp32Snapshot(_TH32CS_SNAPPROCESS, 0)
     if not snapshot or snapshot == _INVALID_HANDLE:
-        return [root]
+        return [(root, _windows_started(kernel32, root))]
     children: dict[int, list[int]] = {}
     try:
         entry = _PROCESSENTRY32W()
@@ -72,40 +100,56 @@ def _windows_tree(root: int) -> list[int]:
             more = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
     finally:
         kernel32.CloseHandle(snapshot)
-    tree, queue, seen = [], [root], {root}
+    tree: list[tuple[int, int | None]] = []
+    queue, seen = [(root, _windows_started(kernel32, root))], {root}
     while queue:
-        pid = queue.pop(0)
-        tree.append(pid)
+        pid, started = queue.pop(0)
+        tree.append((pid, started))
         for child in children.get(pid, ()):
             # Windows reuses ids; a child id equal to an ancestor is a stale
             # parent link, not a cycle to follow.
-            if child not in seen:
-                seen.add(child)
-                queue.append(child)
+            if child in seen:
+                continue
+            seen.add(child)
+            child_started = _windows_started(kernel32, child)
+            if started is None or child_started is None or child_started >= started:
+                queue.append((child, child_started))
     return tree
 
 
 def _windows_each(root: int, call: str) -> bool:
     kernel32: Any = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
     ntdll: Any = ctypes.WinDLL("ntdll")  # type: ignore[attr-defined]
-    kernel32.OpenProcess.restype = wintypes.HANDLE
     every = True
-    for pid in _windows_tree(root):
-        handle = kernel32.OpenProcess(_PROCESS_SUSPEND_RESUME, False, pid)
-        if not handle:
+    for pid, started in _windows_tree(root):
+        handle, now = _windows_open(kernel32, pid, _PROCESS_SUSPEND_RESUME)
+        if handle is None:
             every = False
             continue
         try:
-            if getattr(ntdll, call)(handle) != 0:
+            if now != started or getattr(ntdll, call)(handle) != 0:
                 every = False
         finally:
             kernel32.CloseHandle(handle)
     return every
 
 
-def windows_descendants(root: int) -> list[int]:
-    """Every live descendant of ``root``, deepest first. ``root`` must still be held open."""
-    return _windows_tree(root)[:0:-1]
+def end_windows_descendants(root: int) -> None:
+    """End every process ``root`` started, deepest first.
+
+    The caller still holds ``root``, so its id cannot have been reused. Each
+    other process is ended through a handle whose start time was checked.
+    """
+    kernel32: Any = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    for pid, started in _windows_tree(root)[:0:-1]:
+        handle, now = _windows_open(kernel32, pid, _PROCESS_TERMINATE)
+        if handle is None:
+            continue
+        try:
+            if started is not None and now == started:
+                kernel32.TerminateProcess(handle, 1)
+        finally:
+            kernel32.CloseHandle(handle)
 
 
 def _posix_parents() -> dict[int, int]:

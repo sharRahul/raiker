@@ -23,6 +23,9 @@ need a published release with stable download URLs.
   the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing` until the owner
   builds one by hand ([troubleshooting](../guide/troubleshooting.md)). Installers include one.
 - **Signal on Windows was tested with a stand-in**, not the real signal-cli.
+- **A step can show its internal name after a quick decision.** When a decision is made while a
+  reopened conversation is still loading, its row can read `write_file` with no file name instead
+  of *Write file notes.md*. The answer and the record are right.
 - **Installers have not been tried on the owner's own Windows computer.** CI installs, opens and
   removes them on Windows x86-64 and on Arm (emulated).
 - **Type checks run on Windows itself report five errors** that Linux and macOS do not:

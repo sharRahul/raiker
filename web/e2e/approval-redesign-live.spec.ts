@@ -24,7 +24,7 @@ test("shared approval actions stay reviewable at desktop and laptop widths", asy
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(page.getByRole("button", { name: "No", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Allow for this task…", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "No, and tell Raiker what to do instead" }).first()).toBeVisible();
     expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await capture(page, join(import.meta.dirname, "..", "..", "output", "playwright", `approval-redesign-chat-${width}.png`));
   }
@@ -33,10 +33,14 @@ test("shared approval actions stay reviewable at desktop and laptop widths", asy
   const item = page.getByRole("option", { name: /Write file.*approval-demo/i }).first();
   await expect(item).toBeVisible();
   await item.click();
-  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "No", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Allow for this task…", exact: true })).toBeVisible();
+  // It came up in a conversation, so Approvals sends the owner back there to decide.
+  const review = page.getByRole("region", { name: "Selected item" });
+  await expect(review.getByText(/Decide it there, beside the work it belongs to/)).toBeVisible();
+  await expect(review.getByRole("button", { name: /^(Yes|No)/ })).toHaveCount(0);
   await capture(page, join(import.meta.dirname, "..", "..", "output", "playwright", "approval-redesign-inbox.png"));
+  await review.getByRole("link", { name: "Open the conversation" }).last().click();
+  // Declined at once, while the reopened conversation is still loading: the turn goes on.
   await page.getByRole("button", { name: "No", exact: true }).click();
-  await expect(page.getByRole("main")).toContainText(/declined|denied/i);
+  await expect(page.getByRole("main")).toContainText(/not permitted/, { timeout: 90_000 });
+  await capture(page, join(import.meta.dirname, "..", "..", "output", "playwright", "approval-redesign-declined.png"));
 });

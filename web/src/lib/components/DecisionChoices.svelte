@@ -63,16 +63,19 @@
   let telling = $state(false);
   let limiting = $state(false);
   let offer = $state<AlwaysAllowOffer | null>(null);
+  // Whether a rule can cover this turn is the server's answer: offer none before it.
+  let asked = $state(false);
   const waiting = $derived(view !== null && view.status === "pending" && !view.critical);
   const grantWords = $derived(waiting && view !== null ? grantableCommand(view) : null);
   const closed = $derived(busy || disabled);
 
   $effect(() => {
+    asked = false;
     if (!waiting) { offer = null; return; }
     let live = true;
     contract.alwaysAllowOffer(approvalId).then(
-      (answer) => { if (live) offer = answer; },
-      () => {},
+      (answer) => { if (live) { offer = answer; asked = true; } },
+      () => { if (live) asked = true; },
     );
     return () => { live = false; };
   });
@@ -182,7 +185,7 @@
         {#if onedit}
           <button type="button" class="btn btn-ghost btn-sm" aria-keyshortcuts="E" disabled={closed} onclick={onedit}>Edit first</button>
         {/if}
-        {#if waiting && offer?.rules_apply !== false}
+        {#if waiting && asked && offer?.rules_apply !== false}
           <button type="button" class="btn btn-ghost btn-sm" disabled={closed} onclick={() => (limiting = true)}>Allow for this task…</button>
         {/if}
       </div>

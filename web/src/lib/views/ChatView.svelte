@@ -1276,6 +1276,7 @@
       await followLiveTurn(
         id,
         (event) => {
+          if (controller.signal.aborted) return;
           if (request !== historyRequest || sessionId !== id) {
             controller.abort();
             return;
@@ -2696,12 +2697,17 @@
    * server replays the same suspended state.
    */
   async function resumeParkedTurn(approvalId: string, outcomeStatus = "") {
+    const turn = turns.findLast((candidate) => candidate.response?.status === "needs_approval");
+    // A conversation still being redrawn has no waiting row for a moment. The
+    // id stays unclaimed then, so the poll continues the turn once it has one.
+    if (turn === undefined || turn.streaming) return;
     // BUG-196 — tell the poller this id is ours before the request goes out, so
     // it cannot start a second continuation of the same decision and turn its
     // own loss into an error line under a perfectly good answer.
     resumeWatcher?.claim(approvalId);
-    const turn = turns.findLast((candidate) => candidate.response?.status === "needs_approval");
-    if (turn === undefined || turn.streaming) return;
+    // A reopened conversation may still be replaying this turn as it waited. Its
+    // end would put the settled card back over the continuation.
+    rejoining?.abort();
     turn.resumeState = "continuing";
     turn.resumeNote =
       outcomeStatus === "rejected"
