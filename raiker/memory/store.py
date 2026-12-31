@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -340,6 +342,32 @@ def tombstone_memory_file(workspace_root: str | Path, memory_id: str, *, deleted
     return True
 
 
+@contextmanager
+def tombstoned_export(workspace_root: str | Path, memory_id: str) -> Iterator[Callable[[str], None]]:
+    """Give a transaction the step that empties a memory's Markdown export.
+
+    When the block fails, the export is put back as it was, so the file and the
+    rolled-back database still agree.
+    """
+    target = _entry_path(_memory_dir(workspace_root), memory_id)
+    before: bytes | None = None
+
+    def write(deleted_at: str) -> None:
+        nonlocal before
+        if not target.exists():
+            return
+        before = target.read_bytes()
+        if not tombstone_memory_file(workspace_root, memory_id, deleted_at=deleted_at):
+            raise OSError("memory_export_not_tombstoned")
+
+    try:
+        yield write
+    except BaseException:
+        if before is not None:
+            target.write_bytes(before)
+        raise
+
+
 def set_memory_archived(
     memory_id: str, *, archived: bool, workspace_root: str | Path = ".", store: SQLiteStore | None = None,
     owner_principal_id: str | None = None,
@@ -349,12 +377,14 @@ def set_memory_archived(
     if entry is None:
         return None
     updated = replace(entry, archived_at=utc_now() if archived else None, updated_at=utc_now())
+    if store is not None:
+        changed = store.set_approved_memory_archived(memory_id, archived_at=updated.archived_at, updated_at=updated.updated_at, owner_principal_id=owner_principal_id)
+        if not changed and store.memory_is_forgotten(memory_id):
+            return None
+        store.set_memory_projections_active(memory_id, not archived)
     _entry_path(_memory_dir(workspace_root), memory_id).write_text(
         _encode_frontmatter(updated) + "\n" + _mirror_text(updated.text), encoding="utf-8"
     )
-    if store is not None:
-        store.set_approved_memory_archived(memory_id, archived_at=updated.archived_at, updated_at=updated.updated_at, owner_principal_id=owner_principal_id)
-        store.set_memory_projections_active(memory_id, not archived)
     return updated
 
 
@@ -541,11 +571,13 @@ def update_memory(
         expires_at=expires_at if update_expires_at else entry.expires_at,
         updated_at=utc_now(),
     )
+    # The database first: it is what an undo or a Forget checks, and a file
+    # written after one of those would put forgotten words back.
+    if store is not None and not store.update_approved_memory(updated) and store.memory_is_forgotten(memory_id):
+        return None
     _entry_path(_memory_dir(workspace_root), memory_id).write_text(
         _encode_frontmatter(updated) + "\n" + _mirror_text(updated.text), encoding="utf-8"
     )
-    if store is not None:
-        store.update_approved_memory(updated)
     return updated
 
 

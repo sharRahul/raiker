@@ -221,3 +221,43 @@ def test_gateway_rechecks_readiness_before_creating_a_turn(
     assert response.status == "failed"
     assert response.message == "This model connection must be checked again."
     assert len(gateway.store.list_sessions()) == before
+
+
+def _checked_model(
+    client: TestClient, token: str, monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]
+) -> tuple[str | None, str | None]:
+    """The model a prompt is held to, without running it."""
+    from raiker.api import routes_prompts
+
+    seen: list[tuple[str | None, str | None]] = []
+
+    async def record(_request: Any, _principal: str, profile: str | None, model: str | None) -> None:
+        seen.append((profile, model))
+        raise RuntimeError("stop before the turn runs")
+
+    monkeypatch.setattr(routes_prompts, "_require_model_ready", record)
+    with pytest.raises(RuntimeError, match="stop before the turn runs"):
+        client.post("/api/prompts", headers=_auth(token), json={"text": "hello", **body})
+    return seen[0]
+
+
+def test_a_turn_following_the_default_runs_the_one_on_screen(
+    client: TestClient, owner_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Changed on another device since: the screen still says the local one.
+    shown = {"shown_model_profile": MODEL["model_profile"], "shown_model": "qwen3.5:4b"}
+    assert _checked_model(client, owner_token, monkeypatch, shown) == (MODEL["model_profile"], "qwen3.5:4b")
+
+
+def test_the_model_on_screen_never_replaces_a_chosen_one(
+    client: TestClient, owner_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = {**MODEL, "shown_model_profile": MODEL["model_profile"], "shown_model": "qwen3.5:4b"}
+    assert _checked_model(client, owner_token, monkeypatch, body) == (MODEL["model_profile"], MODEL["model"])
+
+
+def test_half_a_shown_model_is_ignored(
+    client: TestClient, owner_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = {"shown_model_profile": MODEL["model_profile"]}
+    assert _checked_model(client, owner_token, monkeypatch, body) == (None, None)

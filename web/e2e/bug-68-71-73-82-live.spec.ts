@@ -101,7 +101,7 @@ async function enableCapability(label: string, reason: string) {
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const ack = dialog.getByRole("checkbox");
   if (await ack.isVisible().catch(() => false)) await ack.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText(`Enabled ${label}.`)).toBeVisible({ timeout: 30_000 });
 }
@@ -123,7 +123,7 @@ async function disableCapability(label: string, reason: string) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible({ timeout: 10_000 });
   await dialog.getByLabel("Reason (required)").fill(reason);
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText(`Disabled ${label}.`)).toBeVisible({ timeout: 30_000 });
 }
@@ -224,7 +224,8 @@ test("BUG-70 — a Build mode chip changes nothing standing and says so", async 
   await expect(modeTrigger(page)).toHaveAccessibleName(
     "How much Raiker may do this turn: Run within limits",
   );
-  await expect(page.getByText(/Change in Permissions/)).toBeVisible({ timeout: 10_000 });
+  // Asking first is the normal state, so the composer does not repeat it.
+  await expect(page.getByText(/Change in Permissions/)).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, "r0810-bug70-build-auto-changes-nothing-standing.png") });
 
   await pickMode(page, "Plan");

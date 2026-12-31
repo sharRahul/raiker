@@ -14,6 +14,7 @@
    * browser by guessing at a MIME type. An uploaded file is data — it is stored,
    * possibly indexed, and never executed.
    */
+  import { explain } from "../explain";
   import type {
     ManagedFile,
     ManagedFileImportResult,
@@ -213,7 +214,7 @@
   <header class="library-head">
     <div>
       <h3 id="file-library-heading">{heading}</h3>
-      <p class="library-hint">{description}</p>
+      <p use:explain class="library-hint">{description}</p>
     </div>
     <div class="icon-button-group" role="group" aria-label="Add to library">
       <button
@@ -301,7 +302,7 @@
             </span>
           </div>
           <div class="file-state">
-            <span class="state-pill" data-state={file.index_state}>{label(file)}</span>
+            <span class="badge" class:tone-danger={file.index_state === "failed"} data-state={file.index_state}>{label(file)}</span>
             {#if detail(file)}<span class="state-detail">{detail(file)}</span>{/if}
           </div>
           <div class="file-actions">
@@ -359,17 +360,6 @@
   .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
   .file-meta { color: var(--text-3); font-size: var(--text-xs); }
   .file-state { display: grid; justify-items: end; gap: 0.1rem; }
-  .state-pill {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    padding: 0.1rem 0.5rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--neutral-border);
-    background: var(--neutral-soft);
-    color: var(--text-2);
-  }
-  .state-pill[data-state="ready"] { border-color: var(--ok-border, var(--neutral-border)); color: var(--text-1); }
-  .state-pill[data-state="failed"] { border-color: var(--danger); color: var(--danger); }
   .state-detail { color: var(--text-3); font-size: var(--text-xs); }
   .file-actions { display: inline-flex; gap: 0.25rem; }
   .file-actions .danger { color: var(--danger); }

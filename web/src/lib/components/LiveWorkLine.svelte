@@ -6,6 +6,7 @@
    * each with its own step. Nothing running, nothing drawn: the line is not a
    * placeholder, it is a fact that is true only while the work is.
    */
+  import { leaveSurface } from "../dialogMotion";
   import { onMount } from "svelte";
   import { api } from "../api";
   import type { TaskView } from "../apiTypes";
@@ -91,8 +92,8 @@
       <Icon name="chevron-down" size="sm" />
     </button>
     {#if menuOpen}
-      <button type="button" class="backdrop" aria-label="Close running work" tabindex="-1" onclick={() => (menuOpen = false)}></button>
-      <ul class="menu" aria-label="Running work">
+      <button type="button" class="backdrop" out:leaveSurface aria-label="Close running work" tabindex="-1" onclick={() => (menuOpen = false)}></button>
+      <ul class="menu popover-enter" out:leaveSurface aria-label="Running work">
         {#each items as item (item.id)}
           <li>
             <a href={item.href} class:waiting={item.waiting}>
@@ -110,7 +111,7 @@
   /* Never wider than the room the top bar has left: a long task title is cut
      with an ellipsis rather than pushing the stop switch off screen (found
      live, RT-QUI-55). The full line is the tooltip. */
-  .live-work{display:inline-flex;align-items:center;gap:.4rem;max-width:min(20rem,24vw);min-width:0;padding:.2rem .65rem;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--sunken);color:var(--text-2);font:inherit;font-size:var(--text-xs);font-weight:600;text-decoration:none;cursor:pointer}
+  .live-work{display:inline-flex;align-items:center;gap:.4rem;max-width:min(20rem,24vw);min-width:0;padding:.2rem .65rem;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--sunken);color:var(--text-2);font:inherit;font-size:var(--text-xs);font-weight:500;text-decoration:none;cursor:pointer}
   .live-work:hover{color:var(--text-1);text-decoration:none}
   .live-work .text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   /* Status never relies on colour alone: the words say "waiting for you". */
@@ -118,7 +119,7 @@
   .live-work.waiting .dot{background:var(--warn)}
   .live-wrap{position:relative}
   .backdrop{position:fixed;inset:0;z-index:var(--z-popover);border:0;background:transparent;cursor:default}
-  .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:var(--z-popover-panel);width:min(22rem,80vw);margin:0;padding:var(--space-2);list-style:none;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);box-shadow:var(--shadow-2);display:grid;gap:2px}
+  .menu{--menu-origin:top right;position:absolute;right:0;top:calc(50% + var(--topbar-h) / 2 + 4px);z-index:var(--z-popover-panel);width:min(22rem,80vw);margin:0;padding:var(--space-2);list-style:none;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);box-shadow:var(--shadow-2);display:grid;gap:2px}
   .menu a{display:grid;gap:.1rem;padding:.4rem .5rem;border-radius:var(--r-sm);color:var(--text-1);text-decoration:none;font-size:var(--text-sm)}
   .menu a:hover,.menu a:focus-visible{background:var(--sunken)}
   .menu a span{color:var(--text-3);font-size:var(--text-xs)}

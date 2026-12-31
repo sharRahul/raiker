@@ -21,7 +21,6 @@ import {
   chooseModelForTurn,
   hostedProviderCard,
   keepModelAvailable,
-  openHostedProviders,
   openPermission,
   openProviderDetails,
   signInAsOwner,
@@ -48,7 +47,7 @@ async function setHostedModels(page: Page, on: boolean, reason: string): Promise
     if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
     const ack = dialog.getByLabel(/reviewed the threat model/);
     if (await ack.isVisible().catch(() => false)) await ack.check();
-    await dialog.getByRole("button", { name: /Confirm change|Turn off|Turn on/ }).last().click();
+    await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Turn off|Turn on)$/ }).last().click();
     await expect(dialog).toBeHidden({ timeout: 60_000 });
   }
 }
@@ -68,7 +67,6 @@ test("LC-01 — connecting Anthropic in the UI is the whole setup", async ({ pag
   test.setTimeout(300_000);
   await signInAsOwner(page, BASE);
   const card = await anthropicCard(page);
-  await card.getByRole("button", { name: "Connect", exact: true }).click();
   await page.getByLabel("Anthropic API key").fill(KEY);
   if (WORKSPACE_ID) {
     await page.getByRole("button", { name: "Advanced" }).click();
@@ -114,7 +112,7 @@ test("LC-03 — turning Hosted models off refuses the saved connection", async (
     page.getByRole("article", { name: /Hosted models/ }).first().getByText(/cannot use this/),
   ).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/04-hosted-models-off.png`);
-  await openHostedProviders(page, BASE);
+  await anthropicCard(page);
   await openPostureDetails(page);
   const posture = page.getByLabel("Off-machine provider posture");
   await expect(posture.getByText(/^Off$/).first()).toBeVisible({ timeout: 30_000 });
@@ -136,8 +134,7 @@ test("LC-04 — disconnecting takes the provider away", async ({ page }) => {
   armConfirm(page);
   await page.getByRole("button", { name: /^Disconnect/ }).first().click();
   const after = await anthropicCard(page);
-  await expect(after.getByText("Not connected")).toBeVisible({ timeout: 60_000 });
-  await openHostedProviders(page, BASE);
+  await expect(after.getByRole("button", { name: "Connect", exact: true })).toBeVisible({ timeout: 60_000 });
   await openPostureDetails(page);
   await expect(
     page.getByLabel("Off-machine provider posture").getByText("Connected off-machine providers"),

@@ -71,6 +71,7 @@ from raiker.models.transport_guard import proxy_route
 from raiker.notify.index_notifier import INDEX_LABELS
 from raiker.runtime.executors.tier2_image import declared_image_models
 from raiker.runtime.model_facts_store import ModelFactsStore
+from raiker.storage.deletion_journal import pending_deletions
 
 if TYPE_CHECKING:
     from raiker.control.dashboard import DashboardService
@@ -374,8 +375,12 @@ class ModelService:
                     profile.raw.get("supports_reasoning_summary", False)
                 ),
                 image_models=declared_image_models(profile.raw),
-                supports_tool_calls=_declared(profile.raw, "supports_tool_calls"),
-                supports_vision=_declared(profile.raw, "supports_vision"),
+                supports_tool_calls=_model_ability(
+                    profile, services, effective_model, "tools", "supports_tool_calls"
+                ),
+                supports_vision=_model_ability(
+                    profile, services, effective_model, "vision", "supports_vision"
+                ),
                 rate_input_per_mtok=(
                     str(facts.price.input_per_mtok) if facts.price is not None else None
                 ),
@@ -803,6 +808,7 @@ class ModelService:
         *,
         user_id: str | None,
         owner_principal_id: str,
+        timing: list[tuple[int, int]] | None = None,
     ) -> dict[str, Any] | None:
         """QUI-F16 — one turn's receipt, or ``None`` when it is not this owner's.
 
@@ -828,7 +834,8 @@ class ModelService:
         viewer = EventViewer(self.store)
         index = sorted(
             self.store.list_event_index(turn_id=turn_id, limit=2000),
-            key=lambda row: (str(row.get("timestamp") or ""), str(row.get("event_id") or "")),
+            # Timestamps hold whole seconds; the offset in the log is the order things happened.
+            key=lambda row: (str(row.get("timestamp") or ""), int(row.get("jsonl_offset") or 0)),
         )
         events = [
             payload
@@ -837,7 +844,22 @@ class ModelService:
         ]
         receipt = build_turn_receipt(turn_id, events, local_providers=LOCAL_ANSWER_PROVIDERS)
         usage = receipt.pop("_usage")
+        timed = receipt.pop("_timed")
+        if timing is not None:
+            timing.append(timed)
         model = receipt["model"]
+        repeated = [
+            item for item in receipt["failed_reads"]
+            if item["times"] > 1 and item["reason"] in {"not_found", "not_file"}
+        ]
+        if repeated:
+            from raiker.control.build_target import load_turn_target
+            from raiker.control.file_target import suggest
+
+            target = load_turn_target(self.store, owner_principal_id=owner_principal_id, turn_id=turn_id)
+            if target and target.get("repo_kind") == "local" and target.get("state") == "ready":
+                for item in repeated:
+                    item["suggestions"] = suggest(self.workspace_root, str(target["folder"]), item["path"])
 
         profile = None
         if model:
@@ -898,12 +920,17 @@ class ModelService:
         cost = 0.0
         bases: set[str] = set()
         local = True
+        timing: list[tuple[int, int]] = []
+        duration: int | None = None
         for turn in turns:
             one = self.turn_receipt(
-                session_id, str(turn["turn_id"]), user_id=user_id, owner_principal_id=owner_principal_id
+                session_id, str(turn["turn_id"]), user_id=user_id, owner_principal_id=owner_principal_id,
+                timing=timing,
             )
             if one is None:
                 continue
+            if one["duration_ms"] is not None:
+                duration = (duration or 0) + int(one["duration_ms"])
             if one["model"] and one["model"] not in models:
                 models.append(str(one["model"]))
             for noun, count in one["reads"].items():
@@ -917,6 +944,7 @@ class ModelService:
                 bases.add(str(one["cost_basis"]))
             if one["cost_usd"] is not None:
                 cost += float(one["cost_usd"])
+        written, writing_ms = sum(pair[0] for pair in timing), sum(pair[1] for pair in timing)
         basis = "unknown" if "unknown" in bases else "priced" if "priced" in bases else "free"
         return {
             "task_id": task_id,
@@ -928,6 +956,8 @@ class ModelService:
             "reads": reads,
             "changes": changes,
             "left_computer": services,
+            "duration_ms": duration,
+            "tokens_per_second": round(written * 1000 / writing_ms, 1) if writing_ms >= 250 else None,
         }
 
     def get_context_usage(
@@ -1642,6 +1672,8 @@ class ModelService:
             status="available",
             reason_code=None,
             models=tuple(m.id for m in models),
+            published=bool(profile.raw.get("published_models")),
+            without_tools=tuple(m.id for m in models if router.declines_tools(profile, m.id)),
         )
 
     async def refresh_connected_provider_catalogues(
@@ -1920,6 +1952,7 @@ class ModelService:
             ),
             scheduler_queue=self._scheduler_queue(),
             storage_space=storage_space(self.store.paths.workspace_root),
+            deletions_not_recorded=pending_deletions(self.store),
             memory_pressure=memory_pressure(),
             search_indexes=tuple(
                 cast(
@@ -2105,6 +2138,21 @@ def memory_pressure(read: Any = None) -> MemoryPressure:
     else:
         state = "ok"
     return MemoryPressure(state=state, available_bytes=available, total_bytes=total)
+
+
+def _model_ability(
+    profile: Any, services: Mapping[str, Any], model: str, capability: str, key: str
+) -> bool | None:
+    """What the local service says ``model`` can do, or else the profile's own claim.
+
+    One Ollama profile serves many models, so it cannot say which of them sees
+    images. Ollama does, per model; a model it has not described keeps the
+    profile's answer, which may be unknown.
+    """
+    service = services.get(profile.provider) if profile.local_only else None
+    if service is not None and dict(service.capabilities).get(model) is not None:
+        return bool(service.has_capability(model, capability))
+    return _declared(profile.raw, key)
 
 
 def _model_locations(profile: Any, services: Mapping[str, Any], model: str) -> dict[str, str]:

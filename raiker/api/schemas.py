@@ -232,6 +232,13 @@ class LibraryPinRequest(StrictRequest):
     project_id: str | None = None
 
 
+class ChannelToolsetRequest(StrictRequest):
+    """The toolset turns from this channel use; ``None`` for all tools."""
+
+    toolset_id: str | None = Field(default=None, max_length=200)
+    expected_revision: str | None = None
+
+
 class LibraryPinMoveRequest(StrictRequest):
     """QUI-F15 — file a pin in another project, or in none."""
 
@@ -246,8 +253,38 @@ class PersonaRequest(StrictRequest):
     instructions: str
     model_profile: str | None = None
     model: str | None = None
+    color: str = "slate"
     #: `None` inherits the turn's tools; a list keeps only those families.
     tool_ceiling: list[str] | None = None
+
+
+class MemoryDecisionItem(StrictRequest):
+    candidate_id: str
+    expected_decision: str = "deferred"
+
+
+class MemoryDecisionsRequest(StrictRequest):
+    """One decision on several suggestions."""
+
+    decision: str
+    reason: str | None = None
+    items: list[MemoryDecisionItem] = Field(min_length=1, max_length=50)
+
+
+class MemoryReopenRequest(StrictRequest):
+    """Undo of one decision; ``memory_id`` names what an approval kept."""
+
+    expected_decision: str
+    memory_id: str | None = None
+
+
+class ToolsetRequest(StrictRequest):
+    """A named toolset as the owner wrote it. Validated in `raiker.toolsets`."""
+
+    name: str
+    description: str = ""
+    #: Exact tool names; every one must exist.
+    tools: list[str] = Field(max_length=200)
 
 
 class LimitRuleRequest(StrictRequest):
@@ -258,6 +295,8 @@ class LimitRuleRequest(StrictRequest):
     """
 
     limits: dict[str, Any] = Field(default_factory=dict)
+    #: Cover only the command this approval shows, read from it on the server.
+    this_command: bool = False
 
 
 class ProjectLimitsRequest(StrictRequest):
@@ -451,6 +490,8 @@ class TaskCreateRequest(StrictModelRequest):
     # own gates.
     deliver_to: str | None = Field(default=None, max_length=64)
     deliver_consent: bool = False
+    # Every run answers as this persona, under its tool ceiling.
+    persona_id: str | None = Field(default=None, max_length=200)
 
 
 class TaskDraftUpdateRequest(StrictModelRequest):
@@ -1088,9 +1129,19 @@ class PromptRequest:
     # ADR-0005 — send this turn as one of the owner's personas. It narrows
     # the turn (instructions, default model, tool ceiling); it never widens it.
     persona_id: str | None = None
+    # The toolset this conversation uses from this turn on: a toolset's id, or
+    # "all" for none. Omitted, the conversation keeps the one it has. It only
+    # narrows what the turn is offered.
+    toolset_id: str | None = None
     # Optional concrete model for the chosen profile (per-turn only; provider
     # policy is still enforced downstream).
     model: str | None = None
+    # The default model the composer was showing when the message was sent. Used
+    # only when nothing else names one (no choice, preset or persona), so a
+    # default changed meanwhile on another device cannot send the message
+    # somewhere the screen did not say. Held to the same checks as a choice.
+    shown_model_profile: str | None = None
+    shown_model: str | None = None
     # Per-turn only; the runtime validates it against the selected model's
     # declared capabilities and does not persist it as a global selection.
     reasoning_effort: str | None = None
@@ -1188,6 +1239,19 @@ class ChannelSenderRoutesRequest(StrictRequest):
     expected_revision: str | None = None
 
 
+class ChannelPersonaRequest(StrictRequest):
+    """The persona turns from this channel answer as; ``None`` for none."""
+
+    persona_id: str | None = Field(default=None, max_length=200)
+    expected_revision: str | None = None
+
+
+class ChannelSecretRequest(StrictRequest):
+    """A channel's bot token. Written to the encrypted vault, returned by no read."""
+
+    value: str = Field(min_length=1, max_length=400)
+
+
 class ChannelDestinationRequest(StrictRequest):
     """Bind, or with ``None`` clear, a webhook channel's delivery URL."""
 
@@ -1245,6 +1309,11 @@ class ResolveApprovalRequest(StrictRequest):
     # against the approval's own patch and refuses the decision if one names no
     # hunk in it.
     accepted_hunks: list[str] | None = None
+    # What the owner wants done instead, on a decline. It is handed to the
+    # parked turn as the owner's words and grants nothing: whatever the model
+    # tries next is decided again. Kept apart from `reason`, which is the audit
+    # record's own note and never reaches a model.
+    feedback: str | None = None
 
 
 class ReplaceApprovalRequest(StrictRequest):
@@ -1473,9 +1542,12 @@ class CommandSandboxRequest(StrictRequest):
 
 
 class WslSetupRequest(StrictRequest):
-    """The root filesystem tarball to import as Raiker's WSL2 distribution."""
+    """The root filesystem tarball to import as Raiker's WSL2 distribution.
 
-    rootfs_path: str = Field(min_length=1, max_length=1024)
+    Left out, a distribution that is already there gets this version's runner.
+    """
+
+    rootfs_path: str | None = Field(default=None, min_length=1, max_length=1024)
 
 
 class PromoteTaskWorkspaceRequest(StrictRequest):

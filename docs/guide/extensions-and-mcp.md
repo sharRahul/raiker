@@ -325,10 +325,10 @@ second from the first:
 - the `mcp_connector_runtime` **capability gate**, on as soon as you add a server
   unless you turned it off; and
 - that capability's **decision mode**. Under the default `ask` the tools are
-  offered and **each call asks first**, as Claude does: the turn stops on an
-  approval card showing the tool and what it will send, **Allow once** runs
-  that call and the turn carries on with what the tool returned, and **Always
-  allow *server · tool*** stops asking for that one tool until you revoke it in
+  offered and **each call asks first**: the turn stops on an approval card
+  showing the tool and what it will send, **Yes, just this once** runs
+  that call and the turn carries on with what the tool returned, and **Yes, and
+  don't ask again for *server · tool*** stops asking for that one tool until you revoke it in
   **Settings → Security**. **Use its accepted tools without asking** on a server
   card does the same for every tool on that server; `allow` does it for all of
   them; `deny` offers none. What a tool returns reaches the turn and nowhere
@@ -488,14 +488,21 @@ Where Raiker is stricter than Claude:
 - Only you add servers. A model can build one with the `mcp-builder` skill, and
   then hands you the `raiker mcp add` command or the `.mcp.json` entry for it.
 
+### Discover
+
+**Connections → Discover** lists everything Raiker can add: connectors, the
+skills it ships with, personas to start from and routines to start from. It
+shows only what comes with your version and fetches no outside catalogue. A
+persona or routine opens its own form filled in; nothing is saved until you save
+it, and nothing here grants a permission.
+
 ### Browse connectors
 
-**Extensions → Advanced → MCP → Browse connectors** lists official remote MCP
-servers, the way Claude's connector directory does: Notion, Linear, Asana,
+**Connections → Discover → Connectors** lists official remote MCP servers: Notion, Linear, Asana,
 Atlassian, Figma, Canva, Slack, Stripe, PayPal, Zapier and more, each the
 vendor's own published endpoint (the list is `raiker/config/mcp-directory.json`).
 **Connect** adds the server and opens its sign-in page; you then choose **Test**
-on its card and accept the tools Raiker may use. From a terminal:
+on its card under **Advanced → MCP servers** and accept the tools Raiker may use. From a terminal:
 
 ```
 raiker mcp directory          # the list
@@ -543,7 +550,10 @@ only when nothing inside it looks like a credential (`.npmrc`, `.netrc`,
 that folder is mounted read-only; on Windows and macOS, whose sandbox is a
 separate account, it is copied once into Raiker's toolchain cache in the
 sandbox's own folder and run from there, so nothing in your profile is
-re-permissioned. An interpreter anywhere else in your home is still passed over.
+re-permissioned. Files Python itself ships, such as `secrets.py`, do not count as
+credentials. An interpreter anywhere else in your home is still passed over. If the
+only Python found is a virtualenv made from one of these installs, the server runs
+on that install, without the virtualenv's packages.
 
 ### Using Raiker from another agent
 

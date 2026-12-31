@@ -45,6 +45,9 @@ describe("postures (RU-07)", () => {
     expect(sandboxEnforced({ ...view, applies: false, native_ready: true, enforced: true })).toBe(true);
     expect(sandboxEnforced({ ...view, applies: false, native_ready: false })).toBe(false);
     expect(sandboxEnforced({ ...view, applies: false, native_ready: null })).toBe(false);
+    // macOS: nothing to install, so only the measured probe answers.
+    expect(sandboxEnforced({ ...view, applies: false, native_ready: null, enforced: true })).toBe(true);
+    expect(sandboxEnforced({ ...view, applies: false, native_ready: false, enforced: true })).toBe(false);
     expect(sandboxEnforced(null)).toBe(false);
   });
 });

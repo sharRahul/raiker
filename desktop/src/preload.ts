@@ -71,6 +71,9 @@ const bridge = Object.freeze({
   setAttention(count: number): void {
     if (Number.isInteger(count) && count >= 0) ipcRenderer.send(ATTENTION_CHANNEL, count);
   },
+  setIconTone(tone: "light" | "dark"): void {
+    if (tone === "light" || tone === "dark") ipcRenderer.send("raiker:icon-tone", tone);
+  },
   /** QUI-F11 — keep running in the tray when the window is closed. */
   setMinimizeToTray(enabled: boolean): void {
     ipcRenderer.send(TRAY_PREFERENCE_CHANNEL, enabled === true);

@@ -61,12 +61,19 @@ def missing_sides(sides: Iterable[str]) -> list[str]:
     return [side for side in sides if not available(side)]
 
 
+def _checkout_uv() -> str | None:
+    """The uv that ``setup-raiker`` fetched into this checkout, which is not on PATH."""
+    name = "uv.exe" if sys.platform == "win32" else "uv"
+    found = sorted(REQUIREMENTS.parents[1].glob(f".tools/uv-*/{name}"))
+    return str(found[-1]) if found else None
+
+
 def install_command() -> list[str]:
     """pip in this interpreter, or ``uv pip`` aimed at it when pip is absent (uv venvs)."""
     base = ["install", "--require-hashes", "--no-deps", "-r", str(REQUIREMENTS)]
     if _importable("pip"):
         return [sys.executable, "-m", "pip", *base, "--disable-pip-version-check"]
-    uv = shutil.which("uv")
+    uv = shutil.which("uv") or _checkout_uv()
     if uv:
         return [uv, "pip", *base, "--python", sys.executable]
     raise VoiceRuntimeError("voice_runtime_installer_missing")

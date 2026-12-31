@@ -52,6 +52,14 @@ behaviour, and nothing in it can act on your workspace.
   schemes are refused. Only notifications, clipboard writes and microphone
   input (for voice) can be granted, and only to Raiker itself.
 - **File → Open in browser** opens the same page in your default browser.
+- **File → Open Raiker on another computer…** connects to a Raiker that runs
+  elsewhere, through SSH. Enter the computer as SSH knows it (`you@computer`, or a
+  name from your SSH settings) and the port Raiker uses there. It uses the SSH
+  keys you already have and never asks for a password. Connect once with `ssh` in
+  a terminal first, so that computer's identity is known. The window signs in to
+  the other Raiker by itself and cannot change this computer's tray or quit its
+  app. One other computer can be open at a time; closing its window ends the
+  connection, and so does closing the page while it is still connecting.
 
 If the window is not available — the `desktop/` shell is not built in a source
 checkout, or `RAIKER_DESKTOP_SHELL` names a file that does not exist —
@@ -113,6 +121,10 @@ raiker-app --workspace . status    # status for a project-local instance
 `status` reports whether the host is running, paused, waiting for attention, or
 stopped, and summarizes background work in flight.
 
+On a phone, open **More** (the three dots at the top), then **Raiker host**. From
+another device, that page offers **Pause**; quit and restart Raiker on the computer
+it runs on.
+
 ## Start automatically at sign-in
 
 In Raiker, open the **Host** panel from the top bar and choose **Keep Raiker
@@ -147,6 +159,9 @@ reconnects a few seconds later. **Stop keeping Raiker running** leaves the
 current host running until you quit it, and turns lingering off again only if
 registering was what turned it on. Inspect it with
 `systemctl --user status raiker.service` and `journalctl --user -u raiker.service`.
+
+**Quit** and **Restart** give an answer that is still being written 10 seconds to
+finish. One that is cut off says so when Raiker is open again, and can be sent again.
 
 The registration points to the current Raiker executable and workspace. If you
 move or delete the source checkout, virtual environment, or workspace later,
@@ -195,8 +210,17 @@ raiker-app quit
 ```
 
 Pausing prevents new background work from starting. Work that is already
-approved may finish. `quit` reports waiting work before stopping the host. The
-**Host** menu in the dashboard top bar exposes the same lifecycle controls.
+approved may finish. The **Host** menu in the dashboard top bar exposes the same
+lifecycle controls.
+
+If work is running or waiting, `quit` names it and does not stop. To stop anyway:
+
+```bash
+raiker-app quit --force
+```
+
+Raiker then shuts down within about 10 seconds, on Windows as on macOS and Linux.
+A reply it cut off is marked as interrupted the next time you start.
 
 The dashboard's **STOP** control is different: it requests cancellation of
 queued, running, paused, and approval-waiting tasks at the next safe boundary.
@@ -208,7 +232,26 @@ something to be loud about — and it is in the same place either way.
 
 ### The desktop app
 
-A desktop installation reads the signed **desktop** channel
+#### When a new version is out
+
+An installed Raiker looks once a day, while it is open, for a newer version and
+says so in a small pop-up: **Update**, **Later** (hidden for a week) or **What's
+new**. **Settings → About & updates** offers the same **Update** and
+**Check for updates**. Nothing is installed until you choose it.
+
+- **A release without a platform certificate**, which is the usual one: **Update**
+  downloads the installer for this computer in your browser. Quit Raiker and open
+  the file. Your data is kept. A `.deb`, `.rpm` or `.msi` install opens the release
+  page instead.
+- **A signed copy with an update channel**: **Update** installs it, as below.
+
+The look reads the public list of releases on GitHub and sends nothing about you or
+your work. **Tell me about new versions** on the same page turns it off. A source
+checkout never looks; update it with Git.
+
+#### Updating a signed copy
+
+A signed desktop installation reads the signed **desktop** channel
 (`desktop-<channel>.json`, published with each release). Pin it once:
 
 ```bash
@@ -244,10 +287,8 @@ raiker-app update --rollback VERSION
 ```
 
 The first command identifies whether this instance came from a signed release,
-an unsigned build, or a source checkout. Checking for an update makes an
-outbound request only after an update channel has been configured. No signed
-Raiker artifact has been published yet, so source-checkout users normally
-update through Git and rebuild the dashboard.
+an unsigned build, or a source checkout. A source checkout makes no
+request: update it through Git and rebuild the dashboard.
 
 The same thing is in the app, at **Settings → About & updates**. It names this build's
 provenance, the pinned channel, the last explicit check and any recovery point,
@@ -264,7 +305,7 @@ from before an update — and the card says so when the two differ. A source
 checkout reads *Unreleased build* rather than a version number, because it has
 never been released and pretending otherwise is the failure mode this page
 exists to avoid.
-Opening the page contacts nothing; only **Check for updates** does. Applying
+Opening the page contacts nothing; **Check for updates** and the daily look do. Applying
 never happens inside the web server: a short-lived helper waits for the host to
 stop, verifies the release again, swaps the installation atomically, and
 restarts the registered service. A source checkout says so and offers no apply
@@ -306,6 +347,13 @@ Never removed by any uninstaller: models and runtimes you installed with other
 tools (Ollama, LM Studio, your own llama.cpp), folders you attached to projects, and
 backups you made to another drive. Removing an instance's data also removes its
 provider-key protection entry from the Keychain or Secret Service.
+
+### When macOS asks about the Keychain
+
+Raiker keeps the key that protects your provider sign-ins in the Keychain, under
+`org.raiker.desktop`. macOS may ask again after an update that is not Apple-signed.
+**Deny** leaves saved provider sign-ins locked; your conversations and memory still
+open. Raiker does not ask again until you restart it.
 
 ### From a terminal or a source checkout
 
@@ -387,12 +435,23 @@ Open **Settings → Security → Remote access**. It is off by default
 From another device, sign in with your password **and** a code. Password
 alone is not enough, and a session made on this computer does not work from
 another device. Password recovery, instances, host Quit and Restart, and
-remote-access changes are refused from other devices. **Turn off** works from
+remote-access changes are refused from other devices; the sign-in page there
+says to reset a password on the computer Raiker runs on. **Turn off** works from
 any signed-in device and takes effect at once; **Details → Go back** restores
 the previous setting for the next start. If a saved setting cannot open at
 start, Raiker falls back to the previous one or to this device only, and says
 why in Settings and Diagnostics — an invalid setting never leaves Raiker more
 exposed.
+
+Adding models and provider keys, your own MCP servers and skills, and
+exporting the audit log each show one line on another device,
+pointing to the computer Raiker runs on. Choose **Use this device** to
+do it there instead. **Import manifest** is on the computer only.
+
+**On an iPhone or iPad**, open Raiker's address in Safari, then **Share → Add to
+Home Screen**. It opens in its own window. The Raiker icon needs a certificate the
+device trusts; without one iOS shows a letter instead. Models still run on the
+computer Raiker runs on, and voice engines are set up there.
 
 **Signed-in devices** lists every session: the browser as it describes itself
 (a label, not an identity), this computer or another device, whether it was

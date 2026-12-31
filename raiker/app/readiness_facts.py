@@ -1,8 +1,9 @@
-"""RU-08 — the readiness facts first run sets up, each with the page that fixes it.
+"""RU-08 — what works on this computer, each with the page that fixes it.
 
-One list for Health's *Set up by first run*, first run's *Set up on this
-machine* and ``raiker doctor`` (BUG-364): the model, disk and memory, command
-sandbox, backups, embedding model, voice, updates and the always-on host. Each
+One list for Health's *What Raiker can do here*, first run's *Set up on this
+machine* and ``raiker doctor`` (BUG-364): the model, local models, disk and memory, command
+sandbox, backups, embedding model, voice, images, messaging, updates and the
+always-on host. An optional part that is not set up is ``info``, not a problem. Each
 fact is read from the same function its own settings endpoint calls; this module
 only turns each answer into one line. A fact that could not be read is
 ``unknown``, never a pass. Every read is local; nothing here contacts a network.
@@ -11,6 +12,7 @@ only turns each answer into one line. A fact that could not be read is
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -62,12 +64,15 @@ def sandbox_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
                 return _fact(base, "fail", "Raiker's command runner is not available, so commands are refused.")
             return _fact(base, "fail", "Bubblewrap is installed, but Raiker's command runner is missing, so commands are refused.")
         if native is None:
-            return _fact(base, "info", "This system's own sandbox runs commands.")
+            state: FactState = "ok" if view.get("enforced") else "info"
+            return _fact(base, state, "This system's own sandbox runs commands.")
         return _fact(base, "ok", "Bubblewrap runs commands.")
     if view.get("windows_backend") == "wsl":
         if view.get("wsl_configured"):
             return _fact(base, "ok", "Commands run in Raiker's WSL2 distribution.")
         missing = list(view.get("wsl_missing") or [])
+        if missing == ["runner_current"]:
+            return _fact(base, "fail", "WSL2 has another version's command runner, so commands are refused. Update WSL2.")
         suffix = f" (missing: {', '.join(missing)})" if missing else ""
         return _fact(base, "fail", f"WSL2 is chosen but not set up{suffix}.")
     return _fact(
@@ -213,6 +218,71 @@ def model_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
     return _fact(base, "ok", f"{current} answers.")
 
 
+def _reachable(profile: Mapping[str, Any]) -> bool:
+    """Whether this provider can be asked at all, as Design decides it (`isReachableProfile`)."""
+    if profile.get("connection_configured"):
+        return True
+    return not profile.get("off_machine") and bool(profile.get("configured") or profile.get("provider_detected"))
+
+
+def _provider_names(profiles: list[Mapping[str, Any]]) -> str:
+    from raiker.models.registry import ModelProfileRegistry  # noqa: PLC0415
+
+    named = ModelProfileRegistry.load().provider_display_name
+    return ", ".join(dict.fromkeys(named(str(profile.get("provider"))) for profile in profiles))
+
+
+def local_models_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
+    base = {"id": "local-models", "label": "Models on this computer", "href": "#/models", "link_label": "Models"}
+    if view is None or not isinstance(view.get("profiles"), list):
+        return _fact(base, "unknown", UNREAD)
+    local = [p for p in view["profiles"] if p.get("endpoint_kind") == "local_machine" and _reachable(p)]
+    if not local:
+        return _fact(base, "info", "Not set up. Optional.")
+    ready = [p for p in local if p.get("ready")]
+    if ready:
+        return _fact(base, "ok", f"{_provider_names(ready)} ready.")
+    if all(p.get("provider_running") is False for p in local):
+        return _fact(base, "info", f"{_provider_names(local)} found, but not running. Start it to use a local model.")
+    return _fact(base, "info", f"{_provider_names(local)} found. Choose and test a model to use it.")
+
+
+def images_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
+    base = {"id": "images", "label": "Image generation", "href": "#/models", "link_label": "Models"}
+    if view is None or not isinstance(view.get("profiles"), list):
+        return _fact(base, "unknown", UNREAD)
+    able = [p for p in view["profiles"] if p.get("image_models") and _reachable(p)]
+    if not able:
+        return _fact(base, "info", "No connected provider makes images. Optional.")
+    return _fact(base, "ok", f"{_provider_names(able)} can make images.")
+
+
+def messaging_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
+    base = {
+        "id": "messaging",
+        "label": "Messaging",
+        "href": "#/connections?tab=channels",
+        "link_label": "Messaging",
+    }
+    if view is None or not isinstance(view.get("profiles"), list) or view.get("error"):
+        return _fact(base, "unknown", UNREAD)
+    linked = [row for row in view["profiles"] if row.get("linked")]
+    if not linked:
+        return _fact(base, "info", "No app is linked. Optional.")
+
+    def names(rows: list[Mapping[str, Any]]) -> str:
+        return ", ".join(str(row.get("display_name")) for row in rows)
+
+    on = [row for row in linked if row.get("enabled") and not row.get("paused")]
+    if not on:
+        return _fact(base, "info", f"{names(linked)} linked, but turned off.")
+    # Only the running host listens; read from anywhere else, a listener is "off".
+    stuck = [row for row in on if (row.get("listener") or {}).get("state") in {"waiting", "unreachable"}]
+    if stuck:
+        return _fact(base, "warn", f"{names(stuck)} cannot receive messages. Open Messaging to see why.")
+    return _fact(base, "ok", f"{names(on)} on.")
+
+
 def machine_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
     # Memory and free storage, as first run measured them on this host.
     base = {
@@ -238,15 +308,18 @@ def machine_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
 
 
 def readiness_facts(sources: Mapping[str, Any], now: datetime | None = None) -> list[ReadinessFact]:
-    """The facts, in the order first run sets them up."""
+    """The facts, what Raiker cannot work without first."""
     moment = now or datetime.now(UTC)
     return [
         model_fact(sources.get("models")),
+        local_models_fact(sources.get("models")),
         machine_fact(sources.get("system")),
         sandbox_fact(sources.get("sandbox")),
         backup_fact(sources.get("backups"), moment),
         embedding_fact(sources.get("memory")),
         voice_fact(sources.get("voice")),
+        images_fact(sources.get("models")),
+        messaging_fact(sources.get("channels")),
         update_fact(sources.get("update")),
         host_fact(sources.get("host")),
     ]
@@ -312,19 +385,29 @@ def gather_sources(
         view["service"] = registration(workspace, port=chosen).to_dict()
         return view
 
+    def channels() -> Any:
+        who = owner()
+        return service().list_channels(who) if who else {"profiles": []}
+
     def voice() -> Any:
         from raiker.voice.service import VoiceService  # noqa: PLC0415
 
         who = owner()
         return VoiceService(workspace, who).status() if who else None
 
-    return {
-        "models": _read(lambda: service().get_models(owner())),
-        "system": _read(system),
-        "sandbox": _read(sandbox),
-        "backups": _read(lambda: service().list_backups()),
-        "memory": _read(lambda: service().get_memory_settings(owner())),
-        "voice": _read(voice) if include_voice else None,
-        "update": _read(update),
-        "host": _read(host),
+    readers: dict[str, Callable[[], Any]] = {
+        "models": lambda: service().get_models(owner()),
+        "system": system,
+        "sandbox": sandbox,
+        "backups": lambda: service().list_backups(),
+        "memory": lambda: service().get_memory_settings(owner()),
+        "channels": channels,
+        "voice": voice if include_voice else lambda: None,
+        "update": update,
+        "host": host,
     }
+    # Side by side: measuring the command sandbox starts it, which takes as long
+    # as everything else here together.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        waiting = {name: pool.submit(_read, reader) for name, reader in readers.items()}
+        return {name: answer.result() for name, answer in waiting.items()}

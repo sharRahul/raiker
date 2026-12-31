@@ -67,7 +67,7 @@ for each start, so other programs on the computer cannot use it.
 
 ## Using it
 
-- **Dictation.** The microphone in the composer uses the installed Whisper
+- **Dictation.** The wave button in the composer uses the installed Whisper
   engine. A transcription server you set up yourself under Models still takes
   precedence. With no local engine configured, a compatible browser can
   recognise speech locally using an installed language pack.
@@ -90,7 +90,8 @@ access prevents a pending upload from being sent on that authorization. **Talk**
 continues to transcribe on this device.
 ## Talking to Raiker (Preview)
 
-When listening and speaking are both installed, Chat shows **Talk**. It opens
+When listening and speaking are both installed, open **More ways to speak** beside the
+wave button and choose **Talk to Raiker**. From Home it starts a chat. It opens
 a conversation panel over the chat:
 
 - **Hold to talk** (or hold Space), and release when you have finished.

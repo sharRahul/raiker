@@ -68,9 +68,10 @@
   <section class="route-error" role="alert">
     <h2>This page could not be loaded</h2>
     <p>
-      Part of the workspace failed to download. Reload the page; if it keeps happening, the
-      local server may have been restarted mid-session.
+      Raiker may have been updated or restarted while this was open. Reload to carry on.
     </p>
+    <!-- Opened from a Home Screen there is no browser button to reload with. -->
+    <button type="button" class="btn btn-primary" onclick={() => window.location.reload()}>Reload</button>
   </section>
 {:else if slow}
   <p class="route-wait" role="status">Opening this page…</p>

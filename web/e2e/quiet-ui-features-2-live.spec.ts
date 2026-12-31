@@ -99,11 +99,10 @@ test("RT-QUI-71 — Anthropic connects through Add model and becomes the default
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -113,7 +112,7 @@ test("RT-QUI-71 — Anthropic connects through Add model and becomes the default
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   const makeDefault = review.getByRole("button", { name: "Make default" }).first();
   await expect(makeDefault.or(review.getByText("Default", { exact: true })).first()).toBeVisible({ timeout: 60_000 });
   if (await makeDefault.isVisible().catch(() => false)) await makeDefault.click();
@@ -264,7 +263,7 @@ test("RT-QUI-77 — an approved send is held, names its account, and Undo takes 
   await open(page, `#/approvals?item=${approvalId}`);
   await expect(page.getByText(/github \(Personal GitHub\) \/ createIssue/)).toBeVisible({ timeout: 30_000 });
   await capture(page, `${SHOTS}/77-account-on-approval.png`);
-  await page.getByRole("button", { name: /^Allow once/ }).click();
+  await page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   await expect(page.getByRole("status").filter({ hasText: /Sending in \d+ s/ })).toBeVisible({ timeout: 10_000 });
   await capture(page, `${SHOTS}/77-sending-undo.png`);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
@@ -367,7 +366,7 @@ test("RT-QUI-80 — rewriting Raiker's change offers to remember why, in the own
   await expect(page.locator("[data-raiker-safety]").last()).toBeVisible({ timeout: 240_000 });
   await open(page, "#/approvals");
   await page.getByTestId("approval-row").first().click();
-  const edit = page.getByRole("button", { name: "Edit…" });
+  const edit = page.getByRole("button", { name: "Edit first" });
   await expect(edit).toBeVisible({ timeout: 60_000 });
   await edit.click();
   const patch = page.getByLabel("Your version of this change");

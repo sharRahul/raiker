@@ -28,7 +28,7 @@
 
 <style>
   .steps { margin: 0; }
-  figcaption { font-weight: 650; color: var(--text-1); margin-bottom: var(--space-2); }
+  figcaption { font-weight: 500; color: var(--text-1); margin-bottom: var(--space-2); }
   .path { list-style: none; margin: 0; padding: 0; }
   li { position: relative; padding: 0 0 var(--space-3) 1.6rem; }
   li:last-child { padding-bottom: 0; }
@@ -52,7 +52,7 @@
     border: 2px solid var(--accent);
     background: var(--surface);
   }
-  .label { margin: 0; font-weight: 600; color: var(--text-1); }
+  .label { margin: 0; font-weight: 500; color: var(--text-1); }
   .when { margin-inline-start: var(--space-2); color: var(--text-3); font-weight: 400; font-size: var(--text-sm); }
   .text { margin: 0.15rem 0 0; color: var(--text-2); font-size: var(--text-sm); }
 </style>

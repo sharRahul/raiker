@@ -124,7 +124,7 @@
   $effect(() => { if (active) untrack(() => { void load(); }); });
 </script>
 
-<article class="local-row framework-row" role="group" aria-label={title} data-provider={provider}>
+<div class="local-row framework-row" role="group" aria-label={title} data-provider={provider}>
   <span class="row-logo"><ProviderLogo {provider} size={28} /></span>
   <div class="framework-main">
     <div class="framework-heading">
@@ -192,7 +192,7 @@
     {#if notice}<p class="notice" role="status">{notice}</p>{/if}
     {#if testResult}<p class="notice" role="status" data-test-result={profiles[0]?.profile_id}>{testResult}</p>{/if}
   </div>
-</article>
+</div>
 
 <style>
   .local-row {
@@ -211,8 +211,8 @@
   .framework-heading p { color: var(--text-3); font-size: var(--text-sm); margin: 0.2rem 0 0; }
   .slot-count { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
   .model-slots { display: grid; grid-template-columns: repeat(4, minmax(8rem, 1fr)); gap: 0.55rem; margin-top: 0.75rem; }
-  label { display: grid; gap: 0.25rem; min-width: 0; color: var(--text-3); font-size: var(--text-xs); font-weight: 650; }
-  select { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-raised); color: var(--text-1); padding: 0.45rem 0.5rem; }
+  label { display: grid; gap: 0.25rem; min-width: 0; color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
+  select { width: 100%; min-width: 0; }
   .framework-actions { display: flex; gap: 0.4rem; justify-content: flex-end; margin-top: 0.65rem; }
   .error, .notice { margin: 0.55rem 0 0; font-size: var(--text-sm); }
   .confirm-install { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-top: 0.55rem; font-size: var(--text-sm); }

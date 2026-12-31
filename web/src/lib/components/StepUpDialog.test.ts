@@ -7,11 +7,11 @@ describe("StepUpDialog", () => {
     const onConfirm = vi.fn();
     render(StepUpDialog, {
       title: "Enable Shell commands",
-      principal: "prin_owner",
+      principal: "prin_owner", confirmLabel: "Enable",
       onConfirm,
       onCancel: vi.fn(),
     });
-    const confirm = screen.getByRole("button", { name: /confirm change/i });
+    const confirm = screen.getByRole("button", { name: /^enable$/i });
     expect(confirm).toBeDisabled();
     await fireEvent.input(screen.getByLabelText(/reason/i), { target: { value: "testing" } });
     expect(confirm).toBeEnabled();
@@ -27,13 +27,13 @@ describe("StepUpDialog", () => {
     const onConfirm = vi.fn();
     render(StepUpDialog, {
       title: "Enable Shell commands",
-      principal: "prin_owner",
+      principal: "prin_owner", confirmLabel: "Enable",
       requireToken: true,
       requireThreatAck: true,
       onConfirm,
       onCancel: vi.fn(),
     });
-    const confirm = screen.getByRole("button", { name: /confirm change/i });
+    const confirm = screen.getByRole("button", { name: /^enable$/i });
     await fireEvent.input(screen.getByLabelText(/reason/i), { target: { value: "why" } });
     expect(confirm).toBeDisabled();
     await fireEvent.input(screen.getByLabelText(/confirmation token/i), { target: { value: "tok" } });
@@ -47,7 +47,7 @@ describe("StepUpDialog", () => {
   it("explains that any phrase is a recorded intent confirmation", () => {
     render(StepUpDialog, {
       title: "Enable Shell commands",
-      principal: "prin_owner",
+      principal: "prin_owner", confirmLabel: "Enable",
       requireToken: true,
       onConfirm: vi.fn(),
       onCancel: vi.fn(),
@@ -62,7 +62,7 @@ describe("StepUpDialog", () => {
     const onCancel = vi.fn();
     render(StepUpDialog, {
       title: "Disable gate",
-      principal: "prin_owner",
+      principal: "prin_owner", confirmLabel: "Enable",
       onConfirm: vi.fn(),
       onCancel,
     });
@@ -73,7 +73,7 @@ describe("StepUpDialog", () => {
 
   it("ignores Escape while the change is being applied", async () => {
     const onCancel = vi.fn();
-    render(StepUpDialog, { title: "Disable gate", principal: "prin_owner", busy: true, onConfirm: vi.fn(), onCancel });
+    render(StepUpDialog, { title: "Disable gate", principal: "prin_owner", confirmLabel: "Enable", busy: true, onConfirm: vi.fn(), onCancel });
     await fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onCancel).not.toHaveBeenCalled();
   });
@@ -85,10 +85,10 @@ describe("StepUpDialog", () => {
       const outside = document.createElement("button");
       outside.textContent = "Background";
       document.body.prepend(outside);
-      render(StepUpDialog, { title: "Disable gate", principal: "prin_owner", onConfirm: vi.fn(), onCancel: vi.fn() });
+      render(StepUpDialog, { title: "Disable gate", principal: "prin_owner", confirmLabel: "Enable", onConfirm: vi.fn(), onCancel: vi.fn() });
       const reason = screen.getByLabelText(/reason/i);
       await fireEvent.input(reason, { target: { value: "why" } });
-      const confirm = screen.getByRole("button", { name: /confirm change/i });
+      const confirm = screen.getByRole("button", { name: /^enable$/i });
       confirm.focus();
       await fireEvent.keyDown(confirm, { key: "Tab" });
       expect(document.activeElement).toBe(reason);

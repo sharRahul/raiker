@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { NOT_ANSWERING, failure } from "../errorCopy";
   /**
    * Connect the Build workspace to a repository: a folder already inside this
@@ -10,6 +11,7 @@
    * tool under the `connector_github_runtime` gate. This panel therefore states
    * the gate's real posture instead of implying that connecting granted reads.
    */
+  import { onAnotherDevice } from "../phone.svelte";
   import PathPicker from "./PathPicker.svelte";
   import Icon from "./Icon.svelte";
   import { api, ApiError } from "../api";
@@ -114,7 +116,7 @@
       return "Code map indexing is off, so the agent searches this repository by pattern only.";
     }
     if (map.status === "not_indexed") {
-      return "Not indexed yet. Build the map so the agent can find a definition instead of grepping for it.";
+      return "Not indexed yet.";
     }
     if (map.status === "failed") {
       return `Could not be indexed (${humanize(map.reason_code || "unknown")}).`;
@@ -283,7 +285,7 @@
   <header>
     <div>
       <h2>Repositories</h2>
-      <p>
+      <p use:explain>
         Connecting a repository grants nothing. A local folder must sit inside this Raiker workspace, and GitHub
         content is read through the governed connector — never from this page.
       </p>
@@ -446,12 +448,14 @@
             disabled={busy}
             required
           />
-          <button type="button" class="btn btn-sm" disabled={busy} onclick={() => (browsing = true)}>
-            Browse…
-          </button>
+          {#if !onAnotherDevice()}
+            <button type="button" class="btn btn-sm" disabled={busy} onclick={() => (browsing = true)}>
+              Browse…
+            </button>
+          {/if}
         </span>
       </label>
-      <p class="hint">
+      <p use:explain class="hint">
         Paths are resolved inside the workspace root. For a folder elsewhere on this computer, use Projects → Attach existing folder.
       </p>
     {:else}
@@ -598,7 +602,7 @@
   }
   .repo-label {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     overflow-wrap: anywhere;
   }
@@ -617,7 +621,7 @@
   }
   .active-chip {
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
     color: var(--accent);
   }
   .code-map {
@@ -640,7 +644,7 @@
     align-items: center;
     gap: 0.35rem;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
   }
   .code-map-detail {

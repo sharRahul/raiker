@@ -23,7 +23,7 @@ import { capture } from "./capture";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE, ANTHROPIC_KEY, useAnthropic } from "./live";
+import { LIVE_BASE as BASE, ANTHROPIC_KEY, useAnthropic, openAttachPanel } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 const WORKSPACE = process.env.RAIKER_LIVE_WORKSPACE ?? "";
@@ -150,7 +150,7 @@ test("an attached document is citable, and opens at the passage it contributed",
     ),
   };
   await newChat();
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload document").setInputFiles(attachment);
   await expect(
     page.locator(".attachment-row > .attachment-card").filter({ hasText: "quarter-note.md" }),

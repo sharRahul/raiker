@@ -29,5 +29,8 @@ runs:
       if: inputs.install == 'dev'
       shell: bash
       run: |
-        python -m pip install --upgrade pip setuptools wheel
-        python -m pip install -e ".[dev]"
+        # The versions in uv.lock, by hash, as the installers are built from
+        # them: a release published this morning cannot change what CI tests.
+        python -m pip install --upgrade pip wheel
+        python -m pip install --require-hashes --no-deps -r requirements/release-build.txt
+        python -m pip install --no-deps -e .

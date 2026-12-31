@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from sqlcipher3 import dbapi2 as sqlite3  # type: ignore[import-untyped]
 
-from raiker.contracts.ids import utc_now
+from raiker.contracts.ids import new_id, utc_now
 from raiker.contracts.models import (
     ChannelPairing,
     ConnectorProfile,
@@ -34,6 +35,13 @@ from raiker.tools.mcp_review import (
 
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
+
+
+def _hours_ago(hours: int | None) -> str:
+    """That long before now as stored times are written; ``None`` is before them all."""
+    if hours is None:
+        return ""
+    return (datetime.now(UTC) - timedelta(hours=hours)).isoformat().replace("+00:00", "Z")
 
 
 def _json_list(raw: Any) -> list[Any]:
@@ -884,6 +892,22 @@ class ExtensionStore:
             )
             return cursor.rowcount > 0
 
+    def set_channel_persona(self: SQLiteStore, pairing_id: str, persona_id: str | None) -> bool:
+        """The persona turns from this channel answer as."""
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "UPDATE channel_pairings SET persona_id = ? WHERE pairing_id = ?", (persona_id, pairing_id)
+            )
+            return cursor.rowcount > 0
+
+    def set_channel_toolset(self: SQLiteStore, pairing_id: str, toolset_id: str | None) -> bool:
+        """The toolset turns from this channel use."""
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "UPDATE channel_pairings SET toolset_id = ? WHERE pairing_id = ?", (toolset_id, pairing_id)
+            )
+            return cursor.rowcount > 0
+
     def set_channel_pairing_destination(
         self: SQLiteStore, pairing_id: str, delivery_url: str | None
     ) -> bool:
@@ -1109,6 +1133,58 @@ class ExtensionStore:
             ).fetchone()
         return str(row["receipt_id"]) if row is not None else None
 
+    def forget_channel_pairing_test(self: SQLiteStore, pairing_id: str) -> None:
+        """The bot behind a pairing changed, so its last test proves nothing."""
+        self._execute(
+            """UPDATE channel_pairings
+               SET last_test_at = NULL, last_test_ok = NULL, last_test_reason = NULL
+               WHERE pairing_id = ?""",
+            (pairing_id,),
+        )
+
+    def latest_channel_inbound_event(
+        self: SQLiteStore, connector_id: str, prefix: str
+    ) -> str | None:
+        """The newest event accepted under ``prefix`` — where a listener left off."""
+        row = self._row(
+            """SELECT event_key FROM channel_inbound_events
+               WHERE connector_id = ? AND substr(event_key, 1, ?) = ?
+               ORDER BY created_at DESC, rowid DESC LIMIT 1""",
+            (connector_id, len(prefix), prefix),
+        )
+        return str(row["event_key"]) if row is not None else None
+
+    def keep_channel_read_places(
+        self: SQLiteStore, connector_id: str, places: dict[str, str], *, within_hours: int | None = None
+    ) -> None:
+        """Remember how far a listener has read in each chat, together.
+
+        A place only moves forward, except past one older than ``within_hours``:
+        that one is worth nothing, so a lower place replaces it.
+        """
+        since, now = _hours_ago(within_hours), utc_now()
+        with self.connect() as connection:
+            connection.executemany(
+                """INSERT INTO channel_read_places (connector_id, chat, place, updated_at)
+                   VALUES (?, ?, ?, ?)
+                   ON CONFLICT (connector_id, chat) DO UPDATE
+                     SET place = excluded.place, updated_at = excluded.updated_at
+                     WHERE CAST(excluded.place AS NUMERIC) > CAST(channel_read_places.place AS NUMERIC)
+                        OR channel_read_places.updated_at < ?""",
+                [(connector_id, chat, place, now, since) for chat, place in places.items()],
+            )
+
+    def channel_read_place(
+        self: SQLiteStore, connector_id: str, chat: str, *, within_hours: int | None = None
+    ) -> str | None:
+        """How far a listener has read in one chat, unless that is older than asked for."""
+        row = self._row(
+            """SELECT place FROM channel_read_places
+               WHERE connector_id = ? AND chat = ? AND updated_at >= ?""",
+            (connector_id, chat, _hours_ago(within_hours)),
+        )
+        return str(row["place"]) if row is not None else None
+
     def release_channel_inbound_event(
         self: SQLiteStore, connector_id: str, event_key: str, receipt_id: str
     ) -> None:
@@ -1195,10 +1271,58 @@ class ExtensionStore:
         so deleting the row is what actually stops a channel — there is no state
         where the page says unpaired and a message still gets through."""
         with self.connect() as connection:
+            # Words kept for a channel go with it, and so does its place in each chat.
+            for table in ("channel_failed_messages", "channel_read_places"):
+                connection.execute(
+                    f"""DELETE FROM {table} WHERE connector_id =
+                       (SELECT connector_id FROM channel_pairings WHERE pairing_id = ?)""",  # noqa: S608 - named above
+                    (pairing_id,),
+                )
             cursor = connection.execute(
                 "DELETE FROM channel_pairings WHERE pairing_id = ?", (pairing_id,)
             )
             return cursor.rowcount > 0
+
+    def keep_failed_channel_message(
+        self: SQLiteStore,
+        connector_id: str,
+        *,
+        event_key: str,
+        sender_id: str,
+        sender_label: str | None,
+        conversation_scope: str,
+        text: str,
+        error_class: str,
+        attempts: int,
+    ) -> str | None:
+        """Keep a message Raiker could not handle. ``None`` when it is already kept."""
+        failed_id = new_id("chf_")
+        added = self._execute(
+            """INSERT OR IGNORE INTO channel_failed_messages
+                 (failed_id, connector_id, event_key, sender_id, sender_label,
+                  conversation_scope, text, error_class, attempts, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (failed_id, connector_id, event_key, sender_id, sender_label,
+             conversation_scope, text, error_class, attempts, utc_now()),
+        )
+        return failed_id if added else None
+
+    def list_failed_channel_messages(
+        self: SQLiteStore, connector_id: str | None = None, *, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        """Newest first."""
+        return [dict(row) for row in self._rows(
+            """SELECT * FROM channel_failed_messages WHERE (? IS NULL OR connector_id = ?)
+               ORDER BY created_at DESC, rowid DESC LIMIT ?""",
+            (connector_id, connector_id, limit),
+        )]
+
+    def get_failed_channel_message(self: SQLiteStore, failed_id: str) -> dict[str, Any] | None:
+        row = self._row("SELECT * FROM channel_failed_messages WHERE failed_id = ?", (failed_id,))
+        return dict(row) if row is not None else None
+
+    def remove_failed_channel_message(self: SQLiteStore, failed_id: str) -> bool:
+        return self._execute("DELETE FROM channel_failed_messages WHERE failed_id = ?", (failed_id,)) > 0
 
     def set_skill_command(
         self: SQLiteStore, skill_id: str, principal_id: str, trigger: str | None

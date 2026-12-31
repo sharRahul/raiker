@@ -33,6 +33,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -179,7 +180,14 @@ def host_executable(name: str, env: Mapping[str, str]) -> str | None:
     """*name* resolved on the server's own PATH, as the owner's terminal would."""
     if Path(name).is_absolute():
         return name if Path(name).is_file() else None
-    return shutil.which(name, path=env.get("PATH") or env.get("Path"))
+    path = env.get("PATH") or env.get("Path")
+    found = shutil.which(name, path=path)
+    if found is not None or name not in {"python", "python3"}:
+        return found
+    # macOS has no `python`, and an app opened from the Dock does not see the one
+    # in Raiker's environment. Raiker's own runs the servers it creates. A packaged
+    # Raiker is not an interpreter, so there it is the computer's `python3`.
+    return shutil.which("python3", path=path) if getattr(sys, "frozen", False) else sys.executable
 
 
 def run_host_stdio(
@@ -1563,7 +1571,9 @@ class McpConnectorExecutor:
                 timeout=timeout,
             )
         except FileNotFoundError:
-            raise SandboxError("mcp_command_not_found") from None
+            # Two places to look, so two answers: only the sandbox hides the home folder.
+            reason = "mcp_program_not_found" if on_host else "mcp_command_not_found"
+            raise SandboxError(reason) from None
         except OSError:
             raise SandboxError("mcp_spawn_failed") from None
         if session.overflowed:

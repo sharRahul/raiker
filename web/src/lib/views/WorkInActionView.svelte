@@ -1,5 +1,6 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
+  import { formatTimestamp } from "../format";
   import { onMount } from "svelte";
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
@@ -38,7 +39,12 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   const agents = $derived(nodes.filter((node) => node.node_type === "agent"));
   const tasks = $derived(nodes.filter((node) => node.node_type === "task" && ACTIVE.has(node.status)));
   const finished = $derived(nodes.filter((node) => node.node_type === "task" && FINISHED.has(node.status)).slice(0, 10));
-  const schedules = $derived(nodes.filter((node) => node.node_type === "schedule"));
+  // The record keeps the due time as written; an owner reads their own clock.
+  const schedules = $derived(
+    nodes
+      .filter((node) => node.node_type === "schedule")
+      .map((node) => ({ ...node, detail: node.detail ? formatTimestamp(node.detail) : node.detail })),
+  );
 
   /**
    * REM-LIVE — the same records, without the picture.
@@ -146,7 +152,8 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 </script>
 
 <div class="head-row">
-  <div>
+  <div class="lead">
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} disabled={refreshing} aria-label="Refresh" title="Refresh" aria-busy={refreshing}><Icon name="refresh" size="sm" /></button>
     {#if view === "floor"}
       <!-- Only said where it is true. On the list there is no movement to
            mistake for work. -->
@@ -159,7 +166,6 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
       <button type="button" class="chip" class:on={view === "list"} aria-pressed={view === "list"} onclick={() => chooseView("list")}>List</button>
       <button type="button" class="chip" class:on={view === "floor"} aria-pressed={view === "floor"} onclick={() => chooseView("floor")}>Workstations</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} disabled={refreshing}><Icon name="refresh" size="sm" /> {refreshing ? "Refreshing…" : "Refresh"}</button>
   </div>
 </div>
 
@@ -180,26 +186,29 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
         Nothing is running, scheduled or recently finished, and no subagent has been recorded.
       </p>
     {:else}
-      <table class="table work-table" aria-label="Live work">
-        <thead>
-          <tr>
-            <th>What</th>
-            <th>Kind</th>
-            <th>Status</th>
-            <th>Progress</th>
-            <th></th>
+      <!-- The roles are written out because the phone layout below changes how
+           the table is displayed, and Safari then stops reading it as one. -->
+      <!-- svelte-ignore a11y_no_redundant_roles -->
+      <table class="table work-table" aria-label="Live work" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader">What</th>
+            <th role="columnheader">Kind</th>
+            <th role="columnheader">Status</th>
+            <th role="columnheader">Progress</th>
+            <th role="columnheader"><span class="sr-only">Link</span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {#each rows as row (row.group + row.node.node_id)}
-            <tr>
-              <td>
+            <tr role="row">
+              <td class="what" role="cell">
                 <span class="row-title">{row.node.label}</span>
-                {#if row.node.detail}<span class="row-detail">{row.node.detail}</span>{/if}
+                {#if row.node.detail}<span class="row-detail" class:row-note={taskHref(row.node)}>{row.node.detail}</span>{/if}
               </td>
-              <td>{row.group}</td>
-              <td>{statusLabel(row.node.status)}</td>
-              <td>
+              <td role="cell">{row.group}</td>
+              <td role="cell">{statusLabel(row.node.status)}</td>
+              <td role="cell">
                 <!-- Stored progress or nothing. A row with no recorded percent
                      says so rather than being drawn at zero, which would read
                      as "started and got nowhere". -->
@@ -219,7 +228,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
                   <span class="row-detail">Not recorded</span>
                 {/if}
               </td>
-              <td>
+              <td role="cell">
                 {#if taskHref(row.node)}
                   <a class="row-detail" href={taskHref(row.node)}>Open task</a>
                 {/if}
@@ -260,7 +269,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
             <div class="desk-label">
               <h3>{agent.label}</h3>
               <p>{statusText(agent)}</p>
-              <span class="mood-tag" data-mood={m}>{moodLabel(m)}</span>
+              <span class="badge mood" class:tone-accent={m === "working"} class:tone-warn={m === "queued" || m === "paused"} data-mood={m}>{moodLabel(m)}</span>
             </div>
           </article>
         {/each}
@@ -320,16 +329,21 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
 <style>
   /* Layout comes from the shared `.head-row` in app.css; only the spacing
      below it is this view's own. */
-  .head-row { margin-bottom:var(--space-4); }
+  .head-row { margin-bottom:var(--space-4); align-items:center; }
+  .lead { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); min-width:0; flex:1; }
+  .head-row > .head-actions { flex:none; }
   .head-actions { display:flex; align-items:center; gap:var(--space-3); }
   .views { display:flex; gap:.3rem; }
-  .chip { padding:.25rem .7rem; border:1px solid var(--border); border-radius:var(--r-pill); background:var(--surface); color:var(--text-2); font-size:var(--text-sm); cursor:pointer; }
-  .chip.on { background:var(--accent-soft); border-color:var(--accent-border); color:var(--text-1); }
+  .chip { padding:.25rem .7rem; border:1px solid transparent; border-radius:var(--r-pill); background:var(--control-fill); color:var(--text-2); font-size:var(--text-sm); cursor:pointer; }
+  .chip:not(.on):hover { background:var(--control-fill-hover); }
+  .chip.on { background:var(--accent-soft); color:var(--text-1); }
 
   /* REM-LIVE — the list. */
   .list-h { margin:0 0 var(--space-3); font-size:var(--text-base); }
   .work-table { width:100%; }
-  .row-title { display:block; font-weight:650; }
+  /* A name with no spaces breaks instead of widening the table. */
+  .work-table .what { overflow-wrap:anywhere; }
+  .row-title { display:block; font-weight:500; }
   .row-detail { display:block; color:var(--text-2); font-size:var(--text-xs); }
   .truth-note { display:flex; align-items:center; gap:6px; margin:var(--space-2) 0 0; color:var(--text-2); font-size:var(--text-sm); }
 
@@ -378,7 +392,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .desk[data-mood="working"] .arm.right { animation:arm-type 0.5s ease-in-out infinite; transform-origin:top center; }
   .desk[data-mood="queued"] .arm.right { animation:arm-tap 1.4s ease-in-out infinite; transform-origin:top center; }
 
-  .zzz { position:absolute; top:-6px; left:18px; color:var(--text-3); font-size:var(--text-2xs); font-weight:700; opacity:0; animation:zzz 3.6s ease-in-out infinite; }
+  .zzz { position:absolute; top:-6px; left:18px; color:var(--text-3); font-size:var(--text-2xs); font-weight:500; opacity:0; animation:zzz 3.6s ease-in-out infinite; }
   .z2 { left:26px; animation-delay:1.2s; } .z3 { left:34px; font-size:var(--text-md); animation-delay:2.4s; }
   .sweat { position:absolute; top:2px; right:4px; width:5px; height:7px; background:var(--scene-sweat); border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; animation:sweat 1.8s ease-in infinite; opacity:0; }
   .motion-lines { position:absolute; top:14px; right:-4px; display:flex; flex-direction:column; gap:3px; }
@@ -391,11 +405,6 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .desk-label { text-align:center; }
   .desk-label h3 { margin:0; font-size:var(--text-sm); }
   .desk-label p { margin:3px 0 0; color:var(--text-2); font-size:var(--text-sm); }
-  .mood-tag { display:inline-block; margin-top:5px; font-size:var(--text-2xs); font-weight:700; padding:2px 7px; border-radius:var(--r-pill); border:1px solid var(--border); color:var(--text-2); }
-  .mood-tag[data-mood="working"] { color:var(--accent); border-color:var(--accent-border); background:var(--accent-soft); }
-  .mood-tag[data-mood="idle"] { color:var(--text-3); }
-  .mood-tag[data-mood="queued"] { color:var(--warn); border-color:var(--warn-border); background:var(--warn-soft); }
-  .mood-tag[data-mood="paused"] { color:var(--danger); border-color:var(--danger-border); background:var(--danger-soft); }
 
   /* ── Tasks (conveyor) + schedules (waitlist) ── */
   .work-layout { display:grid; grid-template-columns:1.4fr 1fr; gap:var(--space-4); align-items:start; }
@@ -433,6 +442,24 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   @keyframes wait-pulse { 50% { opacity:.5; } }
   @keyframes crate-glide { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
 
+  /* Five columns do not fit a phone: Open task was past the right edge, and a
+     long answer became a column two words wide. Each row is a block there, with
+     the facts on one line. An answer is cut to three where Open task leads to
+     the rest of it. */
+  @media (max-width:40rem) {
+    .work-table, .work-table tbody { display:block; }
+    .work-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .work-table tr { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); padding:var(--space-3) 0; border-bottom:1px solid var(--border); }
+    .work-table tbody tr:last-child { border-bottom:0; }
+    .work-table td { padding:0; border:0; color:var(--text-2); font-size:var(--text-sm); }
+    .work-table .what { flex:1 0 100%; color:var(--text-1); font-size:inherit; }
+    /* One length for every bar, so two of them can be compared. */
+    .work-table .progress { width:4.5rem; }
+    .work-table td:last-child { margin-left:auto; }
+    .work-table a { padding-block:var(--space-2); }
+    .row-note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
+  }
+
   @media (max-width:900px) { .work-layout { grid-template-columns:1fr; } .desks { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); } }
 
   /* REM-LIVE — a room full of animation is not something every reader can
@@ -448,4 +475,5 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
       transition: none !important;
     }
   }
+  .mood { margin-top: 5px; }
 </style>

@@ -359,7 +359,7 @@
     padding: 0.4rem 0.6rem;
   }
   .rank {
-    font-weight: 700;
+    font-weight: 500;
     color: var(--text-3);
     min-width: 1.2rem;
     text-align: center;
@@ -370,7 +370,7 @@
     align-items: baseline;
     gap: 0.5rem;
     flex-wrap: wrap;
-    font-weight: 600;
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
   .fallback-actions {
@@ -385,10 +385,7 @@
     margin-top: var(--space-3);
     flex-wrap: wrap;
   }
-  .fallback-add select {
-    max-width: 22rem;
-    font-size: var(--text-sm);
-  }
+  .fallback-add select { max-width: 22rem; }
   .ok-note {
     color: var(--ok);
     font-size: var(--text-sm);
@@ -420,10 +417,7 @@
     font-size: var(--text-sm);
     color: var(--text-2);
   }
-  .advisor-row select {
-    max-width: 22rem;
-    font-size: var(--text-sm);
-  }
+  .advisor-row select { max-width: 22rem; }
   .sub {
     color: var(--text-3);
     font-size: var(--text-sm);

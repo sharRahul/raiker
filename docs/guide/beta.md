@@ -1,14 +1,11 @@
 # The Raiker beta
 
-This guide documents the historical beta. Current releases follow the
-[user release readiness plan](../plans/USER_RELEASE_PLAN.md#user-release-criteria).
+**This beta has ended and its installers are no longer available.** The page is kept
+as a record of what Raiker 0.1.0 (2026-11-29) covered and what was known to be
+wrong. To install Raiker today, see [Getting started](getting-started.md); for its
+current limits, see [Known limits](../architecture/KNOWN_LIMITS.md).
 
-Raiker is in **beta**. It is ready for people who are comfortable reporting
-problems, and not yet for anyone who needs it to be dependable. This page says
-what the beta covers, what it does not, what is known to be wrong, how to tell
-us, and what happens if a beta release has to be withdrawn.
-
-The release criteria behind this page are in the
+The criteria for the next release are in the
 [user release readiness plan](../plans/USER_RELEASE_PLAN.md#user-release-criteria).
 
 ## Supported systems
@@ -16,7 +13,7 @@ The release criteria behind this page are in the
 | Your computer | Supported in beta | Notes |
 |---|---|---|
 | Windows 11, and Windows 10 22H2 (1809 or later installs), x86-64 | Yes | Windows on Arm runs the x86-64 build under emulation |
-| macOS 12 or later on Apple silicon | Yes | Intel Macs are not supported by this beta |
+| macOS 26 or later on Apple silicon | Yes | Intel Macs are not supported by this beta |
 | Linux x86-64 and ARM64 with glibc 2.35+ (Ubuntu 22.04+, Debian 12+, Fedora 36+) | Yes | Command execution needs Bubblewrap; see below |
 
 | | Minimum | Comfortable |
@@ -53,7 +50,8 @@ These are open at the time of the beta and tracked in
   shows *Signed by Raiker (self-signed)*. Linux downloads come with a `.asc`
   GPG signature; check it with `gpg --import raiker-linux-signing-key.asc`
   and `gpg --verify <file>.asc <file>`. The macOS build is not signed yet:
-  open it the first time with **Control-click → Open**. The release notes say
+  open it once, choose **Done**, then choose
+  **System Settings → Privacy & Security → Open Anyway**. The release notes say
   which platforms are signed.
 - **Small interface rough edges, carried to beta.2.** After reopening a
   conversation, *Loading conversation…* can stay on screen once it has loaded.
@@ -101,6 +99,9 @@ You can also open the forms directly from the
 [SECURITY.md](../../SECURITY.md).
 
 ## Updating and going back
+
+These steps applied while the beta was published. Raiker's current updates are in
+[Managing the host](managing-the-host.md).
 
 - Updates arrive on the beta channel and are installed from
   **Settings → About & updates**. Raiker verifies each download before replacing any

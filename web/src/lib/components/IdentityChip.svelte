@@ -36,6 +36,6 @@
   .identity-mark { display:grid; place-items:center; width:1.2rem; height:1.2rem; color:var(--text-2); font-size:var(--text-xs); }
   .machine .identity-mark { color:var(--accent); }
   .identity-copy { display:flex; align-items:baseline; gap:.38rem; min-width:0; }
-  strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-xs); font-weight:650; }
+  strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-xs); font-weight:500; }
   small { color:var(--text-2); font-size:var(--text-2xs); white-space:nowrap; }
 </style>

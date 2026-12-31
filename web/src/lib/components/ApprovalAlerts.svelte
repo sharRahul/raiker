@@ -20,6 +20,7 @@
   import { decisionsInterrupt, watchDelivery } from "../deliveryPolicy.svelte";
   import { raikerIsHidden, raiseDesktopNotice } from "../desktopNotice";
   import { humanize } from "../format";
+  import { publishPendingApprovals } from "../pendingApprovals.svelte";
 
   /** How often pending approvals are re-read while the tab is visible. */
   const POLL_MS = 5000;
@@ -57,7 +58,9 @@
   async function poll() {
     if (!hasToken()) return;
     try {
-      announce((await api.approvals("pending")).filter((item) => !item.is_expired));
+      const waiting = (await api.approvals("pending")).filter((item) => !item.is_expired);
+      publishPendingApprovals(waiting);
+      announce(waiting);
     } catch {
       // The next tick tries again.
     }

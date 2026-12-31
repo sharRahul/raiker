@@ -18,13 +18,11 @@ Both need Python 3.11+, Node.js 24+ and Git on that machine.
    wsl --install -d Ubuntu-24.04
    ```
 
-2. Open **Ubuntu** from the Start menu, then install the build tools and
-   Node.js 24:
+2. Open **Ubuntu** from the Start menu, then install Git, curl and a C compiler.
+   Setup brings its own Python, Node.js and Rust:
 
    ```bash
-   sudo apt update && sudo apt install -y git python3 python3-venv python3-pip build-essential curl
-   curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-   sudo apt install -y nodejs
+   sudo apt update && sudo apt install -y git curl build-essential
    ```
 
 3. Clone and build Raiker **inside the Linux file system** (`~`, not
@@ -33,14 +31,13 @@ Both need Python 3.11+, Node.js 24+ and Git on that machine.
 
    ```bash
    git clone https://github.com/sharRahul/Raiker.git ~/Raiker && cd ~/Raiker
-   python3 -m venv .venv && . .venv/bin/activate
-   python -m pip install -e .
-   npm --prefix web ci && npm --prefix web run build
+   ./setup-raiker.sh --no-desktop
    ```
 
 4. Start the host on loopback and open it from Windows:
 
    ```bash
+   source .tools/activate
    raiker-web --workspace ~/raiker-workspace --no-browser
    ```
 
@@ -58,7 +55,7 @@ Notes for WSL2:
   *This device* reports *Credential protection — private file*. Provider keys
   are still encrypted at rest; see [Troubleshooting](troubleshooting.md).
 - **Starting it again.** WSL stops when its last terminal closes. Reopen
-  Ubuntu, `cd ~/Raiker && . .venv/bin/activate`, and run `raiker-web` again,
+  Ubuntu, `cd ~/Raiker && source .tools/activate`, and run `raiker-web` again,
   or keep it running with the systemd unit shown for a VPS below (enable
   systemd in WSL with `[boot] systemd=true` in `/etc/wsl.conf`).
 
@@ -74,9 +71,7 @@ run useful local models). Run Raiker as its own unprivileged user.
    sudo adduser --disabled-password --gecos "" raiker
    sudo -iu raiker
    git clone https://github.com/sharRahul/Raiker.git ~/Raiker && cd ~/Raiker
-   python3 -m venv .venv && . .venv/bin/activate
-   python -m pip install -e .
-   npm --prefix web ci && npm --prefix web run build
+   ./setup-raiker.sh --no-desktop
    exit
    ```
 
@@ -110,7 +105,9 @@ run useful local models). Run Raiker as its own unprivileged user.
    ssh -N -L 8765:127.0.0.1:8765 raiker-vps
    ```
 
-   then open <http://127.0.0.1:8765/> and complete setup. The first person to
+   then open <http://127.0.0.1:8765/> and complete setup. The desktop app can
+   make this connection for you: **File → Open Raiker on another computer…**
+   ([The desktop window](managing-the-host.md#the-desktop-window)). The first person to
    create the owner account owns the instance, so do this before anything else
    can reach the port.
 
@@ -156,12 +153,10 @@ run useful local models). Run Raiker as its own unprivileged user.
    A remote instance is still a single-owner instance:
    every action stays governed, approved and audited, and the owner password
    protects it — choose a strong one and turn on **Settings → Security &
-   sign-in → Enroll in MFA**.
+   sign-in → Set up two-step sign-in**.
 
-Update a WSL2 or VPS installation with `git pull`, `python -m pip install -e .`
-and `npm --prefix web ci && npm --prefix web run build`, then restart
-`raiker-web` (`sudo systemctl restart raiker`). Back up the workspace directory
-first. Updating from a release before 2026-10-26 also needs
-`python -m pip uninstall -y sqlcipher3-wheels` before the install: SQLCipher now
-comes from the upstream `sqlcipher3` package (SQLCipher 4.19.0, SQLite 3.53.4,
-FTS5), and both packages provide the same module. More: [Managing the host](managing-the-host.md#explicit-web-server-control).
+Update a WSL2 or VPS installation with `git pull` and
+`./setup-raiker.sh --no-desktop`, then restart `raiker-web`
+(`sudo systemctl restart raiker`). Back up the workspace directory first. Setup
+also replaces the older `sqlcipher3-wheels` package that installs from before
+2026-10-26 used. More: [Managing the host](managing-the-host.md#explicit-web-server-control).

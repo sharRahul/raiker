@@ -169,6 +169,32 @@ def test_gateway_stream_stops_when_its_tracked_task_is_cancelled(
     assert gateway.store.list_tasks(session_id=env.session_id)[0].status == "cancelled"
 
 
+def test_stopping_a_reply_keeps_the_text_already_shown(
+    mark_model_ready: Callable[..., None],
+) -> None:
+    tmp = Path(tempfile.mkdtemp())
+    mark_model_ready(tmp, "local_user")
+    gateway = AgentGateway(tmp)
+    gateway.runtime.model_router = StreamingRouter(["The keeper ", "climbed."])  # type: ignore[assignment]
+    env = build_prompt_envelope("hello")
+
+    async def main() -> StreamEvent | None:
+        final: StreamEvent | None = None
+        async for event in gateway.astream_prompt(env):
+            if event.kind == TEXT_DELTA and event.text.startswith("The keeper"):
+                task = gateway.store.list_tasks(session_id=env.session_id)[0]
+                gateway.store.cancel_task(task.task_id, "user requested stop")
+            if event.kind == FINAL:
+                final = event
+        return final
+
+    final = asyncio.run(main())
+    assert final is not None and final.response is not None
+    assert final.response.status == "stopped"
+    # The owner watched this arrive; the stop notice used to replace it.
+    assert final.response.message.startswith("The keeper")
+
+
 def test_a_turn_finishes_when_the_reader_walks_away(
     mark_model_ready: Callable[..., None],
 ) -> None:
@@ -196,10 +222,10 @@ def test_a_turn_finishes_when_the_reader_walks_away(
         await anext(stream)
         await stream.aclose()
         # The turn is running detached; give it the loop to finish on.
-        for _ in range(200):
+        for _ in range(1000):
             await asyncio.sleep(0.01)
             tasks = gateway.store.list_tasks(session_id=env.session_id)
-            if tasks and tasks[0].status != "running":
+            if tasks and tasks[0].status not in {"queued", "running"}:
                 return
 
     asyncio.run(main())

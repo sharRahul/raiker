@@ -35,6 +35,9 @@ test("RT-UI-SCALE-01: Chat, Build and Design retain the owner's preferred rounde
       const prompt = composer.getByRole("textbox").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       await expect(page.locator("html")).toHaveAttribute("data-theme", viewport.theme);
+      // At rest it is one line; a click opens the card with Send in it.
+      await prompt.click();
+      await expect(card.locator(".send").first()).toBeVisible();
       const firstIconSize = Number(await card.locator("svg").first().getAttribute("width"));
       expect(firstIconSize).toBeGreaterThan(14);
       const sendButton = card.locator(".send").first();
@@ -42,18 +45,19 @@ test("RT-UI-SCALE-01: Chat, Build and Design retain the owner's preferred rounde
         const box = element.getBoundingClientRect();
         return { width: box.width, height: box.height };
       });
-      expect(sendSize).toEqual({ width: 40, height: 40 });
-      await prompt.evaluate(element => element.blur());
+      // A pill with its word and key ("Send ↵"); a circle once the composer is narrow.
+      expect([40, 44]).toContain(sendSize.height);
+      expect(sendSize.width).toBeGreaterThanOrEqual(sendSize.height);
       const idleRadius = await card.evaluate(element => getComputedStyle(element).borderRadius);
-      expect(idleRadius).toContain("20px");
-      await capture(page, `${root}/${viewport.width}-${viewport.theme}-${surface.file}-idle.png`);
+      expect(["16px", "20px"]).toContain(idleRadius);
+      await capture(page, `${root}/${viewport.width}-${viewport.theme}-${surface.file}-open.png`);
 
       await prompt.focus();
       await expect(prompt).toBeFocused();
       await prompt.fill("A draft that remains an active work surface");
       await prompt.evaluate(element => element.blur());
       const draftRadius = await card.evaluate(element => getComputedStyle(element).borderRadius);
-      expect(draftRadius, `${surface.file} draft after blur`).toContain("20px");
+      expect(draftRadius, `${surface.file} draft after blur`).toBe(idleRadius);
       await capture(page, `${root}/${viewport.width}-${viewport.theme}-${surface.file}-draft.png`);
     }
   }

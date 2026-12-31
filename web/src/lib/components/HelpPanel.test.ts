@@ -5,6 +5,7 @@ import { fireEvent } from "@testing-library/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HelpPanel from "./HelpPanel.svelte";
 import {
+  closeCoveringHelp,
   closeHelp,
   help,
   helpPartFromHash,
@@ -142,6 +143,17 @@ describe("the help panel", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(await within(panel).findByRole("list", { name: "Search results" })).toBeInTheDocument();
     expect(within(panel).queryByText("Late")).toBeNull();
+  });
+
+  it("closes on a page change only while it lies over the page", () => {
+    const width = (narrow: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: narrow }));
+    openHelp();
+    width(false);
+    closeCoveringHelp();
+    expect(help.open).toBe(true);
+    width(true);
+    closeCoveringHelp();
+    expect(help.open).toBe(false);
   });
 
   it("closes on Escape", async () => {

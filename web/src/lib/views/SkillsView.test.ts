@@ -70,6 +70,15 @@ describe("SkillsView", () => {
     expect(screen.getByText("algorithm-creator")).toBeInTheDocument();
   });
 
+  it("opens the details of a skill whose files share a redacted name", async () => {
+    const same = "[REDACTED_SECRET].md";
+    stubFetch({ "GET /api/skills": { skills: [skill({ files: ["mcp-builder/SKILL.md", same, same] })] } });
+    render(SkillsView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Details" }));
+    expect(await screen.findByRole("button", { name: "Hide details" })).toBeInTheDocument();
+    expect(screen.getAllByText(same)).toHaveLength(2);
+  });
+
   it("lists installed skills with their description", async () => {
     stubFetch({ "GET /api/skills": { skills: [skill()] } });
     render(SkillsView);
@@ -157,6 +166,20 @@ describe("SkillsView", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
   });
 
+  it("says a refused link was not added, not that it may be installed", async () => {
+    stubFetch({
+      "GET /api/skills": { skills: [] },
+      "POST /api/skills/import": { __status: 422, detail: { reason_code: "skill_unsupported_source" } },
+    });
+    render(SkillsView);
+    await chooseAddMode(/From a link/);
+    await fireEvent.input(screen.getByLabelText("Skill URL"), { target: { value: "https://example.com/SKILL.md" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Verify and add" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The skill was not added. Skills can be imported from GitHub over HTTPS.");
+    expect(alert).not.toHaveTextContent("may already be installed");
+  });
+
   it("installs an imported skill and reports its real name", async () => {
     stubFetch({
       "GET /api/skills": { skills: [] },
@@ -227,7 +250,8 @@ describe("SkillsView", () => {
       },
     });
     render(SkillsView);
-    await fireEvent.click(await screen.findByRole("button", { name: "Add command" }));
+    await fireEvent.click(await screen.findByRole("button", { name: /^More actions for/ }));
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Add command" }));
     expect(screen.getByText(/Permissions stay unchanged/i)).toBeInTheDocument();
     await fireEvent.input(screen.getByLabelText("Slash command"), {
       target: { value: "algorithm" },
@@ -270,8 +294,9 @@ describe("SkillsView — skills a plugin contributed", () => {
     stubFetch({ "GET /api/skills": { skills: [fromPlugin()] } });
     render(SkillsView);
     await screen.findByText("acme-review");
-    expect(screen.queryByRole("button", { name: "Rename" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: /^More actions for/ }));
+    expect(screen.queryByRole("menuitem", { name: "Rename" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /^Delete/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Manage plugin" })).toHaveAttribute(
       "href",
       "#/connections?tab=advanced&kind=plugins",
@@ -282,7 +307,8 @@ describe("SkillsView — skills a plugin contributed", () => {
     stubFetch({ "GET /api/skills": { skills: [fromPlugin()] } });
     render(SkillsView);
     await screen.findByText("acme-review");
-    expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: /^More actions for/ }));
+    expect(screen.getByRole("menuitem", { name: "Download" })).toBeInTheDocument();
   });
 });
 

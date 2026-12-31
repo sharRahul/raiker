@@ -81,11 +81,10 @@ test("RT-TOOL-11 — Anthropic connects through Add model and becomes the defaul
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -95,7 +94,7 @@ test("RT-TOOL-11 — Anthropic connects through Add model and becomes the defaul
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   const makeDefault = review.getByRole("button", { name: "Make default" }).first();
   await expect(makeDefault.or(review.getByText("Default", { exact: true })).first()).toBeVisible({ timeout: 60_000 });
   if (await makeDefault.isVisible().catch(() => false)) await makeDefault.click();
@@ -165,7 +164,7 @@ test("RT-TOOL-15 — Build leaves Plan only when the owner approves the plan (TO
     .getByLabel("Describe the change")
     .fill("Call update_plan once with three pending steps for adding a README to this project. Change nothing.");
   await page.getByRole("button", { name: /^(Run|Plan|Propose)$/ }).first().click();
-  const approve = page.getByRole("button", { name: "Approve plan · Suggest changes" });
+  const approve = page.getByRole("button", { name: "Yes, and ask me before each change" });
   await expect(approve).toBeVisible({ timeout: 300_000 });
   await expect(page.getByText("Made in Plan, so nothing has changed yet.")).toBeVisible();
   await capture(page, `${SHOTS}/15-approve-plan.png`, page.locator(".plan-slot"));

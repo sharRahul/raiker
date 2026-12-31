@@ -31,9 +31,15 @@ import hashlib
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from typing_extensions import TypedDict
+
+from raiker.channels.secrets import signal_port
+from raiker.channels.secrets import token as channel_token
+
+if TYPE_CHECKING:
+    from raiker.storage.sqlite import SQLiteStore
 
 
 @dataclass(frozen=True)
@@ -106,6 +112,9 @@ class ChannelCapabilities(TypedDict):
     #: The longest reply, in characters, this channel accepts. A longer one is
     #: refused with this number rather than cut short or sent to fail.
     max_text_chars: int
+    #: How many messages one reply may be sent as. Above one, a long reply is
+    #: split at line ends instead of refused.
+    max_messages: int
     #: How the channel authenticates, in words.
     authentication: str
 
@@ -116,7 +125,7 @@ class ChannelAdapter(Protocol):
 
     def outbound(
         self, *, connector_id: str, pairing: dict[str, Any], arguments: dict[str, Any],
-        text: str, delivered_at: str, delivery_id: str,
+        text: str, delivered_at: str, delivery_id: str, token: str | None = None,
     ) -> OutboundRequest | AdapterRefusal: ...
 
     def provider_message_id(self, response_body: bytes) -> str | None:
@@ -154,19 +163,20 @@ class TelegramAdapter:
         "buttons": False,
         "typing_indicator": False,
         "max_text_chars": TELEGRAM_MAX_TEXT_CHARS,
-        "authentication": "A bot token held in this host's environment",
+        "max_messages": 1,
+        "authentication": "A bot token, kept encrypted in Raiker or read from this host's environment",
     }
 
     def outbound(
         self, *, connector_id: str, pairing: dict[str, Any], arguments: dict[str, Any],
-        text: str, delivered_at: str, delivery_id: str,
+        text: str, delivered_at: str, delivery_id: str, token: str | None = None,
     ) -> OutboundRequest | AdapterRefusal:
-        token = os.environ.get("RAIKER_TELEGRAM_BOT_TOKEN", "").strip()
+        token = token or channel_token(None, "telegram")
         if not token:
             return AdapterRefusal(
                 "telegram_bot_token_missing",
-                "Telegram delivery refused: RAIKER_TELEGRAM_BOT_TOKEN is unset in the "
-                "host environment.",
+                "Telegram delivery refused: no bot token is saved in Messaging or set as "
+                "RAIKER_TELEGRAM_BOT_TOKEN.",
             )
         chat_id = str(
             arguments.get("chat_id") or pairing.get("owner_sender_id") or ""
@@ -297,12 +307,13 @@ class WebhookAdapter:
         "buttons": False,
         "typing_indicator": False,
         "max_text_chars": WEBHOOK_MAX_TEXT_CHARS,
+        "max_messages": 1,
         "authentication": "An HMAC signature on each delivery, when the outbound secret is set",
     }
 
     def outbound(
         self, *, connector_id: str, pairing: dict[str, Any], arguments: dict[str, Any],
-        text: str, delivered_at: str, delivery_id: str,
+        text: str, delivered_at: str, delivery_id: str, token: str | None = None,
     ) -> OutboundRequest | AdapterRefusal:
         from raiker.runtime.executors.channels import sign_delivery
 
@@ -367,12 +378,22 @@ SIGNAL_MAX_TEXT_CHARS = 8000
 SIGNAL_GROUP_PREFIX = "group:"
 
 
-def signal_account() -> str:
+def signal_account(store: SQLiteStore | None = None) -> str:
     """The Signal number signal-cli is linked as (E.164), or empty when unset."""
-    return os.environ.get("RAIKER_SIGNAL_ACCOUNT", "").strip()
+    return channel_token(store, "signal")
 
 
-def signal_http_url() -> str | None:
+def signal_is_managed(number: str) -> bool:
+    """Whether Raiker runs the daemon: the number was linked or chosen in Raiker.
+
+    An operator who set the number or an address runs their own.
+    """
+    return bool(number) and not any(
+        os.environ.get(name, "").strip() for name in ("RAIKER_SIGNAL_ACCOUNT", "RAIKER_SIGNAL_HTTP_URL")
+    )
+
+
+def signal_http_url(number: str = "") -> str | None:
     """The signal-cli daemon's base URL, or ``None`` when it is not on this machine.
 
     The daemon's HTTP interface has no authentication: anyone who can reach it
@@ -381,6 +402,8 @@ def signal_http_url() -> str | None:
     """
     from urllib.parse import urlsplit
 
+    if signal_is_managed(number):
+        return f"http://127.0.0.1:{signal_port(number)}"
     raw = (os.environ.get("RAIKER_SIGNAL_HTTP_URL", "").strip() or SIGNAL_DEFAULT_HTTP_URL).rstrip("/")
     parts = urlsplit(raw)
     if (
@@ -398,6 +421,11 @@ class SignalAdapter:
     """One owner-run signal-cli daemon, reached over loopback JSON-RPC."""
 
     channel_type = "signal"
+
+    def __init__(self, account: str = "") -> None:
+        #: The linked number, when the caller has read it from the vault.
+        self._account = account
+
     capabilities: ChannelCapabilities = {
         "direct_messages": True,
         "group_chats": True,
@@ -409,20 +437,21 @@ class SignalAdapter:
         "buttons": False,
         "typing_indicator": False,
         "max_text_chars": SIGNAL_MAX_TEXT_CHARS,
+        "max_messages": 1,
         "authentication": "signal-cli linked to your phone as a device, on this machine only",
     }
 
     def outbound(
         self, *, connector_id: str, pairing: dict[str, Any], arguments: dict[str, Any],
-        text: str, delivered_at: str, delivery_id: str,
+        text: str, delivered_at: str, delivery_id: str, token: str | None = None,
     ) -> OutboundRequest | AdapterRefusal:
-        account = signal_account()
+        account = token or signal_account()
         if not account:
             return AdapterRefusal(
                 "signal_account_missing",
-                "Signal delivery refused: RAIKER_SIGNAL_ACCOUNT is unset in the host environment.",
+                "Signal delivery refused: no Signal account is linked in Raiker or set as RAIKER_SIGNAL_ACCOUNT.",
             )
-        base = signal_http_url()
+        base = signal_http_url(account)
         if base is None:
             return AdapterRefusal(
                 "signal_bridge_not_local",
@@ -504,9 +533,10 @@ class SignalAdapter:
     def parse_inbound(self, payload: dict[str, Any]) -> InboundMessage | None:
         """One signal-cli envelope, as the SSE stream or ``receive`` carries it.
 
-        Only a text message from someone else becomes a message. Receipts,
-        typing notices, stories, reactions and the owner's own sent messages
-        synced from their phone are not; an edit is read as its new text.
+        Only a text message becomes a message. Receipts, typing notices, stories
+        and reactions do not; an edit is read as its new text. Of what the linked
+        account itself sent, only a note the owner wrote to themselves counts:
+        what they write to other people is not for Raiker.
         """
         envelope = payload.get("envelope", payload)
         if not isinstance(envelope, dict):
@@ -514,12 +544,19 @@ class SignalAdapter:
         sender = str(
             envelope.get("sourceNumber") or envelope.get("sourceUuid") or envelope.get("source") or ""
         ).strip()
-        account = signal_account()
-        if not sender or (account and sender == account):
-            # A message from the linked account itself is the owner's own phone
-            # talking, or Raiker's reply echoing back: never a message to route.
+        account = self._account or signal_account()
+        if not sender:
             return None
         data = envelope.get("dataMessage")
+        if account and sender == account:
+            # signal-cli is not sent its own messages, so a synced note to self
+            # was typed on another of the owner's devices.
+            sync = envelope.get("syncMessage")
+            data = sync.get("sentMessage") if isinstance(sync, dict) else None
+            if not isinstance(data, dict) or account not in (
+                data.get("destinationNumber"), data.get("destination")
+            ):
+                return None
         if not isinstance(data, dict):
             edit = envelope.get("editMessage")
             data = edit.get("dataMessage") if isinstance(edit, dict) else None
@@ -551,13 +588,271 @@ class SignalAdapter:
         )
 
 
+# ── Discord and Slack ─────────────────────────────────────────────────────────
+#
+# Both are reached outward only, with one bot token over HTTPS, and only in the
+# direct chat between the bot and an allowed sender. Raiker opens that chat by
+# the sender's id and reads it (:mod:`raiker.channels.poll_bridge`), so it never
+# joins a server's or workspace's channels and needs no public address.
+
+DISCORD_API = "https://discord.com/api/v10"
+#: Discord's own limit on one message.
+DISCORD_MAX_TEXT_CHARS = 2000
+#: A reply is split into at most this many; a longer one is refused.
+DISCORD_MAX_MESSAGES = 10
+#: Discord refuses a request whose User-Agent is not in this form.
+DISCORD_USER_AGENT = "DiscordBot (raiker, 1.0)"
+
+SLACK_API = "https://slack.com/api"
+#: Slack cuts a message off past 40,000 characters; staying under it keeps
+#: "refused, never cut short" true.
+SLACK_MAX_TEXT_CHARS = 39_000
+
+
+def _direct_recipient(
+    channel_type: str, pairing: dict[str, Any], arguments: dict[str, Any]
+) -> str | AdapterRefusal:
+    """The owner, or a sender an action names who the owner already allowed."""
+    owner = str(pairing.get("owner_sender_id") or "").strip()
+    recipient = str(arguments.get("chat_id") or owner).strip()
+    if not recipient:
+        return AdapterRefusal(
+            f"{channel_type}_recipient_missing",
+            "Delivery refused: no recipient given and the pairing has no bound owner sender.",
+        )
+    if recipient != owner:
+        try:
+            allowed = set(json.loads(pairing.get("sender_allowlist_json") or "[]"))
+        except (ValueError, TypeError):
+            allowed = set()
+        if recipient not in allowed:
+            return AdapterRefusal(
+                f"{channel_type}_recipient_not_allowlisted",
+                "Delivery refused: the recipient is not on this channel's sender allowlist.",
+            )
+    return recipient
+
+
+def _direct_only(max_text_chars: int, max_messages: int = 1) -> ChannelCapabilities:
+    return {
+        "direct_messages": True,
+        "group_chats": False,
+        "threads": False,
+        "streaming": False,
+        "media": False,
+        "reactions": False,
+        "edits_and_deletes": False,
+        "buttons": False,
+        "typing_indicator": False,
+        "max_text_chars": max_text_chars,
+        "max_messages": max_messages,
+        "authentication": "A bot token, kept encrypted in Raiker or read from this host's environment",
+    }
+
+
+def _units(text: str) -> int:
+    """Length as UTF-16 counts it, the stricter of the ways Discord may measure."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def split_text(text: str, limit: int) -> list[str]:
+    """``text`` in order, in parts no longer than ``limit``.
+
+    Broken at a blank line, else a line end, else a space, else anywhere. A code
+    block cut in two is closed and opened again, so each part reads correctly.
+    """
+    parts: list[str] = []
+    rest, opened = text, ""
+    while rest:
+        room = limit - _units(opened) - len("\n```")
+        if _units(opened + rest) <= limit:
+            parts.append(opened + rest)
+            break
+        end, used = 0, 0
+        while used + (width := 2 if ord(rest[end]) > 0xFFFF else 1) <= room:
+            used += width
+            end += 1
+        for mark in ("\n\n", "\n", " "):
+            at = rest.rfind(mark, end // 2, end)
+            if at > 0:
+                end = at + len(mark)
+                break
+        piece, rest = rest[:end], rest[end:]
+        fence = opened.rstrip("\n")
+        for line in piece.splitlines():
+            if line.lstrip().startswith("```"):
+                fence = "" if fence else line.strip()[:40]
+        if (opened + piece).strip():
+            parts.append(opened + piece.rstrip() + ("\n```" if fence else ""))
+        opened = f"{fence}\n" if fence else ""
+        if not fence:
+            rest = rest.lstrip("\n")
+    return parts or [text]
+
+
+class DiscordAdapter:
+    """One bot, in its direct chats with the senders the owner allowed."""
+
+    channel_type = "discord"
+    capabilities: ChannelCapabilities = _direct_only(
+        DISCORD_MAX_TEXT_CHARS * DISCORD_MAX_MESSAGES, DISCORD_MAX_MESSAGES
+    )
+    #: Discord takes five messages in five seconds in one chat.
+    seconds_between_messages = 1.1
+
+    @staticmethod
+    def split(text: str) -> list[str]:
+        return split_text(text, DISCORD_MAX_TEXT_CHARS)
+
+    @staticmethod
+    def headers(token: str) -> dict[str, str]:
+        return {"Authorization": f"Bot {token}", "User-Agent": DISCORD_USER_AGENT}
+
+    def address_request(
+        self, *, pairing: dict[str, Any], arguments: dict[str, Any], token: str | None
+    ) -> OutboundRequest | AdapterRefusal:
+        """Discord sends to a chat, not a person: ask which chat is theirs."""
+        token = token or channel_token(None, "discord")
+        if not token:
+            return AdapterRefusal(
+                "discord_bot_token_missing",
+                "Discord delivery refused: no bot token is saved in Messaging or set as "
+                "RAIKER_DISCORD_BOT_TOKEN.",
+            )
+        recipient = _direct_recipient("discord", pairing, arguments)
+        if isinstance(recipient, AdapterRefusal):
+            return recipient
+        return OutboundRequest(
+            url=f"{DISCORD_API}/users/@me/channels",
+            body=json.dumps({"recipient_id": recipient}).encode("utf-8"),
+            headers=self.headers(token),
+        )
+
+    def address(self, response_body: bytes) -> str | None:
+        """The chat's id. Digits only: it becomes part of the next URL's path."""
+        value = str(_json_object(response_body).get("id") or "")
+        return value if value.isdigit() and len(value) <= 24 else None
+
+    def outbound(
+        self, *, connector_id: str, pairing: dict[str, Any], arguments: dict[str, Any],
+        text: str, delivered_at: str, delivery_id: str, token: str | None = None,
+    ) -> OutboundRequest | AdapterRefusal:
+        token = token or channel_token(None, "discord")
+        chat = str(arguments.get("channel_address") or "")
+        if not token or not chat.isdigit():
+            return AdapterRefusal("discord_send_failed", "Discord delivery refused: no chat was opened.")
+        return OutboundRequest(
+            url=f"{DISCORD_API}/channels/{chat}/messages",
+            # No mention in a model's words may notify anyone.
+            body=json.dumps(
+                {"content": text, "allowed_mentions": {"parse": []}}, sort_keys=True
+            ).encode("utf-8"),
+            headers=self.headers(token),
+        )
+
+    def provider_message_id(self, response_body: bytes) -> str | None:
+        return _clean_provider_id(_json_object(response_body).get("id"))
+
+    def parse_inbound(self, payload: dict[str, Any]) -> InboundMessage | None:
+        """One message object from the direct chat."""
+        author = payload.get("author")
+        text = payload.get("content")
+        if not isinstance(author, dict) or not isinstance(text, str) or not text.strip():
+            return None
+        sender = str(author.get("id") or "")
+        if not sender:
+            return None
+        name = author.get("global_name") or author.get("username")
+        return InboundMessage(
+            sender_id=sender,
+            text=text,
+            conversation_scope="direct",
+            from_bot=bool(author.get("bot") or author.get("system")),
+            event_id=f"discord:{payload.get('channel_id')}:{payload.get('id')}",
+            sender_label=name.strip()[:80] if isinstance(name, str) and name.strip() else None,
+        )
+
+
+class SlackAdapter:
+    """One Slack app's bot, in its direct chats with the senders the owner allowed."""
+
+    channel_type = "slack"
+    capabilities: ChannelCapabilities = _direct_only(SLACK_MAX_TEXT_CHARS)
+
+    def outbound(
+        self, *, connector_id: str, pairing: dict[str, Any], arguments: dict[str, Any],
+        text: str, delivered_at: str, delivery_id: str, token: str | None = None,
+    ) -> OutboundRequest | AdapterRefusal:
+        token = token or channel_token(None, "slack")
+        if not token:
+            return AdapterRefusal(
+                "slack_bot_token_missing",
+                "Slack delivery refused: no bot token is saved in Messaging or set as "
+                "RAIKER_SLACK_BOT_TOKEN.",
+            )
+        recipient = _direct_recipient("slack", pairing, arguments)
+        if isinstance(recipient, AdapterRefusal):
+            return recipient
+        # `<!channel>` and `<@U…>` in a model's words would notify people; Slack
+        # reads them only between angle brackets, which it asks callers to escape.
+        safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return OutboundRequest(
+            url=f"{SLACK_API}/chat.postMessage",
+            body=json.dumps(
+                {"channel": recipient, "text": safe, "unfurl_links": False}, sort_keys=True
+            ).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json; charset=utf-8",
+            },
+        )
+
+    def delivery_error(self, response_body: bytes) -> str | None:
+        """Slack answers HTTP 200 with ``{"ok": false, "error": …}`` for a refusal."""
+        parsed = _json_object(response_body)
+        if parsed.get("ok") is True:
+            return None
+        return slack_reason(parsed.get("error"))
+
+    def provider_message_id(self, response_body: bytes) -> str | None:
+        return _clean_provider_id(_json_object(response_body).get("ts"))
+
+    def parse_inbound(self, payload: dict[str, Any]) -> InboundMessage | None:
+        sender, text = payload.get("user"), payload.get("text")
+        if not isinstance(sender, str) or not sender or not isinstance(text, str) or not text.strip():
+            return None
+        return InboundMessage(
+            sender_id=sender,
+            text=text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&"),
+            conversation_scope="direct",
+            from_bot=bool(payload.get("bot_id") or payload.get("subtype")),
+            event_id=f"slack:{payload.get('channel')}:{payload.get('ts')}",
+        )
+
+
+def slack_reason(error: object) -> str:
+    """Slack's error word as one of a few reasons the owner can act on."""
+    code = str(error or "")
+    if code in {"invalid_auth", "not_authed", "account_inactive", "token_revoked", "token_expired"}:
+        return "slack_token_refused"
+    if code in {"missing_scope", "not_allowed_token_type"}:
+        return "slack_scope_missing"
+    if code in {"ratelimited", "rate_limited"}:
+        return "slack_rate_limited"
+    if code in {"user_not_found", "channel_not_found", "users_not_found", "cannot_dm_bot"}:
+        return "slack_recipient_unknown"
+    return "slack_send_failed"
+
+
 #: Channel types whose replies go to a person's own chat (the pairing's owner
 #: sender) rather than to a URL the owner binds.
-OWNER_CHAT_CHANNEL_TYPES = frozenset({"telegram", "signal"})
+OWNER_CHAT_CHANNEL_TYPES = frozenset({"telegram", "signal", "discord", "slack"})
 
 
 _ADAPTERS: dict[str, ChannelAdapter] = {
-    a.channel_type: a for a in (TelegramAdapter(), WebhookAdapter(), SignalAdapter())
+    a.channel_type: a for a in (
+        TelegramAdapter(), WebhookAdapter(), SignalAdapter(), DiscordAdapter(), SlackAdapter(),
+    )
 }
 
 

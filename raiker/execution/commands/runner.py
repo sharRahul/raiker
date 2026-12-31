@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from raiker.execution.commands.models import CommandRequest, CommandState
 from raiker.execution.commands.process_freeze import (
     DEFAULT_FROZEN_LIMIT_SECONDS,
+    end_windows_descendants,
     freeze_tree,
     thaw_quietly,
     thaw_tree,
@@ -102,6 +103,19 @@ def pty_supported() -> bool:
     return os.name != "nt"
 
 
+def _reap(process: subprocess.Popen[bytes]) -> None:
+    """Collect a killed process's exit so that nothing still sees it as alive.
+
+    On macOS a governed command runs as another account, which this process
+    cannot signal: the account's side ends the command when its owner's process
+    is gone. Until its exit is collected a killed process is a zombie and still
+    answers for its pid, while the reader that would collect it waits for the
+    command to close its output. Neither moves, and Stop leaves it running.
+    """
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=5)
+
+
 class _PtyProcess:
     """A child with a controlling terminal, and one merged output stream.
 
@@ -178,6 +192,7 @@ class _PtyProcess:
             os.killpg(  # type: ignore[attr-defined]
                 os.getpgid(self._process.pid), signal.SIGKILL  # type: ignore[attr-defined]
             )
+        _reap(self._process)
 
     def write(self, data: bytes) -> None:
         os.write(self._master, data)
@@ -249,27 +264,30 @@ class _PopenProcess:
         if self._process.poll() is not None:
             return
         if os.name == "nt":
-            stopped = subprocess.run(  # noqa: S603,S607 - fixed OS process-tree utility
-                ["taskkill", "/PID", str(self._process.pid), "/T", "/F"],
-                capture_output=True,
-                check=False,
-            )
-            # A surrounding Windows sandbox can deny taskkill even for this
-            # process's own child. The run must still become terminal rather
-            # than claiming it was cancelled forever. Closing stdin releases
-            # stdin-bound tools; kill is the final direct-child fallback.
-            if stopped.returncode != 0 and self._process.poll() is None:
+            # Frozen first: a command still starting could otherwise start its
+            # next process while the tree is being ended, and that one would
+            # run on. Twice, for one started during the first pass.
+            for _ in range(2):
+                with contextlib.suppress(OSError):
+                    freeze_tree(self._process.pid)
+            with contextlib.suppress(OSError):
+                end_windows_descendants(self._process.pid)
+            try:
+                self._process.kill()
+            except OSError:
+                # A surrounding sandbox can deny even this. The run must still
+                # end: let it go on, and close the input it may be waiting for.
+                thaw_quietly(self._process.pid)
                 if self._process.stdin is not None:
                     with contextlib.suppress(OSError):
                         self._process.stdin.close()
-                with contextlib.suppress(OSError):
-                    self._process.kill()
         else:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(  # type: ignore[attr-defined]  # Unix-only branch
                     self._process.pid,
                     signal.SIGKILL,  # type: ignore[attr-defined]  # Unix-only branch
                 )
+            _reap(self._process)
 
     def write(self, data: bytes) -> None:
         if self._process.stdin is None:

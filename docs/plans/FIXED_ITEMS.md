@@ -1,5 +1,935 @@
 # Fixed items
 
+## Lighter text, a slim composer and steadier answers — 2026-12-31
+
+- **Almost everything was bold.** About 390 rules used weights from 550 to 850, and a `strong` inside
+  a semi-bold line turned black. There are now three weights: 400 for text, 500 for labels and
+  controls, 600 for titles and the main action. The bold inside an answer is unchanged. A test holds
+  it (`app.css`, `textWeight.test.ts`).
+- **A hosted assistant subscription failed when Raiker was opened from the Dock.** Its sign-in client
+  needs Node, which that short PATH lacks. Raiker now adds the usual install folders.
+- **A spent subscription allowance read as a failed connection.** Raiker now says the usage limit was
+  reached and that it resets by itself, and keeps the limits the subscription reported.
+- **Dropdowns had many shapes.** 15 components drew their own box. Every dropdown now takes one
+  soft fill, height, corner and arrow from `app.css`, with no border; Build's folder picker too. A test stops a page adding its own (`textWeight.test.ts`).
+- **Buttons on one page had up to six heights, some outlined and some not.** Buttons, dropdowns and fields
+  share one height from `--control-min-h`: 32 px on a computer, 44 px on a phone or a touch screen. No
+  button has a border; its fill says it can be pressed. The border returns for people who ask their
+  system for more contrast (`app.css`, `appCss.test.ts`).
+- **Build's Terminal was a box inside a box, with a small output area.** It now fills its tab: one status
+  line, a dropdown when there are several commands, the output, and the explanations folded below
+  (`CommandOutputPane.svelte`, `BuildArtifactPane.svelte`).
+- **On/off settings were drawn five ways, or as tick boxes.** They all use the Memory pill, without a
+  border (`.switch-input`).
+- **The Memory map was covered in text.** A record's name now appears only when it is
+  hovered, focused or tapped, and long details are folded. **Always show names** in the map's settings
+  brings them all back (`BrainView.svelte`).
+- **One slow or dropped check locked the app until a reload.** The sign-in page now tries again by itself,
+  unless the session has ended (`App.svelte`).
+- **Home mixed three card styles, two heading sizes and four row formats**, and left a hole beside a long
+  list. Every section is now the same card, and every row has its action on the right
+  (`WorkbenchView.svelte`).
+- **The Memory map drew no lines and stayed in a clump** when two records were related the same way twice.
+  The repeated key stopped the drawing (`BrainView.svelte`).
+- **The Memory map's live box was large and lopsided, most of all on a phone.** Refresh and its live dot now sit
+  in the zoom bar, and a message shows only when the map is out of date (`BrainView.svelte`).
+- **The sign-in page offered another instance on phones and tablets**, where it cannot be started
+  (`LoginView.svelte`).
+- **macOS asked for the saved provider key again and again after a Deny.** Every read went back to the
+  Keychain. One answer, allowed or denied, now lasts until Raiker restarts (`raiker/auth/os_keystore.py`).
+- **One provider sign-in that could not be unlocked broke Models and Diagnostics.** Both pages failed with a
+  server error. The sign-in page loads Diagnostics, so it stayed locked with "Raiker could not be
+  checked". That provider now shows as not connected, saving over a locked key is still refused, and
+  Diagnostics no longer decides whether the workspace opens (`App.svelte`, `connections.py`, `connector_ecosystem.py`, `routes_dashboard.py`).
+- **A saved plan was missing when a conversation was reopened** (`ChatView.svelte`, `BuildView.svelte`).
+- **Chat text was 16 px and the page default 15 px, beside 13 to 14 px elsewhere.** Answers, messages,
+  the composer and page text are all 14.4 px, and **Chat text size** now covers Build too
+  (`app.css`, `ChatView.svelte`, `BuildView.svelte`).
+- **Pages sat in a narrow column with empty sides.** Home, Chat, Build, Work, Design, Settings and
+  the rest use the whole window. Only paragraphs keep a line length (`app.css`, `Markdown.svelte`).
+- **The plan was at the top of Chat and Build**, away from what you were reading. It is just above
+  the composer, scrolls inside itself when long, and folds when it is finished
+  (`PlanChecklist.svelte`, `ChatView.svelte`, `BuildView.svelte`).
+- **The composer stayed tall after a message was sent.** It goes back to one line in Chat, Build,
+  Design and Tasks as soon as you send, and stays slim while the answer runs (`Composer.svelte`).
+- **Build's composer repeated what the header already said.** The project, branch and model test
+  details left it (`BuildView.svelte`, `TurnControl.svelte`, `ModelEvidence.svelte`).
+- **Opening another conversation while an answer ran asked you to wait or stop it.** The answer now
+  carries on and you can go anywhere. Only an incognito conversation still asks
+  (`conversationNavigation.svelte.ts`, `ChatView.svelte`, `BuildView.svelte`).
+- **Half-written formatting showed while an answer streamed**, such as `**` or the first line of a
+  table. It is held back until it makes sense (`markdown.ts`, `Markdown.svelte`).
+- **An answer could stop following its own end**, and Build pulled you down while you read. Both now
+  follow until you scroll up, then offer **Jump to latest** (`followEnd.svelte.ts`).
+- **There was too much empty space around the composer.** The space below went from 40 to 16 px.
+- **On a phone, a created document's name was squeezed beside its buttons**, and Stop was an oval.
+  The buttons go under the name, and Stop is round (`ChatView.svelte`, `Composer.svelte`).
+- **Finished tasks previewed raw table marks.** The line reads as words (`designReferences.ts`,
+  `TasksView.svelte`).
+- **Sources repeated**, and failed web steps showed codes. Repeats are grouped with a count, and the
+  reason is in words (`SourceChips.svelte`, `chatPresentation.ts`).
+
+## What the packaged macOS journeys found — 2026-12-31
+
+- **A goal stopped by a restart could not be continued.** A step that was interrupted can be tried
+  again (`goals/lifecycle.py`, `goals/coordinator.py`, `routes_goals.py`, `GoalsView.svelte`).
+- **The installed app could not run commands in Build.** Its command runner's recorded fingerprint
+  did not match the runner that shipped (`desktop_build.py`, `electron-builder.yml`).
+- **A path that began with the selected repository's folder was read from the wrong place**
+  (`workspaces.py`, `task_tree.py`, `orchestrator.py`).
+- **Create document could replace a file you already had.** It now picks another name
+  (`document_generation.py`).
+- **Committing before Apply to project failed without saying why.** The model is told the changes are
+  not in the project yet (`tools/git.py`, `tier1_git.py`).
+- **A Git command inside Build's copy failed over and over**, as the copy has no Git history. The
+  model is told so, and a repeated step is listed once with a count (`tier2_shell.py`,
+  `conversation_history.py`).
+
+## Windows: updating WSL2 and stopping a command that is starting — 2026-12-31
+
+Found by bringing the WSL2 sandbox up to this code and repeating the Windows checks
+([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-31-windows)).
+
+- **An update that changed the command runner left WSL2 commands off**, while Settings said
+  *WSL2 is set up* and offered only **Remove WSL2…**, which deletes every task copy, including
+  changes not yet applied. Settings and Health now say it needs an update, and **Update WSL2**
+  replaces the runner and keeps the copies (`CommandSandbox.svelte`, `routes_commands.py`,
+  `readiness_facts.py`, `native.py`).
+- **Stopping a command that was still starting did not stop it on Windows.** It ran on until its
+  own time limit. Raiker now freezes the command's processes before ending them, so none can
+  start another (`runner.py`, `process_freeze.py`). Each process is checked by its start time, so a
+  program that was given a reused process id is never touched.
+- **On an Ask first turn, *Allow for this task…* appeared for a moment and then vanished.** No rule
+  can apply to such a turn, so it is now shown only once the host says one can
+  (`DecisionChoices.svelte`).
+- **A decision made just as a conversation reopened could leave it saying it was still waiting**,
+  although Raiker had gone on. The page was still replaying the waiting turn and drew it over the
+  answer. The replay now stops when the turn continues, in Chat and in Build (`ChatView.svelte`,
+  `BuildView.svelte`).
+- **Two code-review tests failed when the temporary folder's path held a word they ban.**
+
+## The Raiker Raven shows everywhere — 2026-12-31
+
+- **A Chrome tab always showed the navy icon**, whatever the theme or the choice in Personalisation.
+  The fixed `favicon.ico` was declared as any size, which outranked the light and dark icons. It now
+  gives its real size (`web/index.html`), with a test in `theme.test.ts`.
+- The desktop app's Dock and tray icons now have a test that they follow the page's icon
+  (`shell.spec.ts`).
+
+## Questions and approvals are one numbered list of answers — 2026-12-31
+
+- **Approvals had a row of buttons that did not say what each one would lead to.** Chat, Build and
+  Approvals now ask a plain question and list the answers: *Yes, just this once*, *Yes, and don't ask
+  again …* where a rule is possible, *No*, and *No, and tell Raiker what to do instead*. Number keys,
+  arrows and Esc work while the list has focus, and nothing is chosen beforehand
+  (`ChoiceList.svelte`, `DecisionChoices.svelte`, `SafetyCard.svelte`).
+- **Declining could not tell the model what you wanted.** The reason stayed in the record. What you
+  type now goes to the model with the refusal, marked as not being permission, and is kept out of the
+  event log (`turn_suspension.py`, `routes_approvals.py`, `TellInstead.svelte`).
+- **"Don't ask again" for a command or tool appeared only after three approvals.** It is now offered
+  the first time, and says what it covers and how to turn it off.
+- **"Don't ask again in this conversation" did not hold: the same command asked again.** The answer
+  was kept for a different command tool, a second answer replaced the first, and Ask first looked past
+  it. It is now a rule for that exact command, folder and conversation, for 8 hours and up to 100
+  uses. Ask first honours it and still asks about everything else. An answer that could not apply is
+  no longer offered (`grant_limits.py`, `broker.py`, `routes_limit_rules.py`,
+  `DecisionChoices.svelte`).
+- **When an allowed command ran and failed, Chat said nothing had run and to try again**, and dropped
+  *don't ask again*. The host now says the decision was recorded, and Chat, Build and Approvals act on
+  that (`routes_approvals.py`, `SafetyCard.svelte`, `ApprovalsView.svelte`, `approvalReview.svelte.ts`).
+- **A question with one answer needed two presses, and several questions could not be changed.** One
+  answer is now sent when picked. Several have a tab each, a way back and a review before sending
+  (`ClarifyCard.svelte`).
+- **A plan could be approved one way only.** You can now also let it work within your limits, or say
+  what to change and keep planning (`BuildView.svelte`).
+- **A reopened chat showed a waiting question as something to allow.** It is a question again
+  (`ChatView.svelte`).
+- **A reopened Build conversation lost its project**, so the next message was refused
+  (`BuildView.svelte`).
+
+## Answers show their time and speed, and an iPhone and iPad pass — 2026-12-31
+
+- **An answer did not say how long it took or how fast it was written.** When it ends, Chat, Build
+  and Design research now show both, for example *36.0 s · 32 tok/s*. A task's receipt has them too.
+  Time leaves out waiting for your approval. Speed is the tokens written each second; it is left out
+  when the model's server does not report enough to work it out, and for a stopped answer. A picture
+  shows only its time (`TurnSpeed.svelte`, `turn_receipt.py`, `orchestrator.py`).
+- **Stopping an answer threw away the text already on screen.** The text is now kept, with its time
+  (`agent_gateway.py`).
+- **On a touch screen, the first tap on a button under an answer did nothing.** Raiker was using that
+  tap to reveal buttons that were hidden until hover. They now always show there
+  (`MessageActions.svelte`, `BuildView.svelte`).
+- **The Design document editor ran off a phone's screen.** It is now one column with the canvas
+  first (`DesignDocuments.svelte`).
+- **The New goal form and the project picker in Chats ran off a phone's screen**, and a message's
+  **More actions** menu was cut off (`GoalsView.svelte`, `SearchChatView.svelte`, `popoverFit.ts`).
+- **Signing in from another device offered password recovery and other instances**, which the host
+  refuses from there. It now says to reset the password on the computer Raiker runs on
+  (`LoginView.svelte`).
+- *Response copied* now goes away by itself, and a receipt says *4 memories*, not *4 memorys*
+  (`ChatView.svelte`, `turnReceipt.ts`).
+
+
+## Windows: the checks that had only run on macOS — 2026-12-30
+
+Found by running setup, the desktop window, the installers and the live checks on Windows 11
+([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-windows)). The first five
+were not limited to Windows.
+
+- **The first message to a new local model was never sent.** The message box said it would go
+  *as soon as a model is ready*, but nothing asked a model that had not been checked yet. Send
+  now checks it (`modelReadiness.svelte.ts`).
+- **Build could ask to run the same check for ever.** With **Shell commands** off, approving a
+  project's check only recorded the answer, so it was proposed again. Each check is now put to
+  the owner once after each change (`build_outcome.py`).
+- **Build ran a project's check in the wrong folder.** It used the workspace's own folder rather
+  than the selected repository (`orchestrator.py`, `build_outcome.py`).
+- **Text showed above the bar of first-run setup** in the desktop window while the page was
+  scrolled (`ModelSetupView.svelte`).
+- **The Setup window's list of steps scrolled** when installing from source. Its 12 steps now
+  share the height of a slightly taller window, each on one line. When there is little room,
+  computer checks that passed are left out (`desktop/static/setup.css`, `desktop/src/main.ts`).
+- **`raiker-app quit` ended Raiker at once on Windows** while saying it would stop at a safe
+  point. The host now reads the request and shuts down as it does elsewhere (`host.py`,
+  `host_start.py`, `server_runner.py`).
+- **Turning off Signal left its program running on Windows**, holding its port and the linked
+  account (`signal_host.py`).
+- **Windows' `taskkill` was started by name**, which could run another file called that. It is now
+  started from Windows' own system folder (`windows_system.py`, `signal_host.py`, `runner.py`).
+- **Applying reviewed changes could be refused** because another program, such as a virus
+  scanner, held a file for a moment. Raiker now waits up to three quarters of a second
+  (`windows_file_handles.py`).
+- **Models offered Install Ollama when it was installed and only closed**
+  (`ProviderMatrix.svelte`).
+- **Tests that could not pass on Windows** now can, or say why they are skipped: line endings,
+  file sizes, symlink rights, a stopped Ollama and the Signal stand-in.
+
+## Notes fits a phone, and setup stays with the computer — 2026-12-30
+
+- **The Notes graph was too small to read on a phone.** It now draws the 16 most-connected notes at
+  full width, with room to tap each one. The list goes under it, eight at first, with a button for
+  the rest (`NotesGraph.svelte`).
+- **On a touch screen, a finger on a canvas card moved the card, so a full board could not be
+  scrolled.** A finger now pans, a tap selects, and **Move** under the selected card moves it. A
+  mouse and the arrow keys work as before (`NotesCanvas.svelte`).
+- **Another device showed long setup forms first.** Adding models and provider keys, your own MCP
+  servers and skills, and exporting the audit record are now one line that names the computer, with
+  **Use this device** to do it there anyway. Importing a connection manifest is on the computer only
+  (`ComputerSetup.svelte`, `ConnectionsView.svelte`).
+
+## A phone gets its own top bar, menu, host page and Settings list — 2026-12-30
+
+- **The top bar had seven or more controls on a phone.** It now has four: the menu, STOP with its
+  word and count, notifications and **More**. More is marked, and says so aloud, when the host is
+  paused or has a problem (`Topbar.svelte`, `StopSwitch.svelte`).
+- **The menu holds the six everyday pages**, and Approvals shows how many are waiting. Every other
+  page, the host and Help are in **More** (`Sidebar.svelte`, `AllPagesDialog.svelte`, `nav.ts`).
+- **The host opens as a page under the bar**, with a way back to More, so STOP is never covered
+  (`HostControl.svelte`).
+- **Settings opens as a list on a phone**, and a section has **All settings** to go back
+  (`SettingsView.svelte`).
+- **Build has no side panel buttons on a phone.** A panel that is already open keeps its button
+  (`BuildView.svelte`).
+- **Home puts a waiting decision first on a phone**, with a full-width button, ahead of the morning
+  brief offer. The message box stays at the bottom (`WorkbenchView.svelte`).
+- **Another device was offered things the host refuses from there.** Quit, Restart, Keep Raiker
+  running, **Browse…** and the move file are no longer shown, and a line says to use the computer
+  Raiker runs on. Voice, Execution profiles and Advanced are left out of the Settings list, but
+  search and their addresses still open them. This follows the address in use, not the screen size
+  (`phone.svelte.ts`, `settingsSections.ts`).
+- **On a tablet, the running task's name cut the page title.** The task's name now shortens first
+  (`Topbar.svelte`).
+- Unit tests cover both layouts (`phoneScreens.test.ts`), and two browser tests cover the phone at
+  320 and 402 px (`composer.spec.ts`).
+
+## Goals, Projects, Work in action and page titles fit a phone — 2026-12-30
+
+- **A goal's details ran off the right edge on a phone.** The list kept 14rem to itself, so the
+  details got what was left. They now go under the list at the full width, and the list scrolls
+  on its own so the chosen goal stays in sight (`GoalsView.svelte`).
+- **A project's name had room for a few letters**, because its buttons sat beside it. On a phone
+  the buttons take their own line (`ProjectsView.svelte`).
+- **Work in action was a five-column table on a phone**, with **Open task** past the edge. Each
+  row is now a block: the name, the answer, then the facts and **Open task**. An answer is cut to
+  three lines only where **Open task** leads to the rest. Screen readers still read it as a table, and its last column has a name
+  (`WorkInActionView.svelte`).
+- **Page titles were cut to a letter or two while something was running.** On a phone, STOP keeps
+  its place, its red box and its count, and drops the word, so the title is whole down to 360 px,
+  and on a small phone held sideways.
+  Its spoken name has not changed (`StopSwitch.svelte`, `Topbar.svelte`).
+- **A long name with no spaces widened Goals and Work in action**, at any width. It now breaks
+  onto the next line.
+- One browser test covers all of these at 360, 402 and 660 px (`composer.spec.ts`).
+
+## Review and Apply to project are visible again — 2026-12-30
+
+- **The row that offers a task copy's changes was cut to a sliver**, above the message box in
+  Chat and Build. Its style name was also the progress meter's, which is 8 px high and hides
+  the rest, so **Review** and **Apply to project** could not be read or pressed. The row has
+  its own name now (`TaskWorkspaceReview.svelte`).
+- **That row and "This looks like an ongoing goal" ran wider than the conversation.** Both now
+  keep the message box's column. On a phone, each keeps its buttons together on their own line
+  (`GoalSuggestion.svelte`).
+- The browser test for Apply passed all along, because its click scrolls a clipped button into
+  view. It now also checks that the row is as tall as its button (`composer.spec.ts`,
+  `TaskWorkspaceReview.test.ts`).
+
+## The install pages say what can be installed today — 2026-12-30
+
+- **The README sent people to an empty page.** It said to download an installer from GitHub
+  Releases, where none is published. The README and Getting started now say so first and give
+  the source install, which works on Windows, macOS and Linux (`README.md`,
+  `getting-started.md`).
+- **Getting started offered Raiker 0.1.0 as the current pre-release**, through a link to a
+  release that no longer exists. That is gone, and the beta guide opens by saying the beta has
+  ended (`beta.md`, `docs/guide/README.md`).
+- **Getting started said macOS refuses versions before 12.** It is 26.
+- **The issue form pointed to the old beta's known issues.** It now points to the current known
+  limits (`.github/ISSUE_TEMPLATE/config.yml`).
+- `tests/test_install_docs.py` fails when only one of the two pages says no installer is
+  published, or when a guide links to one fixed release. [Releasing](../guide/releasing.md)
+  says when to put the download back.
+
+## Raiker works on an iPhone and an iPad, with less text — 2026-12-30
+
+- **Raiker has a phone and a tablet layout**, at the owner's request. Before, a page was never
+  narrower than 640 px, so a phone showed a shrunken desktop. Pages, pop-ups, menus and
+  dialogs now fit upright and sideways, and stay clear of the clock and the home bar
+  (`app.css`, `App.svelte`, `Sidebar.svelte`, `AllPagesDialog.svelte`).
+- **The top bar slid away while you typed.** iOS moves the page up for its keyboard. The app
+  now takes the room the keyboard leaves, so the bar stays. On a phone on its side only one
+  line fits, so the message box becomes that line, with Send, under the bar. Sending puts the
+  keyboard away, and so does turning the phone (`keyboardRoom.ts`).
+- **Explanations fold behind an ⓘ**, at every window size. Warnings, consents and what leaves
+  the computer stay on screen (`explain.ts`).
+- **Search could not be closed by touch**, and its last results sat behind the keyboard. It has
+  a close button on a touch screen and fits the room left (`CommandPalette.svelte`).
+- **The attach panel stayed open after a file was added** and pushed Send off a phone's screen.
+  It closes once the file is in, and stays when the file is refused
+  (`ComposerAttachPanel.svelte`).
+- **Design opened scrolled past its heading** and its Preview note. With no images it now
+  opens at the top (`DesignView.svelte`).
+- **My models lists every model**, not only the tested ones, each with its state
+  (`MyModels.svelte`).
+- **Talk to Raiker is in the message box**, at the owner's request. One wave button starts
+  dictation, and **More ways to speak** holds the rest (`VoiceDictationControl.svelte`,
+  `talk.svelte.ts`).
+- **The message box no longer says *Working***. The moving line on its edge and the answer
+  itself show it (`TurnControl.svelte`).
+- **A turn could use another model than the one shown** when the default changed elsewhere. The
+  page now sends the model it shows, and the host checks it (`routes_prompts.py`,
+  `modelReadiness.svelte.ts`).
+- **A page left open over an update could not open Build.** It now says so and offers
+  **Reload** (`App.svelte`, `routeComponents.ts`).
+- **A menu near the edge, or behind the keyboard, was cut off.** Menus turn over, shrink and
+  follow the page (`popoverFit.ts`).
+- **On another device, Voice settings looked like an error.** They now say that voice is set up
+  on the computer Raiker runs on (`Voice.svelte`).
+- **The sign-in page did not fit a phone**, and ***Runtime operational*** ran past the edge
+  (`LoginView.svelte`).
+- **Raiker has a name and an icon on the Home Screen** (`site.webmanifest`).
+- **Compare said *Unknown* for a local model's vision**, though Ollama says which models see
+  images. Vision and tools now come from the running service's answer for each model
+  (`dashboard_parts/models.py`).
+- **Refreshing models counted runtimes you never set up as failures** (*9 could not be
+  refreshed*). It now counts only providers you use (`ModelsView.svelte`).
+- **The Knowledge Map was hard to find.** One link inside Memories led to it. **Map** is a tab
+  in Memory again, at the owner's request, and the tabs stay while you use it. On a phone on
+  its side the map fits the screen, so dragging it cannot strand you (`MemoryView.svelte`,
+  `BrainView.svelte`).
+
+## The message box rests as one line, and common tools are icons — 2026-12-30
+
+- **The message box is one slim line until you use it**, on Home, Chat, Build, Design and
+  Tasks, at the owner's request. A click, Tab or typing opens it; it rests when you leave it
+  empty or an answer finishes, and never hides something you started (`Composer.svelte`).
+- **Common tools are icons with a tooltip**: Incognito, Refresh, Close, New chat, Board,
+  Files, Background work, Terminal, Context, Tools, Send, and Copy, Edit and Retry on a message.
+- **The top bar is quieter.** Its icons are one size, and the search shortcut and *More* moved
+  into tooltips (`Topbar.svelte`).
+- **The host's dot was grey until you opened it.** Its state is now read at the start and once a
+  minute, and the bar says when Raiker is paused or not answering (`HostControl.svelte`).
+- **A menu with nothing to choose took no keyboard focus**, such as the model menu before a
+  model is added. It does now (`menuKeys.ts`).
+- **The sidebar button had no tooltip.** It has one now.
+
+## Every screen scrolls, Design uses the shared composer, and setup keeps your answers — 2026-12-30
+
+- **A long chat opened with its message box out of sight.** Below about 1,020 px, Chat and
+  Design let the whole page grow, so the box could sit 8,000 px below the window, and Build
+  scrolled inside a page that scrolled too. The thread now scrolls and the box stays, at
+  every width; Chat's background work opens over the right edge, as Build's does
+  (`ChatView.svelte`, `BuildView.svelte`, `DesignView.svelte`).
+- **Text showed through the top bar and the message boxes.** Both were 80% solid. They are
+  now solid in both themes, at the owner's request, and headings that stay at the top of a
+  list cover the gap above them (`app.css`).
+- **Jump to latest let the answer show through it in dark mode**, and **Settings → Privacy** put one
+  word on a line when Help was open or the window was narrow. The button is solid, and each
+  row's text now has a line of its own when there is little room.
+- **Design has the same composer as Chat and Build**, at the owner's request: the same bar and
+  the same model menu. The size and count controls are gone. Say *a wide poster* or *three
+  versions* in the prompt and Raiker sends them as settings (`imageRequest.ts`). An edit
+  keeps the shape of its picture. **Start from a template** moved under **+**.
+- **What stops an image is said in the composer**, with the button that fixes it, as in Chat.
+- **Setup left the page when a save failed.** It now stays, says so, and keeps the choice and
+  the first task that was typed. It goes on only when the save was accepted.
+- **Setup went on before the model had answered.** The step now shows whether the model is
+  being asked, answered or could not be asked, and offers **Test again** or **Continue
+  without a test** (`ModelSetupView.svelte`).
+- **A local model that was closed can be tested again** where it failed. Before, it had to be
+  found again among the providers, and the message spoke of *this account*.
+- **A model that was never reached is no longer said to have stopped halfway.** The message now
+  says to open its app and send again (`exceptions.py`).
+- **A local model that was closed and opened again stayed "not reachable".** Nothing asked it
+  again, and **Send again** only opened the setup window. Raiker now asks every 30 seconds
+  while the page is open, when you come back to it, and when you press **Send again** or Send
+  (`modelReadiness.svelte.ts`, `ChatView.svelte`).
+- **Quitting or restarting waited for as long as a model took to answer.** With a slow local
+  model that could be many minutes. A running answer now has 10 seconds to finish; one that is
+  cut off is recorded as interrupted when Raiker starts again (`server_runner.py`).
+- **Design said images were not enabled while it was still reading its permissions**, and also
+  when they could not be read. It now waits, and a failed read says so with **Try again**.
+- **A prompt for an unknown model profile** was an internal error; it is now refused by name
+  (`routes_prompts.py`).
+- **The setup live test failed at random.** It pressed a button in a dialog that closes itself,
+  and changed the network while the fonts were loading. It now waits for both and reads the
+  saved model back (`setup-model-step-live.spec.ts`).
+- **A release tag could name another commit.** It is now made at the commit that was built, and
+  a run stops when the tag already names a different one (`check_release_tag.sh`,
+  `release.yml`).
+
+- **The live coding test could not pass on a Mac**: it declared `python`, which macOS does not
+  have, and its opening request sent a small model looking through folders for minutes. It now
+  uses `python3` and opens with one word (`live_build_fix_loop.py`).
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-scrolling-setup-and-the-first-local-model).
+
+## Setup notices a damaged installation, and macOS 26 is the oldest supported — 2026-12-30
+
+- **Setup repairs what is missing.** It skipped a step when a folder was there, so a build
+  without its page, or an Electron without its program, was called up to date. It now lists
+  every file a step made and runs the step again when one is gone or changed. An installed
+  Python package that lost a file is put back too, which uv alone does not notice
+  (`scripts/setup_raiker.py`).
+- **`--repair` installs and builds everything again** and leaves the owner's data alone.
+  `--check` uses the same tests as setup, so the two cannot disagree.
+- **Setup's last check makes an encrypted database** with every table and opens it again,
+  instead of only loading the library.
+- **The oldest macOS was wrong.** The documents and the app said 12, but Electron needs 13
+  and NumPy 14. Raiker now supports macOS 26 and later, stated once in
+  `raiker/app/macos_minimum.py`, and the app is built and tested on that version.
+- **A build that needs more is refused.** Every program and library in the finished app is
+  read, and one that needs a newer macOS stops the build with its name.
+- **A release needs no Apple, Windows or Linux certificate.** The owner removed the
+  requirement: a stable release may now be published without them, where only a beta could
+  be. Signing stays available, and every download is still signed with the repository's
+  GitHub identity (`release.yml`).
+- **A downloaded Mac app is no longer called damaged.** Without a certificate the app kept a
+  signature that did not match its contents, which macOS refuses outright. It is now signed
+  ad hoc, which needs no account, and a build whose signature does not match is refused
+  (`desktop_build.py`).
+- **The advice for opening it matches macOS 26.** Control-click no longer works there; the
+  notes and guides name **System Settings → Privacy & Security → Open Anyway**.
+- **Raiker says when a new version is out.** A copy without a certificate could not learn of
+  one. It now looks once a day while open, and a pop-up and Settings offer **Update**, which
+  downloads the right installer for the owner to open. **Later** hides it for a week, and
+  **Tell me about new versions** turns it off. The link is built from the version number,
+  never taken from the reply (`new_version.py`, `NewVersionNotice.svelte`).
+- **A refused update gives its reason.** The message for a `.deb`, `.rpm` or `.msi` install
+  was replaced by the general one before it reached the page (`routes_updates.py`).
+- **An update that would not open is not installed.** Before replacing the app, Raiker
+  compares what the new one needs with this Mac.
+- **The Setup window ends with somewhere to go.** **Add to applications** puts a source
+  installation in the applications menu, and **Installation details** opens the logs. The
+  README shows how to start Raiker, which it left out.
+- **Health lists every capability.** Models on this computer, image generation and
+  messaging join the model, command sandbox, search by meaning and voice, each with the page
+  that fixes it. The list now opens in 0.26 seconds, from 0.38 (`readiness_facts.py`).
+- **An idle Telegram bot stops asking the database for its place.** It asks once, when it
+  starts.
+- **Someone taken off a channel's list is forgotten** by the listener at once, and not only
+  when the token changes.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-release-readiness).
+
+## Skill details open again, and three live tests match the pages — 2026-12-30
+
+- **A skill's Details did nothing.** Raiker hid long file names as if they were keys, so two
+  files in *mcp-builder* both read `[REDACTED_SECRET].md`, and the panel could not be drawn.
+  Lists of files are now checked one folder at a time, as other paths are; a key inside a name
+  is still hidden. The lists also draw when names repeat (`redaction.py`, `SkillsView.svelte`).
+- **The same fault reached a task's review.** A changed file with a long path could be shown
+  without its name, and overwriting it sends that name back (`TaskWorkspaceReview.svelte`).
+- **A refused skill says it was not added.** It said the skill *may already be installed*, even
+  when Raiker had turned the link away without fetching it.
+- **A switched-off skill's menu can be used.** It opened under the next switched-off skill, so
+  Download and Delete could not be pressed. Only the card's text is dimmed now.
+- **Choosing a project no longer empties the box.** Unsent text is kept per project, so
+  picking one from the composer showed that project's empty draft. The message now goes with
+  it in Chat, Build and Design, and never replaces one already waiting there
+  (`workDraft.svelte.ts`).
+- **Build says why Run is off.** With no project, Run was greyed out and only a hover title
+  said why. Once something is typed, a line says *Build needs a project to run in* with
+  **Choose one**, or a link to Projects when there are none (`BuildView.svelte`).
+- **Three older live tests describe today's pages** (`skills-live`, `quiet-ui-layout-live`,
+  `bug-221-225-plugin-skills-mcp-channels-live`). Skills answers on the round's own model, not
+  one fixed cloud model. The plugin test needs `RAIKER_LIVE_WORKSPACE`, since its default
+  wrote into the folder it was started from.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-three-older-live-tests).
+
+## Adding a model is one step, and the page review is finished — 2026-12-30
+
+**Adding a model**
+
+- **Pick a provider, paste a key, done.** Add model asked where the model came from, then
+  for a provider, then opened a second dialog for the key, then asked for a model. It now
+  lists providers by name with a search, shows the key field in the same dialog, and accepts
+  Enter (`ModelsView.svelte`, `ConnectForm.svelte`, `AddDialog.svelte`).
+- **Raiker chooses a model that works.** It tests the provider's models until one answers.
+  The first becomes the default; a later provider never replaces yours. First-run setup uses
+  the same code (`startingModel.ts`).
+- **Where to get a key, and a way to check it.** **Get a key** opens the provider's page and
+  **Show** reveals what you pasted, here and in setup (`ProviderMatrix.svelte`).
+- **A model that had just passed its test read *Unavailable*.** Making it the default set the
+  test aside. Raiker now looks once more, also when a provider is connected again.
+- **A disconnected server opened on a card and was listed as ready to use.** It opens on its
+  form, and **Connect** waits for an address.
+- **A server on this computer says so.** It read *Goes to OpenAI-compatible* beside *Nothing
+  you send leaves this computer*. Raiker cannot see what that server does next, so it now
+  says only that the message goes to it (`inferenceLocation.ts`).
+
+**The page and pop-up review**
+
+- **The composer says *Working…* while an answer streams**, as does the top bar, and the
+  answer sits in the composer's column (`TurnControl.svelte`, `app.css`).
+- **Nothing states a fact it has not read.** Host, Security, Goals and Memory say they are
+  reading, and say so when a read fails.
+- **Dialogs and menus fade out, and the page dims once.** The page and the keyboard work
+  again as soon as one starts to close (`dialogMotion.ts`).
+- **A dialog reopened at once is a new one.** Within the fade it came back closed and unseen.
+  The next press or key now ends the fade first, so nothing typed before is kept either.
+- **A row's menu no longer closes by itself.** The late report of a scroll that ended before it
+  opened closed it. It closes when its row moves (`RowOverflow.svelte`).
+- **Names say what they do.** Security's repeated **Manage**, **Details** and **Turn on** name
+  their setting, its grant fields have labels, and *Governed terminal* is **Terminal**.
+- **The Audit log can be read.** Types wrap, the summary has room, and the agent sits under
+  the actor on every row (`ActivityView.svelte`).
+- **A skill's row has two buttons.** Rename, Download and Delete moved to its menu.
+- **Refresh is on the left and the main action on the right** in the page toolbars.
+- **Environment details have one statement per line** (`Runtime.svelte`).
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-adding-a-model-and-the-page-review).
+
+## One composer on every page, and a calmer Work page — 2026-12-30
+
+- **Home, Chat, Build, Design and Tasks use one message box.** The same frame, text size,
+  padding, control height, order and send button, at the same height above the page's edge.
+  Home had its own; Chat and Build drew a bigger one that shrank on the first keystroke; Tasks
+  sat 24 px lower (`Composer.svelte`, `HomeComposer.svelte`, `SendButton.svelte`).
+- **Every one offers `+`, Tools, the model and dictation**, and says where the message goes.
+  Home now carries the chosen model and dictated words into Chat (`chatHandoff.ts`).
+- **It turns compact when it is narrow, not when the window is.** With the terminal open in
+  Build, the model's name sat under the microphone and **Run**.
+- **A pop-up stays inside its panel and the window, and takes the keyboard.** Chat's mode text
+  ran up to 290 px outside its panel. **Escape** returns to the button (`popoverFit.ts`,
+  `popoverFocus.ts`).
+- **The file panel can be closed.** It has **Done**. The model button says it is still reading
+  your models instead of *Choose a model*.
+- **The send key creates a task.** Enter did nothing in Tasks; it now follows your send-key
+  setting, and Shift + Enter starts a new line.
+- **A draft routine is one row.** Name, schedule, **Edit**, **Check** and **Turn on**. Twelve
+  drafts were twelve open forms, about 4,900 px of page (`RoutineDraft.svelte`).
+- **Work › Tasks reads as one column.** The list lines up with the message box, nothing shows
+  under it, and *No work queued* no longer appears beneath drafts. Templates are the page's
+  starters, as in Chat (`TasksView.svelte`).
+- **A tab strip is as wide as its tabs** on every page that has one (`TabStrip.svelte`).
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-one-composer-on-every-page).
+
+## Telegram is heard after a quiet week, and a chat not found is looked up again — 2026-12-30
+
+- **Telegram is heard after a long silence.** After a week without messages Telegram may
+  number new ones from a lower place, and a Raiker left running kept asking from the old one.
+  A place more than a day old is now dropped while running too, and a lower one may replace
+  it (`poll_bridge.py`, `keep_channel_read_places`).
+- **A sender whose chat could not be found is tried again.** On Discord and Slack one failed
+  lookup left that sender unread until the channel was reset. It is now repeated after a
+  minute, then after twice as long each time, up to an hour.
+- **A backlog writes each chat's place about once a second**, not once a message. A message
+  kept for the owner still has its place written at once, so discarding it is final.
+- **Quiet chats are asked less often.** After ten minutes with nothing said, Discord and
+  Slack are asked every ten seconds instead of three, until the next message.
+- **Keeping several suggestions is one request.** The page sent one for each, and every one
+  read and compared all approved memories again. They are now read once, and each one kept
+  joins the comparison, so the next cannot repeat it. With 2,000 memories, keeping 50 takes
+  0.3 seconds, down from 4, and 1.5 seconds, down from 13, when comparing by meaning
+  (`near_duplicate.py`, `MemoryReview.svelte`).
+- **One failure in a batch does not hide the rest.** Each suggestion is answered for, so Undo
+  still covers what was kept.
+- **Tests no longer print a deprecation warning.** Starlette is 1.11.2; no other package moved.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-keeping-suggestions-together-and-measurements).
+
+## A restore, a long sender list and a restart keep nothing back — 2026-12-30
+
+- **Restoring from the lock screen carries over deletions that were never recorded.** They
+  waited in the database being replaced, and were left behind in it. They are now read from
+  it, applied to the restored copy, and stay noted until the record can be written
+  (`backup.py`, `deletion_journal.py`).
+- **"Could not check" is no longer reported as "none".** When that database cannot be read,
+  the restore says that something deleted after the backup may be back. **Diagnostics →
+  Overview** says so too when the count cannot be read.
+- **Every allowed sender is heard.** Only the first 20 on a channel's list were. On Discord
+  and Slack the others were never read; on Telegram a message of theirs that failed was not
+  kept. A longer list is now read 20 at a time, in turn (`poll_bridge.py`).
+- **A restart starts where each chat was left.** The place was taken from the newest
+  accepted message, so **Try again** on an old one moved it back, and a message the owner
+  had discarded could be read and run after a restart. Each chat's place is now stored by
+  itself and only moves forward (`channel_read_places`).
+- **A long Slack backlog is not read over and over.** For 10,000 messages about 190
+  requests are made, down from 550, and still at most 1,000 messages are held in memory.
+- **A long list of deletions is recorded 500 at a time**, oldest first, for at most about a
+  second in each ordinary pass.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-restoring-with-unrecorded-deletions).
+
+## Deletions, failed messages and other computers survive a failure — 2026-12-30
+
+- **A deletion cannot be forgotten by a full disk.** The record that keeps something
+  deleted after a restore was written after the deletion, and a failure was ignored. It is
+  now noted in the same database change, written to `.raiker/deletions.jsonl` right after,
+  and tried again on every host check until it is there. **Diagnostics → Overview** names
+  any still waiting, and a restore that could bring one back is refused
+  (`deletion_journal.py`, `backup.py`).
+- **A message Raiker cannot handle is kept.** After five tries it was passed over for good.
+  It now waits under **Messages not handled** on its channel, with **Try again** and
+  **Discard**, and the attention list counts it. When the database itself is down, the
+  message is not passed over at all: its chat waits (`poll_bridge.py`,
+  `routes_channels.py`).
+- **A turn that breaks after its message was accepted says so** in the channel's activity.
+  It is not run twice.
+- **A Slack backlog of any length is read, oldest first.** Reading stopped at 4,000
+  messages and lost the older ones. A long backlog now takes several turns, and a rate limit
+  continues it instead of starting again.
+- **One rate-limited sender does not keep the others waiting.** Each round starts with the
+  sender after the one that was refused.
+- **Closing the "another computer" page ends its connection.** Closing and reopening it
+  while SSH was starting could open the first computer in the second page
+  (`desktop/src/main.ts`, `remote.ts`).
+- **Only Raiker is accepted as Raiker.** Any program that answered with a `status` was. The
+  health answer now names the app; older hosts and degraded ones are still accepted.
+- **A list and its detail stack in a narrow window.** At 640 px they ran 18 px past the
+  card on Messaging, Permissions, Approvals, Services and Models (`ListDetail.svelte`).
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-kept-messages-and-unrecorded-deletions).
+
+## Channel messages and Memory undo hold up when something fails — 2026-12-29
+
+- **A channel message is not lost when something else fails.** Raiker marked Telegram,
+  Discord and Slack messages as read before handling them, so a failure afterwards dropped
+  them. A chat now moves on only once its message is accepted or refused for good. A spent
+  budget or a busy database means the message is tried again, before the ones after it
+  (`poll_bridge.py`).
+- **One chat that fails does not stop the others.** What was already read is delivered, and
+  the remaining chats are still read.
+- **A Slack backlog is read to its end**, oldest first. Only the newest
+  50 were read before, and the older ones were skipped for good.
+- **Undoing a Keep happens completely or not at all.** The suggestion, the memory, its
+  history and its file change together. An edit saved a moment earlier stops the undo, and a
+  later one can no longer write the forgotten words back (`stores/memory.py`,
+  `memory/store.py`).
+- **Listening opens the database once**, not every three seconds, and reads it off the event
+  loop. Every setting is still read afresh before each request.
+- **An oversized answer from a platform is dropped as it arrives**, not after all of it is
+  in memory.
+- **Memory asks for its parts together**, so a slow or failed one holds up no other
+  (`MemoryView.svelte`).
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-memory-loading-and-undo).
+
+## How the interface answers the hand — 2026-12-29
+
+- **Every control reacts to a press.** Only the filled buttons did. Sidebar links, tabs,
+  suggestions and **Stop all work** now change the moment they are pressed, in light and
+  dark (`app.css`).
+- **Drags follow the pointer.** A zoomed image no longer trails behind, and a Knowledge Map
+  record moves from where it was taken hold of. Before, a dragged record did not move until
+  it was let go, and the smallest wobble during a click pinned it. A cancelled drag now
+  lets go on the map, the Notes canvas, images and the list divider.
+- **The Knowledge Map can be moved.** Dragging its empty part did nothing. Two fingers now
+  move it and a pinch zooms it; images work the same way.
+- **The Knowledge Map stays in view.** It keeps itself fitted until the owner moves it.
+  Records with no relationships used to drift apart until the rest was too small to read,
+  and the zoom buttons could sit below the window.
+- **Ends feel like ends.** Images and dividers give a little past their limit and settle
+  back; a flicked image or map slows to a stop. With reduced motion they simply arrive.
+- **The sidebar folds in one movement.** Its words fade and its icons keep their place.
+- **Menus grow from their button**, all in the same way. The command palette, opened from
+  the keyboard, appears at once.
+- **Increase contrast and Reduce transparency work.** Contrast firms secondary text and
+  every edge; either one makes the glass solid.
+- **The page scrolls under the top bar**, which shows an edge only then.
+- **No chat text behind the composer.** The last lines ran under it, showing through and
+  cut off mid-line beside it. They now fade out above it, in Chat and Build
+  (`Composer.svelte`, `ChatView.svelte`, `BuildView.svelte`).
+- **Model and context are shown once in Chat.** A line at the bottom left repeated what the
+  message box says. It is gone, with its setting; the cached tokens it also showed are in
+  the context details.
+- **Long numbered lists keep their first digit.** From item 10 it was cut off
+  (`Markdown.svelte`).
+- **Chat text is 100% by default** (16 px) instead of 110%. A size already chosen in **Settings › Personalisation** is kept.
+- **Headings are set closer** and the shared small text a little wider.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-how-the-interface-answers-the-hand).
+
+## Full end-to-end run — 2026-12-29
+
+- **Local MCP servers start without `python` on PATH.** macOS has no `python`, so a
+  server Raiker had generated could not start when Raiker was opened as an app. Raiker
+  now falls back to its own Python (`sandboxed_program.py`, `mcp.py`). The 54 tests that
+  failed outside an activated environment were reporting this.
+- **A server that runs directly on the computer** no longer blames the sandbox when its
+  program is missing.
+- **Reachable by keyboard and screen reader.** The model's **Thinking** text scrolls from
+  the keyboard and each one is tied to its own button. Work's headings no longer skip a
+  level, and two drafts with one title are no longer duplicate landmarks
+  (`ReasoningBlock.svelte`, `TasksView.svelte`, `RoutineDraft.svelte`).
+- **The recovery suite finishes.** Its sign-in step waited 20 seconds for a first-run
+  wizard on every test, so the suite hit its five-minute limit and four tests never ran.
+  It now takes under two minutes. The Signal test also removes the channel it adds.
+- **Desktop window tests** no longer stall when another window covers Raiker's.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-full-end-to-end-run).
+
+## One command to install from source — 2026-12-29
+
+`./setup-raiker.sh`, or `.\setup-raiker.ps1` on Windows, installs everything a source
+checkout needs and updates it after `git pull`. Before, the guide listed separate steps
+for each system, and pip chose whatever versions were newest that day.
+
+- **An install screen in the app.** Setup installs what the desktop window needs, then
+  opens the Raiker Setup window that installed copies already use. It shows each step
+  with its time and latest output, and offers Try again after a failure and Open Raiker
+  at the end (`desktop/src/sourceSetup.ts`). Cancel stops everything it started.
+- **The same progress in a terminal** over SSH, without a display, or if the window does
+  not open: numbered steps, one live line with the time so far, and the full output in
+  `.tools/setup.log`.
+- **The details pane opens at the newest line.** It opened at the oldest, for installed
+  copies too.
+- **Pinned tools.** uv and Node.js come from `scripts/toolchain-lock.json` with a
+  checksum for each platform, and a wrong one installs nothing. The computer's own
+  Python and Node.js are not used.
+- **Rust, for the sandbox runner.** Setup downloads a pinned Rust when the runner has to
+  be built, and rebuilds the runner when its source changes. It first checks that a C
+  compiler works, and if not it shows the command that installs one.
+- **Locked packages.** Python packages come from `uv.lock` and Node packages from
+  `npm ci`. CI now installs the same Python versions, by hash.
+- **New releases wait three days** before they can enter a lock file.
+- **The desktop window opens from source.** Its Electron no longer downloads itself
+  during `npm ci`, so the documented steps never produced a window. Setup downloads it.
+- **Voice can install its packages** in this environment, which has no pip and no uv on
+  PATH (`raiker/voice/runtime.py`).
+- **Uninstall also names** `.tools` and the desktop window's packages.
+
+Also fixed while testing it:
+
+- **Stop did not stop a running command on macOS.** Commands run as a separate account
+  there, and the account's side ends one only when Raiker's process for it is gone.
+  Raiker had killed that process without collecting its exit, so it still looked alive
+  and the command ran on until its time limit (`runner.py`).
+- **A rebuilt runner replaces the old file** instead of being written over it, because
+  macOS can keep the old file's signature (`build_native_runner.py`).
+- **Checks CI would have refused:** import order, 34 type errors, a database query built
+  in a way the security scan rejects, and three tests that needed a pytest plugin Raiker
+  does not declare.
+
+Evidence: `tests/test_setup_raiker.py`, `tests/test_background_execution.py`,
+`desktop/test/sourceSetup.test.ts`, `desktop/e2e/source-setup.spec.ts`. Record:
+[live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-source-setup-in-an-empty-folder).
+
+## Local MCP servers on a uv or pyenv Python — 2026-12-29
+
+A local MCP server failed with `mcp_command_not_found` when the only Python came from
+uv or pyenv, so [FIXED-1557](#fixed-1557--an-interpreter-a-toolchain-manager-installed-could-not-run-in-the-sandbox)
+did not work with a real install. The home folder still stays out of the sandbox.
+
+- **Python's own files no longer refuse it.** The check for files named like secrets
+  stopped at `secrets.py` and pip's public `cacert.pem`, which every Python has. Those,
+  and the test keys Python publishes, are now known by their exact place. The same names
+  anywhere else, or a private key in pip's list, still refuse the install
+  (`user_toolchains.py`).
+- **uv's version link is followed.** `cpython-3.12-…` leads to the exact version beside
+  it. A link to anywhere else is still refused.
+- **A virtualenv falls back to its base** when no other Python is in reach. The server
+  runs without the virtualenv's packages (`sandboxed_program.py`).
+- **`python3.12` finds its library.** The sandbox opened an install's folder for
+  `python3` but not for a versioned name (`native.py`).
+
+Evidence: `tests/test_user_toolchains.py`, and the 54 tests in `tests/test_mcp_*.py` that
+failed on such a Mac. The hostile-server test, skipped there before, now runs and passes.
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-local-mcp-server-on-a-uv-python).
+
+## First run, setup state, names and dates — 2026-12-29
+
+- **A chosen accent colours main buttons in dark.** Green, Violet and Rose left them
+  gold. Blue keeps gold, the palette's own choice (FIXED-1358).
+- **The unset time zone is reported correctly.** Settings said turns use UTC while they
+  used the computer's zone.
+- **Diagnostics waits for its checks.** A check still loading read as one that failed,
+  and the page could say all was clear too early.
+- **The collapsed logo has a name** for screen readers.
+- **First run recommends one thing, and a model that can use tools.** The first model in
+  the list was offered even when it could only answer. The other models now open in
+  place, and one without tools says so. The model list carries this as `without_tools`.
+- **The setup header has no seam** when the page scrolls.
+- **Signing in is not shown to someone signed in.** A reload flashed the sign-in form;
+  it now says **Checking Raiker…**
+- **No model, said once.** Send opened a dialog over the notice that already said it, and
+  Home put the morning brief above the missing model.
+- **One name for each mode.** The composer, Permissions and connections now all say
+  **Ask first**, **Accept edits**, **Work in the sandbox** and **Unattended**.
+- **Dates follow the owner's format** everywhere; `dateFormatGuard.test.ts` keeps it so.
+- **Plainer wording** in MCP servers, Messaging, Permissions and Execution profiles.
+- **Settings could stay "unsaved" for good.** Choosing the value already stored before the
+  page finished loading left a bar that Save could not clear, and the page asked before
+  letting the owner leave (`SettingsView.svelte`). Found by the live test.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-thirteen-review-findings).
+
+## Zoom, navigation, help and pages with data — 2026-12-29
+
+- **Pages fit at 200% zoom.** They scrolled sideways below 1,024px. They now fit down
+  to 640px: Settings moves its section list above the page, and the top bar keeps the
+  page title readable. The design spec now says one thing about this.
+- **One More menu.** The sidebar always shows Design, Memory and Notes.
+- **Help sits beside the page.** It covered Send and Permissions controls. In windows
+  under 1,200px it still opens over the page, and closes when you change page.
+- **Plainer wording.** Sign-in, the permissions guide and the troubleshooting guide no
+  longer use internal terms. A stopped turn says what to do next. A Mac shows Mac
+  folder examples.
+- **An approval says where the change is.** It said "shown above" when the change was
+  below.
+- **The Notes folder is readable.** An ordinary folder path could show as
+  `[REDACTED_SECRET]`. A credential inside a path is still hidden.
+- **The Notes graph is legible with real names.** Long labels overlapped. It now draws
+  only labels that fit, keeps the end of each name, and shows the full name when you
+  point at a note.
+- **Accessibility.** Memory has its missing headings, and a panel while it loads.
+  Knowledge Map's group fields have labels, help icons are larger, the added-lines
+  count has enough contrast, and the budget bar has a role.
+- **Layout.** Security cards and sign-in buttons no longer touch, and Discover no
+  longer gives every card a primary button.
+
+Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-interface-review-with-data).
+
+## Sandbox state, memory wording and keyboard use — 2026-12-29
+
+- **The sandbox state is read correctly on macOS.** Permissions said the command
+  sandbox was not set up while the runtime's own probe had it enforced: the page
+  required a Bubblewrap fact that only Linux reports (`postures.ts`).
+- **The mode chip** in Home and Chat says **Work in the sandbox** only while the
+  sandbox is enforced. Otherwise it says **Ask first**, or that the sandbox could
+  not be confirmed, and its menu says why (`ProfileChip.svelte`).
+- **The Memory banner** follows **Ask before remembering**. It promised that
+  nothing is stored without approval while everyday facts were being kept
+  (`memoryPosture.ts`). The setting's own card no longer says that everything
+  Raiker wrote itself waits (`MemoryView.svelte`).
+- **Knowledge Map** records show a focus ring from the keyboard
+  (`BrainView.svelte`).
+- **Import a connection manifest** takes focus, keeps Tab inside, closes on Escape
+  and returns to its button (`ConnectionsView.svelte`). Shared dialogs can now
+  start on a dropdown (`dialogKeyboard.ts`).
+
+## Build evidence, live pages, personas at work and another computer — 2026-12-29
+
+- **What a model proved** is shown above Build's message box
+  (`raiker/models/capability_check.py`, `ModelEvidence.svelte`): reachable, chat,
+  direct read and native tools are separate facts from a test on a temporary
+  file. A direct read never certifies tool calling; an outage keeps older proof.
+- **The file a turn means** is named above Build's composer, with a warning when
+  another folder in play has the same name (`GET /api/build/file-target`).
+- **The receipt** splits a turn's time by stage and names files opened and reads
+  that failed or were refused. After two *not found* results for one file it
+  offers a path.
+- A receipt could omit the file a fast turn opened: events of one second were
+  ordered by random id. They are ordered by their place in the log.
+- An answer asked for only a value no longer carries citation markers.
+- **Preview › Running page** shows the owner's own loopback page beside Build,
+  as another site without Raiker's cookies (`PagePreview.svelte`).
+- **Personas** have a colour and can answer a task, a routine or a channel
+  (ADR-0005 addendum). Tasks mark results not yet seen.
+- **Board** in Tasks shows the same tasks by phase. **Accent colour** is in
+  Personalisation. Navigation labels go through `i18n.svelte.ts`; only English
+  exists and no language choice is offered.
+- **The routine form** lines its fields up in two columns, writes every date with
+  the month in words, and no longer covers the Tasks toolbar while it is open.
+- **Badges** share one style, `.badge` in `app.css`; components choose a tone and
+  never paint one (`badgeStyle.test.ts`). Resting states stay neutral.
+- **Third parties carry their own marks** (`brandMarks.ts`): every hosted
+  provider, a model by its maker, MCP servers by their address, and channels,
+  also in **Add channel** and **Add connection**. All are bundled files. A
+  server only named after a company does not get that company's mark. Initials
+  no longer fade on a white tile in dark mode. Every directory connector but
+  Canva has its company's own icon.
+- **Signal is linked in the page.** **Add channel → Signal** shows a code to scan
+  with the phone, or takes a number this computer already holds, and Raiker runs
+  signal-cli from then on (`raiker/channels/signal_host.py`, `qr.py`,
+  `SignalSetup.svelte`). No terminal or environment variable is needed. **Note to
+  Self** reaches Raiker, so one number is enough. The first version drew a blank
+  code: every response masks long opaque strings, and rows of ones and zeros look
+  like one. The code is now sent as run lengths, and a test reads it back.
+- **Long Discord replies are split** into up to ten messages of 2,000 characters
+  at line ends, with code blocks closed and reopened (`split_text`). A reply cut
+  off partway is recorded as partly delivered and never resent. Sending no longer
+  holds up the rest of the host.
+- **Pinned and running chats in the sidebar.** Pinned chats come first, then
+  recent ones, seven at most. Each opens in Chat or Build, can be pinned from its
+  row, and says in words when it is running or waiting. Incognito and archived
+  chats are left out.
+- **Running now** on Home lists every Chat, Build and Design turn, task, routine
+  and task subagent that is running or waiting, with its persona or model, step
+  and elapsed time where recorded. Turns and tasks can be stopped there;
+  approvals open with their full detail and are never decided from the list.
+- **More hosted providers.** Z.ai, Moonshot AI, Qwen, MiniMax and Perplexity
+  connect with a key and show as Experimental. Where a provider documents no way
+  to list models, Raiker offers the names in its documentation and does not claim
+  the key was checked.
+- **Named toolsets.** A conversation or a channel can be limited to Research,
+  Coding, Messaging or the owner's own set of tools (`raiker/toolsets.py`). A set
+  only narrows: a tool outside it is not offered and is refused at execution,
+  including in subagents and after a later approval. A missing or damaged set
+  offers no optional tools and says so.
+- **Faster memory review.** Suggestions are reviewed one at a time with K, E, X,
+  S, U and the arrows, moving on by itself, with Undo. Several can be kept or
+  dismissed once ticked; personal, secret-like, instruction-like, repeated or
+  check-changing ones always need their own decision, enforced by the server.
+- **One named local model.** Setup and **Models → Add model → On this computer**
+  name one exact model that fits the machine, with its source, size and memory.
+  One button downloads it, tests it and makes it the default. Too little memory or
+  disk, or a missing or stopped Ollama, is said plainly.
+- **Open Raiker on another computer…** in the desktop window uses the owner's own
+  SSH (`desktop/src/remote.ts`).
+- **Same-session recovery suite**: `python scripts/build_recovery.py` runs
+  `build-recovery.spec.ts` and `workspace-tour.spec.ts` on a disposable host;
+  `--real` uses local models. `scripts/live_ollama_standin.py` speaks the native
+  protocol. Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-build-recovery-and-the-new-surfaces).
+
+## Channels that work from a desktop, and Discover — 2026-12-29
+
+- Telegram, Discord and Slack are asked for messages over HTTPS while their
+  channel is on, so none needs a public address (ADR-0007,
+  `raiker/channels/poll_bridge.py`). Discord and Slack carry direct messages
+  with allowlisted senders only.
+- A channel's bot token can be saved in Raiker, encrypted
+  (`PUT`/`DELETE /api/channels/{connector_id}/secrets/{name}`); no read returns
+  it and unpairing deletes it.
+- **Add channel** lists only channels Raiker can carry; pairing another type is
+  refused (`channel_transport_unsupported`).
+- **Connections → Discover** lists connectors, shipped skills, starter personas
+  and routine templates. The connector directory moved there from Advanced › MCP
+  servers. Each entry opens its own form and saves nothing by itself.
+
 ## MCP calls ask, as in Claude — 2026-12-19
 
 - Under the default *Ask me*, connected MCP tools are offered and each call

@@ -11,7 +11,11 @@ paths Ollama does:
 * ``GET /api/tags`` — the native catalogue Raiker's liveness probe reads;
 * ``GET /v1/models`` — the OpenAI-compatible catalogue readiness checks read;
 * ``POST /v1/chat/completions`` — streamed or not, answering with a sentence
-  that names the model, so a turn's answer shows which model produced it.
+  that names the model, so a turn's answer shows which model produced it;
+* ``POST /api/show`` and ``POST /api/chat`` — the native protocol. A model reads
+  the file it is asked for when tools are offered, answers with the content a
+  tool result carries, and otherwise gives the same greeting. ``Native`` can
+  make a model refuse tools or make every request fail.
 
 It is not Ollama and a round that uses it says so. It binds loopback only.
 
@@ -30,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -62,6 +67,57 @@ def scripted_step(steps: list[dict[str, Any]], request: dict[str, Any]) -> dict[
     return steps[min(done, len(steps) - 1)]
 
 
+class Native:
+    """How the native endpoints behave; a test may change it while they serve."""
+
+    def __init__(self, text_only: frozenset[str] = frozenset()) -> None:
+        self.text_only = text_only
+        self.failing = False
+
+
+def _content(value: Any) -> str | None:
+    """The file text a ``read_file`` result carries, at any depth."""
+    if isinstance(value, str) and value.lstrip().startswith("{"):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    if isinstance(value, dict):
+        if isinstance(value.get("text"), str):
+            return value["text"]
+        for item in value.values():
+            found = _content(item)
+            if found is not None:
+                return found
+    return None
+
+
+def native_message(model: str, request: dict[str, Any]) -> dict[str, Any]:
+    """The reply to one native chat request: a read, its value, or a greeting."""
+    messages = request.get("messages") or [{}]
+    last = messages[-1]
+    text = str(last.get("content") or "")
+    marker = "Raiker tool result"
+    if last.get("role") == "tool" or text.startswith(marker):
+        result = text if last.get("role") == "tool" else text.split("\n", 2)[1]
+        found = _content(result)
+        return {"role": "assistant", "content": "I could not read that file." if found is None else found.strip()}
+    offered = {tool.get("function", {}).get("name") for tool in request.get("tools") or []}
+    named = re.search(r"\bread (?:the file )?`?([\w./-]+)`?", text, re.I)
+    if named and "read_file" in offered:
+        call = {"function": {"name": "read_file", "arguments": {"path": named[1].rstrip(".")}}}
+        return {"role": "assistant", "content": "", "tool_calls": [call]}
+    return {
+        "role": "assistant",
+        "content": f"Hello from {model}, answering through the local Ollama stand-in.",
+    }
+
+
+def _abilities(model: str, behaviour: Native) -> dict[str, list[str]]:
+    """What the model says it can do, in the list and on its own, as Ollama has it."""
+    return {"capabilities": ["completion", *([] if model in behaviour.text_only else ["tools"])]}
+
+
 def _tool_call(step: dict[str, Any], index: int) -> dict[str, Any]:
     call = step["tool_call"]
     return {
@@ -72,8 +128,10 @@ def _tool_call(step: dict[str, Any], index: int) -> dict[str, Any]:
 
 
 def _handler(
-    models: list[str], script: list[dict[str, Any]] | None = None
+    models: list[str], script: list[dict[str, Any]] | None = None, native: Native | None = None
 ) -> type[BaseHTTPRequestHandler]:
+    behaviour = native or Native()
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - stdlib name
             stamp = time.strftime("%H:%M:%S")
@@ -93,7 +151,12 @@ def _handler(
             elif self.path.startswith("/api/tags"):
                 self._json(
                     200,
-                    {"models": [{"name": name, "model": name, "size": 0} for name in models]},
+                    {
+                        "models": [
+                            {"name": name, "model": name, "size": 0, **_abilities(name, behaviour)}
+                            for name in models
+                        ]
+                    },
                 )
             elif self.path.startswith("/v1/models"):
                 self._json(
@@ -112,6 +175,9 @@ def _handler(
         def do_POST(self) -> None:  # noqa: N802 - stdlib name
             length = int(self.headers.get("Content-Length") or 0)
             request = json.loads(self.rfile.read(length) or b"{}")
+            if self.path in {"/api/show", "/api/chat"}:
+                self._native(request)
+                return
             if not self.path.startswith("/v1/chat/completions"):
                 self._json(404, {"error": "not found"})
                 return
@@ -180,6 +246,37 @@ def _handler(
             }
             self.wfile.write(f"data: {json.dumps(done)}\n\ndata: [DONE]\n\n".encode())
             self.wfile.flush()
+
+        def _native(self, request: dict[str, Any]) -> None:
+            model = str(request.get("model", ""))
+            if model not in models:
+                self._json(404, {"error": f'model "{model}" not found, try pulling it first'})
+                return
+            if self.path == "/api/show":
+                self._json(200, {**_abilities(model, behaviour), "model_info": {}})
+                return
+            if behaviour.failing:
+                self._json(500, {"error": "llama runner process has terminated"})
+                return
+            if request.get("tools") and model in behaviour.text_only:
+                self._json(400, {"error": f"{model} does not support tools"})
+                return
+            body = {
+                "model": model,
+                "message": native_message(model, request),
+                "done": True,
+                "done_reason": "stop",
+                "prompt_eval_count": 20,
+                "eval_count": 10,
+                "load_duration": 400_000_000,
+                "prompt_eval_duration": 900_000_000,
+            }
+            data = (json.dumps(body) + "\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
 
         def _scripted(self, model: str, request: dict[str, Any]) -> None:
             assert script is not None

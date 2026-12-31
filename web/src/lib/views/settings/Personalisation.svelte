@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import GlobalInstructionFile from "./GlobalInstructionFile.svelte";
   import Personas from "./Personas.svelte";
   import Icon from "../../components/Icon.svelte";
   import { WEATHER_LOCATION_KEY } from "../../environment";
-  import type { ThemeChoice } from "../../theme";
+  import { ACCENTS, type Accent } from "../../accent";
+  import { ravenUrl, type IconChoice, type ThemeChoice } from "../../theme";
   import { SEND_KEY_SETTING, modifierName, sendKeyFrom } from "../../sendKey";
 
   /*
@@ -32,12 +34,26 @@
     save,
     theme,
     chooseTheme,
+    iconChoice = "theme",
+    chooseIcon = () => {},
+    accent = "blue",
+    chooseAccent = () => {},
   }: {
     settings: Record<string, unknown>;
     save: (p: Record<string, unknown>) => void;
     theme: ThemeChoice;
     chooseTheme: (value: ThemeChoice) => void;
+    iconChoice?: IconChoice;
+    chooseIcon?: (value: IconChoice) => void;
+    accent?: Accent;
+    chooseAccent?: (value: Accent) => void;
   } = $props();
+
+  const ICON_OPTIONS = [
+    { value: "theme", label: "Follow theme" },
+    { value: "light", label: "Always light" },
+    { value: "dark", label: "Always dark" },
+  ] as const;
 
   const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
     { value: "light", label: "Light" },
@@ -60,7 +76,7 @@
   const chatTextSize = $derived(
     ["100", "110", "125", "140"].includes(settings["personalisation.chat_text_size"] as string)
       ? (settings["personalisation.chat_text_size"] as string)
-      : "110",
+      : "100",
   );
   // QUI-C04 (2026-11-07) — which key sends a prompt.
   const sendKey = $derived(sendKeyFrom(settings));
@@ -89,10 +105,10 @@
 
 <header class="section-heading">
   <h2>Personalisation</h2>
-  <p>Choose how Raiker looks and how much information fits on screen.</p>
+  <p use:explain>Choose how Raiker looks and how much information fits on screen.</p>
   <!-- DEC-21 Personalisation — said where the choice is made, because
        "personalisation" reads as if it might shape the assistant too. -->
-  <p class="note">
+  <p use:explain class="note">
     Each choice shows at once and is kept when you save; Discard puts back what you had.
     Appearance changes only how Raiker looks. Personas shape how it answers when you pick one with @;
     nothing here changes what Raiker may do.
@@ -100,7 +116,7 @@
 </header>
 
 <section class="settings-card">
-  <div class="card-heading"><h3>Theme</h3><p>Choose a light or dark appearance, or follow your device. Theme is kept on this device.</p></div>
+  <div class="card-heading"><h3>Theme</h3><p use:explain>Choose a light or dark appearance, or follow your device. Theme and accent colour are kept on this device. In dark, Blue keeps gold main buttons; the other colours apply to buttons too.</p></div>
   <div class="row" role="radiogroup" aria-label="Theme">
     {#each THEME_OPTIONS as option (option.value)}
       <button
@@ -116,10 +132,37 @@
       </button>
     {/each}
   </div>
+  <div class="row" role="radiogroup" aria-label="Accent colour">
+    {#each ACCENTS as option (option.value)}
+      <button type="button" class="opt" class:selected={accent === option.value} role="radio" aria-checked={accent === option.value} onclick={() => chooseAccent(option.value)}>
+        <span class="swatch" data-accent-swatch={option.value} aria-hidden="true"></span>
+        {option.label}
+      </button>
+    {/each}
+  </div>
 </section>
 
 <section class="settings-card">
-  <div class="card-heading"><h3>Conversation text</h3><p>The size of messages in Chat, separate from the rest of Raiker.</p></div>
+  <div class="card-heading">
+    <h3>Raiker icon</h3>
+    <p use:explain>Match the raven to your theme or keep one version on this device. Installed shortcuts may keep their original icon.</p>
+  </div>
+  <div class="row" role="radiogroup" aria-label="Raiker icon">
+    {#each ICON_OPTIONS as option (option.value)}
+      <button type="button" class="opt raven" class:selected={iconChoice === option.value}
+        role="radio" aria-checked={iconChoice === option.value} onclick={() => chooseIcon(option.value)}>
+        <span class="preview" aria-hidden="true">
+          {#if option.value !== "dark"}<img data-raven="light" src={ravenUrl("light")} alt="" width="40" height="40" />{/if}
+          {#if option.value !== "light"}<img data-raven="dark" src={ravenUrl("dark")} alt="" width="40" height="40" />{/if}
+        </span>
+        {option.label}
+      </button>
+    {/each}
+  </div>
+</section>
+
+<section class="settings-card">
+  <div class="card-heading"><h3>Conversation text</h3><p use:explain>The size of messages in Chat, separate from the rest of Raiker.</p></div>
   <label>
     <span>Chat text size</span>
     <select
@@ -128,15 +171,15 @@
       value={chatTextSize}
       onchange={(e) => save({ "personalisation.chat_text_size": e.currentTarget.value })}
     >
-      <option value="100">100%</option>
-      <option value="110">110% (default)</option>
+      <option value="100">100% (default)</option>
+      <option value="110">110%</option>
       <option value="125">125%</option>
       <option value="140">140%</option>
     </select>
   </label>
   <label>
     <span>Send with</span>
-    <small>Writing long instructions? With {modifierName()} + Enter, Enter only starts a new line.</small>
+    <small use:explain>Writing long instructions? With {modifierName()} + Enter, Enter only starts a new line.</small>
     <select
       class="settings-select"
       aria-label="Send with"
@@ -149,19 +192,11 @@
   </label>
   <label class="check">
     <input
-      type="checkbox"
+      class="switch-input" type="checkbox"
       checked={settings["personalisation.turn_summary"] !== "off"}
       onchange={(e) => save({ "personalisation.turn_summary": e.currentTarget.checked ? "on" : "off" })}
     />
     <span>Show a one-line summary after a turn that read, changed or sent something</span>
-  </label>
-  <label class="check">
-    <input
-      type="checkbox"
-      checked={settings["personalisation.status_bar"] !== "off"}
-      onchange={(e) => save({ "personalisation.status_bar": e.currentTarget.checked ? "on" : "off" })}
-    />
-    <span>Show the status bar under the message box: model, how full the context is, and cache</span>
   </label>
 </section>
 
@@ -214,7 +249,7 @@
   </div>
   <label>
     <span>Font</span>
-    <small>Choose the typeface used across the interface.</small>
+    <small use:explain>Choose the typeface used across the interface.</small>
     <select class="settings-select" aria-label="Font" value={font} onchange={(e) => save({ "personalisation.font": e.currentTarget.value })}>
       <option value="sans">Inter (default)</option>
       <option value="system">System</option>
@@ -245,15 +280,22 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    min-height:44px;
+    padding: 0.2rem var(--space-3);
+    border: 1px solid transparent;
+    min-height:var(--control-min-h);
     border-radius: var(--r-md);
-    background: var(--surface);
+    background: var(--control-fill);
     color:var(--text-1);
     font:inherit;
     cursor: pointer;
   }
+  .raven { flex-direction: column; padding-block: var(--space-2); min-width: 8rem; gap: var(--space-2); }
+  .raven.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .preview { display: flex; gap: var(--space-1); }
+  .swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--persona-blue); }
+  .swatch[data-accent-swatch="green"] { background: var(--persona-green); }
+  .swatch[data-accent-swatch="violet"] { background: var(--persona-violet); }
+  .swatch[data-accent-swatch="rose"] { background: var(--persona-rose); }
   .opt.selected {
     border-color: var(--accent);
   }
@@ -262,22 +304,22 @@
     gap:.3rem;
     max-width:34rem;
     margin-top:var(--space-5);
-    font-weight:650;
+    font-weight:500;
   }
   label small { color:var(--text-2); font-weight:400; }
-  .settings-select { width:100%; }
+  .settings-select { justify-self:start; min-width:12rem; }
   .opt:focus-visible,.density-opt:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; }
 
   /* Each option shows what it does. Three stacked rows at that mode's own row
      height is the smallest honest preview of a density setting — a name and a
      sentence still leave the owner to try it and see. */
   .density { margin-top: var(--space-5); }
-  .density-lead { font-weight: 650; margin: 0 0 .3rem; }
+  .density-lead { font-weight: 500; margin: 0 0 .3rem; }
   .density-options { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
   .density-opt {
     display: grid; gap: .2rem; text-align: left;
-    padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md);
-    background: var(--surface); color: var(--text-1); font: inherit; cursor: pointer;
+    padding: var(--space-3); border: 1px solid transparent; border-radius: var(--r-md);
+    background: var(--control-fill); color: var(--text-1); font: inherit; cursor: pointer;
     transition: border-color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease);
   }
   .density-opt:hover { border-color: var(--border-strong); }
@@ -309,7 +351,7 @@
   }
   .tuning[open] > summary::before { transform: rotate(90deg); }
   .tuning > summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-  .summary-title { font-weight: 650; }
+  .summary-title { font-weight: 500; }
   .summary-hint { color: var(--text-2); font-size: var(--text-sm); }
   .settings-input {
     width: 100%; min-height: 44px; padding: 0 .8rem;

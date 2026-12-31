@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { explain } from "../../explain";
+  import { localDateTime } from "../../format";
   import { failure } from "../../errorCopy";
   import { onMount } from "svelte";
   import { api, ApiError } from "../../api";
@@ -123,7 +125,7 @@
 
   function updated(at: number | null): string {
     if (!at) return "Not downloaded yet";
-    return `Updated ${new Date(at * 1000).toLocaleString()}`;
+    return `Updated ${localDateTime(new Date(at * 1000))}`;
   }
 
   async function remove(ruleId: string): Promise<void> {
@@ -156,7 +158,7 @@
 <section class="web-access">
   <header class="section-heading">
     <h2>Web access</h2>
-    <p>
+    <p use:explain>
       Raiker reads any public web page and searches with DuckDuckGo, with no account
       or key. It flags only sites a public threat feed registers as malicious, with
       an alert where you read the answer. Known sites, and the services you sign in
@@ -179,8 +181,8 @@
          for one. -->
     <div class="guard card" role="note">
       <strong>Private networks are always refused</strong>
-      <p>{data.address_guard.description}</p>
-      <p class="guard-grant">
+      <p use:explain>{data.address_guard.description}</p>
+      <p use:explain class="guard-grant">
         {data.address_guard.editable
           ? "This can be changed below."
           : "No setting on this page and no approval lifts it — a private service is reached by you, not by Raiker."}
@@ -195,7 +197,7 @@
             {updating ? "Updating…" : "Update now"}
           </button>
         </div>
-        <p class="lead">
+        <p use:explain class="lead">
           Matched on this computer: the address you read is never sent anywhere to be
           checked. Update now downloads the public lists from URLhaus and OpenPhish.
           After the first update, stale lists refresh when Raiker starts.
@@ -217,7 +219,7 @@
             </li>
           {/each}
         </ul>
-        <p class="kind never">
+        <p use:explain class="kind never">
           Never flagged: {feeds.authenticated_sites.length + feeds.known_sites.length} known
           and signed-in sites, GitHub, Google and Slack among them. One page on such a
           site that a feed lists is still flagged, as that page.
@@ -236,7 +238,7 @@
           ? `, ${data.environment.length} from this host's environment`
           : ""}.
       </p>
-      <p class="lead">
+      <p use:explain class="lead">
         Optional. Raiker reads a site you flag and tells you, in the conversation, that
         it is on this list; a known site cannot be flagged. A domain also covers its
         subdomains. You can also use a wildcard
@@ -290,7 +292,7 @@
 
     <div class="card">
       <h3>Check a site</h3>
-      <p class="lead">
+      <p use:explain class="lead">
         Answers what Raiker would do with a host, without contacting it.
       </p>
       <form class="add-row" onsubmit={test}>
@@ -367,6 +369,7 @@
 </section>
 
 <style>
+  .section-heading { margin-bottom: var(--space-3); }
   .section-heading h2 { margin: 0; }
   .section-heading p { color: var(--text-2); margin: 0.3rem 0 var(--space-5); }
   .card { margin-bottom: var(--space-4); }
@@ -380,7 +383,7 @@
   .effective strong { color: var(--text-1); }
   .fixed-card summary {
     display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
-    cursor: pointer; font-size: var(--text-lg); font-weight: 600;
+    cursor: pointer; font-size: var(--text-lg); font-weight: 500;
   }
   .fixed-card[open] summary { margin-bottom: var(--space-3); }
   .read-only { color: var(--text-3); font-size: var(--text-xs); font-weight: 400; }

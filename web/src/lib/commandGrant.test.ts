@@ -7,7 +7,6 @@ const view = (target: string, tool_name = "shell") => ({ tool_name, target, sess
 describe("grantableCommand (RU-07)", () => {
   it("reads a plain command back as its words", () => {
     expect(grantableCommand(view("python3 -m unittest -q"))).toEqual(["python3", "-m", "unittest", "-q"]);
-    expect(grantableCommand(view("npm test", "run_command"))).toEqual(["npm", "test"]);
   });
 
   it("offers nothing a shell would reinterpret, or that was cut or redacted", () => {

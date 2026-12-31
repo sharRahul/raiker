@@ -114,7 +114,7 @@
                 <span class="none">Not set</span>
               {:else}
                 <span class="pair">
-                  {#if row.profile}<ProviderLogo provider={row.profile.provider} />{/if}
+                  {#if row.profile}<ProviderLogo provider={row.profile.provider} model={row.decision.selected.model} />{/if}
                   <span class="pair-name">{modelName(row.decision.selected.model)}</span>
                 </span>
                 <span class="pair-where">
@@ -174,11 +174,11 @@
   thead th {
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   tbody th {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     white-space: nowrap;
   }
@@ -205,7 +205,7 @@
   /* The one toned cell, because it is the one that is not the ordinary case. */
   .displaced {
     color: var(--warn);
-    font-weight: 650;
+    font-weight: 500;
   }
   .captured-note {
     margin-top: var(--space-3);

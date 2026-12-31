@@ -23,6 +23,8 @@ const officialAsset = new Map([
   ["huggingface", "/provider-logos/huggingface.svg"],
   ["openai", "/provider-logos/openai.svg"],
   ["gemini", "/provider-logos/google.ico"],
+  ["llama.cpp", "/provider-logos/llamacpp.svg"],
+  ["lm-studio", "/provider-logos/lmstudio.svg"],
 ]);
 
 describe("ProviderLogo", () => {
@@ -39,5 +41,12 @@ describe("ProviderLogo", () => {
     const source = officialAsset.get(provider);
     if (source) expect(logo.querySelector("img")).toHaveAttribute("src", source);
     else expect(logo.querySelector("svg")).not.toBeNull();
+  });
+  it("shows a model's maker, and the provider when the name does not say", () => {
+    const { getByRole, rerender } = render(ProviderLogo, { provider: "ollama", model: "qwen3.5:9b-mlx" });
+    expect(getByRole("img", { name: "Qwen logo" })).toBeInTheDocument();
+    return rerender({ provider: "ollama", model: "my-own-model" }).then(() => {
+      expect(getByRole("img", { name: "Ollama logo" })).toBeInTheDocument();
+    });
   });
 });

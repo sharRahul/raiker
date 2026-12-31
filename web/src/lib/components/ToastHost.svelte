@@ -94,7 +94,7 @@
     background: none;
     color: inherit;
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;

@@ -26,6 +26,8 @@ _PREFIXES = {
     # Owner-confirmed local runtime/model install, download, conversion, or deployment.
     "mop_",
     "appr_",
+    # A channel message kept because it could not be handled.
+    "chf_",
     "memcand_",
     "ver_",
     "graphplan_",
@@ -145,6 +147,7 @@ _PREFIXES = {
     "pin_",
     # ADR-0005 — composer personas.
     "persona_",
+    "toolset_",
     # QUI-F07 — a further named account on one connector.
     "cacct_",
     # MCP elicitation — a connected server's question waiting on the owner.

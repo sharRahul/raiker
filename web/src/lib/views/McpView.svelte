@@ -1,13 +1,17 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { mcpProvenance } from "../mcpProvenance";
   import { argsFromLines, envFromLines, serversFromConfig } from "../mcpLocalConfig";
+  import ConnectorLogo from "../components/ConnectorLogo.svelte";
   import EmptyState from "../components/EmptyState.svelte";
+  import { mcpServiceId } from "../brandMarks";
   import { askConfirm } from "../confirm.svelte";
   import { formatTimestamp } from "../format";
   import { onMount } from "svelte";
+  import ComputerSetup from "../components/ComputerSetup.svelte";
+  import { onAnotherDevice } from "../phone.svelte";
   import Icon from "../components/Icon.svelte";
   import McpRemoteAuthPanel from "../components/McpRemoteAuthPanel.svelte";
-  import McpDirectory from "../components/McpDirectory.svelte";
   import { api, ApiError } from "../api";
   import { connectionFailure } from "../connectionRecovery";
   import { runtimeBlock } from "../capabilityModel";
@@ -22,6 +26,9 @@
     McpSession,
     McpToolDeclaration,
   } from "../apiTypes";
+
+  /** The computer a server runs on, as the person reading would name it. */
+  const host = onAnotherDevice() ? "the computer Raiker runs on" : "this computer";
 
   /*
    * Server templates the builder can generate, kept in sync with the backend's
@@ -152,8 +159,8 @@
     if (agentAccess.reason_code === "mcp_gate_disabled") {
       if (connectorBlocked) return null;
       return {
-        text: "Raiker cannot call any MCP tool: the MCP connector capability is not enabled at runtime level.",
-        action: "Enable it in",
+        text: "Raiker cannot use any MCP tool yet, because MCP connectors are turned off.",
+        action: "Turn them on in",
       };
     }
     if (agentAccess.reason_code === "mcp_denied_by_decision_mode") {
@@ -203,6 +210,8 @@
       mcp_initialize_failed: "the server did not complete its handshake",
       mcp_list_tools_failed: "the server did not list its tools",
       mcp_spawn_failed: "its program could not be started",
+      mcp_program_not_found:
+        `its program was not found on ${host} — install it, or give its full path`,
       mcp_command_not_found:
         "its program was not found inside the sandbox, which does not see your home folder — install the program outside it (for example a system Python or Node) and point the server there",
       mcp_command_not_allowlisted: "its command is not one Raiker runs",
@@ -252,7 +261,7 @@
     }
   }
 
-  // MCP-HOST — a server on this computer, as Claude Desktop, Cursor and Codex add one.
+  // MCP-HOST — a server on this computer, as desktop AI apps add one.
   let localName = $state("");
   let localCommand = $state("");
   let localArgs = $state("");
@@ -271,7 +280,7 @@
     notice = null;
     try {
       const created = await api.createLocalMcpServer(localName.trim(), localCommand.trim(), argsFromLines(localArgs), env);
-      notice = `Added “${created.name}”. It runs as you on this computer. Choose Test to start it and review the tools it offers.`;
+      notice = `Added “${created.name}”. It runs as you on ${host}. Choose Test to start it and review the tools it offers.`;
       localName = localCommand = localArgs = localEnv = "";
       await load();
     } catch (e) {
@@ -356,7 +365,7 @@
     try {
       parsed = serversFromConfig(localPaste);
     } catch {
-      error = "That is not a server list Raiker can read. Nothing was added. Paste the mcpServers block from Claude Desktop or Cursor, then choose Add these servers.";
+      error = "That is not a server list Raiker can read. Nothing was added. Paste the mcpServers block from your other app, then choose Add these servers.";
       return;
     }
     busy = "local-import";
@@ -659,7 +668,7 @@
      second icon here, on its own line, made two "ⓘ" for one page. Refresh is a
      labelled button, as on every other page toolbar. -->
 <div class="header mcp-header">
-  <button type="button" class="btn btn-ghost btn-sm" aria-label="Refresh servers" onclick={refresh}><Icon name="refresh" size="sm" /> Refresh</button>
+  <button type="button" class="btn btn-ghost btn-sm icon-only" aria-label="Refresh servers" onclick={refresh} title="Refresh servers"><Icon name="refresh" size="sm" /></button>
 </div>
 
 {#each shownBlocks as block (block.reason)}
@@ -770,10 +779,10 @@
       title="No MCP servers yet"
       body={offers.length > 0
         ? "Add one your plugins offer above, or generate the developer example below."
-        : "Install a plugin that offers one, or generate the developer example below."}
+        : "Browse connectors to add a service such as Notion or Linear, or add a server by its address below."}
     >
       {#snippet action()}
-        <a class="btn btn-primary" href="#/connections?tab=advanced&kind=plugins">Browse plugins</a>
+        <a class="btn btn-primary" href="#/connections?tab=discover&kind=connectors">Browse connectors</a>
       {/snippet}
     </EmptyState>
   </div>
@@ -793,9 +802,10 @@
               <button class="btn btn-sm btn-primary" onclick={() => commitRename(s)} disabled={busy === s.server_id}>Save</button>
               <button class="btn btn-sm" onclick={() => (renamingId = null)}>Cancel</button>
             {:else}
+              <ConnectorLogo id={mcpServiceId(s.name, s.endpoint_url)} name={s.name} size={24} />
               <span class="name">{s.name}</span>
               {@const origin = mcpProvenance(s.source, s.source_plugin)}
-              <span class="pill provenance" title={origin.detail}>{origin.label}</span>
+              <span class="badge provenance" title={origin.detail}>{origin.label}</span>
               <span class="sr-only">{origin.detail}</span>
               <span class="status" class:connected={s.status === "connected" && s.monitor_state === "active"} class:danger={s.status === "error" || s.monitor_state !== "active"}>
                 <i></i>{statusLabel(s)}
@@ -932,7 +942,7 @@
             <!-- The one thing the card could not previously say: whether the
                  agent can actually call these. -->
             {#if s.status === "connected" && s.monitor_state === "active"}
-              <span class="reach" class:ok={reachable(s)}>
+              <span class="badge" class:tone-warn={!reachable(s)}>
                 {reachable(s) ? "Callable by Raiker" : "Not callable yet — see above"}
               </span>
             {/if}
@@ -943,13 +953,13 @@
         {#if s.tools.length}
           <label class="call-mode">
             <input
-              type="checkbox"
+              class="switch-input" type="checkbox"
               checked={s.call_mode === "allow"}
               disabled={busy === `mode:${s.server_id}`}
               onchange={(e) => setCallMode(s, (e.currentTarget as HTMLInputElement).checked)}
             />
             Use its accepted tools without asking
-            <span class="muted">— like an allow rule in Claude Code, or approval mode in Codex. New or changed tools still wait for you.</span>
+            <span class="muted">New or changed tools still wait for you.</span>
           </label>
         {/if}
         <!-- DEC-15 step 10 — what the server added or changed since the owner
@@ -1038,13 +1048,13 @@
           <span class="tools-label">Recent sessions</span>
           {#if sessions[s.server_id]?.length}
             {#each sessions[s.server_id] as session (session.session_row_id)}
-              <span class="chip">{session.operation} · {session.tool_calls} tool calls · {session.outcome}</span>
+              <span class="badge wraps">{session.operation} · {session.tool_calls} tool calls · {session.outcome}</span>
             {/each}
           {:else}<span class="muted">No monitored sessions yet.</span>{/if}
           {#if findings[s.server_id]?.length}
             <span class="tools-label">Open findings</span>
             {#each findings[s.server_id].filter((finding) => finding.state === "open") as finding (finding.finding_id)}
-              <span class="finding">{finding.severity}: {finding.summary}</span>
+              <span class="badge tone-danger wraps">{finding.severity}: {finding.summary}</span>
             {/each}
           {/if}
         </div>
@@ -1066,13 +1076,14 @@
   is the same one, and because hiding it entirely would leave the empty state
   pointing at nothing.
 -->
-<McpDirectory onadded={load} />
+{#if (servers ?? []).length > 0}<p class="local-scope"><a href="#/connections?tab=discover&kind=connectors">Browse connectors</a> to add a service's official server in one step.</p>{/if}
 
+<ComputerSetup task="Add your own servers" name="Add your own servers">
 <section class="local" aria-labelledby="mcp-remote-h" data-testid="mcp-remote">
   <h2 id="mcp-remote-h" class="local-h">Add custom connector</h2>
-  <p class="local-scope">
+  <p use:explain class="local-scope">
     A remote MCP server, reached by its URL. If it asks you to sign in, choose <strong>Connect</strong> on its card
-    and finish in your browser; the token is kept encrypted on this computer. Raiker asks you to accept each tool
+    and finish in your browser; the token is kept encrypted on {host}. Raiker asks you to accept each tool
     before it may use it. Only use connectors from developers you trust.
   </p>
   <form class="create" onsubmit={addRemote}>
@@ -1106,10 +1117,9 @@
 </section>
 
 <section class="local" aria-labelledby="mcp-local-h" data-testid="mcp-local">
-  <h2 id="mcp-local-h" class="local-h">Add a server on this computer</h2>
+  <h2 id="mcp-local-h" class="local-h">Add a server on {host}</h2>
   <p class="local-scope">
-    A server you add here runs <strong>as you, on this computer</strong>, outside the command sandbox — the way
-    Claude Desktop, Cursor and Codex run one — so it can work with your applications (Blender, a browser, Office,
+    A server you add here runs <strong>as you, on {host}</strong>, outside the command sandbox, so it can work with your applications (Blender, a browser, Office,
     your files). Raiker asks you to accept each tool it offers before Raiker may use it, asks before any action
     as your permissions say, and records every call. Add only servers you trust. A shell is never a server.
   </p>
@@ -1135,7 +1145,7 @@
     </button>
   </form>
   <details class="paste">
-    <summary>Paste from Claude Desktop or Cursor</summary>
+    <summary>Paste from another app</summary>
     <form class="create" onsubmit={importLocal}>
       <div class="field wide">
         <label class="field-label" for="mcp-local-paste">The <code>mcpServers</code> block</label>
@@ -1170,6 +1180,7 @@
     </button>
   </form>
 </details>
+</ComputerSetup>
 
 <style>
   .call-mode { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-1); }
@@ -1180,31 +1191,29 @@
   .local .mono { font-family: var(--font-mono); font-size: var(--text-sm); }
   .local .wide { flex: 1 1 100%; }
   .local .wide .input { width: 100%; }
-  .paste summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2); }
+  .paste summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); font-weight: 500; margin-bottom: var(--space-2); }
   .example { margin-top: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3) var(--space-4); }
-  .example summary { cursor: pointer; color: var(--text-2); font-size: var(--text-md); font-weight: 650; }
+  .example summary { cursor: pointer; color: var(--text-2); font-size: var(--text-md); font-weight: 500; }
   .example-scope { margin: var(--space-3) 0 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; max-width: var(--prose-measure); }
   .example .create { margin-bottom: 0; border: 0; padding: var(--space-3) 0 0; background: transparent; }
   .header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
   .icon { display: grid; place-items: center; border: 0; background: transparent; color: var(--text-2); padding: 0.45rem; cursor: pointer; }
   .notice { display: flex; align-items: center; gap: 0.5rem; margin-bottom: var(--space-3); }
-  .notice a { color: var(--accent); font-weight: 600; }
+  .notice a { color: var(--accent); font-weight: 500; }
   /* Textareas are taller than inputs: bottom-aligning put the four labels on
      two different lines (2026-12-05). This form aligns by its labels. */
   .local .create { align-items: flex-start; }
   .create { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); margin-bottom: var(--space-4); }
   .field { display: flex; flex-direction: column; gap: 0.35rem; }
-  .field-label { font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+  .field-label { font-size: var(--text-xs); font-weight: 500; color: var(--text-2); }
   .input { min-width: 16rem; }
   .rename { min-width: min(12rem, 100%); max-width: 100%; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
   .card { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); padding: var(--space-4); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
   .name-block { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-  .name { font-weight: 700; font-size: var(--text-base); }
-  /* PL-5 — who the server came from; quiet, because it is a fact, not a warning. */
-  .provenance { font-size: var(--text-xs); font-weight: 600; color: var(--text-2); background: var(--neutral-soft); border: 1px solid var(--neutral-border); border-radius: var(--r-pill); padding: 0.05rem 0.5rem; }
-  .status { display: flex; align-items: center; gap: 0.4rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 600; }
+  .name { font-weight: 500; font-size: var(--text-md); }
+  .status { display: flex; align-items: center; gap: 0.4rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   .status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   /* A persistent normal state is neutral. Success colour is spent on
      something that just happened or on a decision that was just confirmed; used
@@ -1222,7 +1231,6 @@
   .tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
   .monitor { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
   .monitor-banner { margin: var(--space-3) 0 0; }
-  .finding { font-size: var(--text-xs); font-weight: 600; padding: .2rem .6rem; border-radius: 999px; background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
   .held { margin-top: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft, var(--sunken)); display: grid; gap: var(--space-2); justify-items: start; }
   .held-lead { margin: 0; display: flex; gap: 0.5rem; align-items: flex-start; font-size: var(--text-sm); color: var(--text-2); }
   .held-lead :global(svg) { color: var(--warn); flex: none; margin-top: 0.15rem; }
@@ -1231,7 +1239,7 @@
   .held-copy { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 16rem; }
   .held-name { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .held-reads { font-size: var(--text-xs); color: var(--text-3); }
-  .held-change { font-size: var(--text-xs); font-weight: 600; color: var(--warn); }
+  .held-change { font-size: var(--text-xs); font-weight: 500; color: var(--warn); }
   .held-says { font-size: var(--text-xs); color: var(--text-3); overflow-wrap: anywhere; }
   .unsupported { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .unsupported li { font-size: var(--text-xs); color: var(--text-3); }
@@ -1240,11 +1248,8 @@
   .declared div { display: flex; gap: 0.5rem; flex-wrap: wrap; font-size: var(--text-sm); }
   .declared dt { font-family: var(--font-mono, monospace); color: var(--text-2); }
   .declared dd { margin: 0; color: var(--text-3); }
-  .tools-label { font-size: var(--text-xs); font-weight: 600; color: var(--text-3); }
-  .chip { font-size: var(--text-xs); font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+  .tools-label { font-size: var(--text-xs); font-weight: 500; color: var(--text-3); }
   .muted { color: var(--text-3); font-size: var(--text-sm); }
-  .reach { font-size: var(--text-xs); font-weight: 600; padding: .2rem .6rem; border-radius: 999px; background: var(--warn-soft, var(--sunken)); color: var(--warn); border: 1px solid var(--border); }
-  .reach.ok { background: var(--ok-soft, var(--sunken)); color: var(--ok); }
   .notice code { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--sunken); padding: 0.05rem 0.35rem; border-radius: 4px; }
   .loading, .empty { padding: 2.5rem; text-align: center; color: var(--text-3); }
   .empty { border: 1px dashed var(--border); border-radius: var(--r-sm); }
@@ -1274,15 +1279,15 @@
   }
   .offer-copy { display: grid; gap: 0.15rem; min-width: 0; }
   .offer-meta { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
-  .offer-added { color: var(--text-3); font-size: var(--text-sm); font-weight: 650; align-self: center; }
+  .offer-added { color: var(--text-3); font-size: var(--text-sm); font-weight: 500; align-self: center; }
   /* UX-MCP-02 / UX-MCP-03 */
   .trust { margin-top: var(--space-2); display: grid; gap: 0.2rem; }
   .purpose { margin: 0; color: var(--text-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .trust-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; color: var(--text-3); font-size: var(--text-xs); }
-  .risk { font-weight: 650; color: var(--text-2); }
+  .risk { font-weight: 500; color: var(--text-2); }
   .risk-local_process, .risk-remote_service { color: var(--warn); }
   .scope { margin-top: var(--space-3); font-size: var(--text-sm); }
-  .scope summary { cursor: pointer; color: var(--text-2); font-weight: 650; }
+  .scope summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
   .scope dl { margin: var(--space-2) 0 0; display: grid; gap: 0.3rem; }
   .scope dl div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-2); }
   .scope dt { color: var(--text-3); }
@@ -1292,4 +1297,5 @@
   .vault-names li { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .vault-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; }
   .vault-form label { display: grid; gap: 0.2rem; font-size: var(--text-sm); min-width: 0; flex: 1 1 12rem; }
+  .wraps { white-space: normal; }
 </style>

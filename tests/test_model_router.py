@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from raiker.contracts.ids import new_id
@@ -75,6 +77,14 @@ def test_a_model_the_local_service_lists_without_tools_is_sent_none(
 
     assert router._tools_for(profile, "gemma3:1b", tools) is None
     assert router._tools_for(profile, "qwen3:8b", tools) == tools
+    build = [*tools, ToolSpec("edit_file", "Edit a file"), ToolSpec("shell", "Run a command")]
+    hint = router.build_text_tool_hint
+    assert hint("ollama", "gemma3:1b", build, "Edit notes.md") == "edit_file"
+    assert hint("ollama", "gemma3:1b", build, "Please run pwd") == "shell"
+    assert not hint("ollama", "gemma3:1b", tools, "Run pwd")
+    assert not hint("ollama", "gemma3:1b", build, "Explain how to run pwd")
+    assert not hint("ollama", "qwen3:8b", build, "Edit notes.md")
+    assert not hint("ollama", "silent:latest", build, "Run pwd")
     # A model whose capabilities were not published is not second-guessed.
     assert router._tools_for(profile, "silent:latest", tools) == tools
 
@@ -135,3 +145,32 @@ def test_an_endpoint_that_refuses_tools_is_asked_again_without_them(
     asyncio.run(router.achat("openai-compatible", "gemma3:1b", messages, tools))
     assert sent == [tools, None, None]
     router_module._TOOLLESS_MODELS.clear()
+
+
+@pytest.mark.parametrize("tool,keys", [("shell", ["command"]), ("edit_file", ["path", "old_text", "new_text"])])
+def test_text_build_proposal_is_first_call_only(tool: str, keys: list[str]) -> None:
+    from raiker.models.contracts import ModelMessage, ModelRequest, ToolCallProposal, ToolSpec
+    from raiker.models.providers.ollama_native import payload
+
+    prompt = ModelMessage(role="user", content="Do the requested work", build_text_tool=tool)
+
+    def body(messages: Any, tools: Any = None) -> Any:
+        return payload(
+            ModelRequest("local", "ollama", "example", messages, tools),
+            model="example", stream=True, num_ctx=8192, vision=False, tools=True,
+        )
+
+    first = body([prompt])
+    proposal, clarification = first["format"]["oneOf"]
+    assert proposal["properties"]["tool"]["const"] == tool
+    assert proposal["properties"]["arguments"]["required"] == keys
+    assert clarification["required"] == ["clarification"]
+    assert "format" not in body([prompt], [ToolSpec(tool, "Native")])
+    assert "format" not in body([ModelMessage(role="user", content="Explain this")])
+    after = body([
+        prompt,
+        ModelMessage(role="assistant", content="", tool_calls=(ToolCallProposal("a", tool, {}),)),
+        ModelMessage(role="tool", name=tool, content="actual result", tool_call_id="a"),
+    ])
+    assert "format" not in after
+    assert "actual result" in after["messages"][-1]["content"]

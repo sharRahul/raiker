@@ -24,6 +24,7 @@ import json
 import math
 import re
 from collections.abc import Callable, Iterable, Mapping
+from operator import mul
 from typing import Any
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -47,7 +48,10 @@ def _words(text: str) -> frozenset[str]:
 
 def similarity(left: str, right: str) -> float:
     """Jaccard similarity of the two texts' content words, 0.0–1.0."""
-    a, b = _words(left), _words(right)
+    return _shared(_words(left), _words(right))
+
+
+def _shared(a: frozenset[str], b: frozenset[str]) -> float:
     if not a or not b:
         return 0.0
     return len(a & b) / len(a | b)
@@ -87,9 +91,16 @@ def nearest_approved(
     text: str, approved: Iterable[Mapping[str, Any]]
 ) -> dict[str, Any] | None:
     """The approved memory this text most closely repeats, if any reaches the threshold."""
+    return _nearest_words(text, ((_words(str(memory.get("text") or "")), memory) for memory in approved))
+
+
+def _nearest_words(
+    text: str, approved: Iterable[tuple[frozenset[str], Mapping[str, Any]]]
+) -> dict[str, Any] | None:
     best: tuple[float, Mapping[str, Any]] | None = None
-    for memory in approved:
-        score = similarity(text, str(memory.get("text") or ""))
+    words = _words(text)
+    for known, memory in approved:
+        score = _shared(words, known)
         if score >= THRESHOLD and (best is None or score > best[0]):
             best = (score, memory)
     if best is None:
@@ -104,10 +115,9 @@ def nearest_approved(
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b, strict=False))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    return dot / (na * nb) if na and nb else 0.0
+    """Of two vectors of one length."""
+    size = math.hypot(*a) * math.hypot(*b)
+    return sum(map(mul, a, b)) / size if size else 0.0
 
 
 def nearest_by_meaning(
@@ -157,3 +167,47 @@ def stored_vectors(store: Any, model_label: str, owner_principal_id: str) -> dic
         if isinstance(vector, list) and vector:
             vectors[str(row["memory_id"])] = [float(value) for value in vector]
     return vectors
+
+
+#: Stored vectors in one embedding space, and how to embed a text into it.
+Meaning = tuple[dict[str, list[float]], Callable[[str], "list[float] | None"]]
+
+
+class RepeatIndex:
+    """The approved memories, prepared once to compare several texts with.
+
+    It lives for one request, so nothing the owner forgets stays in it. A memory
+    kept during that request is added, or the next text could repeat it unseen.
+    """
+
+    def __init__(
+        self, approved: Iterable[Mapping[str, Any]], meaning: Callable[[], Meaning | None]
+    ) -> None:
+        self._approved = [(_words(str(memory.get("text") or "")), memory) for memory in approved]
+        self._load_meaning = meaning
+        self._meaning: Meaning | None = None
+        self._loaded = False
+        self._embedded: tuple[str, list[float]] | None = None
+
+    def nearest(self, text: str) -> dict[str, Any] | None:
+        """The memory this text repeats: by its words, or else by its meaning."""
+        found = _nearest_words(text, self._approved)
+        if found is not None:
+            return found
+        if not self._loaded:
+            self._meaning, self._loaded = self._load_meaning(), True
+        if self._meaning is None:
+            return None
+        vectors, _ = self._meaning
+        return nearest_by_meaning(text, [memory for _, memory in self._approved], vectors, self._embed)
+
+    def add(self, memory_id: str, text: str) -> None:
+        self._approved.append((_words(text), {"memory_id": memory_id, "text": text}))
+        if self._meaning is not None and self._embedded is not None and self._embedded[0] == text:
+            self._meaning[0][memory_id] = self._embedded[1]
+
+    def _embed(self, text: str) -> list[float] | None:
+        assert self._meaning is not None
+        vector = self._meaning[1](text)
+        self._embedded = (text, vector) if vector else None
+        return vector

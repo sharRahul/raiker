@@ -15,6 +15,7 @@
    * deletion already uses; the server refuses a managed delete without one, so
    * this collects the password rather than deciding anything.
    */
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
   import { api, auth, ApiError, getToken, setToken } from "../api";
@@ -62,7 +63,7 @@
     const dialog = dialogElement;
     return () => {
       if (dialog?.open && typeof dialog.close === "function") dialog.close();
-      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocusTo(returnFocus, dialog);
     };
   });
 
@@ -153,7 +154,7 @@
   }
 </script>
 
-<dialog class="dialog" bind:this={dialogElement} aria-labelledby="delete-title" oncancel={cancel}>
+<dialog class="dialog modal-card" out:leaveDialog bind:this={dialogElement} aria-labelledby="delete-title" oncancel={cancel}>
   <header>
     <h2 id="delete-title">Delete “{project.name}”</h2>
     <button type="button" class="icon-btn" aria-label="Close" onclick={onclose} disabled={busy}
@@ -344,7 +345,7 @@
   }
   .step-up legend {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     padding: 0 0.3rem;
   }
   .muted {
@@ -366,6 +367,6 @@
     color: var(--ok);
     font-size: var(--text-sm);
     margin-left: var(--space-2);
-    font-weight: 600;
+    font-weight: 500;
   }
 </style>

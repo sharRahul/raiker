@@ -23,6 +23,7 @@ packaged. After them it writes a schema-1 manifest per installer and
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -49,7 +50,10 @@ def pyinstaller_command(
         "--noconfirm",
         "--clean",
         "--onedir",
-        *(["--windowed"] if platform_name == "win32" else []),
+        *(
+            ["--windowed", "--icon", str(source_root / "raiker" / "assets" / "raiker-icon.ico")]
+            if platform_name == "win32" else []
+        ),
         "--name",
         "Raiker",
         "--paths",
@@ -115,6 +119,19 @@ def voice_runtime_pins(source_root: Path) -> list[tuple[str, str]]:
     return pins
 
 
+def restore_native_runner(*, source_root: Path, host_dir: Path) -> None:
+    """Put the command runner back as it was built.
+
+    PyInstaller signs every macOS program it collects, which changes the runner
+    after its fingerprint was recorded, and Raiker then refuses to use it.
+    """
+    for built in sorted((source_root / "raiker" / "native").glob("*/digest.json")):
+        frozen = host_dir / "_internal" / "raiker" / "native" / built.parent.name
+        if frozen.is_dir():
+            shutil.rmtree(frozen)
+            shutil.copytree(built.parent, frozen)
+
+
 def freeze_host(*, source_root: Path, web_assets: Path, out_dir: Path, bundle_voice: bool = False) -> int:
     if not (source_root / "raiker" / "app" / "launcher.py").is_file():
         raise SystemExit("source root does not contain raiker/app/launcher.py")
@@ -133,6 +150,8 @@ def freeze_host(*, source_root: Path, web_assets: Path, out_dir: Path, bundle_vo
         pyinstaller_command(source_root=source_root, web_assets=web_assets, out_dir=out_dir, bundle_voice=bundle_voice),
         check=False,
     )
+    if completed.returncode == 0:
+        restore_native_runner(source_root=source_root, host_dir=out_dir / "Raiker")
     return completed.returncode
 
 
@@ -157,8 +176,15 @@ def host_executable(host_dir: Path, platform_name: str = sys.platform) -> Path:
 
 
 def builder_command(
-    *, target_id: str, version: str, npx: str = "npx"
+    *, target_id: str, version: str, signed: bool = False, npx: str = "npx"
 ) -> list[str]:
+    """electron-builder's argv.
+
+    A Mac app without an Apple certificate is signed ad hoc (identity ``-``),
+    which needs no account. Left unsigned, the seal Electron ships with no
+    longer matches, and macOS calls a downloaded copy damaged, with no way to
+    open it.
+    """
     from raiker.app.desktop_release import desktop_target
 
     target = desktop_target(target_id)
@@ -172,6 +198,7 @@ def builder_command(
         "--publish",
         "never",
         f"-c.extraMetadata.version={version}",
+        *(["-c.mac.identity=-"] if target_id.startswith("macos-") and not signed else []),
     ]
 
 
@@ -187,10 +214,47 @@ def builder_environment(*, target_id: str, signed: bool, environ: dict[str, str]
     env["RAIKER_TARGET"] = target_id
     if not signed:
         env["CSC_IDENTITY_AUTO_DISCOVERY"] = "false"
-        for name in ("CSC_LINK", "CSC_KEY_PASSWORD", "WIN_CSC_LINK", "WIN_CSC_KEY_PASSWORD",
+        if target_id.startswith("macos-"):
+            # PR builds also need the explicit ad hoc (-) seal after replacing Electron resources.
+            env["CSC_FOR_PULL_REQUEST"] = "true"
+        for name in ("CSC_NAME", "CSC_LINK", "CSC_KEY_PASSWORD", "WIN_CSC_LINK", "WIN_CSC_KEY_PASSWORD",
                      "APPLE_API_KEY", "APPLE_API_KEY_ID", "APPLE_API_ISSUER"):
             env.pop(name, None)
     return env
+
+
+def packaged_apps(release: Path) -> list[Path]:
+    """The unpacked application electron-builder made the installers from."""
+    apps = sorted(release.glob("mac*/*.app"))
+    return apps or [release / "mac-arm64" / "Raiker.app"]
+
+
+def seal_problem(app: Path) -> str:
+    """Why macOS would call this app damaged, or nothing."""
+    checked = subprocess.run(  # noqa: S603 - fixed argv
+        ["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)],
+        capture_output=True, text=True, check=False,
+    )
+    if checked.returncode == 0:
+        return ""
+    return checked.stderr.strip() or f"codesign exited {checked.returncode}"
+
+
+def runner_problems(release: Path) -> list[str]:
+    """Packaged command runners that no longer match their recorded fingerprint.
+
+    Raiker refuses to run a command with one, so a packaging step that rewrites
+    the runner (signing it again does) must stop the build, not the owner.
+    """
+    problems = []
+    for manifest in sorted(release.glob("**/raiker/native/*/digest.json")):
+        recorded = json.loads(manifest.read_text(encoding="utf-8"))
+        binary = manifest.parent / str(recorded.get("binary"))
+        if not binary.is_file():
+            problems.append(f"command runner missing: {binary}")
+        elif hashlib.sha256(binary.read_bytes()).hexdigest() != recorded.get("sha256"):
+            problems.append(f"command runner changed after its fingerprint was recorded: {binary}")
+    return problems
 
 
 def build_app(argv: list[str] | None = None) -> int:
@@ -287,13 +351,31 @@ def build_app(argv: list[str] | None = None) -> int:
         return built.returncode
     npx = shutil.which("npx") or "npx"
     completed = subprocess.run(  # noqa: S603 - pinned tool, fixed argv
-        builder_command(target_id=target_id, version=args.version, npx=npx),
+        builder_command(target_id=target_id, version=args.version, signed=bool(args.signed), npx=npx),
         cwd=desktop,
         env=builder_environment(target_id=target_id, signed=bool(args.signed), environ=dict(os.environ)),
         check=False,
     )
     if completed.returncode != 0:
         return completed.returncode
+    changed = runner_problems(desktop / "release")
+    for line in changed:
+        print(f"refused: {line}", file=sys.stderr)
+    if changed:
+        return 1
+    print("[package] the command runner matches its fingerprint", flush=True)
+    if target_id.startswith("macos-"):
+        from raiker.app.macos_minimum import MACOS_MINIMUM, check_app, named
+
+        apps = packaged_apps(desktop / "release")
+        problems = [line for app in apps for line in check_app(app)]
+        problems += [problem for app in apps if (problem := seal_problem(app))]
+        for line in problems:
+            print(f"refused: {line}", file=sys.stderr)
+        if problems:
+            return 1
+        print(f"[macos] nothing in the app needs more than macOS {named(MACOS_MINIMUM)}", flush=True)
+        print("[macos] the app's signature matches its contents", flush=True)
 
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

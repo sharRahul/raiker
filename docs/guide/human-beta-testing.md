@@ -61,7 +61,8 @@ and contact the coordinator. Do not repeatedly retry an action that might send,
 create or delete something. A coordinator's workaround does not turn the
 original failure into a pass; record the help and any later retest separately.
 
-To open **Settings**, select the cog at the top of Raiker. To find another
+To open **Settings**, select the cog at the top of Raiker. On a phone,
+select **More** (the three dots), then **Settings**. To find another
 page, press **Ctrl+K**, type its name, use the arrow keys to choose the result
 and press **Enter**. **Esc** closes a menu or dialog. If you cannot find a
 named control, report that rather than guessing a different action.

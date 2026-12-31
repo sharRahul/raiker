@@ -2,7 +2,8 @@
 // The Setup page (src/setup.ts). It only draws what the shell reports through
 // `window.raikerSetup`; every value is set with textContent, never as markup.
 //
-// Opened in an ordinary browser (no bridge), `?fake=install` or `?fake=failure`
+// Opened in an ordinary browser (no bridge), `?fake=install`, `?fake=failure` or
+// `?fake=source`
 // plays a recorded run, so the screens can be reviewed without packaging.
 "use strict";
 
@@ -15,6 +16,7 @@ const SCREENS = ["welcome", "progress", "ready", "failed"];
 const TITLES = { install: "Setting up", update: "Updating", repair: "Checking" };
 const ICONS = {
   done: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7"/></svg>',
+  skipped: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 5v6M10 14v1"/></svg>',
   failed: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>',
 };
 const LOG_LIMIT = 2000;
@@ -24,6 +26,7 @@ const started = new Map();
 const finished = new Map();
 let lastChecks = [];
 let ticker = null;
+let beganAt = 0;
 
 function show(screen) {
   document.body.dataset.screen = screen;
@@ -78,16 +81,20 @@ function setStage(id, state, detail) {
     item.scrollIntoView({ block: "nearest", behavior: "smooth" });
   } else {
     item.removeAttribute("aria-current");
-    if (state === "done" || state === "failed") {
+    if (state in ICONS) {
       finished.set(id, Date.now());
       icon.innerHTML = ICONS[state]; // fixed markup from this file, never data
     }
   }
+  setDetail(item, detail);
+  tick();
+  updateCount();
+}
+
+function setDetail(item, detail) {
   const line = item.querySelector(".stage-detail");
   line.hidden = !detail;
   line.textContent = detail ?? "";
-  tick();
-  updateCount();
 }
 
 function showChecks(checks, container) {
@@ -108,7 +115,7 @@ function showChecks(checks, container) {
 }
 
 function updateCount() {
-  const done = stages.filter((stage) => $(`stage-${stage.id}`)?.dataset.state === "done").length;
+  const done = stages.filter((stage) => ["done", "skipped"].includes($(`stage-${stage.id}`)?.dataset.state)).length;
   const percent = stages.length ? Math.round((done / stages.length) * 100) : 0;
   $("progress-count").textContent = `${done} of ${stages.length}`;
   $("bar-fill").style.width = `${percent}%`;
@@ -117,6 +124,7 @@ function updateCount() {
 
 // A long step shows its clock moving, so it never looks frozen.
 function tick() {
+  $("progress-time").textContent = `· ${elapsed(Date.now() - beganAt)}`;
   for (const stage of stages) {
     const item = $(`stage-${stage.id}`);
     if (!item || !started.has(stage.id)) continue;
@@ -137,6 +145,7 @@ function begin() {
   started.clear();
   finished.clear();
   lastChecks = [];
+  beganAt = Date.now();
   $("log").textContent = "";
   $("progress-title").textContent = TITLES[mode];
   show("progress");
@@ -155,6 +164,12 @@ bridge.onEvent((event) => {
     case "stage":
       setStage(event.id, event.state, event.detail);
       break;
+    // The newest line of a running step, so a long one is seen to move.
+    case "activity": {
+      const item = $(`stage-${event.id}`);
+      if (item?.dataset.state === "running") setDetail(item, String(event.line ?? ""));
+      break;
+    }
     case "checks": {
       lastChecks = Array.isArray(event.checks) ? event.checks : [];
       const item = $("stage-check");
@@ -175,15 +190,28 @@ bridge.onEvent((event) => {
       clearInterval(ticker);
       const notes = $("ready-notes");
       notes.replaceChildren();
-      for (const check of lastChecks.filter((item) => item.state === "warn")) {
+      const warnings = lastChecks.filter((item) => item.state === "warn");
+      for (const { label, text } of [
+        ...(Array.isArray(event.notes) ? event.notes : []),
+        ...warnings.map((check) => ({ label: check.label, text: check.remedy || check.detail })),
+      ]) {
         const note = el("li");
-        note.append(el("strong", "", `${check.label}: `), document.createTextNode(check.remedy || check.detail));
+        note.append(el("strong", "", `${label}: `), document.createTextNode(text));
         notes.append(note);
       }
       notes.hidden = notes.childElementCount === 0;
+      // An installed app is already in the menu; one run from source is not.
+      $("shortcut").hidden = event.shortcut !== true;
       show("ready");
       break;
     }
+    case "shortcut":
+      $("shortcut").hidden = event.ok === true;
+      $("shortcut").disabled = false;
+      $("shortcut-result").textContent = event.ok === true
+        ? "Raiker is in your applications."
+        : "Raiker could not be added to your applications. Installation details says why.";
+      break;
     case "failed":
       clearInterval(ticker);
       {
@@ -209,6 +237,11 @@ $("open").addEventListener("click", () => {
   $("open").textContent = "Opening…";
   bridge.send("open");
 });
+$("shortcut").addEventListener("click", () => {
+  $("shortcut").disabled = true;
+  bridge.send("shortcut");
+});
+$("ready-logs").addEventListener("click", () => bridge.send("logs"));
 $("logs").addEventListener("click", () => bridge.send("logs"));
 $("quit").addEventListener("click", () => bridge.send("quit"));
 $("cancel").addEventListener("click", () => bridge.send("quit"));
@@ -217,10 +250,13 @@ $("toggle-log").addEventListener("click", () => {
   pane.hidden = !pane.hidden;
   $("toggle-log").setAttribute("aria-expanded", String(!pane.hidden));
   $("toggle-log").textContent = pane.hidden ? "Show details" : "Hide details";
+  // Hidden, the pane has no height to scroll: open it at the newest line.
+  $("log").scrollTop = $("log").scrollHeight;
 });
 
 // An update or a repair has nothing to welcome anyone to: it begins at once.
-if (mode === "install") show("welcome");
+// Nor has a setup that was started from a terminal.
+if (mode === "install" && !params.has("begin")) show("welcome");
 else bridge.send("start");
 
 /** A recorded run, for reviewing the screens in a browser. */
@@ -236,12 +272,23 @@ function fakeBridge(kind) {
     { id: "credentials", label: "Credential protection", state: "pass", detail: "Windows data protection (DPAPI)" },
     { id: "gpu", label: "Graphics acceleration", state: "info", detail: "NVIDIA GeForce RTX 3060" },
   ];
+  const source = kind === "source" ? [
+    { id: "install-1", title: "Python packages", lines: ["Prepared 61 packages", "Installed 61 packages"] },
+    { id: "install-2", title: "Web build", lines: ["vite build", "transforming...", "rendering chunks..."] },
+    { id: "install-3", title: "Sandbox runner", lines: [], skipped: "needs Rust" },
+  ] : [];
   const script = [
     [300, { type: "manifest", stages: [
+      ...source,
       { id: "check", title: "Checking this computer" },
       { id: "start", title: "Starting Raiker" },
       { id: "verify", title: "Verifying" },
     ] }],
+    ...source.flatMap(({ id, lines, skipped }) => [
+      [100, { type: "stage", id, state: "running" }],
+      ...lines.map((line) => [900, { type: "activity", id, line }]),
+      [600, { type: "stage", id, state: skipped ? "skipped" : "done", detail: skipped }],
+    ]),
     [100, { type: "stage", id: "check", state: "running" }],
     [200, { type: "log", line: "Checking this computer…" }],
     [1400, { type: "checks", checks }],
@@ -253,13 +300,14 @@ function fakeBridge(kind) {
          [2600, { type: "stage", id: "start", state: "done" }],
          [100, { type: "stage", id: "verify", state: "running" }],
          [900, { type: "stage", id: "verify", state: "done" }],
-         [400, { type: "complete" }]]),
+         [400, { type: "complete", shortcut: kind === "source" }]]),
   ];
   return {
     onEvent(next) {
       listener = next;
     },
     send(action) {
+      if (action === "shortcut") setTimeout(() => listener({ type: "shortcut", ok: true }), 300);
       if (action !== "start" && action !== "retry") return;
       let at = 0;
       for (const [delay, event] of script) {

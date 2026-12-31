@@ -16,6 +16,7 @@
    */
   import type { Snippet } from "svelte";
   import Icon from "./Icon.svelte";
+  import { settle, softClamp } from "../gesture";
   import {
     LIST_MIN_PX,
     clampListWidth,
@@ -160,18 +161,37 @@
     saveWidth(clampListWidth(current + (event.key === "ArrowRight" ? 16 : -16), width));
   }
 
+  const ENDINGS = ["pointerup", "pointercancel", "lostpointercapture"] as const;
+  let stopSettling = () => {};
+
   function startDrag(event: PointerEvent) {
     if (container === undefined) return;
     event.preventDefault();
-    const box = container.getBoundingClientRect();
-    const move = (moved: PointerEvent) =>
-      saveWidth(clampListWidth(moved.clientX - box.left, box.width));
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
+    stopSettling();
+    const handle = event.currentTarget as HTMLElement;
+    handle.setPointerCapture?.(event.pointerId);
+    const room = container.getBoundingClientRect().width;
+    const from = event.clientX;
+    const start = listWidth ?? listColumn?.getBoundingClientRect().width ?? 280;
+    let wanted = start;
+    const move = (moved: PointerEvent) => {
+      wanted = start + moved.clientX - from;
+      const held = clampListWidth(wanted, room);
+      listWidth = Math.round(held + softClamp(wanted - held, 0, 0, 32));
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
+    // A cancelled press (another app, a system gesture) ends the drag too.
+    const stop = () => {
+      for (const ending of ENDINGS) handle.removeEventListener(ending, stop);
+      handle.removeEventListener("pointermove", move);
+      if (wanted === start) return;
+      const drawn = listWidth ?? start;
+      const held = clampListWidth(wanted, room);
+      saveWidth(held);
+      if (drawn === held) return;
+      stopSettling = settle((done) => (listWidth = Math.round(drawn + (held - drawn) * done)));
+    };
+    handle.addEventListener("pointermove", move);
+    for (const ending of ENDINGS) handle.addEventListener(ending, stop);
   }
 </script>
 
@@ -263,6 +283,20 @@
   }
   .list-detail.empty {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Two columns need more room than a narrow or zoomed window has, so the
+     detail goes under the list. A width dragged on a wider window is set inline, hence !important. */
+  @media (max-width: 47.9rem) {
+    .list-detail {
+      grid-template-columns: minmax(0, 1fr) !important;
+      row-gap: var(--space-4);
+    }
+    .list-detail .split-handle {
+      display: none;
+    }
+    .list-detail .list-rows {
+      max-height: 40vh;
+    }
   }
   .list-column {
     display: grid;

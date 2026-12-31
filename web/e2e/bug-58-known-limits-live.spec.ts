@@ -107,7 +107,7 @@ async function enableCapability(label: string, reason: string) {
   if (await token.isVisible().catch(() => false)) await token.fill("CONFIRM");
   const ack = dialog.getByRole("checkbox");
   if (await ack.isVisible().catch(() => false)) await ack.check();
-  await dialog.getByRole("button", { name: "Confirm change" }).click();
+  await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText(`Enabled ${label}.`)).toBeVisible({ timeout: 30_000 });
 }
@@ -118,7 +118,7 @@ async function allowCapability(label: string, reason: string) {
   const dialog = page.getByRole("dialog");
   if (await dialog.isVisible().catch(() => false)) {
     await dialog.getByLabel("Reason (required)").fill(reason);
-    await dialog.getByRole("button", { name: "Confirm change" }).click();
+    await dialog.getByRole("button", { name: /^(Enable|Disable|Change permission|Enable runtime|Disable runtime)$/ }).click();
     await expect(dialog).toBeHidden({ timeout: 30_000 });
   }
   await expect(page.getByText(`${label} is now set to “Allow”.`)).toBeVisible({ timeout: 30_000 });

@@ -59,3 +59,15 @@ it("choosing an item returns focus to the trigger before the action runs", async
   expect(focusedDuringRun).toBe(trigger);
   expect(screen.queryByRole("menu")).toBeNull();
 });
+
+it("a scroll closes the menu only when its row has moved", async () => {
+  render(RowOverflow, { label: "Ollama", items: [{ label: "Details", run: vi.fn() }] });
+  const trigger = screen.getByRole("button", { name: "More actions for Ollama" });
+  await fireEvent.click(trigger);
+  // The late report of a scroll that ended before the menu opened.
+  await fireEvent.scroll(window);
+  expect(screen.getByRole("menu")).toBeInTheDocument();
+  vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -40, 24, 24));
+  await fireEvent.scroll(window);
+  expect(screen.queryByRole("menu")).toBeNull();
+});

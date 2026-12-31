@@ -11,6 +11,7 @@ turns off.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -107,6 +108,21 @@ class ExecutionService:
             except Exception:  # noqa: BLE001 — an unreadable grant names no folder
                 project_repo_label = None
 
+        # BUG-316 — where a path or a command that names no folder starts: the
+        # workspace, unless the project has a folder of its own, which the turn
+        # binds to (`TaskTreeAuthority`, `_in_task_copy`).
+        works_in = Path(self.store.paths.workspace_root).resolve().name or "this workspace"
+        if project is not None:
+            with contextlib.suppress(Exception):
+                from raiker.control.project_roots import resolve_project_root
+
+                start = resolve_project_root(
+                    project, self.store.list_brain_source_grants(owner_principal_id),
+                    self.store.paths.workspace_root,
+                )
+                if start.kind == "attached" and start.path is not None and not start.missing:
+                    works_in = start.path.name or works_in
+
         refusal: BoundaryRefusal | None = None
         if project is None:
             refusal = {
@@ -139,10 +155,7 @@ class ExecutionService:
         return {
             "project_id": project["project_id"] if project is not None else None,
             "project_name": project["name"] if project is not None else None,
-            # BUG-316 — the path authority resolves every relative path against
-            # the workspace root (`PathAuthority._resolve`), and an attached
-            # project's folder is an extra allowed root, not the start folder.
-            "works_in": Path(self.store.paths.workspace_root).resolve().name or "this workspace",
+            "works_in": works_in,
             "repo_id": repo.repo_id if repo is not None else None,
             "repo_label": repo.label if repo is not None else None,
             "repo_kind": cast(Any, repo.kind) if repo is not None else None,
@@ -163,6 +176,32 @@ class ExecutionService:
             "ready": refusal is None,
             "refusal": refusal,
         }
+
+    def build_file_target(
+        self: DashboardService, owner_principal_id: str, *, path: str, project_id: str | None, user_id: str | None
+    ) -> dict[str, Any]:
+        """The file *path* names in the selected repository, resolved as a turn would."""
+        from raiker.control import file_target
+        from raiker.control.build_target import selected_repo
+
+        repo = selected_repo(self.store, owner_principal_id)
+        folder = str((repo or {}).get("local_subpath") or "") if (repo or {}).get("kind") == "local" else ""
+        project = self.store.load_project(project_id, user_id) if project_id else None
+        project_folder: Path | None = None
+        if project is not None:
+            try:
+                from raiker.control.project_roots import resolve_project_root
+
+                root = resolve_project_root(
+                    project, self.store.list_brain_source_grants(owner_principal_id), self.store.paths.workspace_root
+                )
+                project_folder = root.path if root.path is not None and not root.missing else None
+            except Exception:  # noqa: BLE001 — an unreadable folder has no file to name
+                project_folder = None
+        if not folder:
+            return {"requested": path, "path": None, "exists": False, "repository": None, "others": []}
+        answer = file_target.resolve(self.store.paths.workspace_root, folder, path, project_folder)
+        return {**answer, "repository": folder}
 
     def execution_environments(
         self: DashboardService, owner_principal_id: str

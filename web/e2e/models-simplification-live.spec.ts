@@ -28,8 +28,8 @@ test("RT-MODELS-SIMPLE-01: main page, every Add source, and model settings", asy
       if (source === "account") {
         const search = dialog.getByRole("searchbox", { name: "Search providers" });
         await search.fill("Anthropic");
-        await expect(dialog.getByRole("heading", { name: "Anthropic", exact: true })).toBeVisible({ timeout: 30_000 });
-        await expect(dialog.getByRole("heading", { name: "OpenAI", exact: true })).toHaveCount(0);
+        await expect(dialog.getByRole("button", { name: /^Anthropic/ })).toBeVisible({ timeout: 30_000 });
+        await expect(dialog.getByRole("button", { name: /^OpenAI/ })).toHaveCount(0);
         await search.clear();
       }
       if (source === "local") {
@@ -110,7 +110,7 @@ test("RT-MODELS-SIMPLE-02: model details and picker keep advanced controls reach
   await page.getByRole("button", { name: "Add model", exact: true }).click();
   const add = page.getByRole("dialog", { name: "Add model", exact: true });
   await expect(add).toBeVisible({ timeout: 30_000 });
-  await add.getByRole("button", { name: /An account I have/ }).click();
+  await add.getByRole("button", { name: /^Anthropic/ }).click();
   const card = add.locator(".provider-card").filter({ has: page.getByRole("heading", { name: "Anthropic", exact: true }) });
   await card.getByRole("button", { name: /More actions/ }).click();
   await page.getByRole("menuitem", { name: "Select models…", exact: true }).click();

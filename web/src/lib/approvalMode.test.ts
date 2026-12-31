@@ -6,6 +6,8 @@ import { stubFetch } from "./test-helpers";
 describe("shared approval postures", () => {
   it("offers confined preparation, asking, accepting edits, and unattended refusal without a bypass", () => {
     expect(APPROVAL_MODES.map((item) => item.mode)).toEqual(["sandbox", "manual", "accept_edits", "dont_ask"]);
+    // The names Permissions and setup use for the same choices.
+    expect(APPROVAL_MODES.map((item) => item.label)).toEqual(["Work in the sandbox", "Ask first", "Accept edits", "Unattended"]);
     expect(APPROVAL_MODES[0].detail).toMatch(/verified task copy/);
     expect(APPROVAL_MODES[0].detail).toMatch(/Ask before changing the real project/);
     expect(APPROVAL_MODES[3].detail).toMatch(/refused, not queued/);

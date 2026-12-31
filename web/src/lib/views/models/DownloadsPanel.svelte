@@ -354,7 +354,7 @@
   }
   .kind {
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
   }
   .bad {
     color: var(--danger);

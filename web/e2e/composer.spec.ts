@@ -588,6 +588,12 @@ test.beforeEach(async ({ page }) => {
  * because they are the state of something in progress rather than a way to
  * begin one.
  */
+/** The composer rests as one line; a click on it opens every control. */
+async function openComposer(page: import("@playwright/test").Page): Promise<void> {
+  await page.locator("form.composer:visible textarea").first().click();
+  await expect(page.locator("form.composer:visible").first()).not.toHaveClass(/resting/);
+}
+
 async function startDictation(page: import("@playwright/test").Page): Promise<void> {
   const trigger = page.getByRole("button", { name: "Dictate", exact: true });
   if (await trigger.isVisible()) await trigger.click();
@@ -690,6 +696,11 @@ test("every Work mode composes the same way, simple at rest", async ({ page }) =
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
     const composer = page.locator("form.composer:visible");
     await expect(composer.getByRole("button", { name: "Add to this turn" })).toBeVisible();
+    // At rest: one line, with the everyday controls in the open composer.
+    await expect(composer).toHaveClass(/resting/);
+    await expect(composer.getByRole("button", { name: "Tools" })).toHaveCount(0);
+    await expect(composer.getByRole("button", { name: /^Model for this turn/ })).toBeVisible();
+    await openComposer(page);
     await expect(composer.getByRole("button", { name: "Tools" })).toHaveCount(tools ? 1 : 0);
     // COMPOSER-02's list of what must not be a permanent button. Dictate left
     // it on 2026-11-07: the owner asked for dictation visible in Build, as in Chat.
@@ -727,6 +738,7 @@ test("every Work mode composes the same way, simple at rest", async ({ page }) =
   // Build's two extra entries, because they are the two that only mean
   // something where there is a repository and a governed terminal.
   await page.goto("http://127.0.0.1:8765/#/build");
+  await openComposer(page);
   await page.getByRole("button", { name: "Tools" }).click();
   await expect(
     page.getByRole("menu", { name: "Tools" }).getByRole("menuitem", { name: "Run a command" }),
@@ -1069,7 +1081,8 @@ test("Models names providers in plain language and offers a real model list", as
   // QUI-L08 — Add model is a dialog; a source names the step it opens on.
   await page.goto("http://127.0.0.1:8765/#/models?tab=add&source=account");
   const add = page.getByRole("dialog", { name: "Add model" });
-  await expect(add.getByRole("heading", { name: "Choose a provider" })).toBeVisible();
+  await add.getByRole("button", { name: /^Anthropic/ }).click();
+  await expect(add.getByRole("heading", { name: "Anthropic" }).first()).toBeVisible();
   // The internal profile id is never the thing the owner is shown.
   await expect(page.getByText("anthropic-hosted")).toHaveCount(0);
   // One visible action per provider row. Browsing a provider's
@@ -1097,8 +1110,8 @@ test("Models is one page: the model in use, then My models (QUI-L08)", async ({ 
   // Add model asks for the source first.
   await page.getByRole("button", { name: "Add model" }).first().click();
   const add = page.getByRole("dialog", { name: "Add model" });
-  for (const source of ["On this computer", "An account I have", "Hugging Face", "Custom endpoint"]) {
-    await expect(add.getByRole("button", { name: new RegExp(source) })).toBeVisible();
+  for (const source of ["On this computer", "Anthropic", "Hugging Face", "Your own server"]) {
+    await expect(add.getByRole("button", { name: new RegExp(source) }).first()).toBeVisible();
   }
   await add.getByRole("button", { name: "Close" }).click();
 
@@ -1144,6 +1157,7 @@ test("new-account Home opens with a composer over the board", async ({ page }) =
   await capture(page, join(shots, "workbench-dashboard-redesign.png"));
   for (const width of [1024]) {
     await page.setViewportSize({ width, height: 900 });
+    await openComposer(page);
     const send = page.getByRole("button", { name: "Send", exact: true });
     const box = await send.boundingBox();
     expect(box).not.toBeNull();
@@ -1240,7 +1254,8 @@ test("desktop view audit covers every route, Models tab, and Settings section", 
         .filter((svg) => svg.getBoundingClientRect().width > 0 && svg.children.length === 0).length;
       const control = document.querySelector<HTMLElement>("main#main button, main#main input, main#main select");
       const visibleChild = ([...canvas.children] as HTMLElement[])
-        .find((child) => child.getBoundingClientRect().width > 0);
+        // A tab strip is only as wide as its tabs; the panel under it is the page.
+        .find((child) => child.getBoundingClientRect().width > 0 && child.getAttribute("role") !== "tablist");
       return {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         emptyIcons,
@@ -1300,13 +1315,9 @@ test("Design starters prepare an editable draft and keep composer controls at na
   await expect(prompt).toHaveValue(/professional poster/);
   await page.keyboard.press("Escape");
   const composer = page.getByRole("group", { name: "Image composer" });
-  // FIXED-1400 — size and count are the composer's own controls now.
-  await expect(composer.getByLabel("Size")).toBeVisible();
-  await expect(composer.getByLabel("How many")).toBeVisible();
-  // One reachable image model is named as text, not offered as a one-item
-  // dropdown (FIXED-1471): its icon, and no chevron.
-  await expect(composer.getByTestId("image-model-single")).toBeVisible();
-  await expect(composer.locator(".model-scope svg")).toHaveCount(1);
+  // The bar is the one Chat and Build have; shape and number are said in the prompt.
+  await expect(composer.locator("select")).toHaveCount(0);
+  await expect(composer.getByRole("button", { name: /^Model for this turn/ })).toBeVisible();
   await expect(composer.getByRole("button", { name: "Dictate" })).toBeVisible();
   await capture(page, join(shots, "design-starters-desktop.png"));
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
@@ -1318,7 +1329,7 @@ test("Design starters prepare an editable draft and keep composer controls at na
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: /unlock/i }).click();
   await expect(page.getByRole("heading", { name: "What would you like to create?" })).toBeVisible();
-  await expect(composer.getByTestId("image-model-single")).toBeVisible();
+  await expect(composer.getByRole("button", { name: /^Model for this turn/ })).toBeVisible();
   await expect(composer.getByRole("button", { name: "Dictate" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await capture(page, join(shots, "design-starters-narrow.png"));
@@ -1387,9 +1398,8 @@ test("composer controls share a consistent height", async ({ page }) => {
     await page.goto(`http://127.0.0.1:8765/#/${route}`);
     const card = page.locator(".composer-card:visible");
     await expect(card).toBeVisible();
-    const controls = route === "design"
-      ? card.locator(".upload-image, .model-scope, .voice-button, .send")
-      : card.locator(".action-trigger, .mode-trigger, .profile .chip, .model-trigger, .voice-button, .send");
+    await openComposer(page);
+    const controls = card.locator(".action-trigger, .mode-trigger, .profile .chip, .model-trigger, .voice-button, .send");
     const heights = await controls.evaluateAll(nodes => nodes.filter(node => (node as HTMLElement).offsetParent !== null).map(node => node.getBoundingClientRect().height));
     expect(heights.length).toBeGreaterThanOrEqual(4);
     expect(Math.max(...heights) - Math.min(...heights), route).toBeLessThanOrEqual(2);
@@ -1445,16 +1455,17 @@ test("composer bottoms omit shortcut and project guidance while preserving acces
 
 test("composer context is concise and detailed usage is available on demand", async ({ page }) => {
   await page.goto("http://127.0.0.1:8765/#/build");
+  await openComposer(page);
   const trigger = page.getByRole("button", { name: /^Context for this turn/ });
   await expect(trigger).toBeVisible();
   await trigger.click();
   const panel = page.getByRole("dialog", { name: "Context for this turn" });
   await expect(panel).not.toContainText("undefined");
-  const details = panel.locator("details");
+  const details = panel.locator("details.inspector-detail");
   await expect(details).not.toHaveAttribute("open", "");
   await expect(panel.getByRole("region", { name: "Context window and cost details" })).toBeHidden();
   await capture(page, join(shots, "composer-context-quiet.png"));
-  await details.locator("summary").click();
+  await details.locator("> summary").first().click();
   await expect(panel.getByRole("region", { name: "Context window and cost details" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
@@ -1561,6 +1572,11 @@ test("Build applies exactly the sandbox changes the owner reviewed", async ({ pa
   await page.goto("http://127.0.0.1:8765/#/build?session=sess_review");
   const review = page.getByRole("region", { name: "Sandbox changes" });
   await expect(review).toBeVisible();
+  // A click scrolls a clipped button into view, so it passed while the row was
+  // cut to 8px. The row has to be at least as tall as the button inside it.
+  const apply = review.getByRole("button", { name: "Apply to project" });
+  const row = await apply.locator("xpath=ancestor::div[contains(@class, 'review-bar')]").boundingBox();
+  expect(row?.height ?? 0).toBeGreaterThanOrEqual((await apply.boundingBox())?.height ?? Infinity);
   await review.getByRole("button", { name: "Review" }).click();
   await review.getByRole("button", { name: /app\.py/ }).click();
   await expect(review.getByLabel("Changes to app.py")).toContainText("+print('v2')");
@@ -1590,15 +1606,15 @@ test("Build discards a sandbox copy without touching the project", async ({ page
 test("UX-2 — Chat, Build and Design share one composer grammar, in one order", async ({ page }) => {
   // The controls every composer shares appear in the same order on all three:
   // what you bring, tools, context, how much Raiker may do, the model, then
-  // dictation and the primary action. Design has no autonomy or turn model
-  // (its image model is its own select), so it shares the rest in the same
-  // order — FIXED-1400 moved its +, Tools and context into the bar.
+  // dictation and the primary action. Design has no autonomy, because a picture
+  // is one request; everything else is the same control in the same order.
   const order = async (route: string, label: string): Promise<string[]> => {
     await page.goto(`http://127.0.0.1:8765/#/${route}`);
     const composer = page.getByRole("group", { name: label });
     await composer.waitFor();
+    await openComposer(page);
     const names = await composer.locator("button, textarea").evaluateAll((els) =>
-      els.filter((el) => (el as HTMLElement).offsetParent !== null)
+      els.filter((el) => el.checkVisibility())
         .map((el) => el.getAttribute("aria-label") ?? el.tagName));
     return names.map((name) =>
       name === "TEXTAREA" ? "prompt"
@@ -1615,7 +1631,7 @@ test("UX-2 — Chat, Build and Design share one composer grammar, in one order",
   expect(chat).toEqual(grammar);
   expect(build).toEqual(grammar);
   expect(design).toEqual(grammar.filter((item) => design.includes(item)));
-  expect(design).toEqual(["prompt", "Add to this turn", "Tools", "context", "Dictate", "primary"]);
+  expect(design).toEqual(["prompt", "Add to this turn", "Tools", "context", "model", "Dictate", "primary"]);
 });
 
 
@@ -1913,7 +1929,13 @@ test("setup ends on an obvious Go to Home, with no morning brief question", asyn
   await capture(page, join(shots, "setup-finish-go-home.png"));
 });
 
+/** The brief is offered once nothing in setup is left to fix. */
+const readyHost = (page: Page) => page.route("**/api/diagnostics", route => route.fulfill({ json: {
+  ...(contractDefault("GET", "/api/diagnostics") as object), missing_config: [], production_ready_local_single_user_runtime: true,
+} }));
+
 test("Home offers a morning brief: sources first, then one repeating routine", async ({ page }) => {
+  await readyHost(page);
   await page.route("**/api/connections", route => route.fulfill({ json: { connector_egress_allowlist_configured: true, connectors: [
     { connector_id: "gmail", display_name: "Gmail", credential_configured: true, capability: "", gate_state: "", capability_enabled: true, decision_mode: "ask", credential_env: "", egress_host: "", egress_allowed: true, actions: [], kind: "service" },
   ] } }));
@@ -1932,6 +1954,7 @@ test("Home offers a morning brief: sources first, then one repeating routine", a
   await expect(offer.getByTestId("brief-role-email")).toContainText("Not connected");
   await expect(offer.getByTestId("brief-role-calendar").getByRole("link", { name: "Connect Outlook" })).toHaveAttribute("href", "#/connections?add=outlook");
   await expect(offer.getByTestId("brief-role-chat").getByRole("link", { name: "Connect Slack" })).toBeVisible();
+  await offer.locator(".explain-toggle").nth(1).click();
   await expect(offer.getByRole("link", { name: "connector directory" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=mcp");
   await expect(offer.getByRole("link", { name: "plugin" })).toHaveAttribute("href", "#/connections?tab=advanced&kind=plugins");
   await capture(page, join(shots, "home-morning-brief-offer.png"));
@@ -1954,6 +1977,7 @@ test("Home offers a morning brief: sources first, then one repeating routine", a
 });
 
 test("Home's morning brief offer stays away once declined", async ({ page }) => {
+  await readyHost(page);
   let posted = false;
   await page.route("**/api/tasks", route => { if (route.request().method() === "POST") posted = true; return route.fulfill({ json: [] }); });
   await page.goto("http://127.0.0.1:8765/#/home");
@@ -1964,4 +1988,170 @@ test("Home's morning brief offer stays away once declined", async ({ page }) => 
   await expect(page.locator('section.workbench[data-ready="true"]')).toBeVisible();
   await expect(page.getByTestId("home-morning-brief")).toHaveCount(0);
   expect(posted).toBe(false);
+});
+
+test("Goals, Projects and Work in action fit a phone, and STOP leaves the title whole", async ({ page }) => {
+  await readyHost(page);
+  const at = "2026-12-30T09:00:00Z";
+  const task = { task_id: "task_phone", session_id: "sess_phone", status: "queued", title: "Compare three tile suppliers", objective: "Price", current_step: null, progress_percent: null, created_at: at, updated_at: at, completed_at: null, summary: null, surface: "chat", attachments: [] };
+  const goal = { goal_id: "goal_phone", title: "Finish the kitchen by March", objective: "a_path_with_no_spaces_".repeat(5), project_id: null, model_profile: null, model: null, status: "draft", reason: "", reason_text: "", reason_detail: "", revision: 1, allowed_actions: ["edit", "accept", "archive"], created_at: at, updated_at: at, accepted_at: null, settled_at: null, criteria: [], steps: [], profile: null, profile_current: false, profile_source: "none", budget: { max_step_runs: null, step_runs: 0, max_cost_usd: null, spent_usd: 0, unpriced_models: [] }, providers_used: [], providers_outside_profile: [], events: [] };
+  const earlier = Array.from({ length: 12 }, (_, index) => ({ ...goal, goal_id: `goal_${index}`, title: `Earlier goal ${index}` }));
+  const unbroken = "a_name_with_no_spaces_".repeat(5);
+  const project = { project_id: "proj_phone", name: "Quarterly newsletter with a long project name", root_subpath: "projects/quarterly-newsletter", revision: "1", parent_id: null, path: "/proj_phone/", created_at: at, is_archived: false, session_count: 0, selected: false, root_kind: "managed" };
+  await page.route("**/api/tasks", route => route.fulfill({ json: [task] }));
+  await page.route("**/api/goals", route => route.fulfill({ json: { goals: [...earlier, goal], archived: [], active_profile: null } }));
+  await page.route("**/api/goals/goal_phone", route => route.fulfill({ json: goal }));
+  await page.route("**/api/projects", route => route.fulfill({ json: { projects: [project], active_project_id: null } }));
+  await page.route("**/api/brain", route => route.fulfill({ json: { generated_at: at, edges: [], nodes: [{ node_id: "task:task_phone", node_type: "task", label: task.title, status: "completed", detail: "A long answer about price, delivery and samples. ".repeat(12), progress_percent: 45, is_real: true }, { node_id: "task:task_other", node_type: "task", label: unbroken, status: "completed", detail: null, progress_percent: 100, is_real: true }] } }));
+
+  // STOP counts again when the tab comes back, rather than at its next poll.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  // The narrowest phone in use, the one the simulator checks were made on, and
+  // a small phone on its side.
+  for (const width of [360, 402, 660]) {
+    await page.setViewportSize({ width, height: 780 });
+    const wholeTitle = async (title: string) => {
+      await expect(page.locator(".page-title")).toHaveText(title);
+      await expect(page.getByRole("button", { name: "Stop all work (1 active)" })).toBeInViewport({ ratio: 1 });
+      expect.soft(await page.locator(".page-title").evaluate(el => el.scrollWidth - el.clientWidth), `${title} at ${width}`).toBeLessThanOrEqual(0);
+    };
+
+    await page.goto("http://127.0.0.1:8765/#/work?tab=goals");
+    await page.getByRole("button", { name: /Finish the kitchen/ }).click();
+    const detail = await page.getByTestId("goal-detail").boundingBox();
+    expect.soft((detail?.x ?? 0) + (detail?.width ?? Infinity)).toBeLessThanOrEqual(width);
+    expect.soft(detail?.width ?? 0).toBeGreaterThan(width * 0.75);
+    // The list scrolls by itself, so the goal just chosen has to be in its view.
+    await expect.soft(page.getByRole("button", { name: /Finish the kitchen/ })).toBeInViewport();
+    const card = await page.getByRole("button", { name: /Finish the kitchen/ }).boundingBox();
+    expect.soft((card?.y ?? Infinity) + (card?.height ?? 0)).toBeLessThanOrEqual((detail?.y ?? 0) + 1);
+    expect.soft(await page.getByTestId("goal-detail").evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await wholeTitle("Work");
+
+    await page.goto("http://127.0.0.1:8765/#/work?tab=projects");
+    const name = await page.getByRole("button", { name: `Open project ${project.name}` }).boundingBox();
+    expect.soft(name?.width ?? 0).toBeGreaterThan(width * (width < 640 ? 0.7 : 0.4));
+
+    await page.goto("http://127.0.0.1:8765/#/observe?tab=work");
+    const table = page.getByRole("table", { name: "Live work" });
+    await expect.soft(table.getByRole("link", { name: "Open task" }).first()).toBeInViewport({ ratio: 1 });
+    const bars = await table.getByRole("progressbar").evaluateAll(all => all.map(el => Math.round(el.getBoundingClientRect().width)));
+    if (width < 640) expect.soft(bars).toEqual([72, 72]);
+    expect.soft(await table.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+    const what = await table.getByRole("cell").first().boundingBox();
+    expect.soft(what?.width ?? 0).toBeGreaterThan(width * (width < 640 ? 0.7 : 0.25));
+    await expect.soft(table.getByRole("columnheader", { name: "Status" })).toHaveCount(1);
+    await wholeTitle("Diagnostics");
+
+    await page.goto("http://127.0.0.1:8765/#/connections?tab=services");
+    await wholeTitle("Connections");
+  }
+});
+
+test("a phone has four controls in its bar, and the rest within reach of a thumb", async ({ page }) => {
+  await readyHost(page);
+  for (const width of [320, 402]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto("http://127.0.0.1:8765/#/home");
+    const bar = page.getByRole("banner").getByRole("button");
+    await expect(bar).toHaveCount(4);
+    for (const button of await bar.all()) {
+      const box = await button.boundingBox();
+      expect.soft(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect.soft(box?.width ?? 0).toBeGreaterThanOrEqual(38);
+    }
+
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const menu = page.getByRole("navigation", { name: "All navigation" });
+    await expect(menu.locator(".nav-link")).toHaveText(["Home", "Chat", "Build", "Work", "Approvals", "Notes"]);
+    await page.keyboard.press("Escape");
+
+    // More, to the host's page, and back to More.
+    await page.getByRole("button", { name: /^More pages and settings/ }).click();
+    const more = page.getByRole("dialog", { name: "More" });
+    await more.getByRole("button", { name: /Raiker host/ }).click();
+    await expect(more).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Host control" })).toBeInViewport({ ratio: 1 });
+    // STOP is never behind it.
+    await page.getByRole("button", { name: /^Stop all work/ }).click({ trial: true });
+    await page.getByRole("button", { name: "Back to More" }).click();
+    await more.getByRole("link", { name: "Settings" }).click();
+
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Security", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "All settings" }).click();
+    await expect(page.getByRole("button", { name: "Security", exact: true })).toBeFocused();
+
+    await page.goto("http://127.0.0.1:8765/#/build");
+    await expect(page.locator(".page-title")).toHaveText("Build");
+    await expect(page.getByRole("button", { name: "Show the terminal" })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+
+  // Turned on its side with STOP's question open, the question stays.
+  await page.setViewportSize({ width: 402, height: 780 });
+  await page.getByRole("button", { name: /^Stop all work/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 874, height: 402 });
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("a waiting decision comes before an offer on a phone, and the message box stays below", async ({ page }) => {
+  await readyHost(page);
+  await page.route("http://127.0.0.1:8765/api/approvals*", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify([{
+      approval_id: "appr_1", tool_name: "send_email", capability: "email_send", risk_level: "medium",
+      status: "pending", created_at: new Date().toISOString(), expires_at: null, is_expired: false,
+      session_id: null, turn_id: null, target: "accounts@example.com", summary: "Send one email", reason: "",
+    }]),
+  }));
+  await page.setViewportSize({ width: 402, height: 780 });
+  await page.goto("http://127.0.0.1:8765/#/home");
+  const decision = page.getByTestId("home-decision");
+  await expect(decision).toBeInViewport({ ratio: 1 });
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  const at = (await decision.boundingBox())!.y;
+  await expect(page.locator(".brief-slot")).toBeAttached();
+  expect(await top(".brief-slot")).toBeGreaterThan(at);
+  await expect(page.locator(".workbench .start")).toBeInViewport({ ratio: 0.9 });
+  expect(await top(".workbench .start")).toBeGreaterThan(at);
+});
+
+test("the Memory map names a record only when it is pointed at, focused or tapped", async ({ page }) => {
+  await readyHost(page);
+  const names = ["Raiker release plan for the spring launch", "Weekend itinerary", "Compare clay and slate roof tiles", "Priya", "Dentist appointment", "Tile calculator"];
+  const nodes = Array.from({ length: 30 }, (_, index) => ({ node_id: `memory:${index}`, node_type: ["memory", "session", "task", "entity"][index % 4], label: `${names[index % names.length]} ${index}`, status: "completed", detail: "A long note about price, delivery and samples. ".repeat(12), progress_percent: null, is_real: true }));
+  const edges = nodes.slice(1).map((node, index) => ({ source: node.node_id, target: `memory:${index % 5}`, relationship: "related_to", is_active: true }));
+  edges.push({ ...edges[0] }); // the same relationship, recorded twice
+  await page.route("**/api/brain", route => route.fulfill({ json: { generated_at: "2026-12-31T09:00:00Z", edges, nodes } }));
+  for (const [width, height] of [[1280, 820], [820, 1180], [402, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("http://127.0.0.1:8765/#/memory?tab=map");
+    await expect(page.getByRole("application")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(page.locator(".node-label")).toHaveCount(0);
+    await expect(page.locator(".graph-stage line:not(.particle)")).toHaveCount(30);
+    await expect(page.getByRole("button", { name: /^30 records/ })).toBeVisible();
+    if (width > 900) {
+      await page.locator(".graph-node .node-circle").nth(8).hover({ force: true });
+      await expect(page.locator(".node-label")).toHaveText([/tiles 8$/]);
+      await page.screenshot({ path: `../output/playwright/memory-map-${width}-hover.png` });
+      await page.mouse.move(5, 5);
+      await expect(page.locator(".node-label")).toHaveCount(0);
+    }
+    await expect(page.locator(".graph-meta")).toHaveCount(0);
+    const bar = (await page.locator(".viewport-controls").boundingBox())!;
+    expect(Math.round(width - bar.x - bar.width)).toBe(16);
+    expect(Math.round(height - bar.y - bar.height)).toBeLessThanOrEqual(17);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `../output/playwright/memory-map-${width}.png` });
+    await page.locator(".graph-node").nth(8).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("complementary", { name: "Record inspector" })).toBeVisible();
+    await page.screenshot({ path: `../output/playwright/memory-map-${width}-open.png` });
+    await page.getByRole("button", { name: "Close inspector" }).click();
+  }
 });

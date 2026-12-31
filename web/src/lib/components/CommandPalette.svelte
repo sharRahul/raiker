@@ -287,7 +287,7 @@
 {#if open}
   <div class="scrim">
     <div
-      class="palette motion-enter"
+      class="palette"
       role="dialog"
       aria-modal="true"
       aria-label="Search and commands"
@@ -300,12 +300,15 @@
           bind:this={input}
           bind:value={query}
           onkeydown={onKeydown}
-          placeholder="Search chats, tasks, memories, settings and help"
+          placeholder="Search Raiker"
           aria-label="Search everything"
           aria-controls="palette-results"
           autocomplete="off"
         />
         <kbd>Esc</kbd>
+        <button type="button" class="close" aria-label="Close search" onclick={() => close()}>
+          <Icon name="x" size="md" />
+        </button>
       </div>
       <div class="filters" role="group" aria-label="Show only">
         {#each FILTERS as item (item.id)}
@@ -349,19 +352,21 @@
 {/if}
 
 <style>
+  /* Against the shell, not `fixed`: see Sidebar.svelte on the strip behind a phone's clock. */
   .scrim {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: var(--z-palette);
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 12vh var(--space-4) var(--space-4);
+    padding: calc(var(--view-h) * 0.12) var(--space-4) var(--space-4);
     background: var(--overlay);
   }
   .palette {
     width: min(40rem, 100%);
-    max-height: 70vh;
+    /* The scrim is the room a keyboard leaves, so the last result stays reachable. */
+    max-height: min(calc(var(--view-h) * 0.7), 100%);
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border);
@@ -384,7 +389,7 @@
     border: 0;
     background: transparent;
     color: var(--text-1);
-    font-size: var(--text-base);
+    font-size: var(--text-md);
     outline: none;
   }
   .search kbd {
@@ -395,6 +400,23 @@
     border-radius: var(--r-xs);
     padding: 0.05rem 0.3rem;
   }
+  .close { display: none; }
+  /* No Escape key to press on a touch screen. */
+  @media (pointer: coarse) {
+    .palette { max-height: 100%; }
+    .search kbd { display: none; }
+    .close {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      margin: calc(var(--space-2) * -1);
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+    }
+  }
+  @media (max-height: 30rem) { .scrim { padding-top: var(--space-2); } }
   .filters {
     display: flex;
     gap: var(--space-1);
@@ -426,7 +448,7 @@
     margin: var(--space-2) var(--space-2) 0.15rem;
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .row {
     display: grid;
@@ -447,7 +469,7 @@
     color: var(--accent);
   }
   .row-label {
-    font-weight: 600;
+    font-weight: 500;
   }
   .row-hint {
     color: var(--text-3);

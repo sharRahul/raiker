@@ -199,7 +199,7 @@
   }
   li[data-state="blocked"] { color: var(--danger, var(--text-1)); }
   li[data-state="warn"] .state, li[data-state="unknown"] .state { color: var(--warn, var(--text-2)); }
-  .label { font-weight: 600; }
+  .label { font-weight: 500; }
   .state { color: var(--text-2); }
   .detail { color: var(--text-2); overflow-wrap: anywhere; }
   .detail a { margin-left: 0.4rem; }

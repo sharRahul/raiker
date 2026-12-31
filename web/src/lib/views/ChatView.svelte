@@ -1,5 +1,6 @@
 <script lang="ts">
   import { menuKeys } from "../menuKeys";
+  import { popoverFit } from "../popoverFit";
   import { requestPersonaDraft } from "../personaHandoff";
   import { ConversationLease } from "../conversationLease.svelte";
   import { parkConversation, settleParked, takeParkedConversation } from "../chatOwnership";
@@ -11,9 +12,9 @@
   import { uiPrefs } from "../prefs.svelte";
   import { askConfirm } from "../confirm.svelte";
   import { LARGE_PASTE_CHARS } from "../composerAttachments.svelte";
-  import { failure, NOT_ANSWERING } from "../errorCopy";
+  import { failure, NOT_ANSWERING, TURN_STOPPED } from "../errorCopy";
   import { pickableProjects } from "../projectLifecycle";
-  import { workDraft } from "../workDraft.svelte";
+  import { carryWorkDraft, workDraft } from "../workDraft.svelte";
   import { onMount, tick, untrack } from "svelte";
   import Icon from "../components/Icon.svelte";
   import ServerQuestionCard from "../components/ServerQuestionCard.svelte";
@@ -37,7 +38,9 @@
   import ConversationIncognito from "../components/ConversationIncognito.svelte";
   import { densityGap, workSurface } from "../workSurface";
   import TurnStatusLine from "../components/TurnStatusLine.svelte";
+  import { FollowEnd } from "../followEnd.svelte";
   import { composerEscape } from "../composerEscape";
+  import { dropKeyboard } from "../keyboardRoom";
   import { PromptHistory } from "../composerHistory";
   import { ghostCompletion } from "../composerMarkup";
   import { api, ApiError, followLiveTurn, streamPrompt, streamResumeAfterApproval, streamResumePausedTurn } from "../api";
@@ -66,8 +69,10 @@
   } from "../apiTypes";
   import AttachmentCard from "../components/AttachmentCard.svelte";
   import Composer from "../components/Composer.svelte";
-  import ComposerAttach from "../components/ComposerAttach.svelte";
   import ComposerActionMenu from "../components/ComposerActionMenu.svelte";
+  import ToolsetChip from "../components/ToolsetChip.svelte";
+  import ToolsetOptions from "../components/ToolsetOptions.svelte";
+  import { ToolsetChoice } from "../toolsetChoice.svelte";
   import ComposerContext from "../components/ComposerContext.svelte";
   import ComposerAttachPanel from "../components/ComposerAttachPanel.svelte";
   import ComposerChips from "../components/ComposerChips.svelte";
@@ -79,7 +84,7 @@
   import SafetyCard from "../components/SafetyCard.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import TurnReceipt from "../components/TurnReceipt.svelte";
-  import SessionStatusBar from "../components/SessionStatusBar.svelte";
+  import TurnSpeed from "../components/TurnSpeed.svelte";
   import TaskWorkspaceReview from "../components/TaskWorkspaceReview.svelte";
   import { neededPermission } from "../neededPermission";
   import { capabilityLabel } from "../capabilityModel";
@@ -87,12 +92,13 @@
   import CorrectionMemory from "../components/CorrectionMemory.svelte";
   import TurnMemoryProposals from "../components/TurnMemoryProposals.svelte";
   import { correctionToRemember } from "../corrections";
-  import { ownerQuestions } from "../clarify";
+  import { OWNER_QUESTION_TOOL, ownerQuestions } from "../clarify";
   import SkillLinkNotice from "../components/SkillLinkNotice.svelte";
   import SourceChips from "../components/SourceChips.svelte";
   import RecallStrip from "../components/RecallStrip.svelte";
   import TurnControl from "../components/TurnControl.svelte";
   import FollowUpPills from "../components/FollowUpPills.svelte";
+  import DataLocationLine from "../components/DataLocationLine.svelte";
   import RunSendButton from "../components/RunSendButton.svelte";
   import { RunningTurn, CONTINUE_PROMPT } from "../runningTurn.svelte";
   import { createAttachmentStore, wireAttachments, type ComposerAttachment } from "../composerAttachments.svelte";
@@ -120,7 +126,7 @@
     slashFragment,
     stripSlashToken,
   } from "../composerCommands";
-  import { composerMenu } from "../composerCapabilities";
+  import { COMPOSER_TOOL_ROUTES, composerMenu } from "../composerCapabilities";
   import { setWorkProject, workProject } from "../workProject.svelte";
   import { readReadiness, refreshReadCapabilities } from "../readCapabilities.svelte";
   import { collectText, replayGap, replayGapNote } from "../turnPhases";
@@ -147,23 +153,26 @@
   } from "../citations";
   import { allProfiles, chatProfiles, refreshModels, modelCatalogues, modelsKnown } from "../models.svelte";
   import { catalogueChoices } from "../modelCatalogue";
+  import { canTalk, talkRequest } from "../speech/talk.svelte";
   import { COMPOSE_EVENT, takeChatHandoff, keepHandoffOnHome, type ChatHandoff } from "../chatHandoff";
   import { conversationMatches, matchLabel } from "../conversationSearch";
   import { filesInUse, memoriesInUse } from "../contextPanel";
   import ChatContextPanel from "../components/ChatContextPanel.svelte";
   import { STARTERS } from "../starters";
-  import { composerDataLabel, inferenceLocation, inferenceSentence } from "../inferenceLocation";
+  import { inferenceLocation } from "../inferenceLocation";
   import { reportForegroundWork } from "../liveWork.svelte";
   import { requestTaskDraft, routineFromTurn, routineSteps } from "../taskDrafts";
   import { announceResponseReady } from "../desktopNotice";
   import { delivery } from "../deliveryPolicy.svelte";
   import {
     activeComposerProfile,
+    shownDefault,
     blocksSending,
     closeModelSetup,
     openModelSetup,
     setupDialog,
     readinessForSelection,
+    recheckStoppedModel,
   } from "../modelReadiness.svelte";
   import {
     audioSessionCoordinator,
@@ -268,6 +277,12 @@
   /** Voice spec V2 — whether Talk is offered, and how the conversation is set up. */
   let voiceTalk = $state<{ handsFree: boolean; bargeIn: boolean; endSilenceMs: number; engines: string } | null>(null);
   let talking = $state(false);
+  // Talk chosen on Home: it starts here once this chat is free to listen.
+  $effect(() => {
+    if (!talkRequest.wanted || voiceTalk === null || streaming) return;
+    talkRequest.take();
+    talking = true;
+  });
   /**
    * A spoken turn: the same governed path as a typed one, marked `spoken`, with
    * the answer handed to the conversation as it streams.
@@ -608,7 +623,7 @@
     }
     reportForegroundWork("chat", {
       label: conversationTitle || "New chat",
-      step: runningActivity || "Writing the answer",
+      step: runningActivity || "Working",
       href: sessionId === null ? "#/new-chat" : `#/new-chat?session=${encodeURIComponent(sessionId)}`,
       waiting: runningActivity.startsWith("Waiting for your"),
     });
@@ -680,6 +695,8 @@
   // moment one is, through the same `submit()`, and is dropped if the owner
   // edits the draft or cancels.
   let sendWhenReady = $state<string | null>(null);
+  /** Send again is asking a model that was closed whether it is back. */
+  let recheckingModel = $state(false);
   // Resolves once Chat has read the model it was last set to (or failed to).
   let surfaceModelRead: Promise<void> = Promise.resolve();
   $effect(() => {
@@ -758,7 +775,6 @@
         : targetDraft.text + text;
     }
   }
-  let attachControl = $state<ComposerAttach | undefined>();
   let attachOpen = $state(false);
 
   /**
@@ -804,32 +820,6 @@
     composerMenu("tools", "chat", composerGates, HANDLED, readiness),
   );
 
-  /**
-   * Where a Tools entry goes.
-   *
-   * Chat cannot itself invoke an MCP tool or a connector on demand — the model
-   * asks for one mid-turn and the gate judges it then. So the honest thing this
-   * menu can do is name the capability and take the owner to where it is
-   * configured or where the work happens. A menu item that silently did nothing
-   * would be the permanent-toolbar problem again, only harder to notice.
-   */
-  const TOOL_ROUTES: Record<string, string> = {
-    // The three reads and the weather lookup are model-invoked mid-turn: the
-    // owner asks for something and the model reaches for the tool the gate then
-    // judges. So the honest destination for the menu entry is where that
-    // capability is governed and where its readiness is explained.
-    "web-search": "#/capabilities",
-    "web-read": "#/capabilities",
-    "web-extract": "#/capabilities",
-    weather: "#/settings?tab=general",
-    "use-mcp": "#/connections?tab=advanced&kind=mcp",
-    "use-connector": "#/connections?tab=services",
-    "generate-image": "#/design",
-    "create-task": "#/tasks",
-    schedule: "#/tasks",
-    "use-memory": "#/memory",
-  };
-
   /** Open state for the project chooser the `+` menu reveals. */
   let projectPickerOpen = $state(false);
 
@@ -850,7 +840,7 @@
       void runInBackground();
       return;
     }
-    const route = TOOL_ROUTES[id];
+    const route = COMPOSER_TOOL_ROUTES[id];
     if (route !== undefined) window.location.hash = route;
   }
 
@@ -944,13 +934,13 @@
     return `${(count / 1_000_000).toFixed(1)}M`;
   }
 
-  // The status bar's context and cache figures follow each finished turn.
+  // The composer's context figure follows each finished turn.
   let lastStatusRead = "";
   $effect(() => {
     const key = `${sessionId ?? ""}:${turns.length}:${streaming}`;
     if (sessionId === null || streaming || key === lastStatusRead) return;
     lastStatusRead = key;
-    if (uiPrefs.statusBar) untrack(() => void refreshContextUsage());
+    untrack(() => void refreshContextUsage());
   });
 
   const contextPercent = $derived.by(() => {
@@ -1129,8 +1119,7 @@
     }).catch(() => {});
     // Voice spec V2 — Talk appears once listening and speaking are installed.
     void api.voiceStatus().then((view) => {
-      const installed = (state: string) => state === "installed" || state === "ready" || state === "paused";
-      voiceTalk = installed(view.listening.state) && installed(view.speaking.state)
+      voiceTalk = canTalk(view)
         ? {
             handsFree: view.settings.conversation.labs_hands_free,
             bargeIn: view.settings.conversation.barge_in,
@@ -1288,6 +1277,7 @@
       await followLiveTurn(
         id,
         (event) => {
+          if (controller.signal.aborted) return;
           if (request !== historyRequest || sessionId !== id) {
             controller.abort();
             return;
@@ -1316,7 +1306,7 @@
             settled = true;
             turn.response = event.response;
           } else if (event.kind === "error") {
-            turn.error = event.text || "An error occurred.";
+            turn.error = event.text || TURN_STOPPED;
           } else {
             turn.events.push(event);
           }
@@ -1351,6 +1341,9 @@
 
   async function loadHistory(id: string, rejoin = true) {
     const request = ++historyRequest;
+    // The checklist belongs to the conversation being opened, not the last one.
+    if (rejoin) plan = null;
+    void loadPlan();
     rejoining?.abort();
     historyError = null;
     historyLoading = true;
@@ -1397,6 +1390,7 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
+      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd(true);
       if (rejoin) void rejoinLiveTurn(id, request, detail.turns.findLast((turn) => turn.status === "running")?.turn_id);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
@@ -1409,7 +1403,7 @@
       // the effect below, so a *second* link into the same conversation is
       // honoured too — that reload never happens, because the session id has
       // not changed.
-      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd(true);
+      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd();
     } catch (e) {
       if (request !== historyRequest || sessionId !== id || live !== null) return;
       historyError = failure(
@@ -1502,7 +1496,7 @@
   function showHit(step: number) {
     if (searchHits.length === 0) return;
     searchAt = (Math.min(searchAt, searchHits.length - 1) + step + searchHits.length) % searchHits.length;
-    following = false;
+    follow.release();
     const index = searchHits[searchAt];
     ensureShown(index);
     void tick().then(() =>
@@ -1644,13 +1638,25 @@
     if (typed === "" || streaming || (fromComposer && attachStore.uploading) || incognitoBusy || !lease.held) return "not_sent";
     // Pinned answers ride as quoted context above what was typed (QUI-C04).
     const text = retry?.text ?? (fromComposer ? withPins(typed, promptPins) : typed);
-    // QUI-Q04 — Send is never a dead button. With no usable model the press
-    // opens the dialog that fixes it, and the draft stays where it is.
+    // QUI-Q04 — Send is never a dead button. With no usable model the message
+    // is kept, and the notice over the composer says what is missing and offers
+    // the fix. A dialog on top of it covered the model menu it pointed at, so
+    // it opens only where that notice is not on screen.
+    // Its app may have been opened again since: ask it before saying no.
+    if (modelBlocked && !fromComposer) {
+      recheckingModel = true;
+      await recheckStoppedModel(modelReadiness);
+      recheckingModel = false;
+      if (sessionId !== startingSession || streaming || !lease.held) return "not_sent";
+    }
     if (modelBlocked) {
       // QUI-C05 — and the message is sent once a model is ready, unless the
       // owner changes it or cancels. The line under the composer says so.
-      if (fromComposer) sendWhenReady = text;
-      openModelSetup(null, modelReadiness);
+      if (fromComposer) {
+        sendWhenReady = text;
+        void recheckStoppedModel(modelReadiness);
+      }
+      if (!fromComposer || !modelsKnown()) openModelSetup(null, modelReadiness);
       return "not_sent";
     }
     if (fromComposer) sendWhenReady = null;
@@ -1694,6 +1700,7 @@
     if (fromComposer) {
       draft.text = "";
       resetVoiceProvenance();
+      dropKeyboard();
     }
     // B19 — a box that grew to hold a long prompt has to shrink back when the
     // prompt leaves it, or the composer keeps the height of the longest thing
@@ -1722,7 +1729,9 @@
           ...(retryOf !== null && sessionId !== null ? { retry_of_turn_id: retryOf } : {}),
           model_profile: personaModel !== null ? undefined : modelProfile || undefined,
           model: personaModel !== null ? undefined : model || undefined,
+          ...(personaModel !== null ? {} : shownDefault(modelProfile, shownOnHome ?? activeProfile)),
           ...(sentPersona !== null ? { persona_id: sentPersona.persona_id } : {}),
+          ...toolset.wire(),
           ...(reasoningEfforts.includes(reasoningEffort) ? { reasoning_effort: reasoningEffort } : {}),
           attachments: wireAttachments(sentAttachments),
           ...(Object.keys(sentModes).length > 0 ? { capability_modes: sentModes } : {}),
@@ -1749,6 +1758,7 @@
             // A preflight final has no streamed session id. Its response id
             // is only correlation, not a conversation the gateway stored.
             turn.preflightRefused = event.session_id === null;
+            if (!turn.preflightRefused && inView) toolset.sent();
             if (!turn.preflightRefused && !inView) {
               owner = event.response.session_id;
             } else if (!turn.preflightRefused) {
@@ -1771,7 +1781,7 @@
               else if (conversationTitle === "") void refreshTitle(event.response.session_id);
             }
           } else if (event.kind === "error") {
-            turn.error = event.text || "An error occurred.";
+            turn.error = event.text || TURN_STOPPED;
             turn.events.push(event);
           } else {
             turn.events.push(event);
@@ -1833,24 +1843,11 @@
    * latest** brings it back. Sending, opening a conversation and continuing
    * after a decision are the owner's own acts, so they always scroll.
    */
-  let following = $state(true);
-  const FOLLOW_SLACK_PX = 48;
-
-  function onThreadScroll() {
-    if (!scrollEl) return;
-    const fromBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
-    following = fromBottom <= FOLLOW_SLACK_PX;
-  }
-
-  async function scrollToEnd(force = false) {
-    if (!force && !following) return;
-    following = true;
-    await tick();
-    // Guarded: jsdom (vitest) has no scrollTo implementation.
-    if (typeof scrollEl?.scrollTo === "function") {
-      scrollEl.scrollTo({ top: scrollEl.scrollHeight });
-    }
-  }
+  const follow = new FollowEnd();
+  $effect(() => {
+    follow.live = streaming;
+  });
+  const scrollToEnd = (force = false) => follow.toEnd(force);
 
   // MEM-08 — land on the exchange the link named.
   //
@@ -1868,7 +1865,10 @@
       ? null
       : "That exchange is not in this conversation.";
     forgetTurnInRoute();
-    if (anchorNotice === null) return;
+    if (anchorNotice === null) {
+      follow.release();
+      return;
+    }
     void scrollToEnd(true);
   }
 
@@ -1916,6 +1916,12 @@
   );
   /** The persona the next turn is sent as; chosen once per turn. */
   let chosenPersona = $state<PersonaView | null>(null);
+  /** The toolset this conversation's turns are limited to. */
+  const toolset = new ToolsetChoice();
+  $effect(() => {
+    const id = sessionId;
+    untrack(() => toolset.follow(id, streaming));
+  });
 
   function caret(): number {
     return promptEl?.selectionStart ?? draft.text.length;
@@ -1942,7 +1948,9 @@
     });
   }
 
+  let voiceActive = $state(false);
   function onVoiceActive(active: boolean) {
+    voiceActive = active;
     if (!active) return;
     voiceProvenanceSnapshot = {
       dictated: voiceDictated,
@@ -2358,6 +2366,13 @@
 
   let queuedHandoff = $state<ChatHandoff | null>(null);
   let handoffStarting = $state(false);
+  // Which hand-off is the latest: an earlier one finishes long after it started.
+  let handoffNumber = 0;
+  // Started means it has a conversation to come back to, not that its answer is
+  // written. Until this, a chat begun on Home asked before another could open.
+  $effect(() => {
+    if (handoffStarting && streaming && sessionId !== null) handoffStarting = false;
+  });
   let handoffNotice = $state<string | null>(null);
 
   function keepQueuedHandoff() {
@@ -2367,16 +2382,20 @@
     handoffNotice = "Send cancelled. Your message is kept on Home.";
   }
 
+  /** The default Home was showing when its message was handed over. */
+  let shownOnHome: ChatHandoff["shown"] | null = null;
+
   async function startHandedOffChat(handed: ChatHandoff) {
-    if (streaming || historyLoading || incognitoBusy) {
+    if ((streaming && !canPark()) || historyLoading || incognitoBusy) {
       queuedHandoff = handed;
       handoffNotice = null;
       return;
     }
+    const started = ++handoffNumber;
     handoffStarting = true;
     handoffNotice = null;
     try {
-      const { text, attachments, title, profile } = handed;
+      const { text, attachments, title, profile, model: chosen, voice } = handed;
       if (turns.length > 0 || sessionId !== null) {
         if (draft.text.trim() !== "" || attachStore.items.length > 0) {
           keepHandoffOnHome({ text: draft.text, attachments: attachStore.take(), profile: conversationProfile });
@@ -2385,21 +2404,39 @@
       }
       handoffTitle = title ?? null;
       conversationProfile = profile ?? "standard";
+      // Home names the shared Work project before it sends, so the new chat is
+      // filed there and never under the conversation Chat had open.
+      projectId = workProject();
+      pendingProjectId = projectId === "" ? null : projectId;
+      if (voice) {
+        voiceDictated = voice.dictated;
+        voiceTypedBefore = voice.typedBefore;
+        voiceEditedAfter = voice.editedAfter;
+      }
       draft.text = text;
       if (attachments.length > 0) attachStore.set([...attachments]);
       if (!modelsKnown()) await refreshModels();
       await surfaceModelRead;
+      if (chosen) {
+        modelPicked = true;
+        modelProfile = chosen.profileId;
+        model = chosen.model;
+      }
       await tick();
+      shownOnHome = handed.shown ?? null;
       await submit();
     } catch {
       handoffNotice = "The new chat did not start. Your message is kept in the composer.";
     } finally {
-      handoffStarting = false;
+      if (started === handoffNumber) {
+        shownOnHome = null;
+        handoffStarting = false;
+      }
     }
   }
 
   $effect(() => {
-    if (streaming || handoffStarting || historyLoading || incognitoBusy || queuedHandoff === null) return;
+    if ((streaming && !canPark()) || handoffStarting || historyLoading || incognitoBusy || queuedHandoff === null) return;
     const handed = queuedHandoff;
     untrack(() => {
       queuedHandoff = null;
@@ -2407,10 +2444,10 @@
     });
   });
 
-  const conversationNavigation = new ConversationNavigation("new-chat", () => (streaming && !canPark()) || handoffStarting || queuedHandoff !== null, () => sessionId);
+  const conversationNavigation = new ConversationNavigation("new-chat", () => (streaming && !canPark()) || handoffStarting || queuedHandoff !== null, () => sessionId, () => streaming && conversationIncognito);
   onMount(() => (beside ? undefined : conversationNavigation.register()));
   $effect(() => {
-    if (!streaming && !handoffStarting && queuedHandoff === null) conversationNavigation.complete();
+    if ((!streaming || canPark()) && !handoffStarting && queuedHandoff === null) conversationNavigation.complete();
   });
 
   /**
@@ -2506,15 +2543,17 @@
   let planCollapsed = $state(false);
 
   async function loadPlan() {
-    if (sessionId === null) {
+    const id = sessionId;
+    if (id === null) {
       plan = null;
       return;
     }
     try {
-      const stored = await api.sessionPlan(sessionId);
+      const stored = await api.sessionPlan(id);
+      if (sessionId !== id) return;
       plan = hasSteps(stored) ? stored : null;
     } catch {
-      plan = null;
+      if (sessionId === id) plan = null;
     }
   }
 
@@ -2528,7 +2567,6 @@
     if (contextOpen && contextControlEl && !contextControlEl.contains(event.target as Node)) {
       contextOpen = false;
     }
-    attachControl?.handleOutsideClick(event);
     if (
       conversationMenuOpen &&
       !(event.target as HTMLElement | null)?.closest?.(".conversation-menu")
@@ -2538,6 +2576,7 @@
   }
 
   async function onProjectPicked(value: string) {
+    carryWorkDraft(projectId, value, "chat");
     projectId = value;
     // The owner chose a project for the work they are doing, so the next Build
     // turn and the next Design generation start there too.
@@ -2559,6 +2598,7 @@
     if (sessionId === null || pendingProjectId === null) return;
     const target = pendingProjectId;
     pendingProjectId = null;
+    projectNotice = null;
     // The shared Work project is a starting point, not an authority: it is
     // re-resolved against the owner's real projects first. An id this
     // instance does not have — kept in the browser from another workspace, or
@@ -2569,7 +2609,7 @@
       if (workProject() === target) setWorkProject("");
       return;
     }
-    await moveSession(target);
+    await moveSession(target, true);
   }
 
   async function isOwnersProject(target: string): Promise<boolean> {
@@ -2585,11 +2625,13 @@
     return known.some((project) => project.project_id === target);
   }
 
-  async function moveSession(target: string | null) {
+  /** `quiet` when the chat only starts in the project it already names: the
+   *  header shows that, so a line under the composer would repeat it. */
+  async function moveSession(target: string | null, quiet = false) {
     if (sessionId === null) return;
     try {
       await api.setSessionProject(sessionId, target);
-      projectNotice =
+      if (!quiet) projectNotice =
         target === null
           ? "Moved out of every project."
           : `Filed under ${projects?.projects.find((project) => project.project_id === target)?.name ?? "the project"}. Recall still draws on all your memory.`;
@@ -2665,12 +2707,17 @@
    * server replays the same suspended state.
    */
   async function resumeParkedTurn(approvalId: string, outcomeStatus = "") {
+    const turn = turns.findLast((candidate) => candidate.response?.status === "needs_approval");
+    // A conversation still being redrawn has no waiting row for a moment. The
+    // id stays unclaimed then, so the poll continues the turn once it has one.
+    if (turn === undefined || turn.streaming) return;
     // BUG-196 — tell the poller this id is ours before the request goes out, so
     // it cannot start a second continuation of the same decision and turn its
     // own loss into an error line under a perfectly good answer.
     resumeWatcher?.claim(approvalId);
-    const turn = turns.findLast((candidate) => candidate.response?.status === "needs_approval");
-    if (turn === undefined || turn.streaming) return;
+    // A reopened conversation may still be replaying this turn as it waited. Its
+    // end would put the settled card back over the continuation.
+    rejoining?.abort();
     turn.resumeState = "continuing";
     turn.resumeNote =
       outcomeStatus === "rejected"
@@ -2844,7 +2891,9 @@
       exportNotice = "Response copied.";
       copiedTurnId = String(turn.id);
       window.setTimeout(() => {
-        if (copiedTurnId === String(turn.id)) copiedTurnId = null;
+        if (copiedTurnId !== String(turn.id)) return;
+        copiedTurnId = null;
+        if (exportNotice === "Response copied.") exportNotice = null;
       }, 2000);
     } catch {
       exportNotice = "Could not copy — your browser blocked clipboard access.";
@@ -2941,24 +2990,25 @@
       {#if turns.length > 0 || contextPanelOpen}
         <button
           type="button"
-          class="btn btn-ghost btn-sm"
+          class="btn btn-ghost btn-sm icon-only"
+          aria-label="Context"
           aria-expanded={contextPanelOpen}
           aria-controls={ids.context}
           title="What this conversation is using"
           onclick={() => (contextPanelOpen = !contextPanelOpen)}
-        >Context</button>
+        ><Icon name="layers" size="sm" /></button>
       {/if}
       <!-- QUI-Q05 — offered once there is a conversation to leave. A disabled
            "New chat" on an empty one read as a faded title, not an action. -->
       {#if turns.length > 0}
         <button
           type="button"
-          class="btn btn-ghost btn-sm"
+          class="btn btn-ghost btn-sm icon-only"
+          aria-label="New chat"
+          title="New chat"
           onclick={newConversation}
           disabled={streaming}
-        >
-          New chat
-        </button>
+        ><Icon name="plus" size="sm" /></button>
       {/if}
       <!-- BUG-22 — the conversation menu. Export lives here, beside the other
            whole-conversation actions, rather than inside a per-message row. -->
@@ -2980,7 +3030,7 @@
                three words head the per-message More menu's Continuity group
                and the turn's own Evidence disclosure, so an action is found
                under the same name wherever it is reached. -->
-          <div class="menu grouped-menu" role="menu" aria-label="Conversation actions" use:menuKeys={{ onEscape: closeConversationMenu }}>
+          <div class="menu grouped-menu" role="menu" aria-label="Conversation actions" use:popoverFit use:menuKeys={{ onEscape: closeConversationMenu }}>
             <div role="group" aria-label="Conversation">
               <p class="menu-group" aria-hidden="true">Conversation</p>
               <button
@@ -3026,7 +3076,7 @@
       {#if backgroundWorkOpen || hasBackgroundWork(background)}
       <button
         type="button"
-        class="btn btn-ghost btn-sm rail-toggle"
+        class="btn btn-ghost btn-sm icon-only rail-toggle"
         onclick={() => (backgroundWorkOpen = !backgroundWorkOpen)}
         aria-expanded={backgroundWorkOpen}
         aria-controls={ids.work}
@@ -3035,9 +3085,8 @@
         class:rail-failed={(background?.failed ?? 0) > 0}
       >
         <Icon name="panel" size="sm" />
-        <span class="rail-label">Background</span>
         {#if background && background.active > 0}
-          <span class="rail-count" aria-hidden="true">{background.active}</span>
+          <span class="badge badge-count tone-accent" aria-hidden="true">{background.active}</span>
         {/if}
         {#if background && background.failed > 0}
           <span class="rail-alert" aria-hidden="true">!</span>
@@ -3068,21 +3117,15 @@
       </span>
     </p>
   {/if}
-  {#if plan !== null}
-    <div class="plan-slot">
-      <PlanChecklist {plan} bind:collapsed={planCollapsed} />
-    </div>
-  {/if}
-
-  <div class="thread" bind:this={scrollEl} onscroll={onThreadScroll}>
+  <div class="thread" bind:this={scrollEl} {@attach follow.attach} onscroll={follow.onscroll}>
     {#if conversationNavigation.pending}
-      <p class="navigation-wait" role="status">The selected conversation will open when this turn finishes.
+      <p class="navigation-wait" role="status">{conversationIncognito ? "The other chat will open when this answer finishes." : "Opening the other chat…"}
         <button type="button" class="btn btn-ghost btn-sm" onclick={conversationNavigation.cancel}>Cancel switch</button>
       </p>
     {/if}
     {#if queuedHandoff !== null}
       <div class="handoff-wait" role="status">
-        <div><strong>New chat waiting</strong><p>Your new chat will start when this turn finishes.</p><p class="handoff-preview">{queuedHandoff.text}</p></div>
+        <div><strong>New chat waiting</strong><p>{conversationIncognito ? "Your new chat will start when this incognito answer finishes." : "Your new chat is about to start."}</p><p class="handoff-preview">{queuedHandoff.text}</p></div>
         <button type="button" class="btn btn-ghost btn-sm" onclick={keepQueuedHandoff}>Keep on Home</button>
       </div>
     {/if}
@@ -3240,7 +3283,7 @@
                row, whichever says more about what Raiker is doing. -->
           <ReasoningBlock
             text={reasoning}
-            streaming={turn.streaming}
+            streaming={turn.streaming && answer === ""}
             notKeptChars={turn.reasoningChars ?? 0}
           />
 
@@ -3276,13 +3319,14 @@
                 <!-- QUI-P05 — the decision itself, in place: Decline, Change,
                      Allow once. Decided here, it clears the top bar's count,
                      the floating card and the Approvals queue too. -->
-                {@const asked = ownerQuestions(turn.response.approval)}
-                {#if asked !== null && asked.length > 0}
+                {#if turn.response.approval.tool_name === OWNER_QUESTION_TOOL}
                 <!-- QUI-F02 — a question is answered, not allowed: its own
-                     card and its own route, never Decline / Allow once. -->
+                     card and its own route, never an approval. A reopened
+                     conversation names the tool but not the questions, so the
+                     card reads those itself. -->
                 <ClarifyCard
                   approvalId={turn.response.approval.approval_id}
-                  questions={asked}
+                  questions={ownerQuestions(turn.response.approval)}
                   {sessionId}
                   disabled={streaming}
                   onAnswered={(resumable) => {
@@ -3322,7 +3366,7 @@
 
           <!-- One live line for what the turn is doing now; it settles into a
                summary of the tools it used once the turn ends. -->
-          <TurnStatusLine events={turn.events} streaming={turn.streaming} toolCount={turn.streaming ? 0 : toolRows.length} />
+          {#if !turn.streaming || answer === ""}<TurnStatusLine events={turn.events} streaming={turn.streaming} toolCount={turn.streaming ? 0 : toolRows.length} />{/if}
 
           {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
             <!-- QUI-F02 — a turn parked on a question shows its card below;
@@ -3348,6 +3392,11 @@
                 pinLabel={pinLabel()}
               />
             </div>
+            {#if turn.streaming}
+              <!-- Work that carries on after some words is said under them, where
+                   the reader is, not above what they have already read. -->
+              <TurnStatusLine events={turn.events} streaming={true} />
+            {/if}
             {#if !turn.streaming}
               <!-- A glyph, like the code-block copy action, so the transcript
                    reads as the answer rather than as chrome around it. -->
@@ -3411,9 +3460,12 @@
                   title="Save as persona"
                 ><Icon name="agent" size="sm" /></button>
               {/if}
+              {#if uiPrefs.turnSummary && sessionId !== null && turn.response?.turn_id && turn.response.status !== "needs_approval"}
+                <TurnSpeed {sessionId} turnId={turn.response.turn_id} />
+              {/if}
               </div>
             {/if}
-          {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && !turn.refusal}
+          {:else if !turn.streaming && turn.error === null && turn.response !== null && turn.response.status !== "needs_approval" && turn.response.status !== "stopped" && !turn.refusal}
             <!-- BUG-73 — a turn with no answer has a state, not an answer; a
                  placeholder stored as the answer becomes a durable false claim.
                  BUG-206 — a parked turn says so on the waiting call's own row and
@@ -3470,9 +3522,8 @@
                   <div class="artifact-copy">
                     <div class="artifact-heading">
                       <strong>{file.label}</strong>
-                      <span class="artifact-status">{file.attachmentId ? "Ready" : "Unavailable"}</span>
+                      <span class="badge">{file.attachmentId ? "Ready" : "Unavailable"}</span>
                     </div>
-                    <p>Generated document from this response, preserved in this conversation.</p>
                     <p class="artifact-meta">
                       {file.label.split(".").pop()?.toUpperCase() ?? "Document"}
                       {#if file.createdAt} · Created {relativeTime(file.createdAt)}{/if}
@@ -3526,7 +3577,7 @@
             {#if outcome !== null}
               <!-- QUI-C03 — how a turn that did something ended, in one line. -->
               <p class="outcome-line outcome-{outcome.tone}">
-                <strong>{outcome.label}</strong><span> · {outcome.detail}</span>
+                <strong>{outcome.label}</strong> <span>· {outcome.detail}</span>
               </p>
             {/if}
           {/if}
@@ -3571,7 +3622,7 @@
             {#if turn.prompt.trim() !== "" && turn.response?.status !== "needs_approval"}
               <div class="failure-actions">
                 <!-- 2026-12-14 — recovery is one press: the same message again. -->
-                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming} onclick={() => void retryPrompt(turn, toolRows)}><Icon name="refresh" size="sm" /> Send again</button>
+                <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || recheckingModel} onclick={() => void retryPrompt(turn, toolRows)}><Icon name="refresh" size="sm" /> {recheckingModel ? "Checking the model…" : "Send again"}</button>
                 <button type="button" class="btn btn-ghost btn-sm" disabled={streaming || draft.text.trim() !== ""} onclick={() => editPrompt(turn.prompt)}>Edit prompt</button>
               </div>
             {/if}
@@ -3586,8 +3637,7 @@
                asked for keep the primary reading order; it reads nothing until
                it is opened. -->
           {#if !turn.streaming && turn.response?.turn_id && uiPrefs.turnSummary && (toolRows.length > 0 || turnSourceList.length > 0 || turn.response?.approval)}
-            <!-- One quiet line under the answer, the way ChatGPT and Claude keep
-                 theirs: the receipt (model and cost; QUI-F16) and the turn's
+            <!-- One quiet line under the answer, quietly: the receipt (model and cost; QUI-F16) and the turn's
                  evidence (REM-CHAT-01) side by side. Shown for the newest answer
                  and on hover or focus for earlier ones, so a conversation reads
                  as answers rather than as answers interleaved with metadata. -->
@@ -3628,7 +3678,7 @@
     {/if}
   </div>
 
-  {#if !following && turns.length > 0}
+  {#if !follow.following && turns.length > 0}
     <!-- QUI-C08 — reading further up stops the transcript following the
          answer; this brings it back. -->
     <div class="jump-slot">
@@ -3657,6 +3707,12 @@
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => (notSent = null)}>Dismiss</button>
     </p>
   {/if}
+  <!-- The plan sits on the composer, so it is in view while an answer runs. -->
+  {#if plan !== null}
+    <div class="plan-slot">
+      <PlanChecklist {plan} bind:collapsed={planCollapsed} />
+    </div>
+  {/if}
   {#if !lease.held}
     <p class="lease-note" role="status">
       This conversation is open in another window, which is where it sends from. This one reads along.
@@ -3675,7 +3731,7 @@
       // 03 execution states — the prompt stays open while a turn runs: what is
       // typed then is queued for it as a follow-up.
       placeholder: streaming
-        ? "Add an instruction — Raiker reads it at the next safe boundary"
+        ? "Add an instruction…"
         : "What would you like Raiker to do?",
       onpaste: onComposerPaste,
       oninput: onPromptInput,
@@ -3694,15 +3750,16 @@
     }}
     onsubmit={() => void submit()}
     turnActive={streaming}
-    empty={turns.length === 0 && !historyLoading && draft.text === ""}
     suggestion={streaming ? "" : ghostCompletion(draft.text, turns.map((turn) => turn.prompt))}
     sendTarget={streaming
       ? "Enter adds this to the running turn. Raiker reads it at the next safe boundary."
       : ""}
-    overlap
     contextWarning={composerWarning}
+    keepOpen={attachOpen || projectPickerOpen || contextOpen || modelPickerOpen || shortcutsOpen || insightsOpen || voiceActive
+      || attachStore.items.length > 0 || attachStore.uploading || promptPins.length > 0 || chosenPersona !== null || sendWhenReady !== null}
   >
     {#snippet above()}
+      <ToolsetChip choice={toolset} disabled={streaming} />
       {#if chosenPersona !== null}
         <div class="prompt-pins" aria-label="Persona for this message">
           <span class="prompt-pin persona-chip" title={chosenPersona.description || `Answer as @${chosenPersona.name}`}>
@@ -3766,7 +3823,7 @@
 
     {#snippet below()}
       {#if attachOpen}
-        <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix={beside ? "chat-beside" : "chat"} />
+        <ComposerAttachPanel store={attachStore} disabled={streaming} idPrefix={beside ? "chat-beside" : "chat"} onclose={() => { attachOpen = false; promptEl?.focus(); }} />
       {/if}
       <!-- COMPOSER-03 — the project select was a permanent control for a choice
            that changes every few days. It opens from `+`, in flow between the
@@ -3800,7 +3857,7 @@
     {/snippet}
 
     {#snippet turn()}
-      <TurnControl control={runningTurn} activity={runningActivity} steps={runningSteps} />
+      <TurnControl control={runningTurn} activity={runningActivity} />
     {/snippet}
 
     {#snippet left()}
@@ -3817,7 +3874,9 @@
             items={toolItems}
             disabled={streaming}
             onchoose={runComposerAction}
-          />
+          >
+            {#snippet header(close)}<ToolsetOptions choice={toolset} onchosen={close} />{/snippet}
+          </ComposerActionMenu>
 
           <!-- COMPOSER-06 — project, attachments and context in one
                inspectable line. -->
@@ -3855,6 +3914,7 @@
             efforts={reasoningEfforts}
             {profiles}
             catalogues={modelCatalogues()}
+            loading={!modelsKnown()}
             {selectedProfile}
             {decision}
             onchosen={(profileId, chosen) => void rememberSurfaceModel("chat", profileId, chosen)}
@@ -3865,16 +3925,6 @@
     {/snippet}
 
     {#snippet right()}
-          {#if voiceTalk !== null && !talking}
-            <button
-              type="button"
-              class="btn btn-ghost talk-button"
-              aria-label="Talk to Raiker (Preview)"
-              title="Talk to Raiker (Preview)"
-              disabled={streaming}
-              onclick={() => (talking = true)}
-            ><Icon name="volume" size="sm" /><span class="talk-label">Talk</span></button>
-          {/if}
           <VoiceDictationControl
             bind:this={voiceControl}
             showPrivacy={false}
@@ -3890,6 +3940,7 @@
             onfinalized={() => (voiceDictated = true)}
             onrestored={restoreVoiceProvenance}
             onactivechange={onVoiceActive}
+            ontalk={voiceTalk !== null && !talking ? () => (talking = true) : undefined}
           />
 
           <RunSendButton
@@ -3912,14 +3963,8 @@
            in Permissions › Advanced. One line with where the message goes. -->
       <div class="footer-facts">
 
-        {#if dataLocation !== null}
-          <!-- QUI-C04 — where the next message goes, said before it is sent. It
-               follows the model chosen for this turn. -->
-          <p class="data-label" title={inferenceSentence(dataLocation)}>
-            <Icon name={dataLocation.kind === "device" ? "lock" : "globe"} size="sm" />
-            <span>{composerDataLabel(dataLocation, attachStore.items.length)}</span>
-          </p>
-        {/if}
+        <!-- QUI-C04 — follows the model chosen for this turn. -->
+        <DataLocationLine location={dataLocation} attachments={attachStore.items.length} />
         {#if needed}
           <p class="needed-permission" role="status">
             This looks like it needs {capabilityLabel(needed)}, which is off.
@@ -3929,14 +3974,6 @@
       </div>
     {/snippet}
   </Composer>
-  {#if uiPrefs.statusBar && turns.length > 0}
-    <SessionStatusBar
-      model={model || decision?.selected?.model || ""}
-      {contextPercent}
-      usage={contextUsage}
-      usedTokens={contextUsage?.used_tokens ?? estimatedContextTokens}
-    />
-  {/if}
   {#if projectNotice}<p class="project-notice" role="status">{projectNotice}</p>{/if}
   {#if backgroundNotice}
     <p class="project-notice" role="status">
@@ -3946,6 +3983,7 @@
   {/if}
 </div>
   {#if backgroundWorkOpen}
+    <button type="button" class="rail-scrim" aria-label="Close background work" onclick={() => (backgroundWorkOpen = false)}></button>
     <div id={ids.work} class="rail-slot">
       <BuildSidePanel
         projectId={projectId || null}
@@ -4015,7 +4053,7 @@
     display: flex;
     flex-direction: column;
     height: var(--content-h);
-    min-height: 24rem;
+    min-height: 0;
     /* The conversation column must be allowed to shrink inside the grid, or an
        open inspector pushes the composer off the right edge instead of
        narrowing the transcript. */
@@ -4023,11 +4061,12 @@
   }
   .project-chip {
     display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 14rem;
-    padding: 0.15rem var(--space-2); border: 1px solid var(--border); border-radius: 999px;
+    padding: 0.15rem var(--space-2); border: 1px solid transparent; border-radius: 999px;
     color: var(--text-2); font-size: var(--text-xs); text-decoration: none; white-space: nowrap;
+    min-height: var(--control-min-h); background: var(--control-fill);
   }
   .project-chip span { overflow: hidden; text-overflow: ellipsis; }
-  .project-chip:hover { border-color: var(--accent-border); color: var(--text-1); }
+  .project-chip:hover { background: var(--control-fill-hover); color: var(--text-1); }
   .conversation-search { display: inline-flex; align-items: center; gap: var(--space-1); }
   .conversation-search input {
     width: 12rem; padding: 0.25rem var(--space-2); border: 1px solid var(--border);
@@ -4046,7 +4085,7 @@
     flex-wrap: wrap;
   }
   /* QUI-C01 — the title sits left and takes the room; actions stay right. */
-  .conversation-title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin-right: auto; }
+  .conversation-title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin-right: auto; flex: 1 1 12rem; }
   .title-text { margin: 0; font-size: var(--text-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32rem; }
   .title-input { font: inherit; font-size: var(--text-md); font-weight: 600; min-width: 16rem; padding: .2rem .45rem; border: 1px solid var(--accent-border); border-radius: var(--r-sm); background: var(--surface); color: var(--text-1); }
   .title-notice { font-size: var(--text-xs); color: var(--danger, var(--text-2)); }
@@ -4101,7 +4140,7 @@
   /* UX-CHAT-05 — three named groups in the conversation menu. */
   .grouped-menu { min-width: 16rem; }
   .grouped-menu [role="group"] + [role="group"] { border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.25rem; }
-  .menu-group { margin: 0.2rem 0.6rem 0.15rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 700; }
+  .menu-group { margin: 0.2rem 0.6rem 0.15rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 500; }
   .grouped-menu [role="group"] { display: grid; gap: var(--space-1); }
   .conversation-menu .menu a[role="menuitem"] {
     display: block; text-decoration: none; color: var(--text-1); font-size: var(--text-sm);
@@ -4110,22 +4149,17 @@
   .conversation-menu .menu a[role="menuitem"]:hover { background: var(--accent-soft); }
   /* UX-CHAT-04 — a labelled toggle with a count, and a failure that shows. */
   .rail-toggle { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .rail-label { font-size: var(--text-xs); font-weight: 600; }
-  .rail-count {
-    min-width: 1.2rem; padding: 0 0.3rem; border-radius: var(--r-pill);
-    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border);
-    font-size: var(--text-2xs); font-weight: 700; text-align: center;
-  }
   .rail-alert {
     display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%;
     background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border);
-    font-size: var(--text-2xs); font-weight: 800;
+    font-size: var(--text-2xs); font-weight: 600;
   }
   .rail-failed { color: var(--danger); }
   .rail-slot {
     min-height: 0;
     display: flex;
   }
+  .rail-scrim { display: none; position: fixed; inset: 0; z-index: var(--z-scrim); border: 0; background: var(--overlay); }
   .rail-slot > :global(*) {
     flex: 1;
     min-height: 0;
@@ -4137,24 +4171,19 @@
     .chat-layout.with-rail.with-inspector {
       grid-template-columns: minmax(0, 1fr);
     }
-    .chat {
-      height: auto;
-      /* Stacked, the column still starts as tall as the room the shell gives it.
-         `height: auto` is what lets the transcript and the rail below it take
-         the space they need; without a floor to go with it, an empty or short
-         conversation collapsed to its content and left the composer floating in
-         the middle of a tall tablet screen with half the page blank under it.
-         A minimum, rather than a fixed height, keeps both: the composer sits at
-         the bottom when there is little to show, and the page still scrolls
-         normally once there is more. */
-      min-height: var(--content-h);
-    }
-    .thread {
-      overflow-y: visible;
-    }
+    /* The transcript scrolls and the composer stays, as on a wide window;
+       background work opens over the right edge, as in Build. */
     .rail-slot {
-      max-height: 32rem;
+      position: fixed;
+      inset: 0 0 0 auto;
+      z-index: var(--z-modal);
+      width: min(21rem, 90vw);
+      padding: var(--space-3);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-2);
     }
+    .rail-scrim { display: block; }
     .thread :global(.empty-body) { display: none; }
     .thread :global(.empty) { padding-block: var(--space-5); }
   }
@@ -4162,10 +4191,13 @@
      (see FileInspector.svelte), so the grid stays single-column. */
   .plan-slot {
     flex: 0 0 auto;
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
   }
   .thread {
     flex: 1;
+    /* Hidden labels inside are placed against this, not against the page, which
+       they would otherwise make as tall as the whole transcript. */
+    position: relative;
     /* Without this the thread refuses to shrink below its content and never
        becomes a scroller. */
     min-height: 0;
@@ -4175,9 +4207,18 @@
     /* Density, from the Work contract rather than from this file. A
        transcript is read in order and wants air between its turns. */
     gap: var(--surface-gap, var(--space-4));
-    /* The composer capsule overlaps the thread's end by --space-6 (2026-11-07),
-       so the last turn ends clear of it. */
-    padding-bottom: calc(var(--space-4) + var(--space-6));
+  }
+  /* What is scrolled past fades out above the composer instead of being cut
+     mid-line. Its height is also the room after the last turn. */
+  .thread::after {
+    content: "";
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex: 0 0 var(--space-4);
+    margin-top: calc(-1 * var(--surface-gap, var(--space-4)));
+    background: linear-gradient(transparent, var(--bg));
+    pointer-events: none;
   }
   .prompt-pins { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .persona-line {
@@ -4185,7 +4226,7 @@
     color: var(--text-3);
     font-size: var(--text-xs);
   }
-  .persona-line strong { color: var(--text-2); font-weight: 600; }
+  .persona-line strong { color: var(--text-2); font-weight: 500; }
   .prompt-pin {
     display: inline-flex;
     align-items: center;
@@ -4234,13 +4275,13 @@
     line-height: 1.45;
   }
   .branch-origin > :global(svg) { flex: none; margin-top: 0.15rem; color: var(--accent); }
-  .response-actions { display: inline-flex; align-items: center; gap: 0.15rem; }
+  .response-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; }
   .copy-message {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--control-min-h);
+    height: var(--control-min-h);
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
@@ -4248,7 +4289,7 @@
     cursor: pointer;
     padding: 0;
   }
-  .copy-message:hover { color: var(--text-1); border-color: var(--border); }
+  .copy-message:hover { color: var(--text-1); background: var(--control-fill-hover); }
   .copy-message.copied { color: var(--ok); }
   .artifact-stack { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
   .artifact-card {
@@ -4275,12 +4316,13 @@
     font-size: var(--text-sm);
     color: var(--text-2);
   }
-  .artifact-status {
-    border-radius: 999px; padding: 0.1rem 0.45rem; color: var(--ok);
-    background: var(--ok-soft); font-size: var(--text-2xs); font-weight: 700;
-  }
   .artifact-meta { color: var(--text-3) !important; font-size: var(--text-xs) !important; }
   .artifact-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  /* On a phone the buttons go under the name instead of crushing it. */
+  @media (max-width: 600px) {
+    .artifact-card { grid-template-columns: auto minmax(0, 1fr); }
+    .artifact-actions { grid-column: 1 / -1; }
+  }
   .artifact-error { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
   .artifact-unavailable { color: var(--text-3); font-size: var(--text-sm); }
 
@@ -4296,11 +4338,19 @@
     :global(.app-shell), :global(.app-main), :global(.content), :global(.responsive-page),
     .chat-layout, .chat { display: block !important; height: auto !important; max-width: none !important; }
     .thread { display: block; overflow: visible; }
+    .thread::after { display: none; }
     .turn { break-inside: avoid; margin-bottom: 1.5rem; }
     .message-group { max-width: none; }
     .message-bubble { box-shadow: none; border: 1px solid var(--border); }
     :global(.md-code) { break-inside: avoid; }
     @page { margin: 18mm 15mm; }
+  }
+  /* The transcript sits in the composer's column, so an answer starts where
+     the next question is written. */
+  .turn, .navigation-wait, .handoff-wait, .thread > .error-line {
+    box-sizing: border-box;
+    width: min(100%, var(--conversation-measure));
+    margin-inline: auto;
   }
   .turn {
     display: flex;
@@ -4340,7 +4390,7 @@
   .turn-meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     margin-top: var(--space-1);
     transition: opacity var(--motion-fast, 120ms) var(--ease, ease);
@@ -4356,8 +4406,8 @@
   .message-bubble {
     position: relative;
     /* QUI-F12 — conversation text follows its own size (Settings ›
-       Personalisation), 110% of the interface's unless the owner chose. */
-    font-size: calc(var(--text-base) * var(--chat-text-scale, 1.1));
+       Personalisation), 100% of the interface's unless the owner chose. */
+    font-size: calc(var(--text-md) * var(--chat-text-scale, 1));
     border-radius: 1.25rem;
     padding: 0.72rem 0.95rem;
     box-shadow: var(--shadow-1);
@@ -4373,16 +4423,19 @@
      lengths never looked like the same thing. The owner's own message keeps
      its bubble, which is what tells the two voices apart. */
   .message-bubble-raiker {
+    /* A long line of code scrolls in its own box; it does not widen the answer
+       past the column. */
+    max-width: 100%;
     background: transparent;
     color: var(--text-1);
     border: 0;
     box-shadow: none;
     padding: 0.15rem 0 0;
     border-radius: 0;
-    line-height: 1.65;
+    line-height: 1.55;
     animation: answer-in 260ms var(--ease) both;
   }
-  .message-group-raiker { max-width: min(100%, 48rem); }
+  .message-group-raiker { max-width: 100%; }
   @keyframes answer-in {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
@@ -4443,13 +4496,12 @@
     font-size: var(--text-sm);
   }
   .refusal-line p { margin: 0; flex: 1 1 20rem; }
-  .refusal-line strong { font-weight: 650; }
+  .refusal-line strong { font-weight: 500; }
   .outcome-line { margin: var(--space-1) 0 0; font-size: var(--text-xs); color: var(--text-3); }
-  .outcome-line strong { font-weight: 650; color: var(--text-2); }
+  .outcome-line strong { font-weight: 500; color: var(--text-2); }
   .outcome-partial strong, .outcome-unknown strong { color: var(--warn-text); }
   .outcome-not-done strong { color: var(--danger); }
   .footer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-  .data-label { margin: 0; display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-3); }
   .send-when-ready { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-2); }
   /* QUI-C08 — floats just above the composer without moving the layout. */
   .jump-slot { position: relative; height: 0; display: flex; justify-content: center; z-index: 2; }
@@ -4461,6 +4513,9 @@
     gap: var(--space-1);
     box-shadow: var(--shadow-1);
   }
+  /* It lies over the answer, so its tint sits on a solid ground. */
+  .jump-slot .jump-latest,
+  .jump-slot .jump-latest:hover:not(:disabled) { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
   /* QUI-C10 — the four starters under an empty conversation. */
   .chat-starters {
     list-style: none;
@@ -4473,13 +4528,14 @@
   }
   .chat-starter {
     display: flex;
+    height: 100%;
     align-items: center;
     gap: var(--space-2);
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
@@ -4487,11 +4543,18 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .chat-starter:hover { border-color: var(--accent-border); }
+  .chat-starter :global(svg) { flex: none; }
+  .chat-starter:hover { background: var(--control-fill-hover); }
   .error-line {
     color: var(--danger);
     font-size: var(--text-sm);
     margin: 0.35rem 0 0;
+  }
+  /* The width belongs here: the message column sizes to its content, so a card
+     asking for 680px on its own ran past the edge of a phone. */
+  .inline-decision {
+    width: 680px;
+    max-width: 100%;
   }
   .approval-card {
     margin-top: 0.65rem;
@@ -4504,7 +4567,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-weight: 650;
+    font-weight: 600;
     font-size: var(--text-sm);
     margin: 0 0 0.3rem;
     color: var(--warn);

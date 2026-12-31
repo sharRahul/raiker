@@ -21,7 +21,8 @@
  */
 
 import type { ModelProfile } from "./apiTypes";
-import { modelName } from "./modelPresentation";
+import { chatCandidates, modelName } from "./modelPresentation";
+import { chatModelsNewestFirst } from "./recommendedModels";
 
 /** One model a picker can offer, whether or not the owner curated it. */
 export interface CatalogueChoice {
@@ -117,4 +118,39 @@ export function searchSummary(choices: CatalogueChoice[], query: string): string
     return total === 1 ? `1 model matches “${asked}”.` : `${total} models match “${asked}”.`;
   }
   return `Showing ${MAX_SEARCH_RESULTS} of ${total} matches. Narrow the search to see more.`;
+}
+
+/**
+ * The rows for models a provider has that the owner has not turned on: what a
+ * local server says is installed, or what a connected account last published.
+ *
+ * Only facts about the connection carry over. Readiness, context, price and
+ * abilities were measured for another model, so none is claimed here.
+ */
+export function modelsNotTurnedOn(connection: ModelProfile, catalogue: string[], turnedOn: Set<string>): ModelProfile[] {
+  const chat = chatModelsNewestFirst(catalogue);
+  return (chat.length > 0 ? chat : chatCandidates(catalogue))
+    .filter((model) => !turnedOn.has(model))
+    .map((model) => ({
+      ...connection,
+      model,
+      selected: false,
+      configured: true,
+      ready: false,
+      readiness_state: "not_configured",
+      readiness_summary: "",
+      readiness_reason_code: "",
+      readiness_remediation: "",
+      readiness_checked_at: null,
+      readiness_expires_at: null,
+      context_window_tokens: null,
+      context_window_source: null,
+      supports_tool_calls: null,
+      supports_vision: null,
+      rate_input_per_mtok: null,
+      rate_output_per_mtok: null,
+      rate_currency: null,
+      price_source: null,
+      price_as_of: null,
+    }));
 }

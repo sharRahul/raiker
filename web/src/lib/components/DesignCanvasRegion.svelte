@@ -527,7 +527,7 @@
   .reference-name {
     margin: 0;
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
   }
   .references summary {
     cursor: pointer;
@@ -695,7 +695,7 @@
     margin: 0 0 var(--space-2);
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .rail-head span { color: var(--text-2); }
   .rail ol {
@@ -783,7 +783,7 @@
   .panel h3 {
     margin: 0;
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 600;
     color: var(--text-3);
   }
   .strip {

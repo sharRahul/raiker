@@ -192,7 +192,7 @@ test("BUG-44 — a host running from a release artifact reports that build", asy
     await expect(panel.getByText("unsigned build", { exact: true })).toBeVisible();
     await expect(panel.getByText(/0\.1\.0 · linux-x86_64/)).toBeVisible();
     await expect(panel.getByText("signed release", { exact: true })).toHaveCount(0);
-    await expect(panel.getByText(/not eligible for automatic updates/)).toBeVisible();
+    await expect(panel.getByText(/does not update it by itself/)).toBeVisible();
 
     await other.screenshot({ path: join(SHOTS, "200-BUG-44-packaged-unsigned-build-live.png") });
   } finally {

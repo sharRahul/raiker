@@ -58,6 +58,10 @@ _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
 #:   served from this origin. It permits ``WebAssembly.compile`` only: string
 #:   ``eval`` and ``new Function`` stay blocked, and no script from anywhere
 #:   else is admitted.
+#: * ``frame-src`` names plain ``http`` on the two loopback names, for Build's
+#:   preview of a page the owner is running here. The frame is sandboxed and
+#:   uses the loopback name Raiker is *not* open under, so it is another site
+#:   and is sent none of this one's cookies. No other site can be framed.
 #: * ``frame-ancestors 'none'`` says what ``X-Frame-Options: DENY`` says, to the
 #:   browsers that read only this one.
 #: * ``base-uri`` and ``form-action`` are ``'none'`` because Raiker has no
@@ -74,6 +78,7 @@ _CONTENT_SECURITY_POLICY = b"; ".join(
         b"object-src 'self' blob:",
         b"connect-src 'self'",
         b"worker-src 'self' blob:",
+        b"frame-src 'self' blob: http://localhost:* http://127.0.0.1:*",
         b"frame-ancestors 'none'",
         b"base-uri 'none'",
         b"form-action 'none'",

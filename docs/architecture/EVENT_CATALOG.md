@@ -40,6 +40,7 @@ human authorizer, runtime authority, or other literal actor.
 | `subagent_completed` | A bounded, read-only subagent finished — its name, contract id, steps run, and the read-only tools it used. The findings reach the calling model and nothing else |
 | `model_tool_calls_dropped` | Tool calls a turn proposed but did not run, with proposed/accepted/dropped counts and the boundary that stopped them (budget, approval, or policy) |
 | `model_tool_calls_queued` | Tool calls held behind an approval boundary rather than dropped, with proposed/queued counts and the parked call's place in its batch. The calls are parked with the turn and drained one decision at a time on resume |
+| `model_request_stopped` | The owner stopped a turn while a model was answering — the provider, the model, the reason and how long the request had run. Never the answer's text |
 | `turn_stopped` | A turn the owner ended early was honoured at a safe boundary — the reason, the boundary it stopped at, and how many tool calls it had made |
 | `turn_cost_limit_reached` | A routine run reached its own cost limit (DEC-12 step 6) and was stopped before the model was asked again — the limit, the spend by the provider's token counts, the boundary and how many tool calls it had made |
 | `turn_spend_limit_reached` | The owner's 24-hour spending limit across every model and surface was reached (DEC-24 step 2) and the turn was stopped before the model was asked again — the limit, the window's spend by the providers' token counts, the window, the boundary and how many tool calls it had made |
@@ -85,9 +86,16 @@ human authorizer, runtime authority, or other literal actor.
 | `channel_routing_changed` | The owner replaced a pairing's stored inbound route, target, owner identity, or relay choice |
 | `restart_outcome_unknown` | Boot found an approved action still running after a restart; settled as failed with its outcome unknown, never retried (review item 8) |
 | `turn_interrupted_by_restart` | Boot found a turn still running after a restart; settled as failed so Retry can ask again (review item 8) |
+| `channel_persona_changed` | The owner chose the persona a channel's turns answer as, or none |
+| `channel_toolset_changed` | The owner chose the toolset a channel's turns use, or all tools |
+| `toolset_applied` | A turn was limited to a named toolset (its id, name, tool names, and `missing` or `damaged` when it could not be read and the turn had no optional tools) |
+| `toolset_saved` | The owner added or changed a toolset (id and tool names) |
+| `toolset_deleted` | The owner removed a toolset, with how many conversations had used it |
 | `channel_sender_routes_changed` | The owner replaced a pairing's exact sender bindings to a project and conversation (06 §3) |
 | `channel_paused` | The owner paused a channel (DEC-14 step 10): messages are still received and recorded, no work starts, nothing is delivered or relayed |
 | `channel_resumed` | The owner resumed a paused channel |
+| `channel_secret_set` | The owner saved a messaging channel's bot token in Raiker (ADR-0007); the payload names the channel and the variable, never its value |
+| `channel_secret_removed` | The owner removed a messaging channel's stored bot token; the payload names the channel and the variable |
 | `mcp_server_secret_set` | The owner gave one local MCP server a secret (DEC-15 step 2); the payload names the variable, never its value |
 | `mcp_server_secret_removed` | The owner took a secret away from one local MCP server |
 | `git_credential_stored` | The owner stored a GitHub token in the vault (Settings → GitHub); never the value |
@@ -102,6 +110,8 @@ human authorizer, runtime authority, or other literal actor.
 | `repository_delegation_used` | One push or GitHub write ran under a delegation: what the delegation allowed beside what ran |
 | `repository_delegation_refused` | A push or GitHub write that would otherwise have run unprompted was sent to the owner instead: no delegation covered it, or the one that did no longer held (credential, account, installation or repository changed) |
 | `repository_delegation_revoked` | The owner revoked a delegation, and every share narrowed from it |
+| `channel_message_kept` | A message from an allowed sender failed every try and is kept for the owner; the payload names the channel, the error class and the tries, never the words |
+| `channel_message_settled` | The owner tried a kept message again and it was accepted, or discarded it; the payload says which |
 | `channel_delivery_reviewed` | The owner marked a failed or outcome-unknown outbound delivery reviewed (DEC-14 step 7); what happened to it is unchanged and nothing is sent |
 | `channel_reply_delivered` | A routed Telegram turn's answer to the owner's own message was sent back to their chat through the governed channel executor (BUG-315); receipt id and the message it answers, never the text |
 | `channel_reply_failed` | That reply was refused on the way — a closed gate, a paused channel, the egress allowlist, the reply limit — with the reason; nothing is retried on its own |
@@ -190,7 +200,8 @@ never a criterion's or a step's text. A goal's own history is also kept in the
 | `goal_step_refused` | Filing a step's task was refused; the reason is the task route's own |
 | `goal_waiting` | A step waits on a decision, an answer, delegated work, a pause or the profile; the payload names which |
 | `goal_paused` / `goal_resumed` | Owner pause, budget exhaustion or a profile change; Resume after revalidation, with the step tasks reached |
-| `goal_profile_repinned` | Start or Resume adopted the profile Settings binds now, after rechecking it |
+| `goal_retried` | The owner asked for the steps that did not finish again; how many |
+| `goal_profile_repinned` | Start, Resume or a retry adopted the profile Settings binds now, after rechecking it |
 | `goal_criterion_confirmed` | The owner recorded one criterion as met |
 | `goal_completed` / `goal_partial` / `goal_failed` | The steps settled; how many criteria have evidence and how many required ones do not |
 | `goal_stopped` | Stop reached the goal; steps finished, steps stopped, tasks stopped |

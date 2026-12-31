@@ -4,6 +4,7 @@
   import { api } from "../../api";
   import type { ModelLibraryView } from "../../apiTypes";
   import Icon from "../../components/Icon.svelte";
+  import { onAnotherDevice } from "../../phone.svelte";
   import PathPicker from "../../components/PathPicker.svelte";
 
   let { active = true }: { active?: boolean } = $props();
@@ -131,9 +132,11 @@
           aria-label="Absolute model folder"
         /></label
       >
-      <button type="button" class="btn" onclick={() => (browsing = true)}>
-        <Icon name="folder" size="sm" /> Browse
-      </button>
+      {#if !onAnotherDevice()}
+        <button type="button" class="btn" onclick={() => (browsing = true)}>
+          <Icon name="folder" size="sm" /> Browse
+        </button>
+      {/if}
       <button class="btn" type="submit" disabled={busy || !root.trim()}
         >Add and scan</button
       >
@@ -225,7 +228,7 @@
     align-self: center;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     white-space: nowrap;
   }
   .slot-note {
@@ -276,7 +279,7 @@
     display: grid;
     gap: 6px;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .root-form input {
     width: 100%;

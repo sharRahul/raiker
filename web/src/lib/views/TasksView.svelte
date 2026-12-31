@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { oneLine } from "../designReferences";
   import { liveFeed, watchTopic } from "../liveTopics.svelte";
   import { flashOnChange } from "../flashOnChange";
   import { announceNoticeSubjectViewed } from "../noticeDestination";
@@ -12,7 +13,13 @@
   import EmptyState from "../components/EmptyState.svelte";
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
+  import DataLocationLine from "../components/DataLocationLine.svelte";
   import ModelPicker from "../components/ModelPicker.svelte";
+  import SendButton from "../components/SendButton.svelte";
+  import VoiceDictationControl from "../components/VoiceDictationControl.svelte";
+  import { inferenceLocation } from "../inferenceLocation";
+  import { uiPrefs } from "../prefs.svelte";
+  import { isSendKeystroke, sendHint } from "../sendKey";
   import ModelReadinessStrip from "../components/ModelReadinessStrip.svelte";
   import ComposerAttachPanel from "../components/ComposerAttachPanel.svelte";
   import ComposerChips from "../components/ComposerChips.svelte";
@@ -20,7 +27,7 @@
   import ComposerActionMenu from "../components/ComposerActionMenu.svelte";
   import ComposerContext from "../components/ComposerContext.svelte";
   import TaskScheduleMenu from "../components/TaskScheduleMenu.svelte";
-  import { composerMenu } from "../composerCapabilities";
+  import { COMPOSER_TOOL_ROUTES, composerMenu } from "../composerCapabilities";
   import { readReadiness, refreshReadCapabilities } from "../readCapabilities.svelte";
   import { setWorkProject, workProject } from "../workProject.svelte";
   import {
@@ -42,6 +49,7 @@
     type TaskCadence,
   } from "../taskComposer";
   import GuideLink from "../components/GuideLink.svelte";
+  import TaskBoard from "../components/TaskBoard.svelte";
   import TaskHistory from "../components/TaskHistory.svelte";
   import RoutineCheck from "../components/RoutineCheck.svelte";
   import RoutineDraft from "../components/RoutineDraft.svelte";
@@ -50,7 +58,7 @@
   import { createFileDrop } from "../fileDrop.svelte";
   import { contract } from "../generated/apiContract";
   import TaskReceipt from "../components/TaskReceipt.svelte";
-  import type { RoutineDelivery } from "../generated/apiContract";
+  import type { PersonaView, RoutineDelivery } from "../generated/apiContract";
   import { api, ApiError } from "../api";
   import { resumeRun, runAgain, startRunNow, stopRun } from "../taskLifecycle";
   import { queuedRunDueAt, taskActionLabel, taskActions, taskPhase, taskPhaseLabel, type TaskAction } from "../taskPhase";
@@ -242,18 +250,6 @@
   const addItems = $derived(composerMenu("add", "tasks", composerGates, HANDLED, readiness));
   const toolItems = $derived(composerMenu("tools", "tasks", composerGates, HANDLED, readiness));
 
-  /** Where a Tools entry goes. Tasks invokes none of them itself: the model
-   *  reaches for one mid-run and the gate judges it then, so the honest thing
-   *  this menu can do is name the capability and open where it is governed. */
-  const TOOL_ROUTES: Record<string, string> = {
-    "web-search": "#/capabilities",
-    "web-read": "#/capabilities",
-    "web-extract": "#/capabilities",
-    weather: "#/settings?tab=general",
-    "use-mcp": "#/connections?tab=advanced&kind=mcp",
-    "use-connector": "#/connections?tab=services",
-  };
-
   let attachOpen = $state(false);
   let projectPickerOpen = $state(false);
 
@@ -266,7 +262,7 @@
       projectPickerOpen = !projectPickerOpen;
       return;
     }
-    const route = TOOL_ROUTES[id];
+    const route = COMPOSER_TOOL_ROUTES[id];
     if (route !== undefined) window.location.hash = route;
   }
 
@@ -274,6 +270,10 @@
   // BUG-314 — the bound pair as the picker reads it, so a searched model is
   // described as itself and not as the default.
   const activeProfile = $derived(activeComposerProfile(profiles, modelProfile, model, allProfiles()));
+  // QUI-C04 — where this work is processed, for the model that will run it.
+  const dataLocation = $derived(
+    activeProfile === null ? null : inferenceLocation(activeProfile, model || activeProfile.model),
+  );
   const modelReadiness = $derived(readinessForSelection(activeProfile, catalogueChoices(profiles, modelCatalogues()).length));
   // BUG-238 — a stale observation never blocks: the server re-checks it
   // before admitting the turn, so the only thing that stops a send is a
@@ -351,7 +351,7 @@
   // "failed" is never the whole story the owner gets.
   function outcome(task: TaskView): string | null {
     if (["queued", "running", "continuing", "paused"].includes(task.status)) return null;
-    return task.summary?.trim() || "No reason was recorded for this outcome.";
+    return oneLine(task.summary ?? "") || "No reason was recorded for this outcome.";
   }
 
   function flatten(
@@ -606,9 +606,72 @@
   let pairedChannels = $state<{ connector_id: string; name: string }[]>([]);
   let deliverConsent = $state(false);
   let deliverTo = $state("");
+  // The persona every run answers as; its tool ceiling holds for each of them.
+  let personas = $state<PersonaView[]>([]);
+  let personaId = $state("");
+  const personaName = (id: string | null | undefined) => personas.find((persona) => persona.persona_id === id)?.name ?? null;
+
+  /** The month in words: a date here sits beside a native field in the device's own order. */
+  const RUN_TIME = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } as const;
+
+  // List or board: two drawings of the same tasks, remembered on this device.
+  const BOARD_KEY = "raiker.tasks.board";
+  let boardView = $state(readBoard());
+  function readBoard(): boolean {
+    try { return window.localStorage.getItem(BOARD_KEY) === "1"; } catch { return false; }
+  }
+  function toggleBoard() {
+    boardView = !boardView;
+    try { window.localStorage.setItem(BOARD_KEY, boardView ? "1" : "0"); } catch { /* Kept for this visit only. */ }
+  }
+
+  /** Opening a task's thread is what reads its results. */
+  function openResults(task: TaskView) {
+    if ((task.results_unseen ?? 0) === 0) return;
+    void api.markTaskResultsSeen(task.task_id).then(load).catch(() => { /* Still marked new, which is true. */ });
+  }
+
+  let voiceActive = $state(false);
+  /** One rule for the button, the form and the send key. */
+  const canCreate = $derived(
+    !creating && !attachStore.uploading && !voiceActive && !modelBlocked && objective.trim() !== "" &&
+      !(wantsStartTime && !scheduledAt) && !endsBeforeFirst,
+  );
+
+  function onKeydown(event: KeyboardEvent) {
+    if (!isSendKeystroke(event, uiPrefs.sendKey)) return;
+    event.preventDefault();
+    void createTask();
+  }
+
+  // Dictation, as in every other composer.
+  let promptSelectionStart = $state(0);
+  let promptSelectionEnd = $state(0);
+  let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
+  let speechCloudLabel = $state("");
+  let speechCloudProfile = $state("");
+  onMount(() => {
+    void api.speechRuntime().then(({ runtime }) => {
+      speechRuntime = runtime.effective;
+      speechCloudLabel = runtime.cloud_label ?? "";
+      speechCloudProfile = runtime.cloud_profile_id ?? "";
+    }).catch(() => {});
+  });
+  function trackPromptSelection() {
+    promptSelectionStart = instructionEl?.selectionStart ?? objective.length;
+    promptSelectionEnd = instructionEl?.selectionEnd ?? promptSelectionStart;
+  }
+  function onVoiceDraft(next: string, cursor: number) {
+    objective = next;
+    promptSelectionStart = promptSelectionEnd = cursor;
+    queueMicrotask(() => {
+      instructionEl?.focus();
+      instructionEl?.setSelectionRange(cursor, cursor);
+    });
+  }
 
   async function createTask() {
-    if (creating || !title.trim() || !objective.trim() || modelBlocked || attachStore.uploading || (wantsStartTime && !scheduledAt) || endsBeforeFirst) return;
+    if (!canCreate || !title.trim()) return;
     creating = true; notice = null; noticeHref = null;
     const savedSchedule = wantsStartTime;
     const attachments = wireAttachments(attachStore.take());
@@ -626,10 +689,11 @@
         ...(workMethod === "build" ? { surface: "build" } : {}),
         ...(modelProfile && model ? { model_profile: modelProfile, model } : {}),
         ...(attachments ? { attachments } : {}),
+        ...(personaId ? { persona_id: personaId } : {}),
         ...(deliverConsent && deliverTo ? { deliver_to: deliverTo, deliver_consent: true } : {}),
       }, draftKey);
       draftKey = newIdempotencyKey();
-      deliverConsent = false; titleOverride = ""; objective = ""; parentTaskId = ""; partOfOther = false; endsOn = ""; missedRuns = "run_once"; priority = "normal"; timing = "now"; runMode = "single"; routineEvery = "daily"; scheduledAt = ""; workMethod = "chat";
+      deliverConsent = false; personaId = ""; titleOverride = ""; objective = ""; parentTaskId = ""; partOfOther = false; endsOn = ""; missedRuns = "run_once"; priority = "normal"; timing = "now"; runMode = "single"; routineEvery = "daily"; scheduledAt = ""; workMethod = "chat";
       // The model stays chosen: it is a choice about how this owner plans work,
       // not part of the draft just filed, and clearing it left the next task's
       // Create button disabled behind "No model is chosen".
@@ -727,6 +791,7 @@
   // while the list sits still, so the page polls rather than show "queued"
   // after the run has ended (BUG-09).
   onMount(() => {
+    void api.personas().then((view) => { personas = view?.personas ?? []; }).catch(() => {});
     void api
       .channels()
       .then((view) => {
@@ -801,11 +866,14 @@
   });
 </script>
 
-<section class="tasks">
+<section class="tasks" class:board={boardView}>
   <!-- FIXED-1391 — actions on the left and the guide on the right, the way
        every other page's toolbar reads. -->
   <header class="head-row page-toolbar">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load}><Icon name="refresh" size="sm" /> Refresh</button>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
+      <button type="button" class="btn btn-ghost btn-sm icon-only" aria-label="Board" title="Board" aria-pressed={boardView} onclick={toggleBoard}><Icon name="board" size="sm" /></button>
+    </div>
     <!-- QUI-G01 — the counts share the toolbar's line: a row of their own ran
          the empty Tasks page 9 px past one screen at 1440×900. -->
     {#if tasks !== null && !loadError}
@@ -840,30 +908,23 @@
   {:else}
     {#if drafts.length > 0}
       <section class="work-list drafts" aria-labelledby="draft-routines">
-        <h3 id="draft-routines">Drafts</h3>
+        <h2 id="draft-routines">Drafts</h2>
         {#each drafts as task (task.task_id)}
           <div class="card"><RoutineDraft {task} onChanged={(updated) => replaceTask(updated)} /></div>
         {/each}
       </section>
     {/if}
-    {#if rows.length === 0}<div class="card">
-        <EmptyState
-          icon="tasks"
-          title="No work queued"
-          body="Give Raiker work that can continue after you leave."
-        >
-          {#snippet action()}
-            <!-- The plan form is docked at the bottom of this page. Naming
-                 where it is would be worse than putting the cursor in it. -->
-            <button type="button" class="btn btn-primary" onclick={() => instructionEl?.focus()}>
-              Plan your first task
-            </button>
-          {/snippet}
-        </EmptyState>
-      </div>
-    {:else}
+    {#if boardView && (rows.length > 0 || history.length > 0)}
+      <TaskBoard tasks={(tasks ?? []).filter((task) => task.status !== "draft")} onopen={openResults} />
+    {:else if rows.length === 0 && detailsOpen}
+      <!-- The open form below is the first task being planned; an empty card would only push it down. -->
+    {:else if rows.length === 0 && drafts.length === 0 && history.length === 0}
+      <!-- The composer is right below and the templates are its starters, so this
+           needs no card and no button of its own (the way Chat opens). -->
+      <EmptyState icon="tasks" title="No work queued" body="Give Raiker work that can continue after you leave." />
+    {:else if rows.length > 0}
       <section class="work-list" aria-labelledby="open-work">
-        <h3 id="open-work">Open work</h3>
+        <h2 id="open-work">Open work</h2>
         {#each page(rows, shownRows) as row (row.task.task_id)}
           {@const task = row.task}
           {@const pending = blockedBy(task)}
@@ -873,7 +934,7 @@
             <div class="task-main">
               <div class="task-title">
                 <span class="branch" aria-hidden="true">{row.depth > 0 ? "↳" : ""}</span>
-                <div><h4>{task.title}</h4><p>{task.objective || "No additional instructions."}</p></div>
+                <div><h3>{task.title}</h3><p>{task.objective || "No additional instructions."}</p></div>
               </div>
               <Badge variant={taskBadge(task.status)} label={stateLabel(task)} />
             </div>
@@ -1008,11 +1069,13 @@
                      empty transcript is a dead end, and a routine that has not
                      run yet has one. -->
                 {#if task.thread_session_id && (task.thread_turns ?? 0) > 0}
-                  <a class="btn btn-ghost btn-sm thread-link" href={`#/new-chat?session=${task.thread_session_id}`}>
+                  <a class="btn btn-ghost btn-sm thread-link" href={`#/new-chat?session=${task.thread_session_id}`} onclick={() => openResults(task)}>
                     <Icon name="chat" size="sm" />
                     Thread · {task.thread_turns}
+                    {#if (task.results_unseen ?? 0) > 0}<span class="badge tone-accent beside">{task.results_unseen} new</span>{/if}
                   </a>
                 {/if}
+                {#if task.persona_id}<span class="delivery-line">As @{personaName(task.persona_id) ?? "a persona"}</span>{/if}
                 {#if deliveries.has(task.task_id)}
                   {@const delivery = deliveries.get(task.task_id)}
                   <!-- QUI-F06 — where else its results go, and whether the last one got there. -->
@@ -1072,18 +1135,13 @@
         <ShowMore total={rows.length} shown={Math.min(shownRows, rows.length)} noun="tasks" onmore={() => (shownRows += PAGE_SIZE)} />
       </section>
     {/if}
-    {#if history.length > 0}<section class="history"><h3>Finished work</h3>{#each history as task (task.task_id)}<div class="history-row" use:flashOnChange={task.status}><div class="history-main"><a class="history-title" href={taskDetailHref(task.task_id)}>{task.title}</a><p class="outcome">{outcome(task)}</p>{#if task.delivery_state === "failed"}<!-- DEC-12 step 5 — the work's outcome, and separately whether the owner was told. --><p class="delivery-failed" role="status" data-testid="task-delivery-failed"><Icon name="warning" size="sm" /> <strong>Delivery failed.</strong> {task.delivery_detail ?? "The notice that this ended did not arrive."}</p>{/if}{#if deliveries.has(task.task_id)}<!-- QUI-F06 --><p class="delivery-line">Also sent to {deliveries.get(task.task_id)?.channel_name}{deliveries.get(task.task_id)?.last_status === "not_delivered" ? " · the last one was not sent" : ""}</p>{/if}{#if (task.thread_turns ?? 0) > 0}<!-- QUI-F16 --><TaskReceipt taskId={task.task_id} />{/if}</div><Badge variant={taskBadge(task.status)} label={stateLabel(task)} /><span class="when">{relativeTime(task.updated_at)}</span>{#if task.session_id}<!-- QUI-L11 — Recovery from the affected task. --><a class="btn btn-ghost btn-sm" href={`#/checkpoints?session=${encodeURIComponent(task.session_id)}`} title="Restore files this task changed, from its checkpoints">Recovery</a>{/if}{#if taskActions(task).includes("run_again")}<button type="button" class="btn btn-ghost btn-sm" onclick={() => again(task)} disabled={busyTask === task.task_id}>{busyTask === task.task_id ? "Filing…" : "Run again"}</button>{/if}</div>{/each}</section>{/if}
+    {#if history.length > 0 && !boardView}<section class="history"><h2>Finished work</h2>{#each history as task (task.task_id)}<div class="history-row" use:flashOnChange={task.status}><div class="history-main"><a class="history-title" href={taskDetailHref(task.task_id)} onclick={() => openResults(task)}>{task.title}</a>{#if (task.results_unseen ?? 0) > 0}<span class="badge tone-accent beside">New result</span>{/if}<p class="outcome">{outcome(task)}</p>{#if task.delivery_state === "failed"}<!-- DEC-12 step 5 — the work's outcome, and separately whether the owner was told. --><p class="delivery-failed" role="status" data-testid="task-delivery-failed"><Icon name="warning" size="sm" /> <strong>Delivery failed.</strong> {task.delivery_detail ?? "The notice that this ended did not arrive."}</p>{/if}{#if deliveries.has(task.task_id)}<!-- QUI-F06 --><p class="delivery-line">Also sent to {deliveries.get(task.task_id)?.channel_name}{deliveries.get(task.task_id)?.last_status === "not_delivered" ? " · the last one was not sent" : ""}</p>{/if}{#if (task.thread_turns ?? 0) > 0}<!-- QUI-F16 --><TaskReceipt taskId={task.task_id} />{/if}</div><Badge variant={taskBadge(task.status)} label={stateLabel(task)} /><span class="when">{relativeTime(task.updated_at)}</span>{#if task.session_id}<!-- QUI-L11 — Recovery from the affected task. --><a class="btn btn-ghost btn-sm" href={`#/checkpoints?session=${encodeURIComponent(task.session_id)}`} title="Restore files this task changed, from its checkpoints">Recovery</a>{/if}{#if taskActions(task).includes("run_again")}<button type="button" class="btn btn-ghost btn-sm" onclick={() => again(task)} disabled={busyTask === task.task_id}>{busyTask === task.task_id ? "Filing…" : "Run again"}</button>{/if}</div>{/each}</section>{/if}
   {/if}
 
-  <!-- The composer docks at the bottom of the page, under the work it files,
-       the way Chat, Build and Design keep theirs: the list reads top-down and
-       the place to add to it stays in reach however long the list grows.
-       Templates sit directly above it, as Chat's starters do. -->
-  <div class="task-dock">
   <!-- QUI-F06 — start from a template: it fills the form, the owner reads it
-       and presses Create. Suggestions under the composer, the way Chat offers
-       its starters, rather than a row of pills inside the input card. -->
-  {#if objective.trim() === ""}
+       and presses Create. They end the list rather than ride
+       in the dock, where two rows of them covered the work above. -->
+  {#if objective.trim() === "" && (tasks !== null || loadError)}
     <div class="templates" role="group" aria-label="Start from a template">
       {#each SCHEDULE_TEMPLATES as template (template.id)}
         <button type="button" class="template" title={template.detail} onclick={() => applyDraft(template)}>
@@ -1094,12 +1152,17 @@
     </div>
   {/if}
 
+  <!-- The composer docks at the bottom of the page, under the work it files,
+       the way Chat, Build and Design keep theirs: the list reads top-down and
+       the place to add to it stays in reach however long the list grows. -->
+  <div class="task-dock" class:open={detailsOpen}>
   <!-- COMPOSER-10 — the same shell Chat, Build and Design use. What differs is
        the primary action and the one control specific to planning work: when
        it should run. Title, parent, priority, repeat, start time and model are
        derived or behind Details. -->
   <Composer
     ariaLabel="Plan work"
+    keepOpen={creating || attachOpen || projectPickerOpen || detailsOpen || voiceActive || attachStore.items.length > 0 || attachStore.uploading}
     cardClass="composer-task"
     inputId="task-instruction"
     inputLabel="What should Raiker do?"
@@ -1119,7 +1182,12 @@
           : cadence === "routine"
             ? "e.g. Review today's priorities and flag what slipped"
             : "Describe the work, the outcome you want, and anything it must not do.",
+      title: sendHint(uiPrefs.sendKey).replace("to send", `to ${primaryAction(cadence).toLowerCase()}`),
       disabled: creating,
+      onkeydown: onKeydown,
+      onselect: trackPromptSelection,
+      onkeyup: trackPromptSelection,
+      onclick: trackPromptSelection,
     }}
     onsubmit={() => void createTask()}
   >
@@ -1132,9 +1200,6 @@
         draftPreserved={Boolean(objective.trim())}
       />
       <ComposerChips store={attachStore} disabled={creating} />
-      {#if attachOpen}
-        <ComposerAttachPanel store={attachStore} disabled={creating} idPrefix="task" />
-      {/if}
       {#if projectPickerOpen}
         <div class="project-choice" role="group" aria-label="Choose a project">
           <label for="task-project-choice">Project for this work</label>
@@ -1162,6 +1227,9 @@
     {/snippet}
 
     {#snippet below()}
+      {#if attachOpen}
+        <ComposerAttachPanel store={attachStore} disabled={creating} idPrefix="task" onclose={() => { attachOpen = false; instructionEl?.focus(); }} />
+      {/if}
       {#if detailsOpen}
         <!-- COMPOSER-10 — "scheduling details expand only after requested". The
              summary above stays visible while they are open, so opening the
@@ -1222,7 +1290,7 @@
                   <span class="preview-heading">Next {upcoming.length === 1 ? "run" : "runs"}</span>
                   <ol>
                     {#each upcoming as run, index (index)}
-                      <li>{localDateTime(run, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</li>
+                      <li>{localDateTime(run, RUN_TIME)}</li>
                     {/each}
                   </ol>
                   {#if cadence === "routine"}
@@ -1288,6 +1356,16 @@
                 <option value="high">High</option>
               </select>
             </label>
+            {#if personas.length > 0}
+            <label class="answer-as">
+              Answer as
+              <select class="select" bind:value={personaId}>
+                <option value="">Raiker, no persona</option>
+                {#each personas as persona (persona.persona_id)}<option value={persona.persona_id}>@{persona.name}</option>{/each}
+              </select>
+              <small class="zone">Every run follows this persona and has only the tools it keeps.</small>
+            </label>
+          {/if}
             {#if buildAvailable}
               <div class="chip-row method" role="group" aria-label="How to work">
                 <button
@@ -1343,9 +1421,10 @@
         disabled={creating}
         onchoose={runComposerAction}
       />
-      <!-- The one control planning work needs that asking a question does not.
-           Collapsed it still says what was chosen, so the menu being closed
-           never means the timing is invisible. -->
+      <ComposerContext facts={contextFacts} disabled={creating} />
+      <!-- The one control planning work needs that asking a question does not,
+           where Chat and Build keep their mode. Collapsed it still says what
+           was chosen, so the timing is never invisible. -->
       <TaskScheduleMenu
         bind:timing
         bind:runMode
@@ -1355,46 +1434,42 @@
         summary={schedule}
         disabled={creating}
       />
-      <ComposerContext facts={contextFacts} disabled={creating} />
-    {/snippet}
-
-    {#snippet right()}
       <ModelPicker
         {profiles}
         catalogues={modelCatalogues()}
+        loading={!modelsKnown()}
         {selectedProfile}
         bind:profileId={modelProfile}
         bind:model
+        disabled={creating}
         onchosen={(profileId, chosen) => void rememberSurfaceModel(surface, profileId, chosen)}
         onreset={() => void forgetSurfaceModel(surface)}
       />
-      <button
-        type="submit"
-        class="btn btn-primary send"
-        disabled={creating ||
-          attachStore.uploading ||
-          modelBlocked ||
-          !objective.trim() ||
-          (wantsStartTime && !scheduledAt) ||
-          endsBeforeFirst}
-      >
-        <Icon name={creating ? "clock" : "send"} size="sm" />
-        <span class="send-label"
-          >{creating
-            ? "Saving…"
-            : attachStore.uploading
-              ? "Uploading…"
-              : primaryAction(cadence)}</span
-        >
-      </button>
     {/snippet}
 
-    {#snippet hint()}
-      {#if upcoming[0]}
-        Next run: {localDateTime(upcoming[0])} · {scheduleZone()}
-      {:else}
-        {title ? `Filed as “${title}”` : "Describe the work to begin"}
-      {/if}
+    {#snippet right()}
+      <VoiceDictationControl
+        showPrivacy={false}
+        draft={objective}
+        selectionStart={promptSelectionStart}
+        selectionEnd={promptSelectionEnd}
+        runtime={speechRuntime}
+        cloudLabel={speechCloudLabel}
+        cloudProfile={speechCloudProfile}
+        disabled={creating}
+        onchange={onVoiceDraft}
+        onactivechange={(active) => (voiceActive = active)}
+      />
+      <SendButton
+        label={primaryAction(cadence)}
+        busyLabel={creating ? "Saving…" : attachStore.uploading ? "Uploading…" : ""}
+        disabled={!canCreate}
+      />
+    {/snippet}
+
+    {#snippet footer()}
+      <DataLocationLine location={dataLocation} attachments={attachStore.items.length} />
+      {#if upcoming[0]}<p class="next-run">Next run: {localDateTime(upcoming[0], RUN_TIME)} · {scheduleZone()}</p>{/if}
     {/snippet}
   </Composer>
 
@@ -1402,15 +1477,19 @@
 </section>
 
 <style>
-  .tasks{width:100%}.tasks header,.task-main,footer,.history-row{align-items:flex-start;display:flex;gap:var(--space-3);justify-content:space-between}.tasks header{margin-bottom:var(--space-4)}h3,h4{margin:0}.task p{color:var(--text-2);font-size:var(--text-sm);margin:.35rem 0 0}.summary{align-items:baseline;display:flex;gap:var(--space-4);margin:0 auto 0 var(--space-3);align-self:center}.summary span{color:var(--text-2);font-size:var(--text-sm)}.summary strong{color:var(--text-1);font-size:var(--text-base)}.work-list,.history{display:grid;gap:var(--space-2);margin-top:var(--space-4)}.task{margin-left:calc(var(--depth) * 1.15rem);max-width:calc(100% - var(--depth) * 1.15rem)}.task-title{display:flex;gap:.5rem}.branch{color:var(--accent);min-width:.8rem}.task h4{font-size:var(--text-base)}.task-attachments{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}.task-attachments span{align-items:center;background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-2);display:flex;font-size:var(--text-xs);gap:.3rem;max-width:100%;overflow-wrap:anywhere;padding:.35rem .5rem}.step{color:var(--accent)!important}.continuing{align-items:center;background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:var(--r-sm);color:var(--text-1)!important;display:flex;font-size:var(--text-sm);gap:.4rem;margin-top:.6rem!important;padding:.4rem .6rem}.blocked{align-items:center;background:var(--warn-soft);border:1px solid var(--warn-border);border-radius:var(--r-sm);color:var(--text-1)!important;display:flex;flex-wrap:wrap;font-size:var(--text-sm);gap:.4rem;margin-top:.6rem!important;padding:.4rem .6rem}.recovery{align-items:center;display:flex;flex-wrap:wrap;gap:.35rem;margin-left:auto}.recovery-note{color:var(--text-3);font-size:var(--text-xs)}.progress{background:var(--sunken);border-radius:var(--r-pill);height:6px;margin-top:.7rem;overflow:hidden}.progress div{background:var(--accent);height:100%}footer{align-items:center;color:var(--text-3);font-size:var(--text-xs);margin-top:.8rem}.task-actions{align-items:center;display:flex;flex-wrap:wrap;gap:.4rem}.thread-link{align-items:center;display:inline-flex;gap:.3rem;text-decoration:none}.history-row{align-items:center;border-bottom:1px solid var(--border);padding:.65rem 0}.history-row span:last-child{color:var(--text-3);font-size:var(--text-sm)}.history-main{display:grid;gap:.15rem;min-width:0;flex:1 1 auto}.when{color:var(--text-3);font-size:var(--text-sm);white-space:nowrap}.history-title{color:var(--text-1);text-decoration:none}.history-title:hover{text-decoration:underline}.outcome{color:var(--text-2);font-size:var(--text-sm);margin:.4rem 0 0}.history-main .outcome{margin:0}.delivery-failed{align-items:center;color:var(--warn-text,var(--text-1));display:flex;flex-wrap:wrap;font-size:var(--text-sm);gap:.35rem;margin:0}.notice{color:var(--success);margin:var(--space-3) 0}
+  .toolbar-actions { display: flex; gap: var(--space-2); }
+    .tasks{width:100%}.tasks header,.task-main,footer,.history-row{align-items:flex-start;display:flex;gap:var(--space-3);justify-content:space-between}.tasks header{margin-bottom:var(--space-4)}h2,h3{margin:0}h2{font-size:var(--text-lg)}.task p{color:var(--text-2);font-size:var(--text-sm);margin:.35rem 0 0}.summary{align-items:baseline;display:flex;gap:var(--space-4);margin:0 auto 0 var(--space-3);align-self:center}.summary span{color:var(--text-2);font-size:var(--text-sm)}.summary strong{color:var(--text-1);font-size:var(--text-base)}.work-list,.history{display:grid;gap:var(--space-2);margin-top:var(--space-4)}.task{margin-left:calc(var(--depth) * 1.15rem);max-width:calc(100% - var(--depth) * 1.15rem)}.task-title{display:flex;gap:.5rem}.branch{color:var(--accent);min-width:.8rem}.task h3{font-size:var(--text-base)}.task-attachments{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}.task-attachments span{align-items:center;background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-2);display:flex;font-size:var(--text-xs);gap:.3rem;max-width:100%;overflow-wrap:anywhere;padding:.35rem .5rem}.step{color:var(--accent)!important}.continuing{align-items:center;background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:var(--r-sm);color:var(--text-1)!important;display:flex;font-size:var(--text-sm);gap:.4rem;margin-top:.6rem!important;padding:.4rem .6rem}.blocked{align-items:center;background:var(--warn-soft);border:1px solid var(--warn-border);border-radius:var(--r-sm);color:var(--text-1)!important;display:flex;flex-wrap:wrap;font-size:var(--text-sm);gap:.4rem;margin-top:.6rem!important;padding:.4rem .6rem}.recovery{align-items:center;display:flex;flex-wrap:wrap;gap:.35rem;margin-left:auto}.recovery-note{color:var(--text-3);font-size:var(--text-xs)}.progress{background:var(--sunken);border-radius:var(--r-pill);height:6px;margin-top:.7rem;overflow:hidden}.progress div{background:var(--accent);height:100%}footer{align-items:center;color:var(--text-3);font-size:var(--text-xs);margin-top:.8rem}.task-actions{align-items:center;display:flex;flex-wrap:wrap;gap:.4rem}.thread-link{align-items:center;display:inline-flex;gap:.3rem;text-decoration:none}.history-row{align-items:center;border-bottom:1px solid var(--border);padding:.65rem 0}.history-row span:last-child{color:var(--text-3);font-size:var(--text-sm)}.history-main{display:grid;gap:.15rem;min-width:0;flex:1 1 auto}.when{color:var(--text-3);font-size:var(--text-sm);white-space:nowrap}.history-title{color:var(--text-1);text-decoration:none}.history-title:hover{text-decoration:underline}.outcome{color:var(--text-2);font-size:var(--text-sm);margin:.4rem 0 0}.history-main .outcome{margin:0}.delivery-failed{align-items:center;color:var(--warn-text,var(--text-1));display:flex;flex-wrap:wrap;font-size:var(--text-sm);gap:.35rem;margin:0}.notice{color:var(--success);margin:var(--space-3) 0}
   /* COMPOSER-10 — the details, when asked for. A grid rather than a column so
      four short fields do not become four full-width rows. */
   .task-details{display:grid;gap:var(--space-3);margin:var(--space-2) 0}
   /* UX-TASK-03 — Schedule and Organisation are two groups, each a grid of its
      own short fields, so four of them do not become four full-width rows. */
-  .detail-group{display:grid;gap:var(--space-3);grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);min-width:0}
-  .detail-group legend{padding:0 .35rem;color:var(--text-3);font-size:var(--text-xs);font-weight:650;}
-  .task-details label{color:var(--text-2);display:grid;font-size:var(--text-sm);gap:.35rem}
+  .detail-group{display:grid;gap:var(--space-3);grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);min-width:0}
+  .detail-group legend{padding:0 .35rem;color:var(--text-3);font-size:var(--text-xs);font-weight:500;}
+  /* Starts at the top: labels in one row share its height, and a shorter one must
+     not spread its box to fill it. */
+  .task-details label{align-content:start;color:var(--text-2);display:grid;font-size:var(--text-sm);gap:.35rem}
+  .task-details label :is(.input,.select) { width:100%; }
   .parent-toggle,.method{align-self:end;justify-self:start}
   .preview-empty{grid-column:1/-1;margin:0;color:var(--warn,var(--text-2));font-size:var(--text-sm)}
   .zone{color:var(--text-3);font-size:var(--text-xs)}
@@ -1418,7 +1497,7 @@
      a fourth field squeezed beside Parent work. */
   .preview{grid-column:1/-1;display:grid;gap:.25rem;padding:var(--space-3);border: 1px solid var(--accent-border);background:var(--sunken);border-radius:var(--r-sm)}
   .preview-heading{color:var(--text-3);font-size:var(--text-xs);}
-  .preview ol{margin:0;padding-left:1.1rem;display:grid;gap:.1rem;color:var(--text-1);font-size:var(--text-sm)}
+  .preview ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.1rem var(--space-4);color:var(--text-1);font-size:var(--text-sm)}
   .preview small{color:var(--text-2);font-size:var(--text-xs)}
   /* The one control planning work needs that asking a question does not. It
      reads as a composer control rather than as a form field, because that is
@@ -1427,15 +1506,22 @@
   /* QUI-G01 — the dock sits at the bottom of the room Work leaves under its
      tab strip (about 4rem with its gap); the full content height pushed the
      page 9 px past one screen at 1440×900. */
-  .tasks{display:flex;flex-direction:column;min-height:calc(var(--content-h,calc(100dvh - 9rem)) - 4.25rem)}
-  .task-dock{position:sticky;bottom:0;z-index:2;margin-top:auto;padding-top:var(--space-5);background:linear-gradient(to bottom,transparent,var(--bg) var(--space-5))}
-  .task-dock .templates{margin:0 auto var(--space-3)}
-  /* FIXED-1389 — the starters sit under the card, centred on its width, in the
-     same quiet bordered shape as Chat's. */
-  .templates{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-2);width:min(calc(100% - 2 * var(--space-4)),47.5rem);margin:0 auto var(--space-5)}
-  .template{display:inline-flex;align-items:center;gap:.4rem;min-height:2.25rem;padding:0 .85rem;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:var(--text-sm);font-weight:400;cursor:pointer}
-  .template:hover{color:var(--text-1)}
-  .template:hover{border-color:var(--accent-border);background:var(--accent-soft)}
+  .tasks{display:flex;flex-direction:column;min-height:calc(var(--content-h,calc(100dvh - 9rem)) - 4.0625rem)}
+  @media (max-width:1023px){.tasks{min-height:calc(var(--content-h,calc(100dvh - 9rem)) - 4.3125rem)}}
+  /* Down to the page's edge: stopping at its padding left a strip of the list
+     showing under the composer. */
+  .task-dock{position:sticky;bottom:calc(-1 * var(--space-5));margin-bottom:calc(-1 * var(--space-5));z-index:2;margin-top:auto;margin-inline:calc(-1 * var(--space-1));padding:var(--space-5) var(--space-1);background:linear-gradient(to bottom,transparent,var(--bg) var(--space-5))}
+  /* An open form can be taller than the room left, so it joins the page instead of covering it. */
+  .task-dock.open{position:static}
+  /* FIXED-1389 — centred on the composer's width, in the same quiet bordered
+     shape as Chat's starters. */
+  .templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:var(--space-2);width:min(100%,34rem);margin:var(--space-5) auto 0}
+  /* One column for the list and the composer under it, as in Chat and on Home.
+     The board keeps the page's width for its columns. */
+  .tasks:not(.board) > :global(:not(header, .task-dock, .templates)){width:100%}
+  .template{display:flex;text-align:left;align-items:center;gap:.4rem;padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--r-md);background:var(--control-fill);color:var(--text-1);font-size:var(--text-sm);font-weight:400;cursor:pointer}
+  .template :global(svg){flex:none}
+  .template:hover{background:var(--control-fill-hover)}
   .template:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
   .project-choice{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin:0 0 var(--space-2)}
   .project-choice label{color:var(--text-2);font-size:var(--text-sm)}
@@ -1460,5 +1546,16 @@
   /* Wins over `.task-details label`'s grid: the box sits beside its words. */
   .task-details .deliver-consent { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-1); }
   .deliver small { flex-basis: 100%; color: var(--text-2); }
+  .next-run { margin: 0; font-size: var(--text-xs); color: var(--text-3); }
   .results-go { margin: 0; font-size: var(--text-xs); color: var(--text-3); }
+  .beside { margin-left: var(--space-1); }
+  .history-row .btn { white-space: nowrap; }
+  /* A phone: what the work was takes the row, and its state and actions go
+     under it. One line of them squeezed the answer to a sliver and pushed the
+     page sideways. The whole answer is behind the title. */
+  @media (max-width: 40rem) {
+    .history-row, footer { flex-wrap: wrap; justify-content: flex-start; row-gap: var(--space-2); }
+    .history-main, .task-actions { flex: 1 1 100%; }
+    .history-main .outcome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  }
 </style>

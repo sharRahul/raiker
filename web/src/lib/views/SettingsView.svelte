@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { keepInView } from "../keepInView";
   import { failure } from "../errorCopy";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { applyAccent, loadAccent, saveAccent, type Accent } from "../accent";
+  import { applyIconChoice, loadIconChoice, saveIconChoice, type IconChoice } from "../theme";
   import { applyTheme, loadThemeChoice, saveThemeChoice, type ThemeChoice } from "../theme";
   import PageState from "../components/PageState.svelte";
   import { api, ApiError } from "../api";
@@ -27,12 +30,18 @@
   import {
     ADVANCED_SETTINGS,
     SECTION_ALIASES,
+    COMPUTER_SECTIONS_NOTE,
     SETTINGS_SECTIONS as SECTIONS,
+    listedSections,
     advancedSettingFromHash,
     type AdvancedSetting,
   } from "../settingsSections";
+  import { isPhone, onAnotherDevice } from "../phone.svelte";
+
+  const elsewhere = onAnotherDevice();
+  const LISTED = listedSections(elsewhere);
   /** Group names in rail order, taken from the sections themselves (the Settings grouping). */
-  const GROUPS = [...new Set(SECTIONS.map((section) => section.group))];
+  const GROUPS = [...new Set(LISTED.map((section) => section.group))];
 
   let { principal = "—", tab = "general" }: { principal?: string; tab?: string } = $props();
 
@@ -46,10 +55,31 @@
     typeof window === "undefined" ? "runtime" : advancedSettingFromHash(window.location.hash),
   );
   $effect(() => {
-    const read = () => (advancedKind = advancedSettingFromHash(window.location.hash));
+    const read = () => {
+      advancedKind = advancedSettingFromHash(window.location.hash);
+      atList = namesNoSection();
+    };
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   });
+  /**
+   * A phone has no room for the rail beside a section, and as a strip it ran
+   * off the side. There Settings is a list, and each section a page with a way
+   * back: `#/settings` is the list, an address naming a section is the section.
+   */
+  const phone = $derived(isPhone());
+  const namesNoSection = () => typeof window !== "undefined" && /^#\/settings\/?(?:\?(?!.*\b(?:tab|section)=).*)?$/.test(window.location.hash);
+  let atList = $state(namesNoSection());
+  const listing = $derived(phone && atList);
+  let layoutElement = $state<HTMLElement>();
+  async function backToList() {
+    const left = active;
+    atList = true;
+    window.location.hash = "#/settings";
+    await tick();
+    layoutElement?.querySelector<HTMLElement>(`[data-section="${left}"]`)?.focus();
+  }
+
   function selectAdvanced(next: AdvancedSetting) {
     advancedKind = next;
     window.location.hash = `#/settings?tab=advanced&kind=${next}`;
@@ -91,7 +121,19 @@
   const initialTheme = loadThemeChoice();
   let confirmedTheme = $state<ThemeChoice>(initialTheme);
   let themeDraft = $state<ThemeChoice>(initialTheme);
-  const themeDirty = $derived(themeDraft !== confirmedTheme);
+  const initialAccent = loadAccent();
+  let confirmedAccent = $state<Accent>(initialAccent);
+  let accentDraft = $state<Accent>(initialAccent);
+  const initialIcon = loadIconChoice();
+  let confirmedIcon = $state<IconChoice>(initialIcon);
+  let iconDraft = $state<IconChoice>(initialIcon);
+  const themeDirty = $derived(themeDraft !== confirmedTheme || accentDraft !== confirmedAccent || iconDraft !== confirmedIcon);
+
+  function chooseIcon(value: IconChoice) {
+    iconDraft = value;
+    applyIconChoice(value);
+    saveState = "idle";
+  }
   /** Anything this page would lose by leaving: a server key or the theme. */
   const unsaved = $derived(dirty || themeDirty);
   const markedSections = $derived(
@@ -103,6 +145,12 @@
   function chooseTheme(value: ThemeChoice) {
     themeDraft = value;
     applyTheme(value);
+    saveState = "idle";
+  }
+
+  function chooseAccent(value: Accent) {
+    accentDraft = value;
+    applyAccent(value);
     saveState = "idle";
   }
 
@@ -130,6 +178,9 @@
       revision = s.revision;
       status = s.status;
       loaded = true;
+      // The value chosen early may be the one already stored, which is nothing
+      // to save: left marked, no Save could clear it and the page held the owner.
+      recomputeDirty();
     } catch (e) {
       loadError = failure("Settings could not be read", "No setting was changed.", "Reload the page.", e);
     }
@@ -231,6 +282,10 @@
       // Only the theme changed: it is this device's, so nothing goes to the server.
       saveThemeChoice(themeDraft);
       confirmedTheme = themeDraft;
+      saveAccent(accentDraft);
+      confirmedAccent = accentDraft;
+      saveIconChoice(iconDraft);
+      confirmedIcon = iconDraft;
       saveState = "saved";
       saveDetail = null;
       return;
@@ -268,6 +323,10 @@
       if (themeDirty) {
         saveThemeChoice(themeDraft);
         confirmedTheme = themeDraft;
+        saveAccent(accentDraft);
+        confirmedAccent = accentDraft;
+        saveIconChoice(iconDraft);
+        confirmedIcon = iconDraft;
       }
       // DEC-21a — quiet hours are evaluated on the server; tell the dock and
       // the approval card to re-read them now rather than at their next tick.
@@ -323,6 +382,10 @@
     settings = { ...serverSettings };
     themeDraft = confirmedTheme;
     applyTheme(confirmedTheme);
+    iconDraft = confirmedIcon;
+    accentDraft = confirmedAccent;
+    applyAccent(confirmedAccent);
+    applyIconChoice(confirmedIcon);
     keySection = {};
     dirty = false;
     dirtySections = [];
@@ -333,6 +396,9 @@
   function selectSection(id: string) {
     active = id;
     window.location.hash = `#/settings?tab=${encodeURIComponent(id)}`;
+    if (!phone) return;
+    atList = false;
+    void tick().then(() => layoutElement?.querySelector<HTMLElement>(".back")?.focus());
   }
 
   /**
@@ -368,6 +434,8 @@
       // what is actually kept, not what was being tried.
       applyAppearance(serverSettings);
       applyTheme(confirmedTheme);
+      applyAccent(confirmedAccent);
+      applyIconChoice(confirmedIcon);
     };
   });
 </script>
@@ -398,8 +466,9 @@
   {/if}
 </div>
 
-<div class="settings-layout">
-  <nav class="section-rail" aria-label="Settings sections">
+<div class="settings-layout" class:listing bind:this={layoutElement}>
+  {#if !phone || listing}
+  <nav class="section-rail" aria-label="Settings sections" use:keepInView={active}>
     <!-- The group order is derived from the one list rather than
          restated here, so a new section joins its group without touching this
          file. Hard-coding the names is exactly the two-lists-that-can-disagree
@@ -407,23 +476,30 @@
     {#each GROUPS as group (group)}
       <div class="rail-section" role="group" aria-label={`${group} settings`}>
         <p class="rail-group">{group}</p>
-        {#each SECTIONS.filter((section) => section.group === group) as section (section.id)}
+        {#each LISTED.filter((section) => section.group === group) as section (section.id)}
           <button
             type="button"
             class="rail-item"
-            class:active={active === section.id}
-            aria-current={active === section.id ? "page" : undefined}
+            class:active={!listing && active === section.id}
+            aria-current={!listing && active === section.id ? "page" : undefined}
+            data-section={section.id}
             onclick={() => selectSection(section.id)}
           >
-            <Icon name={section.icon} size="md" /><span>{section.label}</span>{#if markedSections.includes(section.id)}<span class="dirty-dot" aria-label="Unsaved changes"></span>{/if}
+            <Icon name={section.icon} size="md" /><span>{section.label}</span>{#if markedSections.includes(section.id)}<span class="dirty-dot" aria-label="Unsaved changes"></span>{/if}{#if listing}<Icon name="chevron-right" size="sm" />{/if}
           </button>
         {/each}
       </div>
     {/each}
+    {#if elsewhere}<p class="computer-note"><Icon name="host" size="sm" /><span>{COMPUTER_SECTIONS_NOTE}</span></p>{/if}
   </nav>
+  {:else}
+    <button type="button" class="btn btn-ghost back" onclick={() => void backToList()}><Icon name="chevron-left" size="sm" /> All settings</button>
+  {/if}
 
   <div class="section-body">
-    {#if active === "general"}
+    {#if listing}
+      <!-- The list is the page; a section opens in its place. -->
+    {:else if active === "general"}
       <General {settings} {save} />
     {:else if active === "account"}
       <Account {settings} {save} {status} />
@@ -432,7 +508,7 @@
     {:else if active === "notification"}
       <Notification {settings} {save} />
     {:else if active === "personalisation"}
-      <Personalisation {settings} {save} theme={themeDraft} {chooseTheme} />
+      <Personalisation {settings} {save} theme={themeDraft} {chooseTheme} accent={accentDraft} {chooseAccent} iconChoice={iconDraft} {chooseIcon} />
     {:else if active === "security"}
       <SecurityLogin />
     {:else if active === "privacy"}
@@ -491,14 +567,15 @@
     grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
     gap: var(--space-6);
     align-items: start;
-    max-width: 78rem;
   }
   .section-rail {
     display: flex;
     flex-direction: column;
     gap: 2px;
     position: sticky;
-    top: var(--space-4);
+    /* The page's own padding already clears the top bar; counting the bar
+       again moved the rail 60 px between short and long pages. */
+    top: 0;
   }
   .rail-section { display: grid; gap: 2px; }
   .rail-section + .rail-section { margin-top: var(--space-4); }
@@ -513,13 +590,16 @@
     font: inherit;
     cursor: pointer;
   }
-  .rail-item:hover {
-    background: var(--sunken);
+  /* Touch leaves a hover behind on whatever lands under the finger. */
+  @media (hover: hover) {
+    .rail-item:hover {
+      background: var(--sunken);
+    }
   }
   .rail-item.active {
     background: var(--accent-soft);
     color: var(--accent);
-    font-weight: 600;
+    font-weight: 500;
   }
   .section-body {
     min-width: 0;
@@ -532,8 +612,37 @@
   /* A navigation group label, which the finding names as a place
      for sentence case. Caps at 2xs with .09em tracking was four typographic
      devices doing the job of one. */
-  .rail-group { margin: var(--space-2) var(--space-3); color: var(--text-3); font-size: var(--text-xs); font-weight: 650; }
+  .rail-group { margin: var(--space-2) var(--space-3); color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   .dirty-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--warning); }
   .save-bar { position: sticky; bottom: var(--space-3); z-index: var(--z-raised); width: 100%; margin-top: var(--space-5); padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); }
   .save-bar div { display: flex; gap: var(--space-2); }
+  /* At 200% zoom the rail and a card no longer fit side by side: the rail
+     becomes wrapping rows above the page, and the card gets the whole width. */
+  @media (max-width: 960px) {
+    .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .section-rail { position: static; gap: var(--space-2); }
+    .rail-section { display: flex; flex-wrap: wrap; align-items: center; }
+    .rail-section + .rail-section { margin-top: 0; }
+    .rail-group { width: 7.5rem; margin: 0; }
+  }
+  .computer-note { display: flex; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0 var(--space-3); color: var(--text-2); font-size: var(--text-sm); }
+  .computer-note :global(svg) { flex: none; margin-top: .15rem; }
+  .back { justify-self: start; min-height: 2.75rem; margin-left: calc(-1 * var(--space-3)); }
+  /* A narrow window or a phone on its side: one row to swipe. */
+  @media (min-width: 40.01rem) and (max-width: 47.9rem) {
+    .section-rail { flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-2)); }
+    .rail-section { flex-wrap: nowrap; flex: none; }
+    .rail-group { display: none; }
+    .rail-item { white-space: nowrap; }
+    .computer-note { flex: 0 0 18rem; margin: 0; }
+  }
+  /* A phone held upright: the list is the page. */
+  @media (max-width: 40rem) {
+    .settings-layout { gap: var(--space-2); }
+    .section-rail { gap: var(--space-4); }
+    .rail-section { display: grid; gap: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); overflow: hidden; }
+    .rail-group { width: auto; padding: var(--space-3) var(--space-3) var(--space-1); }
+    .rail-item { grid-template-columns: auto 1fr auto auto; min-height: 3rem; border-radius: 0; }
+    .rail-item + .rail-item { border-top: 1px solid var(--border); }
+  }
 </style>

@@ -52,18 +52,18 @@
   }
   .marker {
     color: var(--text-3);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.5;
   }
   li.met .marker { color: var(--ok); }
   .text { display: grid; gap: 0.05rem; }
-  .name { color: var(--text-2); font-weight: 600; }
+  .name { color: var(--text-2); font-weight: 500; }
   li.met .name { color: var(--text-1); }
   .note { color: var(--text-3); font-size: var(--text-xs); }
   .summary {
     margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--ok);
   }
   .summary.blocked { color: var(--warn); }

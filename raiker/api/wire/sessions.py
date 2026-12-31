@@ -27,6 +27,33 @@ class TurnReceiptFallback(TypedDict):
     reason: str
 
 
+class TurnReceiptStage(TypedDict):
+    """How long one part of a turn took."""
+
+    stage: Literal["model_load", "prompt", "waiting", "file_read", "tools", "writing"]
+    ms: int
+    #: True when the model's own server timed it; false when Raiker measured it.
+    reported: bool
+
+
+class TurnReceiptFailedRead(TypedDict):
+    """A file read that did not happen, and how often the turn tried it."""
+
+    path: str
+    reason: str
+    times: int
+    #: Files of the same name in the turn's repository, once a read has failed twice.
+    suggestions: list[str]
+
+
+class TurnReceiptToolset(TypedDict):
+    """The named toolset a turn was limited to."""
+
+    name: str
+    #: ``missing`` or ``damaged`` when it could not be read and the turn had no optional tools.
+    problem: str | None
+
+
 class TurnReceipt(TypedDict):
     """QUI-F16 — what one turn used, read, changed and sent, from its own records."""
 
@@ -52,6 +79,16 @@ class TurnReceipt(TypedDict):
     #: Streamed output tokens per second, first token to finish; ``None`` when
     #: no request was streamed and timed (or too briefly to say).
     tokens_per_second: float | None
+    #: Milliseconds of model requests and tools, without time spent waiting for a
+    #: decision; ``None`` when no request was timed.
+    duration_ms: int | None
+    #: Elapsed time by stage, in order; a stage nothing timed is left out.
+    stages: list[TurnReceiptStage]
+    #: The files actually opened, by the path Raiker resolved.
+    files: list[str]
+    failed_reads: list[TurnReceiptFailedRead]
+    #: Null when the turn had no toolset.
+    toolset: TurnReceiptToolset | None
 
 
 class TaskReceipt(TypedDict):
@@ -71,6 +108,10 @@ class TaskReceipt(TypedDict):
     reads: dict[str, int]
     changes: list[TurnReceiptLine]
     left_computer: list[str]
+    #: Working time summed across the timed turns; ``None`` when none was timed.
+    duration_ms: int | None
+    #: Output tokens per second across every timed request in those turns.
+    tokens_per_second: float | None
 
 
 class BuildCheckRow(TypedDict):

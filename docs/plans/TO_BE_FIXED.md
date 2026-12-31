@@ -1,3 +1,186 @@
+## Raiker Notes as a source-grounded notebook — planned for later (2026-12-31)
+
+The owner wants Notes to work like a research notebook: you add your own sources, and Raiker answers
+from them. Not started; the design comes first. Questions to settle:
+
+- **Sources.** Which files, pages and chats a notebook can hold, and its limits on a local model.
+- **Answers.** Every answer uses only the notebook's sources, cites the passage, and says when they
+  do not cover the question.
+- **Outputs.** Summaries, study guides, timelines and a spoken overview, and which work offline.
+- **What exists.** How this builds on Notes, Library, search and Memory, rather than beside them.
+
+## Homebrew and winget installs — not started (2026-12-29)
+
+Owners install Raiker from GitHub Releases only. Both package managers can point
+to the installers a release already builds
+([Releasing Raiker](../guide/releasing.md)), so neither needs a new build. Both
+need a published release with stable download URLs.
+
+- **Homebrew (macOS).** Add a cask for `Raiker-<v>-macos-arm64.dmg`, starting in a
+  tap the owner controls. **Check first:** whether it accepts an app that is not
+  notarised by Apple. A tap the owner controls can still offer one.
+- **winget (Windows).** Submit a manifest for
+  `Raiker-<v>-windows-x86_64-setup.exe` to the community repository.
+  **Check first:** whether it accepts the self-signed beta certificate
+  ([IN-3](#windows-builds-are-signed-with-a-self-signed-beta-certificate-in-3)).
+- **Both.** Fill in the version and SHA-256 from the published release, decide how
+  package-manager upgrades work alongside Raiker's own signed updates, and test
+  install, upgrade and uninstall with the owner's data kept. Then add the commands
+  to `README.md` and [Getting started](../guide/getting-started.md).
+
+## Left open by the 2026-12-31 packaged macOS run
+
+- **T-08 stopped before the push and the draft pull request.** Raiker pushes only to GitHub, and the
+  run used a throwaway repository on the Mac. It needs a GitHub repository made for tests.
+- **An Apple signature must be put on the command runner before its fingerprint is recorded.**
+  Signing afterwards would stop commands in Build again.
+- **The model ticked a "merge" step although nothing was merged**, twice. The answer itself said so.
+- **A Build conversation waiting for Apply to project shows as Failed** in Recent chats.
+- **`qwen3.5:4b` did a planned answer but left every step unticked**, so the plan stayed at 0 of 4.
+- **Sending in Design was not run live**, as no image model is installed.
+
+## Left open by the 2026-12-30 Windows run
+
+- **A source install on Windows cannot use the WSL2 sandbox by itself.** Setup does not build
+  the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing` until the owner
+  builds one by hand ([troubleshooting](../guide/troubleshooting.md)). Installers include one.
+- **Signal on Windows was tested with a stand-in**, not the real signal-cli.
+- **A step can show its internal name after a quick decision.** When a decision is made while a
+  reopened conversation is still loading, its row can read `write_file` with no file name instead
+  of *Write file notes.md*. The answer and the record are right.
+- **Installers have not been tried on the owner's own Windows computer.** CI installs, opens and
+  removes them on Windows x86-64 and on Arm (emulated).
+- **Type checks run on Windows itself report five errors** that Linux and macOS do not:
+  `keyring` (two), `workspaces.py` (two) and `tests/test_promotion_link_races.py` (one). CI
+  checks the Linux and macOS settings only.
+- **Design and Notes took over 15 seconds once**, with four browsers and the whole test suite
+  running on the same computer. Alone they open in under 4.
+
+## Left open by the 2026-12-30 iPhone and iPad work
+
+- **A spoken conversation has not been held.** The voice engines are not installed on the test
+  computer, so **Talk to Raiker** was checked up to what it still needs.
+- **Only simulators were used.** Still to check: a real iPhone and iPad, another computer on the
+  network, and Raiker running on Windows or Linux.
+- **The phone layouts have not been used from a real second device.** They were checked in a
+  simulator, through an address Raiker treats as another device.
+- **Opening Raiker with the phone already on its side** can leave an empty band above the top
+  bar until the phone is turned.
+- **With a phone on its side in Safari, a waiting task copy leaves no room for the chat.** The
+  row with **Review** and **Apply to project** fills the space between the top bar and the
+  message box. Turning the phone upright shows the conversation again.
+- **Time and speed for Design research have not been checked with a real answer.** No image model
+  was connected on the test computer, so Design could not start one. Unit tests cover the line.
+- **A photo from a phone is slow with a small model.** It is sent at full size, so a 1.4 MB
+  photo became about 17,800 tokens and took `qwen3.5:4b` over a minute to read. Shrinking it
+  first would help.
+
+## Left open by the 2026-12-29 source setup
+
+- **Setup has not run on Linux.** The `source-setup` CI job covers it once it is pushed, but
+  not the Setup window. Windows has run both
+  ([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-windows)).
+- **A C compiler is still a separate step** on a computer without one, because it needs an
+  administrator. Installers include the runner. Once releases are published, setup could
+  download a ready-built runner and need neither Rust nor a compiler.
+
+## Left open by the 2026-12-29 channel and Memory fixes
+
+- **Not run against the real services.** Retrying, paging and one failing chat were tested
+  with stand-ins for Telegram, Discord and Slack. A long real Slack backlog still needs a
+  run, which needs an owner's bot token.
+- **The "another computer" page was tested without a window.** Ending SSH when the page
+  closes, and refusing another program's answer, are tested with a stand-in for `ssh`. A
+  real second computer still needs a run.
+- **A deletion can still come back when two things fail together.** If the deletion record
+  cannot be written and the database is then damaged too badly to read, an older backup
+  brings the deletion back. The restore says so. A second place to note deletions would
+  usually be on the same failing drive.
+- **Suggested speed-ups, not built.** Asking senders at the same time, refreshing only
+  what changed on a page and timing database queries have no measurement behind them yet.
+
+## Left open by the 2026-12-30 release review
+
+These need the release commit, its runners or the owner's accounts, and stand between this
+code and a public release.
+
+- **The public page has no way to install Raiker in one step.** There is no release
+  yet. After the first release, follow [the step in Releasing](../guide/releasing.md#after-the-first-release-is-published).
+- **Installers must pass on the release commit.** `desktop-package.yml` passed for Windows,
+  Linux and macOS arm64 on `43a953d3` (2026-12-31). It has to pass again on the commit that is
+  released, and macOS 26 itself is still untested.
+- **The new-version pop-up has not seen a real release**, because none is published. It ran
+  against a stand-in list; the real address was read once and answered with an empty one.
+  After the first release, check that an older copy offers it on macOS, Windows and Linux.
+- **The first start of a downloaded, unsigned app was not run by hand**: macOS's **Open
+  Anyway** and Windows' **Run anyway**. A run without certificates keeps
+  each target's SBOM in its workflow artifact and makes no combined SBOM or provenance
+  file. Updating over an older release is checked only in CI.
+- **The macOS minimum shuts out macOS 14 and 15**, although nothing in the app needs more than
+  14 (NumPy). Lowering it needs a build and a test on those versions, which this project has no
+  machine for; the owner chose macOS 26.
+- **A hosted model has not answered a first conversation** in these rounds, because no account
+  was available. A local model has
+  ([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-scrolling-setup-and-the-first-local-model)).
+- **No picture has been drawn by a real image provider**, so what Design reads from a prompt is
+  proven up to the request it sends (BUG-287).
+- **Opening a long Build session asks for two records per past turn at once** (its outcome and
+  its receipt). On a busy computer the next page then waits a few seconds for its own data.
+  They could be read only as each turn comes into view (`BuildOutcome.svelte`,
+  `TurnReceipt.svelte`).
+- **Idle processor use is 1.1%, just over the 1% target**, and memory over 24 hours has not
+  been measured ([targets](../guide/releasing.md#speed-targets)).
+
+## Left open by the 2026-12-30 page and pop-up review
+
+- **Add model has not connected a paid account since it changed.** The new step ran live
+  against a server on this computer. A hosted provider's key, refusal and workspace ID are
+  covered by unit tests only.
+- **RT-QUI-21 has not run since Add model changed.** Its steps are updated in
+  `quiet-ui-layout-live`, but it connects Anthropic and needs `RAIKER_LIVE_ANTHROPIC_KEY`.
+- **A finished task's history was not opened with real records**, and neither was the
+  comparison of two models: the review workspace had one model and no finished task.
+
+## Left open by the 2026-12-29 interface review
+
+- **No one has listened with a screen reader.** Names, roles, headings and
+  announcements were checked by an automated scan on every page. A person still
+  needs to use Chat and Approvals with VoiceOver, and with NVDA on Windows.
+- **The desktop window has not been checked on Linux.** macOS and Windows have been.
+
+## Left open by the 2026-12-29 round
+
+- **The window onto another computer has not run in the desktop shell.** Its SSH
+  part is tested (`desktop/test/remote.test.ts`); the page, menu and window need
+  one run in a built shell, against a real second computer.
+- **No live channel account was used.** Telegram, Discord and Slack receiving is
+  tested against recorded responses only.
+- **Canva shows an initial.** Its site answers a plain download with a bot check,
+  so its mark has to be saved by hand from its brand page.
+- **Origin of the newer logos.** The model-provider and messaging marks added in
+  this round came from MIT-licensed projects that do not name where each file was
+  first published. Check them against each brand's own page before a public release.
+- **Signal has not been linked to a real phone.** The real signal-cli's code was
+  read back correctly and a stand-in completes the rest; a scan needs the
+  owner's phone. What signal-cli prints after a scan was checked in its 0.14.11
+  source, not in a live run.
+- **signal-cli's local address has no sign-in.** While it runs, another program
+  on the computer could use the linked account. signal-cli offers a socket file
+  only the owner can open; Raiker sends over HTTP only today.
+- **Moonshot tool turns may stop early.** Its K3 models need their
+  `reasoning_content` sent back with each tool result, and Raiker does not keep
+  it. Chat without tools is not affected.
+- **The five newest providers have not been used with a key.** Their addresses and
+  model names come from each company's documentation, checked on 2026-12-29.
+  Perplexity's address has no web search of its own.
+- **A task filed from a toolset runs outside it.** The built-in sets leave out
+  creating tasks. An owner who adds it to their own set gets tasks with the usual
+  tools and approvals.
+- **Translations.** Only navigation labels use the catalogue, and no language
+  other than English exists.
+- **Llama 3 adds words** around a value when asked for only the value. The value
+  was right each time in the live run.
+
 ## Pillow advisory with no fixed release (2026-12-23)
 
 CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) covers every Pillow release up to 13.0.0,
@@ -1864,8 +2047,8 @@ To close: obtain a code-signing certificate (SignPath Foundation for open
 source, Azure Artifact Signing, or an OV certificate), replace the
 `WINDOWS_AUTHENTICODE_*` secrets, set `self_signed: false` and the new
 thumbprint in `desktop/signing/identities.json`, and add the publisher and
-leaf public-key SHA-256 to `WINDOWS_PUBLISHER_PINS`. macOS stays unsigned until
-an Apple Developer ID exists.
+leaf public-key SHA-256 to `WINDOWS_PUBLISHER_PINS`. Since 2026-12-30 no release
+needs a platform certificate; this stays open only as an improvement.
 
 ## AMD (Vulkan) owner-machine run (MD-2) — moved to beta.2
 

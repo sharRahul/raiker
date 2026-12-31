@@ -13,17 +13,14 @@ export const uiPrefs = $state<{
   responses: boolean;
   sendKey: SendKey;
   turnSummary: boolean;
-  statusBar: boolean;
 }>({
   inApp: true,
   desktop: false,
   responses: true,
   // QUI-C04 (2026-11-07) — which key sends a prompt; Enter unless chosen.
   sendKey: "enter",
-  // The one-line summary under a turn that did something, and the session
-  // status bar (model · context · cache). Both on unless switched off.
+  // The one-line summary under a turn that did something; on unless switched off.
   turnSummary: true,
-  statusBar: true,
 });
 
 /**
@@ -43,15 +40,15 @@ export function applyAppearance(settings: Record<string, unknown>): void {
   const font = settings["personalisation.font"];
   if (font === "mono" || font === "system") root.dataset.font = String(font);
   else delete root.dataset.font;
-  // QUI-F12 — conversation text has its own size, 110% unless chosen.
+  // QUI-F12 — conversation text has its own size, 100% unless chosen.
   root.style.setProperty("--chat-text-scale", String(chatTextScale(settings)));
 }
 
-/** QUI-F12 — the chat text size as a multiplier; 1.1 when nothing valid is stored. */
+/** QUI-F12 — the chat text size as a multiplier; 1 when nothing valid is stored. */
 export const CHAT_TEXT_SIZES = ["100", "110", "125", "140"] as const;
 export function chatTextScale(settings: Record<string, unknown>): number {
   const stored = settings["personalisation.chat_text_size"];
-  const size = (CHAT_TEXT_SIZES as readonly unknown[]).includes(stored) ? Number(stored) : 110;
+  const size = (CHAT_TEXT_SIZES as readonly unknown[]).includes(stored) ? Number(stored) : 100;
   return size / 100;
 }
 
@@ -66,7 +63,6 @@ export function applyUiPrefs(settings: Record<string, unknown>): void {
   uiPrefs.responses = settings["notification.interrupt.responses"] !== false;
   uiPrefs.sendKey = sendKeyFrom(settings);
   uiPrefs.turnSummary = settings["personalisation.turn_summary"] !== "off";
-  uiPrefs.statusBar = settings["personalisation.status_bar"] !== "off";
   // QUI-F11 — the desktop window keeps the account's tray choice.
   desktopBridge()?.setMinimizeToTray?.(settings["desktop.minimize_to_tray"] === true);
 }

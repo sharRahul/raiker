@@ -195,6 +195,11 @@ def queued_denial_outcome(*, tool_name: str, reasons: list[str]) -> dict[str, An
             "this turn. Do what you can without it, then tell the owner what is left."
             if reasons == ["capability_contained"]
             else
+            f"`{tool_name}` is outside the toolset the owner chose for this turn, so this call did not run. "
+            "Do not call it again in this turn. Do what you can without it, then tell the owner what is left "
+            "and that they can change the toolset under Tools."
+            if "tool_not_in_toolset" in reasons
+            else
             "Policy refused this call, so it did not run. The other calls in this "
             "batch were decided separately — do not assume they were refused too."
         ),
@@ -254,6 +259,7 @@ def approval_outcome(
     reason_code: str | None = None,
     replaced: bool = False,
     failed: bool = False,
+    owner_feedback: str | None = None,
 ) -> dict[str, Any]:
     """The tool result the model is handed when the turn resumes.
 
@@ -268,6 +274,20 @@ def approval_outcome(
     and an approval that was recorded but deliberately not executed for this
     capability.
     """
+    if not approved and owner_feedback and not replaced:
+        # The owner said no *and* what to do instead. Their words are the next
+        # instruction, but not permission: anything it takes asks again.
+        return {
+            "status": "rejected",
+            "executed": False,
+            "owner_feedback": owner_feedback,
+            "note": (
+                "The owner declined this action, so it did not run, and told you "
+                "what to do instead in owner_feedback. Follow that and continue. "
+                "It is not permission: propose any action it needs in the usual "
+                "way, and do not propose the declined action again unchanged."
+            ),
+        }
     if not approved:
         return {
             "status": "rejected",

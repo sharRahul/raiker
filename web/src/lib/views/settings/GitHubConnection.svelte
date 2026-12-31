@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { localDateTime } from "../../format";
   import { failure } from "../../errorCopy";
   import { postGithubAppManifest } from "../../githubAppLink";
   /**
@@ -377,7 +378,7 @@
         <p class="selected">
           Using <strong>{connection.selected.label}</strong>
           {#if connection.selected.account_login}as <strong>@{connection.selected.account_login}</strong>{/if}
-          {#if connection.selected.expires_at}· expires {new Date(connection.selected.expires_at).toLocaleString()}{/if}
+          {#if connection.selected.expires_at}· expires {localDateTime(new Date(connection.selected.expires_at))}{/if}
         </p>
       {/if}
     </div>
@@ -478,7 +479,7 @@
             <li class="item">
               <div>
                 <strong>{METHOD_LABEL[row.method] ?? row.label}</strong>
-                {#if row.selected}<span class="badge">In use</span>{/if}
+                {#if row.selected}<span class="badge tone-accent">In use</span>{/if}
                 <span class="detail">
                   {row.account_login ? `@${row.account_login}` : "account not checked yet"} · {row.status}
                   {#if !row.usable}· not available on this machine{/if}
@@ -539,7 +540,7 @@
                 <strong>{row.repository.replace("github.com/", "")}</strong>
                 <span class="detail">
                   {row.operations.join(", ")}{row.branch_pattern ? ` on ${row.branch_pattern}` : ""} ·
-                  until {new Date(row.expires_at).toLocaleString()}
+                  until {localDateTime(new Date(row.expires_at))}
                   {#if row.max_actions !== null}· {row.actions_used}/{row.max_actions} used{/if}
                 </span>
               </div>
@@ -708,7 +709,7 @@
         <input id="app-callback" class="input" autocomplete="off" bind:value={appCallback} placeholder="https://raiker.example/api/github/callback" />
         <label class="field-label" for="app-key">Private key file</label>
         <input id="app-key" class="input" autocomplete="off" bind:value={appKeyPath} placeholder="/etc/raiker/github-app.pem" />
-        <label class="check"><input type="checkbox" bind:checked={appWebhooks} /> Receive webhooks</label>
+        <label class="check"><input class="switch-input" type="checkbox" bind:checked={appWebhooks} /> Receive webhooks</label>
         <div class="actions">
           <button class="btn btn-primary" type="submit" disabled={busy || !appClientId.trim()}>Save</button>
           <button class="btn" type="button" onclick={validateApp} disabled={busy}>Validate</button>
@@ -755,7 +756,6 @@
   .item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .item strong { margin-right: var(--space-2); }
   .detail { display: block; color: var(--text-2); font-size: var(--text-xs); }
-  .badge { font-size: var(--text-xs); padding: 0 0.4rem; border-radius: var(--r-sm); background: var(--sunken); color: var(--text-2); }
   .check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
   .row, .delegate, .app { display: grid; gap: var(--space-2); }
   .delegate { margin-top: var(--space-4); }
@@ -765,6 +765,6 @@
   .risks { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .risks th, .risks td { text-align: left; padding: 0.3rem var(--space-2); border-bottom: 1px solid var(--border); }
   .risks th { color: var(--text-3); font-weight: 500; font-size: var(--text-xs); }
-  .advanced summary { cursor: pointer; font-weight: 600; }
+  .advanced summary { cursor: pointer; font-weight: 500; }
   .advanced[open] summary { margin-bottom: var(--space-3); }
 </style>

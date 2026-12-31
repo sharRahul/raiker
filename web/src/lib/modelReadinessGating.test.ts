@@ -15,6 +15,7 @@ import {
   blocksSending,
   isChoosableModel,
   readinessForProfile,
+  recheckStoppedModel,
   isReachableProfile,
   isRevalidating,
   readinessForSelection,
@@ -188,6 +189,39 @@ describe("background revalidation", () => {
     await revalidateSelectedModel();
 
     expect(selectedModelReadiness()?.readiness_state).toBe("ready");
+  });
+
+  it.each(["runtime_stopped", "unreachable"])("asks a model that was %s again, in case it is back", async (state) => {
+    const profile = { profile_id: "ollama", provider: "ollama", model: "qwen", configured: true, selected: true, ready: false, readiness_state: state };
+    const fetchMock = stubFetch({
+      "GET /api/models": { profiles: [profile], chat_profiles: [profile], current_profile_id: "ollama" },
+      "POST /api/model-readiness/check": { profile_id: "ollama", model: "qwen", state: "ready", ready: true },
+    });
+    setToken("test-token");
+    await revalidateSelectedModel();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("model-readiness/check"))).toBe(true);
+  });
+
+  it.each([
+    ["on this computer", { off_machine: false }, true],
+    ["of a service with no key", { off_machine: true }, false],
+  ])("asks a never-checked model %s only when asking can help", async (_where, extra, asked) => {
+    const profile = { profile_id: "lm-studio", provider: "lm-studio", model: "qwen", configured: true, selected: true, ready: false, readiness_state: "not_configured", ...extra };
+    const fetchMock = stubFetch({
+      "GET /api/models": { profiles: [profile], chat_profiles: [profile], current_profile_id: "lm-studio" },
+      "POST /api/model-readiness/check": { profile_id: "lm-studio", model: "qwen", state: "ready", ready: true },
+    });
+    setToken("test-token");
+    expect(await recheckStoppedModel(readinessForProfile(profile as unknown as ModelProfile))).toBe(asked);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("model-readiness/check"))).toBe(asked);
+  });
+
+  it("does not keep asking a model the owner has to fix", async () => {
+    const profile = { profile_id: "openai-hosted", provider: "openai", model: "gpt-4", configured: true, selected: true, ready: false, readiness_state: "authentication_failed" };
+    const fetchMock = stubFetch({ "GET /api/models": { profiles: [profile], chat_profiles: [profile], current_profile_id: "openai-hosted" } });
+    setToken("test-token");
+    await revalidateSelectedModel();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("model-readiness/check"))).toBe(false);
   });
 });
 

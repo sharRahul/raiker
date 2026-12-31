@@ -12,6 +12,8 @@
    * session access. Nothing here grants anything; a connection stores a
    * credential and the capability gates in Permissions still decide.
    */
+  import { onAnotherDevice } from "../phone.svelte";
+  import { leaveSurface } from "../dialogMotion";
   import ConnectionPresets from "../components/ConnectionPresets.svelte";
   import ConnectorLogo from "../components/ConnectorLogo.svelte";
   import EmptyState from "../components/EmptyState.svelte";
@@ -28,6 +30,7 @@
   import BrowserSignIn from "../components/BrowserSignIn.svelte";
   import { api } from "../api";
   import { askConfirm } from "../confirm.svelte";
+  import { dialogKeyboard } from "../dialogKeyboard";
   import { connectionFailure } from "../connectionRecovery";
   import { networkClassLabel } from "../mcpEndpoint";
   import { humanize, relativeTime } from "../format";
@@ -308,10 +311,8 @@
   <div class="head-actions">
     <!-- FIXED-1391 — "Refresh", like every other page toolbar; the
          accessible name still says what it refreshes. -->
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} disabled={busy} aria-label="Refresh connections">
-      <Icon name="refresh" size="sm" /> Refresh
-    </button>
-    {#if services.length > 0}
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} disabled={busy} aria-label="Refresh connections" title="Refresh connections"><Icon name="refresh" size="sm" /></button>
+    {#if services.length > 0 && !onAnotherDevice()}
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => (showManifest = true)}>
         <Icon name="file" size="sm" /> Import manifest
       </button>
@@ -331,7 +332,7 @@
   <!-- The one readiness fact that stops a connection, shown only when true. -->
   <div class="attention-row" role="status">
     <Icon name="lock" size="sm" />
-    <span>Linking an account needs an encryption key first. Set it up once, and Raiker uses it to protect every account you link.</span>
+    <span>Linking an account needs an encryption key first.</span>
     <a class="btn btn-sm" href="#/settings?tab=security">Set up</a>
   </div>
 {/if}
@@ -367,6 +368,7 @@
             <button type="button" class="btn btn-primary" onclick={() => (adding = true)}>
               <Icon name="plus" size="sm" /> Add connection
             </button>
+            <a class="btn" href="#/connections?tab=discover&kind=connectors">Browse connectors</a>
           {/snippet}
         </EmptyState>
       </div>
@@ -438,7 +440,7 @@
                       <strong>{operation.description || humanize(operation.operation_id)}</strong>
                       <small title={`${operation.method} ${operation.path}`}>{operation.method} {operation.path}</small>
                     </span>
-                    {#if operation.requires_confirmation}<span class="pill">Asks first</span>{/if}
+                    {#if operation.requires_confirmation}<span class="badge tone-warn">Asks first</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -498,6 +500,7 @@
     searchLabel="Search services"
     onclose={closeAdd}
   >
+    {#snippet mark(option)}<ConnectorLogo id={option.id} name={option.name} size={24} />{/snippet}
     {#snippet steps(option)}
       {#if option.id === GITHUB_ID}
         <GitHubConnection />
@@ -505,7 +508,7 @@
         {@const connector = connectorById(option.id)}
         {#if connector !== null}
           <p>{connector.description}</p>
-          <p class="note"><span class="pill">{connector.support_level === "supported" ? "Supported" : "Experimental"}</span>
+          <p class="note"><span class="badge">{connector.support_level === "supported" ? "Supported" : "Experimental"}</span>
             {connector.support_level === "supported"
               ? "Included in the beta support commitment."
               : "Not yet beta-supported; verify it for your account before relying on it."}</p>
@@ -589,8 +592,8 @@
 {/if}
 
 {#if showManifest}
-  <div class="overlay" role="presentation" onclick={(e) => e.target === e.currentTarget && (showManifest = false)}>
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="manifest-title" tabindex="-1">
+  <div class="overlay modal-scrim" out:leaveSurface role="presentation" onclick={(e) => e.target === e.currentTarget && (showManifest = false)}>
+    <div class="dialog modal-card" role="dialog" aria-modal="true" aria-labelledby="manifest-title" tabindex="-1" use:dialogKeyboard={() => (showManifest = false)}>
       <button class="close" aria-label="Close" onclick={() => (showManifest = false)}><Icon name="x" size="md" /></button>
       <h2 id="manifest-title">Import a connection manifest</h2>
       <p>OpenAPI 2/3 and ai-plugin.json metadata are checked and compiled by Raiker before anything is registered.</p>
@@ -648,7 +651,7 @@
     min-width: 0;
   }
   .row-name {
-    font-weight: 650;
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -719,7 +722,7 @@
     min-width: 6.5rem;
     color: var(--text-2);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .effect[data-effect="changes"] {
     color: var(--warn-text, var(--warn));

@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
 
-from raiker.app.desktop_build import pyinstaller_command
+from raiker.app.desktop_build import pyinstaller_command, restore_native_runner, runner_problems
 from scripts.build_installer import _WXS
 
 
@@ -21,6 +23,7 @@ def test_windows_desktop_command_bundles_runtime_web_and_tray(tmp_path: Path) ->
     assert "PyInstaller" in joined
     assert "--onedir" in command
     assert "--windowed" in command
+    assert command[command.index("--icon") + 1] == str(tmp_path / "source/raiker/assets/raiker-icon.ico")
     assert "launcher.py" in joined
     assert str(tmp_path / "web") in joined
     assert "pystray" in joined
@@ -72,3 +75,38 @@ def test_ordinary_build_excludes_ambient_optional_voice_runtime() -> None:
     for module in ("kokoro_onnx", "onnxruntime", "phonemizer", "espeakng_loader"):
         assert any(ordinary[i:i + 2] == ["--exclude-module", module] for i in range(len(ordinary) - 1))
         assert any(private[i:i + 2] == ["--collect-all", module] for i in range(len(private) - 1))
+
+
+def test_a_packaged_command_runner_that_was_changed_refuses_the_build(tmp_path: Path) -> None:
+    native = tmp_path / "mac-arm64/Raiker.app/Contents/Resources/host/_internal/raiker/native/macos-arm64"
+    native.mkdir(parents=True)
+    runner = native / "raiker-command-runner"
+    runner.write_bytes(b"built")
+    (native / "digest.json").write_text(
+        json.dumps({"binary": runner.name, "sha256": hashlib.sha256(b"built").hexdigest()}), encoding="utf-8"
+    )
+    assert runner_problems(tmp_path) == []
+    runner.write_bytes(b"built, then signed again")
+    assert "changed after its fingerprint" in runner_problems(tmp_path)[0]
+    runner.unlink()
+    assert "missing" in runner_problems(tmp_path)[0]
+
+
+def test_packaging_leaves_the_command_runner_as_it_was_built() -> None:
+    config = (Path(__file__).parents[1] / "desktop/electron-builder.yml").read_text(encoding="utf-8")
+    assert 'signIgnore: ["/raiker-command-runner$"]' in config
+
+
+def test_the_frozen_host_carries_the_runner_exactly_as_built(tmp_path: Path) -> None:
+    built = tmp_path / "source/raiker/native/macos-arm64"
+    frozen = tmp_path / "Raiker/_internal/raiker/native/macos-arm64"
+    for folder, contents in ((built, b"built"), (frozen, b"signed by the freezer")):
+        folder.mkdir(parents=True)
+        (folder / "raiker-command-runner").write_bytes(contents)
+        (folder / "digest.json").write_text(
+            json.dumps({"binary": "raiker-command-runner", "sha256": hashlib.sha256(b"built").hexdigest()}),
+            encoding="utf-8",
+        )
+    assert runner_problems(tmp_path / "Raiker")
+    restore_native_runner(source_root=tmp_path / "source", host_dir=tmp_path / "Raiker")
+    assert runner_problems(tmp_path / "Raiker") == []

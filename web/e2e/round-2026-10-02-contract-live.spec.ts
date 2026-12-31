@@ -19,7 +19,7 @@ import {
   refreshHostedReadiness,
   signInAsOwner,
 } from "./hosted-provider";
-import { LIVE_BASE, sendTurn, useAnthropic } from "./live";
+import { LIVE_BASE, sendTurn, useAnthropic, openComposer } from "./live";
 
 const BASE = LIVE_BASE;
 const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright", "2026-10-02-contract-round");
@@ -109,6 +109,7 @@ test("Design's Research reaches the turn and answers", async ({ page }) => {
   await expect(composer).toBeVisible({ timeout: 60_000 });
   await composer.getByRole("textbox").first().fill("a timber footbridge over a narrow river");
   // FIXED-1400 — Tools is in the composer bar now, not behind a disclosure.
+  await openComposer(page);
   await composer.getByRole("button", { name: "Tools" }).first().click();
   await page.getByRole("menu", { name: "Tools" }).getByRole("menuitem", { name: "Search the web" }).click();
 
@@ -161,7 +162,7 @@ test("MFA shows its recovery codes once, and one recovers the password from the 
   const page = await context.newPage();
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/settings?tab=security`);
-  await page.getByRole("button", { name: "Enroll in MFA" }).click();
+  await page.getByRole("button", { name: "Set up two-step sign-in" }).click();
   const codes = page.getByRole("list", { name: "Recovery codes" });
   await expect(codes).toBeVisible({ timeout: 30_000 });
   // The codes and the secret are this throwaway workspace's, but a capture
@@ -178,7 +179,7 @@ test("MFA shows its recovery codes once, and one recovers the password from the 
   expect(secret).not.toBe("");
   await page.getByLabel("Verification code").fill(totp(secret));
   await page.getByRole("button", { name: "Activate" }).click();
-  await expect(page.getByText("MFA is now active.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Two-step sign-in is on.").first()).toBeVisible({ timeout: 30_000 });
   await context.close();
 
   // A fresh browser: the lock screen, as an owner who has forgotten the password.

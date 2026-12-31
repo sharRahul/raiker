@@ -7,7 +7,7 @@
  * the keyboard alone gets you from the shortcut to the page.
  */
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import CommandPalette from "./CommandPalette.svelte";
 
 describe("command palette", () => {
@@ -25,6 +25,13 @@ describe("command palette", () => {
     expect(within(results).getByText("Open approvals")).toBeInTheDocument();
     // The page itself is offered too, and says why you could not find it.
     expect(within(results).getByText(/not on the sidebar/i)).toBeInTheDocument();
+  });
+
+  it("can be closed without a keyboard", async () => {
+    const onClose = vi.fn();
+    render(CommandPalette, { open: true, onClose });
+    await fireEvent.click(screen.getByRole("button", { name: "Close search" }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("finds a settings section by its own name, not by 'Settings'", async () => {

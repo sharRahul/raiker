@@ -158,3 +158,18 @@ def test_an_unenforced_sandbox_stops_the_turn_at_the_environment(
     assert body["refusal"]["step"] == "environment"
     assert body["refusal"]["reason_code"] == "native_sandbox_not_enforced"
     assert body["environment_available"] is False
+
+
+def test_a_project_with_its_own_folder_is_where_bare_paths_start(
+    client: TestClient, headers: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from raiker.control import project_roots
+
+    folder = tmp_path / "Tile calculator"
+    folder.mkdir()
+    project_id = _project(client, headers)
+    monkeypatch.setattr(
+        project_roots, "resolve_project_root",
+        lambda *_: project_roots.ProjectRoot("attached", folder, True, "grant_1", missing=False),
+    )
+    assert _boundary(client, headers, project_id)["works_in"] == "Tile calculator"

@@ -74,7 +74,7 @@ test("RT-BETA-03 — Models › Add labels non-beta providers Experimental", asy
   await open(page, "models?tab=add&source=account");
   const dialog = page.getByRole("dialog", { name: "Add model" });
   await expect(dialog).toBeVisible();
-  const anthropic = dialog.locator(".provider-card, .local-row, article, li, div").filter({ has: page.getByRole("heading", { name: "Anthropic", exact: true }) }).last();
+  const anthropic = dialog.getByRole("button", { name: /^Anthropic/ });
   await expect(anthropic.getByText("Experimental", { exact: true })).toHaveCount(0);
   await expect(dialog.getByText("Experimental", { exact: true }).first()).toBeVisible();
   await capture(page, join(SHOTS, "03-models-experimental.png"));

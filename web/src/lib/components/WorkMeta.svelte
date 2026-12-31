@@ -43,7 +43,7 @@
 </script>
 
 <p class="work-meta">
-  {#if project}<span class="tag">{project}</span>{/if}
+  {#if project}<span class="badge">{project}</span>{/if}
   {#if state}<Badge variant={stateVariant} label={state} />{/if}
   {#if detail}<span class="detail">{detail}</span>{/if}
   {#if activityAt}
@@ -60,14 +60,6 @@
     margin: 0;
     color: var(--text-3);
     font-size: var(--text-xs);
-  }
-  /* A project is a neutral fact about where work lives, not a status,
-     so it is a quiet chip rather than another coloured one. */
-  .tag {
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    color: var(--text-2);
   }
   .detail {
     color: var(--text-3);

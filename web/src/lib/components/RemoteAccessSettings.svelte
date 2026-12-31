@@ -236,7 +236,7 @@
       </span>
       <span class="row-actions">
         {#if status.can_configure}
-          <button type="button" class="btn btn-sm" onclick={openConfigure}>{status.desired.mode === "local" ? "Set up" : "Change"}</button>
+          <button type="button" class="btn btn-sm" aria-label={status.desired.mode === "local" ? "Set up remote access" : "Change remote access"} onclick={openConfigure}>{status.desired.mode === "local" ? "Set up" : "Change"}</button>
         {/if}
         {#if remoteOn}
           <button type="button" class="btn btn-sm btn-danger" disabled={busy} onclick={turnOff}>Turn off</button>
@@ -246,12 +246,12 @@
     <div class="setting-row">
       <h3>Connection</h3>
       <span class="setting-value" data-testid="remote-connection">{connectionLabel(status)}</span>
-      <button type="button" class="btn btn-sm" onclick={() => { problem = null; password = ""; code = ""; panel = "details"; }}>Details</button>
+      <button type="button" class="btn btn-sm" onclick={() => { problem = null; password = ""; code = ""; panel = "details"; }} aria-label="Details of the connection">Details</button>
     </div>
     <div class="setting-row">
       <h3>Two-step sign-in</h3>
-      <span class="setting-value"><span class="state state-{readiness?.tone}">{readiness?.label}</span>{#if !status.mfa.ready} <span class="sub">— needed before other devices can reach Raiker</span>{/if}</span>
-      {#if onopenmfa}<button type="button" class="btn btn-sm" onclick={onopenmfa}>{status.mfa.enrolled ? "Manage" : "Turn on"}</button>{/if}
+      <span class="setting-value"><span class="state state-{readiness?.tone}">{readiness?.label}</span> {#if !status.mfa.ready}<span class="sub">— needed before other devices can reach Raiker</span>{/if}</span>
+      {#if onopenmfa}<button type="button" class="btn btn-sm" aria-label={status.mfa.enrolled ? "Manage two-step sign-in for remote access" : "Turn on two-step sign-in for remote access"} onclick={onopenmfa}>{status.mfa.enrolled ? "Manage" : "Turn on"}</button>{/if}
     </div>
     <div class="setting-row">
       <h3>HTTPS</h3>
@@ -461,7 +461,7 @@
 <style>
   /* FIXED-1404 — card titles at the size every other Settings card uses; they
      were the browser's h2, larger than the section's own heading above them. */
-  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
+  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .setting-row {
     display: grid;
     /* FIXED-1391 — a fixed action column, so values line up down the page
@@ -542,4 +542,10 @@
   .events-h { font-size: var(--text-sm); margin: var(--space-3) 0 var(--space-1); }
   .events { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
   .events li { display: flex; justify-content: space-between; gap: var(--space-3); }
+  /* A phone: the value sits under its name, the button stays beside them. */
+  @media (max-width: 47.9rem) {
+    .setting-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: var(--space-2) 0; }
+    .setting-row > :last-child:not(.setting-value) { grid-column: 2; grid-row: 1 / span 2; }
+    .setting-row > .setting-value { grid-column: 1; }
+  }
 </style>

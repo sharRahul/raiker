@@ -5,6 +5,7 @@
    * that runs the shipped `morning-brief` skill; Not now hides the offer on
    * this device. Neither sends anything anywhere.
    */
+  import { explain } from "../explain";
   import { onMount } from "svelte";
   import { api, ApiError } from "../api";
   import type { TaskCreateRequest } from "../generated/apiContract";
@@ -90,7 +91,7 @@
     <div class="card-head">
       <h3 id="brief-offer-h">Start each day with a morning brief</h3>
     </div>
-    <p class="lead">Raiker draws the shape of your day and what needs you, from the sources you connect. It only reads; it never replies or sends.</p>
+    <p use:explain class="lead">Raiker draws the shape of your day and what needs you, from the sources you connect. It only reads; it never replies or sends.</p>
 
     <h4>1. Connect what it should read</h4>
     <ul class="roles" aria-label="Sources for the morning brief">
@@ -103,7 +104,7 @@
           {:else if source !== null}
             <span class="state ok">{source} connected</span>
           {:else}
-            <span class="state">Not connected</span>
+            <span class="sr-only">Not connected</span>
             <span class="links">
               {#each role.connectors as connector (connector.id)}
                 <a class="btn btn-soft btn-sm" href={connector.href ?? connectHref(connector.id)}>Connect {connector.name}</a>
@@ -113,7 +114,7 @@
         </li>
       {/each}
     </ul>
-    <p class="more">For Google Calendar, Gmail or another source, add its official server from the <a href={MCP_HREF}>connector directory</a>, or a <a href={PLUGINS_HREF}>plugin</a> that can list events or search messages.</p>
+    <p use:explain class="more">For Google Calendar, Gmail or another source, add its official server from the <a href={MCP_HREF}>connector directory</a>, or a <a href={PLUGINS_HREF}>plugin</a> that can list events or search messages.</p>
 
     <h4>2. Choose when</h4>
     <div class="when">
@@ -124,7 +125,7 @@
       </select>
     </div>
     {#if sources !== null && connectedCount === 0}
-      <p class="note">Nothing is connected yet, so the brief will have little to show until you add a source.</p>
+      <p use:explain class="note">Nothing is connected yet, so the brief will have little to show until you add a source.</p>
     {/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <div class="actions">
@@ -135,13 +136,13 @@
 </section>
 
 <style>
-  .brief-offer { display: grid; gap: var(--space-3); padding: var(--space-4); }
+  .brief-offer { display: grid; gap: var(--space-3); border-radius: var(--r-lg); }
   .card-head h3 { margin: 0; }
   h4 { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text-2); }
   .lead, .more, .note { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
   .roles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .roles li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-  .role { font-weight: 600; min-width: 5rem; }
+  .role { font-weight: 500; min-width: 5rem; }
   .state { color: var(--text-3); font-size: var(--text-sm); }
   .state.ok { color: var(--text-2); }
   .links { display: flex; flex-wrap: wrap; gap: var(--space-2); }

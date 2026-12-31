@@ -10,7 +10,7 @@ import {
   signInAsOwner,
   useHostedModel,
 } from "./hosted-provider";
-import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
+import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL, openComposer } from "./live";
 
 /**
  * The 2026-09-21 round, live: the static-review items closed this run, proved
@@ -175,6 +175,7 @@ test("UX-BUILD-05: Build opens the project it is running inside", async ({ page 
   await expect(page).toHaveURL(/#\/build/, { timeout: 60_000 });
 
   // The context line names the project, and its action opens that project.
+  await openComposer(page);
   const context = page.getByRole("button", { name: /Context for this turn/ });
   await expect(context).toBeVisible({ timeout: 60_000 });
   await context.click();

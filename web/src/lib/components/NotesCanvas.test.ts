@@ -85,6 +85,24 @@ describe("NotesCanvas", () => {
     expect(body.document["x-other"]).toEqual({ kept: true });
   });
 
+  it("lets go of a card when the drag is cancelled", async () => {
+    stubFetch({
+      "GET /api/notes/canvases": { canvases: [{ path: "Plan.canvas", name: "Plan", mtime: 10 }] },
+      "GET /api/notes/canvas": BOARD,
+      "PUT /api/notes/canvas": { ...BOARD, mtime: 11 },
+    });
+    render(NotesCanvas, {});
+    const card = await screen.findByRole("group", { name: /^Card: Start here/ });
+    const at = (type: string, x: number) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 0 }), { pointerId: 1 });
+    await fireEvent(card, at("pointerdown", 0));
+    await fireEvent(card, at("pointermove", 40));
+    const held = card.getAttribute("style");
+    await fireEvent(card, at("pointercancel", 40));
+    await fireEvent(card, at("pointermove", 400));
+    expect(card.getAttribute("style")).toBe(held);
+  });
+
   it("shows an unsafe link card as text, not a link", async () => {
     const board = { ...BOARD, document: { nodes: [{ id: "l", type: "link", url: "javascript:alert(1)", x: 0, y: 0, width: 200, height: 80 }], edges: [] } };
     stubFetch({ "GET /api/notes/canvases": { canvases: [{ path: "Plan.canvas", name: "Plan", mtime: 10 }] }, "GET /api/notes/canvas": board });

@@ -1,5 +1,5 @@
 /*
- * QUI-P04 — Read only, Ask before changes, Custom; and recent activity.
+ * QUI-P04 — Read only, Ask first, Custom; and recent activity.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -51,7 +51,7 @@ describe("ConnectionPresets", () => {
     render(ConnectionPresets, { props: { connector: CONNECTOR, capability: "connector_runtime", onchanged: vi.fn() } });
     expect(screen.getByRole("radio", { name: /Read only/ })).toBeChecked();
     expect(await screen.findByText("List repos")).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole("radio", { name: /Ask before changes/ }));
+    await fireEvent.click(screen.getByRole("radio", { name: /Ask first/ }));
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith("/preset") && (init as RequestInit).method === "PUT")).toBe(true),
     );

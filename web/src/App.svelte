@@ -2,9 +2,10 @@
   import { noticeReturnLink } from "./lib/noticeDestination";
   import { SESSION_ROUTE_CHANGED } from "./lib/sessionRoute";
   import { newConversationRequestFromHash } from "./lib/conversationStart";
-  import { onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import Topbar from "./lib/components/Topbar.svelte";
+  import { OPEN_HOST } from "./lib/hostSummary.svelte";
   import AllPagesDialog from "./lib/components/AllPagesDialog.svelte";
   import { rememberPage } from "./lib/recentPages";
   import CommandPalette from "./lib/components/CommandPalette.svelte";
@@ -19,7 +20,7 @@
     unavailableSubpage,
   } from "./lib/nav";
   import { routeStateFromHash } from "./lib/routeState";
-  import { api } from "./lib/api";
+  import { ApiError, api } from "./lib/api";
   import { applyUiPrefs, startupRoute } from "./lib/prefs.svelte";
   import type { ProjectsList } from "./lib/apiTypes";
   import LoginView from "./lib/views/LoginView.svelte";
@@ -40,13 +41,14 @@
   import NotificationCenter from "./lib/components/NotificationCenter.svelte";
   import ModelSetupDialog from "./lib/components/ModelSetupDialog.svelte";
   import ModelOperationTray from "./lib/components/ModelOperationTray.svelte";
+  import NewVersionNotice from "./lib/components/NewVersionNotice.svelte";
   import HelpPanel from "./lib/components/HelpPanel.svelte";
   import ConfirmDialog from "./lib/components/ConfirmDialog.svelte";
   import ToastHost from "./lib/components/ToastHost.svelte";
   import BesidePane from "./lib/components/BesidePane.svelte";
   import { besideChat, openBeside } from "./lib/besideChat.svelte";
   import { showToast } from "./lib/toast.svelte";
-  import { helpPartFromHash, helpSlugFromHash, isHelpAddress, openHelp } from "./lib/help.svelte";
+  import { closeCoveringHelp, helpPartFromHash, helpSlugFromHash, isHelpAddress, openHelp } from "./lib/help.svelte";
   import ConnectionBanner from "./lib/components/ConnectionBanner.svelte";
   import { ADVANCED_SETTINGS, advancedSettingFromHash, movedSettingsAddress, settingsSection } from "./lib/settingsSections";
 
@@ -120,6 +122,8 @@
   let notificationReturn = $state(noticeReturnLink(window.location.hash));
   let paletteTrigger = $state<HTMLElement | null>(null);
   let appMain = $state<HTMLElement>();
+  /** The page has moved under the top bar, which then shows an edge. */
+  let pageScrolled = $state(false);
   const pageLayout = $derived(
     // Design joins Chat and Build here: all three are a transcript that fills
     // the room the shell gives it, with a composer on the floor of the page.
@@ -162,6 +166,9 @@
   let authState = $state<
     "locked" | "verifying" | "ready" | "verification_failed"
   >("locked");
+  /** The page has loaded and has not yet learned whether a session is kept:
+   *  the sign-in form waits, so a signed-in owner never sees it flash past. */
+  let restoring = $state(true);
   /**
    * DEC-01 — who the owner is *to read*: their display name, never the internal
    * principal id. Pages show it in the step-up window ("Acting as …"); the
@@ -237,7 +244,8 @@
     // give it.
     void api.restoreSession().then((principalId) => {
       if (principalId !== null) onAuthenticated();
-    });
+      else restoring = false;
+    }, () => (restoring = false));
     desktopNavigationOpen = localStorage.getItem("raiker.navigation.desktop") !== "false";
     const navigationQuery = typeof window.matchMedia === "function"
       ? window.matchMedia("(max-width: 1023px)")
@@ -308,6 +316,7 @@
       // not open.
       allPagesOpen = false;
       current = routeFromHash(window.location.hash);
+      if (current !== previousRoute) closeCoveringHelp();
       visibleHash = window.location.hash;
       notificationReturn = noticeReturnLink(window.location.hash);
       currentTab = tabFromHash(window.location.hash);
@@ -386,11 +395,16 @@
     void bootstrap();
   }
 
-  async function bootstrap() {
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(recheck));
+
+  async function bootstrap(attempt = 0) {
+    clearTimeout(recheck);
     try {
-      const [, , projectsList, setup] = await Promise.all([
+      // Not Diagnostics: it reports on everything Raiker talks to, so one fault
+      // there would lock the owner out of the pages that can put it right.
+      const [, projectsList, setup] = await Promise.all([
         api.runtimeMode(),
-        api.diagnostics(),
         api.projects(),
         api.setup(),
       ]);
@@ -400,6 +414,7 @@
         current = "model-setup";
       }
       authState = "ready";
+      restoring = false;
       // Preferences are presentation only, so a failed read never locks the
       // workspace: spacing/font/notifications apply, and the saved startup
       // route wins only when the URL doesn't already name a route.
@@ -415,9 +430,14 @@
       } catch {
         // Defaults stay in effect.
       }
-    } catch {
-      // Fail closed: the workspace stays unmounted behind the lock screen.
+    } catch (error) {
+      // Fail closed: the workspace stays unmounted behind the lock screen. A
+      // dropped or slow read passes, so it is tried again; an ended session
+      // does not, and waits for the owner.
       authState = "verification_failed";
+      restoring = false;
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return;
+      recheck = setTimeout(() => void bootstrap(attempt + 1), Math.min(2000 * 2 ** attempt, 15_000));
     }
   }
 
@@ -458,7 +478,7 @@
          top bar to drag it by, so this strip is that handle. -->
     <div class="desktop-drag-strip" aria-hidden="true"></div>
   {/if}
-  <LoginView {onAuthenticated} runtimeState={authState} />
+  <LoginView {onAuthenticated} runtimeState={authState} {restoring} />
 {:else if current === "quick-entry"}
   <!-- QUI-F01 — Quick Entry: the small window the desktop opens from anywhere
        on the computer. One input and a "send to" picker; no shell around it. -->
@@ -487,7 +507,7 @@
       backgroundElement={appMain}
       onDrawerClose={closeNavigationDrawer}
     />
-    <div class="app-main" bind:this={appMain}>
+    <div class="app-main" class:scrolled={pageScrolled} bind:this={appMain}>
       <Topbar
         title={current === "not-found" ? "Page not found" : activeItem.label}
         hint={activeItem.hint}
@@ -517,6 +537,8 @@
           paletteTrigger = allPagesTrigger;
           paletteOpen = true;
         }}
+        onOpenHost={() => window.dispatchEvent(new CustomEvent(OPEN_HOST))}
+        onOpenHelp={() => openHelp(null)}
       />
       {#if besideShown}
         <div class="beside-tabs" role="tablist" aria-label="Conversations on screen">
@@ -525,7 +547,7 @@
         </div>
       {/if}
       <div class="work-row" class:split={besideShown} data-focus={besideChat.focused}>
-      <main id="main" class="content" tabindex="-1">
+      <main id="main" class="content" tabindex="-1" onscroll={(event) => (pageScrolled = event.currentTarget.scrollTop > 2)}>
         <!-- The topbar already shows the route title + hint; the page itself
            opens with its own lead so nothing is said twice. -->
         <ResponsivePage layout={pageLayout}>
@@ -543,16 +565,17 @@
           {/if}
           {#if buildVisited}
             <div hidden={current !== "build"}>
-              {#await import("./lib/views/BuildView.svelte") then { default: BuildView }}
-              <BuildView
-                sessionId={current === "build" && newConversationRequest === null ? continuedSessionId : null}
-                newConversationRequest={current === "build" ? newConversationRequest : null}
-                anchoredTurnId={current === "build" ? anchoredTurnId : null}
-                {projects}
-                onProjectsChanged={refreshProjects}
-                visible={current === "build"}
+              <LazyRoute
+                route="build"
+                props={{
+                  sessionId: current === "build" && newConversationRequest === null ? continuedSessionId : null,
+                  newConversationRequest: current === "build" ? newConversationRequest : null,
+                  anchoredTurnId: current === "build" ? anchoredTurnId : null,
+                  projects,
+                  onProjectsChanged: refreshProjects,
+                  visible: current === "build",
+                }}
               />
-              {/await}
             </div>
           {/if}
           {#if (current === "work" && currentTab === "tasks") || current === "approvals"}
@@ -644,6 +667,7 @@
           onswap={() => void swapBeside()}
         />
       {/if}
+      <HelpPanel {current} />
       </div>
     </div>
   </div>
@@ -651,7 +675,7 @@
   <ApprovalAlerts />
   <NotificationCenter />
   <ModelOperationTray />
-  <HelpPanel {current} />
+  <NewVersionNotice top={current !== "home"} />
   <ConfirmDialog />
   <ToastHost />
 {/if}
@@ -663,9 +687,11 @@
      hands the overflow to the document, and the whole shell — navigation
      included — slides up with the content. */
   .app-shell {
+    position: relative; /* the navigation drawer is placed against it */
+    top: var(--view-top); /* set while a keyboard is up: keyboardRoom.ts */
     display: flex;
     height: 100vh;
-    height: 100dvh;
+    height: var(--view-h);
     overflow: hidden;
     background: var(--bg);
   }
@@ -683,8 +709,18 @@
     display: flex;
     min-height: 0;
     min-width: 0;
+    /* The page starts behind the top bar, so what scrolls passes under it.
+       Everything in the row makes up that height itself. */
+    --bar-overlap: var(--topbar-h);
+    margin-top: calc(-1 * var(--bar-overlap));
   }
   .work-row > :global(.content) { flex: 1; min-width: 0; }
+  .work-row > :global(.beside-pane),
+  .work-row > :global(.help-panel) { margin-top: var(--bar-overlap); }
+  .work-row > :global(.beside-pane > *),
+  .work-row > :global(.help-panel > *) { --bar-overlap: 0px; }
+  /* Over the page rather than in the row, it places itself (HelpPanel.svelte). */
+  @media (max-width: 1199px) { .work-row > :global(.help-panel) { margin-top: 0; } }
   .work-row.split > :global(.beside-pane) { flex: 0 0 min(34rem, 42%); }
   .beside-tabs { display: none; }
   /* A narrow window shares the space as tabs instead of squeezing two columns. */
@@ -695,6 +731,8 @@
       padding: var(--space-2) var(--content-gutter) 0;
       background: var(--bg);
     }
+    /* The tabs sit between the bar and the page, so nothing passes under it. */
+    .beside-tabs + .work-row { --bar-overlap: 0px; }
     .beside-tabs button {
       border: 0;
       border-bottom: 2px solid transparent;
@@ -714,26 +752,32 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    overscroll-behavior: contain;
     /* Containing block for absolutely-positioned descendants. Without it an
        element that has no positioned ancestor — a visually-hidden `.sr-only`
        label, say — resolves against the viewport instead of this scroller and
        reports its offset as root overflow, which some browsers answer with a
        stray page scrollbar. */
     position: relative;
-    padding: var(--space-5) var(--content-gutter);
+    padding: calc(var(--bar-overlap) + var(--space-5)) var(--content-gutter) var(--space-5);
+    /* A heading or a focused control is never brought to rest under the bar. */
+    scroll-padding-top: calc(var(--bar-overlap) + var(--space-2));
     background: var(--bg);
     /* The room a page has between the topbar and the bottom of the viewport.
        Views that pin a footer — a chat composer — size themselves from this
        instead of re-deriving the shell's padding, so they stay correct when the
        padding changes at a breakpoint. */
-    --content-h: calc(100dvh - var(--topbar-h) - var(--space-5) * 2);
+    --content-h: calc(var(--view-h) - var(--topbar-h) - var(--space-5) * 2);
   }
   .setup-focus {
     height: 100vh;
+    overflow-x: hidden;
     overflow-y: auto;
-    background:
+    /* Shared with the setup header, which has to cover what scrolls under it. */
+    --setup-ground:
       radial-gradient(50% 40% at 100% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%),
       var(--bg);
+    background: var(--setup-ground);
   }
   .quick-entry-focus {
     height: 100vh;

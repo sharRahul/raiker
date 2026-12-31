@@ -6,7 +6,7 @@ describe("ComposerContext", () => {
   it("says nothing about a window nothing has used yet", () => {
     render(ComposerContext, { facts: [], usedPercent: 0.2 });
     const line = screen.getByRole("button", { name: "Context for this turn" });
-    expect(line).toHaveTextContent(/^Context$/);
+    expect(line).toHaveTextContent(/^$/);
     expect(screen.queryByText(/% context/)).toBeNull();
   });
 

@@ -439,6 +439,11 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "or start a new chat.",
     ),
     (
+        "provider_subscription_limit_reached",
+        "your subscription has reached its usage limit. It resets by itself; its limits are on "
+        "Models. Until then, choose another model.",
+    ),
+    (
         "provider_rate_limited",
         "the provider is rate limiting this account right now. Wait a moment and try again.",
     ),
@@ -619,6 +624,12 @@ def provider_error_sentence(code: str) -> str:
             "Raiker refused to send the key to an address other than the connection's own. "
             "This is a policy refusal, not a network fault — report it, and reconnect the "
             "provider on Models."
+        )
+    if code.startswith("provider_stream_failed:Connect"):
+        # Never connected, so nothing "ended": usually a local app that is closed.
+        return (
+            "Raiker could not reach the model. If it runs on this computer, open its app, "
+            "then send again."
         )
     for prefix, sentence in _PROVIDER_ERROR_SENTENCES:
         if base == prefix:

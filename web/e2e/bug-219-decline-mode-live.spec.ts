@@ -58,7 +58,7 @@ test("the menu tells skip and decline apart in words", async ({ page }) => {
   const menu = await openMenu(page);
   await expect(menu).toBeVisible({ timeout: 30_000 });
   const skip = menu.getByRole("menuitemradio", { name: /Skip all approvals/ });
-  const decline = menu.getByRole("menuitemradio", { name: /Decline instead of asking/ });
+  const decline = menu.getByRole("menuitemradio", { name: /Unattended/ });
   await expect(skip).toContainText(/No approval is raised at all/i);
   await expect(decline).toContainText(/refused, not queued/i);
 
@@ -66,7 +66,7 @@ test("the menu tells skip and decline apart in words", async ({ page }) => {
   // viewport — so every option has to be *on screen*, not merely rendered. A
   // menu that drops below the fold puts the last posture out of reach on a page
   // that does not scroll.
-  for (const option of ["Manually approve", "Automatically approve", "Skip all", "Decline instead"]) {
+  for (const option of ["Ask first", "Automatically approve", "Skip all", "Unattended"]) {
     await expect(
       menu.getByRole("menuitemradio", { name: new RegExp(option) }),
     ).toBeInViewport();
@@ -98,8 +98,8 @@ test("choosing decline persists it across a visit", async ({ page }) => {
   await page.goto(`${BASE}/#/new-chat`);
 
   const menu = await openMenu(page);
-  await menu.getByRole("menuitemradio", { name: /Decline instead of asking/ }).click();
-  await expect(page.getByRole("button", { name: /Decline, don't ask/i })).toBeVisible({
+  await menu.getByRole("menuitemradio", { name: /Unattended/ }).click();
+  await expect(page.getByRole("button", { name: /Unattended/i })).toBeVisible({
     timeout: 30_000,
   });
 
@@ -107,15 +107,15 @@ test("choosing decline persists it across a visit", async ({ page }) => {
   // moving, so leaving and coming back is the whole test.
   await page.goto(`${BASE}/#/build`);
   await page.goto(`${BASE}/#/new-chat`);
-  await expect(page.getByRole("button", { name: /Decline, don't ask/i })).toBeVisible({
+  await expect(page.getByRole("button", { name: /Unattended/i })).toBeVisible({
     timeout: 30_000,
   });
 
   // Put it back, so this spec does not leave the workspace in a refusing posture
   // for whatever runs next.
   const again = await openMenu(page);
-  await again.getByRole("menuitemradio", { name: /Manually approve/ }).click();
-  await expect(page.getByRole("button", { name: /Manually approve/i })).toBeVisible({
+  await again.getByRole("menuitemradio", { name: /Ask first/ }).click();
+  await expect(page.getByRole("button", { name: /Ask first/i })).toBeVisible({
     timeout: 30_000,
   });
 });

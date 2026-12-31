@@ -182,11 +182,11 @@
     </div>
     {#if overview}
       {#if overview.installation}
-        <span class="badge ok" data-engine-state="managed">{overview.installation.tag} · {backendLabel(overview.installation.backend)}</span>
+        <span class="badge tone-ok" data-engine-state="managed">{overview.installation.tag} · {backendLabel(overview.installation.backend)}</span>
       {:else if overview.executable.source === "path"}
         <span class="badge" data-engine-state="path">Your own llama-server</span>
       {:else}
-        <span class="badge warn" data-engine-state="none">Not installed</span>
+        <span class="badge tone-warn" data-engine-state="none">Not installed</span>
       {/if}
     {/if}
   </header>
@@ -255,7 +255,7 @@
           <li data-slot={slot.slot_profile_id}>
             <div class="slot-head">
               <strong title={slot.model_path}>{slot.model_path.split(/[\\/]/).pop()}</strong>
-              <span class="badge {slotTone(slot.state)}">{slotStateLabel(slot.state)}</span>
+              <span class="badge" class:tone-ok={slotTone(slot.state) === "ok"} class:tone-danger={["warn", "bad"].includes(slotTone(slot.state))}>{slotStateLabel(slot.state)}</span>
             </div>
             <p class="plan">
               {offloadLabel(slot.plan)} · {formatTokens(slot.plan.context_size)} context ·
@@ -291,17 +291,12 @@
   h3 { margin: 0; font-size: var(--text-base); }
   .sub, .reason, .fine, .muted, .plan { color: var(--text-3); font-size: var(--text-sm); margin: 0; }
   .fine { font-size: var(--text-xs); }
-  .badge { border: 1px solid var(--border); border-radius: 999px; padding: 0.1rem 0.55rem; font-size: var(--text-xs); white-space: nowrap; color: var(--text-2); }
-  .badge.ok { border-color: var(--ok-border); color: var(--ok); }
-  .badge.busy { color: var(--text-2); }
-  .badge.warn, .badge.bad { border-color: var(--danger-border); color: var(--danger); }
   .hardware { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
   .hardware div { min-width: 0; }
-  dt { color: var(--text-3); font-size: var(--text-xs); font-weight: 650; }
+  dt { color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   dd { margin: 0.1rem 0 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
   .actions { display: flex; gap: 0.45rem; align-items: flex-end; flex-wrap: wrap; }
-  .backend { display: grid; gap: 0.2rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 650; }
-  select { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-raised); color: var(--text-1); padding: 0.4rem 0.5rem; }
+  .backend { display: grid; gap: 0.2rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   .progress { display: flex; gap: 0.6rem; align-items: center; font-size: var(--text-sm); }
   progress { flex: 1; min-width: 6rem; }
   .slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }

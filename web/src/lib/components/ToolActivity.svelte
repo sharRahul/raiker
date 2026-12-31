@@ -78,6 +78,11 @@
     }
     return result;
   });
+
+  const stopped = (row: (typeof shown)[number]) =>
+    row.state === "failed" || row.state === "denied" || row.state === "refused";
+  const stoppedWord = (row: (typeof shown)[number]) =>
+    row.expired ? "not done" : row.state === "refused" ? "refused" : row.state === "denied" ? "not permitted" : "failed";
 </script>
 
 {#snippet list(items: typeof shown)}
@@ -108,6 +113,10 @@
               >{row.toolName === "ask_owner_question" ? "waiting for your answer" : STATE_LABEL.waiting}</span
             >
           {/if}
+          {#if stopped(row) && row.reasons.length === 0}
+            <!-- One word needs no line of its own. -->
+            <span class="tool-reason">{stoppedWord(row)}</span>
+          {/if}
         </span>
         {#if !SPOKEN_STATES.has(row.state)}
           <!-- "running" and "done" are carried by the glyph alone, which a
@@ -116,13 +125,10 @@
                twice. -->
           <span class="sr-only">{STATE_LABEL[row.state]}</span>
         {/if}
-        {#if row.state === "failed" || row.state === "denied" || row.state === "refused"}
-          <span class="tool-reason">
-            {row.expired ? "not done" : row.state === "refused" ? "refused" : row.state === "denied" ? "not permitted" : "failed"}{row
-              .reasons.length > 0
-              ? ` — ${row.reasons.join(", ")}`
-              : ""}
-          </span>
+        {#if stopped(row)}
+          {#if row.reasons.length > 0}
+            <span class="tool-reason">{stoppedWord(row)} — {row.reasons.join(", ")}</span>
+          {/if}
           {#if row.state === "refused" && row.gateCapability}
             <GateTurnOn capability={row.gateCapability} />
           {:else if row.remediationRoute}
@@ -248,7 +254,7 @@
   }
   .tool-label {
     color: var(--text-2);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
   }
   .tool-detail {

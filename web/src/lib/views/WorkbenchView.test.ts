@@ -6,7 +6,7 @@ import { render, screen, waitFor, within } from "@testing-library/svelte";
 import { fireEvent } from "@testing-library/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WorkbenchView from "./WorkbenchView.svelte";
-import { DIAGNOSTICS, stubFetch, stubFetchPending } from "../test-helpers";
+import { DIAGNOSTICS, openComposerAttach, stubFetch, stubFetchPending } from "../test-helpers";
 import { resetModels } from "../models.svelte";
 import { resetModelSetup } from "../modelReadiness.svelte";
 import { takeChatHandoff } from "../chatHandoff";
@@ -163,7 +163,7 @@ describe("WorkbenchView", () => {
     window.location.hash = "#/home";
     render(WorkbenchView);
     const box = await screen.findByLabelText("Ask Raiker");
-    await fireEvent.click(screen.getByRole("button", { name: "Add attachment" }));
+    await openComposerAttach();
     await fireEvent.input(screen.getByLabelText("Attachment path"), { target: { value: "notes/plan.md" } });
     await fireEvent.click(screen.getByRole("button", { name: "Attach" }));
     expect(screen.getByText("plan.md")).toBeInTheDocument();
@@ -173,6 +173,31 @@ describe("WorkbenchView", () => {
       text: "Summarise this",
       attachments: [expect.objectContaining({ kind: "path", path: "notes/plan.md" })],
     });
+  });
+
+  it("carries the same controls, in the same order, as the other composers", async () => {
+    stubFetch(routes());
+    render(WorkbenchView);
+    const composer = await screen.findByRole("group", { name: "New chat composer" });
+    const names = within(composer).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Add to this turn",
+      "Tools",
+      expect.stringMatching(/^How much Raiker does without asking/),
+      expect.stringMatching(/^Model for this turn/),
+      "Dictate",
+      "Send",
+    ]);
+  });
+
+  it("closes the file panel from the panel itself", async () => {
+    stubFetch(routes());
+    render(WorkbenchView);
+    await screen.findByLabelText("Ask Raiker");
+    await openComposerAttach();
+    await fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByLabelText("Attachment path")).toBeNull();
+    expect(screen.getByLabelText("Ask Raiker")).toHaveFocus();
   });
 
   // QUI-H02 — the four starters belong to a first day, and to nothing else.
@@ -422,7 +447,7 @@ describe("WorkbenchView", () => {
     render(WorkbenchView);
 
     const rail = await screen.findByRole("complementary", { name: "Needs your attention" });
-    expect(await within(rail).findByText(/still reading its own readiness/i)).toBeInTheDocument();
+    expect(await within(rail).findByText(/still checking Raiker itself/i)).toBeInTheDocument();
     expect(within(rail).queryByText(/could not read/i)).toBeNull();
     expect(within(rail).queryByText(/nothing needs you right now/i)).toBeNull();
   });
@@ -584,7 +609,7 @@ describe("WorkbenchView", () => {
     expect(
       within(running).getByText("Blocked on a decision you have not made yet."),
     ).toBeInTheDocument();
-    expect(within(running).getByRole("link", { name: "Decide" })).toHaveAttribute(
+    expect(within(running).getByRole("link", { name: "Review" })).toHaveAttribute(
       "href",
       "#/approvals",
     );
@@ -688,6 +713,19 @@ describe("WorkbenchView", () => {
   });
 });
 
+describe("WorkbenchView morning brief offer", () => {
+  it("waits until setup has nothing left to fix", async () => {
+    stubFetch(routes({ "GET /api/diagnostics": { missing_config: ["No model profile is selected."], production_ready_local_single_user_runtime: true } }));
+    const { unmount } = render(WorkbenchView);
+    expect(await screen.findByRole("list", { name: "Setup Raiker still needs" })).toBeInTheDocument();
+    expect(screen.queryByTestId("home-morning-brief")).toBeNull();
+    unmount();
+    stubFetch(routes());
+    render(WorkbenchView);
+    expect(await screen.findByTestId("home-morning-brief")).toBeInTheDocument();
+  });
+});
+
 describe("WorkbenchView goals (PA-D06)", () => {
   it("lists a goal that needs the owner, linking to its own page", async () => {
     stubFetch(
@@ -735,13 +773,62 @@ describe("WorkbenchView Home layout (QUI-H01)", () => {
     expect(screen.getByRole("link", { name: "View all 2 decisions" })).toHaveAttribute("href", "#/approvals");
   });
 
-  it("shows at most two running cards, then View all", async () => {
-    const runs = [1, 2, 3].map((n) => task({ task_id: `t_${n}`, title: `Run ${n}`, status: "running" }));
+  it("shows five live rows, and the rest when asked", async () => {
+    const runs = [1, 2, 3, 4, 5, 6].map((n) => task({ task_id: `t_${n}`, title: `Run ${n}`, status: "running" }));
     stubFetch(routes({ "GET /api/tasks": runs }));
     render(WorkbenchView);
-    await screen.findByRole("link", { name: "Run 1" });
-    expect(screen.getByRole("link", { name: "Run 2" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Run 3" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View all 3" })).toHaveAttribute("href", "#/observe?tab=work");
+    await screen.findByRole("link", { name: "Run 5" });
+    expect(screen.queryByRole("link", { name: "Run 6" })).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Show all 6" }));
+    expect(screen.getByRole("link", { name: "Run 6" })).toBeInTheDocument();
+  });
+});
+
+describe("WorkbenchView live agents", () => {
+  const LIVE = { ...SESSION, origin: "build", live_turn: { turn_id: "turn_9", started_at: new Date(Date.now() - 65_000).toISOString(), persona: "Editor", model: "" } };
+
+  it("shows a running conversation with who answers it and for how long, and stops it", async () => {
+    const fetchMock = stubFetch(routes({
+      "GET /api/work-threads": [LIVE],
+      "POST /api/interrupts": { applied: [], safe_boundary: true, turn_control: { action: "stop", queued: 0 } },
+    }));
+    render(WorkbenchView);
+    const live = await screen.findByRole("region", { name: "Running now" });
+    expect(within(live).getByRole("link", { name: SESSION.title })).toHaveAttribute("href", "#/build?session=sess_1");
+    expect(within(live).getByText("Build · Editor")).toBeInTheDocument();
+    expect(within(live).getByText(/^for 1:0\d$/)).toBeInTheDocument();
+    const stop = within(live).getByRole("button", { name: "Stop" });
+    expect(stop).toHaveAccessibleDescription(SESSION.title);
+    await fireEvent.click(stop);
+    expect(await screen.findByText(/stop at its next safe boundary/)).toBeInTheDocument();
+    const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/api/interrupts"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({ session_id: "sess_1", action_type: "cancel", all: true });
+    // Still running until its boundary, so it is not offered a second Stop.
+    expect(within(live).getByRole("button", { name: "Stopping…" })).toBeDisabled();
+  });
+
+  it("gives Stop back when the stop was refused", async () => {
+    stubFetch(routes({ "GET /api/work-threads": [LIVE], "POST /api/interrupts": { __status: 404, detail: { reason_code: "interrupt_target_not_found" } } }));
+    render(WorkbenchView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(await screen.findByText(/Raiker refused to stop/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeEnabled();
+  });
+
+  it("sends a waiting conversation to its approval and never offers to approve here", async () => {
+    stubFetch(routes({ "GET /api/work-threads": [SESSION], "GET /api/approvals": [{ ...APPROVAL, session_id: "sess_1", target: "notes.md" }] }));
+    render(WorkbenchView);
+    const live = await screen.findByRole("region", { name: "Running now" });
+    expect(within(live).getByText("Write file · notes.md")).toBeInTheDocument();
+    expect(within(live).getByText("waiting for approval")).toBeInTheDocument();
+    expect(within(live).getByRole("link", { name: "Review" })).toHaveAttribute("href", "#/approvals?item=appr_1");
+    expect(within(live).queryByRole("button", { name: /approve|allow|stop/i })).toBeNull();
+  });
+
+  it("draws nothing when nothing is live", async () => {
+    stubFetch(routes());
+    const { container } = render(WorkbenchView);
+    await screen.findByRole("link", { name: `Continue ${SESSION.title}` });
+    expect(container.querySelector('[data-testid="live-agents"]')).toBeNull();
   });
 });

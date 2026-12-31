@@ -112,11 +112,12 @@ class AsyncCodexAppServerProvider:
             )
         finally:
             await self._release(client)
-        # Reporting what the subscription said must never be able to fail the
-        # turn it rode in on: the answer is already in hand.
-        if self._on_limit_windows is not None and client.last_limit_windows:
-            with suppress(Exception):
-                self._on_limit_windows(self.profile_id, client.last_limit_windows)
+            # Reporting what the subscription said must never be able to fail the
+            # turn it rode in on. A refused turn reports too: that is when the
+            # owner needs the reset time.
+            if self._on_limit_windows is not None and client.last_limit_windows:
+                with suppress(Exception):
+                    self._on_limit_windows(self.profile_id, client.last_limit_windows)
         return ModelResponse(text=text)
 
     async def stream_chat(self, request: ModelRequest) -> AsyncIterator[ModelStreamEvent]:

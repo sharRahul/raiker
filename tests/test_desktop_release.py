@@ -9,6 +9,7 @@ import pytest
 import yaml
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
+from PIL import Image
 
 from raiker.app.desktop_build import builder_command, builder_environment, pyinstaller_command
 from raiker.app.desktop_release import (
@@ -208,14 +209,20 @@ def test_the_builder_is_pinned_and_an_unsigned_build_cannot_pick_up_an_identity(
     assert any(part.startswith("electron-builder@") and part.count(".") == 2 for part in command)
     assert "--mac" in command and "--arm64" in command
     assert "-c.extraMetadata.version=1.2.3" in command
+    # Without a certificate a Mac app is signed ad hoc, or macOS calls it damaged.
+    assert "-c.mac.identity=-" in command
+    assert "-c.mac.identity=-" not in builder_command(target_id="macos-arm64", version="1.2.3", signed=True)
+    assert "-c.mac.identity=-" not in builder_command(target_id="linux-x86_64", version="1.2.3")
     env = builder_environment(
         target_id="macos-arm64", signed=False, environ={"CSC_LINK": "secret", "PATH": "/bin"}
     )
     assert "CSC_LINK" not in env
     assert env["CSC_IDENTITY_AUTO_DISCOVERY"] == "false"
+    assert env["CSC_FOR_PULL_REQUEST"] == "true"
     assert env["RAIKER_TARGET"] == "macos-arm64"
     signed = builder_environment(target_id="macos-arm64", signed=True, environ={"CSC_LINK": "x"})
     assert signed["CSC_LINK"] == "x"
+    assert "CSC_FOR_PULL_REQUEST" not in signed
 
 
 def test_the_frozen_host_carries_the_keyring_backends_where_it_uses_them(tmp_path: Path) -> None:
@@ -273,12 +280,54 @@ def test_the_installers_check_this_computer_before_they_install() -> None:
 
 def test_the_installers_carry_raikers_artwork() -> None:
     config = yaml.safe_load((ROOT / "desktop/electron-builder.yml").read_text(encoding="utf-8"))
+    for platform, suffix in (("win", ".ico"), ("mac", ".icns")):
+        icon = ROOT / "desktop" / config[platform]["icon"]
+        assert icon.is_file() and icon.suffix == suffix
+    linux = ROOT / "desktop" / config["linux"]["icon"]
+    for size in (16, 22, 24, 32, 48, 64, 96, 128, 256, 512):
+        with Image.open(linux / f"{size}x{size}.png") as png:
+            assert png.size == (size, size)
+            png.verify()
+    assert config["dmg"]["icon"] == config["mac"]["icon"]
+    assert config["nsis"]["installerIcon"] == config["nsis"]["uninstallerIcon"] == config["win"]["icon"]
     for key in ("installerSidebar", "uninstallerSidebar", "installerHeader"):
         assert (ROOT / "desktop" / config["nsis"][key]).is_file(), key
     background = ROOT / "desktop" / config["dmg"]["background"]
     assert background.is_file()
     assert background.with_name(background.stem + "@2x.png").is_file()
     assert {item.get("path") for item in config["dmg"]["contents"]} >= {"/Applications"}
+
+
+def test_native_raven_icon_sizes() -> None:
+    assets = ROOT / "raiker" / "assets"
+    static = ROOT / "desktop" / "static"
+    with Image.open(assets / "raiker-icon.ico") as windows:
+        assert windows.info["sizes"] == {(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)}
+
+    # Check the raw slots because Pillow only exposes a subset of ICNS tags.
+    data = (assets / "raiker-icon.icns").read_bytes()
+    assert data[:4] == b"icns" and int.from_bytes(data[4:8], "big") == len(data)
+    slots = {}
+    offset = 8
+    while offset < len(data):
+        length = int.from_bytes(data[offset + 4:offset + 8], "big")
+        assert 8 <= length <= len(data) - offset
+        tag = data[offset:offset + 4]
+        slots[tag] = int.from_bytes(data[offset + 24:offset + 28], "big")
+        offset += length
+    assert slots == {
+        b"icp4": 16, b"icp5": 32, b"ic07": 128, b"ic08": 256, b"ic09": 512,
+        b"ic11": 32, b"ic12": 64, b"ic13": 256, b"ic14": 512, b"ic10": 1024,
+    }
+    for tone in ("light", "dark"):
+        with Image.open(static / f"dock-{tone}.png") as dock:
+            assert dock.size == (1024, 1024)
+            assert dock.getchannel("A").getbbox() == (100, 100, 924, 924)
+    for suffix, size in (("", 18), ("@2x", 36)):
+        with Image.open(static / f"RavenTemplate{suffix}.png") as menu:
+            assert menu.size == (size, size)
+            assert menu.getchannel("A").getextrema() == (0, 255)
+            assert menu.convert("RGB").getbbox() is None
 
 
 def test_selecting_release_assets_copies_five_files_and_refuses_a_missing_one(tmp_path: Path) -> None:

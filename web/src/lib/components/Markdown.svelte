@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { renderMarkdown, renderSettledBlock, splitStreamingBlocks } from "../markdown";
+  import { renderMarkdown, renderSettledBlock, splitStreamingBlocks, tidyLiveBlock } from "../markdown";
 
   // The one supported caller of `renderMarkdown`. `{@html}` is safe here and
   // only here: the renderer escapes every run of source text *before* it emits
@@ -160,7 +160,7 @@
       {@const live = streaming && index === blocks.length - 1}
       <div class="md-block" class:md-live={live}>
         <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-        {@html live ? renderMarkdown(block, options) : renderSettledBlock(block, options)}
+        {@html live ? renderMarkdown(tidyLiveBlock(block), options) : renderSettledBlock(block, options)}
       </div>
     {/each}
   {:else}
@@ -195,7 +195,8 @@
   /* The writing caret sits where the next words land: at the end of the last
      line of text, inside a code block while code is being written, never on a
      line of its own below a block. */
-  .md-live :global(> :last-child:not(ul):not(ol):not(pre):not(table):not(blockquote))::after,
+  .md-live :global(> :last-child:not(ul, ol, pre, blockquote, .md-table, .md-code))::after,
+  .md-live :global(> .md-table:last-child tr:last-child > td:last-child)::after,
   .md-live :global(> :is(ul, ol):last-child > li:last-child)::after,
   .md-live :global(> blockquote:last-child > :last-child)::after,
   .md-live :global(> .md-code:last-child code)::after,
@@ -248,7 +249,7 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
     font-size: 0.66em;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
     cursor: pointer;
   }
@@ -257,6 +258,9 @@
     background: var(--accent);
     color: var(--text-inverse);
   }
+  .markdown > :global(:is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6)) { max-width: var(--answer-measure); }
+  /* The bold inside an answer is the model's, and stays bold. */
+  .markdown :global(:is(strong, b)) { font-weight: 700; }
   .markdown :global(h1),
   .markdown :global(h2),
   .markdown :global(h3),
@@ -268,10 +272,10 @@
     line-height: 1.25;
   }
   .markdown :global(h1) {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
   }
   .markdown :global(h2) {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
   }
   .markdown :global(h3) {
     font-size: var(--text-base);
@@ -285,6 +289,13 @@
   .markdown :global(ol) {
     margin: 0 0 0.6rem;
     padding-left: 1.35rem;
+  }
+  /* Room for the number: a marker wider than this is cut off by the thread. */
+  .markdown :global(ol:is([start], :has(> li:nth-child(10)))) {
+    padding-left: 2.2em;
+  }
+  .markdown :global(ol:has(> li:nth-child(100))) {
+    padding-left: 2.9em;
   }
   .markdown :global(li) {
     margin: 0.2rem 0;
@@ -372,7 +383,7 @@
   .markdown :global(.md-copy[data-copy-state="copied"]) { color: var(--ok); }
   .markdown :global(.md-copy[data-copy-state="failed"]) { color: var(--danger); }
   .markdown :global(.md-copy:hover) {
-    border-color: var(--border-strong);
+    background: var(--control-fill-hover);
     color: var(--text-1);
   }
   /* Always focusable and always visible on focus: the action must be reachable
@@ -436,10 +447,12 @@
     padding: 0.32rem 0.6rem;
     text-align: left;
     vertical-align: top;
+    /* A wide table scrolls; it does not break "Durability" to fit. */
+    overflow-wrap: break-word;
   }
   .markdown :global(th) {
     background: var(--neutral-soft);
-    font-weight: 650;
+    font-weight: 600;
   }
   .markdown :global(.md-align-center) {
     text-align: center;

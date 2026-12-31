@@ -207,7 +207,8 @@ def test_a_manual_install_package_is_told_before_anything_stops(
         state="available",
         checked_at=None,
         available=SimpleNamespace(version="9.9.9"),
-        to_dict=lambda: {"state": "available"},
+        download=None,
+        to_dict=lambda: {"state": "available", "message": "Version 9.9.9 is available."},
     )
     monkeypatch.setattr(routes, "check_for_update", lambda _ws: offered)
     monkeypatch.setattr(routes, "_manual_install_reason", lambda: "desktop_update_manual")
@@ -218,7 +219,7 @@ def test_a_manual_install_package_is_told_before_anything_stops(
     body = response.json()
     assert body["ok"] is False and body["updating"] is False
     assert body["reason_code"] == "desktop_update_manual"
-    assert "9.9.9" in body["message"]
+    assert "updated by its own package" in body["message"]
 
 
 def test_only_a_package_that_replaces_itself_in_place_is_handed_to_the_helper(

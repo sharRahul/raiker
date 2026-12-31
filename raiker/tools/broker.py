@@ -71,6 +71,7 @@ from raiker.tools.filesystem import (
     stat_path,
 )
 from raiker.tools.git import (
+    changes_not_applied,
     proposed_branch_snapshot,
     proposed_commit_snapshot,
     proposed_push_snapshot,
@@ -94,6 +95,7 @@ from raiker.tools.search import glob, grep
 from raiker.tools.skill_tools import skill_load, skill_search
 from raiker.tools.vector_tools import vector_get
 from raiker.tools.web_tools import weather_lookup, web_extract, web_fetch, web_search
+from raiker.toolsets import permits, withheld_tools
 
 if TYPE_CHECKING:
     from raiker.runtime.authority.models import Principal
@@ -198,6 +200,10 @@ class ToolBroker:
         # ADR-0005 — the tools this turn's persona leaves out; `tool_search`
         # never offers them. Set by the orchestrator at the start of each turn.
         self.persona_withheld_tools: frozenset[str] = frozenset()
+        # The tools this turn's toolset permits; ``None`` is no toolset. Set by
+        # the orchestrator before a turn's first tool call, and enforced in
+        # `execute`, so a call that was never offered is refused as well.
+        self.turn_toolset: frozenset[str] | None = None
         self.writer = writer
         self.hook_dispatcher = hook_dispatcher
         self.principal_id = principal_id
@@ -270,9 +276,12 @@ class ToolBroker:
                 # This turn's projected MCP tools are searchable too, resolved
                 # from the same discovery the projection uses so a search can
                 # never return a tool the turn could not have been offered.
-                mcp_specs=mcp_tool_specs(self.workspace_root, self.store, self.principal_id),
+                mcp_specs=[
+                    spec for spec in mcp_tool_specs(self.workspace_root, self.store, self.principal_id)
+                    if permits(self.turn_toolset, spec.name)
+                ],
                 # ADR-0005 — what this turn's persona leaves out (set by the orchestrator).
-                withheld=self.persona_withheld_tools,
+                withheld=self.persona_withheld_tools | withheld_tools(self.turn_toolset),
             ),
             # TOOL-72 — a suggestion the conversation draws as a card; it
             # connects nothing.
@@ -687,6 +696,9 @@ class ToolBroker:
             parent_identity=context.verified_identity,
             session_id=context.session_id,
             turn_id=context.turn_id,
+            # A delegated step runs on a broker of its own, so what this turn
+            # leaves out has to travel with the delegation.
+            withheld=self.persona_withheld_tools | withheld_tools(self.turn_toolset),
         )
         self._dispatch_subagent_hook(
             "SubagentStop",
@@ -828,7 +840,7 @@ class ToolBroker:
                     "background": True,
                     "next": "Use background_run with this run_id to poll, log, wait or kill.",
                 }
-            # Claude-style `timeout`: the model may ask for a shorter deadline,
+            # `timeout`: the model may ask for a shorter deadline,
             # never a longer one -- the grant's deadline is the owner's ceiling.
             timeout_seconds = float(grant["timeout_seconds"])
             requested = args.get("timeout")
@@ -1551,7 +1563,7 @@ class ToolBroker:
             # A commit records the project; edits still in the session's copy
             # are not in it until the owner applies them, and the owner
             # approving the commit is told so.
-            return self._with_copy_changes(
+            proposed = self._with_copy_changes(
                 self._with_repository(
                     proposed_commit_snapshot(
                         self.git_root(),
@@ -1566,6 +1578,13 @@ class ToolBroker:
                     "this commit does not include them until the owner applies the copy."
                 ),
             )
+            if (proposed.get("error") or {}).get("type") == "nothing_to_commit" and "task_copy" in proposed:
+                # Refused here, before the owner is asked, so said here too.
+                proposed["error"] = changes_not_applied([
+                    path for entry in proposed["task_copy"]["changes"]
+                    for kind in ("created", "modified", "deleted") for path in entry[kind]
+                ])
+            return proposed
         if action.tool_name == "git_push":
             return self._with_repository(
                 proposed_push_snapshot(
@@ -1992,7 +2011,7 @@ class ToolBroker:
             return True
         if authority.get_capability_decision_mode("memory_write_execution", principal_id) == "deny":
             return False
-        # Claude and Hermes remember on their own; so does Raiker, by default.
+        # Raiker remembers on its own, by default.
         # Everyday facts are kept and shown with Undo. Sensitive material, text
         # that reads like an instruction and owners who turned on Ask before
         # remembering still get the question.
@@ -2069,7 +2088,7 @@ class ToolBroker:
     def _mcp_decision(
         self, action: ToolAction, base: PolicyDecision, session_id: str
     ) -> PolicyDecision:
-        """Ask before an MCP tool call, as Claude does, unless the owner said not to.
+        """Ask before an MCP tool call, unless the owner said not to.
 
         Under the default *Ask me* each call stops on an ordinary approval card
         and the turn resumes with what the tool returned. An **Always allow**
@@ -2194,7 +2213,9 @@ class ToolBroker:
 
         return is_read_only_command(command)
 
-    def _covering_limit_rule(self, action: ToolAction, session_id: str) -> dict[str, Any] | None:
+    def _covering_limit_rule(
+        self, action: ToolAction, session_id: str, *, exact_command_only: bool = False
+    ) -> dict[str, Any] | None:
         """QUI-P03 — the owner's Allow-with-limits rule that covers this action, if any.
 
         Only rules the owner made (``granted_by``), active, for this exact tool,
@@ -2216,6 +2237,8 @@ class ToolBroker:
         for row in self.store.list_standing_grants(granted_by=self.principal_id, include_inactive=False):
             limits = grant_limits.load(row)
             pattern = str(row.get("scope_pattern") or "")
+            if exact_command_only and (limits is None or "command" not in limits):
+                continue
             if limits is None and subject_grants.is_subject_pattern(pattern):
                 # An "always allow" that names one command or one site: the
                 # same shape and risk checks, then exactly what it names.
@@ -2677,6 +2700,17 @@ class ToolBroker:
             decision = self._mcp_decision(action, decision, session_id)
         elif decision.decision == "allow" and action.tool_name == "github_read":
             decision = self._github_read_decision(action, decision)
+        # The turn's toolset, applied after policy and only ever toward a refusal.
+        if not permits(self.turn_toolset, action.tool_name):
+            decision = PolicyDecision(
+                decision_id=new_id("pol_"),
+                action_id=action.action_id,
+                decision="deny",
+                reasons=["tool_not_in_toolset", *decision.reasons],
+                requires_user_approval=False,
+                risk_level="blocked",
+                timestamp=utc_now(),
+            )
         # QUI-F21 — the project this conversation is filed in may narrow what
         # it can reach. Applied after policy and only ever toward a refusal.
         if decision.decision != "deny":
@@ -2706,7 +2740,7 @@ class ToolBroker:
         # write capabilities for *this turn*, Edit forces each one to a decision,
         # and neither touches what the owner set in Permissions.
         turn_mode = self._turn_capability_mode(action, turn_capability_modes)
-        # Accept edits — as in Claude Code: a file change inside the workspace
+        # Accept edits: a file change inside the workspace
         # runs without asking, while everything else asks as in Manual. The
         # edit still crosses the runtime authority below (protected paths such
         # as .git and .raiker, the workspace boundary, the critical floor and
@@ -2717,8 +2751,7 @@ class ToolBroker:
             approval_mode = "manual"
         # A turn-scoped deny means "this turn writes nothing" (Plan). A shell
         # command that only reads — the same list that runs without asking —
-        # writes nothing, so Plan lets it through to normal policy, as Claude
-        # Code's Plan mode lets read-only commands run.
+        # writes nothing, so Plan lets it through to normal policy.
         if turn_mode == "deny" and self._is_read_only_shell(action):
             turn_mode = None
         if turn_mode == "deny" and decision.decision != "deny":
@@ -2726,6 +2759,14 @@ class ToolBroker:
         elif turn_mode == "ask":
             if decision.decision == "allow":
                 decision = self._turn_posture_ask_decision(action, decision)
+            # The one exception is an answer the owner gave to this very
+            # command, in this conversation: "don't ask again" is later and more
+            # specific than the mode. Every broader rule still asks.
+            exact = (
+                self._covering_limit_rule(action, session_id, exact_command_only=True)
+                if decision.decision == "needs_approval" and approval_mode in {"manual", "sandbox"}
+                else None
+            )
             # An `ask` the owner set for this turn is a request to *see* the
             # decision, so the unattended approval modes must not swallow it —
             # including when policy had already routed the call to approval.
@@ -2734,7 +2775,10 @@ class ToolBroker:
             # for a run with nobody watching, so "show me this" has no one to show
             # it to. Forcing `manual` there would park the turn on a queue entry
             # that is never read, which is the outcome the mode exists to avoid.
-            if approval_mode != "dont_ask":
+            if exact is not None:
+                self._limit_rule_applied[action.action_id] = exact
+                approval_mode = "limit_rule"
+            elif approval_mode != "dont_ask":
                 approval_mode = "manual"
         elif (
             decision.decision == "needs_approval"
@@ -2754,7 +2798,7 @@ class ToolBroker:
             and self._is_read_only_shell(action)
         ):
             # A command that only reads (`ls`, `git status`, `find` without
-            # -exec …) runs without asking, as in Claude Code. The authority
+            # -exec …) runs without asking. The authority
             # still applies the owner's deny setting, the capability's switch
             # and every command check before anything runs.
             approval_mode = "standing_allow"
@@ -2841,6 +2885,11 @@ class ToolBroker:
                                 "can change them on the project's page."
                             }
                             if any(reason.startswith("denied_by_project_limit") for reason in decision.reasons)
+                            else {
+                                "message": "The toolset the owner chose for this turn leaves this tool out. "
+                                "The owner can choose another under Tools."
+                            }
+                            if "tool_not_in_toolset" in decision.reasons
                             else {}
                         ),
                     },

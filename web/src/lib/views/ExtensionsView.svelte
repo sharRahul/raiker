@@ -3,14 +3,16 @@
   /**
    * QUI-L07 — Connections: what Raiker is connected to.
    *
-   * Three tabs. **Services** lists the services that are connected and adds
+   * Four tabs. **Services** lists the services that are connected and adds
    * new ones in a dialog; **Channels** does the same for messaging channels;
+   * **Discover** is everything that can be added, by kind;
    * **Advanced** is MCP servers, skills, hooks and plugins as one segmented
    * list. Each mounts the existing governed views unchanged — this is layout,
    * not a second mutation path.
    */
   import { onMount, untrack } from "svelte";
   import ConnectionsView from "./ConnectionsView.svelte";
+  import DiscoverView from "./DiscoverView.svelte";
   import McpView from "./McpView.svelte";
   import SkillsView from "./SkillsView.svelte";
   import TabStrip from "../components/TabStrip.svelte";
@@ -138,7 +140,7 @@
 
   const tabs = HUB_TABS.connections.map((id) => ({
     id,
-    label: { services: "Services", channels: "Channels", advanced: "Advanced" }[id] as string,
+    label: { services: "Services", channels: "Channels", discover: "Discover", advanced: "Advanced" }[id] as string,
   }));
 
   const KIND_NAMES: Record<AdvancedKind, string> = {
@@ -182,6 +184,10 @@
   <div id="panel-channels" role="tabpanel" aria-labelledby="tab-channels">
     <LazyRoute route="messaging" />
   </div>
+{:else if tab === "discover"}
+  <div id="panel-discover" role="tabpanel" aria-labelledby="tab-discover">
+    <DiscoverView />
+  </div>
 {:else if tab === "advanced"}
   <div id="panel-advanced" role="tabpanel" aria-labelledby="tab-advanced">
     <div class="advanced-head">
@@ -220,7 +226,7 @@
       {:else}
         <label class="hooks-switch">
           <input
-            type="checkbox"
+            class="switch-input" type="checkbox"
             checked={hooks.disabled}
             disabled={hooksBusy}
             onchange={(event) => void setHooksDisabled(event.currentTarget.checked)}
@@ -276,9 +282,9 @@
                   {rule.scope === "plugin" ? pluginName(rule.source) : rule.scope}
                 </span>
                 {#if rule.can_decide}
-                  <span class="hook-tag hook-tag-decides">Can deny or ask</span>
+                  <span class="badge tone-accent">Can deny or ask</span>
                 {:else if rule.dispatched}
-                  <span class="hook-tag">Observes only</span>
+                  <span class="badge">Observes only</span>
                 {/if}
               </div>
               <span class="note">{rule.event_summary}</span>
@@ -333,9 +339,8 @@
             <li class:event-dead={!event.dispatched}>
               <strong>{event.event}</strong>
               <span
-                class="hook-tag"
-                class:hook-tag-decides={event.can_decide}
-                class:hook-tag-dead={!event.dispatched}
+                class="badge"
+                class:tone-accent={event.can_decide}
               >
                 {event.dispatched
                   ? event.can_decide
@@ -393,7 +398,7 @@
           <ul class="activity-list">
             {#each hooks.activity as entry (entry.event_id)}
               <li>
-                <span class="hook-tag">{entry.event_type.replace("hook_", "")}</span>
+                <span class="badge">{entry.event_type.replace("hook_", "")}</span>
                 <span class="note">{relativeTime(entry.timestamp)}</span>
                 {#if entry.summary}<span class="note">{entry.summary}</span>{/if}
               </li>
@@ -483,10 +488,10 @@
                   {/if}
                 </div>
                 <span
-                  class="sig"
-                  class:sig-verified={plugin.signature.level === "verified"}
-                  class:sig-present={plugin.signature.level === "present_only"}
-                  class:sig-unsigned={plugin.signature.level === "unsigned"}
+                  class="badge"
+                  class:tone-ok={plugin.signature.level === "verified"}
+                  class:tone-warn={plugin.signature.level === "present_only"}
+                  class:tone-danger={plugin.signature.level === "unsigned"}
                   title={plugin.signature.reason}
                 >{plugin.signature.label}</span>
               </li>
@@ -517,7 +522,7 @@
             {#each plugins.contribution_kinds ?? [] as kind (kind.kind)}
               <li class:event-dead={!kind.available}>
                 <strong>{kindLabel(kind.kind)}</strong>
-                <span class="hook-tag" class:hook-tag-dead={!kind.available}>
+                <span class="badge">
                   {kind.available ? "Available" : "Not yet"}
                 </span>
                 <span class="note">{kind.summary}</span>
@@ -590,16 +595,13 @@
   .event-list > li.event-dead strong {
     color: var(--text-3);
   }
-  .hook-tag-dead {
-    border-style: dashed;
-  }
   .hooks-switch {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     margin-top: var(--space-3);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     cursor: pointer;
   }
@@ -624,7 +626,7 @@
   }
   .hook-scope {
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
     color: var(--text-3);
   }
   /* A plugin rule carries the plugin's name where the other rules carry a scope
@@ -638,27 +640,12 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  .hook-tag {
-    padding: 0.1rem 0.45rem;
-    border: 1px solid var(--neutral-border);
-    border-radius: var(--r-pill);
-    background: var(--sunken);
-    color: var(--text-3);
-    font-size: var(--text-2xs);
-    font-weight: 650;
-    white-space: nowrap;
-  }
-  .hook-tag-decides {
-    border-color: var(--accent-border);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
   .hook-warn {
     color: var(--warn);
   }
   .matcher,
   .events summary { cursor: pointer; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-  .events-h { font-size: var(--text-md); font-weight: 600; margin: 0; display: inline; }
+  .events-h { font-size: var(--text-md); font-weight: 500; margin: 0; display: inline; }
   /* FIXED-1399 — every card on these tabs titles at one size; three used the
      page-heading size and three the card size, side by side. */
   .card > h2:not(.sr-only) { font-size: var(--text-md); font-weight: 600; margin: 0 0 var(--space-2); }
@@ -723,31 +710,6 @@
   }
   .posture-warn {
     color: var(--warn);
-  }
-  .sig {
-    font-size: var(--text-xs);
-    font-weight: 750;
-    padding: 0.16rem 0.55rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--neutral-border);
-    background: var(--neutral-soft);
-    color: var(--text-2);
-    white-space: nowrap;
-  }
-  .sig-verified {
-    border-color: var(--ok-border, var(--accent-border));
-    background: var(--ok-soft, var(--accent-soft));
-    color: var(--ok, var(--accent));
-  }
-  .sig-present {
-    border-color: var(--warn-border);
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
-  .sig-unsigned {
-    border-color: var(--danger-border, var(--warn-border));
-    background: var(--danger-soft, var(--warn-soft));
-    color: var(--danger, var(--warn));
   }
 
   .note { color: var(--text-3); font-size: var(--text-sm); margin: 0; }

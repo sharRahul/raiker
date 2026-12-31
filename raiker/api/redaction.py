@@ -57,7 +57,14 @@ REDACTED_VALUE = "***REDACTED***"
 # each approved root as ``{"path": …}``, as do an approval's artifact and a
 # prompt attachment — so the bare names are listed alongside the suffixes; an
 # approved root redacted to ``/[REDACTED_SECRET]`` cannot even be removed,
-# since removal is by path.
+# since removal is by path. ``root`` is the notes folder ``/api/notes`` answers
+# with, and an ordinary folder four levels deep is long enough to trip it.
+#
+# A list of paths is named for what happened to them, not for being paths: a
+# skill's ``files``, a task copy's ``created``, ``modified``, ``deleted`` and
+# ``conflicts``, a failed read's ``suggestions``. Redacted, two files became the
+# same ``[REDACTED_SECRET].md``: the skill's details could not be drawn, and a
+# conflict could not be overwritten, since the choice is sent back by path.
 
 # Field-name suffixes whose values are locators. Deliberately a short, literal
 # list of families the API actually emits (``pdf_url``, ``events_path``,
@@ -67,7 +74,12 @@ REDACTED_VALUE = "***REDACTED***"
 _LOCATOR_KEY_SUFFIXES = ("_url", "_urls", "_uri", "_path", "_paths", "_subpath")
 # Whole field names whose values are locators — the unprefixed spellings of the
 # same families, which no suffix above matches.
-_LOCATOR_KEYS = frozenset({"subject", "path", "paths", "subpath", "url", "urls", "uri", "uris"})
+_LOCATOR_KEYS = frozenset(
+    {
+        "subject", "path", "paths", "subpath", "root", "url", "urls", "uri", "uris",
+        "files", "created", "modified", "deleted", "conflicts", "suggestions",
+    }
+)
 
 # Field names whose values are server-issued record identifiers. Same failure as
 # the locators above and the same cure: `sess_inbox_principal_user_<16 hex>` is

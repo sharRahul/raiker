@@ -27,7 +27,7 @@ def test_old_untraceable_purge_withholds_pre_purge_history_and_keeps_new_history
         with store.connect() as connection:
             connection.execute("UPDATE sessions SET created_at = ? WHERE session_id = ?", ("2100-01-01T00:00:00Z" if session == "new_clean" else "2000-01-01T00:00:00Z", session))
     _complete(store, "old_child", ["old_source"])
-    record_deletion(tmp_path, MEMORY_PURGE, "legacy_purge", "principal_owner")
+    record_deletion(store, MEMORY_PURGE, "legacy_purge", "principal_owner")
     diagnostics: dict[str, object] = {}
     assert store.sessions_with_stale_memory_context(["old_source", "old_child", "new_clean"], owner_principal_id="principal_owner", diagnostics=diagnostics) == {"old_source", "old_child"}
     assert diagnostics["history_withheld_reason"] == "untraceable_legacy_memory_purge"
@@ -55,7 +55,7 @@ def test_future_purge_source_provenance_survives_failed_journal_append(tmp_path:
         store.create_session(session, "/w")
     _complete(store, "child", ["source"])
     entry = write_memory("PRIVATE_SENTINEL", workspace_root=tmp_path, scope="account", store=store, governance=MemoryGovernance("event", "source", None, "user_ui", 1.0, 1.0, "until_forget", "approved", "principal_owner"), owner_principal_id="principal_owner")
-    monkeypatch.setattr("raiker.storage.stores.memory.record_deletion", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr("raiker.storage.stores.memory.flush_deletions", lambda _store: 0)
     store.delete_approved_memory(entry.memory_id)
     assert not journal_path(tmp_path).exists()
     assert store.sessions_with_stale_memory_context(["source", "child", "unrelated"], owner_principal_id="principal_owner") == {"source", "child"}

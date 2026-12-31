@@ -42,7 +42,7 @@
 
 <style>
   .key-figures { margin: 0; }
-  figcaption { font-weight: 650; color: var(--text-1); margin-bottom: var(--space-2); }
+  figcaption { font-weight: 500; color: var(--text-1); margin-bottom: var(--space-2); }
   .tiles {
     display: grid;
     grid-template-columns: repeat(var(--count), minmax(0, 1fr));
@@ -58,7 +58,7 @@
   }
   dt { color: var(--text-2); font-size: var(--text-sm); }
   dd { margin: 0; }
-  .value { font-size: var(--text-2xl); font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .value { font-size: var(--text-2xl); font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
   .unit { color: var(--text-2); margin-inline-start: 0.2rem; }
   .of { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .estimate { color: var(--text-3); font-size: var(--text-xs); }

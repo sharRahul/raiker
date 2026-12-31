@@ -4,7 +4,14 @@ import { registerLeaveGuard } from "./leaveGuard";
 import { routeFromHash } from "./nav";
 import { routeStateFromHash } from "./routeState";
 
-/** Keep a single work view attached to its running turn until that turn settles. */
+/**
+ * Moving to another conversation while one is answering.
+ *
+ * A running turn goes on out of view, so opening another conversation asks
+ * nothing (owner's request, 2026-12-31). In the moment before the turn has a
+ * conversation to come back to, the switch waits for that and then goes. Only
+ * a conversation the owner could not come back to, an incognito one, asks.
+ */
 export class ConversationNavigation {
   pending = $state(false);
   private resolve: ((go: boolean) => void) | null = null;
@@ -12,8 +19,9 @@ export class ConversationNavigation {
 
   constructor(
     private readonly route: "new-chat" | "build",
-    private readonly running: () => boolean,
+    private readonly held: () => boolean,
     private readonly session: () => string | null,
+    private readonly asks: () => boolean = () => false,
   ) {}
 
   register = (): (() => void) => {
@@ -38,7 +46,7 @@ export class ConversationNavigation {
   private guard = (nextHash: string): boolean | Promise<boolean> => {
     // A later navigation supersedes an earlier queued choice.
     this.cancel();
-    if (!this.running() || routeFromHash(nextHash) !== this.route) return true;
+    if (!this.held() || routeFromHash(nextHash) !== this.route) return true;
     const nextSession = routeStateFromHash(nextHash).sessionId;
     const fresh = newConversationRequestFromHash(nextHash) !== null;
     if (!fresh && (nextSession === null || nextSession === this.session())) return true;
@@ -46,13 +54,15 @@ export class ConversationNavigation {
   };
 
   private async waitForTurn(revision: number): Promise<boolean> {
-    const confirmed = await askConfirm({
-      title: "This conversation is still running",
-      body: "Its tools and answer stay in this conversation. Open the selected conversation when this turn finishes, or cancel and keep working here. You can still visit other pages.",
-      confirmLabel: "Open when finished",
-    });
-    if (!confirmed || revision !== this.revision) return false;
-    if (!this.running()) return true;
+    if (this.asks()) {
+      const confirmed = await askConfirm({
+        title: "This incognito chat is still answering",
+        body: "Incognito chats are not in your chat list, so you could not come back to this answer. Open the other chat when it finishes, or cancel and stay here.",
+        confirmLabel: "Open when finished",
+      });
+      if (!confirmed || revision !== this.revision) return false;
+      if (!this.held()) return true;
+    }
     this.pending = true;
     return new Promise<boolean>((resolve) => { this.resolve = resolve; });
   }

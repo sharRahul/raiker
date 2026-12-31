@@ -41,7 +41,6 @@ test("a supplied Anthropic key connects through the UI and publishes its catalog
   // shows no Connect button, and re-entering it would prove nothing new.
   const connect = card.getByRole("button", { name: /^(Connect|Reconnect)$/ });
   if (await connect.count()) {
-    await connect.first().click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     await page.locator(".signin-connect").click();
     // Storing a key is not using one: the connection saves without a round

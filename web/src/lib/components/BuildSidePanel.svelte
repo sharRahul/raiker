@@ -166,7 +166,7 @@
         onclick={() => (tab = "running")}
       >
         Running
-        {#if running.length > 0}<span class="count">{running.length}</span>{/if}
+        {#if running.length > 0}<span class="badge badge-count">{running.length}</span>{/if}
       </button>
       <button
         type="button"
@@ -413,7 +413,7 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     padding: 0.25rem 0.7rem;
     border-radius: var(--r-pill);
     cursor: pointer;
@@ -429,13 +429,6 @@
   .tabs button:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
-  }
-  .count {
-    font-size: var(--text-2xs);
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-radius: var(--r-pill);
-    padding: 0 0.32rem;
   }
   .header-actions {
     display: flex;
@@ -492,7 +485,7 @@
   }
   .task-title {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     overflow-wrap: anywhere;
     text-decoration: none;
@@ -527,7 +520,7 @@
   .examples h3 {
     margin: 0 0 0.4rem;
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
   }
   .recent li {
@@ -561,15 +554,15 @@
     display: grid;
     gap: 0.15rem;
     text-align: left;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
-    background: var(--raised);
+    background: var(--control-fill);
     padding: 0.55rem 0.7rem;
     cursor: pointer;
     font: inherit;
   }
   .example:hover {
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
   }
   .example:focus-visible {
     outline: 2px solid var(--focus-ring);

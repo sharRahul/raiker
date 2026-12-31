@@ -25,9 +25,9 @@
   </div>
 </section>
 <style>
-  .starters { width: min(100%, 50rem); margin: auto; padding: var(--space-4) 0; }
+  .starters { width: 100%; margin: auto; padding: var(--space-4) 0; }
   h2 { text-align: center; color: var(--text-1); font-size: var(--text-xl); margin: 0 0 var(--space-4); }
-  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(9rem, 20%), 1fr)); gap: var(--space-4); }
   .starter { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; padding: 0; border: 0; text-align: left; background: transparent; color: var(--text-1); font: inherit; cursor: pointer; }
   .starter:disabled { opacity: .6; cursor: not-allowed; }
   .starter:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-sm); }
@@ -41,6 +41,6 @@
   .preview-6 { background-position: 66.667% 83.333%; }
   .preview-7 { background-position: 100% 83.333%; }
   .name, .detail { display: block; margin-top: var(--space-1); }
-  .name { font-weight: 600; font-size: var(--text-sm); }
+  .name { font-weight: 500; font-size: var(--text-sm); }
   .detail { color: var(--text-3); font-size: var(--text-xs); }
 </style>

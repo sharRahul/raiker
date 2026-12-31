@@ -63,6 +63,14 @@ class ChannelDeliveryReviewed(TypedDict):
     reviewed_at: str
 
 
+class ChannelFailedMessageSettled(TypedDict):
+    """A message Raiker had kept because it could not handle it is off the list."""
+
+    ok: bool
+    failed_id: str
+    outcome: Literal["retried", "discarded"]
+
+
 class ChannelReplySent(TypedDict):
     """BUG-315 — a held reply the owner sent: whether it went, never its text."""
 
@@ -73,6 +81,8 @@ class ChannelReplySent(TypedDict):
     connector_id: NotRequired[str]
     channel_type: NotRequired[str]
     sent_bytes: NotRequired[int]
+    #: How many messages the reply was sent as.
+    messages: NotRequired[int]
     status: NotRequired[int]
     signed: NotRequired[bool]
     provider_message_id: NotRequired[str | None]
@@ -86,6 +96,8 @@ class ChannelTestDelivered(TypedDict):
     connector_id: str
     channel_type: str
     sent_bytes: int
+    #: How many messages the text was sent as.
+    messages: int
     status: int
     signed: bool
     #: DEC-14 step 7 — the platform's own id for the message, when its answer
@@ -103,6 +115,20 @@ class ChannelSenderRoutesSet(TypedDict):
     ok: bool
     pairing_id: str
     routes: list[ChannelSenderRouteView]
+    revision: str
+
+
+class ChannelPersonaSet(TypedDict):
+    ok: bool
+    pairing_id: str
+    persona_id: str | None
+    revision: str
+
+
+class ChannelToolsetSet(TypedDict):
+    ok: bool
+    pairing_id: str
+    toolset_id: str | None
     revision: str
 
 
@@ -152,6 +178,34 @@ class ChannelDestinationSet(TypedDict):
     pairing_id: str
     has_destination: bool
     revision: NotRequired[str]
+
+
+class ChannelSecretChanged(TypedDict):
+    """A channel token saved or removed — its name and where one now comes from."""
+
+    ok: bool
+    connector_id: str
+    name: str
+    source: Literal["environment", "raiker"] | None
+
+
+class SignalSetup(TypedDict):
+    """How far the owner is with linking Signal, and the code to scan while there is one."""
+
+    ok: bool
+    installed: bool
+    version: str | None
+    number: str | None
+    source: Literal["environment", "raiker"] | None
+    #: ``None`` when the owner runs the daemon, so Raiker cannot say.
+    running: bool | None
+    #: Numbers signal-cli already holds on this computer.
+    found_numbers: list[str]
+    link_state: Literal["idle", "starting", "scan", "linked", "failed"]
+    link_reason_code: str | None
+    #: Each row as the lengths of its dark and light runs in turn, dark first.
+    #: A one-time device link: never stored or logged.
+    code: list[list[int]] | None
 
 
 class ChannelUpdateIgnored(TypedDict):

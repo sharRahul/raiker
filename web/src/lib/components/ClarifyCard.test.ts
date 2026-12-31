@@ -16,28 +16,63 @@ function answered() {
 }
 
 describe("QUI-F02 clarifying questions as cards", () => {
-  it("asks one at a time and answers through the question's own route, exactly as chosen", async () => {
+  const sentBody = (fetchMock: ReturnType<typeof stubFetch>) =>
+    JSON.parse(String((fetchMock.mock.calls.find(([url]) => String(url).includes("/answer"))?.[1] as RequestInit).body));
+
+  it("sends a lone question the moment one option is picked", async () => {
+    const fetchMock = stubFetch({ "POST /api/approvals/apr_1/answer": answered() });
+    const onAnswered = vi.fn();
+    render(ClarifyCard, { approvalId: "apr_1", questions: [ACCOUNT], onAnswered });
+    expect(screen.getByText("Waiting for your answer")).toBeInTheDocument();
+    const second = screen.getByRole("button", { name: "Personal Gmail" });
+    await fireEvent.keyDown(second, { key: "2" });
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledWith(true, expect.anything()));
+    expect(sentBody(fetchMock)).toEqual({ answers: { "Which account?": "Personal Gmail" } });
+    expect(screen.getByText("Answered")).toBeInTheDocument();
+  });
+
+  it("steps through several questions, goes back, and reviews before sending", async () => {
     const fetchMock = stubFetch({ "POST /api/approvals/apr_1/answer": answered() });
     const onAnswered = vi.fn();
     render(ClarifyCard, { approvalId: "apr_1", questions: [ACCOUNT, DAYS], onAnswered });
-    expect(screen.getByText("Waiting for your answer")).toBeInTheDocument();
     expect(screen.getByText("1 of 2")).toBeInTheDocument();
-    const next = screen.getByRole("button", { name: "Next question" });
-    expect(next).toBeDisabled();
-    await fireEvent.click(screen.getByRole("radio", { name: "Work Gmail" }));
-    await fireEvent.click(next);
+    await fireEvent.click(screen.getByRole("button", { name: "Work Gmail" }));
     expect(screen.getByText("2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     await fireEvent.click(screen.getByRole("checkbox", { name: "Mon" }));
     await fireEvent.click(screen.getByRole("checkbox", { name: "Wed" }));
-    await fireEvent.click(screen.getByRole("button", { name: "Confirm and continue" }));
-    await waitFor(() => expect(onAnswered).toHaveBeenCalledWith(true));
-    const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/answer"));
-    expect(JSON.parse(String((call?.[1] as RequestInit).body))).toEqual({
-      answers: { "Which account?": "Work Gmail", "Which days?": ["Mon", "Wed"] },
-    });
-    expect(screen.getByText("Answered")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Send these answers?")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/answer"))).toBe(false);
+    // Back to the first by its tab, with its answer still picked; change it.
+    await fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    expect(screen.getByRole("button", { name: "Work Gmail" })).toHaveAttribute("aria-pressed", "true");
+    await fireEvent.click(screen.getByRole("button", { name: "Personal Gmail" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Send answers" }));
+    await waitFor(() => expect(onAnswered).toHaveBeenCalled());
+    expect(sentBody(fetchMock)).toEqual({ answers: { "Which account?": "Personal Gmail", "Which days?": ["Mon", "Wed"] } });
     // Never the approval card's words.
-    expect(screen.queryByRole("button", { name: /Allow once|Decline/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /just this once|^No/ })).not.toBeInTheDocument();
+  });
+
+  it("takes something else in the owner's own words", async () => {
+    const fetchMock = stubFetch({ "POST /api/approvals/apr_1/answer": answered() });
+    render(ClarifyCard, { approvalId: "apr_1", questions: [ACCOUNT] });
+    const own = screen.getByLabelText("Something else, in your own words");
+    await fireEvent.input(own, { target: { value: "Neither, use Outlook" } });
+    await fireEvent.keyDown(own, { key: "Enter" });
+    await waitFor(() => expect(sentBody(fetchMock)).toEqual({ response: "Which account? — Neither, use Outlook" }));
+  });
+
+  it("shows a preview before an answer is sent", async () => {
+    const fetchMock = stubFetch({ "POST /api/approvals/apr_1/answer": answered() });
+    const LAYOUT = { ...ACCOUNT, options: [{ label: "Wide", description: "", preview: "[====]" }, option("Narrow")] };
+    render(ClarifyCard, { approvalId: "apr_1", questions: [LAYOUT] });
+    await fireEvent.click(screen.getByRole("button", { name: "Wide" }));
+    expect(screen.getByTestId("clarify-preview")).toHaveTextContent("[====]");
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/answer"))).toBe(false);
+    await fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    await waitFor(() => expect(sentBody(fetchMock)).toEqual({ answers: { "Which account?": "Wide" } }));
   });
 
   it("sends the owner's own words when anything was typed or skipped", () => {

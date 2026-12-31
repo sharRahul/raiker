@@ -133,6 +133,9 @@ class InstanceRuntime:
             # storage, with its event, rather than waiting for somebody to try
             # to decide it.
             await self._contained("approval_expiry", asyncio.to_thread(self._expire_approvals))
+            # A deletion the journal could not take (a full disk) is written as
+            # soon as it can be, so a restore cannot undo it.
+            await self._contained("deletion_records", asyncio.to_thread(self._journal_deletions))
             # Voice spec §7 — speech engines stop after the owner's idle
             # timeout, and first of all when memory runs short.
             await self._contained("voice_idle_unload", asyncio.to_thread(self._unload_idle_voice))
@@ -180,6 +183,11 @@ class InstanceRuntime:
         self._continuing = asyncio.create_task(
             self._contained("approved_continuations", self._resume_approved(scheduler))
         )
+
+    def _journal_deletions(self) -> None:
+        from raiker.storage.deletion_journal import flush_deletions
+
+        flush_deletions(SQLiteStore(self.workspace_root))
 
     def _check_indexes(self) -> None:
         from raiker.notify.index_notifier import notify_search_index_damaged
@@ -337,6 +345,14 @@ class InstanceRuntime:
         self._tasks.append(asyncio.create_task(signal_bridge.run(
             self.workspace_root, signal_bridge.inbound_handler(self.app), self._stop
         )))
+        # Telegram, Discord and Slack are asked for messages, so they work with
+        # no public address. Each is idle unless its pairing is on.
+        from raiker.channels import poll_bridge
+
+        for channel_type in poll_bridge.POLLED_CHANNEL_TYPES:
+            self._tasks.append(asyncio.create_task(poll_bridge.run(
+                self.workspace_root, channel_type, signal_bridge.inbound_handler(self.app), self._stop
+            )))
         # The llama.cpp servers the owner deployed come back, and stay watched:
         # a crash is restarted with backoff, an unanswered health check is
         # noticed. Restoring runs on its own thread — loading a model can take

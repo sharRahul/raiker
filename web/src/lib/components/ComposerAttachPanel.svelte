@@ -12,6 +12,7 @@
    * and re-validated on every read. The limits stated in the tooltips are the
    * server's, repeated here so a refusal is predictable rather than surprising.
    */
+  import { onAnotherDevice } from "../phone.svelte";
   import PathPicker from "./PathPicker.svelte";
   import {
     DOCUMENT_EXTENSIONS,
@@ -25,7 +26,8 @@
     disabled = false,
     /** Distinguishes the composers' file inputs when more than one is mounted. */
     idPrefix = "composer",
-  }: { store: AttachmentStore; disabled?: boolean; idPrefix?: string } = $props();
+    onclose,
+  }: { store: AttachmentStore; disabled?: boolean; idPrefix?: string; onclose: () => void } = $props();
 
   let pathDraft = $state("");
   // BUG-251 — the workspace path can be browsed to. It is resolved inside the
@@ -39,7 +41,15 @@
   const uploadsDisabled = $derived(disabled || store.uploading || store.full);
 
   function submitPath() {
-    if (store.addPath(pathDraft)) pathDraft = "";
+    if (!store.addPath(pathDraft)) return;
+    pathDraft = "";
+    onclose();
+  }
+
+  /** The files show above the text once added, so the panel has done its job. A refusal keeps it. */
+  async function take(files: File[], kind: "image" | "document") {
+    await store.acceptPicked(files, kind);
+    if (store.error === null) onclose();
   }
 
   async function pickImage(event: Event) {
@@ -47,7 +57,7 @@
     // QUI-C04 — several files at once; the store queues them and stops on the first refusal.
     const files = Array.from(input.files ?? []);
     input.value = "";
-    if (files.length > 0) await store.acceptPicked(files, "image");
+    if (files.length > 0) await take(files, "image");
   }
 
   async function pickDocument(event: Event) {
@@ -55,7 +65,7 @@
     // QUI-C04 — several files at once; the store queues them and stops on the first refusal.
     const files = Array.from(input.files ?? []);
     input.value = "";
-    if (files.length > 0) await store.acceptPicked(files, "document");
+    if (files.length > 0) await take(files, "document");
   }
 </script>
 
@@ -74,14 +84,17 @@
     disabled={disabled || store.full}
     aria-label="Attachment path"
   />
-  <button
-    type="button"
-    class="btn btn-sm"
-    onclick={() => (browsing = true)}
-    disabled={disabled || store.full}
-  >
-    Browse…
-  </button>
+  <!-- Listing the host's folders is refused from another device; a typed path is not. -->
+  {#if !onAnotherDevice()}
+    <button
+      type="button"
+      class="btn btn-sm"
+      onclick={() => (browsing = true)}
+      disabled={disabled || store.full}
+    >
+      Browse…
+    </button>
+  {/if}
   <button
     type="button"
     class="btn btn-sm"
@@ -131,6 +144,7 @@
   {#if store.full}
     <span class="attach-limit">Attachment limit reached for this prompt.</span>
   {/if}
+  <button type="button" class="btn btn-ghost btn-sm" onclick={onclose}>Done</button>
 </div>
 
 {#if browsing}
@@ -138,7 +152,7 @@
     title="Choose a workspace file or folder"
     mode="file"
     insideWorkspace
-    onchoose={(path) => { browsing = false; if (store.addPath(path)) pathDraft = ""; }}
+    onchoose={(path) => { browsing = false; pathDraft = path; submitPath(); }}
     onclose={() => (browsing = false)}
   />
 {/if}

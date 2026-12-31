@@ -15,21 +15,22 @@ schema this code does not know: the installation is reported as a source
 checkout, unpackaged and unsigned, with the reason stated. Nothing infers
 "signed" from the absence of evidence.
 
-The channel is owner-configured and absent by default. Raiker makes no outbound
-request to look for updates until someone has said where to look and pinned the
-public key that signs it.
+The channel is owner-configured and absent by default. Without one Raiker installs
+nothing by itself; it only says when a newer version is published
+(:mod:`raiker.app.new_version`).
 """
 
 from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import raiker
+from raiker.app.new_version import NewVersion, recall
 from raiker.app.release import TARGETS_BY_ID, current_target
 from raiker.app.update import (
     ChannelUpdate,
@@ -37,6 +38,7 @@ from raiker.app.update import (
     UpdateError,
     recovery_points,
     select_update,
+    version_key,
 )
 from raiker.build_identity import INSTALLATION_FILE as BUILD_INSTALLATION_FILE
 from raiker.build_identity import UNKNOWN_VERSION as BUILD_UNKNOWN_VERSION
@@ -210,8 +212,8 @@ def detect_installation(install_root: Path | None = None) -> Installation:
         ""
         if installation.signed
         else (
-            "This build was produced without platform signing. It is a test "
-            "build; automatic updates refuse unsigned artifacts."
+            "This build has no Apple, Windows or Linux publisher signature. "
+            "Raiker does not update it by itself."
         )
     )
     return Installation(**{**installation.__dict__, "note": note})
@@ -337,6 +339,8 @@ class UpdateStatus:
     available: ChannelUpdate | None
     recovery: list[RecoveryPoint]
     checked_at: str | None = None
+    #: A newer version this copy cannot install itself: the owner downloads it.
+    download: NewVersion | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -347,6 +351,7 @@ class UpdateStatus:
             "available": self.available.to_dict() if self.available else None,
             "recovery_points": [point.to_dict() for point in self.recovery],
             "checked_at": self.checked_at,
+            "download": asdict(self.download) if self.download else None,
         }
 
 
@@ -372,8 +377,9 @@ STATE_MESSAGES = {
         "channel URL and its release public key to receive signed updates."
     ),
     "unsigned_build": (
-        "This build was produced without platform signing, so it is not eligible "
-        "for automatic updates. Reinstall from a signed release artifact."
+        "This build was produced without platform signing, so Raiker does not "
+        "update it by itself. To update, download the newer installer and install it over "
+        "this one. Your data is kept."
     ),
     "not_checked": (
         "Nothing has asked the update channel on this host yet, so whether a "
@@ -404,6 +410,19 @@ def update_status(
     config = read_channel_config(workspace_root)
     points = recovery_points(recovery_root(workspace_root))
 
+    def by_hand(state: str) -> UpdateStatus:
+        """What the last look at the published releases said, if there was one."""
+        seen = recall(workspace_root)
+        if not seen.reached:
+            return status(state)
+        newer = seen.found
+        if newer is None or version_key(newer.version) <= version_key(install.version):
+            return replace(status("up_to_date", message="This is the newest version."), checked_at=seen.checked_at)
+        return replace(
+            status("available", message=f"Raiker {newer.version} is out."),
+            checked_at=seen.checked_at, download=newer,
+        )
+
     def status(state: str, *, available: ChannelUpdate | None = None, message: str = "") -> UpdateStatus:
         return UpdateStatus(
             state=state,
@@ -418,9 +437,9 @@ def update_status(
     if not install.packaged:
         return status("source_checkout")
     if not install.signed:
-        return status("unsigned_build")
+        return by_hand("unsigned_build")
     if config is None:
-        return status("no_channel")
+        return by_hand("no_channel")
     if fetched_index is None:
         return status("not_checked")
 

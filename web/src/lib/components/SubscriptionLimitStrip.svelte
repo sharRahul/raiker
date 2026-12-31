@@ -73,7 +73,7 @@
   .limit { margin: 0; display: grid; gap: 0.2rem; }
   .limit-head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: var(--text-xs); }
   .limit-name { color: var(--text-2); }
-  .limit-left { color: var(--text-1); font-weight: 650; }
+  .limit-left { color: var(--text-1); font-weight: 500; }
   .track {
     display: block;
     height: 4px;

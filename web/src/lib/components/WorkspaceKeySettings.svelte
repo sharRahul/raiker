@@ -115,7 +115,7 @@
     <span class="setting-value" data-testid="workspace-key-fingerprint">
       {view === null ? "Reading…" : view.key_fingerprint}
     </span>
-    <button type="button" class="btn btn-sm" disabled={view === null || busy} onclick={() => open()}>Rotate</button>
+    <button type="button" class="btn btn-sm" disabled={view === null || busy} aria-label="Rotate workspace key" onclick={() => open()}>Rotate</button>
   </div>
   {#if view && (view.retired_key_fingerprints ?? []).length > 0}
     {#each view.retired_key_fingerprints as fingerprint (fingerprint)}
@@ -191,7 +191,7 @@
 {/if}
 
 <style>
-  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
+  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .setting-row {
     display: grid;
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 1.4fr) 11.5rem;
@@ -208,4 +208,10 @@
   .problem { margin: var(--space-2) 0 0; color: var(--danger); font-size: var(--text-sm); }
   label { display: grid; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--text-sm); }
   .actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+  /* A phone: the value sits under its name, the button stays beside them. */
+  @media (max-width: 47.9rem) {
+    .setting-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: var(--space-2) 0; }
+    .setting-row > :last-child:not(.setting-value) { grid-column: 2; grid-row: 1 / span 2; }
+    .setting-row > .setting-value { grid-column: 1; }
+  }
 </style>

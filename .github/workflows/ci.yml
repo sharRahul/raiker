@@ -527,6 +527,9 @@ jobs:
       - name: End-to-end (local host, no provider)
         working-directory: .
         run: python scripts/live_browser_smoke.py
+      - name: End-to-end (recovery and new surfaces, stand-in models)
+        working-directory: .
+        run: python scripts/build_recovery.py
 
   desktop:
     # DESK-13 — the desktop window held to the web app's bar: audit, lint,
@@ -657,6 +660,52 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The documented source install, run as a new contributor would: from a bare
+  # checkout with no Python, Node or packages set up first. The second run must
+  # find nothing to do, which is how an update after `git pull` stays quick.
+  source-setup:
+    name: Source setup (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - name: Checkout
+        # actions/checkout v5.0.1 (Node 24 runtime)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Set up on Linux
+        if: runner.os == 'Linux'
+        run: |
+          ./setup-raiker.sh
+          ./setup-raiker.sh --check
+          rm web/dist/index.html
+          if ./setup-raiker.sh --check; then echo "a missing page was called up to date" >&2; exit 1; fi
+          ./setup-raiker.sh
+          ./setup-raiker.sh --check
+          source .tools/activate
+          raiker-app --print-paths
+      - name: Set up on Windows
+        if: runner.os == 'Windows'
+        # Windows PowerShell 5.1, which every Windows has; `pwsh` is an extra.
+        shell: powershell
+        run: |
+          .\setup-raiker.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\setup-raiker.ps1 --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item web\dist\index.html
+          .\setup-raiker.ps1 --check
+          if ($LASTEXITCODE -eq 0) { throw "a missing page was called up to date" }
+          .\setup-raiker.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\setup-raiker.ps1 --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          . .\.tools\activate.ps1
+          raiker-app --print-paths
+          exit $LASTEXITCODE
+
   # The one check branch protection requires on main. Matrix legs and job
   # names change; this name does not. macOS legs live in macos.yml: hosted
   # macOS capacity runs short, and a shortage must not block a merge. The
@@ -668,7 +717,7 @@ jobs:
   all-checks-pass:
     name: All required checks pass (v2)
     if: always()
-    needs: [python, python-tests, source-measurement, supply-chain, windows-lifecycle, remote-access, native, sandbox-proof, web, desktop, licensing, build-faults]
+    needs: [python, python-tests, source-measurement, supply-chain, windows-lifecycle, remote-access, native, sandbox-proof, web, desktop, licensing, build-faults, source-setup]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

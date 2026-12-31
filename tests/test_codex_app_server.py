@@ -9,8 +9,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+from raiker.models import codex_app_server
 from raiker.models.codex_app_server import CodexAppServerClient
 from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest
+from raiker.models.exceptions import ProviderRateLimitError, provider_error_sentence
 from raiker.models.providers.codex_app_server import AsyncCodexAppServerProvider
 
 
@@ -251,3 +255,39 @@ def test_an_unreachable_sign_in_service_is_named_as_such(tmp_path: Path) -> None
             await client.aclose()
 
     asyncio.run(run())
+
+
+@pytest.mark.skipif(os.name == "nt", reason="npm's launcher is a cmd shim on Windows")
+def test_a_script_launcher_finds_node_when_the_host_has_a_desktop_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """npm's launcher starts with `env node`, which a Dock-started app's PATH lacks."""
+    node_dir = tmp_path / "node"
+    node_dir.mkdir()
+    monkeypatch.setattr(codex_app_server, "_launcher_directories", lambda: [node_dir, tmp_path / "absent"])
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    path = codex_app_server.launcher_environment(str(tmp_path / "bin" / "codex"))["PATH"].split(os.pathsep)
+    assert path == ["/usr/bin", "/bin", str(tmp_path / "bin"), str(node_dir)]
+
+
+def test_a_spent_subscription_says_so_and_still_reports_its_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """"The connection failed" sent the owner to sign in again, which fixes nothing."""
+    client = CodexAppServerClient(command=("codex",))
+    replies: list[dict[str, Any]] = [{"thread": {"id": "t"}}, {"turn": {"id": "u"}}]
+
+    async def ready() -> None:
+        return None
+
+    async def request(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return replies.pop(0)
+
+    async def read(timeout: float) -> dict[str, Any]:
+        failure = {"message": "You have hit your usage limit.", "codexErrorInfo": "usageLimitExceeded"}
+        return {"method": "turn/completed", "params": {"threadId": "t", "turn": {"status": "failed", "error": failure}}}
+
+    monkeypatch.setattr(client, "_ensure_ready", ready)
+    monkeypatch.setattr(client, "_request_running", request)
+    monkeypatch.setattr(client, "_read", read)
+    with pytest.raises(ProviderRateLimitError, match="provider_subscription_limit_reached") as raised:
+        asyncio.run(client.complete_chat(model="m", prompt="hello", effort=None))
+    assert "usage limit" in provider_error_sentence(str(raised.value))

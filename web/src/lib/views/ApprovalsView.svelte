@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
   import { dialogKeyboard } from "../dialogKeyboard";
   import { announceNoticeSubjectViewed } from "../noticeDestination";
   import { itemFromHash } from "../listDetail";
-  import ApprovalDecisionButton from "../components/ApprovalDecisionButton.svelte";
   import EditedDraftMemory from "../components/EditedDraftMemory.svelte";
   import { contract } from "../generated/apiContract";
   import { HELD_SEND_SECONDS, holdsBeforeSending } from "../heldSend";
@@ -12,11 +12,10 @@
   import DiffView from "../components/DiffView.svelte";
   import EmptyState from "../components/EmptyState.svelte";
   import Icon from "../components/Icon.svelte";
-  import LimitRuleForm from "../components/LimitRuleForm.svelte";
+  import ClarifyCard from "../components/ClarifyCard.svelte";
+  import DecisionChoices from "../components/DecisionChoices.svelte";
+  import { failedBecause, type DecideOptions } from "../approvalDecision";
   import LimitRuleSuggestions from "../components/LimitRuleSuggestions.svelte";
-  import { limitRuleReason } from "../limitRules";
-  import { announcePermissionsChanged } from "../permissionSync";
-  import type { LimitRuleLimits } from "../generated/apiContract";
   import IdentityChip from "../components/IdentityChip.svelte";
   import ListDetail from "../components/ListDetail.svelte";
   import PageState from "../components/PageState.svelte";
@@ -29,8 +28,8 @@
     subscribeApprovalResolved,
     subscribePendingApprovalCount,
   } from "../approvalResume";
-  import type { ApprovalDetailView, ApprovalView, OwnerQuestion } from "../apiTypes";
-  import { ownerQuestions, previewFor } from "../clarify";
+  import type { ApprovalDetailView, ApprovalView, OwnerQuestion, OwnerQuestionAnswered } from "../apiTypes";
+  import { ownerQuestions } from "../clarify";
   import { approvalBadge } from "../statusMaps";
   import { elevatedRisk } from "../rowTokens";
   import { capabilityLabel } from "../capabilityModel";
@@ -120,26 +119,8 @@
     text: string;
     link?: { href: string; label: string };
   } | null>(null);
-  // QUI-P05 — Allow for this task, from the queue.
-  let limiting = $state(false);
-
-  async function allowWithLimits(limits: LimitRuleLimits) {
-    if (selected === null) return;
-    const approvalId = selected.approval.approval_id;
-    limiting = false;
-    await resolve(true);
-    if (notice?.kind !== "ok") return;
-    try {
-      const made = await contract.createLimitRule(approvalId, { limits });
-      notice = { ...notice, text: `${notice.text} Rule kept: ${made.grant.limits_words.slice(0, 3).join(" · ")}.` };
-      announcePermissionsChanged("rules");
-    } catch (error) {
-      notice = {
-        ...notice,
-        text: `${notice.text} Allowed once only. ${limitRuleReason(error instanceof ApiError ? error.reasonCode : null)}`,
-      };
-    }
-  }
+  // What became of a rule kept with the decision, beside its own notice.
+  let ruleNote = $state<string | null>(null);
 
   let criticalDecision = $state<"approve" | "deny" | null>(null);
   let criticalReason = $state("");
@@ -314,9 +295,6 @@
   const questions = $derived<OwnerQuestion[]>(
     isQuestion && selected ? (ownerQuestions({ tool_name: selected.approval.tool_name, arguments: selected.arguments }) ?? []) : [],
   );
-  let picked = $state<Record<string, string[]>>({});
-  let ownWords = $state("");
-
   /*
    * REM-APPROVAL — what the proposal says it would do, above the payload that
    * says it in JSON. Derived, never invented: a key the arguments do not carry
@@ -325,78 +303,18 @@
   const consequence = $derived(consequenceFacts(selected?.arguments));
   const host = $derived(destinationHost(selected?.arguments));
 
-  function toggle(question: OwnerQuestion, label: string) {
-    const current = picked[question.question] ?? [];
-    if (question.multiSelect) {
-      picked = {
-        ...picked,
-        [question.question]: current.includes(label)
-          ? current.filter((entry) => entry !== label)
-          : [...current, label],
-      };
-    } else {
-      picked = { ...picked, [question.question]: [label] };
-    }
-  }
-
-  const everyQuestionAnswered = $derived(
-    questions.length > 0 &&
-      questions.every((question) => (picked[question.question] ?? []).length > 0),
-  );
-
-  async function answer(useOwnWords: boolean) {
-    if (selected === null || busy) return;
-    busy = true;
-    notice = null;
-    try {
-      const body = useOwnWords
-        ? { response: ownWords.trim() }
-        : {
-            answers: Object.fromEntries(
-              Object.entries(picked)
-                .filter(([, labels]) => labels.length > 0)
-                .map(([question, labels]) => [question, labels.length > 1 ? labels : labels[0]]),
-            ),
-          };
-      const result = await api.answerOwnerQuestion(selected.approval.approval_id, body);
-      notice = {
-        kind: "ok",
-        text: "Answer sent. The turn continues with what you chose — nothing was approved.",
-      };
-      resumable =
-        result.resume?.resumable && result.resume.session_id
-          ? {
-              approval_id: result.approval_id,
-              session_id: result.resume.session_id,
-              queued_calls: 0,
-            }
-          : null;
-      publishApprovalResolved({
-        approvalId: result.approval_id,
-        sessionId: result.resume?.session_id ?? selected.approval.session_id ?? null,
-        turnId: result.resume?.turn_id ?? null,
-        approved: true,
-      });
-      picked = {};
-      ownWords = "";
-      selected = null;
-      await load();
-    } catch (e) {
-      const explained = refusalOf(e);
-      notice = {
-        kind: "error",
-        text: explained
-          ? `${explained.plain} ${explained.remediation ?? ""}`
-          : failure(
-              "The answer was not confirmed",
-              "It may have reached the turn; your choices are still selected.",
-              "Choose Refresh and check whether the question is still waiting before answering again.",
-              e,
-            ),
-      };
-    } finally {
-      busy = false;
-    }
+  /** The question's own card recorded the answer; the turn it parked can go on. */
+  function answered(result: OwnerQuestionAnswered) {
+    notice = {
+      kind: "ok",
+      text: "Answer sent. The turn continues with what you chose — nothing was approved.",
+    };
+    resumable =
+      result.resume?.resumable && result.resume.session_id
+        ? { approval_id: result.approval_id, session_id: result.resume.session_id, queued_calls: 0 }
+        : null;
+    selected = null;
+    void load();
   }
 
   /**
@@ -480,10 +398,13 @@
     }
   }
 
-  async function resolve(approve: boolean) {
-    if (selected === null || busy) return;
+  async function resolve(approve: boolean, options: DecideOptions = {}): Promise<boolean> {
+    if (selected === null || busy) return false;
+    const asked = selected.approval;
+    let recorded = false;
     busy = true;
     notice = null;
+    ruleNote = null;
     undoError = null;
     let ticker: ReturnType<typeof setInterval> | null = null;
     if (approve && holdsBeforeSending(selected.approval.tool_name)) {
@@ -502,7 +423,10 @@
         // saying so with an explicit list would record a scope on every
         // approval for no reason.
         ...(approve && hunkSelection !== undefined ? { accepted_hunks: hunkSelection } : {}),
+        ...(options.feedback ? { feedback: options.feedback } : {}),
       });
+      recorded = true;
+      await options.kept?.();
       // The decision's own answer is authoritative about whether it was sent.
       undoError = null;
       const receipt = result.execution?.receipt;
@@ -547,6 +471,19 @@
       selected = null;
       await load();
     } catch (e) {
+      if (e instanceof ApiError && e.decided) {
+        // Recorded, run once, and failed: the turn it parked can still go on.
+        const { resumable: waiting, sessionId, turnId, queuedCalls } = e.decided;
+        const { approval_id: id, session_id: from } = asked;
+        recorded = true;
+        await options.kept?.();
+        notice = { kind: "error", text: `Allowed, but it did not succeed (${failedBecause(e.reasonCode)}).` };
+        resumable = waiting && sessionId ? { approval_id: id, session_id: sessionId, queued_calls: queuedCalls } : null;
+        publishApprovalResolved({ approvalId: id, sessionId: sessionId ?? from ?? null, turnId, approved: true });
+        selected = null;
+        await load();
+        return recorded;
+      }
       const explained = refusalOf(e);
       notice = {
         kind: "error",
@@ -565,6 +502,7 @@
       holdApproval = null;
       busy = false;
     }
+    return recorded;
   }
 
   async function resumeTurn() {
@@ -717,7 +655,7 @@
         aria-selected={view === v.id}
         onclick={() => setView(v.id)}
       >
-        {v.label}{#if v.id === "pending" && pendingCount > 0}<span class="tab-count">{pendingCount}</span>{/if}
+        {v.label}{#if v.id === "pending" && pendingCount > 0}<span class="badge badge-count tone-warn beside">{pendingCount}</span>{/if}
       </button>
     {/each}
   </div>
@@ -744,16 +682,13 @@
        the same row. A separate toolbar above the filters made Approvals the
        only page with two control rows before its content. -->
   <span class="queue-page-actions">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh approvals">
-      <Icon name="refresh" size="sm" />
-      Refresh
-    </button>
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh approvals" title="Refresh approvals"><Icon name="refresh" size="sm" /></button>
     <GuideLink route="approvals" />
   </span>
 </div>
 {#if notice}
   <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">
-    {notice.text}
+    {notice.text} {#if ruleNote && notice.kind === "ok"}{ruleNote}{/if}
     {#if notice.link}
       <a href={notice.link.href}>{notice.link.label}</a>
     {/if}
@@ -844,7 +779,7 @@
           {#if view === "history" || a.is_expired}
             <Badge variant={approvalBadge(a.is_expired ? "expired" : a.status)} label={statusWord(a)} />
           {:else if a.queue_total > 1}
-            <span class="queue-chip" title="This turn proposed {a.queue_total} tool calls; the rest are queued behind this decision.">
+            <span class="badge beside" title="This turn proposed {a.queue_total} tool calls; the rest are queued behind this decision.">
               Decision {a.queue_position} of {a.queue_total}
             </span>
           {/if}
@@ -1003,55 +938,14 @@
           This is a <strong>question</strong>, not an approval. Answering it grants nothing and
           runs nothing — it tells the turn what you meant so it can carry on.
         </p>
-        {#each questions as question (question.question)}
-          <fieldset class="question">
-            <legend>{question.header}</legend>
-            <p class="question-text">{question.question}</p>
-            {#each question.options as option (option.label)}
-              <label class="option">
-                <input
-                  type={question.multiSelect ? "checkbox" : "radio"}
-                  name={`q-${question.question}`}
-                  checked={(picked[question.question] ?? []).includes(option.label)}
-                  onchange={() => toggle(question, option.label)}
-                  disabled={busy}
-                />
-                <span
-                  ><strong>{option.label}</strong>{#if option.recommended}<span class="recommended">Recommended</span>{/if} — {option.description}</span
-                >
-              </label>
-            {/each}
-            {#if previewFor(question, picked[question.question] ?? [])}<pre class="preview" aria-label="Preview of your choice"
-                >{previewFor(question, picked[question.question] ?? [])}</pre>{/if}
-          </fieldset>
-        {/each}
-        <label class="field-label" for="own-words">Or answer in your own words</label>
-        <textarea
-          id="own-words"
-          class="textarea"
-          rows="2"
-          bind:value={ownWords}
-          placeholder="Say something the options do not cover."
-          disabled={busy}
-        ></textarea>
-        <div class="decision-actions">
-          <button
-            type="button"
-            class="btn"
-            onclick={() => answer(true)}
-            disabled={busy || ownWords.trim() === ""}
-          >
-            Send my own answer
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            onclick={() => answer(false)}
-            disabled={busy || !everyQuestionAnswered}
-          >
-            {busy ? "Sending…" : "Send answer"}
-          </button>
-        </div>
+        {#key selected.approval.approval_id}
+          <ClarifyCard
+            approvalId={selected.approval.approval_id}
+            {questions}
+            sessionId={selected.approval.session_id}
+            onAnswered={(_resumable, result) => answered(result)}
+          />
+        {/key}
       </div>
     {:else if selected.approval.status === "pending" && !selected.approval.is_expired && selected.approval.critical}
       <p class="notice notice-danger">This is a critical action. Re-authenticate before the server can resolve it through the human-only critical lifecycle.</p>
@@ -1064,7 +958,7 @@
         </button>
       </div>
     {:else if selected.approval.status === "pending" && !selected.approval.is_expired}
-      <label class="field-label" for="decision-reason">Decision note (optional)</label>
+      <label class="field-label" for="decision-reason">Note for the record (optional)</label>
       <textarea
         id="decision-reason"
         class="textarea"
@@ -1104,39 +998,28 @@
           </div>
         </div>
       {:else}
-        <div class="decision-actions">
-          <ApprovalDecisionButton decision="deny" {busy} onclick={() => void resolve(false)} />
-          {#if editablePatch(selected.approval.tool_name, selected.arguments) !== null}
-            <button
-              type="button"
-              class="btn btn-ghost"
-              onclick={() => (editedPatch = editablePatch(selected!.approval.tool_name, selected!.arguments) ?? "")}
-              disabled={busy}
-            >
-              Edit…
-            </button>
-          {/if}
-          {#if holdLeft !== null}
+        {#if holdLeft !== null}
+          <div class="decision-actions">
             <span class="held" role="status" aria-live="polite">Sending in {holdLeft} s</span>
             <button type="button" class="btn btn-primary" onclick={() => void undoSend()}>Undo</button>
             {#if undoError}<p class="error" role="alert">{undoError}</p>{/if}
-          {:else}
-          <!-- QUI-P05 — wherever the card offers it: a rule covers later
-               ordinary actions, whether or not accepting this one runs it. -->
-          {#if !selected.approval.critical}
-            <ApprovalDecisionButton decision="task" {busy} onclick={() => (limiting = true)} />
-          {/if}
-          <ApprovalDecisionButton decision="approve" {busy}
-            recordOnly={!selected.executes_on_approval} onclick={() => void resolve(true)} />
-          {/if}
-        </div>
-        {#if limiting}
-          <LimitRuleForm
-            approvalId={selected.approval.approval_id}
-            {busy}
-            onallow={(limits) => void allowWithLimits(limits)}
-            oncancel={() => (limiting = false)}
-          />
+          </div>
+        {:else}
+          {#key selected.approval.approval_id}
+            <DecisionChoices
+              approvalId={selected.approval.approval_id}
+              view={selected.approval}
+              yes={hunkSelection !== undefined ? "Yes, with the parts I kept" : undefined}
+              recordOnly={!selected.executes_on_approval}
+              canTell={Boolean(selected.approval.turn_id)}
+              {busy}
+              decide={resolve}
+              onedit={editablePatch(selected.approval.tool_name, selected.arguments) !== null
+                ? () => (editedPatch = editablePatch(selected!.approval.tool_name, selected!.arguments) ?? "")
+                : null}
+              onnote={(note) => (ruleNote = note)}
+            />
+          {/key}
         {/if}
       {/if}
     {:else if selected.approval.is_expired}
@@ -1205,8 +1088,8 @@
 {/if}
 
 {#if criticalDecision !== null}
-  <div class="overlay">
-    <div class="step-up" role="dialog" aria-modal="true" aria-labelledby="critical-step-up-title" tabindex="-1" aria-busy={criticalBusy} use:dialogKeyboard={() => { if (!criticalBusy) criticalDecision = null; }}>
+  <div class="overlay modal-scrim" out:leaveSurface>
+    <div class="step-up modal-card" role="dialog" aria-modal="true" aria-labelledby="critical-step-up-title" tabindex="-1" aria-busy={criticalBusy} use:dialogKeyboard={() => { if (!criticalBusy) criticalDecision = null; }}>
       <h2 id="critical-step-up-title">Step up to {criticalDecision} this critical action</h2>
       <p>Raiker will obtain a short-lived elevated session, then ask the server to re-check this immutable intent.</p>
       <label class="field-label" for="critical-reason">Decision note</label>
@@ -1228,24 +1111,13 @@
 {/if}
 
 <style>
-  .held { align-self: center; font-size: var(--text-sm); color: var(--text-1); font-weight: 600; }
+  .held { align-self: center; font-size: var(--text-sm); color: var(--text-1); font-weight: 500; }
   /* A fact that did not earn a badge still reads on the row, at one
      quiet weight, so the badges beside it keep meaning something. */
   .row-fact { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
   /* ADD-22 — a question reads as a question, not as a softer approval. */
-  .question {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    padding: 0.6rem 0.75rem;
-    margin: 0.5rem 0;
-  }
   /* The owner reads this to answer the question under it, which
      makes it functional text rather than a status marker. */
-  .question legend {
-    font-size: var(--text-xs);
-    font-weight: 650;
-    opacity: 0.7;
-  }
   /* The two facts that stay above the change, on one line. */
   .effect {
     display: flex;
@@ -1256,7 +1128,7 @@
   }
   .effect-capability {
     color: var(--text-1);
-    font-weight: 650;
+    font-weight: 500;
   }
   .effect-executes {
     color: var(--text-2);
@@ -1272,30 +1144,6 @@
     font-size: var(--text-sm);
     cursor: pointer;
     width: max-content;
-  }
-  .question-text {
-    margin: 0 0 0.5rem;
-    font-weight: 600;
-  }
-  .option {
-    display: flex;
-    gap: 0.5rem;
-    align-items: flex-start;
-    padding: 0.25rem 0;
-  }
-  /* ADD-02 — a batched turn's approvals sit next to unbatched ones in the same
-     list, so the position has to read at a glance without shouting: this is
-     context for the decision, not a second risk signal. */
-  .queue-chip {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: 1px 8px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    background: var(--sunken);
-    color: var(--text-2);
-    font-size: var(--text-2xs);
-    white-space: nowrap;
   }
   .filters {
     display: inline-flex;
@@ -1324,27 +1172,20 @@
   .filter-btn {
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     text-transform: capitalize;
     color: var(--text-2);
     background: transparent;
     border: none;
     border-radius: var(--r-pill);
-    padding: 0.25rem 0.85rem;
+    min-height: calc(var(--control-min-h) - 4px);
+    padding: 0.1rem 0.85rem;
     cursor: pointer;
   }
   .filter-btn.active {
     background: var(--surface);
     color: var(--accent);
     box-shadow: var(--shadow-1);
-  }
-  .tab-count {
-    margin-left: 0.35rem;
-    padding: 0 0.4rem;
-    border-radius: var(--r-pill);
-    background: var(--warn-soft);
-    color: var(--warn-text, var(--warn));
-    font-size: var(--text-2xs);
   }
   /* QUI-P07 — queue rows of one height: action and risk, target and time,
      the task it came from and where it stands. */
@@ -1444,7 +1285,7 @@
   }
   .meta dt {
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
   }
   .meta dd {
@@ -1520,12 +1361,11 @@
      not change shape when the editor opens. */
   .edit-block { display: grid; gap: var(--space-2); }
   .edit-block .textarea { font-family: var(--font-mono, ui-monospace, monospace); }
-  .recommended{margin-left:var(--space-2);padding:0 .35rem;border:1px solid var(--accent);border-radius:var(--r-sm);font-size:var(--text-xs);font-weight:600;color:var(--accent)}
-  .preview{margin:var(--space-2) 0 0;padding:var(--space-2);max-height:14rem;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);font-family:var(--font-mono);font-size:var(--text-xs);white-space:pre-wrap}
   .read-recovery {
     display: grid;
     gap: var(--space-2);
     margin-bottom: var(--space-3);
   }
   .read-recovery .btn { justify-self: start; }
+  .beside { margin-left: 0.35rem; }
 </style>

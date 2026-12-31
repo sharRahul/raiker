@@ -157,7 +157,7 @@ def test_signal_is_a_registered_working_channel() -> None:
     assert profile.requires_sender_allowlist is True
     assert adapter_for("signal") is not None
     names = {entry["name"] for entry in profile.raw["requires_env"]}
-    assert names == {"RAIKER_SIGNAL_ACCOUNT", "RAIKER_CHANNEL_EGRESS_ALLOWLIST"}
+    assert names == {"RAIKER_SIGNAL_ACCOUNT"}
 
 
 # ── end to end, against a fake signal-cli daemon ──────────────────────────────

@@ -17,6 +17,33 @@ from raiker.storage.sqlite import SQLiteStore
 VALID_DECISIONS = {"approved_for_later", "denied", "needs_user_review"}
 
 
+#: Sensitivities the owner may keep several of at once. Anything else, a value
+#: this list has never heard of included, needs a decision of its own.
+_PLAIN_SENSITIVITIES = frozenset({
+    MemorySensitivity.PUBLIC, MemorySensitivity.PROJECT, MemorySensitivity.UNKNOWN,
+})
+
+
+def own_decision_reason(text: str, memory_type: str, *, repeats: bool) -> str | None:
+    """Why a suggestion may not be kept together with others, or ``None``.
+
+    Read from the text as it stands rather than from the stored label, so a
+    label written wrong cannot let a personal detail through with a batch.
+    """
+    from raiker.security.injection_scan import scan_untrusted_text
+
+    sensitivity = classify_memory_sensitivity(text)
+    if sensitivity in {MemorySensitivity.SECRET_LIKE, MemorySensitivity.CREDENTIAL_LIKE}:
+        return "secret"
+    if sensitivity not in _PLAIN_SENSITIVITIES:
+        return "personal"
+    if scan_untrusted_text(text):
+        return "reads_like_instruction"
+    if memory_type == "check_fix":
+        return "changes_check"
+    return "repeats_memory" if repeats else None
+
+
 @dataclass(frozen=True)
 class MemoryReviewItem(View):
     candidate_id: str

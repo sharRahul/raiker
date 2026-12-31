@@ -70,6 +70,7 @@ from raiker.api.routes_settings import router as settings_router
 from raiker.api.routes_setup import router as setup_router
 from raiker.api.routes_skills import router as skills_router
 from raiker.api.routes_speech import router as speech_router
+from raiker.api.routes_toolsets import router as toolsets_router
 from raiker.api.routes_tray import router as tray_router
 from raiker.api.routes_updates import router as updates_router
 from raiker.api.routes_vault import router as vault_router
@@ -753,6 +754,7 @@ def create_app(
     app.include_router(project_limits_router)
     app.include_router(instruction_files_router)
     app.include_router(personas_router)
+    app.include_router(toolsets_router)
     app.include_router(presets_router)
     app.include_router(limit_rules_router)
     app.include_router(mcp_reads_router)

@@ -184,6 +184,142 @@ def test_a_restore_to_a_new_folder_does_not_bring_back_what_was_deleted_since(tm
     assert not journal_path(restored.path).exists()
 
 
+def test_a_deletion_the_disk_refused_is_recorded_later_and_never_restored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from raiker.control.dashboard import DashboardService
+    from raiker.storage import deletion_journal
+
+    store = SQLiteStore(tmp_path)
+    for session in ("gone", "later"):
+        store.create_session(session, "/w")
+    record = create_backup(store.connect(), tmp_path)
+    append = deletion_journal._append
+    full = True
+
+    def disk(*args: object) -> None:
+        if full:
+            raise OSError(28, "No space left on device")
+        append(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(deletion_journal, "_append", disk)
+    store.delete_session("gone")
+    assert read_deletions(tmp_path) == []
+    assert DashboardService(tmp_path).get_diagnostics("principal_owner").deletions_not_recorded == 1
+    # A copy that would bring it back is refused, and nothing is left behind.
+    with pytest.raises(BackupError) as refused:
+        restore_backup(tmp_path, record.backup_id)
+    assert refused.value.reason == "deletions_not_recorded"
+
+    full = False
+    store.delete_session("later")
+    assert [entry.object_id for entry in read_deletions(tmp_path)] == ["gone", "later"]
+    assert deletion_journal.pending_deletions(store) == 0
+    assert restore_backup(tmp_path, record.backup_id).deletions_applied["session_delete"] == 2
+
+
+def test_a_restore_first_records_what_was_still_waiting(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = SQLiteStore(tmp_path)
+    store.create_session("gone", "/w")
+    record = create_backup(store.connect(), tmp_path)
+    with monkeypatch.context() as stopped:
+        stopped.setattr("raiker.storage.stores.conversations.flush_deletions", lambda _store: 1)
+        store.delete_session("gone")
+    assert read_deletions(tmp_path) == []
+    assert restore_backup(tmp_path, record.backup_id).deletions_applied["session_delete"] == 1
+
+
+def _unwritable(monkeypatch: pytest.MonkeyPatch) -> None:
+    def disk(*_args: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("raiker.storage.deletion_journal._append", disk)
+
+
+def test_a_restore_in_place_carries_over_what_was_never_recorded(tmp_path: Path) -> None:
+    from raiker.storage import deletion_journal
+
+    store = SQLiteStore(tmp_path)
+    for session in ("gone", "kept"):
+        store.create_session(session, "/w")
+    record = create_backup(store.connect(), tmp_path)
+    with pytest.MonkeyPatch.context() as full:
+        _unwritable(full)
+        store.delete_session("gone")
+        _make_newer(tmp_path)
+        # Still no room for the record: the deletion holds all the same.
+        result = restore_in_place(tmp_path, record.backup_id)
+        reopened = SQLiteStore(tmp_path)
+        assert not _has_session(reopened, "gone")
+        assert _has_session(reopened, "kept")
+        assert deletion_journal.pending_deletions(reopened) == 1
+    assert result.deletions_checked
+    assert result.deletions_applied["session_delete"] == 1
+    assert read_deletions(tmp_path) == []
+    assert deletion_journal.flush_deletions(reopened) == 0
+    assert [entry.object_id for entry in read_deletions(tmp_path)] == ["gone"]
+
+
+def test_a_restore_says_when_it_could_not_check_for_deletions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SQLiteStore(tmp_path)
+    record = create_backup(store.connect(), tmp_path)
+    assert restore_backup(tmp_path, record.backup_id).deletions_checked
+    _damage(tmp_path)
+    assert not restore_in_place(tmp_path, record.backup_id).deletions_checked
+
+
+def test_an_unreadable_count_is_not_reported_as_none_waiting(tmp_path: Path) -> None:
+    from raiker.control.dashboard import DashboardService
+    from raiker.storage import deletion_journal
+
+    store = SQLiteStore(tmp_path)
+    record = create_backup(store.connect(), tmp_path)
+    with store.connect() as connection:
+        connection.execute("DROP TABLE pending_deletions")
+    assert deletion_journal.pending_deletions(store) is None
+    assert deletion_journal.flush_deletions(store) is None
+    assert DashboardService(tmp_path).get_diagnostics("principal_owner").deletions_not_recorded is None
+    assert not restore_backup(tmp_path, record.backup_id).deletions_checked
+
+
+def test_fifty_thousand_deletions_are_recorded_in_order_a_batch_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from raiker.storage import deletion_journal
+
+    store = SQLiteStore(tmp_path)
+    count = 50_000
+    deletion_journal.adopt_deletions(store, [
+        {"kind": "session_delete", "object_id": f"s{n}", "owner_principal_id": "", "at": "2026-12-30T00:00:00Z",
+         "source_session_id": None}
+        for n in range(count)
+    ])
+    sizes: list[int] = []
+    append = deletion_journal._append
+
+    def counted(root: str | Path, lines: list[str]) -> None:
+        sizes.append(len(lines))
+        append(root, lines)
+
+    monkeypatch.setattr(deletion_journal, "_append", counted)
+    # An ordinary pass stops when its time is up and says what is left.
+    assert deletion_journal.flush_deletions(store, within=0) == count - deletion_journal.FLUSH_BATCH
+    assert deletion_journal.flush_deletions(store, within=None) == 0
+    assert max(sizes) == deletion_journal.FLUSH_BATCH
+    assert [entry.object_id for entry in read_deletions(tmp_path)] == [f"s{n}" for n in range(count)]
+
+
+def test_a_line_the_disk_cut_short_does_not_spoil_the_next(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path)
+    store.create_session("gone", "/w")
+    journal_path(tmp_path).parent.mkdir(parents=True, exist_ok=True)
+    journal_path(tmp_path).write_text('{"kind":"session_del', encoding="utf-8")
+    store.delete_session("gone")
+    assert [entry.object_id for entry in read_deletions(tmp_path)] == ["gone"]
+
+
 def test_a_purge_since_the_backup_is_purged_from_the_restore(tmp_path: Path) -> None:
     store = SQLiteStore(tmp_path)
     memory = write_memory(
@@ -485,7 +621,7 @@ def test_a_store_opened_during_a_restore_waits_for_it_to_finish(
     release = threading.Event()
     real = backup._reapply_after
 
-    def slow_replay(*args: object, **kwargs: object) -> dict[str, int]:
+    def slow_replay(*args: object, **kwargs: object) -> tuple[dict[str, int], bool]:
         reached_replay.set()
         assert release.wait(10)
         return real(*args, **kwargs)  # type: ignore[arg-type]
@@ -693,3 +829,23 @@ def test_an_older_backup_says_its_memory_mirror_was_not_checked(tmp_path: Path) 
 
     checked = verify_backup(tmp_path, record.backup_id)
     assert checked.state == "verified" and "not checked" in checked.detail
+
+
+def test_reading_a_set_aside_database_after_a_crash_leaves_it_as_it_was(tmp_path: Path) -> None:
+    from raiker.storage.backup import _key_hex, _waiting_deletions
+    from raiker.storage.deletion_journal import adopt_deletions
+
+    store = SQLiteStore(tmp_path)
+    adopt_deletions(store, [{"kind": "session_delete", "object_id": "gone", "owner_principal_id": "",
+                             "at": "2026-12-30T00:00:00Z", "source_session_id": None}])
+    # As a killed process leaves it: the last changes are only in the -wal file.
+    crashed = tmp_path / "crashed"
+    crashed.mkdir()
+    for name in ("raiker.db", "raiker.db-wal"):
+        (crashed / name).write_bytes((tmp_path / ".raiker" / name).read_bytes())
+    before = {path.name: path.read_bytes() for path in crashed.iterdir()}
+    assert before["raiker.db-wal"]
+    rows = _waiting_deletions(crashed / "raiker.db", _key_hex(tmp_path))
+    assert rows is not None
+    assert [row["object_id"] for row in rows] == ["gone"]
+    assert {name: (crashed / name).read_bytes() for name in before} == before

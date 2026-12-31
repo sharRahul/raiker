@@ -7,6 +7,7 @@
    * name, modified time or any property, and choose which properties show.
    * A view only reads: nothing here changes a note.
    */
+  import { localDate } from "../format";
   import { api } from "../api";
   import { failure } from "../errorCopy";
   import { noteHref, propertyText, propertyView, type PropertyRow } from "../notes";
@@ -90,7 +91,7 @@
             <tr>
               <td><a href={noteHref(row.path)}>{row.name}</a></td>
               {#each keys.filter((key) => shown.includes(key)) as key (key)}<td>{propertyText(row.properties[key])}</td>{/each}
-              <td>{new Date(row.mtime * 1000).toLocaleDateString()}</td>
+              <td>{localDate(new Date(row.mtime * 1000))}</td>
             </tr>
           {/each}
         </tbody>
@@ -104,14 +105,13 @@
   header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
   h2 { margin: 0; font-size: var(--text-lg); }
   header label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
-  select, input[type="search"] { min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); color: var(--text-1); font: inherit; }
   .columns { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-sm); }
-  .columns legend { font-weight: 650; padding: 0; margin-bottom: var(--space-1); }
+  .columns legend { font-weight: 500; padding: 0; margin-bottom: var(--space-1); }
   .check { display: flex; align-items: center; gap: var(--space-1); }
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th button { all: unset; cursor: pointer; font-weight: 650; }
+  th button { all: unset; cursor: pointer; font-weight: 500; }
   th button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   th[aria-sort="ascending"] button::after { content: " ↑"; }
   th[aria-sort="descending"] button::after { content: " ↓"; }

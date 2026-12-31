@@ -34,6 +34,12 @@ def test_linux_installers_use_native_architecture_names(
     control = tmp_path / "deb-out" / "deb" / "DEBIAN" / "control"
     assert f"Architecture: {debian_arch}" in control.read_text(encoding="utf-8")
     assert deb.name == f"raiker_1.2.3_{debian_arch}.deb"
+    share = control.parents[1] / "usr/share"
+    entry = (share / "applications/raiker.desktop").read_text(encoding="utf-8")
+    assert "Exec=/usr/local/bin/raiker-app\nIcon=raiker\n" in entry
+    icon = (share / "icons/hicolor/512x512/apps/raiker.png").read_bytes()
+    assert icon.startswith(b"\x89PNG")
+    assert icon == (tmp_path / "image-out/Raiker.AppDir/raiker.png").read_bytes()
     assert image is not None
     assert image.name == f"Raiker-1.2.3-{appimage_arch}.AppImage"
     assert any("--appimage-extract-and-run" in command for command in commands)

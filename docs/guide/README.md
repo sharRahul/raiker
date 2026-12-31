@@ -26,9 +26,8 @@ in the top bar, which opens it beside the page you are on.
 If this is your first time using Raiker, read these pages in order:
 
 1. [Getting started](getting-started.md) — requirements, installation, first
-   launch, and the local owner account. Testing the beta? Read
-   [Historical Raiker beta guide](beta.md) for what it covers, known issues and how to send
-   feedback.
+   launch, and the local owner account. The [0.1.0 beta guide](beta.md) is kept as a
+   record; that beta has ended.
    Human testers can follow the standalone
    [Human beta tester guide](human-beta-testing.md) for physical voice,
    screen-reader, consent and usability checks that need a person.
@@ -59,7 +58,7 @@ If this is your first time using Raiker, read these pages in order:
 | Undo a skill Raiker learned or an approval you gave | [Undoing what Raiker learned](memory.md#undoing-what-raiker-learned) |
 | Start Raiker at sign-in, pause it, update it, or remove it | [Managing the Raiker host](managing-the-host.md) |
 | Run the host inside WSL2 or on a VPS you control | [WSL2 and VPS hosting](wsl-and-vps.md) |
-| Build installers, or publish a signed release (maintainers) | [Releasing](releasing.md) |
+| Build installers, or publish a release (maintainers) | [Releasing](releasing.md) |
 | Understand accounts, credentials, audit records, and privacy choices | [Security and privacy](security-and-privacy.md) |
 | Check what is unavailable or deliberately restricted | [Known limits](../architecture/KNOWN_LIMITS.md) |
 | Resolve a refusal, reason code, blank page, or connection problem | [Troubleshooting](troubleshooting.md) |

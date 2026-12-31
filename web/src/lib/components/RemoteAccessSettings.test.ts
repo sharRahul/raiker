@@ -67,7 +67,7 @@ describe("Remote access settings", () => {
       }),
     });
     render(RemoteAccessSettings, { props: { onopenmfa: () => {} } });
-    await fireEvent.click(await screen.findByRole("button", { name: "Set up" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Set up remote access" }));
     const dialog = within(screen.getByRole("dialog"));
     await fireEvent.click(dialog.getByRole("radio", { name: /Reverse proxy/ }));
     expect(dialog.getByText("Two-step sign-in must be on for every account.")).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("Remote access settings", () => {
       calls,
     );
     render(RemoteAccessSettings);
-    await fireEvent.click(await screen.findByRole("button", { name: "Set up" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Set up remote access" }));
     let dialog = within(screen.getByRole("dialog"));
     await fireEvent.click(dialog.getByRole("radio", { name: /Reverse proxy/ }));
     await fireEvent.click(dialog.getByRole("button", { name: "Continue" }));
@@ -126,7 +126,7 @@ describe("Remote access settings", () => {
       }),
     });
     render(RemoteAccessSettings);
-    await fireEvent.click(await screen.findByRole("button", { name: "Set up" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Set up remote access" }));
     const dialog = within(screen.getByRole("dialog"));
     await fireEvent.click(dialog.getByRole("radio", { name: /Reverse proxy/ }));
     await fireEvent.click(dialog.getByRole("button", { name: "Continue" }));
@@ -158,7 +158,7 @@ describe("Remote access settings", () => {
     stub({ "GET /api/remote-access": () => ({ body: remoteStatus({ ...ON, can_configure: false }) }) });
     render(RemoteAccessSettings);
     await screen.findByTestId("remote-state");
-    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change remote access" })).toBeNull();
     expect(screen.getByRole("button", { name: "Turn off" })).toBeInTheDocument();
     expect(screen.getByText(/changed on the computer Raiker runs on/)).toBeInTheDocument();
   });

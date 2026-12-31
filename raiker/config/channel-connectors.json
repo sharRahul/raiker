@@ -229,7 +229,8 @@
           "description": "Required before any inbound message is accepted at all.",
           "secret": true
         }
-      ]
+      ],
+      "sender_help": "Any name your own system sends as sender_id."
     },
     {
       "connector_id": "channel.telegram",
@@ -254,22 +255,24 @@
       "requires_env": [
         {
           "name": "RAIKER_TELEGRAM_BOT_TOKEN",
-          "description": "Your bot's token from BotFather. Read at delivery, never stored.",
+          "description": "In Telegram, message @BotFather, send /newbot, and copy the token it gives you.",
           "url": "https://t.me/BotFather",
           "secret": true
+        }
+      ],
+      "optional_env": [
+        {
+          "name": "RAIKER_CHANNEL_EGRESS_ALLOWLIST",
+          "description": "Not needed when the token is saved here. If this host sets it, it must contain api.telegram.org.",
+          "secret": false
         },
         {
           "name": "RAIKER_CHANNEL_INBOUND_SECRET",
-          "description": "The secret you give Telegram at setWebhook; it is echoed back on every update.",
+          "description": "Only for a webhook you point at this host yourself. Raiker otherwise asks Telegram for messages and needs no public address.",
           "secret": true
-        },
-        {
-          "name": "RAIKER_CHANNEL_EGRESS_ALLOWLIST",
-          "description": "Must contain api.telegram.org, or nothing leaves this machine.",
-          "secret": false
         }
       ],
-      "optional_env": []
+      "sender_help": "Your numeric Telegram id, not your @username. Message @userinfobot in Telegram and it replies with it."
     },
     {
       "connector_id": "channel.email",
@@ -298,20 +301,36 @@
       "display_name": "Slack",
       "build_phase": "phase_4",
       "default_state": "disabled",
-      "transport": "provider_event_api",
-      "auth_method": "provider_authorization",
+      "transport": "provider_bot_api",
+      "auth_method": "bot_token_reference",
       "supports_inbound_messages": true,
       "supports_replies": true,
-      "supports_attachments": true,
+      "supports_attachments": false,
       "supports_approvals": true,
       "supports_side_questions": true,
-      "supports_interrupts": true,
+      "supports_interrupts": false,
       "interface_status": "equal_primary_when_enabled",
       "requires_pairing": true,
       "requires_sender_allowlist": true,
       "requires_network": true,
       "setup_ui": "channel_link_wizard",
-      "capability_policy_template": "channel.slack.default.json"
+      "capability_policy_template": "channel.slack.default.json",
+      "sender_help": "Your Slack member id, such as U012AB3CD. Open your Slack profile, choose the three dots, then Copy member ID.",
+      "requires_env": [
+        {
+          "name": "RAIKER_SLACK_BOT_TOKEN",
+          "description": "Create an app with the bot scopes chat:write, im:write and im:history, turn on its Messages Tab, install it, and copy the token that starts with xoxb-.",
+          "url": "https://api.slack.com/apps",
+          "secret": true
+        }
+      ],
+      "optional_env": [
+        {
+          "name": "RAIKER_CHANNEL_EGRESS_ALLOWLIST",
+          "description": "Not needed when the token is saved here. If this host sets it, it must contain slack.com.",
+          "secret": false
+        }
+      ]
     },
     {
       "connector_id": "channel.teams",
@@ -340,20 +359,36 @@
       "display_name": "Discord",
       "build_phase": "phase_4",
       "default_state": "disabled",
-      "transport": "provider_event_api",
-      "auth_method": "provider_authorization",
+      "transport": "provider_bot_api",
+      "auth_method": "bot_token_reference",
       "supports_inbound_messages": true,
       "supports_replies": true,
-      "supports_attachments": true,
+      "supports_attachments": false,
       "supports_approvals": true,
       "supports_side_questions": true,
-      "supports_interrupts": true,
+      "supports_interrupts": false,
       "interface_status": "equal_primary_when_enabled",
       "requires_pairing": true,
       "requires_sender_allowlist": true,
       "requires_network": true,
       "setup_ui": "channel_link_wizard",
-      "capability_policy_template": "channel.discord.default.json"
+      "capability_policy_template": "channel.discord.default.json",
+      "sender_help": "Your numeric Discord user id. In Discord, turn on Settings > Advanced > Developer Mode, then right-click your name and choose Copy User ID.",
+      "requires_env": [
+        {
+          "name": "RAIKER_DISCORD_BOT_TOKEN",
+          "description": "Create an application, open Bot, and copy its token. Invite the bot to a server you are in, so Discord lets it message you.",
+          "url": "https://discord.com/developers/applications",
+          "secret": true
+        }
+      ],
+      "optional_env": [
+        {
+          "name": "RAIKER_CHANNEL_EGRESS_ALLOWLIST",
+          "description": "Not needed when the token is saved here. If this host sets it, it must contain discord.com.",
+          "secret": false
+        }
+      ]
     },
     {
       "connector_id": "channel.signal",
@@ -378,23 +413,24 @@
       "requires_env": [
         {
           "name": "RAIKER_SIGNAL_ACCOUNT",
-          "description": "The Signal number signal-cli is linked as (E.164, e.g. +15551234567). Run signal-cli link on this machine and scan the code from Signal on your phone.",
+          "description": "The number Signal is linked as. Link it here, or set it when you run signal-cli yourself.",
           "url": "https://github.com/AsamK/signal-cli",
-          "secret": false
-        },
-        {
-          "name": "RAIKER_CHANNEL_EGRESS_ALLOWLIST",
-          "description": "Must contain the signal-cli daemon's address (127.0.0.1:8080 by default), or no reply leaves Raiker.",
           "secret": false
         }
       ],
       "optional_env": [
         {
+          "name": "RAIKER_CHANNEL_EGRESS_ALLOWLIST",
+          "description": "Not needed when Signal is linked here. If this host sets it, it must contain the signal-cli daemon's address.",
+          "secret": false
+        },
+        {
           "name": "RAIKER_SIGNAL_HTTP_URL",
           "description": "Where signal-cli daemon --http listens. Defaults to http://127.0.0.1:8080; only an address on this machine is used.",
           "secret": false
         }
-      ]
+      ],
+      "sender_help": "Your Signal number with its country code, such as +15551234567. If Raiker is linked to that same number, write to Note to Self."
     },
     {
       "connector_id": "channel.voice",

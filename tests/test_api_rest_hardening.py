@@ -290,6 +290,8 @@ def test_every_page_carries_a_content_security_policy(workspace: Path) -> None:
     assert directives["base-uri"] == "base-uri 'none'"
     assert directives["form-action"] == "form-action 'none'"
     assert directives["frame-ancestors"] == "frame-ancestors 'none'"
+    # Build previews a page running on this computer, and nothing further away.
+    assert directives["frame-src"] == "frame-src 'self' blob: http://localhost:* http://127.0.0.1:*"
     # And the things the product genuinely does: object URLs for an attachment,
     # a generated image, a PDF preview and a dictation clip.
     assert "blob:" in directives["img-src"]

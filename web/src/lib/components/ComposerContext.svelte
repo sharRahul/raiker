@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
+  import { popoverFocus } from "../popoverFocus";
   /**
    * COMPOSER-06 — the turn's context as one line you can open.
    *
@@ -121,11 +125,12 @@
         if (open) onopen?.();
       }}
     >
-      <span class="summary-text">{summary === "" ? "Context" : summary}</span>
+      <Icon name="layers" size="sm" />
+      {#if summary !== ""}<span class="summary-text">{summary}</span>{/if}
     </button>
 
     {#if open}
-      <div class="inspector" role="dialog" aria-label="Context for this turn">
+      <div class="inspector popover-enter" out:leaveSurface use:popoverFocus use:popoverFit role="dialog" aria-label="Context for this turn">
         <p class="inspector-heading">This turn will see</p>
         <dl>
           {#each facts as fact (fact.label)}
@@ -176,7 +181,12 @@
   /* This is information, not attention. It stays the quietest thing
      on the bar until it is opened. */
   .context-summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
     max-width: 100%;
+    min-width: var(--control, 28px);
     min-height: 28px;
     padding: 0.2rem 0.5rem;
     border: 0;
@@ -220,7 +230,7 @@
     margin: 0;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   dl {
     display: grid;
@@ -253,9 +263,8 @@
   dd a {
     font-size: var(--text-2xs);
   }
-  .inspector-detail {
-    display: grid;
-    gap: var(--space-2);
-  }
+  /* Spaced only while open: a closed <details> laid out as a grid keeps an
+     empty strip under its summary. */
+  .inspector-detail[open] > summary { margin-bottom: var(--space-2); }
   .inspector-detail summary { color: var(--text-2); font-size: var(--text-xs); cursor: pointer; }
 </style>

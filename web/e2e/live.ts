@@ -69,7 +69,8 @@ export async function useLocalModel(page: Page, base: string = LIVE_BASE): Promi
   await page.getByRole("button", { name: "Send", exact: true }).click();
   const check = page.getByRole("dialog").getByRole("button", { name: "Check again", exact: true });
   const answer = page.locator(".message-bubble-raiker").last();
-  await expect(check.or(answer)).toBeVisible({ timeout: 120_000 });
+  // A 9B model that has to load first can take minutes to begin its answer.
+  await expect(check.or(answer)).toBeVisible({ timeout: 300_000 });
   if (await check.isVisible()) await check.click();
   await expect(answer).not.toBeEmpty({ timeout: 180_000 });
   await expect(page.locator(".md-live")).toHaveCount(0, { timeout: 180_000 });
@@ -110,6 +111,20 @@ export async function sendTurn(
   await composer.getByRole("textbox").first().fill(text);
   await composer.getByRole("button", { name: /^Send/ }).click();
   return composer;
+}
+
+/**
+ * Open a composer that is resting as one line, so Tools, Context and Send can be
+ * used. Filling the prompt opens it too, so a case that types first needs nothing.
+ */
+export async function openComposer(scope: Page | Locator): Promise<void> {
+  await scope.locator("textarea.prompt-input:visible").first().click();
+}
+
+/** Open a composer's file panel the way every page offers it: **+ → Upload a file**. */
+export async function openAttachPanel(scope: Page | Locator): Promise<void> {
+  await scope.getByRole("button", { name: "Add to this turn" }).click();
+  await scope.getByRole("menuitem", { name: /^Upload a file/ }).click();
 }
 
 /**

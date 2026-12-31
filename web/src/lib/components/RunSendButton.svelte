@@ -8,7 +8,7 @@
    * competing with it. Stop is the governed interrupt in `RunningTurn`.
    */
   import Icon from "./Icon.svelte";
-  import type { IconName } from "../icons";
+  import SendButton from "./SendButton.svelte";
   import type { RunningTurn } from "../runningTurn.svelte";
 
   let {
@@ -16,7 +16,6 @@
     hasText,
     control,
     label = "Send",
-    icon = "arrow-up",
     disabled = false,
     title,
     pausable = false,
@@ -27,7 +26,6 @@
     control: RunningTurn;
     /** The word at rest. */
     label?: string;
-    icon?: IconName;
     /** Whether Send is unavailable at rest. Ignored while a turn runs. */
     disabled?: boolean;
     title?: string;
@@ -93,23 +91,10 @@
     <span class="send-label">Queue</span>
   </button>
 {:else}
-  <button type="submit" class="btn btn-primary send" class:has-key={keyHint !== ""} data-mode="send" {disabled} {title} aria-label={label}>
-    <Icon name={icon} size="sm" />
-    <span class="send-label">{label}</span>
-    {#if keyHint}<kbd class="send-key" aria-hidden="true">{keyHint}</kbd>{/if}
-  </button>
+  <SendButton {label} {disabled} {title} {keyHint} />
 {/if}
 
 <style>
-  .send-key {
-    font: inherit;
-    font-size: 0.8em;
-    opacity: 0.72;
-    margin-left: 0.1rem;
-    background: none;
-    border: 0;
-    padding: 0;
-  }
   .run-stop, .run-queue, .run-pause { animation: morph 160ms ease-out 1; }
   @keyframes morph {
     from { transform: scale(0.92); opacity: 0.6; }

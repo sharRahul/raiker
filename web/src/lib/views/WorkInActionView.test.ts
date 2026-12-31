@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/sve
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WorkInActionView from "./WorkInActionView.svelte";
 import { stubFetch, stubFetchPending } from "../test-helpers";
+import { formatTimestamp } from "../format";
 
 /**
  * REM-LIVE — the animated floor is a choice now, and the list is the default.
@@ -79,7 +80,7 @@ describe("WorkInActionView", () => {
     await showWorkstations();
     await waitFor(() => expect(screen.getByText(/Idle · Draft a plan/i)).toBeInTheDocument());
     expect(screen.getByText(/Working · 40% · Outline/i)).toBeInTheDocument();
-    expect(screen.getByText(/waiting · 2026-07-16/i)).toBeInTheDocument();
+    expect(screen.getByText(`Waiting · ${formatTimestamp("2026-07-16T09:00:00Z")}`)).toBeInTheDocument();
     expect(screen.getByText(/visual-only/i)).toBeInTheDocument();
   });
 

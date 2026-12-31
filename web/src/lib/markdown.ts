@@ -347,13 +347,17 @@ function renderList(lines: string[], start: number): { html: string; next: numbe
   let i = start;
 
   while (i < lines.length) {
-    const match = BLOCK_MARKERS.listItem.exec(lines[i]);
+    // Blank lines between items do not end the list: models often write
+    // numbered steps that way, and each would become a list of its own.
+    let at = i;
+    while (items.length > 0 && at < lines.length && lines[at].trim() === "") at += 1;
+    const match = BLOCK_MARKERS.listItem.exec(lines[at] ?? "");
     if (!match || match[1].length !== baseIndent || /\d/.test(match[2]) !== ordered) break;
 
     const item: string[] = [match[4]];
     const contentIndent = baseIndent + match[2].length + match[3].length;
     const continuationIndent = Math.min(contentIndent, baseIndent + 2);
-    i += 1;
+    i = at + 1;
 
     // A line belongs to this item while it is indented past the marker, or is
     // blank with more indented content after it. Nested lists arrive here as
@@ -598,6 +602,57 @@ export function splitStreamingBlocks(source: string): string[] {
   }
   blocks.push(lines.slice(start).join("\n"));
   return blocks;
+}
+
+const LIST_ITEM = /^\s*(?:[-+*]|\d{1,9}[.)])\s/;
+
+/**
+ * The block still being written, without marks that only make sense once more
+ * arrives: a lone "2" or "-" about to be a list item, a table's first row
+ * before its rule, bold or code opened and not yet closed, half a link. Shown
+ * as written they flash as raw symbols and then change shape. Display only:
+ * the finished answer is always rendered from its full text.
+ */
+export function tidyLiveBlock(block: string): string {
+  const lines = block.split("\n");
+  let fence: string | null = null;
+  for (const line of lines) {
+    const marker = FENCE_LINE.exec(line)?.[1];
+    if (marker === undefined) continue;
+    if (fence === null) fence = marker[0];
+    else if (marker[0] === fence) fence = null;
+  }
+  if (fence !== null) return block;
+
+  const last = lines.length - 1;
+  const earlier = lines.slice(0, last).findLast((line) => line.trim() !== "");
+  if (/^\s*(?:[-+*]|\*\*|#{1,6}|`{1,2}|[-*_]{2})\s*$/.test(lines[last])) lines[last] = "";
+  else if (/^\s*\d{1,9}[.)]?\s*$/.test(lines[last]) && (earlier === undefined || LIST_ITEM.test(earlier))) lines[last] = "";
+
+  // A table is a table only from its second line.
+  let row = last;
+  while (row >= 0 && lines[row].trimStart().startsWith("|")) row -= 1;
+  const rows = lines.slice(row + 1);
+  if (rows.length === 1 || (rows.length === 2 && !(/^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(rows[1]) && rows[1].split("|").length === rows[0].trimEnd().split("|").length))) {
+    lines.length = row + 1;
+    return lines.join("\n");
+  }
+  // In a table the open mark belongs to the cell being written.
+  const cell = rows.length > 0 ? lines[last].lastIndexOf("|") + 1 : 0;
+  lines[last] = lines[last].slice(0, cell) + closeOpenMarks(lines[last].slice(cell));
+  return lines.join("\n");
+}
+
+function closeOpenMarks(line: string): string {
+  let text = line.replace(/(!?)\[([^\][]*)\]\([^()\s]*$/, (_, image: string, label: string) => (image ? "" : label));
+  if ((text.match(/`/g)?.length ?? 0) % 2 === 1) text = /`\s*$/.test(text) ? text.replace(/`\s*$/, "") : `${text}\``;
+  const plain = text.replace(/`[^`]*`/g, "");
+  if ((plain.match(/\*\*/g)?.length ?? 0) % 2 === 1) {
+    if (/\*\*\s*$/.test(text)) text = text.replace(/\*\*\s*$/, "");
+    // One star of the closing pair has arrived.
+    else text = `${text.replace(/\*$/, "").trimEnd()}**`;
+  }
+  return text;
 }
 
 const settledHtml = new Map<string, string>();

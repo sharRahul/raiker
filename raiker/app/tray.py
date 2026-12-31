@@ -58,10 +58,16 @@ def tray_image(image_module: Any, draw_module: Any) -> Any:
                 return handle.convert("RGBA").resize(TRAY_ICON_SIZE, image_module.LANCZOS)
         except (OSError, ValueError):
             pass
-    image = image_module.new("RGBA", TRAY_ICON_SIZE, "#14213d")
+    # Match the application tile even when the packaged image is unreadable.
+    image = image_module.new("RGBA", TRAY_ICON_SIZE, (0, 0, 0, 0))
     draw = draw_module.Draw(image)
-    draw.rounded_rectangle((8, 8, 56, 56), radius=12, fill="#f4b942")
-    draw.line((22, 19, 22, 45, 42, 45), fill="#14213d", width=7)
+    draw.rounded_rectangle((0, 0, 63, 63), radius=14, fill="#061932")
+    draw.polygon([(8, 9), (30, 21), (42, 36), (17, 25)], fill="#fff5e9")
+    draw.polygon([(17, 25), (42, 36), (26, 37), (21, 34)], fill="#78c3e2")
+    draw.polygon([(26, 37), (42, 36), (18, 50)], fill="#9bd8ef")
+    draw.polygon([(8, 56), (13, 42), (27, 36), (18, 50)], fill="#fff5e9")
+    draw.polygon([(36, 25), (44, 18), (50, 17), (58, 21), (49, 24), (42, 36)], fill="#fff5e9")
+    draw.ellipse((48, 19, 50, 20), fill="#061932")
     return image
 
 

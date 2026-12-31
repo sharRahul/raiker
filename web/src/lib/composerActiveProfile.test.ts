@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { ModelProfile } from "./apiTypes";
-import { activeComposerProfile, blocksSending, readinessForSelection } from "./modelReadiness.svelte";
+import { activeComposerProfile, blocksSending, readinessForSelection, shownDefault } from "./modelReadiness.svelte";
 
 const profile = (over: Partial<ModelProfile>): ModelProfile =>
   ({
@@ -61,5 +61,19 @@ describe("the composer's active model", () => {
     ]);
     expect(active?.provider).toBe("anthropic");
     expect(active?.model).toBe("claude-opus-4-1");
+  });
+});
+
+describe("the default a message is sent beside", () => {
+  it("is named when the composer follows the default, so a later change elsewhere cannot move it", () => {
+    expect(shownDefault("", defaultModel)).toEqual({
+      shown_model_profile: "openrouter-policy-gated",
+      shown_model: "openai/gpt-4o-mini",
+    });
+  });
+
+  it("is left out when a model was chosen, or none is known", () => {
+    expect(shownDefault("openrouter-policy-gated", defaultModel)).toEqual({});
+    expect(shownDefault("", null)).toEqual({});
   });
 });

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest import mock
 
-from raiker.runtime.executors.tier2_shell import missing_program_hint
+from raiker.runtime.executors.tier2_shell import git_in_a_command_hint, missing_program_hint
 
 
 def test_python_points_to_python3_when_only_that_is_installed() -> None:
@@ -18,3 +18,9 @@ def test_an_unknown_program_is_named_without_a_guess() -> None:
         assert missing_program_hint("/usr/bin/frobnicate") == (
             "The program `frobnicate` is not installed on this computer, so the command did not run."
         )
+
+
+def test_git_in_a_command_is_sent_to_the_git_tools() -> None:
+    hint = git_in_a_command_hint("fatal: not a git repository (or any of the parent directories): .git\n")
+    assert hint is not None and "git_commit" in hint and "merge" in hint
+    assert git_in_a_command_hint("fatal: bad revision 'x'\n") is None

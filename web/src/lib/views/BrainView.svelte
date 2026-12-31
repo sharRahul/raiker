@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { leaveDialog, returnFocusTo } from "../dialogMotion";
   import { menuKeys } from "../menuKeys";
   import { askText } from "../confirm.svelte";
   import { failure } from "../errorCopy";
-  import { onMount } from "svelte";
-  import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, type Simulation, type SimulationNodeDatum } from "d3-force";
+  import { onMount, untrack } from "svelte";
+  import { Velocity, glide, wheelIntent } from "../gesture";
+  import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation, type SimulationNodeDatum } from "d3-force";
   import EmptyState from "../components/EmptyState.svelte";
   import GuideLink from "../components/GuideLink.svelte";
   import Icon from "../components/Icon.svelte";
@@ -71,7 +73,8 @@
   let search = $state("");
   let enabledTypes = $state<Record<string, boolean>>(Object.fromEntries(FILTER_TYPES.map((type) => [type, true])));
   let showOrphans = $state(true);
-  let showLabels = $state(true);
+  /** Names show on hover, focus or selection. This shows them all the time. */
+  let alwaysLabels = $state(false);
   let showArrows = $state(true);
   let showParticles = $state(true);
   let settingsOpen = $state(false);
@@ -142,6 +145,14 @@
   let preferencesLoaded = $state(false);
   let panning = false;
   let panOrigin = { x: 0, y: 0, tx: 0, ty: 0 };
+  let panMoved = false;
+  let panVelocity = new Velocity();
+  let stopGlide = () => {};
+  /** A press that travels less than this is a click. */
+  const DRAG_STARTS_AT = 4;
+  const MIN_ZOOM = 0.2;
+  /** True once the owner has moved the view; until then the map keeps itself in view. */
+  let ownerView = $state(false);
   let contextMenu = $state<{ x: number; y: number; node: GraphNode } | null>(null);
 
   /**
@@ -186,10 +197,12 @@
   async function loadPreferences() {
     try {
       const raw = (await api.brainPreferences()).settings as Record<string, unknown>;
-      if (raw.transform && typeof raw.transform === "object") transform = { ...transform, ...(raw.transform as typeof transform) };
+      // `view` is written only for a view the owner chose. Older settings kept
+      // the automatic one too, and reopened the map on a place it had outgrown.
+      if (raw.view && typeof raw.view === "object") { transform = { ...transform, ...(raw.view as typeof transform) }; ownerView = true; autoFitted = true; }
       if (raw.display && typeof raw.display === "object") {
-        const display = raw.display as Partial<{ showOrphans: boolean; showLabels: boolean; showArrows: boolean; showParticles: boolean; nodeScale: number; linkThickness: number; labelThreshold: number }>;
-        showOrphans = display.showOrphans ?? showOrphans; showLabels = display.showLabels ?? showLabels;
+        const display = raw.display as Partial<{ showOrphans: boolean; alwaysLabels: boolean; showArrows: boolean; showParticles: boolean; nodeScale: number; linkThickness: number; labelThreshold: number }>;
+        showOrphans = display.showOrphans ?? showOrphans; alwaysLabels = display.alwaysLabels ?? alwaysLabels;
         showArrows = display.showArrows ?? showArrows; showParticles = display.showParticles ?? showParticles;
         nodeScale = display.nodeScale ?? nodeScale; linkThickness = display.linkThickness ?? linkThickness;
         labelThreshold = display.labelThreshold ?? labelThreshold;
@@ -241,7 +254,12 @@
     const resize = new ResizeObserver(([entry]) => {
       graphWidth = Math.max(320, entry.contentRect.width);
       graphHeight = Math.max(420, entry.contentRect.height);
-      simulation?.force("center", forceCenter(graphWidth / 2, graphHeight / 2).strength(centerStrength)).alpha(0.2).restart();
+      simulation
+        ?.force("center", forceCenter(graphWidth / 2, graphHeight / 2).strength(centerStrength))
+        .force("inX", forceX<GraphNode>(graphWidth / 2).strength(centerStrength))
+        .force("inY", forceY<GraphNode>(graphHeight / 2).strength(centerStrength))
+        .alpha(0.2).restart();
+      if (!ownerView) untrack(placeGraph);
     });
     resize.observe(element);
     return () => resize.disconnect();
@@ -250,7 +268,7 @@
   $effect(() => {
     if (!preferencesLoaded) return;
     const settings = {
-      transform, display: { showOrphans, showLabels, showArrows, showParticles, nodeScale, linkThickness, labelThreshold },
+      view: ownerView ? transform : null, display: { showOrphans, alwaysLabels, showArrows, showParticles, nodeScale, linkThickness, labelThreshold },
       forces: { centerStrength, chargeStrength, linkStrength, linkDistance, collisionPadding },
       // REM-MAP-04 - the list is a way of working, not a temporary escape,
       // so which view the owner chose survives a reload with the rest.
@@ -383,10 +401,14 @@
     simulation = forceSimulation<GraphNode>(nodes)
       .velocityDecay(0.32)
       .force("center", forceCenter(graphWidth / 2, graphHeight / 2).strength(centerStrength))
+      // `center` only moves the whole picture. This pulls each record in, so one
+      // with no relationships stays near the rest instead of drifting off.
+      .force("inX", forceX<GraphNode>(graphWidth / 2).strength(centerStrength))
+      .force("inY", forceY<GraphNode>(graphHeight / 2).strength(centerStrength))
       .force("charge", forceManyBody<GraphNode>().strength(chargeStrength))
       .force("link", forceLink<GraphNode, GraphLink>(links).id((node) => node.node_id).distance(linkDistance).strength(linkStrength))
       .force("collision", forceCollide<GraphNode>().radius((node) => radius(node) + collisionPadding))
-      .on("tick", () => { nodes.forEach((node) => positionCache.set(node.node_id, node)); renderedNodes = [...nodes]; renderedLinks = [...links]; })
+      .on("tick", () => { nodes.forEach((node) => positionCache.set(node.node_id, node)); renderedNodes = [...nodes]; renderedLinks = [...links]; if (!autoFitted) placeGraph(); })
       // The layout has stopped moving, which is the only moment a fit means
       // anything. `alive` motion never reaches it; the timer covers that.
       .on("end", () => autoFit());
@@ -397,6 +419,7 @@
     else if (effectiveMotion === "alive") simulation.alphaTarget(0.015).restart();
     else simulation.alphaTarget(0).restart();
     renderedNodes = nodes; renderedLinks = links;
+    if (!autoFitted) untrack(placeGraph);
     const currentSimulation = simulation;
     return () => currentSimulation.stop();
   });
@@ -421,6 +444,8 @@
     inspectorOpen = true;
   }
   function clearGraphSelection(event: MouseEvent) {
+    // The click that ends a pan keeps the selection.
+    if (panMoved) { panMoved = false; return; }
     const target = event.target;
     if (!(target instanceof Element) || target.closest(".graph-node, button, input, label, details, aside, .context-menu")) return;
     selectedIds = [];
@@ -431,7 +456,7 @@
     const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (typeof node.showModal === "function") node.showModal();
     else node.setAttribute("open", "");
-    return { destroy() { returnFocus?.focus(); } };
+    return { destroy() { returnFocusTo(returnFocus, node); } };
   }
   function closeSourceDialog(event?: Event) {
     event?.preventDefault();
@@ -441,11 +466,55 @@
   // 2026-12-14 audit — a click or a right-click is not a drag: only a press
   // that moves pins a node and saves its place. Every press used to.
   let dragMoved = false;
-  let dragWasPinned = false;
-  function dragStart(event: PointerEvent, node: GraphNode) { event.stopPropagation(); if (event.button !== 0) return; dragMoved = false; dragWasPinned = node.pinned === true; (event.currentTarget as Element).setPointerCapture(event.pointerId); node.fx = node.x; node.fy = node.y; simulation?.alphaTarget(0.1).restart(); }
-  function dragMove(event: PointerEvent, node: GraphNode) { if (!(event.currentTarget as Element).hasPointerCapture(event.pointerId)) return; dragMoved = true; node.fx = (event.offsetX - transform.x) / transform.k; node.fy = (event.offsetY - transform.y) / transform.k; }
-  function dragEnd(event: PointerEvent, node: GraphNode) { const target = event.currentTarget as Element; if (!target.hasPointerCapture?.(event.pointerId)) return; target.releasePointerCapture(event.pointerId); if (!dragMoved) { if (!dragWasPinned) { node.fx = null; node.fy = null; } simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); return; } node.pinned = true; savedPositions = { ...savedPositions, [node.node_id]: { x: node.fx ?? node.x ?? 0, y: node.fy ?? node.y ?? 0, pinned: true } }; simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0); }
-  function unpin(node: GraphNode) { node.fx = null; node.fy = null; node.pinned = false; const next = { ...savedPositions }; delete next[node.node_id]; savedPositions = next; simulation?.alpha(0.25).restart(); contextMenu = null; }
+  let nodeDrag: { x: number; y: number; nodeX: number; nodeY: number; wasPinned: boolean } | null = null;
+  /** The record the layout moves. What is drawn is a reactive copy of it, so
+      a position written to that one never reached the simulation. */
+  const placed = (node: GraphNode) => simulation?.nodes().find((one) => one.node_id === node.node_id) ?? node;
+  function dragStart(event: PointerEvent, drawn: GraphNode) {
+    const node = placed(drawn);
+    event.stopPropagation();
+    dragMoved = false;
+    if (event.button !== 0) return;
+    stopGlide();
+    // Held where it was taken hold of, not by its centre.
+    nodeDrag = { x: event.clientX, y: event.clientY, nodeX: node.x ?? 0, nodeY: node.y ?? 0, wasPinned: node.pinned === true };
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    node.fx = node.x;
+    node.fy = node.y;
+    simulation?.alphaTarget(0.1).restart();
+  }
+  function dragMove(event: PointerEvent, drawn: GraphNode) {
+    if (nodeDrag === null) return;
+    const node = placed(drawn);
+    const dx = event.clientX - nodeDrag.x;
+    const dy = event.clientY - nodeDrag.y;
+    if (!dragMoved && Math.hypot(dx, dy) < DRAG_STARTS_AT) return;
+    dragMoved = true;
+    autoFitted = true;
+    node.fx = nodeDrag.nodeX + dx / transform.k;
+    node.fy = nodeDrag.nodeY + dy / transform.k;
+  }
+  function dragEnd(event: PointerEvent, drawn: GraphNode) {
+    if (nodeDrag === null) return;
+    const node = placed(drawn);
+    const { wasPinned } = nodeDrag;
+    nodeDrag = null;
+    const target = event.currentTarget as Element;
+    if (target.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+    simulation?.alphaTarget(effectiveMotion === "alive" ? 0.015 : 0);
+    if (!dragMoved) {
+      if (!wasPinned) { node.fx = null; node.fy = null; }
+      return;
+    }
+    node.pinned = true;
+    savedPositions = { ...savedPositions, [node.node_id]: { x: node.fx ?? node.x ?? 0, y: node.fy ?? node.y ?? 0, pinned: true } };
+  }
+  /** The click that ends a drag is not a choice of record. */
+  function nodeClick(event: MouseEvent, node: GraphNode) {
+    if (dragMoved) { dragMoved = false; event.stopPropagation(); return; }
+    selectNode(event, node);
+  }
+  function unpin(drawn: GraphNode) { const node = placed(drawn); node.fx = null; node.fy = null; node.pinned = false; const next = { ...savedPositions }; delete next[node.node_id]; savedPositions = next; simulation?.alpha(0.25).restart(); contextMenu = null; }
   // REM-MAP-04 — takes a `BrainEdge` rather than a `GraphLink`, because the
   // list rejects the same relationship from the same record without the
   // simulation having turned it into a link first. One rejection path, two
@@ -465,24 +534,74 @@
     // fails says so where it was taken.
     catch { actionError = "This relationship could not be rejected. Refresh in case it changed elsewhere."; }
   }
-  function onWheel(event: WheelEvent) { event.preventDefault(); const next = Math.max(0.35, Math.min(3, transform.k * Math.exp(-event.deltaY * 0.001))); const rect = graphElement?.getBoundingClientRect(); if (!rect) return; const px = event.clientX - rect.left; const py = event.clientY - rect.top; transform = { k: next, x: px - ((px - transform.x) / transform.k) * next, y: py - ((py - transform.y) / transform.k) * next }; }
+  /** The owner moved the view: it is theirs now, and remembered. */
+  function moveView(next: typeof transform) {
+    autoFitted = true;
+    ownerView = true;
+    transform = next;
+  }
+  function zoomTo(k: number, px = graphWidth / 2, py = graphHeight / 2) {
+    const next = Math.max(MIN_ZOOM, Math.min(3, k));
+    moveView({ k: next, x: px - ((px - transform.x) / transform.k) * next, y: py - ((py - transform.y) / transform.k) * next });
+  }
+  // Two fingers move the map and a pinch zooms it, as maps do elsewhere.
+  function onWheel(event: WheelEvent) {
+    // A panel over the map scrolls its own content.
+    if ((event.target as Element).closest("aside, .summary-popover")) return;
+    event.preventDefault();
+    stopGlide();
+    const intent = wheelIntent(event);
+    if ("zoom" in intent) {
+      const rect = graphElement?.getBoundingClientRect();
+      if (rect) zoomTo(transform.k * intent.zoom, event.clientX - rect.left, event.clientY - rect.top);
+    } else moveView({ ...transform, x: transform.x + intent.dx, y: transform.y + intent.dy });
+  }
   // A press on a control laid over the map (the empty state's Add source, a
   // zoom button) must reach it: capturing the pointer here sent its click to
   // the map instead (2026-12-14 audit).
-  function panStart(event: PointerEvent) { if (event.target !== event.currentTarget && (event.target as Element).closest(".graph-stage, button, a, input, select, textarea, label, summary, [role='button'], [role='menu']")) return; panning = true; panOrigin = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y }; (event.currentTarget as Element).setPointerCapture(event.pointerId); }
-  function panMove(event: PointerEvent) { if (panning) transform = { ...transform, x: panOrigin.tx + event.clientX - panOrigin.x, y: panOrigin.ty + event.clientY - panOrigin.y }; }
-  function panEnd(event: PointerEvent) { panning = false; if ((event.currentTarget as Element).hasPointerCapture(event.pointerId)) (event.currentTarget as Element).releasePointerCapture(event.pointerId); }
+  function panStart(event: PointerEvent) {
+    if (event.button !== 0) return;
+    if ((event.target as Element).closest(".graph-node, aside, .summary-popover, button, a, input, select, textarea, label, summary, [role='button'], [role='menu']")) return;
+    stopGlide();
+    panning = true;
+    panMoved = false;
+    panVelocity = new Velocity();
+    panVelocity.add(event.clientX, event.clientY);
+    panOrigin = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y };
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+  }
+  function panMove(event: PointerEvent) {
+    if (!panning) return;
+    const dx = event.clientX - panOrigin.x;
+    const dy = event.clientY - panOrigin.y;
+    if (!panMoved && Math.hypot(dx, dy) < DRAG_STARTS_AT) return;
+    panMoved = true;
+    panVelocity.add(event.clientX, event.clientY);
+    moveView({ ...transform, x: panOrigin.tx + dx, y: panOrigin.ty + dy });
+  }
+  function panEnd(event: PointerEvent) {
+    if (!panning) return;
+    panning = false;
+    const target = event.currentTarget as Element;
+    if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
+    if (panMoved && event.type === "pointerup") {
+      stopGlide = glide(panVelocity.release(), (dx, dy) => { transform = { ...transform, x: transform.x + dx, y: transform.y + dy }; });
+    }
+  }
   function graphInteractions(node: HTMLDivElement) {
     node.addEventListener("wheel", onWheel);
     node.addEventListener("pointerdown", panStart);
     node.addEventListener("pointermove", panMove);
     node.addEventListener("pointerup", panEnd);
+    node.addEventListener("pointercancel", panEnd);
     node.addEventListener("click", clearGraphSelection);
     return { destroy() {
       node.removeEventListener("wheel", onWheel);
       node.removeEventListener("pointerdown", panStart);
       node.removeEventListener("pointermove", panMove);
       node.removeEventListener("pointerup", panEnd);
+      node.removeEventListener("pointercancel", panEnd);
+      stopGlide();
       node.removeEventListener("click", clearGraphSelection);
     } };
   }
@@ -497,6 +616,13 @@
    * like a different control on a sparse graph than on a dense one.
    */
   function fitGraph() {
+    stopGlide();
+    autoFitted = true;
+    ownerView = false;
+    placeGraph();
+  }
+
+  function placeGraph() {
     const placed = renderedNodes.filter(
       (node) => Number.isFinite(node.x) && Number.isFinite(node.y),
     );
@@ -513,7 +639,7 @@
     const width = Math.max(1, maxX - minX);
     const height = Math.max(1, maxY - minY);
     const k = Math.max(
-      0.35,
+      MIN_ZOOM,
       Math.min(1, (graphWidth - margin) / width, (graphHeight - margin) / height),
     );
     transform = {
@@ -527,31 +653,21 @@
   }
 
   /**
-   * Fit once, when the first layout settles, unless the owner has a saved view.
+   * Until the owner moves the view, the map keeps every record in it: while the
+   * first layout spreads, when it settles, and when the window changes size.
+   * Fitting only at the end left it off centre for the seconds before.
    *
-   * A stored transform is a choice; the identity transform on a first visit is
-   * not, and on a narrow window it put the graph off screen before the owner had
-   * any reason to look for a **Fit** button.
-   *
-   * Triggered by the simulation's own `end`, not by a timer: a graph fitted
-   * while it is still spreading is fitted to where it was, not to where it
-   * lands. The timer below is only the fallback for `alive` motion, which never
-   * ends by design.
+   * `alive` motion never settles by design, so there the timer stops the
+   * following and leaves the picture where it is.
    */
   let autoFitted = false;
   function autoFit() {
-    if (autoFitted || renderedNodes.length === 0) return;
     autoFitted = true;
-    fitGraph();
+    if (!ownerView && renderedNodes.length > 0) placeGraph();
   }
 
   $effect(() => {
     if (autoFitted || !preferencesLoaded) return;
-    // A stored view is the owner's; leave it exactly as they left it.
-    if (transform.x !== 0 || transform.y !== 0 || transform.k !== 1) {
-      autoFitted = true;
-      return;
-    }
     const timer = window.setTimeout(autoFit, 4_000);
     return () => window.clearTimeout(timer);
   });
@@ -713,6 +829,9 @@
   }
   async function removeSource(path: string) { try { await api.removeBrainSource(path); await load(); } catch { sourceError = "This source was not removed and is still indexed. Reload this page and choose Remove again."; } }
   function addGroup() { if (!groupName.trim() || !groupQuery.trim()) return; groups = [...groups, { name: groupName.trim(), query: groupQuery.trim(), color: groupColor }]; groupName = ""; groupQuery = ""; newGroupOpen = false; }
+  function shortDetail(detail: string): string { return `${detail.slice(0, 110).trimEnd()}…`; }
+  /** A name at a glance; the whole of it shows on hover, focus or selection. */
+  function shortLabel(label: string): string { return label.length <= 24 ? label : `${label.slice(0, 23).trimEnd()}…`; }
   function statusLabel(status: string): string { return status.replaceAll("_", " ").replace(/^./, (value) => value.toUpperCase()); }
   const selected = $derived(renderedNodes.find((node) => node.node_id === selectedIds[0]) ?? null);
   const selectedConnections = $derived(selected ? renderedLinks.filter((edge) => nodeId(edge.source) === selected.node_id || nodeId(edge.target) === selected.node_id) : []);
@@ -755,7 +874,7 @@
 {:else}
   <section class="knowledge-shell" aria-label="Knowledge Map">
     <header class="graph-toolbar">
-      <div class="title-block"><h2>Knowledge Map</h2></div>
+      <h2 class="sr-only">Knowledge Map</h2>
       <!-- REM-GUIDE — one contextual link, on a page that had none. -->
       <GuideLink route="brain" />
       <!-- Global/Local was a segmented control that spent most of its life half
@@ -781,7 +900,7 @@
       </div>
       <button class="icon-button" aria-label="Add workspace source" title="Add source" onclick={() => void openSourcePicker()}>+</button>
       <button class="icon-button" aria-label="Graph settings" aria-expanded={settingsOpen} onclick={() => settingsOpen = !settingsOpen}><Icon name="settings" size="md" /></button>
-      <label class="search"><Icon name="search" size="md" /><input bind:value={search} placeholder="Search records or use type:, status:…" aria-label="Search records" /></label>
+      <label class="search"><Icon name="search" size="md" /><input bind:value={search} placeholder="Search" title="Type a name, or narrow with type: or status:" aria-label="Search records" /></label>
     </header>
 
     {#if viewMode === "list"}
@@ -853,7 +972,7 @@
                         <p class="muted">No stored relationships yet.</p>
                       {:else}
                         <ul class="relationship-list">
-                          {#each row.relationships as edge (`${edge.source}:${edge.target}:${edge.relationship}`)}
+                          {#each row.relationships as edge, index (`${edge.source}:${edge.target}:${edge.relationship}:${index}`)}
                             <li>
                               <span class="rel-kind">{edge.relationship.replaceAll("_", " ")}</span>
                               <b>{labelFor(otherEnd(edge, row.node.node_id))}</b>
@@ -884,24 +1003,26 @@
       <svg class="graph-stage" width={graphWidth} height={graphHeight} aria-label={`${renderedNodes.length} node${renderedNodes.length === 1 ? "" : "s"} and ${renderedLinks.length} relationship${renderedLinks.length === 1 ? "" : "s"}`}>
         <defs><marker id="arrow" viewBox="0 -5 10 10" refX="16" refY="0" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,-5L10,0L0,5" fill="rgba(180,188,205,.55)" /></marker></defs>
         <g transform={`translate(${transform.x},${transform.y}) scale(${transform.k})`}>
-          {#each renderedLinks as edge (`${nodeId(edge.source)}:${nodeId(edge.target)}:${edge.relationship}`)}
+          <!-- Two records can be related the same way twice, each with its own evidence. The
+               position keeps the keys apart: a repeated key stops the whole map drawing. -->
+          {#each renderedLinks as edge, index (`${nodeId(edge.source)}:${nodeId(edge.target)}:${edge.relationship}:${index}`)}
             {@const source = graphNode(edge.source)}
             {@const target = graphNode(edge.target)}
             {#if source && target}
               {@const active = highlighted.has(source.node_id) && highlighted.has(target.node_id)}
               <line class:highlighted={active} class:instruction={edge.relationship === "instruction"} x1={source.x ?? 0} y1={source.y ?? 0} x2={target.x ?? 0} y2={target.y ?? 0} style={`--link-width:${linkThickness}`} marker-end={showArrows && edge.relationship !== "instruction" ? "url(#arrow)" : undefined} />
-              {#if showParticles && edge.is_active && !reducedMotion}<circle class="particle" r="2" fill={source.color}><animateMotion dur="1.8s" repeatCount="indefinite" path={`M ${source.x ?? 0} ${source.y ?? 0} L ${target.x ?? 0} ${target.y ?? 0}`} /></circle>{/if}
+              {#if showParticles && edge.is_active && !reducedMotion}<line class="particle" pathLength="100" x1={source.x ?? 0} y1={source.y ?? 0} x2={target.x ?? 0} y2={target.y ?? 0} style={`stroke:${source.color}`} />{/if}
             {/if}
           {/each}
           {#each renderedNodes as node (node.node_id)}
-            <g class="graph-node" class:dimmed={highlighted.size > 0 && !highlighted.has(node.node_id)} class:selected={selectedIds.includes(node.node_id)} transform={`translate(${node.x ?? 0},${node.y ?? 0})`} role="button" tabindex="0" aria-label={`${node.label}, ${node.node_type} record, ${node.degree} connections`} onpointerenter={() => hoveredId = node.node_id} onpointerleave={() => hoveredId = null} onpointerdown={(event) => dragStart(event, node)} onpointermove={(event) => dragMove(event, node)} onpointerup={(event) => dragEnd(event, node)} onclick={(event) => selectNode(event, node)} ondblclick={(event) => { event.stopPropagation(); centreNode(node); }} oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); contextMenu = { x: event.clientX, y: event.clientY, node }; }} onkeydown={(event) => nodeKey(event, node)}>
+            <g class="graph-node" class:dimmed={highlighted.size > 0 && !highlighted.has(node.node_id)} class:selected={selectedIds.includes(node.node_id)} transform={`translate(${node.x ?? 0},${node.y ?? 0})`} role="button" tabindex="0" aria-label={`${node.label}, ${node.node_type} record, ${node.degree} connections`} onpointerenter={() => hoveredId = node.node_id} onpointerleave={() => hoveredId = null} onfocus={() => hoveredId = node.node_id} onblur={() => hoveredId = null} onpointerdown={(event) => dragStart(event, node)} onpointermove={(event) => dragMove(event, node)} onpointerup={(event) => dragEnd(event, node)} onpointercancel={(event) => dragEnd(event, node)} onclick={(event) => nodeClick(event, node)} ondblclick={(event) => { event.stopPropagation(); centreNode(node); }} oncontextmenu={(event) => { event.preventDefault(); event.stopPropagation(); contextMenu = { x: event.clientX, y: event.clientY, node }; }} onkeydown={(event) => nodeKey(event, node)}>
               <circle class="halo" r={radius(node) + 7} fill={node.color} />
               <!-- A cited source whose file is gone is drawn hollow with a dashed
                    outline, the way an unresolved link renders in a vault: the work
                    was grounded in something, and that something has been deleted.
                    Hiding it would make the conversation look ungrounded instead. -->
               <circle class="node-circle" class:unresolved={node.status === "missing"} r={radius(node)} fill={node.status === "missing" ? "transparent" : node.color} stroke={node.status === "failed" ? "#ef4444" : node.node_type === "approval" ? "#facc15" : node.color} />
-              {#if showLabels && (transform.k >= labelThreshold || node.degree >= 4 || selectedIds.includes(node.node_id) || hoveredId === node.node_id)}<text class="node-label" y={radius(node) + 15} text-anchor="middle">{node.label}</text>{/if}
+              {#if (alwaysLabels && transform.k >= labelThreshold) || hoveredId === node.node_id || selectedIds.includes(node.node_id)}<text class="node-label" y={radius(node) + 15} text-anchor="middle">{hoveredId === node.node_id || selectedIds.includes(node.node_id) ? node.label : shortLabel(node.label)}</text>{/if}
             </g>
           {/each}
         </g>
@@ -942,25 +1063,25 @@
         </div>
       {/if}
 
-      <button class="summary-pill" aria-expanded={summaryOpen} onclick={(event) => { event.stopPropagation(); summaryOpen = !summaryOpen; }}>{#if hasNoRecords}<span>Nothing recorded yet</span>{:else}<span>{renderedNodes.length} node{renderedNodes.length === 1 ? "" : "s"}</span><i></i><span>{renderedLinks.length} relationship{renderedLinks.length === 1 ? "" : "s"}</span>{/if}<span aria-hidden="true">{summaryOpen ? "⌃" : "⌄"}</span></button>
-      {#if summaryOpen}<section class="summary-popover"><h3>Workspace summary</h3>{#each summary as item}<p><span>{item[0]}</span><b>{item[1]}</b></p>{/each}<small><Icon name="shield" size="sm" /> Governed workspace boundary</small></section>{/if}
+      <button class="summary-pill" aria-expanded={summaryOpen} onclick={(event) => { event.stopPropagation(); summaryOpen = !summaryOpen; }}>{#if hasNoRecords}<span>Nothing recorded yet</span>{:else}<span>{renderedNodes.length} record{renderedNodes.length === 1 ? "" : "s"}</span>{/if}<span aria-hidden="true">{summaryOpen ? "⌃" : "⌄"}</span></button>
+      {#if summaryOpen}<section class="summary-popover"><h3>Workspace summary</h3>{#each summary as item}<p><span>{item[0]}</span><b>{item[1]}</b></p>{/each}</section>{/if}
 
-      <div class="viewport-controls"><button aria-label="Fit graph" onclick={fitGraph}>Fit</button><button aria-label="Zoom out" onclick={() => transform = { ...transform, k: Math.max(.35, transform.k - .15) }}>−</button><span>{Math.round(transform.k * 100)}%</span><button aria-label="Zoom in" onclick={() => transform = { ...transform, k: Math.min(3, transform.k + .15) }}>+</button></div>
+      <div class="viewport-controls"><button class="refresh" aria-label={refreshing ? "Updating…" : "Refresh"} title={graphFreshness} onclick={(event) => { event.stopPropagation(); void load(); }} disabled={refreshing}><Icon name="refresh" size="sm" /><span class="live-dot" class:stale={!graphIsLive}></span></button><button aria-label="Fit graph" onclick={fitGraph}>Fit</button><button aria-label="Zoom out" onclick={() => zoomTo(transform.k - .15)}>−</button><button aria-label="Zoom in" onclick={() => zoomTo(transform.k + .15)}>+</button></div>
       <!-- NEW-MAP-01 — the dot and the word say what is true of the graph on
            screen now, not whether an update once happened. -->
       {#if actionError}<p class="action-error" role="alert">{actionError}<button onclick={() => (actionError = null)} aria-label="Dismiss"><Icon name="x" size="sm" /></button></p>{/if}
-      <div class="graph-meta"><span class="live-dot" class:stale={!graphIsLive}></span>{graphFreshness}<button onclick={(event) => { event.stopPropagation(); void load(); }} disabled={refreshing}>{refreshing ? "Updating…" : "Refresh"}</button></div>
+      <p class={graphIsLive ? "sr-only" : "graph-meta"}>{graphFreshness}</p>
 
       {#if settingsOpen}
         <aside class="settings-panel" aria-label="Graph settings">
           <!-- REM-MAP-01 — the panel opens on Filters, the section about which
                records are on screen; the simulation constants are drawing
                tuning and stay closed. Every control keeps its value. -->
-          <div class="panel-title"><div><span>Graph settings</span><small>Personal workspace view</small></div><button aria-label="Close graph settings" onclick={() => settingsOpen = false}><Icon name="x" size="sm" /></button></div>
+          <div class="panel-title"><div><span>Graph settings</span></div><button aria-label="Close graph settings" onclick={() => settingsOpen = false}><Icon name="x" size="sm" /></button></div>
           <details open><summary>Filters</summary>{#each FILTER_TYPES as type}<label class="check-row"><input type="checkbox" checked={enabledTypes[type]} onchange={(event) => enabledTypes = { ...enabledTypes, [type]: event.currentTarget.checked }} /><span>{FILTER_LABELS[type] ?? type.charAt(0).toUpperCase() + type.slice(1) + "s"}</span></label>{/each}<label class="check-row"><input type="checkbox" bind:checked={showOrphans} /><span>Orphan records</span></label></details>
-          <details><summary>Groups</summary>{#each groups as group}<div class="group-row"><i style={`background:${group.color}`}></i><span><b>{group.name}</b><small>{group.query}</small></span></div>{/each}<button class="text-action" onclick={() => newGroupOpen = !newGroupOpen}>+ New group</button>{#if newGroupOpen}<div class="group-form"><input bind:value={groupName} placeholder="Group name" /><input bind:value={groupQuery} placeholder='type:memory status:approved' /><label>Colour <input type="color" bind:value={groupColor} /></label><button onclick={addGroup}>Add group</button></div>{/if}</details>
+          <details><summary>Groups</summary>{#each groups as group}<div class="group-row"><i style={`background:${group.color}`}></i><span><b>{group.name}</b><small>{group.query}</small></span></div>{/each}<button class="text-action" onclick={() => newGroupOpen = !newGroupOpen}>+ New group</button>{#if newGroupOpen}<div class="group-form"><input aria-label="Group name" bind:value={groupName} placeholder="Group name" /><input aria-label="Records in this group" bind:value={groupQuery} placeholder='type:memory status:approved' /><label>Colour <input type="color" bind:value={groupColor} /></label><button onclick={addGroup}>Add group</button></div>{/if}</details>
           <p class="panel-divider">Advanced display</p>
-          <details><summary>Display</summary><label class="check-row"><input type="checkbox" bind:checked={showArrows} /><span>Direction arrows</span></label><label class="check-row"><input type="checkbox" bind:checked={showLabels} /><span>Node labels</span></label><label class="check-row"><input type="checkbox" bind:checked={showParticles} /><span>Relationship particles</span></label><label class="range-row"><span>Text fade threshold</span><input type="range" min="0.35" max="1.5" step="0.05" bind:value={labelThreshold} /></label><label class="range-row"><span>Node size</span><input type="range" min="0.7" max="1.7" step="0.1" bind:value={nodeScale} /></label><label class="range-row"><span>Link thickness</span><input type="range" min="0.5" max="2.5" step="0.1" bind:value={linkThickness} /></label></details>
+          <details><summary>Display</summary><label class="check-row"><input class="switch-input" type="checkbox" bind:checked={showArrows} /><span>Direction arrows</span></label><label class="check-row"><input class="switch-input" type="checkbox" bind:checked={alwaysLabels} /><span>Always show names</span></label><label class="check-row"><input class="switch-input" type="checkbox" bind:checked={showParticles} /><span>Relationship particles</span></label><label class="range-row"><span>Zoom at which all names show</span><input type="range" min="0.35" max="1.5" step="0.05" bind:value={labelThreshold} /></label><label class="range-row"><span>Node size</span><input type="range" min="0.7" max="1.7" step="0.1" bind:value={nodeScale} /></label><label class="range-row"><span>Link thickness</span><input type="range" min="0.5" max="2.5" step="0.1" bind:value={linkThickness} /></label></details>
           <details><summary>Forces</summary><label class="range-row"><span>Centre force</span><input type="range" min="0" max="0.3" step="0.01" bind:value={centerStrength} /></label><label class="range-row"><span>Repel force</span><input type="range" min="-500" max="-40" step="10" bind:value={chargeStrength} /></label><label class="range-row"><span>Link force</span><input type="range" min="0" max="1" step="0.05" bind:value={linkStrength} /></label><label class="range-row"><span>Link distance</span><input type="range" min="30" max="220" step="5" bind:value={linkDistance} /></label><label class="range-row"><span>Collision radius</span><input type="range" min="0" max="30" step="1" bind:value={collisionPadding} /></label></details>
           <details><summary>Motion</summary><div class="motion-options">{#each [["paused", "Paused"], ["activity", "Activity only"], ["alive", "Always alive"]] as option}<label><input type="radio" name="motion" value={option[0]} bind:group={motion} /><span>{option[1]}</span></label>{/each}</div>{#if reducedMotion}<!-- REM-MAP-04 - the setting keeps the value the owner gave it; the device preference is honoured over it, and says so rather than looking broken. -->
             <small class="motion-note">This device asks for reduced motion, so the graph settles instead of staying alive. Your choice is kept.</small>{/if}</details>
@@ -969,8 +1090,8 @@
 
       {#if inspectorOpen}
         <aside class="inspector" aria-label="Record inspector">
-          <button class="close" aria-label="Close inspector" onclick={() => inspectorOpen = false}><Icon name="x" size="sm" /></button>
-          {#if selected}<span class="record-kicker"><i style={`background:${selected.color}`}></i>{selected.node_type} record</span><h3>{selected.label}</h3><div class="status-line"><span>{statusLabel(selected.status)}</span><span>{selected.degree} connection{selected.degree === 1 ? "" : "s"}</span></div><p>{selected.detail ?? "No additional stored metadata is available."}</p><h4>Relationships</h4>{#if selectedConnections.length}{#each selectedConnections as edge}<div class="relationship-row"><button class="relationship" onclick={() => { const other = nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source); selectedIds = [other]; }}><span>{edge.relationship.replaceAll("_", " ")}</span><b>{renderedNodes.find((node) => node.node_id === (nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source)))?.label}</b></button>{#if edge.evidence_memory_id}<small>Evidence: {edge.evidence_memory_id}</small>{/if}{#if edge.owner_can_reject}<button class="reject-link" onclick={() => void rejectRelationship(edge)}>Reject link</button>{/if}</div>{/each}{:else}<p class="muted">No stored relationships yet.</p>{/if}<div class="inspector-actions"><button onclick={() => centreNode(selected)}>View neighbours</button>{#if selected.pinned}<button onclick={() => unpin(selected)}>Unpin position</button>{/if}</div>{:else}<p>Select a node to inspect it.</p>{/if}
+          <button class="close" aria-label="Close inspector" onclick={() => { inspectorOpen = false; selectedIds = []; hoveredId = null; }}><Icon name="x" size="sm" /></button>
+          {#if selected}<span class="record-kicker"><i style={`background:${selected.color}`}></i>{selected.node_type} record</span><h3>{selected.label}</h3><div class="status-line"><span>{statusLabel(selected.status)}</span><span>{selected.degree} connection{selected.degree === 1 ? "" : "s"}</span></div>{#if selected.detail}{#if selected.detail.length > 160}<details class="record-detail"><summary>{shortDetail(selected.detail)}</summary><p>{selected.detail}</p></details>{:else}<p>{selected.detail}</p>{/if}{/if}<h4>Relationships</h4>{#if selectedConnections.length}{#each selectedConnections as edge}<div class="relationship-row"><button class="relationship" onclick={() => { const other = nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source); selectedIds = [other]; }}><span>{edge.relationship.replaceAll("_", " ")}</span><b>{renderedNodes.find((node) => node.node_id === (nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source)))?.label}</b></button>{#if edge.evidence_memory_id}<small>Evidence: {edge.evidence_memory_id}</small>{/if}{#if edge.owner_can_reject}<button class="reject-link" onclick={() => void rejectRelationship(edge)}>Reject link</button>{/if}</div>{/each}{:else}<p class="muted">No stored relationships yet.</p>{/if}<div class="inspector-actions"><button onclick={() => centreNode(selected)}>View neighbours</button>{#if selected.pinned}<button onclick={() => unpin(selected)}>Unpin position</button>{/if}</div>{:else}<p>Select a node to inspect it.</p>{/if}
         </aside>
       {/if}
 
@@ -985,7 +1106,7 @@
        the places Raiker holds an owner's work plus the folders they granted —
        it never lists the workspace root, which is what made it offer Raiker's
        whole installation as something to index. -->
-  {#if sourceOpen}<dialog use:modal class="source-modal" aria-labelledby="source-title" oncancel={closeSourceDialog} onclick={(event) => { if (event.target === event.currentTarget) closeSourceDialog(); }}><button class="close" aria-label="Close add source" onclick={() => closeSourceDialog()}><Icon name="x" size="sm" /></button><span class="eyebrow">Knowledge boundary</span><h2 id="source-title">Add a source</h2><p>Nothing else on this computer is visible here. Review what would be indexed, then confirm — sources never become approved memory automatically.</p>
+  {#if sourceOpen}<dialog use:modal out:leaveDialog class="source-modal modal-card" aria-labelledby="source-title" oncancel={closeSourceDialog} onclick={(event) => { if (event.target === event.currentTarget) closeSourceDialog(); }}><button class="close" aria-label="Close add source" onclick={() => closeSourceDialog()}><Icon name="x" size="sm" /></button><span class="eyebrow">Knowledge boundary</span><h2 id="source-title">Add a source</h2><p>Nothing else on this computer is visible here. Review what would be indexed, then confirm — sources never become approved memory automatically.</p>
     {#if sourceBrowse}
       <nav class="source-browser" aria-label="Knowledge source browser">
         {#if sourceBrowse.parent !== null || sourceBrowse.path}<button onclick={() => void browseSource(sourceBrowse!.parent ?? "")}>← {sourceBrowse.parent ? "Up one folder" : "All places"}</button>{/if}
@@ -1036,27 +1157,32 @@
 {/if}
 
 <style>
-  :global(.content:has(.knowledge-shell)) { padding:0 !important; overflow:hidden; }
+  :global(.content:has(.knowledge-shell)) { padding:var(--bar-overlap, 0px) 0 0 !important; overflow:hidden auto; }
 
   /* The graph keeps a note-taking app's interaction model, drawn in Raiker's own
      surface language. Painted in tokens only, so the base is right in both
      themes with no per-theme override block. */
-  .knowledge-shell { height:calc(100vh - 58px); min-height:650px; display:grid; grid-template-rows:64px 1fr; background:var(--bg); color:var(--text-1); }
+  .knowledge-shell { min-width:0; min-height:0; display:grid; grid-template-rows:64px 1fr; background:var(--bg); color:var(--text-1); }
   /* The map's own ladder (vignette, stage, pills, popover, panels)
      is local to the canvas and stays in single digits; the toolbar sits above
      all of it, and the two surfaces that leave the canvas name a shared layer. */
   .graph-toolbar { display:flex; gap:10px; align-items:center; padding:0 18px; border-bottom:1px solid var(--border); background:color-mix(in srgb, var(--surface) 96%, transparent); box-shadow:var(--shadow-1); z-index:var(--z-raised); }
-  .title-block { min-width:190px; margin-right:auto; } .title-block h2 { overflow-wrap:anywhere; } .title-block h2 { margin:1px 0 0; color:var(--text-1); font-size:var(--text-base); letter-spacing:-.01em; } /* Shared `.eyebrow` sets the type; muted here because the graph toolbar
+/* Shared `.eyebrow` sets the type; muted here because the graph toolbar
      already carries the accent. */ .eyebrow { color:var(--text-2); }
   .search { flex:0 1 min(380px, 42vw); display:flex; align-items:center; gap:8px; height:36px; padding:0 11px; border:1px solid var(--border-strong); border-radius:7px; background:var(--surface); color:var(--text-2); } .search:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); } .search input { width:100%; border:0; outline:0; background:transparent; color:var(--text-1); font:inherit; font-size:var(--text-sm); }
   .icon-button { border:0; color:var(--text-2); background:transparent; cursor:pointer; }
-  .icon-button { display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--border-strong); border-radius:7px; font-size:var(--text-xl); } .icon-button:hover { color:var(--accent-strong); border-color:var(--accent-border); background:var(--accent-soft); }
+  .icon-button { display:grid; place-items:center; width:var(--control-min-h); height:var(--control-min-h); border:0; border-radius:var(--r-sm); background:var(--control-fill); font-size:var(--text-xl); } .icon-button:hover { color:var(--accent-strong); background:var(--accent-soft); }
   .graph-workspace { position:relative; min-height:0; overflow:hidden; touch-action:none; cursor:grab; background:radial-gradient(circle at 50% 45%, var(--raised) 0%, var(--surface) 45%, var(--bg) 100%); } .graph-workspace:active { cursor:grabbing; } .graph-workspace:fullscreen { width:100vw; height:100vh; }
   .vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 48%, color-mix(in srgb, var(--overlay) 25%, transparent) 100%); z-index:1; }
   .graph-stage { position:absolute; inset:0; z-index:2; overflow:visible; }
   line { stroke:color-mix(in srgb, var(--text-3) 55%, transparent); stroke-width:calc(var(--link-width) * 1px); transition:opacity .15s, stroke .15s; } line.highlighted { stroke:var(--accent); stroke-width:calc(var(--link-width) * 1.8px); } line.instruction { stroke-dasharray:3 7; stroke:color-mix(in srgb, var(--text-3) 70%, transparent); }
-  .particle { filter:drop-shadow(0 0 3px currentColor); opacity:.8; }
-  .graph-node { cursor:pointer; outline:none; transition:opacity .15s; } .graph-node.dimmed { opacity:.12; } .node-circle { stroke-width:1.2px; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--text-1) 14%, transparent)); transition:r .15s, filter .15s, stroke-width .15s; } .halo { opacity:.06; transition:opacity .15s; } .graph-node:hover .halo,.graph-node.selected .halo { opacity:.24; } .graph-node:hover .node-circle,.graph-node.selected .node-circle { stroke:var(--accent-strong); stroke-width:2px; filter:drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 72%, transparent)); } .node-circle.unresolved { stroke-dasharray:2.5 2.5; stroke-width:1.6px; }
+  /* One round dash that travels its line, so it follows the records as they move. */
+  line.particle { stroke-width:4px; stroke-linecap:round; stroke-dasharray:0 100; opacity:.8; transition:none; pointer-events:none; animation:particle-travel 1.8s linear infinite; }
+  @keyframes particle-travel { from { stroke-dashoffset:0; } to { stroke-dashoffset:-100; } }
+  .graph-node { cursor:pointer; outline:none; transition:opacity .15s; } .graph-node.dimmed { opacity:.12; } .node-circle { stroke-width:1.2px; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--text-1) 14%, transparent)); transition:r .15s, filter .15s, stroke-width .15s; } .halo { opacity:.06; transition:opacity .15s; } .graph-node:hover .halo,.graph-node.selected .halo { opacity:.24; } .graph-node:hover .node-circle,.graph-node.selected .node-circle { stroke:var(--accent-strong); stroke-width:2px; filter:drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 72%, transparent)); }
+  /* Keyboard focus: a ring around the record, apart from the hover and selected look. */
+  .graph-node:focus-visible { opacity:1; } .graph-node:focus-visible .halo { opacity:1; fill:none; stroke:var(--focus-ring); stroke-width:2.5px; vector-effect:non-scaling-stroke; }
+  .node-circle.unresolved { stroke-dasharray:2.5 2.5; stroke-width:1.6px; }
   .node-label { fill:var(--text-1); paint-order:stroke; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round; font-size:11px; font-family:var(--font-sans); pointer-events:none; }
   /* REM-MAP-02 — the empty state sits in the middle of the canvas it replaces,
      rather than as a caption above a graph of things that are not there. It
@@ -1075,7 +1201,7 @@
      becomes a grid container leaves the table layout algorithm, and every
      column after it stops lining up with its header. */
   .record-list th[scope="row"] { font-weight: 400; }
-  .record-list .record-label { display: block; font-weight: 650; }
+  .record-list .record-label { display: block; font-weight: 500; }
   .record-list th[scope="row"] small { display: block; margin-top: 0.1rem; color: var(--text-2); font-size: var(--text-xs); }
   .record-list td.row-action { text-align: right; white-space: nowrap; }
   .record-list .detail-row > td { background: var(--sunken); }
@@ -1096,19 +1222,24 @@
     font-size: var(--text-xs);
   }
   .relationship-list small { color: var(--text-2); font-size: var(--text-xs); }
-  .view-switch { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+  .record-detail summary { cursor: pointer; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--text-2); font-size: var(--text-sm); }
+  .record-detail[open] summary { font-size: 0; }
+  .record-detail[open] summary::after { content: "Show less"; font-size: var(--text-sm); }
+  .view-switch { flex: none; margin-right: auto; display: inline-flex; min-height: var(--control-min-h); border-radius: var(--r-md); overflow: hidden; }
   .view-switch button {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
     border: 0;
-    background: transparent;
+    min-height: var(--control-min-h);
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-sm);
-    padding: 0.3rem 0.6rem;
+    padding: 0 0.6rem;
     cursor: pointer;
   }
-  .view-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text-1); font-weight: 650; }
+  .view-switch button:hover { background: var(--control-fill-hover); }
+  .view-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text-1); font-weight: 500; }
   .motion-note { display: block; margin-top: 0.4rem; color: var(--text-2); font-size: var(--text-xs); line-height: 1.4; }
   .empty-overlay {
     position: absolute;
@@ -1129,26 +1260,28 @@
     pointer-events: auto;
   }
   .summary-pill,.viewport-controls,.graph-meta,.depth-control { position:absolute; z-index:5; display:flex; align-items:center; border:1px solid var(--border-strong); background:color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter:blur(14px); color:var(--text-2); box-shadow:var(--shadow-2); }
-  .summary-pill { left:16px; top:16px; gap:8px; border-radius:20px; padding:7px 11px; font:inherit; font-size:var(--text-2xs); cursor:pointer; } .summary-pill i { width:3px; height:3px; border-radius:50%; background:var(--text-3); }
-  .summary-popover { position:absolute; z-index:8; left:16px; top:56px; width:230px; padding:14px; border:1px solid var(--border-strong); border-radius:10px; background:color-mix(in srgb, var(--raised) 96%, transparent); box-shadow:var(--shadow-2); } .summary-popover h3 { margin:0 0 10px; font-size:var(--text-sm); } .summary-popover p { display:flex; justify-content:space-between; margin:6px 0; color:var(--text-2); font-size:var(--text-xs); } .summary-popover p b { color:var(--text-1); } .summary-popover small { display:flex; gap:5px; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); color:var(--accent); font-size:var(--text-2xs); }
-  .viewport-controls { right:16px; bottom:16px; border-radius:8px; overflow:hidden; } .viewport-controls button { height:32px; min-width:34px; border:0; border-right:1px solid var(--border); background:transparent; color:var(--text-2); cursor:pointer; } .viewport-controls button:first-child { padding:0 11px; font-size:var(--text-2xs); } .viewport-controls span { min-width:46px; text-align:center; font-size:var(--text-2xs); }
+  .summary-pill { border-color:transparent; left:16px; top:16px; gap:8px; border-radius:20px; padding:0 11px; font:inherit; font-size:var(--text-2xs); cursor:pointer; }
+  .summary-pill:hover { color:var(--text-1); }
+  .summary-popover { position:absolute; z-index:8; left:16px; top:calc(24px + var(--control-min-h)); width:230px; padding:14px; border:1px solid var(--border-strong); border-radius:10px; background:color-mix(in srgb, var(--raised) 96%, transparent); box-shadow:var(--shadow-2); } .summary-popover h3 { margin:0 0 10px; font-size:var(--text-sm); } .summary-popover p { display:flex; justify-content:space-between; margin:6px 0; color:var(--text-2); font-size:var(--text-xs); } .summary-popover p b { color:var(--text-1); }
+  .viewport-controls { right:16px; bottom:16px; border-radius:8px; overflow:hidden; } .viewport-controls button { height:32px; min-width:34px; border:0; border-right:1px solid var(--border); background:transparent; color:var(--text-2); cursor:pointer; } .viewport-controls button:last-child { border-right:0; } .viewport-controls button:nth-child(2) { padding:0 11px; font-size:var(--text-2xs); } .viewport-controls .refresh { position:relative; display:grid; place-items:center; }
   .action-error { position:absolute; top:16px; left:50%; transform:translateX(-50%); z-index:4; display:flex; align-items:center; gap:8px; margin:0; padding:7px 10px; border:1px solid var(--danger); border-radius:7px; background:var(--surface); color:var(--danger); font-size:var(--text-2xs); } .action-error button { border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; }
-  .graph-meta { left:16px; bottom:16px; gap:7px; padding:7px 10px; border-radius:7px; font-size:var(--text-2xs); } .graph-meta button { border:0; background:transparent; color:var(--accent); font:inherit; cursor:pointer; } .live-dot { width:6px; height:6px; border-radius:50%; background:var(--success); box-shadow:0 0 7px var(--success); } .live-dot.stale { background:var(--warn); box-shadow:none; }
+  .graph-meta { left:16px; bottom:16px; margin:0; max-width:calc(100% - 32px); padding:7px 10px; border-radius:7px; font-size:var(--text-2xs); } .live-dot { position:absolute; top:6px; right:6px; width:6px; height:6px; border-radius:50%; background:var(--success); box-shadow:0 0 7px var(--success); } .live-dot.stale { background:var(--warn); box-shadow:none; }
   .depth-control { left:50%; bottom:16px; transform:translateX(-50%); gap:10px; padding:8px 12px; border-radius:8px; font-size:var(--text-2xs); } .depth-control input { width:130px; accent-color:var(--accent); }
   .settings-panel,.inspector { position:absolute; z-index:9; top:14px; right:14px; bottom:58px; width:300px; overflow:auto; border:1px solid var(--border-strong); border-radius:11px; background:color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter:blur(18px); box-shadow:var(--shadow-2); cursor:default; }
   /* "Graph settings" is the heading of the panel it sits on, not a
      status marker. At 2xs in caps with .1em tracking it was the smallest and
      hardest-to-read text in a panel it is supposed to title. */
-  .panel-title { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:15px 16px 12px; border-bottom:1px solid var(--border); background:var(--raised); font-size:var(--text-sm); font-weight:650; } .panel-title small { display:block; margin-top:4px; color:var(--text-3); text-transform:none; letter-spacing:0; } .panel-title button,.close { border:0; background:transparent; color:var(--text-2); cursor:pointer; font-size:var(--text-xl); }
-  .panel-divider { margin:0; padding:14px 16px 4px; color:var(--text-3); font-size:var(--text-2xs); font-weight:700; }
-  details { border-bottom:1px solid var(--border); padding:12px 16px; } summary { color:var(--text-1); cursor:pointer; font-size:var(--text-xs); font-weight:650; letter-spacing:.04em; } details > :not(summary) { margin-top:10px; }
+  .panel-title { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:15px 16px 12px; border-bottom:1px solid var(--border); background:var(--raised); font-size:var(--text-sm); font-weight:500; } .panel-title button,.close { border:0; background:transparent; color:var(--text-2); cursor:pointer; font-size:var(--text-xl); }
+  .panel-divider { margin:0; padding:14px 16px 4px; color:var(--text-3); font-size:var(--text-2xs); font-weight:500; }
+  details { border-bottom:1px solid var(--border); padding:12px 16px; } summary { color:var(--text-1); cursor:pointer; font-size:var(--text-xs); font-weight:500; letter-spacing:.04em; } details > :not(summary) { margin-top:10px; }
   .group-form input { min-width:0; width:100%; border:0; outline:0; background:transparent; color:var(--text-1); font:inherit; font-size:var(--text-2xs); }
   .check-row,.range-row { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--text-2); font-size:var(--text-2xs); margin:8px 0 0 !important; } .check-row { justify-content:flex-start; } input[type="checkbox"],input[type="radio"] { accent-color:var(--accent); } .range-row input { width:120px; accent-color:var(--accent); }
   .group-row { display:flex; align-items:center; gap:8px; } .group-row i,.record-kicker i { width:8px; height:8px; flex:none; border-radius:50%; box-shadow:0 0 5px currentColor; } .group-row span { display:grid; } .group-row b { color:var(--text-1); font-size:var(--text-2xs); } .group-row small { color:var(--text-3); font-size:var(--text-2xs); } .text-action { border:0; padding:0; background:transparent; color:var(--accent); font:inherit; font-size:var(--text-2xs); cursor:pointer; }
   .group-form { display:grid; gap:7px; padding:9px; border:1px solid var(--border); border-radius:6px; background:var(--sunken); } .group-form input { padding:6px; border:1px solid var(--border); border-radius:4px; } .group-form label { display:flex; justify-content:space-between; align-items:center; color:var(--text-2); font-size:var(--text-2xs); } .group-form label input { width:38px; padding:0; } .group-form button { border:0; border-radius:4px; padding:6px; background:var(--accent); color:var(--text-inverse); cursor:pointer; }
   .motion-options { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; } .motion-options label { display:flex; align-items:center; gap:3px; color:var(--text-2); font-size:var(--text-2xs); }
-  .inspector { padding:18px; width:280px; bottom:14px; } .inspector .close,.source-modal .close { position:absolute; right:12px; top:9px; } .record-kicker { display:flex; align-items:center; gap:7px; color:var(--text-3); font-size:var(--text-2xs); } .inspector h3 { margin:10px 24px 4px 0; font-size:var(--text-base); } .status-line { display:flex; gap:8px; color:var(--text-3); font-size:var(--text-2xs); } .status-line span { padding:3px 6px; border:1px solid var(--border); border-radius:4px; } .inspector > p { color:var(--text-2); font-size:var(--text-xs); line-height:1.55; } /* A section heading inside the inspector. */ .inspector h4 { margin:20px 0 7px; color:var(--text-3); font-size:var(--text-xs); font-weight:650; }
-  .relationship { display:grid; width:100%; gap:2px; padding:8px 0; border:0; border-bottom:1px solid var(--border); background:transparent; text-align:left; cursor:pointer; } .relationship span { color:var(--text-3); font-size:var(--text-2xs); } .relationship b { color:var(--text-1); font-size:var(--text-xs); } .inspector-actions { display:grid; gap:7px; margin-top:18px; } .inspector-actions button { border:1px solid var(--border); border-radius:6px; padding:7px; background:var(--sunken); color:var(--text-2); cursor:pointer; }
+  .inspector { padding:18px; width:280px; bottom:14px; } .inspector .close,.source-modal .close { position:absolute; right:12px; top:9px; } .record-kicker { display:flex; align-items:center; gap:7px; color:var(--text-3); font-size:var(--text-2xs); } .inspector h3 { margin:10px 24px 4px 0; font-size:var(--text-base); } .status-line { display:flex; gap:8px; color:var(--text-3); font-size:var(--text-2xs); } .status-line span { padding:3px 6px; border:1px solid var(--border); border-radius:4px; } .inspector > p { color:var(--text-2); font-size:var(--text-xs); line-height:1.55; } /* A section heading inside the inspector. */ .inspector h4 { margin:20px 0 7px; color:var(--text-3); font-size:var(--text-xs); font-weight:500; }
+  .relationship { display:grid; width:100%; gap:2px; padding:8px 0; border:0; border-bottom:1px solid var(--border); background:transparent; text-align:left; cursor:pointer; } .relationship span { color:var(--text-3); font-size:var(--text-2xs); } .relationship b { color:var(--text-1); font-size:var(--text-xs); } .inspector-actions { display:grid; gap:7px; margin-top:18px; } .inspector-actions button { border:1px solid transparent; border-radius:6px; padding:0 7px; background:var(--control-fill); color:var(--text-2); cursor:pointer; }
+  .inspector-actions button:hover:not(:disabled) { background: var(--control-fill-hover); }
   .relationship-row { display:grid; grid-template-columns:1fr auto; align-items:center; border-bottom:1px solid var(--border); } .relationship-row .relationship { border:0; } .relationship-row small { grid-column:1/-1; color:var(--text-3); font-size:var(--text-2xs); overflow-wrap:anywhere; } .reject-link { border:0; background:transparent; color:var(--danger); font-size:var(--text-2xs); cursor:pointer; }
   .source-modal::backdrop { background:var(--overlay); backdrop-filter:blur(5px); } .source-modal { position:relative; width:min(480px, calc(100vw - 32px)); max-height:80vh; overflow:auto; padding:24px; border:1px solid var(--border-strong); border-radius:13px; background:var(--raised); color:var(--text-1); box-shadow:var(--shadow-2); } .source-modal h2 { margin:6px 0; font-size:var(--text-xl); } .source-modal > p { color:var(--text-2); font-size:var(--text-xs); line-height:1.5; } .source-modal form label { display:grid; gap:6px; color:var(--text-2); font-size:var(--text-2xs); } .source-modal form input { border:1px solid var(--border); border-radius:6px; padding:10px; background:var(--sunken); color:var(--text-1); } .primary { width:100%; margin-top:12px; border:0; border-radius:6px; padding:9px; background:var(--accent); color:var(--text-inverse); cursor:pointer; } .error { color:var(--danger) !important; } .current-source { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border); color:var(--text-2); font-size:var(--text-2xs); } .current-source button { border:0; background:transparent; color:var(--danger); cursor:pointer; }
   /* A root reads as a place, not a row: the label answers "where is this?" and
@@ -1156,8 +1289,23 @@
   .source-browser button.scope-root { display:grid; gap:2px; padding:9px; } .source-browser button.scope-root b { font-size:var(--text-xs); } .source-browser button.scope-root small { padding:0; color:var(--text-3); font-size:var(--text-2xs); line-height:1.45; } .source-browser button.scope-root span { width:auto; }
   .source-browser button.disabled { cursor:default; opacity:.72; }
   .source-browser button.revoke { justify-content:flex-end; padding:5px 9px 9px; color:var(--danger); font-size:var(--text-2xs); }
-  .from-computer { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); } .from-computer h3 { margin:0 0 8px; font-size:var(--text-sm); } .from-computer form button { width:100%; margin-top:8px; border:1px solid var(--border); border-radius:6px; padding:8px; background:transparent; color:var(--text-2); cursor:pointer; } .upload { margin-top:14px; display:grid; gap:8px; color:var(--text-2); font-size:var(--text-2xs); } .upload input[type="file"] { color:var(--text-2); font-size:var(--text-2xs); } .consent { display:flex !important; align-items:flex-start; gap:8px; line-height:1.45; }
+  .from-computer { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); } .from-computer h3 { margin:0 0 8px; font-size:var(--text-sm); } .from-computer form button { width:100%; margin-top:8px; border:1px solid transparent; border-radius:6px; padding:0 8px; background:var(--control-fill); color:var(--text-2); cursor:pointer; }
+  .from-computer form button:hover:not(:disabled) { background: var(--control-fill-hover); } .upload { margin-top:14px; display:grid; gap:8px; color:var(--text-2); font-size:var(--text-2xs); } .upload input[type="file"] { color:var(--text-2); font-size:var(--text-2xs); } .consent { display:flex !important; align-items:flex-start; gap:8px; line-height:1.45; }
   .source-browser { display:grid; max-height:280px; overflow:auto; margin:0 0 12px; border:1px solid var(--border); border-radius:7px; } .source-browser button { display:flex; gap:8px; border:0; border-bottom:1px solid var(--border); padding:7px 9px; background:transparent; color:var(--text-2); text-align:left; cursor:pointer; } .source-browser button:hover,.source-browser button.selected { background:var(--accent-soft); } .source-browser button span { width:42px; color:var(--text-3); font-size:var(--text-2xs); } .source-browser button b { font-size:var(--text-2xs); } .source-browser small { padding:8px; color:var(--text-3); } .source-review { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:7px; background:var(--sunken); } .source-review h3 { margin:0 0 6px; } .source-review .reviewed-path { margin:0 0 6px; color:var(--text-3); font-size:var(--text-2xs); } .source-review .reviewed-path code { word-break:break-all; } .source-review p { font-size:var(--text-2xs); } .source-review .warning { color:var(--warn); }
   .context-menu { position:fixed; z-index:var(--z-popover); display:grid; min-width:160px; padding:5px; border:1px solid var(--border-strong); border-radius:7px; background:var(--raised); box-shadow:var(--shadow-2); } .context-menu button { border:0; border-radius:4px; padding:7px 9px; background:transparent; color:var(--text-1); text-align:left; cursor:pointer; font-size:var(--text-2xs); } .context-menu button:hover { background:var(--accent-soft); }
-  @media (prefers-reduced-motion: reduce) { .particle { display:none; } }
+  @media (prefers-reduced-motion: reduce) { line.particle { display:none; } }
+  /* A phone: the tools wrap under the title, and search takes its own line. */
+  @media (max-width: 47.9rem) {
+    .knowledge-shell { grid-template-rows: auto 1fr; }
+    .graph-toolbar { flex-wrap: wrap; padding: var(--space-2) var(--space-3); }
+    /* The controls keep the bottom right; an out-of-date message sits above them. */
+    .graph-meta { bottom: 72px; }
+    .graph-toolbar .search { flex: 1 1 100%; width: auto; }
+  }
+  /* A phone on its side: one row of tools, and the map keeps the rest. */
+  @media (max-height: 30rem) and (min-width: 36rem) {
+    .graph-toolbar { flex-wrap: nowrap; padding-block: var(--space-1); }
+    .graph-toolbar .search { flex: 1 1 8rem; min-width: 0; }
+    .graph-meta { bottom: 16px; }
+  }
 </style>

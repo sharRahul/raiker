@@ -251,6 +251,8 @@ class GovernedAction:
     authority_id: str = ""
     # Runtime-selected posture; no caller-supplied argument grants confinement.
     approval_posture: str = ""
+    # File approvals only. None means no Build turn, "" a turn without a local repo.
+    approved_repository: str | None = None
 
 
 @dataclass(frozen=True)

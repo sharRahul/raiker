@@ -30,6 +30,7 @@
    * in this tab. Per-category *Interrupt me* switches and the test notice go
    * through the same decision.
    */
+  import { explain } from "../../explain";
   import { api } from "../../api";
   import { announceNoticesChanged, NOTICE_RECORD } from "../../noticeDestination";
   import { testDesktopNotice } from "../../desktopNotice";
@@ -171,28 +172,28 @@
 
 <section class="card">
   <h3>Where a notice reaches you</h3>
-  <p class="sub">
+  <p use:explain class="sub">
     Where you <em>see</em> a run finishing, a decision arriving or a security finding. Neither switch decides
     anything: an approval still waits for you.
   </p>
 
   <label class="toggle">
     <input
-      type="checkbox"
+      class="switch-input" type="checkbox"
       checked={inApp}
       onchange={(e) => save({ "notification.in_app": e.currentTarget.checked })}
     />
     Show unread notices inside Raiker
   </label>
-  <p class="sub detail">
+  <p use:explain class="sub detail">
     The newest one, docked in a corner; opening it marks it read. The bell counts them either way.
   </p>
 
   <label class="toggle">
-    <input type="checkbox" checked={desktop} onchange={(e) => toggleDesktop(e.currentTarget.checked)} />
+    <input class="switch-input" type="checkbox" checked={desktop} onchange={(e) => toggleDesktop(e.currentTarget.checked)} />
     Alert me outside Raiker
   </label>
-  <p class="sub detail">
+  <p use:explain class="sub detail">
     A desktop notification while Raiker is in the background. It never leaves this machine.
   </p>
   {#if desktopBlocked}
@@ -202,13 +203,13 @@
 
 <section class="card" aria-labelledby="quiet-hours-heading">
   <h3 id="quiet-hours-heading">Quiet hours</h3>
-  <p class="sub">
+  <p use:explain class="sub">
     Nothing interrupts you; everything is still recorded and counted. When they end, one summary of what is
     still unread.
   </p>
   <label class="toggle">
     <input
-      type="checkbox"
+      class="switch-input" type="checkbox"
       checked={quietOn}
       onchange={(e) => save({ [`${QUIET}enabled`]: e.currentTarget.checked })}
     />
@@ -237,7 +238,7 @@
         />
       </label>
     </div>
-    <p class="sub detail">
+    <p use:explain class="sub detail">
       Read on {quietZone ? `the ${quietZone} clock` : "your time zone's clock"} — the one set in
       <a href="#/settings?tab=general">General</a> — so 22:00 is 22:00 on both sides of a clock change.
     </p>
@@ -247,14 +248,14 @@
     {#if quietNow}<p class="state" data-testid="quiet-now">{quietNow}</p>{/if}
 
     <h4>Exceptions</h4>
-    <p class="sub detail">
+    <p use:explain class="sub detail">
       Off unless you turn them on. Only security findings and containment — a capability or
       server Raiker has stopped — can come through, and only where you allow it. What a model
       writes in a notice can never make it urgent.
     </p>
     <label class="toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={criticalInApp}
         onchange={(e) => save({ [`${QUIET}critical_in_app`]: e.currentTarget.checked })}
       />
@@ -262,7 +263,7 @@
     </label>
     <label class="toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={criticalDesktop}
         onchange={(e) => save({ [`${QUIET}critical_desktop`]: e.currentTarget.checked })}
       />
@@ -273,7 +274,7 @@
 
 <section class="card" aria-labelledby="interrupt-heading">
   <h3 id="interrupt-heading">What interrupts you</h3>
-  <p class="sub">
+  <p use:explain class="sub">
     A notice turned off is still recorded. <strong>Approval needed</strong> and <strong>Input needed</strong>
     turn off only the desktop alert: work is waiting on them.
   </p>
@@ -283,7 +284,7 @@
     {#each categories as item (item.category)}
       <label class="toggle">
         <input
-          type="checkbox"
+          class="switch-input" type="checkbox"
           checked={item.on}
           onchange={(e) => save({ [`notification.interrupt.${item.category}`]: e.currentTarget.checked })}
         />
@@ -295,7 +296,7 @@
 
 <section class="card" aria-labelledby="test-heading">
   <h3 id="test-heading">Try it</h3>
-  <p class="sub">
+  <p use:explain class="sub">
     A test notice takes the path a real one does, with what is saved. Every notice is recorded whether or not
     it was shown — <a href="#/observe?tab=notifications">Open notifications</a>.
   </p>
@@ -307,6 +308,7 @@
 </section>
 
 <style>
+  .card { margin-bottom: var(--space-4); }
   .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: var(--space-4); }
   .toggle {
     display: flex;

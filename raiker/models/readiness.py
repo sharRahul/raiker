@@ -195,6 +195,13 @@ def _connection_just_saved(readiness: ModelReadiness, connected: frozenset[str])
 
 def _managed_slots_served(store: Any, owner_principal_id: str) -> frozenset[str]:
     """Raiker-managed local slot profiles the owner served a model into."""
+    return _local_profiles_chosen(store, owner_principal_id, managed_only=True)
+
+
+def _local_profiles_chosen(
+    store: Any, owner_principal_id: str, *, managed_only: bool = False
+) -> frozenset[str]:
+    """Profiles on this computer the owner chose a model on. They save no connection."""
     try:
         from raiker.models.registry import ModelProfileRegistry
 
@@ -206,7 +213,7 @@ def _managed_slots_served(store: Any, owner_principal_id: str) -> frozenset[str]
                 profile = registry.resolve_profile_id(profile_id)
             except Exception:  # noqa: BLE001 - an unknown profile is not a managed slot
                 continue
-            if profile.local_only and profile.raw.get("managed_slot"):
+            if profile.local_only and (profile.raw.get("managed_slot") or not managed_only):
                 managed.add(profile_id)
         return frozenset(managed)
     except Exception:  # noqa: BLE001 - an unreadable list grants nothing
@@ -548,6 +555,13 @@ def classify_provider_failure(
         return _workspace_failure(label, error)
     if isinstance(error, ProviderQuotaExhaustedError):
         return _quota_failure(label)
+    if isinstance(error, ProviderRateLimitError) and str(error) == "provider_subscription_limit_reached":
+        return ReadinessFailure(
+            ModelReadinessState.UNREACHABLE,
+            "provider_subscription_limit_reached",
+            f"{label} has reached its usage limit.",
+            "It resets by itself. Until then, choose another model.",
+        )
     retry_after = getattr(error, "retry_after_seconds", None)
     if isinstance(error, ProviderRateLimitError) and isinstance(retry_after, int | float) and retry_after > 0:
         # MD-5 — the provider said when; the owner is told, and Raiker does
@@ -1099,15 +1113,17 @@ class ModelReadinessService:
 
         connected = owner_configured_providers(self.store, owner_principal_id)
         managed = _managed_slots_served(self.store, owner_principal_id)
+        chosen_local = _local_profiles_chosen(self.store, owner_principal_id)
         refreshed_primary: ModelReadiness | None = None
         for readiness in chain:
             if not (
                 _has_merely_expired(readiness)
                 or _nothing_has_been_measured(readiness, connected)
                 or _managed_slot_reloaded(readiness, managed)
-                # Raiker's managed slot has no saved credential, but choosing it
-                # is the same deliberate act (E2E-2, 2026-11-29).
-                or _connection_just_saved(readiness, connected | managed)
+                # A model on this computer has no saved credential, but choosing
+                # it is the same deliberate act (E2E-2, 2026-11-29). Without
+                # this, choosing one local model refused the next turn on another.
+                or _connection_just_saved(readiness, connected | chosen_local)
             ):
                 continue
             try:

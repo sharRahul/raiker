@@ -106,7 +106,7 @@
 <style>
   .authority-matrix { margin:var(--space-4) 0; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); overflow:hidden; }
   .matrix-intro { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding:var(--space-4); border-bottom:1px solid var(--border); background:linear-gradient(100deg, var(--surface), var(--accent-soft)); }
-  h2 { margin:0; font-size:var(--text-md); font-weight:650; }
+  h2 { margin:0; font-size:var(--text-md); font-weight:600; }
   .delegation-rail { display:flex; align-items:center; gap:.42rem; color:var(--text-2); font-size:var(--text-2xs); white-space:nowrap; }
   .delegation-rail i { width:2.4rem; height:1px; background:var(--accent); position:relative; }
   .delegation-rail i::after { content:""; position:absolute; right:-1px; top:-3px; border-left:5px solid var(--accent); border-top:3px solid transparent; border-bottom:3px solid transparent; }
@@ -117,17 +117,17 @@
   tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
   /* A column heading, same as the shared `.table th`. This table is
      not built on `.table`, so it carried its own copy of the old styling. */
-  thead th { color:var(--text-2); font-size:var(--text-xs); font-weight:650; }
-  tbody th { font-weight:600; }
+  thead th { color:var(--text-2); font-size:var(--text-xs); font-weight:500; }
+  tbody th { font-weight:500; }
   code { color:var(--text-3); font-family:var(--font-mono); font-size:var(--text-2xs); }
   /* REM-PERM-02 — the name a person reads, above the identifier they quote. */
-  .cap-name { display:block; color:var(--text-1); font-weight:650; }
+  .cap-name { display:block; color:var(--text-1); font-weight:500; }
   /* A persistent normal state is neutral. Success colour is spent on
      something that just happened or on a decision that was just confirmed; used
      as the standing representation of "connected", "enabled", "verified" or
      "ready" it is on screen constantly, which is the one condition under which
      a colour stops carrying information. Exceptions keep their tone. */
-  .authority-state { font-weight:700; color:var(--text-1); }
+  .authority-state { font-weight:500; color:var(--text-1); }
   .authority-state.ask { color:var(--warn); }
   .authority-state.blocked { color:var(--text-2); }
 </style>

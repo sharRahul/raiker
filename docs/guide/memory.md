@@ -6,7 +6,7 @@ a transcript records what was said, while durable memory contains only facts
 that passed the memory review path.
 
 Open **Knowledge → Memory** to review proposals, inspect approved memories,
-control recall, and manage retention. Open **Memory → Memories → See on the map** to see
+control recall, and manage retention. Open **Memory → Map** to see
 approved relationships between governed records.
 
 Memory opens on **What Raiker knows about you**: active approved facts grouped
@@ -20,7 +20,7 @@ chose. This is the account's Incognito boundary; a conversation's own memory
 opt-out stays separate. Turning Use memory back on does not change an Off
 automatic-recall mode into an enabled one.
 
-In **Chat**, turn on **Incognito** before sending to withhold approved memory
+In **Chat**, turn on **Incognito** (the hat and glasses at the top right) before sending to withhold approved memory
 and cross-conversation recall from that conversation. It also withholds the
 assistant's explicit personal-memory lookups. The switch is saved on the
 conversation, survives reloads, and does not change other chats or the global
@@ -90,9 +90,9 @@ Some things still wait for you, under the answer and in Suggestions:
 
 Remembered preferences about how to answer ("always end with …", "call me …") are followed in every new conversation unless your current message says otherwise. A memory is never treated as permission to act.
 
-**Approve** (or press A while the card has focus) on one of these saves it, as written, on that one card. **Edit first** (E) lets you change the wording, then saves your version. **Don't do this** (D) saves nothing. The card's *Why it needs you* line says why it was held, with a link to change that rule, and after saving a pop-up offers **Undo**. Approving
+**Yes, save it** (or press A while the card has focus) on one of these saves it, as written, on that one card. **Edit first** (E) lets you change the wording, then saves your version. **No** (D) saves nothing. The card's *Why it needs you* line says why it was held, with a link to change that rule, and after saving a pop-up offers **Undo**. Approving
 a held memory does not need the approval relay that other tools use: you have
-read the exact text, so approving it is the save. **Deny** saves nothing.
+read the exact text, so approving it is the save. **No** saves nothing.
 
 Secret- or credential-like text is never kept. Incognito, Use memory off, and a
 project whose memory is off keep nothing and offer nothing. Something Raiker
@@ -130,6 +130,10 @@ cards. A board is a `.canvas` file in your notes in the open JSON Canvas
 format, so Obsidian opens the same board; layout saves itself, and a board
 changed elsewhere is never overwritten. If a board cannot be saved, Notes keeps
 it on screen rather than opening another note over it.
+
+On a phone, the graph draws the 16 most-connected notes and the list goes under it, with a
+button to show the rest. On any touch screen, drag anywhere on a board to look around it. To
+move a card, tap it and drag **Move** below it.
 
 **Edit** opens the Markdown source. Changes save after a short pause, on leaving
 the editor, or with Ctrl+S (Command+S on macOS). If another tool changed the note,
@@ -184,16 +188,36 @@ secret-like memories stay out of the vault.
 
 ## Reviewing what Raiker proposes
 
-The **Pending review** section shows the proposed text, scope, sensitivity, and
-why it was proposed. You can:
+**Suggestions to review** shows one proposal at a time, with where it applies
+and how strong its evidence is. Each decision moves on to the next, and the
+count says where you are and what you have decided. While focus is in the review,
+each button's key works too:
 
-- **Approve** the proposal as written;
-- **Edit & approve** to correct or narrow the durable fact before it enters
-  recall; or
-- **Reject** it so the proposal does not become memory.
+| Key | What it does |
+|---|---|
+| **K** | **Keep** the proposal as written |
+| **E** | **Edit** it, then **Keep this version**; Escape cancels |
+| **X** | **Dismiss** it, so it does not become memory |
+| **S** | **Select** it, to decide several together |
+| **↑** **↓** | Previous and next |
+| **U** | **Undo** the last decision; press again for the one before |
+
+The keys do nothing while you are typing in a field or when focus is elsewhere
+on the page.
+
+**Keep selected** and **Dismiss selected** act only on proposals you ticked, and
+you can tick only the one on screen, so nothing is kept unread. A proposal with
+personal details, one that looks like a password or reads like an instruction,
+one that repeats a memory you have, and one that would change a project's check
+are never kept with others: decide each by itself.
+
+**Undo** puts the proposal back. After a Keep it also forgets the memory that
+Keep made. It is refused if you have changed that memory since, or if keeping it
+also changed a project's check. Undo is offered until you leave the page; a
+memory you kept can always be forgotten under **Memories**.
 
 When a proposal says nearly the same thing as a memory you already approved,
-its card says so and quotes that memory. Approving keeps both; rejecting or
+its card says so and quotes that memory. Keeping it keeps both; dismissing or
 editing is usually what you want.
 
 A correction you make in Chat arrives here too: when a message starts *That's
@@ -274,7 +298,7 @@ learned then, even when it shares no words with the memory.
 
 ## The Knowledge Map
 
-**Memory → Memories → See on the map** shows the records this workspace holds and the
+**Memory → Map** shows the records this workspace holds and the
 approved relationships between them. Everything on it is stored — nothing is
 illustrative, and a workspace that has recorded nothing shows an empty map that
 says so rather than a demonstration graph. Adding a source or having a
@@ -291,6 +315,13 @@ remembers which you chose:
   the same **Reject link** control. Nothing is map-only: finding where something
   came from, or rejecting a link Raiker inferred, never requires reading the
   graph.
+
+The map keeps every record in view until you move it yourself:
+
+- **Move** it by scrolling with two fingers or dragging an empty part.
+- **Zoom** with a pinch, with Ctrl or ⌘ and the scroll wheel, or with **−** and **+**.
+- **Drag a record** to place it. It stays there until you choose **Unpin position**.
+- **Fit** brings everything back into view.
 
 If your device asks for reduced motion, the graph settles instead of staying in
 motion, whatever the Motion setting says — your setting is kept, and the device's

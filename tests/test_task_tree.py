@@ -359,3 +359,88 @@ def test_a_bare_read_in_a_managed_project_finds_the_projects_file(tmp_path: Path
     assert read_file(workspace, "notes.md", authority=authority)["text"].strip() == "outside the project"
     with pytest.raises(FilesystemSafetyError):
         read_file(workspace, "../escape.txt", authority=authority)
+
+
+def test_a_selected_repository_takes_reads_edits_and_commands_to_one_copy(tmp_path: Path) -> None:
+    """A project elsewhere and a repository in the workspace: `app/x.py` is one file.
+
+    Only reads knew the repository, so an edit landed in the project's folder,
+    said it worked, and the tests kept running the unchanged file.
+    """
+    from raiker.tools.path_authority import AuthorityRoot
+
+    workspace = tmp_path / "ws"
+    repository = workspace / "app"
+    repository.mkdir(parents=True)
+    (repository / "x.py").write_text("v1\n", encoding="utf-8")
+    project = tmp_path / "Project"
+    project.mkdir()
+    registry = TaskWorkspaceRegistry(tmp_path / "copies", records=tmp_path / "records")
+    registry.bind(OWNER, SESSION, project, repository=repository)
+
+    def authority() -> TaskTreeAuthority:
+        # Built afresh each time, as an approval that runs after its turn does.
+        return TaskTreeAuthority(
+            PathAuthority(workspace, (AuthorityRoot("project", project, True, "Project"),)),
+            TaskTree(registry, OWNER, SESSION), project_relative=True,
+        )
+
+    result = write_file_content(workspace, "app/x.py", "v2\n", authority=authority())
+    assert result["path"] == "app/x.py"
+    assert read_file(workspace, "app/x.py", authority=authority())["text"] == "v2\n"
+    assert (repository / "x.py").read_text(encoding="utf-8") == "v1\n"
+    assert not (project / "app").exists()
+    # The command's copy is the edit's copy.
+    _, copy = registry.acquire(OWNER, SESSION, registry.scope_for(OWNER, SESSION, repository))
+    assert (copy.root / "x.py").read_text(encoding="utf-8") == "v2\n"
+    # A bare path is still the project's, in a copy of its own.
+    write_file_content(workspace, "notes.md", "n\n", authority=authority())
+    assert not (project / "notes.md").exists() and not (workspace / "notes.md").exists()
+    assert len(registry.session_copies(OWNER, SESSION)) == 2
+
+
+def test_binding_keeps_its_root_but_follows_the_selected_repository(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    (workspace / "app").mkdir()
+    registry = TaskWorkspaceRegistry(tmp_path / "copies", records=tmp_path / "records")
+    registry.bind(OWNER, SESSION, workspace / "proj")
+    registry.acquire(OWNER, SESSION, workspace / "proj")
+    registry.bind(OWNER, SESSION, workspace, repository=workspace / "app")
+    assert registry.bound_root(OWNER, SESSION) == (workspace / "proj").resolve()
+    assert registry.bound_repository(OWNER, SESSION) == (workspace / "app").resolve()
+    assert registry.bound_repository("someone_else", SESSION) is None
+    registry.bind(OWNER, SESSION, workspace)
+    assert registry.bound_repository(OWNER, SESSION) is None
+
+
+def test_a_refused_commit_names_the_edits_waiting_for_the_owner(tmp_path: Path) -> None:
+    """The proposal is refused before the owner is asked, so it must say why there."""
+    from raiker.cli.principal_resolver import bootstrap_owner
+    from raiker.contracts.ids import new_id
+    from raiker.contracts.models import ToolAction
+    from raiker.policy.config import StaticPolicyConfig
+    from raiker.policy.engine import PolicyEngine
+    from raiker.storage.sqlite import SQLiteStore
+    from tests.machine_identity_helpers import IdentityBoundTestBroker as ToolBroker
+
+    workspace = _workspace(tmp_path)
+    bootstrap_owner("owner", "Owner", workspace_root=workspace)
+    git = ("git", "-C", str(workspace), "-c", "user.name=t", "-c", "user.email=t@example.test")
+    for args in (("init", "-q"), ("add", "proj"), ("commit", "-qm", "seed")):
+        subprocess.run([*git, *args], check=True, capture_output=True)
+    authority = _tree(tmp_path, workspace)
+    broker = ToolBroker(
+        workspace_root=workspace,
+        policy_engine=PolicyEngine(StaticPolicyConfig(workspace)),
+        store=SQLiteStore(workspace),
+        principal_id="principal_owner",
+    )
+    broker.path_authority = authority
+    write_file_content(workspace, "proj/src/app.py", "print('v2')\n", authority=authority)
+    preview = broker._approval_preview(
+        ToolAction(new_id("act_"), "git_commit", {"message": "Fix it", "paths": ["proj/src/app.py"]}, "medium", True)
+    )
+    assert preview is not None
+    error = preview["error"]
+    assert error["type"] == "changes_not_applied"
+    assert error["files"] == ["proj/src/app.py"]

@@ -166,7 +166,7 @@
   }
   .chip-fact {
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     border-radius: var(--r-sm);
     padding: 0.05rem 0.4rem;
     color: var(--text-2);
@@ -230,7 +230,7 @@
   .facts dt {
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .facts dd {
     margin: 0;

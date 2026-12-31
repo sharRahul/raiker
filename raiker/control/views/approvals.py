@@ -72,3 +72,7 @@ class ApprovalDetailView(View):
     # kinds of decision they are making before they make it.
     executes_on_approval: bool = False
     execution_evidence: dict[str, Any] = field(default_factory=dict)
+    # Files this Build edit would change outside the repository the turn started
+    # on, with that repository's folder; empty when it stays inside.
+    outside_repository: list[str] = field(default_factory=list)
+    repository_folder: str | None = None

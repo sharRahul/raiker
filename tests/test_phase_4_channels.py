@@ -735,9 +735,9 @@ def test_a_channel_type_with_no_wire_format_fails_closed(
     _enable(ws, "external_channel_runtime")
     SQLiteStore(ws).insert_channel_pairing(ChannelPairing(
         pairing_id=new_id("chn_"),
-        connector_id="channel.slack",
-        channel_type="slack",
-        display_name="Slack",
+        connector_id="channel.teams",
+        channel_type="teams",
+        display_name="Teams",
         paired_at=utc_now(),
         paired_by="principal_owner",
         enabled=True,
@@ -747,16 +747,16 @@ def test_a_channel_type_with_no_wire_format_fails_closed(
     authority, principal = _authority(ws)
     result = authority.route_action(
         _action("external_channel_runtime", principal.principal_id,
-                connector_id="channel.slack", text="hi"),
+                connector_id="channel.teams", text="hi"),
         principal,
     )
-    assert result.error == "channel_transport_unsupported:slack"
+    assert result.error == "channel_transport_unsupported:teams"
 
 
 def test_the_adapter_table_owns_the_wire_format_and_nothing_else() -> None:
     from raiker.channels.adapters import adapter_channel_types, adapter_for
 
-    assert set(adapter_channel_types()) == {"signal", "telegram", "webhooks"}
+    assert set(adapter_channel_types()) == {"discord", "signal", "slack", "telegram", "webhooks"}
     # An adapter answers two questions and has no way to widen a boundary: no
     # gate, no allowlist, no pairing, no audit surface on it.
     for channel_type in adapter_channel_types():
@@ -774,6 +774,12 @@ def test_the_adapter_table_owns_the_wire_format_and_nothing_else() -> None:
             and name not in {
                 "outbound", "parse_inbound", "channel_type", "capabilities",
                 "provider_message_id", "delivery_error",
+                # Discord: which chat is a person's, asked before a send, and
+                # the headers it wants. Both go through the same transport.
+                "address_request", "address", "headers",
+                # Discord: where a long reply is broken and the pause between its
+                # parts. Neither sends; the executor sends each part.
+                "split", "seconds_between_messages",
             }
         ]
 

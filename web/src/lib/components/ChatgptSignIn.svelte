@@ -263,7 +263,7 @@
     margin: 0;
     color: var(--text-1);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
   }
   .detail {
     margin: 0;
@@ -294,7 +294,7 @@
     color: var(--text-1);
     font-family: var(--font-mono);
     font-size: var(--text-lg);
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0.08em;
   }
   .actions {

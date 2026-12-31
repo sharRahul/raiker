@@ -18,7 +18,13 @@ from fastapi import APIRouter, Depends, Header, Request, status
 
 from raiker.api.dependencies import authenticate as _auth
 from raiker.api.dependencies import refusal
-from raiker.api.schemas import CorrectionMemoryRequest, MemoryMaintenanceRequest, serialize_dto
+from raiker.api.schemas import (
+    CorrectionMemoryRequest,
+    MemoryDecisionsRequest,
+    MemoryMaintenanceRequest,
+    MemoryReopenRequest,
+    serialize_dto,
+)
 from raiker.api.sessions import ApiSession
 from raiker.api.wire.memory import (
     AskBeforeRememberingSet,
@@ -55,6 +61,7 @@ from raiker.api.wire.memory import (
     ObservationsDeleted,
     ObservationsView,
     ProposalDecided,
+    ProposalsDecided,
     RecallModeSet,
     RelationshipDecided,
     RelationshipRejected,
@@ -169,9 +176,58 @@ async def decide_memory_proposal(
         reason=(str(body["reason"]) if body.get("reason") is not None else None),
         expected_decision=str(body.get("expected_decision", "deferred")),
         acting_principal_id=auth_data[0].principal_id,
+        with_others=body.get("with_others", False) is not False,
     )
     if not result.ok:
-        conflict = result.reason_code in {"stale_memory_proposal"}
+        conflict = result.reason_code in {
+            "stale_memory_proposal", "memory_proposal_needs_own_decision",
+        }
+        raise refusal(
+            status.HTTP_409_CONFLICT if conflict else status.HTTP_403_FORBIDDEN,
+            result.reason_code,
+        )
+    answer = cast(ProposalDecided, {"ok": True, **result.data})
+    return serialize_dto(answer)
+
+
+@router.post("/api/memory/proposals/decisions")
+async def decide_memory_proposals(
+    request: Request,
+    body: MemoryDecisionsRequest,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Decide several suggestions at once, answering for each."""
+    result = await asyncio.to_thread(
+        _service(request).decide_memory_proposals,
+        [(item.candidate_id, item.expected_decision) for item in body.items],
+        decision=body.decision,
+        reason=body.reason,
+        acting_principal_id=auth_data[0].principal_id,
+    )
+    if not result.ok:
+        raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
+    answer = cast(ProposalsDecided, {"ok": True, **result.data})
+    return serialize_dto(answer)
+
+
+@router.post("/api/memory/proposals/{candidate_id}/reopen")
+async def reopen_memory_proposal(
+    candidate_id: str,
+    request: Request,
+    body: MemoryReopenRequest,
+    auth_data: tuple[ApiSession, Principal] = Depends(_auth),
+) -> dict[str, Any]:
+    """Undo a decision just made on a suggestion, so it waits for one again."""
+    result = _service(request).reopen_memory_proposal(
+        candidate_id,
+        expected_decision=body.expected_decision,
+        memory_id=body.memory_id,
+        acting_principal_id=auth_data[0].principal_id,
+    )
+    if not result.ok:
+        conflict = result.reason_code in {
+            "stale_memory_proposal", "memory_changed_since_decision", "memory_decision_not_reversible",
+        }
         raise refusal(
             status.HTTP_409_CONFLICT if conflict else status.HTTP_403_FORBIDDEN,
             result.reason_code,

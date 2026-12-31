@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+  hostTimezone,
   DEVICE_TIMEZONE_KEY,
   TIMEZONE_KEY,
   localTimeIn,
@@ -40,6 +41,15 @@ describe("resolvedTimezone", () => {
     // Not "UTC because we know you are in UTC" — UTC because nobody has said.
     expect(resolvedTimezone({})).toEqual({ zone: "UTC", source: "fallback" });
     expect(timezoneSourceLabel("fallback")).toContain("falls back to UTC");
+  });
+
+  it("uses what the runtime answered when nothing is stored, and only then", () => {
+    const host = hostTimezone({ timezone: "Europe/London", timezone_source: "host" });
+    expect(resolvedTimezone({}, host)).toEqual({ zone: "Europe/London", source: "host" });
+    expect(resolvedTimezone({ [TIMEZONE_KEY]: "Asia/Tokyo" }, host).zone).toBe("Asia/Tokyo");
+    // Only an answer that came from the machine itself stands in for "not set".
+    expect(hostTimezone({ timezone: "UTC", timezone_source: "fallback" })).toBeNull();
+    expect(hostTimezone({ timezone: "Asia/Tokyo", timezone_source: "owner_setting" })).toBeNull();
   });
 
   it("treats a blank stored value as unset rather than as a zone", () => {

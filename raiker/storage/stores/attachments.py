@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from raiker.contracts.ids import utc_now
-from raiker.storage.deletion_journal import IMAGE_PURGE, record_deletion
+from raiker.storage.deletion_journal import IMAGE_PURGE, flush_deletions, queue_deletion
 
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
@@ -234,9 +234,11 @@ class AttachmentStore:
                     "DELETE FROM attachments WHERE attachment_id = ? AND owner_principal_id = ?",
                     (attachment_id, owner_principal_id),
                 )
+            if journal:
+                # BUG-324 — also kept outside the database, so a restore honours it.
+                queue_deletion(connection, IMAGE_PURGE, generation_id, owner_principal_id)
         if journal:
-            # BUG-324 — outside the database, so a restore honours it.
-            record_deletion(self.paths.workspace_root, IMAGE_PURGE, generation_id, owner_principal_id)
+            flush_deletions(self)
         return True
 
     def revert_image_generation(

@@ -3,6 +3,8 @@ import type { IconName } from "./icons";
 export type ApprovalMode = "manual" | "sandbox" | "accept_edits" | "dont_ask";
 
 /**
+ * One set of names, shared by the composer and Permissions.
+ *
  * One shared preparation default, with explicit asking and unattended refusal.
  *
  * `dont_ask` is the unattended one (BUG-219): anything not already permitted by
@@ -13,21 +15,19 @@ export type ApprovalMode = "manual" | "sandbox" | "accept_edits" | "dont_ask";
 export const APPROVAL_MODES: ReadonlyArray<{
   mode: ApprovalMode;
   label: string;
-  /** What the menu says, when the label alone would be ambiguous in a list. */
-  menuLabel?: string;
   /** One line of plain English, shown under the label in the menu. */
   detail: string;
   icon: IconName;
 }> = [
   {
     mode: "sandbox",
-    label: "Work in sandbox",
+    label: "Work in the sandbox",
     detail: "Prepare in a verified task copy. Ask before changing the real project or taking consequential actions.",
     icon: "shield",
   },
   {
     mode: "manual",
-    label: "Manually approve",
+    label: "Ask first",
     detail: "Anything that needs a decision waits for you.",
     icon: "hand",
   },
@@ -41,8 +41,7 @@ export const APPROVAL_MODES: ReadonlyArray<{
   },
   {
     mode: "dont_ask",
-    label: "Decline, don't ask",
-    menuLabel: "Decline instead of asking",
+    label: "Unattended",
     detail: "For unattended runs: anything needing approval is refused, not queued.",
     icon: "shield",
   },

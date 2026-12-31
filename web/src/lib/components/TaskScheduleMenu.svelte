@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   /**
    * When planned work runs, and how — one composer control.
    *
@@ -9,6 +11,7 @@
    * the bar, drawn like the `+` and Tools menus beside it, and its label still
    * says what was chosen — a closed menu never hides the timing.
    */
+  import { popoverFocus } from "../popoverFocus";
   import Icon from "./Icon.svelte";
 
   interface Choice {
@@ -83,6 +86,7 @@
     aria-haspopup="dialog"
     aria-expanded={open}
     aria-controls="task-schedule-menu"
+    aria-label={`When to run: ${summary}`}
     {disabled}
     bind:this={trigger}
     onclick={() => (open = !open)}
@@ -93,8 +97,8 @@
   </button>
 
   {#if open}
-    <div class="sheet-scrim" role="presentation" onclick={() => (open = false)}></div>
-    <div class="menu menu-surface" id="task-schedule-menu" role="dialog" aria-label="Schedule">
+    <div class="sheet-scrim" out:leaveSurface role="presentation" onclick={() => (open = false)}></div>
+    <div class="menu menu-surface" out:leaveSurface use:popoverFocus use:popoverFit id="task-schedule-menu" role="dialog" aria-label="Schedule">
       <div class="section" role="group" aria-label="When to run">
         <p class="menu-heading">When</p>
         <div class="segmented">
@@ -201,7 +205,7 @@
     margin: 0;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   /* One track, equal segments: the same shape as the page tabs above. */
   .segmented {
@@ -210,16 +214,16 @@
     grid-auto-flow: column;
     gap: 2px;
     padding: 2px;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
     background: var(--sunken);
   }
   .segment {
-    min-height: 30px;
+    min-height: var(--control-min-h);
     padding: 0 0.5rem;
     border: 0;
     border-radius: calc(var(--r-md) - 2px);
-    background: transparent;
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-xs);
     white-space: nowrap;
@@ -227,11 +231,12 @@
   }
   .segment:hover {
     color: var(--text-1);
+    background: var(--control-fill-hover);
   }
   .segment[aria-pressed="true"] {
     background: var(--surface);
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
     box-shadow: var(--shadow-1);
   }
   .segment:focus-visible {

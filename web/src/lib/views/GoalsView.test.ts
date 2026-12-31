@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GoalsView from "./GoalsView.svelte";
-import { stubFetch } from "../test-helpers";
+import { stubFetch, stubFetchPending } from "../test-helpers";
 import { requestGoalDraft } from "../goalHandoff";
 
 afterEach(() => {
@@ -28,6 +28,17 @@ const GOAL = {
 };
 
 describe("GoalsView", () => {
+  it("says it is reading until the profile arrives, and says so when it cannot be read", async () => {
+    stubFetchPending();
+    const first = render(GoalsView);
+    expect(screen.getByText("Reading the execution profile…")).toBeInTheDocument();
+    first.unmount();
+    stubFetch({ "GET /api/goals": { __status: 500 } });
+    render(GoalsView);
+    expect(await screen.findByText("The execution profile could not be read.")).toBeInTheDocument();
+    expect(screen.queryByText(/No execution profile yet/)).toBeNull();
+  });
+
   it("says no profile is chosen and routes to Settings", async () => {
     stubFetch({ "GET /api/goals": { goals: [], archived: [], active_profile: null } });
     render(GoalsView);
@@ -81,6 +92,21 @@ describe("GoalsView", () => {
     expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/stop"))).toBe(false);
     await fireEvent.click(screen.getByRole("button", { name: "Stop every step now" }));
     await waitFor(() => expect(screen.getByText(/1 running task was stopped/)).toBeInTheDocument());
+  });
+
+  it("runs a failed goal's unfinished steps again on the owner's word", async () => {
+    const failed = { ...GOAL, status: "failed", allowed_actions: ["retry", "archive"], reason: "", reason_text: "" };
+    const fetch = stubFetch({
+      "GET /api/goals": { goals: [failed], archived: [], active_profile: PROFILE },
+      "GET /api/goals/goal_1": failed,
+      "POST /api/goals/goal_1/retry": GOAL,
+    });
+    render(GoalsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Plan the trip/ }));
+    expect(await screen.findByText(/Finished steps are kept\. Raiker doesn't know/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Run unfinished steps again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument());
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/retry"))).toHaveLength(1);
   });
 
   it("opens a goal started from Chat with the form filled in and asks only for what is missing", async () => {

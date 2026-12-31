@@ -141,7 +141,7 @@
     color: var(--text-2);
   }
   .build-outcome p { margin: 0; }
-  .label { font-weight: 650; margin-right: var(--space-2); color: var(--text-1); }
+  .label { font-weight: 500; margin-right: var(--space-2); color: var(--text-1); }
   .build-outcome[data-outcome="completed_verified"] { border-color: var(--ok-border); background: var(--ok-soft); }
   .build-outcome[data-outcome="completed_verified"] .label { color: var(--ok); }
   .build-outcome[data-outcome="failed"] { border-color: var(--danger-border); background: var(--danger-soft); }

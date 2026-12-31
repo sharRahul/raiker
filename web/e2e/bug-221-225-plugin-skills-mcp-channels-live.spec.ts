@@ -10,7 +10,7 @@
  *   "offered" and "added" different things on screen, because that difference is
  *   the whole safety property.
  * * **BUG-225 step 1** — what a channel message is in a turn is decided. The tab
- *   has to say so without reading as a shipped feature.
+ *   has to say so.
  *
  * Live rather than mocked for the same reason as the hooks spec: the point is
  * what the *runtime* loaded off disk, and a fixture would only prove the
@@ -23,8 +23,10 @@ import { join } from "node:path";
 import { signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";
 
-const WORKSPACE = process.env.RAIKER_LIVE_WORKSPACE ?? process.cwd();
-const SHOTS = "../../docs/plans/screenshots/working";
+// The host's own workspace. The spec writes a plugin there and deletes it again,
+// so there is no default: a guess once put one inside this repository.
+const WORKSPACE = process.env.RAIKER_LIVE_WORKSPACE ?? "";
+const SHOTS = "../../output/playwright/bug-221-225";
 
 const PLUGIN_ID = "acme-toolkit";
 const SKILL_NAME = "acme-review";
@@ -73,12 +75,16 @@ function removeContributions() {
  * fresh instance and failed at its first step on a used one.
  */
 async function signIn(page: import("@playwright/test").Page) {
-  await signInAsOwner(page, BASE, { user: "Rahul", password: "Ithink@10" });
+  await signInAsOwner(page, BASE);
 }
 
 test.describe.configure({ mode: "serial" });
 
-test.afterAll(() => removeContributions());
+test.skip(WORKSPACE === "", "RAIKER_LIVE_WORKSPACE is unset");
+
+test.afterAll(() => {
+  if (WORKSPACE !== "") removeContributions();
+});
 
 test("a plugin's skill arrives switched off and credited to it (BUG-221)", async ({ page }) => {
   test.setTimeout(180_000);
@@ -111,12 +117,13 @@ test("a plugin's skill arrives switched off and credited to it (BUG-221)", async
   await expect(row.getByText(`Provided by plugin ${PLUGIN_ID}`)).toBeVisible();
   // Offered, not running: installing was consent to offer, not to run with it.
   await expect(row.getByText("inactive", { exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: "Activate" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Activate", exact: true })).toBeVisible();
   // The two controls the next reconcile would undo are not offered at all.
-  await expect(row.getByRole("button", { name: "Rename" })).toHaveCount(0);
-  await expect(row.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await row.getByRole("button", { name: /^More actions for/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: /^Delete/ })).toHaveCount(0);
   // Reading exactly what it says stays possible.
-  await expect(row.getByRole("button", { name: "Download" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Download" })).toBeVisible();
 
   await capture(page, `${SHOTS}/bug-221-plugin-skill-inactive.png`);
 });
@@ -128,7 +135,7 @@ test("the owner can switch a contributed skill on, and it stays theirs", async (
 
   const row = page.getByText(SKILL_NAME, { exact: true }).locator("xpath=ancestor::li[1]");
   await expect(row).toBeVisible({ timeout: 30_000 });
-  await row.getByRole("button", { name: "Activate" }).click();
+  await row.getByRole("button", { name: "Activate", exact: true }).click();
   await expect(row.getByText("active", { exact: true })).toBeVisible({ timeout: 15_000 });
 
   // Leaving and coming back re-runs the reconcile against the files on disk. The
@@ -175,15 +182,13 @@ test("the channels tab states the contract (BUG-225 step 1)", async ({ page }) =
   await signIn(page);
   await page.goto(`${BASE}/#/extensions?tab=channels`);
 
-  await expect(page.getByRole("heading", { name: "What a channel message is" })).toBeVisible({
-    timeout: 30_000,
-  });
+  const channels = page.getByTestId("channel-profiles");
+  await expect(channels.getByRole("heading", { name: "Channels", exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByText(/untrusted content with a named sender who is not you/i),
+    channels.getByText(/untrusted content with a named sender who is not you/i),
   ).toBeVisible();
-  // An accepted spec and a shipped feature must still not read the same, so the
-  // list of what is *not* built stays on the page beside what is.
-  await expect(page.getByRole("heading", { name: "What is still not built" })).toBeVisible();
+  // The other half of the contract: a sender never widens what Raiker may do.
+  await expect(channels.getByText(/can never give itself more permission than you have/i)).toBeVisible();
 
   await capture(page, `${SHOTS}/bug-225-channel-contract.png`);
 });
@@ -197,6 +202,8 @@ test("the Plugins tab names all four kinds with three now available", async ({ p
     .getByRole("heading", { name: "What a plugin may contribute" })
     .locator("xpath=ancestor::section[1]");
   await expect(kinds).toBeVisible({ timeout: 30_000 });
+  // Reference, so it is closed until asked for.
+  await kinds.locator("summary").click();
   for (const kind of ["Hooks", "Skills", "MCP servers"]) {
     await expect(kinds.getByText(kind, { exact: true }).locator("xpath=ancestor::li[1]")).toContainText(
       "Available",
@@ -228,7 +235,8 @@ test("revoking the plugin withdraws both the skill and the offer (BUG-221)", asy
   await expect(page.getByText(SKILL_NAME, { exact: true })).toHaveCount(0);
 
   await page.goto(`${BASE}/#/extensions?tab=mcp`);
-  await expect(page.getByRole("heading", { name: "MCP Servers" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Refresh servers" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Loading MCP servers…")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Offered by your plugins" })).toHaveCount(0);
 
   // Put it back for the viewport captures that follow.

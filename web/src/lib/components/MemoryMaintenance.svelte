@@ -7,6 +7,8 @@
    * owner ticks items and applies them. A memory edited since the preview is
    * skipped and named, never overwritten.
    */
+  import { explain } from "../explain";
+  import { localDate } from "../format";
   import { api } from "../api";
   import type { MemoryMaintenancePreview, MaintenanceItem } from "../generated/apiContract";
   import { failure } from "../errorCopy";
@@ -77,7 +79,7 @@
 
 <div class="maintenance">
   <h3>Tidy memory</h3>
-  <p>Find the same fact remembered twice and memories that have expired. Nothing changes until you choose what to apply.</p>
+  <p use:explain>Find the same fact remembered twice and memories that have expired. Nothing changes until you choose what to apply.</p>
   <button type="button" class="btn btn-soft btn-sm" disabled={busy} onclick={() => void check()}>{preview ? "Check again" : "Check memory"}</button>
 
   {#if empty}
@@ -101,7 +103,7 @@
       <p class="note">Already left out of answers. Archiving moves them out of the list; you can restore them.</p>
       <ul>
         {#each preview.expired as item (item.memory_id)}
-          <li><label><input type="checkbox" bind:checked={picked[item.memory_id]} /> Archive “{item.text}” <span>· {source(item)}{item.expires_at ? ` · expired ${new Date(item.expires_at).toLocaleDateString()}` : ""}</span></label></li>
+          <li><label><input type="checkbox" bind:checked={picked[item.memory_id]} /> Archive “{item.text}” <span>· {source(item)}{item.expires_at ? ` · expired ${localDate(new Date(item.expires_at))}` : ""}</span></label></li>
         {/each}
       </ul>
     {/if}

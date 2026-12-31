@@ -98,7 +98,7 @@
 <section class="conversation" aria-label="Voice conversation">
   <header>
     <strong>Conversation</strong>
-    <span class="preview">Preview</span>
+    <span class="badge">Preview</span>
   </header>
   <div class="orb-row">
     <span class="orb" data-state={session.state} style:--level={Math.min(1, session.level * 8)} aria-hidden="true"></span>
@@ -134,9 +134,8 @@
 <style>
   .conversation { position: sticky; bottom: var(--space-3); z-index: var(--z-popover); margin: 0 auto var(--space-3); width: min(36rem, 100%); display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--raised); box-shadow: var(--shadow-2); }
   header { display: flex; align-items: center; gap: var(--space-2); }
-  .preview { font-size: var(--text-2xs); font-weight: 600; padding: .05rem .45rem; border-radius: var(--r-pill); border: 1px solid var(--border); color: var(--text-2); }
   .orb-row { display: flex; align-items: center; gap: var(--space-3); }
-  .orb-label { margin: 0; font-weight: 600; }
+  .orb-label { margin: 0; font-weight: 500; }
   /* Five states, five shapes: a ring, a ring that follows your voice, three
      dots, a filled disc that follows Raiker's voice, and two bars. */
   .orb { --level: 0; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 3px solid var(--accent); flex: none; }
@@ -150,7 +149,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .orb { animation: none !important; transform: none !important; } }
   .captions { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; max-height: 9rem; overflow: auto; font-size: var(--text-sm); }
-  .captions .who { font-weight: 600; color: var(--text-2); margin-right: .3rem; }
+  .captions .who { font-weight: 500; color: var(--text-2); margin-right: .3rem; }
   .controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .talk { touch-action: none; user-select: none; }
   .privacy { margin: 0; color: var(--text-3); font-size: var(--text-xs); }

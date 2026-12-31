@@ -29,7 +29,7 @@ tool call away.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 
 from raiker.models.contracts import ToolSpec
 from raiker.models.tool_registry import MODEL_EXPOSED_TOOLS, TOOL_DESCRIPTIONS
@@ -322,6 +322,7 @@ def project_specs(
     defer: bool = True,
     mcp_specs: list[ToolSpec] | None = None,
     compact: bool = False,
+    permitted: Callable[[str], bool] | None = None,
 ) -> list[ToolSpec]:
     """The specs this request carries: the core, plus whatever was revealed.
 
@@ -335,8 +336,15 @@ def project_specs(
     tool schema* setting selects and what a caller with no turn state (a
     subagent step, a one-shot) gets. The order is the caller's, so a provider
     that treats the list as stable sees a stable list.
+
+    ``permitted`` is the turn's toolset. It removes a tool from the request and
+    from the index alike: a name the index still listed would be asked for and
+    refused.
     """
     mcp = list(mcp_specs or [])
+    if permitted is not None:
+        all_specs = [spec for spec in all_specs if permitted(spec.name)]
+        mcp = [spec for spec in mcp if permitted(spec.name)]
     if not defer:
         return [*all_specs, *mcp]
     core = COMPACT_PROJECTED if compact else ALWAYS_PROJECTED
@@ -361,7 +369,8 @@ def project_specs(
     if compact:
         # Names only: the one-line descriptions alone are ~1,500 tokens.
         uncarried = DEFERRABLE_TOOL_NAMES | (ALWAYS_PROJECTED - COMPACT_PROJECTED)
-        names = sorted(uncarried) + sorted(spec.name for spec in mcp)
+        names = sorted(name for name in uncarried if permitted is None or permitted(name))
+        names += sorted(spec.name for spec in mcp)
         index = ", ".join(names)
         return [
             spec
@@ -373,7 +382,10 @@ def project_specs(
             )
             for spec in kept
         ] + later
-    entries = [(name, _one_line(name)) for name in sorted(DEFERRABLE_TOOL_NAMES)]
+    entries = [
+        (name, _one_line(name)) for name in sorted(DEFERRABLE_TOOL_NAMES)
+        if permitted is None or permitted(name)
+    ]
     if not mcp_carried:
         entries.extend(
             (spec.name, _one_line(spec.name, spec.description))
@@ -446,8 +458,8 @@ def search_tools(
             "tools": [],
             "withheld": refused,
             "note": (
-                "The tools that match are not available in this turn: the owner's persona "
-                "leaves them out. Answer without them, and say what you could not do."
+                "The tools that match are not available in this turn: the owner's toolset or "
+                "persona leaves them out. Answer without them, and say what you could not do."
             ),
         }
     if not names:

@@ -290,7 +290,7 @@
     flex: 0 0 auto; width: 1.5rem; height: 1.5rem; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--sunken); color: var(--text-2);
-    font-size: var(--text-xs); font-weight: 600;
+    font-size: var(--text-xs); font-weight: 500;
   }
   .lead { color: var(--text-2); font-size: var(--text-sm); margin: 0 0 var(--space-3); }
   .state { font-size: var(--text-sm); color: var(--text-2); margin: 0 0 var(--space-2); }

@@ -31,7 +31,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { capture } from "./capture";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE } from "./live";
+import { LIVE_BASE as BASE, openComposer } from "./live";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
 
@@ -94,11 +94,11 @@ async function appears(locator: import("@playwright/test").Locator, ms = 15_000)
  */
 async function connect(provider: string, key: string): Promise<void> {
   await page.goto(`${BASE}/#/models?tab=add`);
-  const card = page.locator("article.provider-card", { hasText: new RegExp(provider, "i") }).first();
+  await page.getByRole("dialog", { name: "Add model" }).getByRole("button", { name: new RegExp(`^${provider}`, "i") }).first().click();
+  const card = page.locator("article", { hasText: new RegExp(provider, "i") }).first();
   await expect(card, `${provider} has no card on Add model`).toBeVisible({ timeout: 15_000 });
   const connect = card.getByRole("button", { name: /^(Connect|Reconnect)$/ });
   if ((await connect.count()) === 0) return; // already connected
-  await connect.first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByLabel(/API key/i).fill(key);
@@ -137,7 +137,8 @@ async function connect(provider: string, key: string): Promise<void> {
  */
 async function pinAModel(provider: string, fallbackModel: string): Promise<string | null> {
   await page.goto(`${BASE}/#/models?tab=add`);
-  const card = page.locator("article.provider-card", { hasText: new RegExp(provider, "i") }).first();
+  await page.getByRole("dialog", { name: "Add model" }).getByRole("button", { name: new RegExp(`^${provider}`, "i") }).first().click();
+  const card = page.locator("article", { hasText: new RegExp(provider, "i") }).first();
   if ((await card.count()) === 0) return null;
   await card.scrollIntoViewIfNeeded();
 
@@ -187,37 +188,20 @@ async function pinAModel(provider: string, fallbackModel: string): Promise<strin
   return name;
 }
 
-test("Models opens on what powers the work, and says so from one contract", async () => {
+/** The rows of My models, whichever provider each one is from. */
+const modelRows = () => page.locator("button, a, [role=option]").filter({ has: page.locator(".names .model") });
+
+test("Models opens on the model in use, and says so from one contract", async () => {
   await page.goto(`${BASE}/#/models`);
 
-  // Five tabs named for the questions an owner arrives with.
-  const strip = page.getByRole("tablist", { name: "Model settings" });
-  await expect(strip.getByRole("tab")).toHaveText([
-    "Overview",
-    "My models",
-    "Add model",
-    "Runtime & routing",
-    "Usage",
-  ]);
-  await expect(page.getByRole("heading", { name: "What powers your work" })).toBeVisible();
-  // Scoped to the section that answers the question. The overview's "Needs
-  // attention" names the same surfaces when one of them cannot run, which is
-  // the design working rather than a duplicate to disambiguate around.
-  const powers = page.getByLabel("What powers your work");
-  for (const surface of ["Chat", "Build", "Design"]) {
-    await expect(
-      powers.getByText(surface, { exact: true }),
-      `${surface} is missing from the Overview`,
-    ).toBeVisible();
-  }
+  // One page: the model in use, then every model the owner has, and one Add.
+  await expect(
+    page.getByRole("heading", { name: "No default model is chosen" }).or(page.getByText("Model in use", { exact: true })),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "My models" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add model" }).first()).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Model settings" })).toHaveCount(0);
   await capture(page, join(SHOTS, "live-models-overview.png"));
-
-  // Default and Effective are separate columns.
-  await page.goto(`${BASE}/#/models?tab=runtime`);
-  await expect(page.getByRole("heading", { name: "Work defaults" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Default" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Effective now" })).toBeVisible();
-  await capture(page, join(SHOTS, "live-models-work-defaults.png"));
 });
 
 test("each provider connects through the product's own flow", async () => {
@@ -243,45 +227,41 @@ test("each provider connects through the product's own flow", async () => {
   }
 
   // One inventory, whatever a model's provider is.
-  await page.goto(`${BASE}/#/models?tab=models`);
-  await expect(page.getByLabel("Filter models")).toBeVisible();
+  await page.goto(`${BASE}/#/models`);
+  await expect(modelRows().first()).toBeVisible();
   await capture(page, join(SHOTS, "live-models-inventory.png"));
 });
 
 test("a selection survives navigation and reload, and the composer agrees", async () => {
   // The model decision's acceptance path, exactly as it was written: select, move
   // between surfaces, reload, and find the same model still selected.
-  await page.goto(`${BASE}/#/models?tab=models`);
-  await expect(page.getByLabel("Filter models")).toBeVisible();
+  await page.goto(`${BASE}/#/models`);
+  await expect(modelRows().first()).toBeVisible({ timeout: 30_000 });
 
   // Name the row *before* pressing its own Use, and assert about that row
-  // afterwards. Reading back "whichever row says Selected" is a different
-  // claim — it passes if any row is selected — and it races the list's own
-  // refresh, which is how it first failed here for a reason that had nothing to
-  // do with persistence.
-  const candidate = page.locator(".rows li", { has: page.getByRole("button", { name: "Use" }) }).first();
-  test.skip((await candidate.count()) === 0, "every model is already the answer somewhere");
-  const chosen = (await candidate.locator(".model").textContent())!.trim();
-  await candidate.getByRole("button", { name: "Use" }).click();
+  // afterwards. "Whichever row says Selected" is a different claim: it passes
+  // if any row is selected, and it races the list's own refresh.
+  // A 4B model when there is one: the turn below runs on what is chosen here.
+  const usable = modelRows().filter({ hasNotText: "Selected" }).filter({ hasText: /Ready|Available|Installed/ });
+  const small = usable.filter({ hasText: /:4B/ }).first();
+  const waiting = (await appears(small, 15_000)) ? small : usable.first();
+  // Installed models are listed a moment after the page, once their runtime answers.
+  test.skip(!(await appears(waiting, 5_000)), "no second model is ready to choose");
+  const chosen = (await waiting.locator(".model").textContent())!.trim();
+  await waiting.click();
+  await page.getByRole("article", { name: chosen, exact: true }).getByRole("button", { name: "Use", exact: true }).click();
 
-  const row = () => page.locator(".rows li", { has: page.getByText(chosen, { exact: true }) }).first();
-  await expect(row().getByText("Selected"), `${chosen} did not become selected`).toBeVisible({
-    timeout: 30_000,
-  });
+  const row = () => modelRows().filter({ has: page.getByText(chosen, { exact: true }) }).first();
+  await expect(row(), `${chosen} did not become selected`).toContainText("Selected", { timeout: 30_000 });
 
   // The same acceptance path: move between the three Work modes and back,
   // then reload the whole application.
-  for (const route of ["new-chat", "build", "design", "models?tab=models"]) {
+  for (const route of ["new-chat", "build", "design", "models"]) {
     await page.goto(`${BASE}/#/${route}`);
     await page.waitForTimeout(400);
   }
   await page.reload();
-  await page.goto(`${BASE}/#/models?tab=models`);
-  await expect(page.getByLabel("Filter models")).toBeVisible();
-  await expect(
-    row().getByText("Selected"),
-    `${chosen} stopped being selected after a reload`,
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(row(), `${chosen} stopped being selected after a reload`).toContainText("Selected", { timeout: 30_000 });
 });
 
 test("Design remembers its own model rather than borrowing Chat's", async () => {
@@ -290,40 +270,39 @@ test("Design remembers its own model rather than borrowing Chat's", async () => 
   // default, so an owner who put Chat on a small model had their image prompts
   // follow it there.
   await page.goto(`${BASE}/#/design`);
-  const picker = page.getByLabel("Image model");
-  test.skip((await picker.count()) === 0, "no connected provider declares an image model");
+  const picker = page.getByRole("group", { name: "Image composer" }).getByRole("button", { name: /^Model for this turn/ });
+  await picker.click();
+  const options = page.getByRole("menu", { name: "Models" }).getByRole("menuitemradio");
+  test.skip((await options.count()) < 2, "fewer than two image models are connected, so nothing can drift");
 
-  const options = await picker.locator("option").allTextContents();
-  test.skip(options.length < 2, "only one image model is connected, so nothing can drift");
-
-  await picker.selectOption({ index: 1 });
-  const chosen = await picker.inputValue();
+  await options.nth(1).click();
+  const chosen = (await picker.getAttribute("aria-label")) ?? "";
   await page.goto(`${BASE}/#/new-chat`);
   await page.goto(`${BASE}/#/design`);
-  await expect(page.getByLabel("Image model")).toHaveValue(chosen);
+  await expect(picker).toHaveAttribute("aria-label", chosen);
   await capture(page, join(SHOTS, "live-design-composer.png"));
 });
 
 test("every Work mode composes the same way against a live runtime", async () => {
-  for (const [route, label, tools] of [
-    ["new-chat", "Prompt", true],
-    ["build", "Describe the change", true],
-    ["design", "Describe the image", false],
+  for (const [route, label] of [
+    ["new-chat", "Prompt"],
+    ["build", "Describe the change"],
+    ["design", "Describe the image"],
   ] as const) {
     await page.goto(`${BASE}/#/${route}`);
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
     const composer = page.locator("form.composer:visible");
     await expect(composer.getByRole("button", { name: "Add to this turn" })).toBeVisible();
-    await expect(composer.getByRole("button", { name: "Tools" })).toHaveCount(tools ? 1 : 0);
-    for (const gone of ["Add attachment", "Dictate"]) {
-      await expect(composer.getByRole("button", { name: gone })).toHaveCount(0);
-    }
+    await openComposer(page);
+    await expect(composer.getByRole("button", { name: "Tools" })).toHaveCount(1);
+    await expect(composer.getByRole("button", { name: "Add attachment" })).toHaveCount(0);
     await capture(page, join(SHOTS, `live-composer-${route}.png`));
   }
 
   // COMPOSER-04 — the menu is built from the gates this runtime actually
   // reports, so a capability that is off here is listed with its reason.
   await page.goto(`${BASE}/#/build`);
+  await openComposer(page);
   await page.getByRole("button", { name: "Tools" }).click();
   const tools = page.getByRole("menu", { name: "Tools" });
   await expect(tools.getByRole("menuitem", { name: "Run a command" })).toBeVisible();
@@ -380,12 +359,14 @@ test("a real turn still sends, and the composer says what it will see", async ()
 
   // COMPOSER-06 — the line appears once there is something true to say, and
   // opens on the token counts the ring used to carry.
+  await openComposer(page);
   const context = page.getByRole("button", { name: /^Context for this turn/ });
   await expect(context).toBeVisible();
   await context.click();
   const inspector = page.getByRole("dialog", { name: "Context for this turn" });
   await expect(inspector).toBeVisible();
   await expect(inspector.getByText("This turn will see")).toBeVisible();
+  await inspector.getByText("Usage details", { exact: true }).click();
   await expect(
     inspector.getByLabel("Context window and cost details"),
     "the context meter is not composed into the inspector",

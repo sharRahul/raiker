@@ -21,7 +21,7 @@ body:
     id: os
     attributes:
       label: Operating system
-      description: For example Windows 11, macOS 15 on Apple silicon, Ubuntu 24.04.
+      description: For example Windows 11, macOS 26 on Apple silicon, Ubuntu 24.04.
     validations:
       required: true
   - type: dropdown

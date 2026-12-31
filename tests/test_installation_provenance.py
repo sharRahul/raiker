@@ -74,7 +74,7 @@ def test_an_unsigned_build_is_packaged_but_never_reported_as_signed(tmp_path: Pa
     install = detect_installation(root)
     assert install.packaged is True
     assert install.signed is False
-    assert "without platform signing" in install.note
+    assert "no Apple, Windows or Linux publisher signature" in install.note
 
 
 @pytest.mark.parametrize(

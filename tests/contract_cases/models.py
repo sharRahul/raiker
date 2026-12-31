@@ -343,6 +343,7 @@ CASES: Cases = {
         "/api/model-setup", {"status": "in_progress", "step": "provider", "path": "ollama"}
     ),
     ("GET", "/api/local-runtimes"): plain("/api/local-runtimes"),
+    ("GET", "/api/local-model-pick"): plain("/api/local-model-pick"),
     ("POST", "/api/local-runtimes/detect"): plain("/api/local-runtimes/detect"),
     ("POST", "/api/model-operations/preview"): plain(
         "/api/model-operations/preview", {"kind": "install", "target": "ollama"}
@@ -393,6 +394,12 @@ CASES: Cases = {
     # "unavailable" without reaching any real server.
     ("POST", "/api/models/{profile_id}/server-check"): plain(
         "/api/models/generic-openai-compatible-4/server-check", {"model": "contract-model"}
+    ),
+    ("POST", "/api/models/{profile_id}/capability-check"): plain(
+        "/api/models/generic-openai-compatible-4/capability-check", {"model": "contract-model"}
+    ),
+    ("GET", "/api/models/{profile_id}/capability-check"): plain(
+        "/api/models/generic-openai-compatible-4/capability-check?model=contract-model"
     ),
     ("PUT", "/api/model-side-tasks"): plain(
         "/api/model-side-tasks",

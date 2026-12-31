@@ -9,7 +9,7 @@
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE } from "./live";
+import { LIVE_BASE as BASE, openComposer } from "./live";
 
 const SHOTS = "../../docs/plans/screenshots/working";
 
@@ -66,7 +66,8 @@ test("the shared half of the contract is answered on every Work surface", async 
       page.getByRole("button", { name: "Add to this turn" }),
       `${mode} has no way to add to the turn`,
     ).toBeVisible();
-    // … the same Tools menu …
+    // … the same Tools menu, once the resting composer is opened …
+    await openComposer(page);
     await expect(
       page.getByRole("button", { name: /^Tools/ }),
       `${mode} does not offer the shared tools`,

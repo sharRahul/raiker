@@ -12,9 +12,11 @@ provider next to its model. They do not imply endorsement or sponsorship.
 | OpenAI | [OpenAI Blossom](https://commons.wikimedia.org/wiki/File:OpenAI_logo_2025_%28symbol%29.svg), attributed to OpenAI | Exact square symbol; subject to [OpenAI's marks terms](https://openai.com/brand/) |
 | hosted assistant subscription | Same OpenAI symbol as above | The subscription is an OpenAI account reached through the local subscription client |
 | Google | [Google hosted brand icon](https://www.gstatic.com/images/branding/product/ico/googleg_lodp.ico) | Official brand asset; subject to Google's brand-feature guidance |
+| Cerebras, DeepSeek, Fireworks, Groq, LM Studio, Meta, Microsoft, MiniMax, Mistral AI, Moonshot AI, NVIDIA, Perplexity, Qwen, Together, xAI, Z.ai | Copied from an MIT-licensed project that bundles them; the first publisher of each file is not recorded | Identifies the provider or model maker; the marks remain their owners' trademarks |
+| llama.cpp | [Icon in the official repository](https://github.com/ggml-org/llama.cpp/blob/2cfef4d117d67ab1dec002915b48a15d11ee1973/media/llama1-icon-transparent.svg) | MIT License, Copyright (c) 2023-2026 The ggml authors; recoloured for a light ground |
 
-Local runtimes and custom endpoints have no published, redistributable mark,
-so they carry neutral drawn glyphs instead — a chip for llama.cpp, stacked
-arrays for MLX, a desktop window for LM Studio and a connector for any
-OpenAI-compatible endpoint. They are distinct from one another on purpose:
-one shared square identified four different rows with the same picture.
+A row about one model carries the mark of the model's maker, read from its name
+(`src/lib/brandMarks.ts`); a row about a connection carries the provider's.
+
+MLX and custom OpenAI-compatible endpoints have no mark to bundle, so they carry
+neutral drawn glyphs: stacked arrays for MLX and a plug for a custom endpoint.

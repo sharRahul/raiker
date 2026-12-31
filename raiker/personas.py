@@ -93,6 +93,8 @@ FAMILY_LABELS: dict[str, str] = {
 MAX_INSTRUCTIONS = 4000
 MAX_DESCRIPTION = 200
 MAX_PERSONAS = 50
+#: The colour a persona is shown in. A label for telling them apart, nothing more.
+COLORS = ("slate", "blue", "green", "amber", "rose", "violet")
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,39}$")
 
 
@@ -116,6 +118,7 @@ class Persona:
     tool_ceiling: tuple[str, ...] | None
     created_at: str
     updated_at: str
+    color: str = "slate"
 
     @property
     def instructions_sha256(self) -> str:
@@ -127,6 +130,7 @@ class Persona:
             "name": self.name,
             "description": self.description,
             "instructions": self.instructions,
+            "color": self.color,
             "model_profile": self.model_profile,
             "model": self.model,
             "tool_ceiling": list(self.tool_ceiling) if self.tool_ceiling is not None else None,
@@ -156,6 +160,7 @@ def _row(row: Mapping[str, Any]) -> Persona:
         tool_ceiling=ceiling,
         created_at=str(row["created_at"]),
         updated_at=str(row["updated_at"]),
+        color=str(row["color"]) if row["color"] in COLORS else "slate",
     )
 
 
@@ -187,8 +192,12 @@ def _clean(fields: Mapping[str, Any]) -> dict[str, Any]:
     model = str(fields.get("model") or "").strip() or None
     if model and not model_profile:
         raise PersonaError("persona_model_needs_profile")
+    color = str(fields.get("color") or "slate")
+    if color not in COLORS:
+        raise PersonaError("invalid_persona_color")
     return {
         "name": name,
+        "color": color,
         "description": description,
         "instructions": instructions,
         "model_profile": model_profile,
@@ -232,10 +241,10 @@ def create_persona(store: Any, user_id: str, fields: Mapping[str, Any]) -> Perso
             raise PersonaError("persona_name_taken")
         connection.execute(
             "INSERT INTO personas (persona_id, user_id, name, description, instructions, model_profile, model, "
-            "tool_ceiling_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "tool_ceiling_json, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 persona_id, user_id, clean["name"], clean["description"], clean["instructions"],
-                clean["model_profile"], clean["model"], _ceiling_json(clean["tool_ceiling"]), now, now,
+                clean["model_profile"], clean["model"], _ceiling_json(clean["tool_ceiling"]), clean["color"], now, now,
             ),
         )
     found = get_persona(store, user_id, persona_id)
@@ -254,16 +263,43 @@ def update_persona(store: Any, user_id: str, persona_id: str, fields: Mapping[st
             raise PersonaError("persona_name_taken")
         connection.execute(
             "UPDATE personas SET name = ?, description = ?, instructions = ?, model_profile = ?, model = ?, "
-            "tool_ceiling_json = ?, updated_at = ? WHERE user_id = ? AND persona_id = ?",
+            "tool_ceiling_json = ?, color = ?, updated_at = ? WHERE user_id = ? AND persona_id = ?",
             (
                 clean["name"], clean["description"], clean["instructions"], clean["model_profile"],
-                clean["model"], _ceiling_json(clean["tool_ceiling"]), utc_now(), user_id, persona_id,
+                clean["model"], _ceiling_json(clean["tool_ceiling"]), clean["color"], utc_now(), user_id, persona_id,
             ),
         )
     return get_persona(store, user_id, persona_id)
 
 
+def in_use(store: Any, persona_id: str) -> bool:
+    """Whether a routine that can still run, or a paired channel, answers as this persona."""
+    with store.connect() as connection:
+        return connection.execute(
+            "SELECT 1 FROM tasks WHERE persona_id = ? AND status NOT IN ('completed', 'cancelled', 'failed') "
+            "UNION ALL SELECT 1 FROM channel_pairings WHERE persona_id = ? LIMIT 1",
+            (persona_id, persona_id),
+        ).fetchone() is not None
+
+
+def for_unattended(store: Any, principal_id: str, persona_id: str | None) -> Persona | None:
+    """The persona a routine or channel carries, or ``None`` when it carries none.
+
+    One that is set and cannot be read raises: running without it would run with
+    the tools it was chosen to leave out.
+    """
+    if not persona_id:
+        return None
+    user_id = store.principal_user_id(principal_id)
+    persona = get_persona(store, user_id, persona_id) if user_id else None
+    if persona is None:
+        raise PersonaError("persona_missing")
+    return persona
+
+
 def delete_persona(store: Any, user_id: str, persona_id: str) -> bool:
+    if get_persona(store, user_id, persona_id) is not None and in_use(store, persona_id):
+        raise PersonaError("persona_in_use")
     with store.connect() as connection:
         cursor = connection.execute(
             "DELETE FROM personas WHERE user_id = ? AND persona_id = ?", (user_id, persona_id)

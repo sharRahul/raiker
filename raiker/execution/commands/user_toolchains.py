@@ -15,7 +15,10 @@ recognised manager's store can be reached, read-only:
 * Only a folder holding no credential-shaped file anywhere inside it
   (``.npmrc``, ``credentials*``, ``.netrc``, ``*.pem``, ``id_*`` …), and no link
   that leaves it. A global ``npmrc`` with an auth token, for example, keeps that
-  Node install refused.
+  Node install refused. Files every Python ships under such a name are known by
+  their exact place (``_ships_with_python``), never by name alone.
+* Only under its own name. uv links ``cpython-3.12-…`` to the exact version
+  beside it; that link is followed (``real_install``), and no other is.
 * On Linux the folder is mounted read-only by the boundary (``toolchain_mounts``).
   On Windows and macOS, where the boundary is a separate account that cannot
   read the owner's profile, the install is copied once into Raiker's toolchain
@@ -27,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import sys
 from collections.abc import Iterator
@@ -55,6 +59,18 @@ _SECRET_NAMES = frozenset(
 _SECRET_PREFIXES = ("credentials", "id_rsa", "id_ed25519", "id_ecdsa", "secrets")
 _SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".kdbx")
 
+#: The standard library's folder in an install: ``lib/python3.12`` (``3.13t`` when
+#: free-threaded), or ``Lib`` on Windows.
+_STDLIB = r"(?:lib/python3\.\d+t?|Lib)"
+#: The ``secrets`` module and its compiled copies, and nothing beside them.
+_SECRETS_MODULE = re.compile(
+    _STDLIB + r"/(?:secrets\.py|__pycache__/secrets\.cpython-3\d+t?(?:\.opt-[12])?\.pyc)"
+)
+#: The public certificate list pip carries.
+_PIP_CERTIFICATES = re.compile(_STDLIB + r"/site-packages/pip/_vendor/certifi/cacert\.pem")
+#: The published keys Python's own test suite uses (pyenv keeps the tests).
+_PYTHON_TEST_KEYS = re.compile(_STDLIB + r"/test/(?:certdata/)?[^/]+\.(?:pem|key)")
+
 #: An install larger than this is not copied (Windows and macOS).
 COPY_LIMIT_BYTES = 1024 * 1024 * 1024
 
@@ -79,6 +95,35 @@ def install_prefix(interpreter: Path, home: Path | None = None) -> Path | None:
     return None
 
 
+def real_install(interpreter: Path, home: Path | None = None) -> Path:
+    """*interpreter* by its install's own name, when the store names it by a link.
+
+    Only a link from one install to another directly in the same store is
+    followed. Anything else is returned as it was, for the checks to refuse.
+    """
+    prefix = install_prefix(interpreter, home)
+    if prefix is None or not prefix.is_symlink():
+        return interpreter
+    target = prefix.resolve()
+    if target.parent != prefix.parent.resolve() or not target.is_dir():
+        return interpreter
+    relative = Path(os.path.abspath(interpreter)).relative_to(prefix)
+    return prefix.parent / target.name / relative
+
+
+def _ships_with_python(path: Path, prefix: Path) -> bool:
+    """Whether a credential-shaped name is a file Python itself installs there."""
+    relative = path.relative_to(prefix).as_posix()
+    if _SECRETS_MODULE.fullmatch(relative) or _PYTHON_TEST_KEYS.fullmatch(relative):
+        return not path.is_symlink() and path.is_file()
+    if not _PIP_CERTIFICATES.fullmatch(relative) or path.is_symlink():
+        return False
+    try:
+        return b"PRIVATE KEY" not in path.read_bytes()
+    except OSError:
+        return False
+
+
 def _walk(prefix: Path) -> Iterator[Path]:
     for directory, folders, files in os.walk(prefix, followlinks=False):
         here = Path(directory)
@@ -93,7 +138,12 @@ def refusal(prefix: Path) -> str | None:
     resolved = prefix.resolve()
     for path in _walk(prefix):
         name = path.name.lower()
-        if name in _SECRET_NAMES or name.startswith(_SECRET_PREFIXES) or name.endswith(_SECRET_SUFFIXES):
+        credential_shaped = (
+            name in _SECRET_NAMES
+            or name.startswith(_SECRET_PREFIXES)
+            or name.endswith(_SECRET_SUFFIXES)
+        )
+        if credential_shaped and not _ships_with_python(path, prefix):
             return "user_toolchain_holds_credentials"
         if path.is_symlink():
             try:

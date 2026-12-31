@@ -140,6 +140,15 @@ class _ModelRuntimeExecutorBase:
                 "connectivity_check_unsupported:chatgpt-codex",
                 "Model runtime denied: the Codex subscription is checked on its own page.",
             )
+        if profile.raw.get("published_models"):
+            # Its models come from its documentation, so listing them would
+            # report an answer from a service nobody contacted.
+            return self._fail(
+                action,
+                f"connectivity_check_unsupported:{profile.provider}",
+                "Model runtime denied: this provider has no route that lists models. "
+                "Test a chosen model instead.",
+            )
         store = self._store_or_open()
         # The owner's own connection and gates — another principal's connection
         # is not reachable from here, because the lookup is keyed by this one.

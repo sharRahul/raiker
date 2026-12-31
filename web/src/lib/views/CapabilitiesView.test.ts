@@ -171,7 +171,7 @@ describe("CapabilitiesView (QUI-L06)", () => {
     const labels = rail()
       .getAllByRole("button")
       .map((button) => button.textContent?.replace(/\s+/g, " ").trim());
-    expect(labels).toEqual(["Overview", "Commands 1", "Web 1", "Advanced"]);
+    expect(labels).toEqual(["Overview", "Commands 1", "Web 1", "Toolsets", "Advanced"]);
     expect(rail().getByRole("button", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
     // A capability with no executor, a fail-closed domain and an inherent
     // read-only surface are not tools: no row anywhere.

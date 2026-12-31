@@ -24,7 +24,7 @@ from sqlcipher3 import dbapi2 as sqlite3  # type: ignore[import-untyped]
 from raiker.contracts.ids import new_id, utc_now
 from raiker.contracts.models import AgentEvent, PolicyDecision, ToolAction
 from raiker.models.session_state import ModelSessionState
-from raiker.storage.deletion_journal import SESSION_DELETE, record_deletion
+from raiker.storage.deletion_journal import SESSION_DELETE, flush_deletions, queue_deletion
 from raiker.storage.sqlite import _SEARCH_STOPWORDS
 
 if TYPE_CHECKING:
@@ -434,6 +434,15 @@ class ConversationStore:
             )
             return result.rowcount == 1
 
+    def set_session_toolset(self: SQLiteStore, session_id: str, toolset_id: str | None, user_id: str | None) -> bool:
+        """The toolset this conversation's turns use until the owner chooses another."""
+        with self.connect() as connection:
+            result = connection.execute(
+                "UPDATE sessions SET toolset_id = ? WHERE session_id = ? AND user_id IS ?",
+                (toolset_id, session_id, user_id),
+            )
+            return result.rowcount == 1
+
     # A tag is an organizing label only (like the `pinned` flag and the
     # `projects` table) — it grants nothing and changes no gate, policy, or
     # authority. Many-to-many: a session carries an ordered set of tags; the
@@ -515,13 +524,15 @@ class ConversationStore:
             if user_id is not None and owner is not None and str(owner) != user_id:
                 return False
             self._delete_session_rows(connection, session_id)
+            if journal:
+                # DEC-24 step 5 — also kept outside the database, so a restore honours it.
+                queue_deletion(connection, SESSION_DELETE, session_id, owner)
         # Remove the per-session events transcript file (best-effort; the db rows
         # above are already the source of truth and are committed).
         with contextlib.suppress(FileNotFoundError):
             (self.paths.events_dir / f"{session_id}.jsonl").unlink()
         if journal:
-            # DEC-24 step 5 — outside the database, so a restore honours it.
-            record_deletion(self.paths.workspace_root, SESSION_DELETE, session_id, owner)
+            flush_deletions(self)
         return True
 
     @staticmethod
@@ -568,10 +579,11 @@ class ConversationStore:
                     return False
             for session_id in session_ids:
                 self._delete_session_rows(connection, session_id)
+                queue_deletion(connection, SESSION_DELETE, session_id, user_id)
         for session_id in session_ids:
             with contextlib.suppress(FileNotFoundError):
                 (self.paths.events_dir / f"{session_id}.jsonl").unlink()
-            record_deletion(self.paths.workspace_root, SESSION_DELETE, session_id, user_id)
+        flush_deletions(self)
         return True
 
     def list_turns(
@@ -709,6 +721,28 @@ class ConversationStore:
             tuple(wanted),
         )
         return {str(row["session_id"]): int(row["turns"]) for row in rows}
+
+    def running_turns_by_session(
+        self: SQLiteStore, session_ids: list[str]
+    ) -> dict[str, tuple[str, str]]:
+        """The newest unfinished turn of each session, as ``(turn_id, started at)``.
+
+        Only for sessions whose task is running: a turn row on its own can be
+        left at ``running`` by a host that stopped, so the task's status is what
+        says the work is alive and this says when its current cycle began.
+        """
+        wanted = [item for item in dict.fromkeys(session_ids) if item]
+        if not wanted:
+            return {}
+        rows = self._rows(
+            """SELECT session_id, turn_id, created_at FROM turns
+               WHERE session_id IN (SELECT value FROM json_each(?)) AND status = 'running'
+               ORDER BY created_at""",
+            (json.dumps(wanted),),
+        )
+        return {
+            str(row["session_id"]): (str(row["turn_id"]), str(row["created_at"])) for row in rows
+        }
 
     def load_turn(self: SQLiteStore, turn_id: str) -> dict[str, Any] | None:
         row = self._row("SELECT * FROM turns WHERE turn_id = ?", (turn_id,))

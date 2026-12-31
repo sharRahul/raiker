@@ -2,7 +2,7 @@
 """Draw the desktop installers' artwork into ``desktop/build-resources/``.
 
 The installers show the same brand as the app's Setup window
-(``desktop/static/shell.css``): the open-ring mark, Inter, and the Quiet UI
+(``desktop/static/shell.css``): the Raiker Raven, Inter, and the Quiet UI
 palette (QUI-V01), on flat grounds. The images are committed; run this only to change
 them::
 
@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "desktop" / "build-resources"
-ICON = ROOT / "raiker" / "assets" / "raiker-icon.png"
+BRAND = ROOT / "docs" / "brand"
 INTER = ROOT / "desktop" / "static" / "fonts" / "inter-latin.woff2"
 
 INK = (28, 28, 26)
@@ -52,8 +52,9 @@ def inter(size: int, weight: int) -> ImageFont.FreeTypeFont:
     return face
 
 
-def mark(size: int) -> Image.Image:
-    return Image.open(ICON).convert("RGBA").resize((size, size), Image.LANCZOS)
+def mark(size: int, *, dark: bool) -> Image.Image:
+    icon = BRAND / ("raiker-raven.png" if dark else "raiker-raven-light.png")
+    return Image.open(icon).convert("RGBA").resize((size, size), Image.LANCZOS)
 
 
 def sidebar() -> Image.Image:
@@ -61,7 +62,7 @@ def sidebar() -> Image.Image:
     w, h = 164 * scale, 314 * scale
     image = Image.new("RGB", (w, h), INK)
     draw = ImageDraw.Draw(image)
-    icon = mark(72 * scale)
+    icon = mark(72 * scale, dark=True)
     image.paste(icon, ((w - icon.width) // 2, 64 * scale), icon)
     title = inter(24 * scale, 650)
     draw.text((w // 2, 160 * scale), "raiker", font=title, fill=TEXT_LIGHT, anchor="mm")
@@ -76,7 +77,7 @@ def header() -> Image.Image:
     w, h = 150 * scale, 57 * scale
     image = Image.new("RGB", (w, h), (255, 255, 255))
     draw = ImageDraw.Draw(image)
-    icon = mark(34 * scale)
+    icon = mark(34 * scale, dark=False)
     image.paste(icon, (w - icon.width - 10 * scale, (h - icon.height) // 2), icon)
     draw.text((w - icon.width - 18 * scale, h // 2), "raiker", font=inter(15 * scale, 650), fill=TEXT_DARK, anchor="rm")
     return image.resize((150, 57), Image.LANCZOS)

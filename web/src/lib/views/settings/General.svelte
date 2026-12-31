@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { explain } from "../../explain";
+  import { onMount } from "svelte";
   import { api } from "../../api";
   import type { OutputStyleView } from "../../generated/apiContract";
   import { inDesktopShell } from "../../desktopShell";
@@ -6,12 +8,14 @@
   import { DISPLAY_LOCALES } from "../../format";
   import {
     TIMEZONE_KEY,
+    hostTimezone,
     localTimeIn,
     utcOffset,
     resolvedTimezone,
     timezoneOptions,
     timezoneProposal,
     timezoneSourceLabel,
+    type ResolvedTimezone,
   } from "../../environment";
 
   /*
@@ -128,7 +132,26 @@
   // in it right now. A select whose effect you cannot see is a select nobody
   // trusts.
   const zones = timezoneOptions();
-  const resolved = $derived(resolvedTimezone(settings));
+  // With no zone chosen, the machine Raiker runs on supplies one, and only the
+  // runtime can say which. "unread" until it has answered.
+  let host = $state<ResolvedTimezone | null | "unread">("unread");
+  onMount(() => {
+    void Promise.resolve()
+      .then(() => api.environment())
+      .then((context) => (host = hostTimezone(context)))
+      .catch(() => (host = "unread"));
+  });
+  const hostZone = $derived(host === "unread" ? null : host);
+  const resolved = $derived(resolvedTimezone(settings, hostZone));
+  // Not known yet, or not readable: say so rather than claim UTC.
+  const zoneUnread = $derived(host === "unread" && resolved.source === "fallback");
+  const unsetLabel = $derived(
+    host === "unread"
+      ? "Not set"
+      : host === null
+        ? "Not set — Raiker uses UTC"
+        : "This computer's zone",
+  );
   const explicit = $derived((settings[TIMEZONE_KEY] as string) ?? "");
   // BUG-321 — a zone saved under its old name (Asia/Calcutta) is still the
   // owner's choice and still shown as chosen; the list itself offers the
@@ -138,7 +161,7 @@
   // and opened Raiker from a hotel in Denver has said something about their
   // schedule; rewriting it silently would move every recurring task to fix a
   // problem they do not have.
-  const proposal = $derived(timezoneProposal(settings));
+  const proposal = $derived(zoneUnread ? null : timezoneProposal(settings, hostZone));
 
   // Ticks so the sample clock stays true while the page is open. A frozen
   // timestamp under a control that claims to set the clock is worse than none.
@@ -177,7 +200,7 @@
   </div>
   <label>
     <span>Dates and times</span>
-    <small>Raiker's own text is in English. Right now: {formatSample}.</small>
+    <small use:explain>Raiker's own text is in English. Right now: {formatSample}.</small>
     <select aria-label="Dates and times" value={language} onchange={(e) => save({ "general.language": e.currentTarget.value })}>
       <option value="">This browser's format</option>
       {#each DISPLAY_LOCALES as option (option.value)}
@@ -187,13 +210,13 @@
   </label>
   <label>
     <span>Time zone</span>
-    <small>Turns, schedules and words like “tomorrow” use this zone.</small>
+    <small use:explain>Turns, schedules and words like “tomorrow” use this zone.</small>
     <select
       aria-label="Time zone"
       value={explicit}
       onchange={(e) => save({ [TIMEZONE_KEY]: e.currentTarget.value })}
     >
-      <option value="">Not set — Raiker falls back to UTC</option>
+      <option value="">{unsetLabel}</option>
       {#each zoneChoices as zone (zone)}
         <option value={zone}>{zone}</option>
       {/each}
@@ -202,6 +225,7 @@
   <!-- The zone in force, its clock and its offset on one line; where the
        zone came from is the option the select already shows, so it is a title
        rather than a second sentence. -->
+  {#if !zoneUnread}
   <p class="resolved" data-testid="timezone-resolved" title={timezoneSourceLabel(resolved.source)}>
     <strong>{resolved.zone}</strong>
     {#if sample} · <span class="clock">{sample}</span>{/if}
@@ -210,6 +234,7 @@
          does not move a task that is already scheduled. -->
     {#if offset} · <span class="clock" data-testid="timezone-offset">{offset}; scheduled tasks keep their zone</span>{/if}
   </p>
+  {/if}
   {#if proposal}
     <p class="proposal" data-testid="timezone-proposal">
       This device reports <strong>{proposal}</strong>. Raiker will not change your
@@ -221,7 +246,7 @@
   {/if}
   <label>
     <span>Answer in</span>
-    <small>Every turn is told this; a message can still ask for another.</small>
+    <small use:explain>Every turn is told this; a message can still ask for another.</small>
     <select aria-label="Answer in" value={answerLanguage} onchange={(e) => save({ "general.answer_language": e.currentTarget.value })}>
       <option value="">The language of my message</option>
       {#each ANSWER_LANGUAGES as option (option.value)}
@@ -238,7 +263,7 @@
   </div>
   <label>
     <span>Default startup view</span>
-    <small>The first page Raiker opens; links are unaffected.</small>
+    <small use:explain>The first page Raiker opens; links are unaffected.</small>
     <select value={startupRoute} onchange={(e) => save({ "general.startup_route": e.currentTarget.value })}>
       <option value="workbench">Home</option>
       <option value="new-chat">New chat</option>
@@ -252,7 +277,7 @@
        behaves before you ask anything else of it, rather than a card of its own. -->
   <label id="answer-style">
     <span>Answer style</span>
-    <small>How often answers use figures and charts instead of prose.</small>
+    <small use:explain>How often answers use figures and charts instead of prose.</small>
     <select
       aria-label="Answer style"
       value={answerStyle}
@@ -265,7 +290,7 @@
   </label>
   <label id="output-style">
     <span>Output style</span>
-    <small>{outputStyleDetail} Add your own as Markdown files in .raiker/output-styles.</small>
+    <small use:explain>{outputStyleDetail} Add your own as Markdown files in .raiker/output-styles.</small>
     <select
       aria-label="Output style"
       value={outputStyle}
@@ -283,7 +308,7 @@
   <div class="setup-row">
     <div>
       <span id="setup-again" class="row-label">Setup</span>
-      <small>Choose a model and where your data may go again.</small>
+      <small use:explain>Choose a model and where your data may go again.</small>
     </div>
     <div class="setup-again-row">
       <button type="button" class="btn btn-soft btn-sm" onclick={runSetupAgain} disabled={setupBusy}>
@@ -304,7 +329,7 @@
     </div>
     <label class="tray-toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={settings["desktop.minimize_to_tray"] === true}
         onchange={(e) => save({ "desktop.minimize_to_tray": e.currentTarget.checked })}
       />
@@ -333,10 +358,11 @@
     row-gap: .15rem;
     align-items: center;
     margin-top: var(--space-2);
-    font-weight: 650;
+    font-weight: 500;
   }
   label > span, label > small { grid-column: 1; }
   label > select { grid-column: 2; grid-row: 1 / span 2; }
+  label:has(> :global([data-folded])) > select { grid-row: 1; }
   /* 2026-12-14 sweep — narrow, the control column left the name and help
      about 50 px, one word a line. The control goes under its name instead. */
   label small { color: var(--text-2); font-weight: 400; font-size: var(--text-sm); }
@@ -349,12 +375,16 @@
   .proposal strong { color: var(--text-1); }
   .setup-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-2); }
   .setup-row > div:first-child { display: grid; gap: .15rem; }
-  .row-label { font-weight: 650; }
+  .row-label { font-weight: 500; }
   .setup-row small { color: var(--text-2); font-size: var(--text-sm); }
   .setup-again-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .setup-error { font-size: var(--text-sm); color: var(--danger); }
   .link {
-    background: none; border: 0; padding: 0; font: inherit; font-weight: 650;
+    background: none; border: 0; padding: 0; font: inherit; font-weight: 500;
     color: var(--accent); cursor: pointer; text-decoration: underline;
+  }
+  @media (max-width: 47.9rem) {
+    label { grid-template-columns: minmax(0, 1fr); }
+    label > select, label:has(> :global([data-folded])) > select { grid-column: 1; grid-row: auto; margin-top: var(--space-1); }
   }
 </style>

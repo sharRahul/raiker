@@ -19,6 +19,9 @@ export interface Destination {
   whereLabel: string;
 }
 
+/** Where a copy without an update channel reads which versions are published. */
+export const RELEASES_HOST = "https://api.github.com";
+
 const PROMPTS = "Model prompts: your message, attachments and as much of the conversation as the turn needs.";
 
 function hostOf(url: string): string {
@@ -50,7 +53,7 @@ export function configuredDestinations(
     rows.push({
       key: "updates",
       destination: hostOf(updateChannelUrl),
-      carries: "Update checks: this build's version and platform. Nothing from your workspace.",
+      carries: "A look at which versions are published, at most once a day. Nothing from your workspace.",
       where: "#/settings?tab=updates",
       whereLabel: "About & updates",
     });

@@ -788,7 +788,8 @@ def citation_prompt() -> str:
         "answer rests on one of them, put that marker at the end of the sentence — for "
         "example: The renewal is on 14 March [s2]. Use only markers you were actually "
         "given in this turn; never invent one, never cite a marker for a claim it does "
-        "not support, and do not cite your own general knowledge."
+        "not support, and do not cite your own general knowledge. When the owner asks for "
+        "only a value or an exact format, give exactly that, without markers."
     )
 
 

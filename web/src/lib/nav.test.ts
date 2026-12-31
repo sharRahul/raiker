@@ -94,7 +94,7 @@ describe("nav model", () => {
     ]);
   });
 
-  it("names the connected services and channels Connections, with three tabs (QUI-L07)", () => {
+  it("names the connected services and channels Connections, with its tabs (QUI-L07)", () => {
     // Approvals left this group for Core when Manage moved behind the gear: a
     // decision waiting on you arrives many times a day, while Permissions and
     // Models are configured once.
@@ -104,7 +104,7 @@ describe("nav model", () => {
       "connections",
     ]);
     expect(navItem("connections").label).toBe("Connections");
-    expect(HUB_TABS.connections).toEqual(["services", "channels", "advanced"]);
+    expect(HUB_TABS.connections).toEqual(["services", "channels", "discover", "advanced"]);
     expect(routeFromHash("#/channels")).toBe("connections");
     expect(tabFromHash("#/connections?tab=channels")).toBe("channels");
   });

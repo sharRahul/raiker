@@ -14,7 +14,7 @@ const CATALOGUE = [
 
 function mount(props: Record<string, unknown> = {}) {
   return render(AvailableModels, {
-    props: { profileId: "openrouter", catalogue: CATALOGUE, chosen: [], ...props },
+    props: { provider: "openrouter", profileId: "openrouter", catalogue: CATALOGUE, chosen: [], ...props },
   });
 }
 
@@ -90,7 +90,7 @@ it("opens on a short recommended list, newest first, and shows all on request", 
     "gpt-6.3-astra", "gpt-6.3-astra-healthcare", "gpt-realtime", "gpt-4o-mini-transcribe", "gpt-audio", "whisper-1",
   ];
   const { container } = render(AvailableModels, {
-    props: { profileId: "openai", catalogue, chosen: [], onuse: vi.fn() },
+    props: { provider: "openai", profileId: "openai", catalogue, chosen: [], onuse: vi.fn() },
   });
   const names = [...container.querySelectorAll(".name")].map((node) => node.textContent);
   expect(names).toHaveLength(5);
@@ -107,7 +107,7 @@ it("turns a model on from the short list in the switches-only picker", async () 
   const save = vi
     .spyOn(api, "setAvailableModels")
     .mockResolvedValue({ profile_id: "openai", models: ["gpt-5.4-mini"] } as never);
-  render(AvailableModels, { props: { profileId: "openai", catalogue, chosen: [] } });
+  render(AvailableModels, { props: { provider: "openai", profileId: "openai", catalogue, chosen: [] } });
   await fireEvent.click(screen.getByRole("checkbox", { name: /GPT-5\.4 Mini/ }));
   expect(save).toHaveBeenCalledWith("openai", ["gpt-5.4-mini"]);
 });

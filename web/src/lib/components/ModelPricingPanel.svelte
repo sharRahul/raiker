@@ -205,9 +205,9 @@
           <li class:stale={state.stale}>
             <span class="sync-provider" title={state.provider}>{providerName(state.provider)}</span>
             {#if state.stale}
-              <span class="badge badge-warn">Stale</span>
+              <span class="badge tone-warn">Stale</span>
             {:else}
-              <span class="badge badge-ok">Current</span>
+              <span class="badge tone-ok">Current</span>
             {/if}
             <span class="sync-fact">
               {state.last_success_at
@@ -368,7 +368,7 @@
   .model-name {
     display: block;
     color: var(--text-1);
-    font-weight: 650;
+    font-weight: 500;
   }
 
   .pricing { display: grid; gap: var(--space-3); }
@@ -376,7 +376,7 @@
   /* FIXED-1406 — the same title size as the usage section above it. */
   .pricing-head h2 { margin: 0 0 .25rem; font-size: var(--text-base); }
   .sub { color: var(--text-2); font-size: var(--text-sm); margin: 0; max-width: 68ch; line-height: 1.5; }
-  .ok-note { color: var(--ok); font-size: var(--text-sm); margin: 0; font-weight: 600; }
+  .ok-note { color: var(--ok); font-size: var(--text-sm); margin: 0; font-weight: 500; }
   .error { color: var(--danger); font-size: var(--text-sm); margin: 0; }
 
   .sync { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
@@ -386,27 +386,24 @@
     border-radius: var(--r-md); background: var(--sunken); font-size: var(--text-sm);
   }
   .sync li.stale { border-color: var(--warn-border); background: var(--warn-soft); }
-  .sync-provider { font-weight: 700; }
+  .sync-provider { font-weight: 500; }
   .sync-fact { color: var(--text-3); }
   .sync-error { color: var(--warn); width: 100%; }
-  .badge { border-radius: 999px; padding: .05rem .45rem; font-size: var(--text-2xs); font-weight: 700; }
-  .badge-ok { background: var(--ok-soft); color: var(--ok); }
-  .badge-warn { background: var(--warn-soft); color: var(--warn); }
 
   /* A wide table is allowed to scroll inside itself rather than widening the
      page — the rate components matter more than fitting on one screen. */
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { overflow-x: auto; position: relative; }
   table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
   th, td { border-bottom: 1px solid var(--border); padding: .45rem .6rem; text-align: left; vertical-align: top; }
   thead th { color: var(--text-3); font-size: var(--text-xs); }
-  tbody th { font-weight: 600; }
+  tbody th { font-weight: 500; }
   tbody th code { display: block; overflow-wrap: anywhere; }
   .provider { color: var(--text-3); font-size: var(--text-xs); }
   .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .source { color: var(--text-2); }
-  .source.owner { color: var(--accent); font-weight: 650; }
+  .source.owner { color: var(--accent); font-weight: 500; }
   .review-fact, .review-state { display:block; margin-top:.18rem; color:var(--text-3); font-size:var(--text-2xs); white-space:nowrap; }
-  .review-state { color:var(--ok); font-weight:650; }
+  .review-state { color:var(--ok); font-weight:500; }
   .review-state.overdue { color:var(--warn); }
   .actions { display: flex; gap: .25rem; flex-wrap: wrap; }
 
@@ -414,7 +411,7 @@
   .expansion h3 { margin: 0 0 .35rem; font-size: var(--text-sm); }
   .history { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; }
   .history li { display: flex; gap: .6rem; flex-wrap: wrap; font-size: var(--text-xs); }
-  .history-date { font-variant-numeric: tabular-nums; font-weight: 650; }
+  .history-date { font-variant-numeric: tabular-nums; font-weight: 500; }
   .history-source { color: var(--accent); }
   .history-rates { color: var(--text-2); }
   .history-reason, .history-by { color: var(--text-3); }

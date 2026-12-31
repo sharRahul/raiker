@@ -7,7 +7,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HostControl from "./HostControl.svelte";
-import { stubFetch } from "../test-helpers";
+import { stubFetch, stubFetchPending } from "../test-helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -70,6 +70,19 @@ async function open(routes: Record<string, unknown>) {
 }
 
 describe("HostControl keep running (RU-13)", () => {
+  it("says it is reading first, and names what could not be read after", async () => {
+    stubFetchPending();
+    const first = render(HostControl);
+    await fireEvent.click(await screen.findByRole("button", { name: /host/i }));
+    expect(screen.getByText(/^Reading the host…/)).toBeInTheDocument();
+    expect(screen.queryByText(/not answering/)).toBeNull();
+    first.unmount();
+    stubFetch({});
+    render(HostControl);
+    await fireEvent.click(await screen.findByRole("button", { name: /host/i }));
+    expect(await screen.findByText(/The host is not answering/)).toBeInTheDocument();
+  });
+
   it("registers the background host from the panel and says what it now does", async () => {
     const fetch = stubFetch({
       "GET /api/host": HOST,
@@ -138,7 +151,7 @@ describe("HostControl install and updates", () => {
   it("says source checkout when there is no installation record", async () => {
     await open({ "GET /api/host/update": update() });
     expect(await screen.findByText("source checkout")).toBeInTheDocument();
-    expect(screen.getByText(/Raiker contacts no update service/)).toBeInTheDocument();
+    expect(screen.getByText(/You install new versions yourself/)).toBeInTheDocument();
   });
 
   it("calls an unsigned release an unsigned build, never a signed one", async () => {
@@ -204,7 +217,7 @@ describe("HostControl install and updates", () => {
     // Applying is not done from this panel — it replaces what this host runs
     // from — but Settings now drives the verified external helper, so the
     // panel sends the owner there rather than to a command line.
-    expect(screen.getByRole("link", { name: "Install it in Settings" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Update in Settings" })).toHaveAttribute(
       "href",
       "#/settings?tab=updates",
     );
@@ -257,5 +270,39 @@ describe("HostControl reachability", () => {
     expect(await line({ state: "suspended", mode: "private", address: "https://10.0.0.5:8443" })).toHaveTextContent(
       "Remote access through your private network is suspended.",
     );
+  });
+});
+
+describe("the host on the bar", () => {
+  it("knows the state before the panel is opened, and stays an icon while it runs", async () => {
+    stubFetch({ "GET /api/host": HOST });
+    render(HostControl);
+    const control = await screen.findByRole("button", { name: "Host: running" });
+    expect(control).toHaveTextContent(/^$/);
+    expect(control).toHaveAttribute("title", "Host: running");
+  });
+
+  it("says in words when it is paused or not answering", async () => {
+    stubFetch({ "GET /api/host": { ...HOST, state: "paused" } });
+    const { unmount } = render(HostControl);
+    expect(await screen.findByRole("button", { name: "Host: paused" })).toHaveTextContent("paused");
+    unmount();
+    stubFetch({});
+    render(HostControl);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Host status" })).toHaveTextContent("Not answering"));
+  });
+
+  it("stops saying so within seconds once the host is back", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      stubFetch({});
+      render(HostControl);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Host status" })).toHaveTextContent("Not answering"));
+      stubFetch({ "GET /api/host": HOST });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await screen.findByRole("button", { name: "Host: running" })).toHaveTextContent(/^$/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

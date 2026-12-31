@@ -21,7 +21,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { chooseModelForTurn, signInAsOwner, useHostedModel } from "./hosted-provider";
-import { LIVE_BASE as BASE, sendTurn } from "./live";
+import { LIVE_BASE as BASE, sendTurn, openComposer } from "./live";
 
 const OUT = "../../output/playwright/2026-11-17-round";
 const ANTHROPIC_KEY = process.env.RAIKER_LIVE_ANTHROPIC_KEY ?? "";
@@ -185,6 +185,7 @@ test("RT-1117-06 Threads search answers, and a finished task offers Recovery", a
   await chooseModelForTurn(page, /Haiku/);
   const composer = page.getByRole("group", { name: "Message composer" });
   await composer.getByRole("textbox").first().fill("Reply with exactly: BACKGROUND_DONE");
+  await openComposer(page);
   await composer.getByRole("button", { name: "Tools" }).click();
   await page.getByRole("menuitem", { name: /Run in background/ }).click();
   await expect(page.getByText("Running in the background.")).toBeVisible({ timeout: 60_000 });

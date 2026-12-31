@@ -531,7 +531,7 @@ TOOL_DEFINITIONS: tuple[ToolDefinition, ...] = (
         required_list_args=(),
         optional_args=(),
         arg_schemas=(),
-        description="Create a first-class Markdown, DOCX, XLSX, or PDF document in the session workspace without an approval prompt, and attach it to this chat for a view-only preview.",
+        description="Create a first-class Markdown, DOCX, XLSX, or PDF document in the session workspace without an approval prompt, and attach it to this chat for a view-only preview. It never replaces a file the owner made or changed.",
     ),
     # Local planning/organisation actions are reversible but mutate owner data;
     # they retain the normal approval path.

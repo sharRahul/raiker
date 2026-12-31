@@ -23,7 +23,7 @@ from raiker.storage.sqlite import SQLiteStore
 
 INTERRUPTED_TURN_SUMMARY = (
     "Raiker restarted while this turn was running, so it did not finish. "
-    "Nothing was retried. Use Retry to ask again."
+    "Nothing was retried. Send it again when you are ready."
 )
 UNKNOWN_ACTION_REASON = (
     "Raiker restarted while this approved action was running. It may or may not have "
@@ -33,7 +33,7 @@ UNKNOWN_ACTION_REASON = (
 
 UNFINISHED_TURN_SUMMARY = (
     "Raiker hit an internal error while this turn was running ({reason}), so it did "
-    "not finish. Nothing was retried. Use Retry to ask again."
+    "not finish. Nothing was retried. Send it again when you are ready."
 )
 
 

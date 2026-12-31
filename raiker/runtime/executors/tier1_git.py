@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from raiker.runtime.executors.base import ExecutionResult
 from raiker.tools.git import (
+    changes_not_applied,
     create_branch,
     create_commit,
     push_branch,
@@ -160,17 +161,7 @@ class GitWriteExecutor:
             error = result["error"]
             waiting = self._waiting_for_the_owner(action) if error["type"] == "nothing_to_commit" else []
             if waiting:
-                # Git's own answer sent a model looking for an edit it had
-                # already made; what is missing is the owner's decision.
-                error = {
-                    "type": "changes_not_applied",
-                    "files": waiting,
-                    "message": (
-                        "Your edits are done, but the owner has not applied them to the project yet, so there "
-                        "is nothing to commit. You cannot apply them. Stop here: tell the owner which files "
-                        "you changed, what is left to do, and that they need to apply the changes first."
-                    ),
-                }
+                error = changes_not_applied(waiting)
             return ExecutionResult(
                 ok=False, capability=self.capability, action_id=action.action_id,
                 reason_code=f"commit_failed:{error['type']}",

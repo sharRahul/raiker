@@ -422,6 +422,47 @@ class TestResumeAfterApproval:
         assert outcome["executed"] is False
         assert "rejected" in outcome["note"].lower()
 
+    def test_what_to_do_instead_reaches_the_model_and_not_the_event_log(
+        self, workspace: Path, headers: dict[str, str], scripted_model: ScriptedRouter
+    ) -> None:
+        router = ScriptedRouter([
+            ModelResponse(text="Writing it now.", tool_calls=[_write_call()]),
+            ModelResponse(text="I will put it in notes.md instead."),
+        ])
+        scripted_model.responses = router.responses
+        approval_id, _envelope = _park_turn(workspace, scripted_model)
+        client = TestClient(create_app(workspace))
+        url = f"/api/approvals/{approval_id}/resolve"
+
+        # Refused before anything is recorded: the approval is still waiting.
+        with_yes = client.post(
+            url, json={"approve": True, "reason": "ok", "feedback": "x"}, headers=headers
+        )
+        assert with_yes.status_code == 400
+        too_long = client.post(
+            url, json={"approve": False, "reason": "no", "feedback": "x" * 2_001}, headers=headers
+        )
+        assert too_long.status_code == 422
+
+        words = "Use notes.md, not a new report"
+        resolved = client.post(
+            url, json={"approve": False, "reason": "declined", "feedback": f"  {words} "},
+            headers=headers,
+        )
+        assert resolved.status_code == 200, resolved.text
+        resumed = client.post(f"/api/approvals/{approval_id}/resume", headers=headers)
+        assert resumed.json()["status"] == "completed"
+        assert not (workspace / "report.md").exists()
+
+        outcome = json.loads(
+            [m for m in scripted_model.seen_messages[-1] if m.role == "tool"][-1].content
+        )
+        assert outcome["status"] == "rejected"
+        assert outcome["owner_feedback"] == words
+        assert "not permission" in outcome["note"]
+        logs = list(workspace.rglob("*.jsonl"))
+        assert logs and not any(words in log.read_text(encoding="utf-8") for log in logs)
+
     def test_a_resumed_turn_can_itself_park_again(
         self, workspace: Path, headers: dict[str, str], scripted_model: ScriptedRouter
     ) -> None:

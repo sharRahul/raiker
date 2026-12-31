@@ -5,10 +5,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentResponse, StreamEvent } from "../apiTypes";
-import { stubFetch, openComposerAttach, chooseComposerTool } from "../test-helpers";
+import { stubFetch, openComposerAttach, openComposerProject, chooseComposerTool } from "../test-helpers";
 import { resetModels } from "../models.svelte";
 import { resetModelSetup, setupDialog } from "../modelReadiness.svelte";
 import { handOffToChat, takeHomeDraft } from "../chatHandoff";
+import { resetWorkDrafts } from "../workDraft.svelte";
 import { resetWorkProject, setWorkProject, workProject } from "../workProject.svelte";
 import type { ProjectsList } from "../apiTypes";
 import { ApiError } from "../api";
@@ -20,6 +21,7 @@ vi.mock("../api", async (importOriginal) => {
   return { ...actual, streamPrompt: streamPromptMock };
 });
 
+import { talkRequest } from "../speech/talk.svelte";
 import ChatView from "./ChatView.svelte";
 
 afterEach(() => {
@@ -109,7 +111,7 @@ describe("ChatView streaming transcript", () => {
     expect(screen.queryByText("second window")).not.toBeInTheDocument();
   });
 
-  it("preserves the prompt and opens model setup from Send when the selected model is unready", async () => {
+  it("keeps the prompt and says what is missing beside it, with no dialog over it, when the selected model is unready", async () => {
     stubFetch({
       "GET /api/models": { ...(MODELS_ROUTE["GET /api/models"] as Record<string, unknown>), profiles: [{ profile_id: "ollama", provider: "ollama", model: "qwen", selected: true, configured: true, ready: false, readiness_state: "runtime_stopped", readiness_summary: "Ollama is not reachable.", readiness_reason_code: "local_runtime_unreachable", readiness_remediation: "Start Ollama, then check again." }], chat_profiles: [{ profile_id: "ollama", provider: "ollama", model: "qwen", selected: true, configured: true, ready: false, readiness_state: "runtime_stopped", readiness_summary: "Ollama is not reachable.", readiness_reason_code: "local_runtime_unreachable", readiness_remediation: "Start Ollama, then check again." }] },
     });
@@ -117,9 +119,12 @@ describe("ChatView streaming transcript", () => {
     const box = screen.getByRole("textbox", { name: /prompt/i });
     await fireEvent.input(box, { target: { value: "keep this prompt" } });
     await waitFor(() => expect(screen.getByText("Ollama is not reachable.")).toBeInTheDocument());
-    // QUI-Q04 — Send is never a dead button: it opens the dialog that fixes
-    // the model, and nothing is sent.
+    // QUI-Q04 — Send is never a dead button: the message is kept and says it is
+    // waiting; the notice's own button opens the dialog. Nothing is sent.
     await fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+    expect(setupDialog.open).toBe(false);
+    expect(screen.getByText("Your message will send as soon as a model is ready.")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Set up model" }));
     expect(setupDialog.open).toBe(true);
     expect(box).toHaveValue("keep this prompt");
     expect(streamPromptMock).not.toHaveBeenCalled();
@@ -502,8 +507,9 @@ describe("ChatView streaming transcript", () => {
     expect(picker).toHaveTextContent("Gemma 4:31B Cloud");
     expect(picker).not.toHaveTextContent("Ollama");
     await fireEvent.click(picker);
-    // Trigger, provider header, and model row all identify Ollama.
-    expect(screen.getAllByRole("img", { name: "Ollama logo" })).toHaveLength(3);
+    // The trigger and the row show who made the model; the header, who serves it.
+    expect(screen.getAllByRole("img", { name: "Google logo" })).toHaveLength(2);
+    expect(screen.getAllByRole("img", { name: "Ollama logo" })).toHaveLength(1);
   });
 
   it("attaches workspace paths and sends them with the prompt", async () => {
@@ -540,7 +546,7 @@ describe("ChatView streaming transcript", () => {
     const body = streamPromptMock.mock.calls[0][0] as Record<string, unknown>;
     expect(body.attachments).toEqual([{ type: "path", path: "docs/architecture/HANDOFF.md" }]);
     // The sent turn shows the attachment chip; the composer input is cleared.
-    expect((screen.getByLabelText("Attachment path") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Attachment path")).toBeNull();
     expect(screen.getByText("HANDOFF.md").closest(".message-bubble-user")).toBeNull();
   });
 
@@ -840,6 +846,25 @@ describe("ChatView streaming transcript", () => {
     expect(screen.getByText("docs/next.md")).toBeInTheDocument();
   });
 
+  // The answer failed because the model's app was closed; it is open again, but
+  // the last thing the page read says it is not.
+  it("asks a model that was closed again when Send again is pressed, then sends", async () => {
+    const stopped = { ...DEFAULT_READY_PROFILE, ready: false, readiness_state: "runtime_stopped", readiness_summary: "Ollama is not reachable.", readiness_reason_code: "local_runtime_unreachable", readiness_remediation: "Start Ollama, then check again." };
+    const turn = { turn_id: "turn_1", session_id: "sess_closed", turn_type: "prompt", status: "failed", prompt_text: "add these", created_at: "2026-12-30T10:00:00Z", completed_at: "2026-12-30T10:00:10Z", summary: "I could not finish that.", retry_of_turn_id: null };
+    const fetchMock = stubFetch({
+      "GET /api/models": { ...MODELS_ROUTE["GET /api/models"], profiles: [stopped], chat_profiles: [stopped] },
+      "POST /api/model-readiness/check": { profile_id: stopped.profile_id, model: stopped.model, state: "ready", ready: true, checked_at: null, expires_at: null, summary: "Ready", reason_code: "ready", remediation: "", evidence: {} },
+      "GET /api/sessions/sess_closed": { session: { session_id: "sess_closed", title: "Sums", status: "open", created_at: turn.created_at, updated_at: turn.created_at, turn_count: 1 }, turns: [turn] },
+    });
+    render(ChatView, { props: { sessionId: "sess_closed" } });
+    await screen.findByText("Ollama is not reachable.");
+    await fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+    await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+    expect(streamPromptMock.mock.calls[0][0]).toMatchObject({ text: "add these", retry_of_turn_id: "turn_1" });
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("model-readiness/check"))).toHaveLength(1);
+    expect(setupDialog.open).toBe(false);
+  });
+
   // QUI-C08 — scrolling up to read stops the transcript following the answer,
   // and Jump to latest brings it back.
   it("offers Jump to latest once the owner scrolls away from the bottom", async () => {
@@ -858,6 +883,8 @@ describe("ChatView streaming transcript", () => {
     const thread = container.querySelector(".thread") as HTMLElement;
     Object.defineProperty(thread, "scrollHeight", { configurable: true, value: 2000 });
     Object.defineProperty(thread, "clientHeight", { configurable: true, value: 400 });
+    thread.scrollTop = 1600;
+    await fireEvent.scroll(thread);
     thread.scrollTop = 200;
     await fireEvent.scroll(thread);
     const jump = await screen.findByRole("button", { name: "Jump to latest" });
@@ -1619,6 +1646,19 @@ describe("ChatView top strip (QUI-C01)", () => {
     active_project_id: null,
   } as ProjectsList;
 
+  it("keeps the typed message when its project is chosen", async () => {
+    stubFetch(MODELS_ROUTE);
+    resetWorkProject();
+    resetWorkDrafts();
+    render(ChatView, { props: { projects: PROJECTS } });
+    await fireEvent.input(await screen.findByLabelText("Prompt"), { target: { value: "Plan the launch" } });
+    await openComposerProject();
+    await fireEvent.change(await screen.findByLabelText("Project for this chat"), { target: { value: "proj_1" } });
+    expect(screen.getByLabelText("Prompt")).toHaveValue("Plan the launch");
+    resetWorkDrafts();
+    resetWorkProject();
+  });
+
   it("shows the project a chat is filed in as a chip that opens it, and nothing when unfiled", async () => {
     stubFetch(MODELS_ROUTE);
     setWorkProject("proj_1");
@@ -1823,10 +1863,25 @@ describe("ChatView voice conversation (voice spec V2)", () => {
     speaking: { state: speaking, components: [{ role: "kokoro_model", name: "Kokoro-82M (int8)" }] },
   });
 
-  it("offers Talk only when listening and speaking are installed", async () => {
+  it("offers Talk beside the microphone when listening and speaking are installed", async () => {
     stubFetch({ ...MODELS_ROUTE, "GET /api/voice/status": voiceStatus("installed", "ready") });
     render(ChatView);
-    expect(await screen.findByRole("button", { name: "Talk to Raiker (Preview)" })).toBeInTheDocument();
+    await fireEvent.click(await screen.findByRole("button", { name: "More ways to speak" }));
+    const menu = screen.getByRole("menu", { name: "Speak" });
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.getAttribute("aria-label"))).toEqual([
+      "Dictate a message", "Talk to Raiker (Preview)",
+    ]);
+    await fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Speak" })).toBeNull());
+  });
+
+  it("starts the conversation Home asked for, once", async () => {
+    stubFetch({ ...MODELS_ROUTE, "GET /api/voice/status": voiceStatus("installed", "ready") });
+    talkRequest.ask();
+    render(ChatView);
+    expect(await screen.findByRole("button", { name: /end/i })).toBeInTheDocument();
+    expect(talkRequest.wanted).toBe(false);
+    expect(screen.queryByRole("button", { name: "More ways to speak" })).toBeNull();
   });
 
   it("does not offer Talk while speech recognition is not available", async () => {
@@ -1834,7 +1889,7 @@ describe("ChatView voice conversation (voice spec V2)", () => {
     render(ChatView);
     await screen.findByRole("textbox", { name: /prompt/i });
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByRole("button", { name: "Talk to Raiker (Preview)" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More ways to speak" })).toBeNull();
   });
 });
 
@@ -1890,7 +1945,7 @@ it.each(["success", "failure"])("ignores a stale %s when switching conversations
 });
 
 
-it("waits for a running turn before switching to another conversation", async () => {
+it("switches away from a running turn without asking, as soon as it has a conversation to come back to", async () => {
   window.location.hash = "#/new-chat";
   stubFetch(MODELS_ROUTE);
   const { default: ConfirmDialog } = await import("../components/ConfirmDialog.svelte");
@@ -1908,13 +1963,12 @@ it("waits for a running turn before switching to another conversation", async ()
   await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
   let allowed = false;
   const verdict = Promise.resolve(mayLeave("#/new-chat?session=other")).then((go) => { allowed = go; return go; });
-  await fireEvent.click(await screen.findByRole("button", { name: "Open when finished" }));
+  await screen.findByRole("button", { name: "Cancel switch" });
+  expect(screen.queryByRole("button", { name: "Open when finished" })).toBeNull();
   expect(allowed).toBe(false);
-  expect(await screen.findByText("The selected conversation will open when this turn finishes.")).toBeInTheDocument();
-  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Work finished.") });
-  finish();
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "working", response: null });
   await expect(verdict).resolves.toBe(true);
-  expect(screen.getByText("Work finished.")).toBeInTheDocument();
+  finish();
 });
 
 
@@ -1936,7 +1990,7 @@ it("starts a Home handoff in a fresh conversation after the active turn finishes
   await fireEvent.input(prompt, { target: { value: "Unsent follow-up" } });
   handOffToChat("Separate Home task", [{ kind: "path", label: "brief.md", detail: "brief.md", path: "brief.md" }], undefined, "standard");
   expect(prompt).toHaveValue("Unsent follow-up");
-  expect(await screen.findByText("Your new chat will start when this turn finishes.")).toBeInTheDocument();
+  expect(await screen.findByText("Your new chat is about to start.")).toBeInTheDocument();
   emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Original work finished.") });
   finish();
   await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(2));
@@ -1945,6 +1999,46 @@ it("starts a Home handoff in a fresh conversation after the active turn finishes
   expect(sent.session_id ?? null).toBeNull();
   expect(screen.queryByText("Original work")).not.toBeInTheDocument();
   expect(takeHomeDraft()).toMatchObject({ text: "Unsent follow-up" });
+});
+
+it("lets another conversation open while a chat started on Home is still answering", async () => {
+  window.location.hash = "#/new-chat";
+  stubFetch(MODELS_ROUTE);
+  const { mayLeave } = await import("../leaveGuard");
+  let finish!: () => void;
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish = resolve; });
+  });
+  render(ChatView);
+  handOffToChat("Say hello");
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "from-home", response: null });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(mayLeave("#/new-chat?session=other")).toBe(true);
+  finish();
+});
+
+it("starts a Home message at once while another chat is still answering", async () => {
+  stubFetch(MODELS_ROUTE);
+  const finish: (() => void)[] = [];
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish.push(resolve); });
+  });
+  render(ChatView);
+  await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Original work" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "first", response: null });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  handOffToChat("Separate Home task");
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(2));
+  expect((streamPromptMock.mock.calls[1][0] as Record<string, unknown>).session_id ?? null).toBeNull();
+  expect(screen.queryByText("Original work")).not.toBeInTheDocument();
+  finish.forEach((end) => end());
 });
 
 it("keeps a cancelled waiting Home message as a draft with its attachments", async () => {

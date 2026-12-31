@@ -37,6 +37,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from raiker.app.macos_minimum import MACOS_MINIMUM
 from raiker.app.service import ServiceActionResult, detect_os, run_all
 from raiker.contracts.views import View
 
@@ -68,6 +69,7 @@ class DesktopEntryPlan:
     directories: tuple[Path, ...]
     activate: list[list[str]]
     note: str
+    bundle_icon: Path | None = None
 
     @property
     def path(self) -> Path | None:
@@ -124,7 +126,7 @@ def entry_plan(
     if icon is None:
         from raiker.assets import icon_path
 
-        icon = icon_path()
+        icon = icon_path(platform=name)
     if name == "linux":
         return _linux_plan(root, command, icon)
     if name == "macos":
@@ -194,7 +196,7 @@ def _macos_plan(home: Path, command: list[str], icon: Path | None) -> DesktopEnt
     plist = bundle / "Contents" / "Info.plist"
     resources = bundle / "Contents" / "Resources"
     icon_line = (
-        "    <key>CFBundleIconFile</key>\n    <string>raiker-icon.png</string>\n"
+        f"    <key>CFBundleIconFile</key>\n    <string>raiker-icon{icon.suffix}</string>\n"
         if icon is not None
         else ""
     )
@@ -215,7 +217,7 @@ def _macos_plan(home: Path, command: list[str], icon: Path | None) -> DesktopEnt
     <key>CFBundleVersion</key>
     <string>1</string>
 {icon_line}    <key>LSMinimumSystemVersion</key>
-    <string>11.0</string>
+    <string>{MACOS_MINIMUM[0]}.{MACOS_MINIMUM[1]}</string>
     <!-- No dock icon and no menu bar for the launcher itself: what the owner
          wants is the browser page, and the tray is where the host lives. -->
     <key>LSUIElement</key>
@@ -235,6 +237,7 @@ exec {shlex.join(command)}
         files=files,
         executable=(runner,),
         directories=(bundle,),
+        bundle_icon=icon,
         # Tells Launch Services the bundle exists now rather than at the next
         # scan, so it is searchable from Spotlight immediately.
         activate=[
@@ -350,14 +353,12 @@ def _copy_icon(plan: DesktopEntryPlan) -> None:
     """
     if not plan.directories:
         return
-    from raiker.assets import ICON_FILENAME, icon_path
-
-    source = icon_path()
+    source = plan.bundle_icon
     if source is None:
         return
     resources = plan.directories[0] / "Contents" / "Resources"
     resources.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, resources / ICON_FILENAME)
+    shutil.copyfile(source, resources / f"raiker-icon{source.suffix}")
 
 
 def uninstall(plan: DesktopEntryPlan) -> ServiceActionResult:

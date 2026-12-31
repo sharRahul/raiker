@@ -217,11 +217,11 @@ test("a governed command names the backend that ran it", async () => {
   // BUG-197 — the run list and the receipt must agree. With no command run yet
   // the pane still states its environment, which is the surface the row joins.
   await page.goto(`${BASE}/#/build`);
-  // Named for what pressing it does — "Show the governed terminal".
-  const pane = page.getByRole("button", { name: /governed terminal/i });
+  // Named for what pressing it does — "Show the terminal".
+  const pane = page.getByRole("button", { name: /the terminal/i });
   await expect(pane).toBeVisible({ timeout: 30_000 });
   await pane.click();
-  await expect(page.getByText(/Commands start through the governed agent path/)).toBeVisible();
+  await expect(page.getByText("About this terminal")).toBeVisible();
 
   await page.screenshot({ path: join(SHOTS, "r0816-build-governed-terminal.png") });
 });

@@ -1,7 +1,7 @@
 # Releasing Raiker
 
 This page is for maintainers. It explains how the desktop installers are built
-and tested, how a signed release is published, and the rules that keep updates
+and tested, how a release is published, and the rules that keep updates
 safe. The decisions behind it are in
 [ADR-0003](../adr/ADR-0003-desktop-distribution.md).
 
@@ -10,7 +10,7 @@ safe. The decisions behind it are in
 | Target | Runner | Files |
 |---|---|---|
 | `windows-x86_64` | `windows-2022` | `Raiker-<v>-windows-x86_64-setup.exe`, `Raiker-<v>-windows-x86_64.msi` |
-| `macos-arm64` | `macos-14` | `Raiker-<v>-macos-arm64.dmg`, `.zip` |
+| `macos-arm64` | `macos-26` | `Raiker-<v>-macos-arm64.dmg`, `.zip` |
 | `linux-x86_64` | `ubuntu-22.04` | `Raiker-<v>-linux-x86_64.AppImage`, `.deb`, `.rpm` |
 | `linux-arm64` | `ubuntu-22.04-arm` | `Raiker-<v>-linux-arm64.AppImage`, `.deb`, `.rpm` |
 
@@ -35,7 +35,9 @@ desktop, the host's app layer, dependencies or the workflow itself, and on
    and builds the governed-command runner;
 2. runs `scripts/build_desktop_app.py`, which freezes the host, writes
    `installation.json`, **smoke-tests the frozen host**, compiles the window and
-   packages it with the pinned electron-builder;
+   packages it with the pinned electron-builder; on macOS it then reads every
+   program and library in the app and refuses one that needs a newer macOS than
+   Raiker supports (`raiker/app/macos_minimum.py`);
 3. checks the checksums;
 4. **installs** the package as an owner would (NSIS silently per user; the
    `.dmg`'s app into `~/Applications`; the `.deb` through apt), then
@@ -52,15 +54,38 @@ its installers and the evidence files (`smoke-*.txt`, `uninstall-*.txt`,
 screenshots). Python on the runner is build tooling and test harness only; the
 installed product never uses it.
 
+### The oldest macOS
+
+Raiker supports macOS 26 and later. The number is stated once, in
+`raiker/app/macos_minimum.py`; a test fails when the documents,
+`desktop/electron-builder.yml` or the build runner disagree. The app is built on
+that version, so it is also installed and tested there. To change it, change the
+constant and what the test then names. It cannot go below what the parts need:
+Electron needs macOS 13 and NumPy, at the locked version, 14.
+
+## Speed targets
+
+Check these on the release candidate. The measurements are in the
+[live test record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-release-readiness).
+
+| What | Target | Measured on Apple silicon, 2026-12-30 |
+|---|---|---|
+| Host answers, first start | 5 seconds | 3.6 to 3.9 |
+| Host answers, later starts | 2 seconds | 1.4 |
+| Idle processor use | under 1% of one core | 1.1% over 30 minutes, just over |
+| Idle host memory | under 500 MB | 304 MB, falling to 136 |
+| Moving between Settings tabs | 300 ms | 204 at most |
+| Dashboard requests, 95th percentile | 200 ms | 111 at most, except Health's list, 317, which starts the command sandbox to measure it |
+| Scrolling a 1,000-message chat | no dropped frames to notice | 17 ms a frame |
+| Memory over 24 hours | no growth | not measured |
+
 ## Building installers locally
 
 On the platform you are building for:
 
 ```bash
-uv sync --extra dev            # or pip install -e ".[dev]"
-npm --prefix web ci && npm --prefix web run build
-npm --prefix desktop ci
-python scripts/build_native_runner.py
+./setup-raiker.sh --dev        # Windows: .\setup-raiker.ps1 --dev
+source .tools/activate         # Windows: . .\.tools\activate.ps1
 python scripts/build_desktop_app.py --version 0.1.0
 ```
 
@@ -71,7 +96,32 @@ rpm`). A local build is always unsigned; its `installation.json` records
 build or an installation: `python -m raiker.app.desktop_smoke --host <path to
 resources/host/Raiker>`.
 
-## Publishing a signed release
+## Publishing a release
+
+No Apple, Windows or Linux certificate is needed. Run **Actions → Release → Run
+workflow** with the version (`X.Y.Z`), the channel (`stable` or `beta`) and
+`publish: true`, and leave `signing` on `skip`. The workflow builds, installs and
+tests every target and creates a **draft** with one installer per platform.
+Review the draft, then publish it.
+
+What an owner sees without certificates:
+
+- macOS and Windows ask them to confirm the first start. The release notes say how.
+- Raiker does not update such a build by itself. Once a day it reads this
+  repository's releases, says when a newer one is out, and **Update** downloads the
+  installer. It passes over drafts, and over prereleases unless the build came from
+  the `beta` channel, so publish a beta as a prerelease (the workflow marks it).
+  What you type as the release's notes is shown under **What's new**.
+- Each download can still be checked: it is signed with this repository's GitHub
+  identity (`gh attestation verify`) and listed in `SHA256SUMS.txt`.
+
+A Mac build without a certificate is signed ad hoc, which needs no account.
+Without that, macOS calls a downloaded app damaged and offers no way to open it,
+so the build refuses an app whose signature does not match its contents.
+
+### With platform certificates (optional)
+
+Signing removes those questions and turns on updates from inside Raiker.
 
 1. Configure the repository secrets once:
 
@@ -101,8 +151,7 @@ resources/host/Raiker>`.
 2. Run **Actions → Release → Run workflow** with the version (`X.Y.Z`), channel
    (`stable` or `beta`), `signing: require`, and `publish: true`. Without an
    Apple Developer ID, use `signing: require-except-macos`: Windows and Linux
-   are signed, macOS is built unsigned, and the run may publish only a beta
-   draft whose notes say so.
+   are signed, macOS is built unsigned, and the notes say so.
 3. The workflow builds and tests every target with its identity, refuses a
    target whose identity is missing, builds and signs `desktop-<channel>.json`,
    the SBOM and the provenance, verifies all of it the way an installed Raiker
@@ -126,10 +175,18 @@ resources/host/Raiker>`.
    installer the updater replaces an installation with, and their manifests and
    signatures — to the channel host.
 
-`signing: skip` exercises the whole pipeline without identities. Every build
-records `signing.applied = false`, no channel index is made, and with
-`channel: beta` and `publish: true` the workflow creates a beta draft carrying
-the same five files; it refuses to publish an unsigned stable release.
+The version tag is made at the commit the run built, never at whatever the branch points to
+by then. A run stops before building, and again before publishing, when the tag already
+names another commit, and each download's provenance must name the same commit
+(`scripts/check_release_tag.sh`).
+
+### After the first release is published
+
+The README and [Getting started](getting-started.md) say that no installer has been
+published yet and send people to the source install. Once the release is public (a draft
+is not), remove that sentence from both and put the download first in the README. Do the
+opposite if a release is withdrawn and none is left. `tests/test_install_docs.py` fails
+when only one of the two is changed, or when a page links to one fixed release.
 
 ## Prerelease, stable, rollback and patches
 
@@ -163,10 +220,8 @@ and [test acceptance checklist](../plans/TESTING.md#user-release-acceptance).
 Use a final `X.Y.Z` version and record the candidate commit and artifact
 digests in the draft evidence.
 
-The existing workflow's `stable` and `beta` inputs select the technical
-distribution path. Use `stable` with `signing: require` for fully signed
-stable delivery. The existing workflow requires `beta` for a personal
-download with missing platform signatures. Both paths follow the same user
+The workflow's `stable` and `beta` inputs select the technical distribution
+path. Neither needs platform certificates, and both follow the same user
 release readiness policy. Installations configured for the historical beta
 feed need a verified update or manual migration path before moving to stable.
 

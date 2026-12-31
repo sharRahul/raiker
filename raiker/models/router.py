@@ -197,21 +197,41 @@ class ModelRouter:
             return tools
         if (profile.profile_id, model) in _TOOLLESS_MODELS:
             return None
-        if not profile.local_only:
-            return tools
+        return None if self.declines_tools(profile, model) else tools
+
+    def declines_tools(self, profile: ModelProfile, model: str) -> bool:
+        """True only when a watched local runtime lists ``model`` without tools."""
         from raiker.models import local_service
 
-        if profile.provider not in local_service.WATCHED_RUNTIMES:
-            return tools
+        if not profile.local_only or profile.provider not in local_service.WATCHED_RUNTIMES:
+            return False
         from raiker.models.readiness import effective_endpoint
 
         connection = (
             self.connection_resolver(profile.profile_id) if self.connection_resolver else None
         )
         answer = local_service.liveness(profile.provider, effective_endpoint(profile, connection))
-        if answer is not None and answer.declines_tools(model):
-            return None
-        return tools
+        return answer is not None and answer.declines_tools(model)
+
+    def build_text_tool_hint(
+        self, provider: str, model: str, tools: Sequence[ToolSpec], prompt: str
+    ) -> str:
+        """Select a projected tool for an explicit Build request on text-only Ollama."""
+        if provider != "ollama" or not tools:
+            return ""
+        verb = prompt.strip().lower().removeprefix("please ").partition(" ")[0]
+        if verb in {"edit", "replace", "change", "update"}:
+            tool = "edit_file"
+        elif verb in {"run", "execute"}:
+            tool = "shell"
+        else:
+            return ""
+        if not any(spec.name == tool for spec in tools):
+            return ""
+        profile = self._profile(provider, model)
+        if profile.raw.get("tool_call_mode") not in {"native_or_text_json", "text_json"}:
+            return ""
+        return "" if self._tools_for(profile, model, tools) else tool
 
     def _request(
         self,

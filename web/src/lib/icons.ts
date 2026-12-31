@@ -61,6 +61,7 @@ export type IconName =
   | "spark"
   | "mic"
   | "volume"
+  | "wave"
   | "file"
   | "code"
   | "branch"
@@ -73,6 +74,10 @@ export type IconName =
   | "user-plus"
   | "eye"
   | "eye-off"
+  | "incognito"
+  | "host"
+  | "board"
+  | "layers"
   | "bell"
   // BUG-26 — the image inspection controls.
   | "zoom-in"
@@ -181,6 +186,14 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     "M12 17.5V21",
     "M9 21h6",
   ],
+  /** A sound wave: the composer's voice button. */
+  wave: [
+    "M4 10v4",
+    "M8 7v10",
+    "M12 3.5v17",
+    "M16 7v10",
+    "M20 10v4",
+  ],
   volume: [
     "M4 10v4h4l5 4V6l-5 4H4Z",
     "M16 9a4 4 0 0 1 0 6",
@@ -253,6 +266,19 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z",
     "M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
   ],
+  // The machine Raiker runs on: two stacked units, each with its light.
+  host: ["M4.5 4.5h15v6h-15Z", "M4.5 13.5h15v6h-15Z", "M8 7.5h.01", "M8 16.5h.01", "M12 7.5h4", "M12 16.5h4"],
+  // The hat and glasses people know from private windows.
+  incognito: [
+    "M3 11.5h18",
+    "M6.5 11.5 8 5.6a1.2 1.2 0 0 1 1.6-.8l2.4.9 2.4-.9a1.2 1.2 0 0 1 1.6.8l1.5 5.9",
+    "M7 14.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z",
+    "M17 14.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z",
+    "M9.8 16.6c1.4-.8 3-.8 4.4 0",
+  ],
+  board: ["M4.5 4.5h4v15h-4Z", "M10 4.5h4v10h-4Z", "M15.5 4.5h4v7h-4Z"],
+  // What a turn is given, stacked: files, memory, history.
+  layers: ["M12 3.8 20 8l-8 4.2L4 8Z", "M4 12l8 4.2 8-4.2", "M4 16l8 4.2 8-4.2"],
   "eye-off": [
     "M4 4l16 16",
     "M9.9 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.4 17.4 0 0 1-3.3 3.9",

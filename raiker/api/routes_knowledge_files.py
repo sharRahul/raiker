@@ -131,7 +131,7 @@ def _import(
     if not isinstance(raw, list) or not raw:
         raise refusal(status.HTTP_400_BAD_REQUEST, "no_files")
     if len(raw) > MAX_IMPORT_BATCH:
-        raise refusal(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "too_many_files")
+        raise refusal(status.HTTP_413_CONTENT_TOO_LARGE, "too_many_files")
     store = SQLiteStore(_ws(request))
     service = ManagedFileService(_ws(request), store)
     indexer = ManagedFileIndexer(_ws(request), store)

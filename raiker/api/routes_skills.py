@@ -123,7 +123,7 @@ async def upload_skill(
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
     if len(body.data_base64) > _MAX_BASE64_CHARS:
-        raise refusal(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "skill_too_large")
+        raise refusal(status.HTTP_413_CONTENT_TOO_LARGE, "skill_too_large")
     try:
         data = base64.b64decode(body.data_base64, validate=True)
     except (binascii.Error, ValueError) as exc:

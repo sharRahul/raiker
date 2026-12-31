@@ -70,6 +70,22 @@ def missing_program_hint(program: str) -> str:
     return f"The program `{name}` is not installed on this computer, so the command did not run."
 
 
+def git_in_a_command_hint(stderr: str) -> str | None:
+    """Why Git found no repository, and what to use instead.
+
+    A command runs on the session's copy of the files, which leaves out the Git
+    history. Told only "not a git repository", a model asked to merge tried the
+    same thing for four minutes (2026-12-31).
+    """
+    if "not a git repository" not in stderr:
+        return None
+    return (
+        "Commands run where there is no Git history, so `git` cannot work in a command. Use the Git "
+        "tools: git_status, git_diff, git_log, git_branch, git_commit and git_push. None of them merges: "
+        "if the owner asked for a merge, stop and tell them it is theirs to do."
+    )
+
+
 class ShellExecutor:
     capability = "shell_execution"
 
@@ -226,6 +242,7 @@ class ShellExecutor:
         assert last is not None
         stdout = "".join(stdout_all)
         stderr = "".join(stderr_all)
+        git_hint = git_in_a_command_hint(stderr) if returncode else None
         saved_to: str | None = None
         if redirect is not None:
             denied = self._save_output(redirect.path, stdout, append=redirect.append, cwd=cwd)
@@ -257,6 +274,7 @@ class ShellExecutor:
                 "run_id": run_ids[-1] if len(run_ids) == 1 else ",".join(run_ids),
                 "receipt_digest": digests[-1] if len(digests) == 1 else (",".join(digests) or None),
                 "truncated": truncated,
+                **({"hint": git_hint} if git_hint else {}),
                 **({"saved_to": saved_to} if saved_to else {}),
             },
         )

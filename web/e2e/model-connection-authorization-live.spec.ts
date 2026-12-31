@@ -18,7 +18,7 @@
 import { expect, test } from "@playwright/test";
 
 import { capture } from "./capture";
-import { hostedProviderCard, openHostedProviders, signInAsOwner } from "./hosted-provider";
+import { hostedProviderCard, signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE } from "./live";
 
 const SHOTS = "../../output/playwright/2026-10-20-model-connection-authorization";
@@ -26,15 +26,14 @@ const SHOTS = "../../output/playwright/2026-10-20-model-connection-authorization
 test("an environment key becomes a connection with one owner decision", async ({ page }) => {
   test.setTimeout(240_000);
   await signInAsOwner(page, LIVE_BASE);
-  await openHostedProviders(page, LIVE_BASE);
+  const card = await hostedProviderCard(page, LIVE_BASE, "OpenAI");
+  await page.getByText("Permissions and network", { exact: true }).click();
 
   const posture = page.getByLabel("Off-machine provider posture");
   await expect(posture.getByText("Connected off-machine providers")).toBeVisible();
   await expect(posture.getByText("Egress allowlist")).toHaveCount(0);
   await capture(page, `${SHOTS}/01-posture-before-connecting.png`, posture);
 
-  const card = await hostedProviderCard(page, LIVE_BASE, "OpenAI");
-  await card.getByRole("button", { name: "Connect", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const useEnvironment = dialog.getByRole("checkbox", { name: /OPENAI_API_KEY/ });
   await expect(useEnvironment).toBeVisible();
@@ -68,7 +67,7 @@ test("an environment key becomes a connection with one owner decision", async ({
   // The environment key's value is never part of anything the page reads.
   expect(body.text).not.toContain(process.env.RAIKER_LIVE_ENV_KEY_SENTINEL ?? "sk-env-sentinel");
 
-  await openHostedProviders(page, LIVE_BASE);
+  await hostedProviderCard(page, LIVE_BASE, "OpenAI");
   await expect(card.getByText("Needs your connection")).toBeVisible();
   await expect(card.getByText(/Egress-gated/)).toHaveCount(0);
 });
@@ -77,8 +76,7 @@ test("the connect dialog reads in the dark theme and at laptop width", async ({ 
   test.setTimeout(180_000);
   await page.emulateMedia({ colorScheme: "dark" });
   await signInAsOwner(page, LIVE_BASE);
-  const card = await hostedProviderCard(page, LIVE_BASE, "Gemini");
-  await card.getByRole("button", { name: "Connect", exact: true }).click();
+  await hostedProviderCard(page, LIVE_BASE, "Gemini");
   await expect(page.getByRole("dialog")).toBeVisible();
   await capture(page, `${SHOTS}/06-connect-dialog-dark.png`);
 

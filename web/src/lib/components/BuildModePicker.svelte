@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   import { menuKeys } from "../menuKeys";
   /**
    * The Build composer's posture control, as one chip and one menu.
@@ -72,7 +74,7 @@
   </button>
 
   {#if open}
-    <div class="mode-menu menu-surface" role="menu" use:menuKeys aria-label="Mode" tabindex="-1" onkeydown={closeOnEscape}>
+    <div class="mode-menu menu-surface" out:leaveSurface role="menu" use:menuKeys use:popoverFit aria-label="Mode" tabindex="-1" onkeydown={closeOnEscape}>
       <p class="mode-menu-title">Mode</p>
       {#each BUILD_MODES as option, index (option.id)}
         <button
@@ -122,7 +124,7 @@
     background: var(--surface);
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
   }
   .mode-trigger:hover:not(:disabled) {
@@ -158,7 +160,7 @@
     margin: 0.2rem 0.48rem 0.3rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
   }
   .mode-choice {
     width: 100%;

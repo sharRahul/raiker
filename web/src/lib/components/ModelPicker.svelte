@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   import { menuKeys } from "../menuKeys";
   import type { ModelDecision, ModelProfile } from "../apiTypes";
   import { profileLabel } from "../format";
@@ -22,6 +24,7 @@
     onchosen,
     onreset,
     onpicked,
+    loading = false,
     open = $bindable(false),
     efforts = [],
     effort = $bindable(""),
@@ -58,6 +61,8 @@
     onreset?: () => void;
     /** Every explicit choice, the Default row and the row already shown included. */
     onpicked?: () => void;
+    /** Models are still being read, so "none chosen" is not known yet. */
+    loading?: boolean;
     /**
      * B19 — bindable so `/model` in the composer can open the same menu the
      * trigger opens. The slash command is a shortcut to this control, not a
@@ -231,7 +236,7 @@
       ) ?? selectedProfile
     );
   });
-  const label = $derived(active ? profileModelName(active) : "Choose a model");
+  const label = $derived(active ? profileModelName(active) : loading ? "Reading models…" : "Choose a model");
 
   function select(profile: ModelProfile) {
     const selectsDefault =
@@ -305,7 +310,7 @@
          the same defect the rule's own comment records fixing once, alive again
          in the one state a fresh install is always in. The fallback is never
          `svg:last-child`, so it survives that rule by construction. -->
-    {#if active}<ProviderLogo provider={active.provider} />{:else}<Icon name="models" size="sm" />{/if}
+    {#if active}<ProviderLogo provider={active.provider} model={active.model} />{:else}<Icon name="models" size="sm" />{/if}
     <span>{label}</span>
     {#if effortLabel !== ""}<span class="model-effort">{effortLabel}</span>{/if}
     <Icon name="chevron-down" size="sm" />
@@ -313,9 +318,9 @@
 
   {#if open}
     <div
-      class="model-menu menu-surface"
+      class="model-menu menu-surface" out:leaveSurface
       role="menu"
-      use:menuKeys
+      use:menuKeys use:popoverFit
       aria-label="Models"
       tabindex="-1"
       onkeydown={closeOnEscape}
@@ -329,7 +334,7 @@
       <div class="default-note">
         <p class="default-line">
           <span>Default model</span>
-          <strong>{selectedProfile ? profileModelName(selectedProfile) : "None chosen"}</strong>
+          <strong>{selectedProfile ? profileModelName(selectedProfile) : loading ? "Reading your models…" : "None chosen"}</strong>
         </p>
         {#if overridden && active}
           <p class="default-line">
@@ -392,7 +397,7 @@
               {disabled}
               onclick={() => selectFound(choice)}
             >
-              <ProviderLogo provider={choice.provider} />
+              <ProviderLogo provider={choice.provider} model={choice.model} />
               <span>{modelName(choice.model)}</span>
               {#if choice.pinned}<span class="model-pinned">In your list</span>{/if}
             </button>
@@ -423,10 +428,10 @@
               {disabled}
               onclick={() => select(profile)}
             >
-              <ProviderLogo provider={profile.provider} />
+              <ProviderLogo provider={profile.provider} model={profile.model} />
               <!-- Inside the name's cell: the row is a three-column grid
                    (logo, name, check), and a fourth item clipped at the menu edge. -->
-              <span class="model-name">{profileModelName(profile)}{#if selectedProfile !== null && sameChoice(profile, selectedProfile)}<span class="model-default-tag">Default</span>{/if}</span>
+              <span class="model-name">{profileModelName(profile)}{#if selectedProfile !== null && sameChoice(profile, selectedProfile)}<span class="badge default-mark">Default</span>{/if}</span>
               {#if active?.profile_id === profile.profile_id && active?.model === profile.model}<Icon
                   name="check"
                   size="sm"
@@ -572,18 +577,19 @@
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
-    border: 1px solid var(--neutral-border);
+    min-height: var(--control-min-h);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
     padding: 0.22rem 0.46rem;
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
   }
   .model-trigger:hover:not(:disabled) {
     color: var(--text-1);
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
   }
   .model-trigger:disabled {
     opacity: 0.62;
@@ -596,6 +602,7 @@
     white-space: nowrap;
   }
   .model-menu {
+    --menu-origin: bottom right;
     position: absolute;
     z-index: var(--z-popover);
     right: 0;
@@ -621,7 +628,7 @@
     padding: 0.3rem 0.48rem 0.24rem;
     color: var(--text-1);
     font-size: var(--text-xs);
-    font-weight: 800;
+    font-weight: 500;
     letter-spacing: 0.03em;
   }
   .model-provider-header :global(.provider-logo) {
@@ -686,7 +693,7 @@
     flex: none;
     color: var(--warn);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .decision-detail {
     margin: 0;
@@ -719,19 +726,18 @@
     color: var(--text-2);
   }
   .setup-action {
-    border: 1px solid var(--warn-border, var(--neutral-border));
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
     padding: 0.2rem 0.48rem;
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
     cursor: pointer;
   }
   .setup-action:hover {
-    border-color: var(--accent-border);
-    background: var(--accent-soft);
+    background: var(--control-fill-hover);
   }
   /* The effort reads as the model's qualifier rather than a second value, so it
      sits in the trigger at the muted weight the reference composers use. */
@@ -812,20 +818,20 @@
   }
   .switch {
     flex: none;
-    width: 3rem;
-    height: 1.75rem;
+    width: 2.1rem;
+    height: 1.2rem;
     border-radius: var(--r-pill);
-    background: var(--neutral-border);
+    background: var(--border-strong);
     position: relative;
     transition: background var(--motion-fast) var(--ease);
   }
   .switch::after {
     content: "";
     position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.375rem;
-    height: 1.375rem;
+    top: 0.15rem;
+    left: 0.15rem;
+    width: 0.9rem;
+    height: 0.9rem;
     border-radius: 50%;
     background: var(--control-thumb);
     transition: transform var(--motion-fast) var(--ease);
@@ -834,7 +840,7 @@
     background: var(--accent);
   }
   .switch[data-on="true"]::after {
-    transform: translateX(1.25rem);
+    transform: translateX(0.9rem);
   }
   @media (prefers-reduced-motion: reduce) {
     .switch,
@@ -844,12 +850,6 @@
   }
   /* UX-MODEL-03 — the default and this work's model, one line each. */
   .model-name { min-width: 0; overflow-wrap: anywhere; }
-  .model-default-tag {
-    margin-left: 0.4rem;
-    color: var(--text-3);
-    font-size: var(--text-2xs);
-    white-space: nowrap;
-  }
   .default-note {
     display: grid;
     gap: 0.2rem;
@@ -866,14 +866,14 @@
     font-size: var(--text-xs);
     color: var(--text-3);
   }
-  .default-line strong { color: var(--text-1); font-weight: 650; }
+  .default-line strong { color: var(--text-1); font-weight: 500; }
   .reset-default {
     margin-left: auto;
     border: 0;
     background: transparent;
     color: var(--accent);
     font: inherit;
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
     padding: 0;
   }
@@ -887,4 +887,5 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .default-mark { margin-left: 0.4rem; }
 </style>

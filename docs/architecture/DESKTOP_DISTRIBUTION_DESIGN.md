@@ -56,11 +56,10 @@ What exists today (FIXED-88 and FIXED-92 in [to be fixed](../plans/TO_BE_FIXED.m
   session and calls the same Open, Pause/Resume, Restart and Quit routes as the
   web Host control.
 
-**No signed artifact has been published.** The pipeline is complete and refuses
-to run without code-signing identities rather than producing something that looks
-like a release; the Apple Developer ID, notarisation credentials and Authenticode
-certificate are the release owner's to supply as repository secrets. Until then
-the **Install** row is buildable but unexercised with a real identity.
+**Platform certificates are optional.** Since 2026-12-30 a stable or beta release
+can be published without an Apple Developer ID, notarisation, an Authenticode
+certificate or a Linux GPG key. Each download is still signed with the
+repository's GitHub identity, and the installed product says it is unsigned.
 
 ## Product decision
 
@@ -156,7 +155,7 @@ the desktop installers (DIST-04):
 |---|---|---|---|
 | Windows 10/11 x86-64 | `windows-2022` | NSIS `-setup.exe`, `.msi` | Authenticode (electron-builder) |
 | Windows 11 on Arm | `windows-11-arm` (test only) | the x86-64 installer under emulation | — |
-| macOS Apple silicon | `macos-14` | `.dmg`, `.zip` | Developer ID + notarisation |
+| macOS Apple silicon | `macos-26` | `.dmg`, `.zip` | Developer ID + notarisation |
 | Linux x86-64 | `ubuntu-22.04` | AppImage, `.deb`, `.rpm` | GPG detached signatures |
 | Linux ARM64 | `ubuntu-22.04-arm` | AppImage, `.deb`, `.rpm` | GPG detached signatures |
 
@@ -166,7 +165,7 @@ payload and its updater:
 
 | Target | Runner | Installer | Signing identity |
 |---|---|---|---|
-| macOS Apple Silicon | `macos-14` | `.pkg` | Developer ID + notarytool |
+| macOS Apple Silicon | `macos-26` | `.pkg` | Developer ID + notarytool |
 | Windows 10/11 x86-64 (AMD64; AMD or Intel CPU) | `windows-2022` | `.msi` | Authenticode (`signtool`) |
 | Linux x86-64 (AMD64; AMD or Intel CPU) | `ubuntu-22.04` | `.deb`, AppImage | GPG detached signature |
 | Linux ARM64 | `ubuntu-22.04-arm` | `.deb`, AppImage | GPG detached signature |
@@ -187,9 +186,8 @@ twice from one checkout, with `SOURCE_DATE_EPOCH` pinned to the commit, and the
 two digests must match.
 
 **A build never claims a signature it does not have.** `signing: require` fails a
-target whose identity secrets are absent; `signing: skip` produces artifacts named
-`-unsigned` whose `installation.json` records `signing.applied = false`, and the
-publish job refuses them. The running product reads that record and says
+target whose identity secrets are absent; `signing: skip`, the default, produces
+artifacts whose `installation.json` records `signing.applied = false`. The running product reads that record and says
 *unsigned build* — see the Host control's **Install & updates** section.
 
 The first release must still test fresh install, upgrade, restart, offline use,

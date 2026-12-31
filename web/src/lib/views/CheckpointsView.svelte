@@ -84,10 +84,7 @@
 
 <div class="head-row">
   <GuideLink route="checkpoints" />
-  <button type="button" class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh checkpoints">
-    <Icon name="refresh" size="sm" />
-    Refresh
-  </button>
+  <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh checkpoints" title="Refresh checkpoints"><Icon name="refresh" size="sm" /></button>
 </div>
 
 <form
@@ -143,7 +140,7 @@
             <div class="entry-body card">
               <div class="entry-head">
                 <strong>{humanize(cp.checkpoint_type)}</strong>
-                <span class="badge-metadata">Snapshot metadata only</span>
+                <span class="badge">Snapshot metadata only</span>
                 <span class="when" title={cp.created_at}>{relativeTime(cp.created_at)}</span>
               </div>
               {#if cp.summary}<p class="summary">{cp.summary}</p>{/if}
@@ -247,16 +244,6 @@
     gap: 0.6rem;
     flex-wrap: wrap;
   }
-  .badge-metadata {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--info);
-    background: var(--info-soft);
-    border: 1px solid var(--info-border);
-    border-radius: var(--r-pill);
-    padding: 0.05rem 0.55rem;
-    white-space: nowrap;
-  }
   .when {
     margin-left: auto;
     font-size: var(--text-xs);
@@ -281,7 +268,7 @@
   }
   .context dt {
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
     color: var(--text-3);
   }
   .context dd {

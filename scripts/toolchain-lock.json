@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "python": "3.11",
+  "uv": {
+    "version": "0.12.24",
+    "artifacts": {
+      "darwin-arm64": {"url": "https://github.com/astral-sh/uv/releases/download/0.12.24/uv-aarch64-apple-darwin.tar.gz", "sha256": "0c4346de7abdb49495b393b9ec809fe387aa43e586be20fecb972216c1e71732"},
+      "darwin-x64": {"url": "https://github.com/astral-sh/uv/releases/download/0.12.24/uv-x86_64-apple-darwin.tar.gz", "sha256": "4fa82e37cb94767661f532b001e470b67a186c7260e305bd84ddb78fd545c0b6"},
+      "linux-arm64": {"url": "https://github.com/astral-sh/uv/releases/download/0.12.24/uv-aarch64-unknown-linux-gnu.tar.gz", "sha256": "5231be65f496304623895dacdbf1de8504fec90303684bdf05805aa34414dd21"},
+      "linux-x64": {"url": "https://github.com/astral-sh/uv/releases/download/0.12.24/uv-x86_64-unknown-linux-gnu.tar.gz", "sha256": "b4dfaef47d491a7296981f8374a4595f55dbf84e8937c8ecd2983574d8bb3da6"},
+      "win32-arm64": {"url": "https://github.com/astral-sh/uv/releases/download/0.12.24/uv-aarch64-pc-windows-msvc.zip", "sha256": "4b783bda5cc44bbae0651a837223873a7acee31152381aef5fc86ef6bef25997"},
+      "win32-x64": {"url": "https://github.com/astral-sh/uv/releases/download/0.12.24/uv-x86_64-pc-windows-msvc.zip", "sha256": "7c38608c8a18ee137d748a1773053b07ec8f3a30fab49aebaa6f4e4efeceb019"}
+    }
+  },
+  "node": {
+    "version": "24.24.0",
+    "artifacts": {
+      "darwin-arm64": {"url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz", "sha256": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"},
+      "darwin-x64": {"url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-x64.tar.gz", "sha256": "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272"},
+      "linux-arm64": {"url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz", "sha256": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8"},
+      "linux-x64": {"url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz", "sha256": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"},
+      "win32-arm64": {"url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-arm64.zip", "sha256": "e182bd1026a6811c5ef22d8380dcc0bbb78006f752ee911f830f9b418e0da22f"},
+      "win32-x64": {"url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip", "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"}
+    }
+  },
+  "rustc": {
+    "version": "1.101.0",
+    "artifacts": {
+      "darwin-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-aarch64-apple-darwin.tar.xz", "sha256": "363255fc6383e76914f449499d3262fffa7cedbd1f3141f43a042656372ed1f4"},
+      "darwin-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-x86_64-apple-darwin.tar.xz", "sha256": "d61902508b0d27d80202540b96326879125dbb2c64c87094f095b471d6084f13"},
+      "linux-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-aarch64-unknown-linux-gnu.tar.xz", "sha256": "accc191a7172350b5e14938f3469e56eabd61be07633546dbd7d8191d226a16a"},
+      "linux-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-x86_64-unknown-linux-gnu.tar.xz", "sha256": "e4b015cbd2cc8abd44ab79e97f813e9f6053069ef1cb3093829d2f25e1a6baed"},
+      "win32-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-aarch64-pc-windows-msvc.tar.xz", "sha256": "247e3323946b3568354bf10d04338805b8db468891d6361c0bc1ede09f5d2de4"},
+      "win32-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-x86_64-pc-windows-msvc.tar.xz", "sha256": "53cc02e86e43f2c41a73a12f4e585ba17421cb3dab492c88cf92152d0a74ac6e"}
+    }
+  },
+  "cargo": {
+    "version": "1.101.0",
+    "artifacts": {
+      "darwin-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-aarch64-apple-darwin.tar.xz", "sha256": "b0605e3bfa84d23e6566f91c8b7451b75f45ea20bb43ebb86c646c48ddfc6d37"},
+      "darwin-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-x86_64-apple-darwin.tar.xz", "sha256": "af6b1252140c0588bb43a0e443844dc7969996afc3212ffcccee4a2fc3d28fa9"},
+      "linux-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-aarch64-unknown-linux-gnu.tar.xz", "sha256": "4fcfeadf7d1bf075a53fc34f2aa9bbecb8e31eb67b94703238b7c74ce6583dd8"},
+      "linux-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-x86_64-unknown-linux-gnu.tar.xz", "sha256": "3e345d27736d3fd84da125f6d9023c493bceaa3a8a6d5007cb3988a28fbca20e"},
+      "win32-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-aarch64-pc-windows-msvc.tar.xz", "sha256": "26acddfcc7d09f1a7c3365f759d30c0f02d8e1c179c9fcc96f54c2102bd38a35"},
+      "win32-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-x86_64-pc-windows-msvc.tar.xz", "sha256": "1b76b2463ca8f8f1635cbcc423ab392ae3177fa4c4adde185418fc6983b1d43a"}
+    }
+  },
+  "rust-std": {
+    "version": "1.101.0",
+    "artifacts": {
+      "darwin-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-aarch64-apple-darwin.tar.xz", "sha256": "7122678529507c84881fe191fa2be6d28014b9cbf73723853d161680bffe2b0d"},
+      "darwin-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-x86_64-apple-darwin.tar.xz", "sha256": "7ba6198488cbb87776cabcb0b711f885a2f3e7fa8ec33b121c48f52c880a01f3"},
+      "linux-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-aarch64-unknown-linux-gnu.tar.xz", "sha256": "dab6c2ead08407a4c2ab2b28939811caa30d52d5119ef514f38cbef621748926"},
+      "linux-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-x86_64-unknown-linux-gnu.tar.xz", "sha256": "6114df92459b012144a6cdefd7779549344a115cb145d55541a51cba7719b3b4"},
+      "win32-arm64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-aarch64-pc-windows-msvc.tar.xz", "sha256": "e775fd7d0900a0c5f9ac34914cc02bc984d195d764c09459b76c1b56fc84ba99"},
+      "win32-x64": {"url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-x86_64-pc-windows-msvc.tar.xz", "sha256": "449e2e577f4b3418d6e121bd7f17825819ea2c19daae07b8aedfe6ed52d01378"}
+    }
+  }
+}

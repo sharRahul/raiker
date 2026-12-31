@@ -227,7 +227,7 @@ integrity limitation (`runner_publisher.py`).
 |---|---|---|---|---|---|
 | IN-1 | Working installers per supported OS | 🟡 | P0 | S | The current unsigned matrix passed, including `macos-15`; rerun the full signed candidate on the exact release commit. |
 | IN-2 | Dependencies installed or guided | 🟡 | P0 | M | Bubblewrap/AppArmor on Linux: the setup check names the exact package command per distro and offers **Copy command**. WSL2 Ubuntu Base download from Settings with checksum. llama.cpp and the speech engines are installed by Raiker on demand (done for llama.cpp in PR #245; speech engines in the voice V1 change, with the catalogue pins listed under VD-1) |
-| IN-3 | Signing and runner authenticity | ⏭ | P0 | M | **Moved to beta.2 (owner, 2026-11-08).** A real Windows code-signing certificate and an Apple Developer ID wait for beta.2. Until then, the self-signed Windows and GPG Linux signing that already passes stays in the pipeline. **2026-11-07:** `signing: require-except-macos` signs Windows (self-signed beta certificate) and Linux (GPG), and every signed installer is checked against the identities pinned in `desktop/signing/identities.json`; signed candidate run [42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211) passed on every target ([FIXED-1320](FIXED_ITEMS.md#fixed-1320--both-authenticode-readers-handed-powershell-a-path-it-throws-away-in-3-found-this-round), [FIXED-1321](FIXED_ITEMS.md#fixed-1321--windows-and-linux-builds-could-not-be-signed-without-an-apple-identity-and-nothing-checked-the-signer-in-3)). Still required: a CA-issued Authenticode certificate, then `WINDOWS_PUBLISHER_PINS` and `publisher_verified`; an Apple Developer ID for macOS (TO_BE_FIXED, *Windows builds are signed with a self-signed beta certificate*) |
+| IN-3 | Signing and runner authenticity | ⏭ | — | M | **No longer needed for a release (owner, 2026-12-30).** Stable and beta releases publish without platform certificates; signing stays optional. **Moved to beta.2 (owner, 2026-11-08).** A real Windows code-signing certificate and an Apple Developer ID wait for beta.2. Until then, the self-signed Windows and GPG Linux signing that already passes stays in the pipeline. **2026-11-07:** `signing: require-except-macos` signs Windows (self-signed beta certificate) and Linux (GPG), and every signed installer is checked against the identities pinned in `desktop/signing/identities.json`; signed candidate run [42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211) passed on every target ([FIXED-1320](FIXED_ITEMS.md#fixed-1320--both-authenticode-readers-handed-powershell-a-path-it-throws-away-in-3-found-this-round), [FIXED-1321](FIXED_ITEMS.md#fixed-1321--windows-and-linux-builds-could-not-be-signed-without-an-apple-identity-and-nothing-checked-the-signer-in-3)). Still required: a CA-issued Authenticode certificate, then `WINDOWS_PUBLISHER_PINS` and `publisher_verified`; an Apple Developer ID for macOS (TO_BE_FIXED, *Windows builds are signed with a self-signed beta certificate*) |
 | IN-4 | Upgrades, rollback, clean uninstall | 🟡 | P0 | M | Upgrade from the last user-delivered build through the supported update path per offered target; a downgrade path that restores the previous app while the schema generation is unchanged (the store already refuses a newer schema — `store_schema_newer`); uninstall removes the sandbox accounts, WFP filter and runner grants on Windows |
 | IN-5 | First launch in clean environments | 🟡 | P0 | M | Run T-01 with the candidate in GitHub Actions on each offered target. Use a disposable CI-managed VM for OS versions or interactive paths missing from the hosted matrix. Record results in Appendix D |
 
@@ -667,6 +667,8 @@ publication. Prior evidence retains its original commit and scope.
 - **2026-11-25** — Done: Build runs declared checks itself (BD-1 evidence path, FIXED-1558) and projects get their own folder (FIXED-1559); local Ollama through its own API with a sized context (MD-1/MD-2, FIXED-1556); owner-added MCP servers run as the owner with a per-server allow (PL-4 note, FIXED-1561, FIXED-1562); Windows uses WSL2 by itself when set up (SB-1 workaround, FIXED-1563); `raiker doctor` (FIXED-1552); twenty-nine error messages finished (UX, FIXED-1544, FIXED-1550, FIXED-1553). Pending for the beta: SB-1's account gaps, SB-5/SB-6, the published-build journeys (§10), the release itself (§2).
 - **2026-11-08** — Connectors: browser sign-in for Gmail, Google Calendar and Outlook (FIXED-1346), a governed Outlook read connector (FIXED-1347), and a one-click GitHub App registration link.
 - **2026-11-08** — MD-1: Anthropic, OpenAI, OpenRouter, Ollama and LM Studio each completed a live tool-using Chat turn with the owner's keys, entered through the UI. GPT-5 was unusable before FIXED-1343; output limits were measured and set (FIXED-1344).
+- **2026-12-30** — Owner removed platform signing (Apple, Windows and Linux) as a release
+  requirement: IN-3. [Releasing](../guide/releasing.md#publishing-a-release).
 - **2026-11-08** — Owner moved signing (a real certificate and an Apple Developer ID), fresh-VM installs, macOS hardware and the AMD GPU run to beta.2: IN-3, IN-5 and SB-2 are now ⏭, and so is the AMD half of MD-2.
 - **2026-11-08** — BD-5 closed: Qwen3-8B on the owner's GPU fixed a failing test with the check verified, three runs out of three. The runs found eight defects, all fixed (FIXED-1334 to FIXED-1342).
 - **2026-11-08** — BD-5 live runs on the owner's GPU found four defects, all fixed (FIXED-1334 to FIXED-1337).
@@ -1074,10 +1076,10 @@ Local evidence is retained under `output/linux-beta/` (ignored build output):
 
 | Journey | This run | Still required for acceptance |
 |---|---|---|
-| T-01 | Source-host first-run wizard passed, including Voice → Not now and truthful model-deferred state | Fresh installed candidate, permitted useful model and first-task receipt |
-| T-03 | Actual host restart drill passed with a scripted model | Calendar/preferences/draft itinerary scenario with a real model, repeated on fresh state |
-| T-04 | Forget/suppression regressions passed | Correction/forget/repeated relevant task in the installed UI with real inference and receipts |
-| T-08 | Authorized `sharRahul/raiker-test-sandbox` returns 404 to this session; previous creation attempt returned 403 | Repository access, actual bug/branch/check/push/draft-PR receipt; no merge |
+| T-01 | **Passed 2026-12-31** on a packaged macOS app with a new workspace and a local 9B model; first answer after 95 s | Repeat on the signed release candidate and on Windows |
+| T-03 | **Passed 2026-12-31 after a fix** on the packaged macOS app: the host was killed mid-step, state was kept, nothing was sent, and the step was retried to completion. Calendar facts were made up and imported to memory | A connected calendar; repeat on the release candidate |
+| T-04 | **Passed 2026-12-31** on the packaged macOS app with a local 9B model: one fact corrected, one forgotten, and a new chat used the right ones | Repeat on the release candidate |
+| T-08 | **Partly passed 2026-12-31** on the packaged macOS app: issue read, branch, fix, tests, review, Apply and commit. `main` and the remote were unchanged | Push and draft pull request on a GitHub repository made for tests; no merge |
 | T-13 | Stop, control and provider-fault regressions passed | Real goal with children/pending effects, resume revalidation, and time/cost pause receipts |
 | T-14 | Keyboard traversal and 200% zoom passed; screenshots inspected | Screen reader and three first-time evaluators; complete start/approve/stop/find/recover scenario |
 | T-15 | Native adversarial, privacy/recovery, provider socket faults and actual storage exhaustion passed | Full hostile-content/expired-provider/duplicate-trigger journey on the installed exact candidate |
@@ -1530,7 +1532,7 @@ has not been run. **BLOCKED** names the blocker. Nothing here is inferred from
 another platform.
 
 Builds are unsigned until the release owner configures the signing identities
-([Releasing](../guide/releasing.md#publishing-a-signed-release)), so every
+([Releasing](../guide/releasing.md#publishing-a-release)), so every
 row below is for an **unsigned** build.
 
 ### Matrix

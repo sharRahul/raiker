@@ -20,6 +20,9 @@ future work*:
   this task** on the approval card, so it applies there under Standard and
   Within limits; Careful asks anyway, because its turn-level ``ask`` sends
   every change to the owner before any rule is consulted.
+  A conversation rule may also name one exact command (``command``). That is
+  *don't ask again in this conversation* on the card, and the one rule Careful
+  honours: the owner answered it there, for those very words.
 * ``project`` — conversations filed in one project whose profile is **Within
   limits**.
 * ``future`` — any conversation whose profile is **Within limits**.
@@ -34,7 +37,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable
-from typing import Any, Literal, cast
+from typing import Any, Literal, NotRequired, cast
 from urllib.parse import urlsplit
 
 from typing_extensions import TypedDict
@@ -70,6 +73,24 @@ _ACCOUNT_KEYS = ("account_id", "account")
 _ATTACHMENT_KEYS = ("attachments", "attachment", "files")
 
 
+class CommandLimit(TypedDict):
+    command: str
+    cwd: str
+    background: bool
+
+
+def exact_command(arguments: dict[str, Any]) -> CommandLimit | None:
+    """The one shell call *arguments* describe, or ``None`` without a command."""
+    command = arguments.get("command")
+    if not isinstance(command, str) or not command.strip():
+        return None
+    return {
+        "command": command.strip(),
+        "cwd": str(arguments.get("cwd") or ""),
+        "background": bool(arguments.get("background")),
+    }
+
+
 class GrantLimits(TypedDict):
     scope: Scope
     session_id: str | None
@@ -79,6 +100,9 @@ class GrantLimits(TypedDict):
     max_uses: int
     attachments: bool
     sensitive_asks: bool
+    #: One shell call, exactly: its command, folder and whether it runs in the
+    #: background. Only ever read from an approval, never from a request.
+    command: NotRequired[CommandLimit]
 
 
 class LimitsError(ValueError):
@@ -102,6 +126,7 @@ def clean(
     *,
     session_id: str | None = None,
     project_id: str | None = None,
+    command: CommandLimit | None = None,
 ) -> tuple[GrantLimits, int]:
     """Validate the limits the owner chose; returns them and the expiry in hours.
 
@@ -155,6 +180,10 @@ def clean(
         # Sensitive content asks unless the owner says otherwise, explicitly.
         "sensitive_asks": bool(raw.get("sensitive_asks", True)),
     }
+    if command is not None:
+        if scope != "conversation":
+            raise LimitsError("grant_limit_scope_invalid")
+        limits["command"] = command
     return limits, hours
 
 
@@ -294,6 +323,8 @@ def uncovered_reason(
         return "grant_limit_scope_invalid"
     if use_count >= int(limits.get("max_uses") or 0):
         return "grant_limit_uses_spent"
+    if "command" in limits and exact_command(arguments) != limits["command"]:
+        return "grant_limit_other_command"
     allowed = limits.get("targets") or []
     if allowed:
         reached = action_targets(arguments)
@@ -324,6 +355,8 @@ def describe(limits: GrantLimits | None, *, use_count: int = 0) -> list[str]:
             "future": "In conversations set to Within limits",
         }.get(str(scope), "Covers nothing: its limits could not be read")
     ]
+    if "command" in limits:
+        lines.append(f"Only the command {limits['command']['command']}")
     if limits.get("targets"):
         lines.append("Only to " + ", ".join(limits["targets"]))
     if limits.get("account"):

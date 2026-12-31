@@ -4,7 +4,7 @@
   import { onMount } from "svelte";
   import Icon from "../../components/Icon.svelte";
   import { api } from "../../api";
-  import { quitDesktopForUpdate } from "../../desktopShell";
+  import { AFTER_DOWNLOAD, applyHostUpdate } from "../../hostUpdateApply";
   import type { UpdateStatusView } from "../../apiTypes";
   import { clientBuild, clientIsStale, describeBuild } from "../../buildIdentity";
   import { formatBytes } from "../../projectLifecycle";
@@ -26,7 +26,7 @@
   const STATE_LABELS: Record<string, string> = {
     source_checkout: "Not an installed release",
     no_channel: "No channel pinned",
-    unsigned_build: "Unsigned build — not eligible",
+    unsigned_build: "Not checked yet",
     not_checked: "Not checked yet",
     up_to_date: "Checked — nothing newer offered",
     available: "A newer release is offered",
@@ -96,40 +96,28 @@
   }
   async function apply() {
     busy = "applying"; notice = null;
-    try {
-      const result = await api.applyHostUpdate(confirm);
-      // A deferral answers with the host's waiting work, not an update status;
-      // the panel keeps the status it already shows.
-      if ("installation" in result) update = result;
-      if (result.ok && "installation" in result) {
-        /*
-         * REM-SET-UPDATES — what this response actually establishes is that a
-         * detached helper was started. It said "Installing …", which is a claim
-         * about an installation that has not begun: the helper waits for this
-         * process to exit before it re-checks the channel, verifies the bundle
-         * and replaces any files. An owner who reads "Installing" and then
-         * force-quits believes they interrupted an install rather than a
-         * handover.
-         */
-        notice =
-          `The verified update helper for ${result.version ?? "this update"} has started. Raiker will close, ` +
-          "and the helper verifies the signed bundle before it replaces anything. " +
-          "Nothing on this installation has changed yet.";
-        // In the desktop window, step aside so the updated version can open.
-        quitDesktopForUpdate();
-      } else if (result.reason_code === "waiting_work") {
-        confirm = true;
-        notice = "An update would interrupt work in progress. Select Update and restart again to confirm.";
-      } else notice = result.message;
-    } catch (error) { notice = failure("The update handover was not confirmed", "The helper may already have started.", "Reopen Updates and check the installed version before restarting the update.", error); }
-    finally { busy = null; }
+    const outcome = await applyHostUpdate(confirm);
+    if (outcome.status !== null) update = outcome.status;
+    confirm = outcome.confirm;
+    notice = outcome.message;
+    busy = null;
+  }
+  async function setNotify(enabled: boolean) {
+    if (update === null) return;
+    const before = update.notify;
+    update.notify = enabled;
+    try { await api.setUpdateNotice({ enabled }); }
+    catch (error) {
+      update.notify = before;
+      notice = failure("The setting was not saved", "Raiker keeps doing what it did before.", "Try again.", error);
+    }
   }
   onMount(load);
 </script>
 
 <header class="section-heading"><h2>Updates</h2></header>
 <section class="settings-card" aria-label="Raiker updates">
-  <div class="card-heading"><h3>Signed updates</h3></div>
+  <div class="card-heading"><h3>This version</h3></div>
   {#if update === null}
     {#if notice}
       <button class="secondary" onclick={load}>Retry update status</button>
@@ -138,6 +126,16 @@
     {/if}
   {:else}
     <p class="description">{update.message}</p>
+    {#if update.download}
+      {#if update.download.notes}<p class="release-notes">{update.download.notes}</p>{/if}
+      <p class="description">
+        Update downloads the installer{update.download.size === null ? "" : ` (${formatBytes(update.download.size)})`} in your
+        browser. Quit Raiker, then open the file. Your data is kept.
+      </p>
+      <a class="btn btn-primary" href={update.download.url} target="_blank" rel="noopener noreferrer" onclick={() => (notice = AFTER_DOWNLOAD)}>
+        <Icon name="download" size="sm" /> Update
+      </a>
+    {/if}
     <dl>
       <div><dt>Installed build</dt><dd>{buildLabel}</dd></div>
       <div><dt>Release stage</dt><dd>{stageLabel}</dd></div>
@@ -149,7 +147,7 @@
           {clientBuild === update.installation.version ? `${describeBuild(clientBuild, null)} (same as host)` : describeBuild(clientBuild, null)}
         </dd>
       </div>
-      <div><dt>Channel</dt><dd>{update.channel ? update.channel.channel : "Not configured"}</dd></div>
+      {#if update.channel}<div><dt>Channel</dt><dd>{update.channel.channel}</dd></div>{/if}
       {#if update.recovery_points.length}
         <!-- DEC-21 Updates — a rollback is only as good as whether that build can
              open this workspace's data. An older build refuses a database a newer
@@ -190,7 +188,7 @@
         <dd>{STATE_LABELS[update.state] ?? update.state}</dd>
       </div>
       <div>
-        <dt>Channel last checked</dt>
+        <dt>Last checked</dt>
         <dd>{checkedLabel}</dd>
       </div>
     </dl>
@@ -233,6 +231,18 @@
     <Icon name="refresh" size="sm" /> {busy === "checking" ? "Checking…" : "Check for updates"}
   </button>
   {#if notice}<p class="notice" role="status">{notice}</p>{/if}
+  {#if update?.installation.packaged}
+    <div class="setting-row">
+      <div>
+        <h3 id="notify-updates">Tell me about new versions</h3>
+        <p>Looks once a day while Raiker is open. Nothing about you or your work is sent.</p>
+      </div>
+      <input
+        class="switch-input" type="checkbox" role="switch" aria-labelledby="notify-updates"
+        checked={update.notify} onchange={(e) => void setNotify(e.currentTarget.checked)}
+      />
+    </div>
+  {/if}
 </section>
 
 <style>
@@ -249,6 +259,13 @@
   .settings-card :global(dt) { color: var(--text-2); font-size: var(--text-sm); }
   .settings-card :global(dd) { margin: 0; color: var(--text-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .points { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+  .setting-row h3 { margin: 0; }
+  .setting-row p { color: var(--text-2); margin: 0.3rem 0 0; font-size: var(--text-sm); }
   .notes-heading { margin: 0.5rem 0 0.2rem; font-size: var(--text-sm); }
   .release-notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; }
+  /* A phone: a 9rem label column left the value too narrow for one word. */
+  @media (max-width: 40rem) {
+    .settings-card :global(dl > div) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  }
 </style>

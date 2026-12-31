@@ -53,6 +53,7 @@ What this is, exactly:
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import hashlib
 import json
@@ -70,7 +71,7 @@ from sqlcipher3 import dbapi2 as sqlite3  # type: ignore[import-untyped]
 
 from raiker.auth.app_key import app_key_path, ensure_app_key
 from raiker.contracts.ids import new_id, utc_now
-from raiker.storage.internal_paths import internal_io_path
+from raiker.storage.internal_paths import display_path, internal_io_path
 from raiker.storage.migrations import SCHEMA_GENERATION
 
 MANIFEST = "manifest.json"
@@ -700,23 +701,89 @@ class RestoredWorkspace:
     command: str
     #: Deletions recorded after the backup and applied to the copy, by kind.
     deletions_applied: dict[str, int]
+    #: Whether every deletion made since is known to be among them. False when
+    #: the workspace's own database could not be read to check.
+    deletions_checked: bool
 
 
-def _reapply_after(workspace_root: Path, journal_root: Path, created_at: str) -> dict[str, int]:
-    """Open the restored store at ``workspace_root`` and replay ``journal_root``'s later deletions."""
-    from raiker.storage.deletion_journal import read_deletions, reapply_deletions
+def _waiting_deletions(database: Path, key_hex: str) -> list[dict[str, Any]] | None:
+    """Deletions a set-aside database had not journalled, or ``None`` if it cannot say.
+
+    A database a newer Raiker shaped still opens this way, and so does one with
+    damage elsewhere in the file. Read-only: the file is kept as it was found.
+    """
+    try:
+        connection = sqlite3.connect(f"{Path(display_path(database)).as_uri()}?mode=ro", uri=True)
+        try:
+            connection.execute(f"PRAGMA key = \"x'{key_hex}'\"")
+            cursor = connection.execute(
+                """SELECT kind, object_id, owner_principal_id, at, source_session_id
+                   FROM pending_deletions ORDER BY pending_id"""
+            )
+            names = [column[0] for column in cursor.description]
+            return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+        finally:
+            connection.close()
+    except (sqlite3.Error, MemoryError):  # a file that is not a database raises either
+        return None
+
+
+def _reapply_after(
+    workspace_root: Path, journal_root: Path, created_at: str, set_aside: Path | None = None
+) -> tuple[dict[str, int], bool]:
+    """Open the restored store at ``workspace_root`` and replay ``journal_root``'s later deletions.
+
+    Answers what was applied, and whether every deletion is known to be covered.
+    ``set_aside`` is the database this one replaces, for a restore in place.
+    """
+    from raiker.storage.deletion_journal import (
+        Deletion,
+        adopt_deletions,
+        flush_deletions,
+        read_deletions,
+        reapply_deletions,
+    )
     from raiker.storage.sqlite import SQLiteStore, invalidate_workspace_connections
 
-    deletions = read_deletions(journal_root, after=created_at)
+    noted: list[dict[str, Any]] | None = []
+    if set_aside is not None:
+        noted = _waiting_deletions(set_aside, _key_hex(workspace_root))
+        checked = noted is not None
+    else:
+        # Beside a workspace that opens: what it could not journal yet goes
+        # first. A copy that would bring one back is refused, not handed over.
+        waiting: int | None = None
+        with contextlib.suppress(Exception):  # it will not open, so it cannot say
+            waiting = flush_deletions(SQLiteStore(journal_root), within=None)
+        if waiting:
+            raise BackupError(
+                "deletions_not_recorded",
+                "Raiker could not record some deletions, so this copy would bring them back. "
+                "Free some disk space, then restore again.",
+            )
+        checked = waiting is not None
     store = SQLiteStore(workspace_root)
     try:
-        applied = reapply_deletions(store, deletions)
+        if noted:
+            # Carried over first, so they outlive the file they were noted in
+            # even while the journal still cannot be written.
+            adopt_deletions(store, noted)
+            flush_deletions(store, within=None)
+        deletions = read_deletions(journal_root, after=created_at)
+        deletions += [
+            Deletion(
+                row["kind"], row["object_id"], row["owner_principal_id"], row["at"], row["source_session_id"]
+            )
+            for row in noted or ()
+            if row["at"] >= created_at
+        ]
+        applied = reapply_deletions(store, sorted(set(deletions), key=lambda entry: entry.at))
         # A sign-in revoked after the backup was taken is not journalled, and
         # the copy holds it as live. Every restored sign-in is revoked before
         # the restore is published: the owner signs in again.
         with store.connect() as connection:
             connection.execute("UPDATE api_sessions SET revoked = 1 WHERE revoked = 0")
-        return applied
+        return applied, checked
     finally:
         invalidate_workspace_connections(workspace_root)
 
@@ -761,7 +828,7 @@ def restore_backup(workspace_root: Path, backup_id: str) -> RestoredWorkspace:
             raise BackupError("restore_damaged", integrity[:200])
         # DEC-24 step 5 — the running workspace's later deletions, applied to
         # the copy before anyone opens it.
-        applied = _reapply_after(destination, root, checked.replay_cutoff)
+        applied, deletions_checked = _reapply_after(destination, root, checked.replay_cutoff)
         _integrity, _migrations, counts, _generation = _inspect(runtime / DATABASE, copy_hex)
     except BaseException:
         shutil.rmtree(destination, ignore_errors=True)
@@ -772,6 +839,7 @@ def restore_backup(workspace_root: Path, backup_id: str) -> RestoredWorkspace:
         counts=counts,
         command=f'raiker-web --workspace "{destination}" --port 8766',
         deletions_applied=applied,
+        deletions_checked=deletions_checked,
     )
 
 
@@ -782,6 +850,9 @@ class InPlaceRestore:
     quarantine: str
     counts: dict[str, int]
     deletions_applied: dict[str, int]
+    #: Whether every deletion made since is known to be among them. False when
+    #: the workspace's own database could not be read to check.
+    deletions_checked: bool
 
 
 def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
@@ -888,7 +959,9 @@ def _restore_under_barrier(
         for name in FILE_TREES:
             if (source / name).is_dir():
                 _add_missing(source / name, runtime / name, held / ADDED_JOURNAL, added)
-        applied = _reapply_after(root, root, checked.replay_cutoff)
+        applied, deletions_checked = _reapply_after(
+            root, root, checked.replay_cutoff, set_aside=held / DATABASE
+        )
         integrity, _migrations, counts, _generation = _inspect(live_db, _key_hex(root))
         if integrity != "ok":
             raise BackupError("restore_damaged", integrity[:200])
@@ -915,5 +988,6 @@ def _restore_under_barrier(
         encoding="utf-8",
     )
     return InPlaceRestore(
-        backup_id=backup_id, quarantine=str(held), counts=counts, deletions_applied=applied
+        backup_id=backup_id, quarantine=str(held), counts=counts, deletions_applied=applied,
+        deletions_checked=deletions_checked,
     )

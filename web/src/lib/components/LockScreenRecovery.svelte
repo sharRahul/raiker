@@ -93,6 +93,12 @@
           {deletionsApplied === 1 ? "was" : "were"} applied again.{/if}
         The database that would not open is kept in <code>{restored.quarantine}</code>.
       </p>
+      {#if restored.deletions_checked === false}
+        <p class="sub">
+          That database could not be read to check for recent deletions. Something you deleted after the
+          backup may be back, so look for it once you sign in.
+        </p>
+      {/if}
     </div>
   {:else}
     <p class="sub">

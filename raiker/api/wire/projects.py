@@ -224,6 +224,11 @@ class RoutineDeliveries(TypedDict):
     deliveries: list[RoutineDelivery]
 
 
+class TaskResultsSeen(TypedDict):
+    ok: bool
+    task_id: str
+
+
 class RoutineDeliveryStopped(TypedDict):
     ok: bool
     task_id: str

@@ -20,7 +20,15 @@ export interface MemoryWritePosture {
 
 const ENABLED_STATES = new Set(["enabled_read_only", "enabled_policy_gated", "enabled_runtime"]);
 
-export function memoryWritePosture(gates: CapabilityGateLike[] | null | undefined): MemoryWritePosture {
+/**
+ * `asksFirst` is the owner's *Ask before remembering* setting. With the gate on
+ * Ask it decides whether everyday facts are kept or wait, as the runtime does
+ * (`raiker/memory/auto_keep.py`). Leave it out while it is unread.
+ */
+export function memoryWritePosture(
+  gates: CapabilityGateLike[] | null | undefined,
+  asksFirst?: boolean,
+): MemoryWritePosture {
   if (gates === undefined) {
     return {
       kind: "loading",
@@ -63,7 +71,11 @@ export function memoryWritePosture(gates: CapabilityGateLike[] | null | undefine
   return {
     kind: "proposes",
     headline:
-      "Memory store is on. When Raiker decides something is worth remembering it proposes the exact text, and nothing is stored until you approve it.",
+      asksFirst === undefined
+        ? "Memory store is on. Ask before remembering decides whether everyday facts are kept or wait for you."
+        : asksFirst
+          ? "Memory store is on. Raiker proposes the exact text, and nothing is stored until you approve it."
+          : "Memory store is on. Raiker keeps everyday facts and shows each one with Undo. Personal details and anything that needs a closer look wait for you.",
     action: null,
   };
 }

@@ -1,11 +1,16 @@
 <script lang="ts">
   import { MODEL_SERVING_TABS, MODEL_USAGE_TABS } from "../nav";
   import { dialogKeyboard } from "../dialogKeyboard";
+  import { leaveSurface } from "../dialogMotion";
   import { failure } from "../errorCopy";
   import { MODEL_ADD_SOURCES } from "../modelNavigation";
+  import type { AddOption } from "../addDialog";
+  import { findStartingModel, type StartingModelTry } from "../startingModel";
   import { askConfirm } from "../confirm.svelte";
   import { onDestroy, onMount } from "svelte";
   import EmptyState from "../components/EmptyState.svelte";
+  import ComputerSetup from "../components/ComputerSetup.svelte";
+  import { onAnotherDevice } from "../phone.svelte";
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
   import ProviderLogo from "../components/ProviderLogo.svelte";
@@ -29,9 +34,10 @@
   import {
     providerErrorGuidance,
     unreachableProviderNote,
-    type ProviderErrorGuidance,
   } from "../providerErrors";
-  import { inferenceLabel, inferenceLocation } from "../inferenceLocation";
+  import { modelsNotTurnedOn } from "../modelCatalogue";
+  import { isComparable } from "../modelComparison";
+  import { hostComputer, inferenceLabel, inferenceLocation } from "../inferenceLocation";
   import { modelName, profileModelName } from "../modelPresentation";
   import { readinessLabel, UNPINNED_MODEL } from "../modelReadinessLabels";
   import { modelBetaStatus, withBetaStatus } from "../betaStatus";
@@ -41,20 +47,19 @@
   import { detectionNotice, onReturnToApp } from "../returnAndDetect";
   import { setModels } from "../models.svelte";
   import {
-    connectionRefusal,
     listCatalogue,
     refusedForWorkspace,
     removeConnection,
-    saveConnection as storeConnection,
     saveWorkspace,
-    type ConnectionRefusal,
   } from "../providerConnections";
   import { modelDecisions } from "../surfaceModel.svelte";
   import HuggingFacePanel from "./models/HuggingFacePanel.svelte";
   import ProvidersPanel from "./models/ProvidersPanel.svelte";
+  import LocalModelPick from "../components/LocalModelPick.svelte";
   import MyModels from "./models/MyModels.svelte";
   import ModelComparison from "./models/ModelComparison.svelte";
   import { brand } from "./models/providerBrands";
+  import ConnectForm from "./models/ConnectForm.svelte";
   import ModelDetailsDialog from "./models/ModelDetailsDialog.svelte";
   import RuntimeTab from "./models/RuntimeTab.svelte";
   import ModelPickerDialog from "./models/ModelPickerDialog.svelte";
@@ -79,29 +84,28 @@
 
   /*
    * QUI-L08 — one page, no tabs: the execution profile card, then My models.
-   * Adding a model is a three-step dialog whose second step shows only the
-   * source chosen in the first.
+   * Adding a model is two steps in one dialog: choose who runs it, then the one
+   * thing that choice needs. A provider is chosen by name on the first step, so
+   * nobody has to work out which group it was filed under.
    */
-  const ADD_SOURCES = MODEL_ADD_SOURCES;
-  const SOURCE_SECTIONS: Record<string, readonly ("Local" | "Hosted" | "Advanced")[]> = {
-    local: ["Local"],
-    account: ["Hosted"],
-    custom: ["Advanced"],
-  };
+  const ACCOUNT = "Accounts";
+  const sourceOption = (id: string): AddOption => MODEL_ADD_SOURCES.find((item) => item.id === id)!;
   let adding = $state(false);
+  /** `local`, `huggingface`, `custom`, or a provider's profile id. */
   let addSource = $state<string | null>(null);
+  let addCategory = $state("All");
   let changing = $state(false);
-  let providerQuery = $state("");
-  $effect(() => { void addSource; providerQuery = ""; });
-  const visibleSections = $derived(addSource === null ? [] : (SOURCE_SECTIONS[addSource] ?? []));
 
+  const elsewhere = onAnotherDevice();
   function openAdd(source: string | null) {
-    addSource = source;
+    addCategory = source === "account" ? ACCOUNT : "All";
+    addSource = source === "account" ? null : source;
     adding = true;
   }
   function closeAdd() {
     adding = false;
     addSource = null;
+    signInFor = null;
     if (typeof window !== "undefined" && /[?&]tab=/.test(window.location.hash)) {
       history.replaceState(history.state, "", "#/models");
     }
@@ -124,14 +128,16 @@
     } else if (requested === "add" || requested === "posture") openAdd(requestedSource());
     else if (requested === "huggingface" || requested === "discover") openAdd("huggingface");
   }
-  /** `?source=` on an Add model link, when it names one of the four. */
+  /** `?source=` on an Add model link: where Add model opens. */
   function requestedSource(): string | null {
     const named =
       source ??
       (typeof window === "undefined"
         ? null
         : new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("source"));
-    return ADD_SOURCES.some((item) => item.id === named) ? named : null;
+    // One of the shared addresses, or a provider's own profile id; an id nobody
+    // has simply leaves the list open.
+    return named !== null && /^[a-z0-9.-]+$/i.test(named) ? named : null;
   }
   function tabInHash(): string | null {
     if (typeof window === "undefined" || !/^#\/models(?:[?/]|$)/.test(window.location.hash)) return null;
@@ -266,6 +272,7 @@
       // A full read resets what Advanced routing is editing; the quiet
       // re-read below does not, so a half-made sequence survives it.
       loadRevision += 1;
+      void readInstalled();
     } catch (e) {
       models = null;
       // A 429 is the runtime's own request limiter, not a broken page — and
@@ -285,11 +292,17 @@
     catalogueNotice = null;
     try {
       const refreshed = await api.refreshProviderCatalogues(profileIds);
-      const unavailable = refreshed.providers.filter((provider) => provider.status !== "available");
+      // The host tries every local runtime it knows. One the owner has never
+      // set up is not a failure to report.
+      const own = new Set((models?.profiles ?? []).filter(isComparable).map((profile) => profile.profile_id));
+      const unavailable = refreshed.providers.filter(
+        (provider) => provider.status !== "available" && own.has(provider.profile_id),
+      );
+      const done = refreshed.providers.filter((provider) => provider.status === "available").length;
       catalogueNotice =
         unavailable.length === 0
           ? "Connected provider catalogues refreshed."
-          : `Refreshed ${refreshed.providers.length - unavailable.length} provider${refreshed.providers.length - unavailable.length === 1 ? "" : "s"}; ${unavailable.length} could not be refreshed.`;
+          : `Refreshed ${done} provider${done === 1 ? "" : "s"}; ${unavailable.length} could not be refreshed.`;
       await load();
       onchanged?.();
     } catch {
@@ -302,11 +315,16 @@
   let codexSwitching = $state(false);
   /** The owner's sign-in finished and the account is adopted; reload the card. */
   async function codexConnected(plan: string | null) {
+    const fresh = codexSubscriptionStatus !== "connected";
     codexSwitching = false;
     codexSubscriptionStatus = "connected";
     codexSubscriptionPlan = plan;
     codexSubscriptionNotice = null;
     await load();
+    const profile = models?.profiles.find(isCodexSubscription);
+    if (fresh && adding && profile && !availableModelsFor(profile.profile_id).some((model) => model !== UNPINNED_MODEL)) {
+      await chooseStartingModel(profile.profile_id);
+    }
   }
 
   /** Sign the ChatGPT subscription out of Raiker; Codex keeps its own session. */
@@ -384,35 +402,12 @@
     return { ...list, models: [...new Set(list.models)] };
   }
 
-  // ── Sign-in / connection modal ─────────────────────────────────────
-  // Hosted and Advanced providers present their connection as a focused
-  // sign-in dialog instead of an inline form: a provider-branded card with an
-  // email + API key (the real credential the backend stores) and an advanced
-  // custom-endpoint toggle. The credential is saved once into the encrypted,
-  // per-instance vault and never returned to this view.
+  // ── Connecting a provider ──────────────────────────────────────────
+  // One form (`ConnectForm`), drawn as Add model's second step, or in a dialog
+  // of its own when Reconnect is pressed from My models.
   let signInFor = $state<string | null>(null);
-  let signInApiKey = $state("");
-  let signInAdminApiKey = $state("");
-  // BUG-274 — where an identity-linked key acts. Not a credential, so it is a
-  // plain text field: an owner has to be able to read back what they typed to
-  // check it against the console, and masking it would hide the one thing the
-  // "workspace not recognised" answer asks them to compare.
-  let signInWorkspaceId = $state("");
-  let signInEndpoint = $state("");
-  /** Named endpoints: the owner's own name for a custom endpoint. */
-  let signInLabel = $state("");
-  /** Credential pools: backup keys tried when the primary is throttled or spent. */
-  let signInBackupKeys = $state<string[]>(["", "", ""]);
-  let signInRemoveBackups = $state(false);
-  // Connect with the key already in this provider's environment variable. The
-  // server reports only the variable's name; the value never reaches the page.
-  let signInUseEnvironment = $state(false);
-  // BUG-349 (D3) — dial a link-local answer for this custom endpoint. Off by
-  // default and prefilled from the saved connection, so re-saving keeps it.
-  let signInAllowLinkLocal = $state(false);
   let signInAdvanced = $state(false);
   let signInSaving = $state(false);
-  let signInError = $state<string | null>(null);
   let disconnecting = $state<Record<string, true>>({});
   // BUG-47 — one provider being tested must not disable, or answer for, any
   // other. Both the in-flight flag and the result are per profile id.
@@ -433,95 +428,98 @@
   /** UX-MODEL-04 — My models as the inventory list or as a comparison. */
   let modelsLayout = $state<"list" | "compare">("list");
   let detailsFor = $state<ModelProfile | null>(null);
-  // Governed refusals are policy outcomes, not faults. Hold the reason code so
-  // the dialog can render the control that unblocks it instead of a bare code.
-  let signInGuidance = $state<ProviderErrorGuidance | null>(null);
-
   const signInProfile = $derived(
     models?.profiles.find((p) => p.profile_id === signInFor) ?? null,
   );
 
   function openSignIn(profileId: string, options: { advanced?: boolean } = {}) {
-    signInFor = profileId;
-    signInApiKey = "";
-    signInAdminApiKey = "";
-    signInWorkspaceId = "";
-    signInEndpoint = "";
-    signInLabel = models?.profiles.find((p) => p.profile_id === profileId)?.connection_label ?? "";
-    signInBackupKeys = ["", "", ""];
-    signInRemoveBackups = false;
-    signInUseEnvironment = false;
-    signInAllowLinkLocal =
-      models?.profiles.find((p) => p.profile_id === profileId)?.allows_link_local === true;
+    // Inside Add model the form takes the step's place, so one dialog never
+    // opens over another; the panel it was reached from closes for the same
+    // reason.
+    detailsFor = null;
     // BUG-274 — a readiness answer that says "add the workspace ID to this
     // connection" has to land on the box, not three clicks away from it.
     signInAdvanced = options.advanced === true;
-    signInError = null;
-    signInGuidance = null;
+    signInFor = profileId;
   }
   function closeSignIn() {
-    if (signInSaving) return;
-    signInFor = null;
-    signInApiKey = "";
-    signInAdminApiKey = "";
-    signInWorkspaceId = "";
-    signInEndpoint = "";
-    signInError = null;
-    signInGuidance = null;
+    if (!signInSaving) signInFor = null;
   }
 
-  async function saveConnection(profileId: string) {
-    signInSaving = true;
-    signInError = null;
-    signInGuidance = null;
+  /** The model Raiker is testing for a provider that was just connected. */
+  let starting = $state<{ profileId: string; attempt: StartingModelTry | null } | null>(null);
+  let startNotice = $state<{ profileId: string; text: string } | null>(null);
+
+  async function connected(profileId: string) {
+    // A connection that already has models keeps them; only a new one needs a
+    // first model, and only Add model is a place that offers to choose it.
+    const kept = availableModelsFor(profileId).filter((model) => model !== UNPINNED_MODEL);
+    const needsModel = adding && kept.length === 0;
+    if (needsModel) starting = { profileId, attempt: null };
+    signInFor = null;
+    await load();
+    if (needsModel) await chooseStartingModel(profileId);
+    else if (adding) {
+      // A provider connected again keeps its model, and a new connection put
+      // that model's last check aside. Look again, so the answer is current.
+      const model = models?.profiles.find((p) => p.profile_id === profileId && p.selected)?.model ?? kept[0];
+      starting = { profileId, attempt: { model, index: 1, total: 1 } };
+      try {
+        await api.checkModelReadiness(profileId, model);
+        await load();
+      } catch {
+        // The row still says what is known; the model is checked again on use.
+      } finally {
+        starting = null;
+      }
+    }
+  }
+
+  async function chooseStartingModel(profileId: string) {
+    const profile = models?.profiles.find((item) => item.profile_id === profileId);
+    if (!profile) {
+      starting = null;
+      return;
+    }
+    starting = { profileId, attempt: null };
+    startNotice = null;
+    testResults = without(testResults, profileId);
+    workspaceRefused = without(workspaceRefused, profileId);
+    const outcome = await findStartingModel(profileId, {
+      ontry: (attempt) => (starting = { profileId, attempt }),
+      stopped: () => !adding,
+    });
     try {
-      // Email is captured for a friendlier sign-in feel but only the API key
-      // and optional endpoint are stored server-side (the backend vault has no
-      // email field). Keeping it in the UI only avoids sending unused PII.
-      const outcome = await storeConnection(profileId, {
-        endpoint: signInEndpoint,
-        apiKey: signInApiKey,
-        adminApiKey: signInAdminApiKey,
-        workspaceId: signInWorkspaceId,
-        label: signInLabel,
-        useEnvironmentCredential: signInUseEnvironment,
-        allowLinkLocal: signInAllowLinkLocal,
-        backupApiKeys: signInRemoveBackups
-          ? []
-          : signInBackupKeys.some((key) => key.trim())
-            ? signInBackupKeys.filter((key) => key.trim())
-            : null,
-      });
-      if (!outcome.ok) throw outcome;
-      signInApiKey = "";
-      signInAdminApiKey = "";
-      signInWorkspaceId = "";
-      signInEndpoint = "";
-      signInFor = null;
-      // Found while proving BUG-274 live. **Reconnect** is reached through
-      // Details, and saving left that modal sitting over the card it had just
-      // changed — so the owner's next action (Test, Select models…) hit an
-      // overlay instead of the control they were aiming at. The live harness
-      // had been closing it by hand since FIXED-141, which made it look like a
-      // test concern rather than the interface defect it is.
-      detailsFor = null;
-      await load();
+      if (outcome.status === "found") {
+        // The first model an owner connects becomes the default. After that the
+        // default is theirs, and a new provider never replaces it.
+        if (inForce === null) {
+          await api.selectModel(profileId, outcome.model);
+          // Choosing a model puts its last check aside, so look once more:
+          // the model that just answered must not read as unavailable.
+          await api.checkModelReadiness(profileId, outcome.model).catch(() => undefined);
+        } else await api.setAvailableModels(profileId, [outcome.model]);
+        await load();
+        onchanged?.();
+      } else if (outcome.status === "unlisted") {
+        const answer = outcome.list
+          ? testNote(profile, outcome.list)
+          : `Raiker could not read ${providerName(profile.provider)}'s models. Choose Test connection to try again.`;
+        testResults = { ...testResults, [profileId]: answer };
+        noteWorkspaceRefusal(profileId, outcome.reasonCode);
+      } else if (outcome.status === "none") {
+        startNotice = {
+          profileId,
+          text: `${providerName(profile.provider)} is connected, but none of the ${outcome.tried} models Raiker tried answered. Choose one yourself.`,
+        };
+      }
     } catch (e) {
-      // BUG-319 — the refusal is read the way setup reads it.
-      const refusal = isConnectionRefusal(e) ? e : connectionRefusal(e);
-      signInGuidance = refusal.guidance;
-      // BUG-274 — the remediation names a field, so open the section holding
-      // it. An answer that says "add the workspace ID" while the box is folded
-      // away is the same dead end the old copy was.
-      if (refusal.workspaceRefused) signInAdvanced = true;
-      signInError =
-        signInGuidance !== null
-          ? null
-          : refusal.status !== null
-            ? `Sign-in did not connect (${refusal.status}${refusal.reasonCode ? `: ${refusal.reasonCode}` : ""}). No account was added. Try signing in again.`
-            : "Sign-in did not connect. No account was added. Check that Raiker is running, then try again.";
+      startNotice = {
+        profileId,
+        text: failure("The model was not saved", `${providerName(profile.provider)} is still connected.`, "Choose a model yourself.", e),
+      };
     } finally {
-      signInSaving = false;
+      starting = null;
     }
   }
 
@@ -756,10 +754,6 @@
       workspaceRefused = { ...workspaceRefused, [profileId]: true };
   }
 
-  function isConnectionRefusal(value: unknown): value is ConnectionRefusal {
-    return typeof value === "object" && value !== null && (value as { ok?: unknown }).ok === false;
-  }
-
   // A short chip label for the exact readiness state, so a card says what a
   // check actually found instead of only whether a credential is stored.
   function readinessChip(profile: ModelProfile): string | null {
@@ -828,6 +822,23 @@
     } finally {
       routingBusy = false;
     }
+  }
+
+  /** What each local server says it has installed, by profile. */
+  let installed = $state.raw<Record<string, string[]>>({});
+  async function readInstalled() {
+    const local = (models?.profiles ?? []).filter(
+      (p) => p.local_only && p.provider_running === true,
+    );
+    const found = await Promise.all(
+      local.map(async (p) => {
+        const outcome = await listCatalogue(p.profile_id);
+        // A server that will not say keeps the last answer this page had.
+        const names = outcome.ok && outcome.list.status === "available" ? outcome.list.models : installed[p.profile_id];
+        return [p.profile_id, names ?? []] as const;
+      }),
+    );
+    installed = Object.fromEntries(found);
   }
 
   async function select(profileId: string, model = "") {
@@ -919,16 +930,70 @@
     return stored === "Off" ? "Off" : "Off until connected";
   }
 
-  function sectionFor(profile: ModelProfile): "Local" | "Hosted" | "Advanced" {
-    if (
-      profile.provider === "openrouter" ||
-      profile.provider === "huggingface" ||
-      profile.provider === "ollama-cloud" ||
-      profile.provider === "openai-compatible"
-    )
-      return "Advanced";
-    return profile.requires_network ? "Hosted" : "Local";
+  const HOSTED_ROUTERS = ["openrouter", "huggingface", "ollama-cloud"];
+  function sectionFor(profile: ModelProfile): "local" | "account" | "custom" {
+    if (profile.provider === "openai-compatible") return "custom";
+    return profile.requires_network || HOSTED_ROUTERS.includes(profile.provider) ? "account" : "local";
   }
+
+  /**
+   * Named custom endpoints. Raiker ships four OpenAI-compatible slots; the
+   * first empty one is offered, so four identical blank cards never stand in
+   * for one choice.
+   */
+  const customEndpoints = $derived(
+    (models?.profiles ?? []).filter((profile) => profile.provider === "openai-compatible"),
+  );
+  /** Providers most owners arrive with an account for, first; then the rest. */
+  const FIRST_PROVIDERS = ["anthropic", "openai", "chatgpt-codex", "gemini", "openrouter"];
+  const rank = (profile: ModelProfile) => {
+    const index = FIRST_PROVIDERS.indexOf(profile.provider);
+    return index === -1 ? FIRST_PROVIDERS.length : index;
+  };
+  const accountProfiles = $derived(
+    (models?.profiles ?? []).filter((p) => sectionFor(p) === "account").sort((a, b) => rank(a) - rank(b)),
+  );
+  function accountOption(profile: ModelProfile): AddOption {
+    const name = providerName(profile.provider);
+    return {
+      id: profile.profile_id,
+      // The download below is called Hugging Face too; this one runs there.
+      name: profile.provider === "huggingface" ? "Hugging Face Inference" : profileLabel(profile),
+      category: ACCOUNT,
+      description: isCodexSubscription(profile)
+        ? "Sign in with your ChatGPT plan. No key needed."
+        : profile.provider === "openrouter"
+          ? "One key for models from many companies."
+          : `Use your ${name} key.`,
+      note: isConnected(profile) ? "Connected" : isBetaSupportedProvider(profile.provider) ? null : "Experimental",
+    };
+  }
+  const addOptions = $derived<AddOption[]>([
+    sourceOption("local"),
+    ...accountProfiles.filter((p) => rank(p) < FIRST_PROVIDERS.length).map(accountOption),
+    sourceOption("huggingface"),
+    sourceOption("custom"),
+    ...accountProfiles.filter((p) => rank(p) === FIRST_PROVIDERS.length).map(accountOption),
+  ]);
+  const addProfile = $derived(accountProfiles.find((p) => p.profile_id === addSource) ?? null);
+  /** The rows the open step draws: one provider, or the owner's own servers. */
+  const stepProfiles = $derived(
+    addProfile !== null
+      ? [addProfile]
+      : addSource === "custom"
+        ? customEndpoints.filter(isConnected)
+        : [],
+  );
+  /** The provider whose form the step shows instead of a row, if any. */
+  const formProfile = $derived.by(() => {
+    if (signInProfile !== null) return signInProfile;
+    if (addProfile !== null) return isConnected(addProfile) || isCodexSubscription(addProfile) ? null : addProfile;
+    return addSource === "custom" && stepProfiles.length === 0
+      ? (customEndpoints.find((p) => p.selected) ?? customEndpoints[0] ?? null)
+      : null;
+  });
+  // Leaving a step leaves its form.
+  $effect(() => { void addSource; signInFor = null; });
 
   const configuredProfiles = $derived(
     (models?.profiles ?? []).filter(
@@ -942,22 +1007,40 @@
    * this machine can run. The rest of the registry is what *could* be added,
    * which is the Add model dialog's job.
    */
-  const ownedProfiles = $derived(
-    (models?.profiles ?? []).filter(
+  const ownedProfiles = $derived.by(() => {
+    const own = (models?.profiles ?? []).filter(
       (p) =>
         p.selected ||
         p.connection_configured ||
         (!p.off_machine && p.model !== UNPINNED_MODEL && isChoosableModel(p)),
-    ),
+    );
+    // One provider can keep several models offered. Each is a model the owner
+    // has, so each is a row, not only the one its connection names now.
+    const rows = new Map(own.map((p) => [JSON.stringify([p.profile_id, p.model]), p]));
+    for (const pair of models?.chat_profiles ?? []) {
+      const id = JSON.stringify([pair.profile_id, pair.model]);
+      if (pair.model !== UNPINNED_MODEL && !rows.has(id)) rows.set(id, pair);
+    }
+    return [...rows.values()];
+  });
+  /** Models the owner's local servers and accounts have that are not turned on. */
+  const offProfiles = $derived(
+    (models?.profiles ?? []).flatMap((p) => {
+      const names = p.local_only ? installed[p.profile_id] : isConnected(p) ? models?.catalogues?.[p.profile_id] : undefined;
+      if (!names) return [];
+      const on = new Set(ownedProfiles.filter((row) => row.profile_id === p.profile_id).map((row) => row.model));
+      return modelsNotTurnedOn(p, names, on);
+    }),
   );
   /**
-   * Step 3 of Add model: what the chosen source now has set up — each model
+   * What the chosen source now has set up: each model
    * the owner keeps offered there (`chat_profiles`), or the connection itself
    * while no model is chosen yet.
    */
   const reviewProfiles = $derived.by(() => {
     if (addSource === null || addSource === "huggingface") return [];
-    const inSource = (p: ModelProfile) => visibleSections.includes(sectionFor(p));
+    const inSource = (p: ModelProfile) =>
+      addProfile !== null ? p.profile_id === addProfile.profile_id : sectionFor(p) === addSource;
     const offered = (models?.chat_profiles ?? []).filter(inSource);
     const connected = configuredProfiles.filter(
       (p) => inSource(p) && !offered.some((pair) => pair.profile_id === p.profile_id),
@@ -1048,43 +1131,15 @@
     const turns = profile.turns_used ?? 0;
     return `${used} model${used === 1 ? "" : "s"} used · ${turns} turn${turns === 1 ? "" : "s"}`;
   }
-  /**
-   * Named custom endpoints. Raiker ships four OpenAI-compatible
-   * slots; the first is always offered, the rest only once set up or asked for,
-   * so four identical empty cards never stand in for one choice.
-   */
-  let revealedEndpoints = $state<string[]>([]);
-  const customEndpoints = $derived(
-    (models?.profiles ?? []).filter((profile) => profile.provider === "openai-compatible"),
+  const nextEndpoint = $derived(
+    customEndpoints.find((profile) => !profile.connection_configured && !profile.selected) ?? null,
   );
-  function endpointShown(profile: ModelProfile): boolean {
-    if (profile.provider !== "openai-compatible") return true;
-    return (
-      customEndpoints[0]?.profile_id === profile.profile_id ||
-      profile.connection_configured ||
-      profile.selected ||
-      revealedEndpoints.includes(profile.profile_id)
-    );
-  }
-  const nextEndpoint = $derived(customEndpoints.find((profile) => !endpointShown(profile)) ?? null);
-  function addEndpoint() {
-    if (nextEndpoint === null) return;
-    // Read once: revealing this slot recomputes `nextEndpoint` to the one after.
-    const profileId = nextEndpoint.profile_id;
-    revealedEndpoints = [...revealedEndpoints, profileId];
-    openSignIn(profileId);
-  }
-  function profilesFor(section: "Local" | "Hosted" | "Advanced") {
-    return (models?.profiles ?? []).filter(
-      (profile) => sectionFor(profile) === section && endpointShown(profile),
-    );
-  }
   function frameworkProfiles(provider: "llama.cpp" | "mlx") {
-    return profilesFor("Local").filter((profile) => profile.provider === provider);
+    return (models?.profiles ?? []).filter((profile) => profile.provider === provider);
   }
   function ordinaryLocalProfiles() {
-    return profilesFor("Local").filter(
-      (profile) => profile.provider !== "llama.cpp" && profile.provider !== "mlx",
+    return (models?.profiles ?? []).filter(
+      (profile) => sectionFor(profile) === "local" && profile.provider !== "llama.cpp" && profile.provider !== "mlx",
     );
   }
   function providerHelp(profile: ModelProfile): string {
@@ -1198,19 +1253,23 @@
   <div class="head-actions">
     <button
       type="button"
-      class="btn btn-ghost btn-sm"
+      class="btn btn-ghost btn-sm icon-only"
       onclick={() => void refreshProviderCatalogues()}
       disabled={catalogueRefreshing}
       aria-label="Refresh connected providers"
-    >
-      <Icon name="refresh" size="sm" />
-      {catalogueRefreshing ? "Refreshing…" : "Refresh"}
-    </button>
-    <button type="button" class="btn btn-primary btn-sm" onclick={() => openAdd(null)}>
-      <Icon name="plus" size="sm" /> Add model
-    </button>
+      title="Refresh connected providers"
+      aria-busy={catalogueRefreshing}
+    ><Icon name="refresh" size="sm" /></button>
+    {#if !elsewhere}
+      <button type="button" class="btn btn-primary btn-sm" onclick={() => openAdd(null)}>
+        <Icon name="plus" size="sm" /> Add model
+      </button>
+    {/if}
   </div>
 </div>
+{#if elsewhere}
+  <ComputerSetup task="Add models and provider keys" name="Add models" onuse={() => openAdd(null)} />
+{/if}
 {#if catalogueNotice}<p class="catalogue-notice" role="status">{catalogueNotice}</p>{/if}
 
 {#if loadError}
@@ -1230,7 +1289,7 @@
   <section class="profile-card card" aria-labelledby="profile-card-title">
     <div class="profile-main">
       {#if inForce !== null}
-        <ProviderLogo provider={inForce.provider} size={36} />
+        <ProviderLogo provider={inForce.provider} model={inForce.model} size={36} />
         <div class="profile-copy">
           <!-- The heading names the model; what it is for is the first fact
                under it rather than an eyebrow above it. -->
@@ -1243,10 +1302,12 @@
           </p>
           <p class="profile-tradeoff">
             {inForce.off_machine
-              ? `What you send leaves this computer and ${providerName(inForce.provider)} bills each request to your account.`
+              ? `What you send leaves ${hostComputer("this computer")} and ${providerName(inForce.provider)} bills each request to your account.`
               : usesCloudInference(inForce)
-                ? "What you send leaves this computer, and provider pricing may apply."
-                : "Nothing you send leaves this computer, and there is no API cost."}
+                ? `What you send leaves ${hostComputer("this computer")}, and provider pricing may apply.`
+                : inferenceLocation(inForce, inForce.model).kind === "own-server"
+                  ? `Raiker sends your messages to your server on ${hostComputer("this computer")}. Raiker adds no API cost.`
+                  : "No API cost."}
             {#if totalSpend > 0}
               {formatCost(String(totalSpend), spendCurrency)} spent so far.
             {/if}
@@ -1343,10 +1404,11 @@
       {/if}
     </div>
     {#if modelsLayout === "compare" && ownedProfiles.length > 1}
-      <ModelComparison profiles={models.profiles} />
+      <ModelComparison profiles={ownedProfiles} />
     {:else}
       <MyModels
         profiles={ownedProfiles}
+        notTurnedOn={offProfiles}
         showAddAction={false}
         {decisions}
         busy={selecting}
@@ -1361,78 +1423,383 @@
   </div>
 {/if}
 
+{#snippet providerCard(p: ModelProfile)}
+    {@const b = brand(p.provider)}
+        <article
+          class="provider-card"
+          class:selected={p.selected}
+          class:connected={isConnected(p)}
+        >
+          <div class="pc-head">
+            <span class="pc-logo"
+              ><ProviderLogo
+                provider={p.provider}
+                size={34}
+              /></span
+            >
+            <div class="pc-title">
+              <h3>{profileLabel(p)}</h3>
+              {#if !isBetaSupportedProvider(p.provider)}<span class="badge tone-warn" title={EXPERIMENTAL_PROVIDER_NOTE}>Experimental</span>{/if}
+            </div>
+          </div>
+          <!-- Same rule as the local rows: name the model when one
+               is named, and print nothing when none is. Eight cards
+               reading "no model pinned" was the largest single block
+               of text on this page and the least of it about the
+               owner's providers — "Not connected" below and
+               "Select models…" beneath that already carry it. -->
+          {#if namesAModel(p)}
+            <p class="pc-model"><code>{modelName(p.model)}</code></p>
+          {/if}
+          <p class="pc-status">
+            <!-- BUG-198 — this line reports whether a connection is
+                 *saved*, which is not whether the provider answers:
+                 a card could read "Connected" directly above
+                 "Provider unreachable". Reachability is the
+                 readiness chip below, and only it may claim it. -->
+            {#if isCodexSubscription(p) && isConnected(p)}
+              <span class="status-dot ok" aria-hidden="true"></span>
+              {codexPlanLabel}
+            {:else if isCodexSubscription(p) && codexSubscriptionStatus === "codex_missing"}
+              <span class="status-dot" aria-hidden="true"></span> Codex
+              not installed
+            {:else if isConnected(p)}
+              <span class="status-dot ok" aria-hidden="true"></span>
+              Connection saved
+            {:else}
+              <span class="status-dot" aria-hidden="true"></span> Not
+              connected
+            {/if}
+          </p>
+          <div class="chips">
+            {#if (isConnected(p) || p.selected) && readinessChip(p)}<span
+                class="badge"
+                class:tone-ok={p.ready === true}
+                class:tone-warn={!isChoosableModel(p)}
+                title={p.readiness_summary ?? undefined}
+                >{readinessChip(p)}</span
+              >{/if}
+          </div>
+          <!-- BUG-208 slice E — these four were chips beside the
+               readiness chip, which made a fixed property of the
+               profile look like something that had just been
+               measured. Readiness is the only state on this card;
+               the posture is one quiet line. -->
+          {#if posture(p) !== ""}
+            <details class="provider-facts"><summary>Privacy and cost</summary><p class="posture-line">{posture(p)}</p></details>
+          {/if}
+          <!-- BUG-270 — a local runtime that is not on this machine
+               is the one thing the card can say without measuring
+               anything, and it is exactly what an owner needs to
+               read before wondering why a model they never
+               installed is not answering. Only rendered when
+               detection has an answer: `provider_detected` is null
+               when nothing has looked, and silence is the honest
+               output then. -->
+          {#if p.provider_detected === false}
+            <p class="posture-line runtime-missing">
+              <Icon name="warning" size="sm" />
+              Not installed on this machine
+              {#if installerRuntimeFor(p.provider)}
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => void setUpRuntime(p.provider)}
+                  disabled={installing !== null}
+                  >{installing === p.provider
+                    ? "Opening…"
+                    : `Set up ${providerName(p.provider)}`}</button
+                >
+              {/if}
+              <button
+                type="button"
+                class="link-button"
+                onclick={() => void redetectRuntimes()}
+                disabled={detecting}
+                >{detecting ? "Looking…" : "Look again"}</button
+              >
+            </p>
+            {#if installNotice && installing === null}
+              <p class="posture-line install-notice" role="status">
+                {installNotice}
+              </p>
+            {/if}
+          {/if}
+          <!-- Shown only where there is something to report: a
+               local runtime that cannot bill and a provider with no
+               turns yet were both rendering a line and an em dash. -->
+          {#if p.billable && (p.turns_used ?? 0) > 0}
+          <div class="usage-strip">
+            <div class="usage-line">
+              <span>{usageLine(p)}</span>
+              {#if p.billable}
+                <strong
+                  >{formatCost(p.total_cost, p.cost_currency) ??
+                    "—"}</strong
+                >
+              {/if}
+            </div>
+            {#if spendByProfile[p.profile_id] !== undefined}
+              <!-- BUG-37 — a bar, not a meter: this is one provider's
+             share of a comparison, so it carries no capacity tone.
+             Same geometry as the context meter, different meaning,
+             and both now come from one place. -->
+              <div
+                class="bar spend-bar"
+                style={`--meter-value: ${spendByProfile[p.profile_id]}`}
+                role="progressbar"
+                aria-label={`${providerName(p.provider)} share of total API spend`}
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={spendByProfile[p.profile_id]}
+              >
+                <span
+                  class="bar-fill"
+                  data-value={spendByProfile[p.profile_id]}
+                ></span>
+              </div>
+              <p class="usage-note">
+                {spendByProfile[p.profile_id]}% of your total API
+                spend{#if sourceNote(p.price_source, p.price_as_of)}&nbsp;·
+                  {sourceNote(p.price_source, p.price_as_of)}{/if}
+              </p>
+            {:else if p.billable && (p.turns_used ?? 0) > 0}
+              <p class="usage-note">
+                No price configured for the models used, so cost is
+                unknown.
+              </p>
+            {/if}
+          </div>
+          {/if}
+
+          <div class="pc-actions">
+            {#if isCodexSubscription(p) && isConnected(p)}
+              <!-- The readiness check is what lets a pinned model be
+                   used, so the subscription card offers it for the
+                   same reason every other connected provider does. -->
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                onclick={() => void testConnection(p)}
+                disabled={testing[p.profile_id] === true}
+                >{testing[p.profile_id] === true ? "Testing…" : "Test"}</button
+              >
+              <!-- Signing in stays reachable while connected: an
+                   owner with more than one ChatGPT plan has no other
+                   way to move Raiker to the one they want. -->
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                aria-expanded={codexSwitching}
+                onclick={() => (codexSwitching = !codexSwitching)}
+                disabled={codexSubscriptionBusy}
+                >Switch account</button
+              >
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                onclick={() => void disconnectCodexSubscription()}
+                disabled={codexSubscriptionBusy}
+                >Sign out</button
+              >
+              {#if codexSwitching}
+                <ChatgptSignIn
+                  label="Sign in to another account"
+                  onconnected={(plan) => void codexConnected(plan)}
+                />
+              {/if}
+            {:else if isCodexSubscription(p)}
+              <!-- FIXED-1390 — the same sign-in control Add model
+                   uses: install, browser, device code, adoption. -->
+              <ChatgptSignIn onconnected={(plan) => void codexConnected(plan)} />
+            {:else if !p.connection_configured}
+              <button
+                type="button"
+                class="btn btn-primary btn-sm pc-connect"
+                onclick={() => openSignIn(p.profile_id)}
+                style={`--brand:${b.tint}`}>Connect</button
+              >
+            {:else if p.model === "<model>"}
+              <!-- Connected, no model named yet: naming one is the
+                   only thing left to do here. -->
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => void openPicker(p.profile_id)}
+                aria-expanded={pickerFor === p.profile_id}
+                >Select models…</button
+              >
+            {:else if !p.selected}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => void select(p.profile_id, p.model)}
+                disabled={selecting}>Select</button
+              >
+            {/if}
+            <!-- A connected provider used to
+                 carry Test, Select models, Select and Details at
+                 once, permanently, on every card. Test is
+                 troubleshooting: it belongs where you go when
+                 something is wrong, not as a standing invitation to
+                 re-prove a connection that is working. BUG-208
+                 slice E already moved Reconnect and Disconnect into
+                 Details for the same reason. -->
+            <RowOverflow
+              label={profileLabel(p)}
+              items={[
+                // Everywhere it is not already the visible primary.
+                // Browsing what a provider serves is how an owner
+                // decides whether to keep the connection at all, so
+                // it must not depend on having one.
+                ...(p.connection_configured && p.model === "<model>"
+                  ? []
+                  : [{ label: "Select models…", run: () => void openPicker(p.profile_id) }]),
+                ...(p.connection_configured
+                  ? [
+                      {
+                        label:
+                          testing[p.profile_id] === true
+                            ? "Testing…"
+                            : "Test connection",
+                        run: () => void testConnection(p),
+                        disabled: testing[p.profile_id] === true,
+                      },
+                    ]
+                  : []),
+                { label: "Details", run: () => (detailsFor = p) },
+              ]}
+            />
+          </div>
+          {#if testResults[p.profile_id]}
+            <p
+              class="test-result"
+              role="status"
+              data-test-result={p.profile_id}
+            >
+              {testResults[p.profile_id]}
+              <!-- BUG-274 — the readiness answer names the field;
+                   this is the field. Without it the owner reads
+                   "add the workspace ID to this connection" and
+                   then has to find it under Details → Reconnect →
+                   Advanced, which is a remediation pointing at
+                   nothing they can see. -->
+              {#if wantsWorkspace(p)}
+                <button
+                  type="button"
+                  class="link-button"
+                  onclick={() =>
+                    openSignIn(p.profile_id, { advanced: true })}
+                  >Add workspace ID</button
+                >
+              {/if}
+            </p>
+          {/if}
+          {#if (p.backup_key_count ?? 0) > 0}
+            <p class="pool-line" role="status">
+              {p.key_pool_status ||
+                `${p.backup_key_count} backup key${p.backup_key_count === 1 ? "" : "s"} ready for rate limits and empty quota.`}
+            </p>
+          {/if}
+          {#if p.provider === "openrouter" && p.connection_configured}
+            <!-- OpenRouter routing, as two owner choices.
+                 Nothing is denied by default: denying data collection
+                 leaves some free models with no provider at all. -->
+            <fieldset class="pc-routing" aria-label="OpenRouter routing">
+              <label class="pc-routing-check">
+                <input
+                  class="switch-input" type="checkbox"
+                  checked={p.routing_data_collection === "deny"}
+                  disabled={routingBusy}
+                  onchange={(e) =>
+                    void saveRouting(p, e.currentTarget.checked ? "deny" : "", p.routing_sort as RoutingSort)}
+                />
+                Only providers that do not store prompts
+              </label>
+              <label class="pc-routing-sort">
+                <span>Prefer</span>
+                <select
+                  value={p.routing_sort}
+                  disabled={routingBusy}
+                  onchange={(e) =>
+                    void saveRouting(
+                      p,
+                      p.routing_data_collection === "deny" ? "deny" : "",
+                      e.currentTarget.value as RoutingSort,
+                    )}
+                >
+                  <option value="">OpenRouter's default</option>
+                  <option value="price">Lowest price</option>
+                  <option value="throughput">Highest throughput</option>
+                  <option value="latency">Lowest latency</option>
+                </select>
+              </label>
+              {#if routingNote}<p class="pc-routing-note" role="status">{routingNote}</p>{/if}
+            </fieldset>
+          {/if}
+          {#if isCodexSubscription(p) && codexSubscriptionNotice}
+            <p class="test-result" role="status">{codexSubscriptionNotice}</p>
+          {/if}
+
+        </article>
+{/snippet}
+
+{#snippet posturePanel(data: ModelsData)}
+  <details class="provider-permissions">
+    <summary>Permissions and network</summary>
+    <dl class="gates" aria-label="Off-machine provider posture">
+      <div>
+        <dt>Hosted model gate</dt>
+        <dd>{gateLabel(data.hosted_model_gate_state, data.hosted_model_gate_enforced)}</dd>
+      </div>
+      <div>
+        <dt>Private-network gate</dt>
+        <dd>{gateLabel(data.private_network_model_gate_state, data.private_network_model_gate_enforced)}</dd>
+      </div>
+      <div>
+        <dt>Connected off-machine providers</dt>
+        <dd><code>{data.profiles.filter((p) => p.off_machine && p.connection_configured).length}</code></dd>
+      </div>
+      <div>
+        <dt>Off-machine profiles</dt>
+        <dd><code>{data.remote_profile_count}</code></dd>
+      </div>
+      <div>
+        <!-- BUG-349 (D4) — whether hosted requests go through the owner's
+             proxy. Home-lab and local endpoints never do. -->
+        <dt>Through your proxy</dt>
+        <dd data-testid="proxy-posture">{proxyPosture}</dd>
+      </div>
+    </dl>
+  </details>
+{/snippet}
+
 {#if adding && models !== null}
-  <!-- QUI-L04 / QUI-L08 — Add model, in three steps: choose the source; then
-       only that source; then review where data goes, what it costs, whether
-       it is ready and whether it becomes the default. -->
+  <!-- QUI-L04 / QUI-L08 — Add model: choose who runs it, then the one thing
+       that choice needs. A connected provider gets a tested first model by
+       itself, with where data goes and what it costs beside it. -->
   <AddDialog
     title="Add model"
-    options={ADD_SOURCES}
+    options={addOptions}
     bind:chosen={addSource}
-    searchLabel="Search ways to add a model"
+    startCategory={addCategory}
+    searchLabel="Search providers"
     onclose={closeAdd}
   >
+    {#snippet mark(option)}
+      {@const profile = accountProfiles.find((p) => p.profile_id === option.id)}
+      {#if profile}<ProviderLogo provider={profile.provider} size={18} />
+      {:else if option.id === "huggingface"}<ProviderLogo provider="huggingface" size={18} />
+      {:else}<Icon name={option.id === "local" ? "models" : "connections"} size="sm" />{/if}
+    {/snippet}
     {#snippet steps(option)}
-      {#if option.id !== "huggingface"}
-      <p class="step-line" aria-label="Steps">
-        <span>1 · Source</span><span aria-current="step">2 · {option.name}</span><span>3 · Review</span>
-      </p>
-      {/if}
       {#if option.id === "huggingface"}
         <HuggingFacePanel />
       {:else if models !== null}
-        {#if option.id !== "local"}
-        <details class="provider-permissions">
-          <summary>Permissions and network</summary>
-        <dl class="gates" aria-label="Off-machine provider posture">
-          <div>
-            <dt>Hosted model gate</dt>
-            <dd>{gateLabel(models.hosted_model_gate_state, models.hosted_model_gate_enforced)}</dd>
-          </div>
-          <div>
-            <dt>Private-network gate</dt>
-            <dd>
-              {gateLabel(
-                models.private_network_model_gate_state,
-                models.private_network_model_gate_enforced,
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Connected off-machine providers</dt>
-            <dd>
-              <code
-                >{models.profiles.filter((p) => p.off_machine && p.connection_configured).length}</code
-              >
-            </dd>
-          </div>
-          <div>
-            <dt>Off-machine profiles</dt>
-            <dd><code>{models.remote_profile_count}</code></dd>
-          </div>
-          <div>
-            <!-- BUG-349 (D4) — whether hosted requests go through the owner's
-                 proxy. Home-lab and local endpoints never do. -->
-            <dt>Through your proxy</dt>
-            <dd data-testid="proxy-posture">{proxyPosture}</dd>
-          </div>
-        </dl>
-        </details>
-        {/if}
-        {#if option.id === "local"}
-          <details class="local-setup-tools">
-            <summary>Install a local server or download a model</summary>
-            <ProvidersPanel onCatalogueChanged={refreshProviderCatalogues} />
-          </details>
-        {/if}
-      {#if models.profiles.length === 0}
-        <div class="card">
-          <!-- the empty-state rule/FIXED-436 — this said "Add profiles in
-               config/model-profiles.json", which named a file Raiker no longer
-               reads from the working directory and told the owner to edit
-               something they do not have. The shipped registry is never empty,
-               so reaching this state means an override replaced it; the page
-               that names which registry loaded is the one that can answer. -->
+        {#if models.profiles.length === 0}
+          <!-- FIXED-436 — the shipped registry is never empty, so reaching this
+               means an override replaced it; the page that names which registry
+               loaded is the one that can answer. -->
           <EmptyState
             icon="models"
             title="No model profiles are loaded"
@@ -1442,557 +1809,231 @@
               <a class="btn btn-primary" href="#/observe?tab=overview">See which registry loaded</a>
             {/snippet}
           </EmptyState>
-        </div>
-      {:else}
-
-        {#if option.id !== "local"}
-          <label class="provider-search">
-            <span class="sr-only">Search providers</span>
-            <input class="input" type="search" bind:value={providerQuery} placeholder="Search providers" />
-          </label>
-          {#if providerQuery.trim() && !visibleSections.some(section => profilesFor(section).some(profile => `${profileLabel(profile)} ${profile.provider}`.toLowerCase().includes(providerQuery.trim().toLowerCase())))}
-            <p role="status">No providers match “{providerQuery}”. Try another name.</p>
-          {/if}
-        {/if}
-        {#each visibleSections as section}
-          {@const sectionProfiles = profilesFor(section).filter(profile => `${profileLabel(profile)} ${profile.provider}`.toLowerCase().includes(providerQuery.trim().toLowerCase()))}
-          {#if sectionProfiles.length}
-            <section
-              class="provider-section"
-              aria-labelledby={`section-${section}`}
+        {:else if option.id === "local"}
+          <LocalModelPick
+            onready={async () => { await load(); onchanged?.(); }}
+            onalternative={() => (addSource = "huggingface")}
+          />
+          <details class="local-setup-tools">
+            <summary>Install a local server or download a model</summary>
+            <ProvidersPanel onCatalogueChanged={refreshProviderCatalogues} />
+          </details>
+          <section class="provider-section" aria-labelledby="section-local">
+            <div class="section-heading">
+              <h3 id="section-local">On this device</h3>
+              <p>Local endpoints. Cloud-tagged Ollama models may run off-device.</p>
+            </div>
+        <div class="local-list">
+          {#each ordinaryLocalProfiles() as p (p.profile_id)}
+            <div
+              class="local-row"
+              class:selected={p.selected}
+              class:picker-open={pickerFor === p.profile_id}
             >
-              <div class="section-heading">
-                <div>
-                  <h2 id={`section-${section}`}>
-                    {section === "Local"
-                      ? "On this device"
-                      : section === "Hosted"
-                        ? "Choose a provider"
-                        : "Choose a connection"}
-                  </h2>
+              <span class="row-logo"
+                ><ProviderLogo provider={p.provider} size={28} /></span
+              >
+              <div class="row-main">
+                <!-- No "selected" badge here. A provider row is highlighted when
+               it is the one serving turns, but labelling it "selected"
+               read as "only this provider is available", which is false —
+               every configured provider stays usable. -->
+                <div class="row-title">
+                  <h3>{profileLabel(p)}</h3>
+                  {#if !isBetaSupportedProvider(p.provider)}<span class="badge tone-warn" title={EXPERIMENTAL_PROVIDER_NOTE}>Experimental</span>{/if}
                 </div>
-                <p>
-                  {section === "Local"
-                    ? "Local endpoints. Cloud-tagged Ollama models may run off-device."
-                    : section === "Hosted"
-                      ? "Sign in with your own account and opt in to network access."
-                      : "Custom endpoints and provider routers for power users."}
-                </p>
-              </div>
-
-              {#if section === "Local"}
-                <div class="local-list">
-                  {#each ordinaryLocalProfiles() as p (p.profile_id)}
-                    <div
-                      class="local-row"
-                      class:selected={p.selected}
-                      class:picker-open={pickerFor === p.profile_id}
-                    >
-                      <span class="row-logo"
-                        ><ProviderLogo provider={p.provider} size={28} /></span
+                <!-- The model line states a fact when there is one and
+                     says nothing when there is not; "Select models…"
+                     already offers the choice. -->
+                {#if namesAModel(p)}
+                  <p class="row-model"><code>{modelName(p.model)}</code></p>
+                {/if}
+                <p class="row-help">{providerHelp(p)}</p>
+                <!-- BUG-270 — "On this device" is a section whose whole
+                     claim is about this device, so the one fact it can
+                     state without measuring anything belongs here:
+                     whether the runtime is installed at all. Rendered
+                     only when detection has an answer — `undefined`
+                     means nothing has looked, and silence is honest
+                     then. -->
+                <!-- Owner decision, 2026-10-04 — a service Raiker can
+                     ask over loopback (Ollama) says whether it is
+                     running now, not only whether it is installed. A
+                     running service with no model chosen is the one
+                     state that needs the owner, and the row's primary
+                     action below says so. -->
+                {#if p.provider_running === true}
+                  <p class="posture-line runtime-running" data-testid="runtime-running">
+                    <Icon name="check" size="sm" />
+                    {namesAModel(p)
+                      ? "Running on this device. Raiker checks it and this model on its own."
+                      : "Running on this device. Choose one of its models."}
+                  </p>
+                {:else if p.provider_running === false && (p.provider_detected === true || namesAModel(p))}
+                  <!-- A model already chosen here is the owner's evidence
+                       that the service exists, whatever the PATH says
+                       (the Ollama desktop app is not on it): stopped,
+                       not missing. -->
+                  <p class="posture-line runtime-missing" data-testid="runtime-stopped">
+                    <Icon name="warning" size="sm" />
+                    {p.provider_detected === true ? "Installed, but not running." : "Not running on this device."}
+                    Start {providerName(p.provider)} and Raiker will notice.
+                  </p>
+                {/if}
+                {#if p.provider_detected === false && !(p.provider_running === false && namesAModel(p))}
+                  <p class="posture-line runtime-missing">
+                    <Icon name="warning" size="sm" />
+                    Not installed on this machine
+                    {#if installerRuntimeFor(p.provider)}
+                      <!-- The offer, not just the finding. Raiker opens
+                           the vendor's own download and accepts nothing
+                           on the owner's behalf. -->
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        onclick={() => void setUpRuntime(p.provider)}
+                        disabled={installing !== null}
+                        >{installing === p.provider
+                          ? "Opening…"
+                          : `Set up ${providerName(p.provider)}`}</button
                       >
-                      <div class="row-main">
-                        <!-- No "selected" badge here. A provider row is highlighted when
-                       it is the one serving turns, but labelling it "selected"
-                       read as "only this provider is available", which is false —
-                       every configured provider stays usable. -->
-                        <div class="row-title">
-                          <h3>{profileLabel(p)}</h3>
-                          {#if !isBetaSupportedProvider(p.provider)}<span class="experimental-tag" title={EXPERIMENTAL_PROVIDER_NOTE}>Experimental</span>{/if}
-                        </div>
-                        <!-- The model line states a fact when there is one and
-                             says nothing when there is not; "Select models…"
-                             already offers the choice. -->
-                        {#if namesAModel(p)}
-                          <p class="row-model"><code>{modelName(p.model)}</code></p>
-                        {/if}
-                        <p class="row-help">{providerHelp(p)}</p>
-                        <!-- BUG-270 — "On this device" is a section whose whole
-                             claim is about this device, so the one fact it can
-                             state without measuring anything belongs here:
-                             whether the runtime is installed at all. Rendered
-                             only when detection has an answer — `undefined`
-                             means nothing has looked, and silence is honest
-                             then. -->
-                        <!-- Owner decision, 2026-10-04 — a service Raiker can
-                             ask over loopback (Ollama) says whether it is
-                             running now, not only whether it is installed. A
-                             running service with no model chosen is the one
-                             state that needs the owner, and the row's primary
-                             action below says so. -->
-                        {#if p.provider_running === true}
-                          <p class="posture-line runtime-running" data-testid="runtime-running">
-                            <Icon name="check" size="sm" />
-                            {namesAModel(p)
-                              ? "Running on this device. Raiker checks it and this model on its own."
-                              : "Running on this device. Choose one of its models."}
-                          </p>
-                        {:else if p.provider_running === false && (p.provider_detected === true || namesAModel(p))}
-                          <!-- A model already chosen here is the owner's evidence
-                               that the service exists, whatever the PATH says
-                               (the Ollama desktop app is not on it): stopped,
-                               not missing. -->
-                          <p class="posture-line runtime-missing" data-testid="runtime-stopped">
-                            <Icon name="warning" size="sm" />
-                            {p.provider_detected === true ? "Installed, but not running." : "Not running on this device."}
-                            Start {providerName(p.provider)} and Raiker will notice.
-                          </p>
-                        {/if}
-                        {#if p.provider_detected === false && !(p.provider_running === false && namesAModel(p))}
-                          <p class="posture-line runtime-missing">
-                            <Icon name="warning" size="sm" />
-                            Not installed on this machine
-                            {#if installerRuntimeFor(p.provider)}
-                              <!-- The offer, not just the finding. Raiker opens
-                                   the vendor's own download and accepts nothing
-                                   on the owner's behalf. -->
-                              <button
-                                type="button"
-                                class="btn btn-sm"
-                                onclick={() => void setUpRuntime(p.provider)}
-                                disabled={installing !== null}
-                                >{installing === p.provider
-                                  ? "Opening…"
-                                  : `Set up ${providerName(p.provider)}`}</button
-                              >
-                            {/if}
-                            <button
-                              type="button"
-                              class="link-button"
-                              onclick={() => void redetectRuntimes()}
-                              disabled={detecting}
-                              >{detecting ? "Looking…" : "Look again"}</button
-                            >
-                          </p>
-                          {#if installNotice && installing === null}
-                            <p class="posture-line install-notice" role="status">
-                              {installNotice}
-                            </p>
-                          {/if}
-                        {/if}
-                        <div class="chips">
-                          <span class="chip"
-                            >{usesCloudInference(p) ? "Local endpoint" : endpointLabel(p.endpoint_kind)}</span
-                          >
-                          {#if usesCloudInference(p)}<span class="chip chip-warn">Cloud inference</span>{/if}
-                          {#if p.local_only && !usesCloudInference(p)}<span class="chip chip-ok"
-                              >Local-only</span
-                            >{/if}
-                          {#if p.connection_configured}<span
-                              class="chip chip-ok">Connection saved</span
-                            >{/if}
-                          {#if readinessChip(p)}<span
-                              class="chip"
-                              class:chip-ok={p.ready === true}
-                              class:chip-warn={!isChoosableModel(p)}
-                              title={p.readiness_summary ?? undefined}
-                              >{readinessChip(p)}</span
-                            >{/if}
-                          {#if p.prompt_cache_ttl}<span
-                              class="chip chip-ok"
-                              title="Prompt caching cuts cost and latency by reusing the stable prompt prefix"
-                              >Cache {p.prompt_cache_ttl}</span
-                            >{/if}
-                        </div>
-                      </div>
-                      <div class="row-usage"><span>{usageLine(p)}</span></div>
-                      <!-- One visible action, and it is whichever
-                           one this row's state actually calls for: name a model
-                           when none is named, put it in force when one is, and
-                           nothing at all when it already is. Test and Details
-                           are troubleshooting, which is what an overflow is
-                           for. -->
-                      <div class="row-actions">
-                        {#if p.model === "<model>"}
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            class:btn-primary={p.provider_running === true}
-                            onclick={() => void openPicker(p.profile_id)}
-                            aria-expanded={pickerFor === p.profile_id}
-                            >{p.provider_running === true ? "Choose a model" : "Select models…"}</button
-                          >
-                        {:else if !p.selected}
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            onclick={() => void select(p.profile_id, p.model)}
-                            disabled={selecting}>Select</button
-                          >
-                        {/if}
-                        <RowOverflow
-                          label={profileLabel(p)}
-                          items={[
-                            ...(p.model === "<model>"
-                              ? []
-                              : [{ label: "Select models…", run: () => void openPicker(p.profile_id) }]),
-                            {
-                              label: testing[p.profile_id] === true ? "Testing…" : "Test connection",
-                              run: () => void testConnection(p),
-                              disabled: testing[p.profile_id] === true,
-                            },
-                            { label: "Details", run: () => (detailsFor = p) },
-                          ]}
-                        />
-                      </div>
-                      <!-- BUG-47 — the local row that ran the test is where its
-                     answer belongs. Without this the result had nowhere to go
-                     here and surfaced under the hosted cards instead. -->
-                      {#if testResults[p.profile_id]}
-                        <p
-                          class="test-result row-test-result"
-                          role="status"
-                          data-test-result={p.profile_id}
-                        >
-                          {testResults[p.profile_id]}
-                        </p>
-                      {/if}
-                    </div>
-                  {/each}
-                </div>
-              {:else}
-                <div class="provider-grid compact-providers">
-                  {#each sectionProfiles as p (p.profile_id)}
-                    {@const b = brand(p.provider)}
-                    <article
-                      class="provider-card"
-                      class:selected={p.selected}
-                      class:connected={isConnected(p)}
+                    {/if}
+                    <button
+                      type="button"
+                      class="link-button"
+                      onclick={() => void redetectRuntimes()}
+                      disabled={detecting}
+                      >{detecting ? "Looking…" : "Look again"}</button
                     >
-                      <div class="pc-head">
-                        <span class="pc-logo"
-                          ><ProviderLogo
-                            provider={p.provider}
-                            size={34}
-                          /></span
-                        >
-                        <div class="pc-title">
-                          <h3>{profileLabel(p)}</h3>
-                          {#if !isBetaSupportedProvider(p.provider)}<span class="experimental-tag" title={EXPERIMENTAL_PROVIDER_NOTE}>Experimental</span>{/if}
-                        </div>
-                      </div>
-                      <!-- Same rule as the local rows: name the model when one
-                           is named, and print nothing when none is. Eight cards
-                           reading "no model pinned" was the largest single block
-                           of text on this page and the least of it about the
-                           owner's providers — "Not connected" below and
-                           "Select models…" beneath that already carry it. -->
-                      {#if namesAModel(p)}
-                        <p class="pc-model"><code>{modelName(p.model)}</code></p>
-                      {/if}
-                      <p class="pc-status">
-                        <!-- BUG-198 — this line reports whether a connection is
-                             *saved*, which is not whether the provider answers:
-                             a card could read "Connected" directly above
-                             "Provider unreachable". Reachability is the
-                             readiness chip below, and only it may claim it. -->
-                        {#if isCodexSubscription(p) && isConnected(p)}
-                          <span class="status-dot ok" aria-hidden="true"></span>
-                          {codexPlanLabel}
-                        {:else if isCodexSubscription(p) && codexSubscriptionStatus === "codex_missing"}
-                          <span class="status-dot" aria-hidden="true"></span> Codex
-                          not installed
-                        {:else if isConnected(p)}
-                          <span class="status-dot ok" aria-hidden="true"></span>
-                          Connection saved
-                        {:else}
-                          <span class="status-dot" aria-hidden="true"></span> Not
-                          connected
-                        {/if}
-                      </p>
-                      <div class="chips">
-                        {#if (isConnected(p) || p.selected) && readinessChip(p)}<span
-                            class="chip"
-                            class:chip-ok={p.ready === true}
-                            class:chip-warn={!isChoosableModel(p)}
-                            title={p.readiness_summary ?? undefined}
-                            >{readinessChip(p)}</span
-                          >{/if}
-                      </div>
-                      <!-- BUG-208 slice E — these four were chips beside the
-                           readiness chip, which made a fixed property of the
-                           profile look like something that had just been
-                           measured. Readiness is the only state on this card;
-                           the posture is one quiet line. -->
-                      {#if posture(p) !== ""}
-                        <details class="provider-facts"><summary>Privacy and cost</summary><p class="posture-line">{posture(p)}</p></details>
-                      {/if}
-                      <!-- BUG-270 — a local runtime that is not on this machine
-                           is the one thing the card can say without measuring
-                           anything, and it is exactly what an owner needs to
-                           read before wondering why a model they never
-                           installed is not answering. Only rendered when
-                           detection has an answer: `provider_detected` is null
-                           when nothing has looked, and silence is the honest
-                           output then. -->
-                      {#if p.provider_detected === false}
-                        <p class="posture-line runtime-missing">
-                          <Icon name="warning" size="sm" />
-                          Not installed on this machine
-                          {#if installerRuntimeFor(p.provider)}
-                            <button
-                              type="button"
-                              class="btn btn-sm"
-                              onclick={() => void setUpRuntime(p.provider)}
-                              disabled={installing !== null}
-                              >{installing === p.provider
-                                ? "Opening…"
-                                : `Set up ${providerName(p.provider)}`}</button
-                            >
-                          {/if}
-                          <button
-                            type="button"
-                            class="link-button"
-                            onclick={() => void redetectRuntimes()}
-                            disabled={detecting}
-                            >{detecting ? "Looking…" : "Look again"}</button
-                          >
-                        </p>
-                        {#if installNotice && installing === null}
-                          <p class="posture-line install-notice" role="status">
-                            {installNotice}
-                          </p>
-                        {/if}
-                      {/if}
-                      <!-- Shown only where there is something to report: a
-                           local runtime that cannot bill and a provider with no
-                           turns yet were both rendering a line and an em dash. -->
-                      {#if p.billable && (p.turns_used ?? 0) > 0}
-                      <div class="usage-strip">
-                        <div class="usage-line">
-                          <span>{usageLine(p)}</span>
-                          {#if p.billable}
-                            <strong
-                              >{formatCost(p.total_cost, p.cost_currency) ??
-                                "—"}</strong
-                            >
-                          {/if}
-                        </div>
-                        {#if spendByProfile[p.profile_id] !== undefined}
-                          <!-- BUG-37 — a bar, not a meter: this is one provider's
-                         share of a comparison, so it carries no capacity tone.
-                         Same geometry as the context meter, different meaning,
-                         and both now come from one place. -->
-                          <div
-                            class="bar spend-bar"
-                            style={`--meter-value: ${spendByProfile[p.profile_id]}`}
-                            role="progressbar"
-                            aria-label={`${providerName(p.provider)} share of total API spend`}
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            aria-valuenow={spendByProfile[p.profile_id]}
-                          >
-                            <span
-                              class="bar-fill"
-                              data-value={spendByProfile[p.profile_id]}
-                            ></span>
-                          </div>
-                          <p class="usage-note">
-                            {spendByProfile[p.profile_id]}% of your total API
-                            spend{#if sourceNote(p.price_source, p.price_as_of)}&nbsp;·
-                              {sourceNote(p.price_source, p.price_as_of)}{/if}
-                          </p>
-                        {:else if p.billable && (p.turns_used ?? 0) > 0}
-                          <p class="usage-note">
-                            No price configured for the models used, so cost is
-                            unknown.
-                          </p>
-                        {/if}
-                      </div>
-                      {/if}
-
-                      <div class="pc-actions">
-                        {#if isCodexSubscription(p) && isConnected(p)}
-                          <!-- The readiness check is what lets a pinned model be
-                               used, so the subscription card offers it for the
-                               same reason every other connected provider does. -->
-                          <button
-                            type="button"
-                            class="btn btn-ghost btn-sm"
-                            onclick={() => void testConnection(p)}
-                            disabled={testing[p.profile_id] === true}
-                            >{testing[p.profile_id] === true ? "Testing…" : "Test"}</button
-                          >
-                          <!-- Signing in stays reachable while connected: an
-                               owner with more than one ChatGPT plan has no other
-                               way to move Raiker to the one they want. -->
-                          <button
-                            type="button"
-                            class="btn btn-ghost btn-sm"
-                            aria-expanded={codexSwitching}
-                            onclick={() => (codexSwitching = !codexSwitching)}
-                            disabled={codexSubscriptionBusy}
-                            >Switch account</button
-                          >
-                          <button
-                            type="button"
-                            class="btn btn-ghost btn-sm"
-                            onclick={() => void disconnectCodexSubscription()}
-                            disabled={codexSubscriptionBusy}
-                            >Sign out</button
-                          >
-                          {#if codexSwitching}
-                            <ChatgptSignIn
-                              label="Sign in to another account"
-                              onconnected={(plan) => void codexConnected(plan)}
-                            />
-                          {/if}
-                        {:else if isCodexSubscription(p)}
-                          <!-- FIXED-1390 — the same sign-in control Add model
-                               uses: install, browser, device code, adoption. -->
-                          <ChatgptSignIn onconnected={(plan) => void codexConnected(plan)} />
-                        {:else if !p.connection_configured}
-                          <button
-                            type="button"
-                            class="btn btn-primary btn-sm pc-connect"
-                            onclick={() => openSignIn(p.profile_id)}
-                            style={`--brand:${b.tint}`}>Connect</button
-                          >
-                        {:else if p.model === "<model>"}
-                          <!-- Connected, no model named yet: naming one is the
-                               only thing left to do here. -->
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            onclick={() => void openPicker(p.profile_id)}
-                            aria-expanded={pickerFor === p.profile_id}
-                            >Select models…</button
-                          >
-                        {:else if !p.selected}
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            onclick={() => void select(p.profile_id, p.model)}
-                            disabled={selecting}>Select</button
-                          >
-                        {/if}
-                        <!-- A connected provider used to
-                             carry Test, Select models, Select and Details at
-                             once, permanently, on every card. Test is
-                             troubleshooting: it belongs where you go when
-                             something is wrong, not as a standing invitation to
-                             re-prove a connection that is working. BUG-208
-                             slice E already moved Reconnect and Disconnect into
-                             Details for the same reason. -->
-                        <RowOverflow
-                          label={profileLabel(p)}
-                          items={[
-                            // Everywhere it is not already the visible primary.
-                            // Browsing what a provider serves is how an owner
-                            // decides whether to keep the connection at all, so
-                            // it must not depend on having one.
-                            ...(p.connection_configured && p.model === "<model>"
-                              ? []
-                              : [{ label: "Select models…", run: () => void openPicker(p.profile_id) }]),
-                            ...(p.connection_configured
-                              ? [
-                                  {
-                                    label:
-                                      testing[p.profile_id] === true
-                                        ? "Testing…"
-                                        : "Test connection",
-                                    run: () => void testConnection(p),
-                                    disabled: testing[p.profile_id] === true,
-                                  },
-                                ]
-                              : []),
-                            { label: "Details", run: () => (detailsFor = p) },
-                          ]}
-                        />
-                      </div>
-                      {#if testResults[p.profile_id]}
-                        <p
-                          class="test-result"
-                          role="status"
-                          data-test-result={p.profile_id}
-                        >
-                          {testResults[p.profile_id]}
-                          <!-- BUG-274 — the readiness answer names the field;
-                               this is the field. Without it the owner reads
-                               "add the workspace ID to this connection" and
-                               then has to find it under Details → Reconnect →
-                               Advanced, which is a remediation pointing at
-                               nothing they can see. -->
-                          {#if wantsWorkspace(p)}
-                            <button
-                              type="button"
-                              class="link-button"
-                              onclick={() =>
-                                openSignIn(p.profile_id, { advanced: true })}
-                              >Add workspace ID</button
-                            >
-                          {/if}
-                        </p>
-                      {/if}
-                      {#if (p.backup_key_count ?? 0) > 0}
-                        <p class="pool-line" role="status">
-                          {p.key_pool_status ||
-                            `${p.backup_key_count} backup key${p.backup_key_count === 1 ? "" : "s"} ready for rate limits and empty quota.`}
-                        </p>
-                      {/if}
-                      {#if p.provider === "openrouter" && p.connection_configured}
-                        <!-- OpenRouter routing, as two owner choices.
-                             Nothing is denied by default: denying data collection
-                             leaves some free models with no provider at all. -->
-                        <fieldset class="pc-routing" aria-label="OpenRouter routing">
-                          <label class="pc-routing-check">
-                            <input
-                              type="checkbox"
-                              checked={p.routing_data_collection === "deny"}
-                              disabled={routingBusy}
-                              onchange={(e) =>
-                                void saveRouting(p, e.currentTarget.checked ? "deny" : "", p.routing_sort as RoutingSort)}
-                            />
-                            Only providers that do not store prompts
-                          </label>
-                          <label class="pc-routing-sort">
-                            <span>Prefer</span>
-                            <select
-                              value={p.routing_sort}
-                              disabled={routingBusy}
-                              onchange={(e) =>
-                                void saveRouting(
-                                  p,
-                                  p.routing_data_collection === "deny" ? "deny" : "",
-                                  e.currentTarget.value as RoutingSort,
-                                )}
-                            >
-                              <option value="">OpenRouter's default</option>
-                              <option value="price">Lowest price</option>
-                              <option value="throughput">Highest throughput</option>
-                              <option value="latency">Lowest latency</option>
-                            </select>
-                          </label>
-                          {#if routingNote}<p class="pc-routing-note" role="status">{routingNote}</p>{/if}
-                        </fieldset>
-                      {/if}
-                      {#if isCodexSubscription(p) && codexSubscriptionNotice}
-                        <p class="test-result" role="status">{codexSubscriptionNotice}</p>
-                      {/if}
-
-                    </article>
-                  {/each}
+                  </p>
+                  {#if installNotice && installing === null}
+                    <p class="posture-line install-notice" role="status">
+                      {installNotice}
+                    </p>
+                  {/if}
+                {/if}
+                <div class="chips">
+                  <span class="badge"
+                    >{usesCloudInference(p) ? "Local endpoint" : endpointLabel(p.endpoint_kind)}</span
+                  >
+                  {#if usesCloudInference(p)}<span class="badge tone-warn">Cloud inference</span>{/if}
+                  {#if p.local_only && !usesCloudInference(p)}<span class="badge tone-ok"
+                      >Local-only</span
+                    >{/if}
+                  {#if p.connection_configured}<span
+                      class="badge tone-ok">Connection saved</span
+                    >{/if}
+                  {#if readinessChip(p)}<span
+                      class="badge"
+                      class:tone-ok={p.ready === true}
+                      class:tone-warn={!isChoosableModel(p)}
+                      title={p.readiness_summary ?? undefined}
+                      >{readinessChip(p)}</span
+                    >{/if}
+                  {#if p.prompt_cache_ttl}<span
+                      class="badge tone-ok"
+                      title="Prompt caching cuts cost and latency by reusing the stable prompt prefix"
+                      >Cache {p.prompt_cache_ttl}</span
+                    >{/if}
                 </div>
-                {#if section === "Advanced" && nextEndpoint !== null}
-                  <!-- Named endpoints: one more server of your own
-                       (vLLM, SGLang, a home-lab host), with its own name and key. -->
-                  <button type="button" class="btn btn-ghost btn-sm add-endpoint" onclick={addEndpoint}
-                    >+ Add another endpoint</button
+              </div>
+              <div class="row-usage"><span>{usageLine(p)}</span></div>
+              <!-- One visible action, and it is whichever
+                   one this row's state actually calls for: name a model
+                   when none is named, put it in force when one is, and
+                   nothing at all when it already is. Test and Details
+                   are troubleshooting, which is what an overflow is
+                   for. -->
+              <div class="row-actions">
+                {#if p.model === "<model>"}
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    class:btn-primary={p.provider_running === true}
+                    onclick={() => void openPicker(p.profile_id)}
+                    aria-expanded={pickerFor === p.profile_id}
+                    >{p.provider_running === true ? "Choose a model" : "Select models…"}</button
+                  >
+                {:else if !p.selected}
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    onclick={() => void select(p.profile_id, p.model)}
+                    disabled={selecting}>Select</button
                   >
                 {/if}
+                <RowOverflow
+                  label={profileLabel(p)}
+                  items={[
+                    ...(p.model === "<model>"
+                      ? []
+                      : [{ label: "Select models…", run: () => void openPicker(p.profile_id) }]),
+                    {
+                      label: testing[p.profile_id] === true ? "Testing…" : "Test connection",
+                      run: () => void testConnection(p),
+                      disabled: testing[p.profile_id] === true,
+                    },
+                    { label: "Details", run: () => (detailsFor = p) },
+                  ]}
+                />
+              </div>
+              <!-- BUG-47 — the local row that ran the test is where its
+             answer belongs. Without this the result had nowhere to go
+             here and surfaced under the hosted cards instead. -->
+              {#if testResults[p.profile_id]}
+                <p
+                  class="test-result row-test-result"
+                  role="status"
+                  data-test-result={p.profile_id}
+                >
+                  {testResults[p.profile_id]}
+                </p>
               {/if}
-            </section>
+            </div>
+          {/each}
+        </div>
+          </section>
+        {:else if formProfile !== null}
+          <article class="provider-form">
+          {#key formProfile.profile_id}
+            <ConnectForm
+              profile={formProfile}
+              advanced={signInAdvanced && signInFor !== null}
+              bind:saving={signInSaving}
+              onsaved={() => connected(formProfile.profile_id)}
+              oncancel={signInFor !== null ? closeSignIn : undefined}
+              onleave={closeAdd}
+            />
+          {/key}
+          </article>
+          {@render posturePanel(models)}
+        {:else}
+          <div class="provider-grid compact-providers">
+            {#each stepProfiles as p (p.profile_id)}{@render providerCard(p)}{/each}
+          </div>
+          {#if starting !== null}
+            <p class="starting" role="status">
+              <Icon name="refresh" size="sm" />
+              {starting.attempt === null
+                ? "Connected. Reading its models…"
+                : `Connected. Testing ${modelName(starting.attempt.model)} (${starting.attempt.index} of ${starting.attempt.total})…`}
+            </p>
           {/if}
-        {/each}
-
-        {#if selectError && pickerFor === null}
-          <p class="error" role="alert">{selectError}</p>
+          {#if startNotice !== null && stepProfiles.some((p) => p.profile_id === startNotice?.profileId)}
+            <p class="error" role="alert">{startNotice.text}</p>
+          {/if}
+          {#if option.id === "custom" && nextEndpoint !== null}
+            {@const slot = nextEndpoint.profile_id}
+            <!-- One more server of the owner's own, with its own name and key. -->
+            <button type="button" class="btn btn-ghost btn-sm add-endpoint" onclick={() => openSignIn(slot)}
+              >+ Add another endpoint</button
+            >
+          {/if}
         {/if}
       {/if}
-      {/if}
-      {#if reviewProfiles.length > 0}
+      {#if reviewProfiles.length > 0 && formProfile === null && starting === null}
         <section class="add-review" aria-labelledby="add-review-title">
-          <h3 id="add-review-title">3 · Review</h3>
+          <h3 id="add-review-title">{reviewProfiles.some((p) => p.model !== UNPINNED_MODEL && isChoosableModel(p)) ? "Ready to use" : "No model is ready yet"}</h3>
           <ul>
             {#each reviewProfiles as profile (`${profile.profile_id}\u0000${profile.model}`)}
               <li>
@@ -2010,9 +2051,15 @@
           </ul>
           {#if selectError}<p class="error" role="alert">{selectError}</p>{/if}
           <div class="review-actions">
+            {#if addProfile !== null}
+              <button type="button" class="btn" onclick={() => void openPicker(addProfile.profile_id)}>Choose models…</button>
+            {/if}
             <button type="button" class="btn btn-primary" onclick={closeAdd}>Done</button>
           </div>
         </section>
+      {/if}
+      {#if models !== null && option.id !== "local" && option.id !== "huggingface" && formProfile === null}
+        {@render posturePanel(models)}
       {/if}
     {/snippet}
   </AddDialog>
@@ -2065,226 +2112,42 @@
   />
 {/if}
 
-{#if signInFor !== null && signInProfile !== null}
-  {@const b = brand(signInProfile.provider)}
-  {@const showLogin = b.authMethods.includes("login")}
-  {@const showApiKey = b.authMethods.includes("apikey")}
+{#if signInFor !== null && signInProfile !== null && !adding}
+  {@const target = signInProfile}
   <div
-    class="signin-overlay"
+    class="signin-overlay modal-scrim"
+    out:leaveSurface
     role="presentation"
     onclick={(event) => event.target === event.currentTarget && closeSignIn()}
   >
     <div
-      class="signin-dialog"
+      class="signin-dialog modal-card"
       role="dialog"
       aria-modal="true"
       aria-labelledby="signin-title"
       tabindex="-1"
       aria-busy={signInSaving}
       use:dialogKeyboard={closeSignIn}
-      style={`--brand:${b.tint}`}
     >
       <button class="close" aria-label="Close" disabled={signInSaving} onclick={closeSignIn}><Icon name="x" size="sm" /></button>
-      <div class="signin-logo">
-        <ProviderLogo provider={signInProfile.provider} size={44} />
+      <div class="signin-head">
+        <ProviderLogo provider={target.provider} size={30} />
+        <h2 id="signin-title">{brand(target.provider).headline}</h2>
       </div>
-      <h2 id="signin-title">{b.headline}</h2>
-      <p class="signin-hint">{b.hint}</p>
-
-      {#if showLogin && b.loginUrl}
-        <a
-          class="sso-btn"
-          href={b.loginUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={`--brand:${b.tint}`}
-        >
-          {b.loginLabel} →
-        </a>
-        {#if showApiKey}
-          <div class="signin-divider"><span>or paste a key</span></div>
-        {/if}
-      {/if}
-
-      {#if signInProfile.provider === "openai-compatible"}
-        <!-- A custom endpoint is its address first: name it, say where it is,
-             then a key if the server wants one. -->
-        <label class="field">
-          <span class="field-label">Name <small>(optional — e.g. Home GPU)</small></span>
-          <input class="input" type="text" maxlength="40" placeholder="OpenAI-compatible" bind:value={signInLabel} />
-        </label>
-        <label class="field">
-          <span class="field-label">Endpoint</span>
-          <input class="input" type="url" placeholder="http://127.0.0.1:8000/v1" bind:value={signInEndpoint} />
-        </label>
-        <!-- BUG-349 (D3) — a link-local address (169.254.x.x, fe80::) is refused
-             unless the owner says this server is theirs, on a direct cable. A
-             cloud metadata address is refused whatever this says. -->
-        <label class="field env-credential">
-          <input type="checkbox" bind:checked={signInAllowLinkLocal} data-testid="allow-link-local" />
-          <span>
-            Allow a link-local address
-            <small>(169.254.x.x or fe80:: — only for a server you own on a direct cable)</small>
-          </span>
-        </label>
-      {/if}
-
-      {#if showApiKey && signInProfile.environment_credential_env}
-        <label class="field env-credential">
-          <input type="checkbox" bind:checked={signInUseEnvironment} />
-          <span>
-            Use the key from <code>{signInProfile.environment_credential_env}</code>
-            <small>(already set where Raiker runs — it stays there)</small>
-          </span>
-        </label>
-      {/if}
-
-      {#if showApiKey && !signInUseEnvironment}
-        <label class="field">
-          <span class="field-label">{b.credentialLabel}</span>
-          <input
-            class="input"
-            type="password"
-            placeholder={b.credentialLabel.toLowerCase().includes("optional")
-              ? "(optional)"
-              : "sk-…"}
-            bind:value={signInApiKey}
-            autocomplete="new-password"
-          />
-        </label>
-      {/if}
-
-      {#if signInProfile.provider === "openai" || signInProfile.provider === "anthropic"}
-        <label class="field admin-usage-field">
-          <span class="field-label"
-            >Organization usage admin key <small>(optional)</small></span
-          >
-          <input
-            class="input"
-            type="password"
-            placeholder="Admin key for usage reports"
-            bind:value={signInAdminApiKey}
-            autocomplete="new-password"
-          />
-          <small>
-            Used only to read genuine organization usage. Raiker never uses this
-            key for model calls.
-          </small>
-        </label>
-      {/if}
-
-      <button
-        type="button"
-        class="sso-toggle"
-        onclick={() => (signInAdvanced = !signInAdvanced)}
-        aria-expanded={signInAdvanced}
-      >
-        {signInAdvanced ? "Hide advanced" : "Advanced"}
-      </button>
-      {#if signInAdvanced && signInProfile.provider !== "openai-compatible"}
-        <label class="field">
-          <span class="field-label"
-            >Custom endpoint <small>(leave blank for provider default)</small
-            ></span
-          >
-          <input
-            class="input"
-            type="url"
-            placeholder="https://…"
-            bind:value={signInEndpoint}
-          />
-        </label>
-        {#if showApiKey}
-          <!-- Credential pools: when the key above is rate
-               limited or out of quota, the request moves to the next key. -->
-          <fieldset class="field backup-keys">
-            <legend class="field-label">Backup keys <small>(optional — tried in order when a key is rate limited or out of quota)</small></legend>
-            {#each [0, 1, 2] as slot (slot)}
-              <input
-                class="input"
-                type="password"
-                autocomplete="new-password"
-                aria-label={`Backup key ${slot + 1}`}
-                placeholder={`Backup key ${slot + 1}`}
-                bind:value={signInBackupKeys[slot]}
-              />
-            {/each}
-            {#if (signInProfile.backup_key_count ?? 0) > 0}
-              <label class="backup-remove">
-                <input type="checkbox" bind:checked={signInRemoveBackups} />
-                Remove the {signInProfile.backup_key_count} saved backup key{signInProfile.backup_key_count === 1 ? "" : "s"}
-              </label>
-            {/if}
-          </fieldset>
-        {/if}
-        <!-- BUG-274 — an identity-linked key acts inside one workspace and the
-             provider refuses it without the id. Behind Advanced because most
-             keys need nothing here; the refusal opens this section itself. -->
-        {#if signInProfile.provider === "anthropic"}
-          <label class="field">
-            <span class="field-label"
-              >Workspace ID <small>(identity-linked keys only)</small></span
-            >
-            <input
-              class="input"
-              type="text"
-              placeholder="wrkspc_…"
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-              bind:value={signInWorkspaceId}
-            />
-          </label>
-        {/if}
-      {/if}
-
-      <div class="signin-actions">
-        <button
-          type="button"
-          class="btn btn-primary signin-connect"
-          onclick={() => void saveConnection(signInProfile.profile_id)}
-          disabled={signInSaving ||
-            (signInEndpoint.trim() === "" &&
-              signInApiKey.trim() === "" &&
-              signInWorkspaceId.trim() === "" &&
-              signInLabel.trim() === "" &&
-              !signInBackupKeys.some((key) => key.trim()) &&
-              !signInRemoveBackups &&
-              !signInUseEnvironment &&
-              !signInAdvanced)}
-        >
-          {signInSaving ? "Connecting…" : "Connect"}
-        </button>
-        <button type="button" class="btn btn-ghost" disabled={signInSaving} onclick={closeSignIn}
-          >Cancel</button
-        >
-      </div>
-      {#if signInError}<p class="error" role="alert">{signInError}</p>{/if}
-      {#if signInGuidance}
-        <div class="signin-guidance" role="alert">
-          <p class="sg-message">{signInGuidance.message}</p>
-          <p class="sg-fix">{signInGuidance.fix}</p>
-          {#if signInGuidance.href}
-            <a class="sg-link" href={signInGuidance.href} onclick={closeSignIn}
-              >{signInGuidance.linkLabel} →</a
-            >
-          {/if}
-          <p class="sg-code">Reason code: <code>{signInGuidance.code}</code></p>
-        </div>
-      {/if}
-      <!-- The key is stored only here, and it is *sent* — to this provider,
-           with each request. "Never leaves this device" was not true. -->
-      <p class="signin-foot">
-        Your key is encrypted in this instance’s vault and is sent only to
-        {signInProfile ? providerName(signInProfile.provider) : "this provider"}, with each request.
-      </p>
+      <ConnectForm
+        profile={target}
+        advanced={signInAdvanced}
+        bind:saving={signInSaving}
+        onsaved={() => connected(target.profile_id)}
+        oncancel={closeSignIn}
+        onleave={closeSignIn}
+      />
     </div>
   </div>
 {/if}
 
 <style>
-  .provider-search { display: block; margin-top: var(--space-3); }
-  .provider-search input { width: 100%; }
+
   .provider-permissions, .local-setup-tools { margin-block: var(--space-3); }
   .provider-permissions summary, .local-setup-tools summary, .provider-facts summary {
     color: var(--text-2); font-size: var(--text-sm); cursor: pointer;
@@ -2295,6 +2158,9 @@
     box-shadow: none; border: 0; border-radius: 0;
     border-bottom: 1px solid var(--border); padding: var(--space-3) 0;
   }
+  /* A ruled row, so the default is named by its words, not by a box that the
+     row's own text would touch. */
+  .compact-providers .provider-card.selected { box-shadow: none; }
   .compact-providers .provider-card > :global(*) { min-width: 0; grid-column: 1 / -1; }
   .compact-providers .provider-card .pc-head { grid-column: 1; margin-bottom: var(--space-1); }
   .compact-providers .provider-card .pc-status,
@@ -2380,18 +2246,7 @@
     margin: 0;
     font-size: var(--text-md);
   }
-  .step-line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin: 0;
-    color: var(--text-3);
-    font-size: var(--text-xs);
-    font-weight: 650;
-  }
-  .step-line [aria-current="step"] {
-    color: var(--text-1);
-  }
+
   .add-review {
     display: grid;
     gap: var(--space-2);
@@ -2419,26 +2274,25 @@
   }
   .review-name {
     color: var(--text-1);
-    font-weight: 650;
+    font-weight: 500;
   }
   .review-default {
-    font-weight: 650;
+    font-weight: 500;
   }
   .review-actions {
     display: flex;
     justify-content: flex-end;
   }
-  
 
   .lead-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-3);
   }
 
-  
   .section-heading {
     display: flex;
     flex-wrap: wrap;
@@ -2451,13 +2305,10 @@
     display: grid;
     gap: 0.3rem;
     min-width: min(100%, 16rem);
-    font-weight: 650;
+    font-weight: 500;
   }
 
-  .global-model-field select {
-    width: 100%;
-    font: inherit;
-  }
+  .global-model-field select { width: 100%; }
   .global-model-field select:focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
@@ -2469,7 +2320,7 @@
     align-items: end;
     margin-bottom: var(--space-3);
   }
-  .section-heading h2{
+  .section-heading h3{
     margin: 0;
     font-size: var(--text-base);
   }
@@ -2588,9 +2439,6 @@
     flex: 1;
     min-width: 0;
   }
-  /* MD-1 — a provider outside the beta's live-checked six. Amber outline,
-     words not colour alone. */
-  .experimental-tag { display:inline-flex; align-items:center; padding:.05rem .45rem; border:1px solid var(--warn); border-radius:var(--r-pill); color:var(--warn); font-size:var(--text-xs); font-weight:600; white-space:nowrap; }
   .row-title {
     display: flex;
     align-items: center;
@@ -2711,25 +2559,6 @@
     flex-wrap: wrap;
     gap: 0.35rem;
   }
-  .chip {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--neutral-border);
-    background: var(--neutral-soft);
-    color: var(--text-2);
-    padding: 0.08rem 0.55rem;
-  }
-  .chip-ok {
-    border-color: var(--ok-border);
-    background: var(--ok-soft);
-    color: var(--ok);
-  }
-  .chip-warn {
-    border-color: var(--warn-border);
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
 
   .test-result {
     color: var(--text-2);
@@ -2778,143 +2607,11 @@
     font-size: var(--text-2xl);
     line-height: 1;
   }
-  .signin-logo {
-    min-height: 3rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 0.1rem;
-  }
+
   .signin-dialog h2 {
     margin: 0;
     text-align: center;
     font-size: var(--text-xl);
-  }
-  .signin-hint {
-    margin: 0;
-    color: var(--text-3);
-    font-size: var(--text-sm);
-    line-height: 1.4;
-    text-align: center;
-  }
-  .sso-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    padding: 0.55rem 1rem;
-    border-radius: var(--r-sm);
-    background: var(--brand);
-    color: var(--brand-black);
-    font-weight: 600;
-    font-size: var(--text-sm);
-    text-decoration: none;
-    border: 1px solid var(--brand);
-    transition: opacity 120ms var(--ease);
-    margin: 0.3rem 0 0.1rem;
-  }
-  .sso-btn:hover {
-    text-decoration: none;
-    opacity: 0.9;
-  }
-  .signin-divider {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0.4rem 0;
-  }
-  .signin-divider::before,
-  .signin-divider::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-  }
-  .signin-divider span {
-    color: var(--text-3);
-    font-size: var(--text-xs);
-  }
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-  .field-label {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--text-2);
-  }
-  .field-label small {
-    color: var(--text-3);
-    font-weight: 400;
-  }
-  .admin-usage-field > small {
-    color: var(--text-3);
-    font-size: var(--text-2xs);
-    line-height: 1.35;
-  }
-  .sso-toggle {
-    align-self: flex-start;
-    background: transparent;
-    border: 0;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: var(--text-sm);
-    padding: 0.1rem 0;
-  }
-  .signin-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 0.3rem;
-  }
-  .signin-connect {
-    flex: 1;
-    background: var(--brand);
-    border-color: var(--brand);
-    color: var(--brand-black);
-  }
-  .signin-connect:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--brand) 88%, var(--brand-black));
-    border-color: color-mix(in srgb, var(--brand) 88%, var(--brand-black));
-  }
-  .signin-foot {
-    margin: 0.4rem 0 0;
-    text-align: center;
-    color: var(--text-3);
-    font-size: var(--text-2xs);
-  }
-  .signin-guidance {
-    background: var(--warn-soft);
-    border: 1px solid var(--warn-border);
-    border-radius: var(--r-sm);
-    display: grid;
-    gap: 0.35rem;
-    padding: 0.7rem 0.8rem;
-  }
-  .signin-guidance p {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-  }
-  .signin-guidance code {
-    overflow-wrap: anywhere;
-  }
-  .sg-message {
-    color: var(--text-1);
-    font-weight: 600;
-  }
-  .sg-fix {
-    color: var(--text-2);
-  }
-  .sg-link {
-    color: var(--accent);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .sg-code {
-    color: var(--text-3);
-    font-size: var(--text-xs);
   }
 
   /* The picker's and the sign-in dialog's close control. */
@@ -2943,7 +2640,7 @@
   }
   .gates dt {
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
   }
   .gates dd {
@@ -2955,13 +2652,12 @@
   .pc-routing-sort select { flex: 1; min-width: 0; }
   .pc-routing-note { margin: 0; color: var(--text-3); font-size: var(--text-xs); }
   .add-endpoint { margin-top: .6rem; }
-  .backup-keys { border: 0; padding: 0; margin: 0; display: grid; gap: .4rem; }
-  .backup-remove { display: flex; align-items: center; gap: .4rem; font-size: var(--text-sm); }
-  .env-credential { flex-direction: row; align-items: flex-start; gap: .5rem; font-size: var(--text-sm); color: var(--text-2); }
-  .env-credential input { margin-top: .2rem; }
-  .env-credential small { display: block; color: var(--text-3); font-size: var(--text-2xs); }
+
   .pool-line { margin: .4rem 0 0; color: var(--text-3); font-size: var(--text-xs); }
   /* The toolbar sat flush on the profile card; the gap every other page's
      toolbar keeps above its content. */
   .models-toolbar { margin-bottom: var(--space-3); }
+  .signin-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .signin-head h2 { margin: 0; font-size: var(--text-lg); }
+  .starting { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-2); font-size: var(--text-sm); }
 </style>

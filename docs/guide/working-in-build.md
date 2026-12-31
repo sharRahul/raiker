@@ -28,9 +28,9 @@ in Build, it would be refused in Chat too, and the control that opens it is on
    off. Nothing is broken — you have not opened anything yet. Open only what the
    work needs, on [Permissions](permissions-and-runtime-modes.md).
 4. **Choose a project.** Build reads and writes inside one project and refuses
-   to send without one. Pick one from `+` → **Work in a project**, or from the
-   **Choose one** offer in the line under the composer that says a project is
-   still needed. A turn run in a project may use **that project's files, that
+   to send without one. Pick one from `+` → **Work in a project**, or type your
+   request and use **Choose one** in the line that says a project is still
+   needed. With no projects yet, that line links to Projects. A turn run in a project may use **that project's files, that
    project's memory, and your account memory** — nothing from another project.
    The composer's context line names the project it will run in; this is what
    that name means. See [Tasks and projects](tasks-and-projects.md).
@@ -53,10 +53,11 @@ could break for someone else, and fixes what those questions find. The reply
 ends with *Questions I asked of this plan*, naming the ones that changed it.
 
 **Approving a plan.** After a Plan turn writes a plan with steps still to do,
-the plan card says *Made in Plan, so nothing has changed yet.* with **Approve
-plan · Suggest changes**. Pressing it switches to Suggest changes, where every
-change still asks, and tells Raiker to go ahead with the plan. That press is the
-only way from planning to acting besides choosing a mode yourself.
+the plan card asks *Go ahead with this plan?* **Yes, and ask me before each
+change** switches to Suggest changes. **Yes, and work within my limits** switches
+to Run within limits, which follows your standing permissions. **No, keep
+planning and tell Raiker what to change** stays in Plan and sends your words.
+That answer is the only way from planning to acting besides choosing a mode yourself.
 
 **Background commands.** A command Raiker started in the background is reported
 at the start of the next turn — finished, with its exit code, or still running —
@@ -88,8 +89,8 @@ access and the shared default are managed in **Permissions**, not granted by a
 composer pill.
 
 **Permissions → Overview → Default mode** offers **Ask first**, **Work in the
-sandbox** and **Read-only**. Its **Advanced** section offers **Manually approve**,
-**Work in sandbox** and **Decline what needs asking**. The sandbox policy permits
+sandbox** and **Read-only**. Its **Advanced** section offers **Ask first**, **Accept
+edits**, **Work in the sandbox** and **Unattended**. The sandbox policy permits
 verified preparation in a disposable task copy while consequential effects
 still need their ordinary authority. Legacy Auto/Skip approval settings migrate
 conservatively; there is no Skip bypass.
@@ -104,8 +105,10 @@ Build uses the same composer as Chat and Design, with one control Chat does not
 have:
 
 ```text
-[ + ]  [ Tools ]  [ Run within limits ▾ ]  [ Context ]  [ Model ]  [ Run ]
+  +   Tools   Context   Run within limits   Model             wave   Run
 ```
+
+It rests as one line and opens when you click it or type, [as in Chat](working-in-chat.md#the-composer).
 
 The **mode** stays on the bar because it decides how much the next press is
 allowed to do and it changes from turn to turn. The repository and the project
@@ -139,14 +142,16 @@ model that cannot run — the line under the composer names that one link and
 offers the place that fixes it.
 
 `+` adds to this turn: **Upload a file**, **Choose from the project**, **Mention
-a file from the code map**, **Work in a project**, **Dictate**. Dictation also has its own microphone button beside **Run**, as in Chat and
+a file from the code map**, **Work in a project**, **Dictate**. Dictation also has its own wave button beside **Run**, as in Chat and
 Design.
 
 **Tools** carries what Build can be asked to do, including two Chat does not
 have — **Run a command** in the governed terminal, and the code-map mention
 above. A capability that is turned off is listed with the reason and a way to
 change it; nothing in the menu grants anything, and the runtime still judges
-each action when it is invoked.
+each action when it is invoked. The menu starts with
+[**Toolset**](working-in-chat.md#toolsets--which-tools-a-conversation-may-use),
+which limits this task to some of your tools.
 
 `/` opens the commands Build really has:
 
@@ -182,13 +187,14 @@ proposal, so a change either lands complete or does not land.
 
 **You read the diff where it was proposed.** A pending decision in Build shows
 the change under it — the file it touches, `+n −m`, and the hunk with its own
-line numbers — with **Accept** and **Reject** beneath. It is the same governed
+line numbers — with the same numbered answers as Chat beneath: **Yes, just this once**, **No**, and
+**No, and tell Raiker what to do instead** ([Working in Chat](working-in-chat.md)). It is the same governed
 preview the Approvals inbox reads and the same record either surface resolves;
 **Open in Approvals** is still there when you want the full detail, the execution
 evidence, or the identity chain.
 
 **You can accept part of it.** Each hunk carries a checkbox; clear the ones you
-do not want and press **Accept**, and only the hunks you kept are applied. A file
+do not want and choose **Yes, with the parts I kept**, and only the hunks you kept are applied. A file
 whose hunks you all declined is not touched at all. The count above the diff says
 where you are — *"2 of 5 hunks"* — with **Select all** and **Select none**.
 
@@ -199,8 +205,8 @@ instead, which says what happened. The checkbox appears only where all of that
 holds: a pending decision, on a diff the applier understands, with more than one
 hunk in it.
 
-**You can also correct it — as your own proposal.** **Edit…** beside Accept and
-Reject opens the proposed diff for you to change. Pressing **Propose as a new
+**You can also correct it — as your own proposal.** **Edit first** under the
+answers opens the proposed diff for you to change. Pressing **Propose as a new
 change** denies what Raiker offered and raises *yours* in its place, with its own
 preview and its own approval. Nothing runs until you accept that.
 
@@ -487,8 +493,7 @@ the button becomes **Resume**, which lets the same processes carry on from
 where they stopped. A command left paused for 30 minutes is stopped and
 reported, so it never holds the sandbox. Commands in the native Windows
 sandbox account cannot be frozen yet; they finish first and the turn parks
-after them. The running row, its step list and the follow-up pills
-work as in Chat; see [Working in Chat](working-in-chat.md).
+after them. The follow-up pills work as in Chat; see [Working in Chat](working-in-chat.md).
 
 **Stopping a turn** keeps its record. A Build turn you stop is closed as
 **Stopped** at its next safe boundary; the target it started on stays recorded,
@@ -542,9 +547,50 @@ here** (no verifier on this machine). An unsigned commit shows nothing. Raiker
 never signs a commit itself — a signing key that asks for a passphrase would
 stall the approved commit — so this reports your signing, not its own.
 
+### What the chosen model can do
+
+Open the context line under the message box (the project's name) to see the last
+result of testing that exact model:
+**Not tested**, **Chat only**, **Direct reads only**, **Tools verified** or **Not
+reachable**. Open it and choose **Test this model**: Raiker writes a random value
+to a temporary file and checks four things separately — the model answers, it
+chats, it can answer from a file Raiker read, and it can call a tool itself. None
+of your files are touched.
+
+- *Direct reads only* means it can answer about a file you name, but did not call
+  a tool, so edits and commands may not work.
+- *Not reachable* keeps the earlier results and says they are from the last time
+  the model answered.
+- The result informs you. It never blocks a model and never permits anything.
+- The composer itself mentions the model only when its last test found something
+  it could not do.
+
+### Reading while it works
+
+When a turn has several steps, its **Plan** sits just above the composer, in Chat
+too. It shows what is done and what is next. Press **Plan** to fold it to one line;
+a finished plan folds itself.
+
+Build follows an answer to its end until you scroll up. **Jump to latest** then
+appears, and takes you back down. You can open another conversation or page while
+an answer runs: it carries on, and is there when you come back.
+
+Files and pages used more than once are listed once under **Sources**, with a count.
+
+### Which file a turn means
+
+The repository named at the top of Build is the one a turn works in. A path that
+starts with its folder, such as `app/stats.py`, always means the file in that
+repository, for reading, editing, running tests and Git. Any other path belongs
+to the project's own folder, or to the workspace when the project has none.
+
+If your message names a file that another folder in play also has — two READMEs,
+say — the composer says which one the turn means before you run. An approval
+whose file is outside the selected repository says so on the card.
+
 ## Reading the repository
 
-**Files** on the Build header opens the connected repository beside the
+**Files** (the folder icon) on the Build header opens the connected repository beside the
 conversation: a tree you expand one folder at a time, and a read-only viewer with
 syntax highlighting for the file you open. Drag the divider to resize it, or use
 the keyboard on it — arrow keys move it, `Home` and `End` take it to its limits.
@@ -584,6 +630,14 @@ Where you left it is where it comes back. The view you were reading and whether
 the pane was open survive a reload, the same way the file explorer's width and
 open state do — and, like the explorer, neither is restored as a drawer over a
 narrow window you did not ask to open.
+
+**See your page while you build it.** In **Preview**, choose **Running page**,
+enter the address your own page runs at, such as `localhost:5173`, and press
+**Open**. It can reload after each turn, and **Phone width** narrows it. Only
+plain `http` pages on this computer can be shown, never Raiker itself. The page
+loads as another site, so it receives none of Raiker's cookies, and Raiker does
+not read it or show it to the model. A page that refuses to be shown inside
+another stays blank: open it in your browser.
 
 **An approval comes first.** On a narrow window the workbench and the file
 explorer open as drawers over the conversation, which is where an approval is
@@ -758,6 +812,17 @@ Two honest limits: a schedule only fires while Raiker is running, so a closed
 laptop is a missed cadence (recorded as skipped rather than owed); and a cycle
 that finishes while nobody is looking updates the Tasks view and the audit log
 without reaching you.
+
+## Why a turn was slow, or wrong
+
+An answer ends with how long it took and how fast it was written, such as
+*33.1 s · 32 tok/s*. The line under it opens the receipt. **Where the time went** splits the turn into loading
+the model, reading the prompt, reading files and writing; loading and prompt
+times come from the model's server when it reports them. **Files opened** gives
+the paths Raiker opened. **Reads that failed** names each file that was not found
+or not permitted, however the answer was worded. When the same file was not found
+twice in a turn, Raiker offers a likely path, and choosing it corrects your
+message.
 
 ## When something is refused
 

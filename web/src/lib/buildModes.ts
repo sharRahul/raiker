@@ -168,7 +168,7 @@ export function standingPostureNote(
   // BUG-218 — Auto gained a second check, and the note that describes Auto has
   // to describe it too. It is deterministic and can only withhold, so the
   // sentence promises a pause rather than a judgement.
-  return "Work in sandbox prepares edits and tests in a verified task copy. Applying to the real project and consequential actions still ask. Your approval mode and explicit limits also apply.";
+  return "Work in the sandbox prepares edits and tests in a verified task copy. Applying to the real project and consequential actions still ask. Your approval mode and explicit limits also apply.";
 }
 
 /**
@@ -220,11 +220,13 @@ export function buildPrimaryAction(mode: BuildMode): string {
  * TOOL-09 — leaving Plan is the owner's decision, made on the plan itself.
  *
  * A Plan turn changes nothing, so a plan it wrote is a proposal. When one is
- * on screen with work still to do, the plan card offers to approve it: the
- * posture moves to Suggest changes (every change still asks) and the turn is
- * told to go ahead. Nothing moves to acting without that press.
+ * on screen with work still to do, the plan card asks whether to go ahead:
+ * asking before each change (Suggest changes), or within the owner's standing
+ * permissions (Run within limits), which adds no authority of its own. A no
+ * stays in Plan with the owner's words. Nothing moves to acting without a yes.
  */
 export const APPROVED_PLAN_PROMPT = "Go ahead with the plan. Every change still asks me first.";
+export const APPROVED_PLAN_WITHIN_LIMITS_PROMPT = "Go ahead with the plan, within my permissions.";
 
 export function offerPlanApproval(
   mode: BuildMode,

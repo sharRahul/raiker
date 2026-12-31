@@ -230,6 +230,7 @@ import type {
   TurnView,
   UpdateChannelView,
   UpdateCheckResult,
+  UpdateNotice,
   UpdateStatusView,
   UploadAttachment,
   UploadedAttachment,
@@ -336,6 +337,7 @@ export type PluginSignature = PluginSignatureView;
 export type { ChannelEnvRequirement };
 
 export type { ChannelProfile };
+export type { SignalSetup } from "./generated/apiContract";
 
 export type { ChannelsView };
 
@@ -652,6 +654,9 @@ export interface PromptRequestBody {
   approval_mode?: string;
   model_profile?: string;
   model?: string;
+  /** The default on screen when sent; used only when nothing else names a model. */
+  shown_model_profile?: string;
+  shown_model?: string;
   reasoning_effort?: string;
   max_tool_calls?: number;
   // BUG-70 — a turn-scoped capability posture (Build's Plan / Edit chips). The
@@ -665,6 +670,9 @@ export interface PromptRequestBody {
   // ADR-0005 — answer as one of the owner's personas. It narrows the turn
   // (instructions, default model, tool ceiling) and never widens it.
   persona_id?: string;
+  // Limit this conversation's turns to a named toolset, or "all" for none.
+  // Left out, the conversation keeps the set it has.
+  toolset_id?: string;
 }
 
 export type { HookHandlerView };
@@ -819,7 +827,7 @@ export type { RecoveryPointView };
 
 export type { ReleaseTargetView };
 
-export type { UpdateStatusView };
+export type { UpdateNotice, UpdateStatusView };
 
 export type { UpdateCheckResult };
 

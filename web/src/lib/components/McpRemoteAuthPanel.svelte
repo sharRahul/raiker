@@ -217,8 +217,8 @@
   .remote-auth { margin-top: var(--space-3); display: grid; gap: var(--space-2); }
   .sign-in { display: flex; align-items: center; gap: var(--space-2); }
   .state { font-size: var(--text-sm); color: var(--text-2); }
-  .state.ok { color: var(--ok, var(--text-1)); font-weight: 600; }
-  details summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+  .state.ok { color: var(--ok, var(--text-1)); font-weight: 500; }
+  details summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); font-weight: 500; }
   .client, .header-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; margin-top: var(--space-2); }
   label { display: grid; gap: 0.2rem; font-size: var(--text-xs); color: var(--text-2); }
   .headers { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.3rem; }

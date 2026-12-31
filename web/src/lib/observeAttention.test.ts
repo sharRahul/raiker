@@ -210,6 +210,20 @@ describe("allClearSentence", () => {
         expect(unknown).toEqual([]);
   });
 
+  it("names deletions a restore could undo, and only while there are any", () => {
+    const waiting = attentionItems({
+      ...EVERYTHING_FINE,
+      diagnostics: { ...HEALTHY_DIAGNOSTICS, deletions_not_recorded: 2 },
+    });
+    expect(waiting.map((item) => item.title)).toEqual(["2 deletions could come back from a backup"]);
+    expect(attentionItems({ ...EVERYTHING_FINE, diagnostics: { ...HEALTHY_DIAGNOSTICS, deletions_not_recorded: 0 } })).toEqual([]);
+    const unknown = attentionItems({
+      ...EVERYTHING_FINE,
+      diagnostics: { ...HEALTHY_DIAGNOSTICS, deletions_not_recorded: null },
+    });
+    expect(unknown.map((item) => item.title)).toEqual(["Raiker could not check its record of deletions"]);
+  });
+
   // DEC-24 step 1 — memory pressure beside the disk.
   it("names low and critical memory, and says nothing when there is room or no reading", () => {
     const low = attentionItems({
@@ -301,5 +315,16 @@ describe("background indexing on the overview (FIXED-1426 follow-through)", () =
   it("lists nothing when the indexer is up to date or was not read", () => {
     expect(attentionItems({ ...base, backgroundIndex: { tone: "ok", text: "Up to date." } }).some((i) => i.id === "background-index")).toBe(false);
     expect(attentionItems({ ...base, backgroundIndex: null }).some((i) => i.id === "background-index")).toBe(false);
+  });
+});
+
+describe("a read that has not answered yet", () => {
+  const base: AttentionInputs = { diagnostics: null, approvals: [], security: [], unreadNotifications: 0 };
+  it("is neither a failure nor an all-clear", () => {
+    const pending = { ...base, approvals: undefined, security: undefined };
+    expect(attentionItems(pending).map((item) => item.id)).toEqual(["unknown:diagnostics"]);
+    expect(allClearSentence(pending)).toBe("Still checking…");
+    expect(attentionItems({ ...base, approvals: null, security: null }).map((item) => item.id))
+      .toEqual(expect.arrayContaining(["unknown:approvals", "unknown:security"]));
   });
 });

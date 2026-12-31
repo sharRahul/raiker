@@ -123,7 +123,7 @@
   }
   .tuning[open] > summary::before { transform: rotate(90deg); }
   .tuning > summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-  .summary-title { font-weight: 650; }
+  .summary-title { font-weight: 500; }
   .summary-hint { color: var(--text-2); font-size: var(--text-sm); }
   .lead, .sub { color: var(--text-2); font-size: var(--text-sm); margin: var(--space-2) 0 0; }
   .path { font-size: var(--text-sm); color: var(--text-1); margin: var(--space-2) 0 0; overflow-wrap: anywhere; }

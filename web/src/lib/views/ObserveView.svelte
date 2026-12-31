@@ -52,9 +52,11 @@
   }: { tab?: string; sessionId?: string | null; projectId?: string | null } = $props();
 
   let diagnostics = $state<Diagnostics | null>(null);
-  let readiness = $state<RuntimeReadiness | null>(null);
-  let approvals = $state<ApprovalView[] | null>(null);
-  let tasks = $state<TaskView[] | null>(null);
+  /* `undefined` is not read yet and `null` is a read that failed, so a slow
+     answer is never reported as one that could not be read. */
+  let readiness = $state<RuntimeReadiness | null | undefined>();
+  let approvals = $state<ApprovalView[] | null | undefined>();
+  let tasks = $state<TaskView[] | null | undefined>();
   let events = $state<EventEntry[] | null>(null);
   let notifications = $state<RaikerNotification[] | null>(null);
   let notificationsError = $state<string | null>(null);
@@ -133,7 +135,7 @@
   // REM-OBSERVE — containment is the one signal on this page that must never
   // sit below a telemetry delivery error, so the overview reads it itself
   // rather than waiting for the specialist view below to be opened.
-  let security = $state<SecurityHealth[] | null>(null);
+  let security = $state<SecurityHealth[] | null | undefined>();
   let loadError = $state<string | null>(null);
   let auditError = $state<string | null>(null);
   let overviewErrors = $state<string[]>([]);
@@ -236,6 +238,7 @@
   const attention = $derived(attentionItems(attentionInputs));
 
   /** The resting state of a working install, folded under "What is working". */
+  const unreadLabel = (value: unknown) => (value === undefined ? "Checking…" : "Status unavailable");
   const healthyRows = $derived.by(() => {
     if (diagnostics === null) return [];
     const unread = (notifications ?? []).filter((n) => !n.read).length;
@@ -250,7 +253,7 @@
       {
         label: "Permissions",
         value:
-          readiness === null ? "Status unavailable" : openableGates.length === 0
+          !readiness ? unreadLabel(readiness) : openableGates.length === 0
             ? "Every capability you can turn on is on"
             : `${openableGates.length} turned off${gatesWithNoExecutor > 0 ? ` · ${gatesWithNoExecutor} with no executor` : ""}`,
         href: "#/capabilities",
@@ -262,14 +265,14 @@
         href: null,
         linkLabel: "",
       },
-      { label: "Decisions", value: approvals === null ? "Status unavailable" : live === 0 ? "None waiting" : `${live} waiting`, href: "#/approvals", linkLabel: "Approvals" },
+      { label: "Decisions", value: !approvals ? unreadLabel(approvals) : live === 0 ? "None waiting" : `${live} waiting`, href: "#/approvals", linkLabel: "Approvals" },
       {
         label: "Background work",
-        value: tasks === null ? "Status unavailable" : activeTasks.length === 0 ? "Nothing running" : `${activeTasks.length} running or waiting`,
+        value: !tasks ? unreadLabel(tasks) : activeTasks.length === 0 ? "Nothing running" : `${activeTasks.length} running or waiting`,
         href: "#/observe?tab=work",
         linkLabel: "Live board",
       },
-      { label: "Notifications", value: notifications === null ? "Status unavailable" : unread === 0 ? "All read" : `${unread} unread`, href: "#/observe?tab=notifications", linkLabel: "History" },
+      { label: "Notifications", value: notifications === null ? unreadLabel(notificationsError === null ? undefined : null) : unread === 0 ? "All read" : `${unread} unread`, href: "#/observe?tab=notifications", linkLabel: "History" },
       ...(backgroundIndex && backgroundIndex.tone !== "attention"
         ? [{ label: "Background indexing", value: backgroundIndex.text, href: "#/settings?tab=advanced&kind=memory-engine", linkLabel: "Memory engine" }]
         : []),
@@ -469,7 +472,7 @@
         <div class="attention-head">
           <h2 id="attention-h" class="section-h">What needs attention</h2>
           <span class="checked">
-            {#if checkedAt}Checked <time datetime={checkedAt}>{relativeTime(checkedAt)}</time>{/if}
+            {#if checkedAt && !overviewLoading}Checked <time datetime={checkedAt}>{relativeTime(checkedAt)}</time>{/if}
           </span>
           <button type="button" class="btn btn-ghost btn-sm" disabled={overviewLoading} onclick={load}>
             <Icon name="refresh" size="sm" /> {overviewLoading ? "Checking…" : "Check again"}
@@ -763,10 +766,10 @@
   .dot[data-risk="medium"] { background: var(--warn); }
   .dot[data-risk="low"] { background: var(--ok); }
   .entry { display: grid; gap: 0.1rem; min-width: 0; }
-  .entry-title { margin: 0; font-weight: 650; font-size: var(--text-md); }
+  .entry-title { margin: 0; font-weight: 500; font-size: var(--text-md); }
   .entry-detail { margin: 0; color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .entry-meta { margin: 0; color: var(--text-3); font-size: var(--text-xs); }
-  .more { font-size: var(--text-sm); font-weight: 600; }
+  .more { font-size: var(--text-sm); font-weight: 500; }
   .more-row { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; }
   .quiet { color: var(--text-3); }
 
@@ -794,7 +797,7 @@
   .issue[data-tone="containment"] { border-color: var(--danger-border); }
   .issue[data-tone="blocking"] { border-color: var(--warn-border); }
   .issue-main { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 16rem; }
-  .issue-title { margin: 0; font-size: var(--text-base); font-weight: 650; }
+  .issue-title { margin: 0; font-size: var(--text-md); font-weight: 500; }
   .issue-detail { margin: 0; color: var(--text-2); font-size: var(--text-sm); max-width: 62ch; }
   .issue-detail .term { white-space: nowrap; }
   .issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: var(--space-1) 0 0; color: var(--text-3); font-size: var(--text-xs); }
@@ -815,7 +818,7 @@
   .fold > summary::-webkit-details-marker { display: none; }
   .fold > summary :global(svg) { transition: transform var(--motion-fast) var(--ease); }
   .fold[open] > summary :global(svg) { transform: rotate(180deg); }
-  .fold-title { font-weight: 650; }
+  .fold-title { font-weight: 500; }
   .fold-meta { color: var(--text-3); font-size: var(--text-sm); margin-right: auto; }
   /* Narrow, a fold's summary line sits under its title rather than beside it. */
   .fold[open] > :not(summary) { margin-top: var(--space-3); }
@@ -823,10 +826,10 @@
   .healthy-rows div { display: grid; grid-template-columns: 12rem 1fr; gap: var(--space-3); padding: var(--space-2) 0; }
   .healthy-rows dt { color: var(--text-2); font-size: var(--text-sm); }
   .healthy-rows dd { margin: 0; font-size: var(--text-sm); display: flex; gap: var(--space-3); flex-wrap: wrap; }
-  .healthy-rows a { font-weight: 600; }
+  .healthy-rows a { font-weight: 500; }
   .support p { color: var(--text-2); max-width: 68ch; }
   .support-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  .copy-note { color: var(--ok); font-size: var(--text-sm); font-weight: 600; }
+  .copy-note { color: var(--ok); font-size: var(--text-sm); font-weight: 500; }
   .copy-note.warn { color: var(--warn); }
   .bundle {
     margin: var(--space-3) 0 0;
@@ -852,5 +855,5 @@
   .check-card { margin-bottom: var(--space-3); }
   .observe-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .history-links { display: flex; gap: var(--space-3); font-size: var(--text-sm); }
-  .history-links a[aria-current="page"] { color: var(--text-1); font-weight: 600; text-decoration: none; }
+  .history-links a[aria-current="page"] { color: var(--text-1); font-weight: 500; text-decoration: none; }
 </style>

@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Sidebar from "./Sidebar.svelte";
 import { NAV_ITEMS, SIDEBAR_GROUPS } from "../nav";
 import { stubFetch } from "../test-helpers";
+import { pendingApprovals, publishPendingApprovals } from "../pendingApprovals.svelte";
+import { toastState } from "../toast.svelte";
+import type { ApprovalView } from "../apiTypes";
 
 afterEach(() => {
-  localStorage.removeItem("raiker.navigation.used");
   vi.unstubAllGlobals();
   localStorage.clear();
   window.location.hash = "";
@@ -15,7 +17,6 @@ afterEach(() => {
 
 describe("Sidebar navigation", () => {
   it("keeps every route labelled in the adaptive drawer", () => {
-    localStorage.setItem("raiker.navigation.used", JSON.stringify(["design", "memory", "notes"]));
     render(Sidebar, { current: "new-chat" });
     const nav = screen.getByRole("navigation", { name: "All navigation" });
     expect(nav).toBeInTheDocument();
@@ -45,7 +46,7 @@ describe("Sidebar navigation", () => {
     render(Sidebar, { current: "memory" });
     const nav = screen.getByRole("navigation", { name: "All navigation" });
     expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label")).filter(Boolean)).toEqual([
-      "Home", "Chat", "Build", "Work", "Memory",
+      "raiker home", "Home", "Chat", "Build", "Design", "Work", "Memory", "Notes",
     ]);
     expect(within(nav).getByRole("link", { name: "Memory" })).toHaveAttribute("aria-current", "page");
     // No disclosure groups, and no subtitle under the name.
@@ -53,13 +54,13 @@ describe("Sidebar navigation", () => {
     expect(within(nav).queryByText("Governed agent")).toBeNull();
   });
 
-  it("folds Design and Notes under More until each is opened once (item 14)", async () => {
-    localStorage.removeItem("raiker.navigation.used");
+  it("draws every destination from the start, with no second More", () => {
     render(Sidebar, { current: "home" });
     const nav = screen.getByRole("navigation", { name: "All navigation" });
-    expect(within(nav).queryByRole("link", { name: "Notes" })).toBeNull();
-    await fireEvent.click(within(nav).getByRole("button", { name: "More" }));
-    expect(within(nav).getByRole("link", { name: "Notes" })).toHaveAttribute("href", "#/notes");
+    for (const name of ["Design", "Memory", "Notes"]) {
+      expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
+    }
+    expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
   });
 
   // Collapsed used to mean gone. It is a rail now, so every destination the
@@ -225,4 +226,81 @@ it("shows Build work status and links a pending approval to its turn", async () 
   } finally {
     recentTurnStatus.delete("status-build");
   }
+});
+
+describe("Sidebar pinned and live chats", () => {
+  const chat = (id: string, over: Record<string, unknown> = {}) => ({
+    session_id: id, title: `Chat ${id}`, kind: "chat", updated_at: `2026-12-0${id}T10:00:00Z`, origin: "chat",
+    pinned: false, archived: false, incognito: false, live_turn: null, ...over,
+  });
+  const LIVE = { turn_id: "t1", started_at: "2026-12-09T10:00:00Z", persona: "", model: "" };
+  afterEach(() => { pendingApprovals.items = null; pendingApprovals.reads = 0; });
+
+  it("lists pinned chats first and leaves out Incognito and archived ones", async () => {
+    stubFetch({ "GET /api/work-threads": [
+      chat("1", { pinned: true, origin: "build" }), chat("5"), chat("4", { incognito: true }), chat("3", { archived: true }), chat("2"),
+    ] });
+    render(Sidebar, { current: "home" });
+    const pinned = await screen.findByRole("list", { name: "Pinned chats" });
+    expect(within(pinned).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["#/build?session=1"]);
+    const recent = screen.getByRole("list", { name: "Recent chats" });
+    expect(within(recent).getAllByRole("link").map((link) => link.textContent)).toEqual(["Chat 5", "Chat 2"]);
+    expect(pinned.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("stays seven rows long however many are pinned", async () => {
+    stubFetch({ "GET /api/work-threads": ["1", "2", "3", "4", "5", "6"].map((id) => chat(id, { pinned: true })).concat(["7", "8", "9"].map((id) => chat(id))) });
+    render(Sidebar, { current: "home" });
+    expect(within(await screen.findByRole("list", { name: "Pinned chats" })).getAllByRole("link")).toHaveLength(5);
+    expect(within(screen.getByRole("list", { name: "Recent chats" })).getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("draws nothing when there are no chats or they could not be read", async () => {
+    stubFetch({ "GET /api/work-threads": [] });
+    const empty = render(Sidebar, { current: "home" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("link", { name: "All chats" })).toBeNull();
+    empty.unmount();
+    stubFetch({ "GET /api/work-threads": { __status: 500 } });
+    render(Sidebar, { current: "home" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("heading", { name: "Recent chats" })).toBeNull();
+  });
+
+  it("pins from the row and keeps the keyboard on it", async () => {
+    const table: Record<string, unknown> = { "GET /api/work-threads": [chat("1")], "PUT /api/sessions/1/pin": { ok: true, session_id: "1", pinned: true } };
+    const fetchMock = stubFetch(table);
+    render(Sidebar, { current: "home" });
+    const pin = await screen.findByRole("button", { name: "Pin Chat 1" });
+    table["GET /api/work-threads"] = [chat("1", { pinned: true })];
+    await fireEvent.click(pin);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Unpin Chat 1" })).toHaveFocus());
+    const sent = fetchMock.mock.calls.find(([url]) => String(url).includes("/pin"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ pinned: true });
+  });
+
+  it("says so and changes nothing when a pin is refused", async () => {
+    stubFetch({ "GET /api/work-threads": [chat("1")], "PUT /api/sessions/1/pin": { __status: 403, detail: { reason_code: "session_not_found" } } });
+    render(Sidebar, { current: "home" });
+    await fireEvent.click(await screen.findByRole("button", { name: "Pin Chat 1" }));
+    await waitFor(() => expect(toastState.current?.message).toContain("The chat was not pinned"));
+    expect(screen.getByRole("button", { name: "Pin Chat 1" })).toBeInTheDocument();
+  });
+
+  it("marks a turn another window runs, and what waits on the owner, in words", async () => {
+    const table: Record<string, unknown> = { "GET /api/work-threads": [chat("1", { live_turn: LIVE }), chat("2")] };
+    stubFetch(table);
+    render(Sidebar, { current: "home" });
+    expect(await screen.findByRole("link", { name: "Chat 1 Running" })).toHaveAttribute("data-state", "running");
+    const waiting = (tool: string) => [{ approval_id: "a1", session_id: "2", turn_id: "t2", tool_name: tool, is_expired: false }] as unknown as ApprovalView[];
+    publishPendingApprovals(waiting("write_file"));
+    expect(await screen.findByRole("link", { name: "Chat 2 Waiting for approval" })).toHaveAttribute("href", "#/new-chat?session=2&turn=t2");
+    publishPendingApprovals(waiting("ask_owner_question"));
+    expect(await screen.findByRole("link", { name: "Chat 2 Waiting for your answer" })).toHaveAttribute("data-state", "waiting");
+    // The shell's own read of the queue is what brings a finished turn's label down.
+    table["GET /api/work-threads"] = [chat("1"), chat("2")];
+    publishPendingApprovals([]);
+    expect(await screen.findByRole("link", { name: "Chat 1" })).not.toHaveAttribute("data-state");
+    expect(screen.getByRole("link", { name: "Chat 2" })).toBeInTheDocument();
+  });
 });

@@ -24,11 +24,14 @@
   let { repoId, revision = 0 }: { repoId: string | null; revision?: number } = $props();
 
   let target = $state<CodeRepoTargetView | null>(null);
+  let shownId: string | null = null;
 
   $effect(() => {
     const id = repoId;
     void revision;
-    target = null;
+    // Reading the same repository again keeps its line up until the answer is in.
+    if (id !== shownId) target = null;
+    shownId = id;
     if (id === null) return;
     let cancelled = false;
     api
@@ -37,7 +40,8 @@
         if (!cancelled) target = value;
       })
       .catch(() => {
-        // No description is not a claim about the target; the chip stays absent.
+        // No description is not a claim about the target; the chip goes away.
+        if (!cancelled) target = null;
       });
     return () => {
       cancelled = true;
@@ -171,7 +175,7 @@
   }
   .work-details { position: relative; }
   .work-details[open] { flex-basis: 100%; }
-  .work-details summary { cursor: pointer; color: var(--text-2); }
+  .work-details summary { margin: 0; padding: 0; min-height: 0; line-height: inherit; cursor: pointer; color: var(--text-2); }
   .target-detail {
     margin-top: var(--space-2);
     max-width: min(30rem, calc(100vw - 3rem));

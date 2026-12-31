@@ -322,6 +322,27 @@ class ServerCheck(TypedDict):
     advice: list[str]
 
 
+class ModelCapabilityCheck(TypedDict):
+    """What one exact model proved it can do for Build, and the evidence for it."""
+
+    profile_id: str
+    model: str
+    #: False when this model was never tested; every fact below is then null.
+    tested: bool
+    reachable: bool | None
+    chat: bool | None
+    #: The model used a file Raiker read for it. Says nothing about tool calling.
+    direct_read: bool | None
+    native_tools: Literal["verified", "as_text", "not_called", "refused", "failed"] | None
+    reason_code: str | None
+    evidence: list[str]
+    advice: list[str]
+    checked_at: str | None
+    #: When the capability facts were last proved; older than `checked_at` when
+    #: the server did not answer since.
+    verified_at: str | None
+
+
 class RoutingSet(TypedDict):
     """OpenRouter routing preferences as saved; empty strings mean the account default."""
 
@@ -355,6 +376,10 @@ class SetupCheck(TypedDict):
 
 
 class SetupLocalModelAdvice(TypedDict):
+    """The one named model that fits; every field but ``note`` is empty when none does."""
+
+    model: str
+    name: str
     parameters: str
     download: str
     note: str

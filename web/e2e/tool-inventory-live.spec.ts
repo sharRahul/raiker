@@ -72,11 +72,10 @@ test("RT-TOOL-01 — Anthropic connects through Add model and becomes the defaul
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -86,7 +85,7 @@ test("RT-TOOL-01 — Anthropic connects through Add model and becomes the defaul
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   const makeDefault = review.getByRole("button", { name: "Make default" }).first();
   await expect(makeDefault.or(review.getByText("Default", { exact: true })).first()).toBeVisible({ timeout: 60_000 });
   if (await makeDefault.isVisible().catch(() => false)) await makeDefault.click();
@@ -142,7 +141,7 @@ test("RT-TOOL-04 — edit_file replaces every occurrence after one approval (TOO
   const card = page.getByRole("region", { name: "Raiker Safety" }).last();
   await expect(card.getByText("Waiting for your decision")).toBeVisible({ timeout: 240_000 });
   await capture(page, `${SHOTS}/04-replace-all-approval.png`, card);
-  await card.getByRole("button", { name: /Allow once/ }).click();
+  await card.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ }).click();
   if (SERVED_WORKSPACE !== "") {
     // The approved edit runs as the turn resumes; the file is the evidence.
     await expect
@@ -167,16 +166,16 @@ test("RT-TOOL-05 — a question marks the recommended option and previews a choi
   );
   const card = page.getByTestId("clarify-card");
   await expect(card).toBeVisible({ timeout: 180_000 });
-  const recommended = card.locator(".option").filter({ hasText: "Recommended" });
+  const recommended = card.locator(".choice").filter({ hasText: "Recommended" });
   await expect(recommended).toHaveCount(1);
   await expect(recommended).toContainText("For loop");
   // Recommended is a tag, never a pre-selection.
-  await expect(card.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(card.locator(".choice.picked")).toHaveCount(0);
   await expect(card.getByTestId("clarify-preview")).toHaveCount(0);
-  await card.getByRole("radio", { name: /Comprehension/ }).check();
+  await card.getByRole("button", { name: /Comprehension/ }).click();
   await expect(card.getByTestId("clarify-preview")).toContainText("[print(item) for item in items]");
   await capture(page, `${SHOTS}/05-question-recommended-preview.png`, card);
-  await card.getByRole("button", { name: "Confirm and continue" }).click();
+  await card.getByRole("button", { name: "Send answer" }).click();
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible({ timeout: 240_000 });
 });
 

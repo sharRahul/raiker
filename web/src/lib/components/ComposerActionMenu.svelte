@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   import { menuKeys } from "../menuKeys";
   /**
    * COMPOSER-03 / COMPOSER-04 — the `+` and the Tools control, once.
@@ -21,6 +23,7 @@
    * upwards into the transcript and is thumb-hostile; the same items in a sheet
    * are one reach away.
    */
+  import type { Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import { READINESS_LABELS, type ComposerMenuItem } from "../composerCapabilities";
 
@@ -29,6 +32,7 @@
     items,
     disabled = false,
     onchoose,
+    header,
   }: {
     /** Which control this is. Decides the glyph, the label and the heading. */
     kind: "add" | "tools";
@@ -36,6 +40,8 @@
     disabled?: boolean;
     /** Invoked for an item that is available. A blocked one is a link. */
     onchoose: (id: string) => void;
+    /** Menu items drawn above the list; given what closes the menu. */
+    header?: Snippet<[() => void]>;
   } = $props();
 
   let open = $state(false);
@@ -88,13 +94,13 @@
       onclick={() => (open = !open)}
     >
       <Icon name={chrome.icon} size="sm" />
-      {#if kind === "tools"}<span class="trigger-label">Tools</span>{/if}
     </button>
 
     {#if open}
-      <div class="sheet-scrim" role="presentation" onclick={() => (open = false)}></div>
-      <div class="menu menu-surface" role="menu" use:menuKeys aria-label={chrome.heading}>
+      <div class="sheet-scrim" out:leaveSurface role="presentation" onclick={() => (open = false)}></div>
+      <div class="menu menu-surface" out:leaveSurface role="menu" use:menuKeys use:popoverFit aria-label={chrome.heading}>
         <p class="menu-heading">{chrome.heading}</p>
+        {@render header?.(() => { open = false; trigger?.focus(); })}
         {#each items as item (item.id)}
           {#if item.blocked === null}
             <!-- The name is the label; the hint is a description. Without
@@ -208,9 +214,6 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
-  .trigger-label {
-    font-size: var(--text-xs);
-  }
   .menu {
     position: absolute;
     left: 0;
@@ -235,7 +238,7 @@
     padding: 0.25rem 0.45rem 0.35rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .entry {
     display: grid;

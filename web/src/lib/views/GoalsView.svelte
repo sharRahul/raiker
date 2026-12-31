@@ -276,6 +276,7 @@
           start: contract.startGoal,
           pause: contract.pauseGoal,
           resume: contract.resumeGoal,
+          retry: contract.retryGoal,
           archive: contract.archiveGoal,
         };
         selected = await calls[action](goalId, body);
@@ -319,7 +320,7 @@
        second title. New goal is offered here only once the empty state, which
        carries its own New goal, has gone. -->
   <header class="head-row page-toolbar">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={() => { void load(); if (selected) void open(selected.goal_id, true); }}><Icon name="refresh" size="sm" /> Refresh</button>
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={() => { void load(); if (selected) void open(selected.goal_id, true); }} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
     {#if list !== null && (list.goals.length > 0 || composing)}
       <button type="button" class="btn btn-primary btn-sm" onclick={startNew} disabled={busy}><Icon name="plus" size="sm" /> New goal</button>
     {/if}
@@ -327,7 +328,9 @@
   </header>
 
   <p class="profile-line" data-testid="goal-profile-line">
-    {#if activeProfile}
+    {#if list === null && activeProfile === null}
+      <span role="status">{loadError ? "The execution profile could not be read." : "Reading the execution profile…"}</span>
+    {:else if activeProfile}
       <strong>Runs under {activeProfile.name}</strong> — {profileSummary(activeProfile)}
     {:else}
       <strong>No execution profile yet.</strong> A goal can be drafted now and accepted once one is chosen.
@@ -461,13 +464,16 @@
               <button type="button" class="btn btn-sm" onclick={() => selected && editDraft(selected)} disabled={busy}>Edit plan</button>
             {/if}
             {#each goalButtons(selected) as action (action)}
-              <button type="button" class="btn btn-sm" class:btn-primary={action === "accept" || action === "start" || action === "resume"} class:btn-danger={action === "stop" && confirmStop} onclick={() => act(action)} disabled={busy}>
+              <button type="button" class="btn btn-sm" class:btn-primary={action === "accept" || action === "start" || action === "resume" || action === "retry"} class:btn-danger={action === "stop" && confirmStop} onclick={() => act(action)} disabled={busy}>
                 {action === "stop" && confirmStop ? "Stop every step now" : ACTION_LABELS[action]}
               </button>
             {/each}
           </div>
           {#if selected.status === "running" || selected.status === "waiting"}
             <p class="muted small">Pause starts nothing new and parks steps not yet started; a step already running finishes its current turn. Stop stops every step.</p>
+          {/if}
+          {#if selected.allowed_actions.includes("retry")}
+            <p class="muted small">Finished steps are kept. Raiker doesn't know what an unfinished step did before it stopped, so open its task and check before running it again.</p>
           {/if}
           {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
 
@@ -554,18 +560,20 @@
   }
   .goals { display: grid; gap: var(--space-4); }
   .profile-line { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
-  .goal-form { display: grid; gap: 0.75rem; }
+  .goal-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .goal-form label { display: grid; gap: 0.25rem; }
   .model-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .goal-form label.inline, .chips label { display: inline-flex; gap: 0.3rem; align-items: center; }
-  fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.75rem; display: grid; gap: 0.5rem; min-width: 0; }
+  fieldset { border: 1px solid var(--border); border-radius: var(--r-md); padding: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
   /* FIXED-1408 — Add criterion and Add step at their own width, like every
      other add action, not stretched across the fieldset. */
   fieldset > button { justify-self: start; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .row input { flex: 1 1 12rem; min-width: 0; }
+  .row input[type="checkbox"] { flex: none; }
+  .row select { min-width: 0; max-width: 100%; }
   .step-draft { display: grid; gap: 0.4rem; padding-bottom: 0.5rem; border-bottom: 1px dashed var(--border); }
-  .step-no { font-weight: 600; min-width: 1.5rem; }
+  .step-no { font-weight: 500; min-width: 1.5rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .layout { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
@@ -573,7 +581,7 @@
   /* QUI-L12 — list rows are at least 64 px, the same height across Work. */
   .goal-card { width: 100%; min-height: 64px; text-align: left; display: grid; gap: 0.3rem; justify-items: start; align-content: center; }
   .goal-card.selected { outline: 2px solid var(--accent); }
-  .goal-title { font-weight: 600; overflow-wrap: anywhere; }
+  .goal-title { font-weight: 500; overflow-wrap: anywhere; }
   .detail { display: grid; gap: 0.6rem; min-width: 0; }
   .detail-head { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .detail-head h3 { margin: 0; overflow-wrap: anywhere; }
@@ -584,12 +592,22 @@
   .mark { width: 1rem; }
   .confirm { display: inline-flex; gap: 0.4rem; flex-wrap: wrap; }
   .steps li { display: grid; gap: 0.15rem; }
-  .step-title { font-weight: 600; }
+  .step-title { font-weight: 500; }
   .muted { color: var(--text-2); }
   .small { font-size: var(--text-sm); }
-  .reason { margin: 0; font-weight: 600; }
+  .reason { margin: 0; font-weight: 500; }
   .warn { color: var(--warn-text); }
   .error, .notice { margin: 0; }
   .error { color: var(--danger); }
   .pick { margin: 0; }
+  /* A name or path with no spaces breaks instead of widening the page. */
+  .goal-card, .detail { min-width: 0; overflow-wrap: anywhere; }
+  /* Two columns need more room than a phone has: beside a 14rem list the
+     detail ran off the right edge. It goes under the list, which scrolls on
+     its own so the detail stays near. The list is that height before a goal is
+     chosen too: shrinking it on a press moved the chosen goal out of sight. */
+  @media (max-width: 47.9rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .goal-list { max-height: 40vh; overflow-y: auto; padding: 2px; }
+  }
 </style>

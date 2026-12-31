@@ -18,12 +18,15 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 //   pretend the scenario passed.
 // * `smoke` drives a disposable host without model credentials. The Python
 //   smoke launcher manages that host separately from Playwright.
+// * `recovery` drives a disposable host whose models can be stopped, started and
+//   made to fail. scripts/build_recovery.py manages both.
 //
 // **The convention: a spec whose filename contains `live` needs a real host.**
 // Match live anywhere in the spec's filename, including live-end-to-end.spec.ts.
 // Helpers such as live.ts must remain importable by specs.
 const LIVE = /(?:^|[\\/])[^\\/]*live[^\\/]*\.spec\.ts$/;
 const SMOKE = /(?:^|[\\/])host-smoke\.spec\.ts$/;
+const RECOVERY = /(?:^|[\\/])(?:build-recovery|workspace-tour|signal-setup|sidebar-live|local-model-pick|toolsets-memory)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -38,8 +41,9 @@ export default defineConfig({
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   projects: [
-    { name: "mocked", testIgnore: [LIVE, SMOKE] },
-    { name: "live", testMatch: LIVE },
+    { name: "mocked", testIgnore: [LIVE, SMOKE, RECOVERY] },
+    { name: "live", testMatch: LIVE, testIgnore: RECOVERY },
     { name: "smoke", testMatch: SMOKE },
+    { name: "recovery", testMatch: RECOVERY, use: { actionTimeout: 15_000 } },
   ],
 });

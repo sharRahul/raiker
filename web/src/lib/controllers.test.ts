@@ -107,7 +107,7 @@ describe("ApprovalReview", () => {
           return {
             ok: false,
             status: 409,
-            json: async () => ({ detail: { reason_code: "target_not_executed:exit_code:1" } }),
+            json: async () => ({ detail: { reason_code: "target_not_executed:exit_code:1", decision_recorded: true, resume: { resumable: true } } }),
           } as Response;
         }
         if (String(url).includes("/api/approvals?") && (init?.method ?? "GET") === "GET") {

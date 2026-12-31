@@ -16,6 +16,8 @@ under the detached supervisor and a restarted Raiker takes it back over.
 """
 from __future__ import annotations
 
+import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -29,7 +31,7 @@ from raiker.execution.commands.models import (
     CommandState,
     StoredCommandRun,
 )
-from raiker.execution.commands.runner import pty_supported
+from raiker.execution.commands.runner import _PopenProcess, pty_supported
 from raiker.execution.commands.service import CommandService, CommandServiceError
 from raiker.execution.profiles import ProfileProbe
 
@@ -289,3 +291,51 @@ def test_input_to_a_run_without_a_terminal_is_refused_rather_than_written_to_a_p
             service.send_input(OWNER, run.run_id, "hello\n")
     finally:
         service.shutdown()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="process groups and zombies are POSIX")
+def test_a_stopped_command_is_collected_while_something_still_holds_its_output(
+    tmp_path: Path,
+) -> None:
+    """The macOS sandbox account's half ends only once its owner's pid is gone.
+
+    A survivor in another session keeps the output open, so the reader never
+    reaches its own ``wait``. The pid must be released by the stop itself.
+    """
+    script = (
+        "import subprocess, sys, time\n"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(5)'], start_new_session=True)\n"
+        "print('ready', flush=True)\n"
+        "time.sleep(60)\n"
+    )
+    process = _PopenProcess([sys.executable, "-c", script], tmp_path, dict(os.environ), pty=False)
+    events = process.iter_events()
+    assert next(events) == ("stdout", b"ready\n")
+    process.terminate_tree()
+    with pytest.raises(ProcessLookupError):
+        os.kill(process.pid, 0)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the Windows process tree has no group to signal")
+@pytest.mark.parametrize("attempt", range(6))
+def test_stopping_while_a_command_is_still_starting_leaves_nothing_running(tmp_path: Path, attempt: int) -> None:
+    """The WSL2 runner starts short helpers, then the command itself.
+
+    A stop that ended only a helper let the runner go on to start the command,
+    which then held its output open until its own time limit.
+    """
+    script = (
+        "import subprocess, sys\n"
+        "print('ready', flush=True)\n"
+        "for _ in range(12):\n"
+        "    subprocess.run([sys.executable, '-S', '-c', ''])\n"
+        "subprocess.run([sys.executable, '-c', 'import time; time.sleep(25)'])\n"
+    )
+    process = _PopenProcess([sys.executable, "-c", script], tmp_path, dict(os.environ), pty=False)
+    events = process.iter_events()
+    assert next(events)[1].strip() == b"ready"
+    time.sleep(0.05 + attempt * 0.037)
+    began = time.monotonic()
+    process.terminate_tree()
+    assert list(events) == []  # ends only when no process holds the output
+    assert time.monotonic() - began < 15

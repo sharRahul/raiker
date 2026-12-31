@@ -221,7 +221,8 @@ describe("enableability for Security Settings", () => {
       "MCP",
     );
     expect(below.kind).toBe("below_runtime");
-    expect(below.reason).toMatch(/enabled, but only at/i);
+    expect(below.reason).toMatch(/only partly turned on/i);
+    expect(`${below.reason} ${below.linkLabel}`).not.toMatch(/runtime level|enabled runtime/i);
     // One runtime: there is no mode to activate first, so the only action that
     // raises a capability to runtime level lives in Permissions.
     expect(below.href).toBe("#/capabilities");

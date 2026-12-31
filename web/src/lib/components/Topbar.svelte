@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
   import { onMount } from "svelte";
   import type { Notification as RaikerNotification } from "../apiTypes";
   import { NOTICES_CHANGED, NOTICE_RECORD, announceNoticesChanged, noticeJourney, noticeActionLabel } from "../noticeDestination";
@@ -7,6 +8,8 @@
   import { publishPendingApprovalCount, subscribeApprovalResolved } from "../approvalResume";
   import { relativeTime } from "../format";
   import Icon from "./Icon.svelte";
+  import { hostSummary } from "../hostSummary.svelte";
+  import { isPhone } from "../phone.svelte";
   import HostControl from "./HostControl.svelte";
   import StopSwitch from "./StopSwitch.svelte";
   import LiveWorkLine from "./LiveWorkLine.svelte";
@@ -92,7 +95,15 @@
   let panelOpen = $state(false);
   let marking = $state(false);
   let notificationTrigger = $state<HTMLButtonElement>();
+  let moreButton = $state<HTMLButtonElement>();
+  const phone = $derived(isPhone());
+  const moreLabel = $derived(
+    phone && hostSummary.trouble ? `More pages and settings (host: ${hostSummary.trouble.toLowerCase()})` : "More pages and settings",
+  );
   const unread = $derived(notifications.filter((n) => !n.read));
+  const navigationLabel = $derived(
+    compactNavigation ? (navigationOpen ? "Close navigation" : "Open navigation") : (navigationOpen ? "Collapse navigation" : "Expand navigation"),
+  );
   // QUI-Q06 — icon-only controls carry their name as a tooltip too, in the
   // same words, so a pointer user learns what each one is without guessing.
   const approvalsLabel = $derived(
@@ -197,59 +208,11 @@
   });
 </script>
 
-<header class="topbar" class:compact={compactNavigation}>
-  <!-- On desktop this collapses to a rail rather than hiding: the icons stay,
-       so "Hide"/"Show" described a behaviour the control no longer has. -->
-  <div class="navigation-reveal-zone" data-navigation-open={navigationOpen}>
-    <button
-      type="button"
-      class="btn btn-ghost navigation-toggle"
-      aria-label={compactNavigation ? (navigationOpen ? "Close navigation" : "Open navigation") : (navigationOpen ? "Collapse navigation" : "Expand navigation")}
-      aria-controls="all-navigation"
-      aria-expanded={navigationOpen}
-      onclick={(event) => onNavigationToggle(event.currentTarget)}
-    ><Icon name="panel" size="md" /></button>
-  </div>
-  <!-- Desktop uses the persistent sidebar; compact windows keep a mode switch
-       while navigation is behind the drawer. -->
-  <div class="page-id" class:quiet={quietHeader && compactNavigation}>
-    <h1 class="page-title" title={hint}>{title}</h1>
-  </div>
-  {#if compactNavigation}
-    <nav class="modes" aria-label="Work mode">
-      {#each WORK_MODES as workMode (workMode.id)}
-        <a href={workMode.hash} class="mode" class:active={current === workMode.id}
-          aria-label={workMode.label} aria-current={current === workMode.id ? "page" : undefined}>
-          <Icon name={workMode.icon} size="sm" /><span class="mode-label">{workMode.label}</span>
-        </a>
-      {/each}
-    </nav>
-  {/if}
-  <div class="status" role="status" aria-live="polite">
-    {#if connecting}<span class="pill">Connecting…</span>{/if}
-    <!-- QUI-F04 — what is running, from every page; absent when nothing is. -->
-    <LiveWorkLine />
-  </div>
-  <div class="controls">
-    <button
-      type="button"
-      class="btn btn-ghost palette-button"
-      aria-label={`Search and commands (${shortcutSpoken("mod", "K")})`}
-      title={`Search and commands (${shortcutLabel("mod", "K")})`}
-      onclick={onOpenPalette}
-    ><Icon name="search" size="md" /><kbd class="palette-key" aria-hidden="true"
-      >{shortcutLabel("mod", "K")}</kbd></button>
-    <button
-      type="button"
-      class="btn btn-ghost help-button"
-      aria-label="Help"
-      title="Help"
-      onclick={onOpenHelp}
-    ><Icon name="help" size="md" /></button>
+{#snippet bell()}
     <div class="bell-wrap">
       <button
         type="button"
-        class="btn btn-ghost bell"
+        class="btn btn-ghost icon-only bell"
         aria-label={notificationsLabel}
         title={notificationsLabel}
         aria-expanded={panelOpen}
@@ -257,17 +220,18 @@
         bind:this={notificationTrigger}
       >
         <Icon name="bell" size="md" />
-        {#if attentionCount > 0}<span class="unread-count">{attentionCount}</span>{/if}
+        {#if attentionCount > 0}<span class="badge badge-count tone-solid unread-count">{attentionCount}</span>{/if}
       </button>
       {#if panelOpen}
         <button
           type="button"
           class="panel-backdrop"
+          out:leaveSurface
           aria-label="Close notifications"
           tabindex="-1"
           onclick={closePanel}
         ></button>
-        <section class="panel" aria-label="Notification panel">
+        <section class="panel popover-enter" out:leaveSurface aria-label="Notification panel">
           <div class="panel-head">
             <strong>Notifications</strong>
             {#if unread.length > 0}
@@ -314,44 +278,125 @@
         </section>
       {/if}
     </div>
+{/snippet}
+
+{#snippet more()}
     <!-- Owner decision, 2026-11-06: use the settings cog for this dropdown.
-         Its destinations and keyboard behavior remain owned by the launcher. -->
+         Its destinations and keyboard behavior remain owned by the launcher.
+         On a phone it is the way to everything the bar has no room for, the
+         host included, so it is drawn as More and says when the host is in trouble. -->
     <button
       type="button"
-      class="btn btn-ghost"
-      aria-label="More pages and settings"
-      title="More pages and settings"
+      class="btn btn-ghost icon-only more-button"
+      aria-label={moreLabel}
+      title={moreLabel}
       aria-haspopup="dialog"
+      bind:this={moreButton}
       onclick={(event) => onOpenAllPages(event.currentTarget)}
-    ><Icon name="settings" size="md" /><span class="more-label" aria-hidden="true">More</span></button>
-    <span class="cluster-rule" aria-hidden="true"></span>
+    >
+      <Icon name={phone ? "more" : "settings"} size={phone ? "lg" : "md"} />
+      {#if phone && hostSummary.trouble}<span class="more-mark" aria-hidden="true"></span>{/if}
+    </button>
+{/snippet}
+
+<header class="topbar" class:compact={compactNavigation}>
+  <!-- On desktop this collapses to a rail rather than hiding: the icons stay,
+       so "Hide"/"Show" described a behaviour the control no longer has. -->
+  <div class="navigation-reveal-zone" data-navigation-open={navigationOpen}>
+    <button
+      type="button"
+      class="btn btn-ghost icon-only navigation-toggle"
+      aria-label={navigationLabel}
+      title={navigationLabel}
+      aria-controls="all-navigation"
+      aria-expanded={navigationOpen}
+      onclick={(event) => onNavigationToggle(event.currentTarget)}
+    ><Icon name="panel" size="md" /></button>
+  </div>
+  <!-- Desktop uses the persistent sidebar; compact windows keep a mode switch
+       while navigation is behind the drawer. -->
+  <div class="page-id" class:quiet={quietHeader && compactNavigation && !phone}>
+    <h1 class="page-title" title={hint}>{title}</h1>
+  </div>
+  {#if compactNavigation}
+    <nav class="modes" aria-label="Work mode">
+      {#each WORK_MODES as workMode (workMode.id)}
+        <a href={workMode.hash} class="mode" class:active={current === workMode.id}
+          aria-label={workMode.label} aria-current={current === workMode.id ? "page" : undefined}>
+          <Icon name={workMode.icon} size="sm" /><span class="mode-label">{workMode.label}</span>
+        </a>
+      {/each}
+    </nav>
+  {/if}
+  <div class="status" role="status" aria-live="polite">
+    {#if connecting}<span class="badge">Connecting…</span>{/if}
+    <!-- QUI-F04 — what is running, from every page; absent when nothing is. -->
+    <LiveWorkLine />
+  </div>
+  <div class="controls">
+    <!-- The host and STOP stay mounted in one place whatever the width: turning
+         a phone on its side must not close a STOP already asked for. The bell
+         and More move round them instead. -->
+    {#if !phone}
+    <button
+      type="button"
+      class="btn btn-ghost icon-only palette-button"
+      aria-label={`Search and commands (${shortcutSpoken("mod", "K")})`}
+      title={`Search and commands (${shortcutLabel("mod", "K")})`}
+      onclick={onOpenPalette}
+    ><Icon name="search" size="md" /></button>
+    <button
+      type="button"
+      class="btn btn-ghost icon-only help-button"
+      aria-label="Help"
+      title="Help"
+      onclick={onOpenHelp}
+    ><Icon name="help" size="md" /></button>
+      {@render bell()}
+      {@render more()}
+      <span class="cluster-rule" aria-hidden="true"></span>
+    {/if}
     <div class="runtime-cluster">
-      <HostControl />
+      <HostControl returnFocusTo={moreButton} onBack={() => { if (moreButton) onOpenAllPages(moreButton); }} />
       <StopSwitch />
     </div>
+    {#if phone}
+      {@render bell()}
+      {@render more()}
+    {/if}
   </div>
 </header>
 
 <style>
-  .more-label { margin-inline-start: var(--space-1); }
-  @media (max-width: 1023px) { .more-label { display: none; } }
-  .topbar{height:var(--topbar-h);display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-5);border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}.navigation-reveal-zone{width:48px;height:48px;margin-left:-.75rem;display:grid;place-items:center}.navigation-toggle{transition:opacity var(--motion-shell) var(--ease-shell),background var(--motion-fast) var(--ease)}.navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle{opacity:.28}.navigation-reveal-zone:hover .navigation-toggle,.navigation-toggle:focus-visible{opacity:1!important}.page-id{min-width:0}
+  .topbar{height:var(--topbar-h);display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-5);flex-shrink:0;position:relative;isolation:isolate;z-index:var(--z-popover)}
+  /* Glass on a layer behind the bar, as the composer does: on the bar itself it
+     would trap the fixed pop-ups inside it. The edge appears only once
+     something is passing underneath. */
+  .topbar::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass-surface);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid transparent;transition:border-color var(--motion-fast) var(--ease),box-shadow var(--motion-fast) var(--ease);pointer-events:none}
+  :global(.scrolled) > .topbar::before{border-bottom-color:var(--border);box-shadow:var(--shadow-1)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.topbar::before{background:var(--surface)}}
+  .navigation-reveal-zone{width:48px;height:48px;margin-left:-.75rem;display:grid;place-items:center}.navigation-toggle{transition:opacity var(--motion-shell) var(--ease-shell),background var(--motion-fast) var(--ease)}.navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle{opacity:.28}.navigation-reveal-zone:hover .navigation-toggle,.navigation-toggle:focus-visible{opacity:1!important}.page-id{min-width:0}
   /* Visually hidden, not removed: the page keeps exactly one h1 and the
      document outline is unchanged. */
   .page-id.quiet{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-  .page-title{font-size:var(--text-base);margin:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{display:flex;align-items:center;gap:.45rem;margin-left:auto;min-width:0;flex-shrink:1}.controls{flex-shrink:0}.pill{font-size:var(--text-xs);font-weight:600;padding:.18rem .6rem;border-radius:var(--r-pill);border:1px solid var(--neutral-border);background:var(--neutral-soft);color:var(--text-2)}.controls{display:flex;align-items:center;gap:.5rem}
+  /* What is running shortens before the page's own name does. */
+  .page-title{font-size:var(--text-base);margin:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{display:flex;align-items:center;gap:.45rem;margin-left:auto;min-width:0;flex-shrink:1000}.controls{flex-shrink:0}.controls{display:flex;align-items:center;gap:.25rem}
   /* Navigation and attention on one side of the rule, where the
      workspace runs and how it is stopped on the other. */
-  .cluster-rule{width:1px;height:1.35rem;background:var(--border);margin:0 .1rem;flex-shrink:0}
-  .runtime-cluster{display:flex;align-items:center;gap:.5rem}
+  .cluster-rule{width:1px;height:1.35rem;background:var(--border);margin:0 .35rem;flex-shrink:0}
+  .runtime-cluster{display:flex;align-items:center;gap:.25rem}
   /* A segmented control, not two links: the pair reads as one choice
      with a current value. Sentence case and no tracking (the uppercase rule). */
   .modes{display:flex;gap:2px;padding:2px;margin-left:var(--space-3);border:1px solid var(--border);border-radius:var(--r-pill);background:var(--sunken)}
-  .modes .mode{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .7rem;border-radius:var(--r-pill);font-size:var(--text-sm);font-weight:600;color:var(--text-2);text-decoration:none;white-space:nowrap;transition:background var(--motion-fast) var(--ease),color var(--motion-fast) var(--ease)}
+  .modes .mode{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .7rem;border-radius:var(--r-pill);font-size:var(--text-sm);font-weight:500;color:var(--text-2);text-decoration:none;white-space:nowrap;transition:background var(--motion-fast) var(--ease),color var(--motion-fast) var(--ease)}
   .modes .mode:hover{color:var(--text-1);text-decoration:none}
   .modes .mode.active{background:var(--raised);color:var(--text-1);box-shadow:var(--shadow-1)}
-  .palette-button{display:inline-flex;align-items:center;gap:.4rem}
-  .palette-key{white-space:nowrap;font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--text-3);border:1px solid var(--border);border-radius:var(--r-xs);padding:.05rem .3rem;background:var(--sunken)}
+  /* The sidebar being open is the usual state, not a pressed button. */
+  .topbar .navigation-toggle[aria-expanded="true"]:not(:hover){background:transparent}
+  /* 2026-12-30 — one square for every icon in the bar, close enough to read as
+     one group. The words are the names and the tooltips. */
+  .topbar :global(.btn.icon-only){width:var(--control-min-h);height:var(--control-min-h);padding:0;border-radius:var(--r-md);color:var(--text-2)}
+  .topbar :global(.btn.icon-only:hover),.topbar :global(.btn.icon-only[aria-expanded="true"]:not(.navigation-toggle)){color:var(--text-1);background:var(--control-fill-hover)}
   /* The resting state is neutral. Colour arrives only when something
      is actually waiting on the owner, which is what makes it mean anything. */
   /* Colour because something is actually wrong, and words beside it so the
@@ -362,10 +407,14 @@
   .backup-reminder :global(svg){color:var(--warning);flex-shrink:0;margin-top:.1rem}
   .backup-reminder span{display:flex;flex-direction:column;gap:.1rem;font-size:var(--text-sm)}
   .bell-wrap{position:relative}
-  .bell{position:relative;padding:.35rem .5rem}
-  .unread-count{position:absolute;top:-2px;right:-2px;min-width:1rem;height:1rem;display:grid;place-items:center;font-size:var(--text-2xs);font-weight:700;border-radius:var(--r-pill);background:var(--danger);color:var(--text-inverse);padding:0 .2rem}
+  .bell{position:relative}
+  .more-button{position:relative}
+  @media (max-width:40rem){.more-button :global(svg){stroke-width:3}}
+  .more-mark{position:absolute;top:9px;right:9px;width:.55rem;height:.55rem;border-radius:var(--r-pill);background:var(--warn);box-shadow:0 0 0 2px var(--surface)}
+  .unread-count{position:absolute;top:-2px;right:-2px}
   .panel-backdrop{position:fixed;inset:0;z-index:var(--z-popover);border:0;background:transparent;cursor:default}
-  .panel{position:absolute;right:0;top:calc(100% + 6px);z-index:var(--z-popover-panel);width:min(21rem,86vw);border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);box-shadow:var(--shadow-2);padding:var(--space-3)}
+  /* Measured from the middle of the bar, so it opens below the bar, not over it. */
+  .panel{--menu-origin:top right;position:absolute;right:0;top:calc(50% + var(--topbar-h) / 2 + 4px);z-index:var(--z-popover-panel);width:min(21rem,86vw);border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);box-shadow:var(--shadow-2);padding:var(--space-3)}
   .panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-2)}
   .panel-empty{color:var(--text-3);font-size:var(--text-sm);margin:0}
   .panel-error{color:var(--danger);font-size:var(--text-sm);margin:0 0 var(--space-2);overflow-wrap:anywhere}
@@ -375,9 +424,39 @@
   .panel li.unread{background:var(--accent-soft)}
   .panel li span{color:var(--text-2)}
   .panel li time{color:var(--text-3);font-size:var(--text-xs)}
-  @media(max-width:1100px){.palette-key{display:none}}
 
   /* 2026-12-14 sweep — narrow, the title gives its room to the controls but
      stays the page's heading: display:none took the only h1 away from screen
-     readers on every page. */
+     readers on every page. The three work modes fall back to their icons
+     (each link keeps its name) so that room is enough to read the title. */
+  @media (max-width: 860px) { .mode-label { display: none; } .modes { margin-left: 0; } }
+  /* 2026-12-30 — a touch screen has no hover to bring the button up. */
+  @media (hover: none) { .navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle { opacity: 1; } }
+  /* A small phone on its side: STOP's count already says what is running, and
+     the line beside it cut the title. */
+  @media (max-width: 47.9rem) { .status { display: none; } .controls { margin-left: auto; } }
+  /* A phone held upright: the work modes are in the sidebar, and STOP says how
+     much is running, so those two give their room. STOP never leaves the bar. */
+  @media (max-width: 40rem) {
+    .topbar { padding: 0 var(--space-3); gap: var(--space-2); }
+    .navigation-reveal-zone { margin-left: -.4rem; flex-shrink: 0; }
+    .page-id { flex: 1 1 0; }
+    .modes, .status, .cluster-rule { display: none; }
+    .controls { gap: 0; margin-left: auto; }
+    .runtime-cluster { gap: 0; margin-right: .25rem; }
+    /* Four controls, so each is a full thumb wide. */
+    .navigation-reveal-zone { width: 44px; height: 44px; }
+    .unread-count { top: 2px; right: 2px; }
+  }
+  /* The narrowest phones: each icon gives 4px of width, not height, so the
+     longest titles (Connections, Permissions) are still whole at 360px. */
+  @media (max-width: 24.4rem) {
+    .topbar { gap: var(--space-1); }
+    .navigation-reveal-zone { width: 40px; }
+    .topbar :global(.btn.icon-only) { width: 2.4rem; }
+  }
+  /* On a phone the bell is mid-bar, so its panel is set by the window. */
+  @media (max-width: 40rem) { .panel { position: fixed; left: var(--space-3); right: var(--space-3); top: calc(var(--topbar-h) + 4px); width: auto; } }
+  /* Never taller than the window under the bar: a phone on its side is short. */
+  .panel { max-height: calc(100dvh - var(--topbar-h) - 1rem); overflow-y: auto; overscroll-behavior: contain; }
 </style>

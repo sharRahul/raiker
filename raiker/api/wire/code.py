@@ -171,6 +171,25 @@ class CodeRepoTargetView(TypedDict):
     authority: NotRequired[TargetAuthority]
 
 
+class BuildFileTargetOther(TypedDict):
+    """Another file with the same name, and which folder it is in."""
+
+    where: Literal["project", "workspace"]
+    path: str
+
+
+class BuildFileTarget(TypedDict):
+    """Which file a path means for a Build turn, before the turn runs."""
+
+    requested: str
+    #: Workspace-relative path in the selected repository; null for one that leaves it.
+    path: str | None
+    exists: bool
+    #: The folder that would receive edits, relative to the workspace.
+    repository: str | None
+    others: list[BuildFileTargetOther]
+
+
 class PatchReviewFinding(TypedDict):
     """BR-D04 — one deterministic finding on an exact patch."""
 

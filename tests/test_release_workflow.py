@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 from raiker.app.release import TARGETS_BY_ID
@@ -30,7 +33,7 @@ def _step(job: dict[str, Any], name: str) -> dict[str, Any]:
     raise AssertionError(f"missing workflow step: {name}")
 
 
-def test_release_workflow_is_manual_and_publishes_only_a_signed_draft() -> None:
+def test_release_workflow_is_manual_and_publishes_only_a_draft() -> None:
     workflow = _workflow()
 
     assert set(workflow["on"]) == {"workflow_dispatch"}
@@ -38,33 +41,36 @@ def test_release_workflow_is_manual_and_publishes_only_a_signed_draft() -> None:
     publish = workflow["jobs"]["publish"]
     assert "inputs.publish" in publish["if"]
     assert "inputs.signing != 'skip'" in publish["if"]
-    # IN-3 — anything short of every platform signed publishes only as beta.
-    refuse = _step(workflow["jobs"]["plan"], "Refuse to publish an unsigned build")
-    assert refuse["if"] == "inputs.publish && inputs.signing != 'require' && inputs.channel != 'beta'"
+    # No platform needs a certificate: the default publishes on either channel.
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["signing"]["default"] == "skip"
+    assert "inputs.signing" not in str(workflow["jobs"]["plan"])
     assert "--draft" in _step(publish, "Create the draft")["run"]
 
-    beta = workflow["jobs"]["beta_publish"]
-    assert "inputs.channel == 'beta'" in beta["if"]
-    assert "inputs.signing == 'skip'" in beta["if"]
-    assert "automatic update" in _step(beta, "Create the beta draft")["run"]
+    unsigned = workflow["jobs"]["unsigned_publish"]
+    assert "inputs.channel" not in unsigned["if"]
+    assert "inputs.signing == 'skip'" in unsigned["if"]
+    draft = _step(unsigned, "Create the draft")["run"]
+    assert "--draft" in draft
+    assert "does not update these downloads by itself" in draft
+    assert "Privacy & Security → Open Anyway" in draft and "Run anyway" in draft
 
     # One installer per platform, chosen by the same function the tests pin,
     # and nothing else attached to either draft.
-    for job in (publish, beta):
+    for job in (publish, unsigned):
         assert "select_release_assets.py" in _step(job, "Choose one installer per platform")["run"]
     assert "assets/Raiker-*" in _step(publish, "Create the draft")["run"]
-    assert "assets/Raiker-*" in _step(beta, "Create the beta draft")["run"]
+    assert "assets/Raiker-*" in draft
     # RU-01 — the checksums are a download on the release page, not only text
     # in its notes or a workflow artifact.
     assert "assets/SHA256SUMS.txt" in _step(publish, "Create the draft")["run"]
-    assert "assets/SHA256SUMS.txt" in _step(beta, "Create the beta draft")["run"]
+    assert "assets/SHA256SUMS.txt" in draft
 
 
 def test_release_workflow_covers_supported_cross_platform_runners() -> None:
     assert {
         target_id: target.runner for target_id, target in TARGETS_BY_ID.items()
     } == {
-        "macos-arm64": "macos-15",
+        "macos-arm64": "macos-26",
         "windows-x86_64": "windows-2022",
         "linux-x86_64": "ubuntu-22.04",
         "linux-arm64": "ubuntu-22.04-arm",
@@ -231,7 +237,7 @@ def test_a_release_requires_the_complete_beta_critical_suite() -> None:
 def test_every_published_download_is_signed_with_the_repository_identity() -> None:
     """Item 11 — keyless Sigstore signing, verified before either draft exists."""
     workflow = _workflow()
-    for name in ("publish", "beta_publish"):
+    for name in ("publish", "unsigned_publish"):
         job = workflow["jobs"][name]
         assert job["permissions"]["id-token"] == "write"
         assert job["permissions"]["attestations"] == "write"
@@ -266,3 +272,48 @@ def test_a_failed_mac_build_does_not_skip_the_windows_arm_test() -> None:
     assert "!cancelled()" in job["if"], "the default condition needs every platform's build to pass"
     install = " ".join(step.get("run", "") for step in job["steps"])
     assert "no x86-64 setup.exe in the artifact" in install
+
+
+def test_the_release_tag_is_made_at_the_commit_that_was_built() -> None:
+    """Without --target, publishing a draft tags whatever main holds by then."""
+    jobs = _workflow()["jobs"]
+    assert "check_release_tag.sh" in _step(jobs["plan"], "Refuse a version tag that names another commit")["run"]
+    for name in ("publish", "unsigned_publish"):
+        draft = _step(jobs[name], "Create the draft")["run"]
+        assert '--target "$GITHUB_SHA"' in draft
+        assert draft.index("check_release_tag.sh") < draft.index("gh release create")
+        verify = _step(jobs[name], "Verify the signatures the way an owner will")["run"]
+        assert '--source-digest "$GITHUB_SHA"' in verify
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the release jobs run on Linux")
+def test_a_version_tag_on_another_commit_is_refused(tmp_path: Path) -> None:
+    script = Path(__file__).resolve().parents[1] / "scripts" / "check_release_tag.sh"
+
+    def git(*args: str) -> str:
+        identity = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+        done = subprocess.run(
+            ["git", *identity, *args], cwd=tmp_path, check=True, capture_output=True, text=True
+        )
+        return done.stdout.strip()
+
+    def check(tag: str, commit: str, remote: str = ".") -> int:
+        return subprocess.run(
+            ["bash", str(script), tag, commit, remote], cwd=tmp_path, capture_output=True, check=False
+        ).returncode
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "a")
+    first = git("rev-parse", "HEAD")
+    git("tag", "v1.0.0")
+    git("tag", "-a", "v1.1.0", "-m", "annotated")
+    git("commit", "-q", "--allow-empty", "-m", "b")
+    second = git("rev-parse", "HEAD")
+
+    assert check("v2.0.0", second) == 0
+    for tag in ("v1.0.0", "v1.1.0"):
+        assert check(tag, first) == 0
+        assert check(tag, second) != 0
+    assert check("v2.0.0", "main") != 0
+    # A remote that cannot be asked is not a tag that does not exist.
+    assert check("v2.0.0", second, "./missing") != 0

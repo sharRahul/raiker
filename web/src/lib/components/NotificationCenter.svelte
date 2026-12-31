@@ -476,7 +476,7 @@
   }
   .dismiss:hover { color: var(--text-1); }
   .notice strong { color: var(--text-1); font-size: var(--text-sm); }
-  .notice span { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .notice span { color: var(--text-2); font-weight: 400; font-size: var(--text-sm); overflow-wrap: anywhere; }
   .all {
     color: var(--text-2);
     font-size: var(--text-sm);

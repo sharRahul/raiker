@@ -15,7 +15,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { horizontalBleed, settled } from "./destinations";
 import { chooseModelForTurn, enableCapability, signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE, sendTurn, useAnthropic } from "./live";
+import { LIVE_BASE, sendTurn, useAnthropic, openComposer } from "./live";
 
 const BASE = LIVE_BASE;
 const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright", "2026-10-03-messaging-mcp-round");
@@ -268,6 +268,7 @@ test("Chat says what filing means, labels its background work and groups its act
   await page.getByRole("button", { name: "Add to this turn" }).click();
   await page.getByRole("menuitem", { name: "Work in a project" }).click();
   await page.getByLabel("Project for this chat").selectOption({ label: "Launch notes" });
+  await openComposer(page);
   const context = page.getByRole("button", { name: /^Context for this turn/ });
   await expect(context).toContainText("Filed in Launch notes", { timeout: 30_000 });
   await context.click();

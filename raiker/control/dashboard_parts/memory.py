@@ -12,6 +12,7 @@ turns off.
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -33,6 +34,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from raiker.control.dashboard import DashboardService
+    from raiker.memory.near_duplicate import Meaning, RepeatIndex
+
+_LOG = logging.getLogger(__name__)
 
 
 def _background_index_view(workspace_root: str | Path) -> BackgroundIndexView | None:
@@ -200,7 +204,7 @@ class MemoryService:
     def list_memory_proposals(self: DashboardService, acting_principal_id: str | None) -> list[dict[str, Any]]:
         if not self._is_human(acting_principal_id):
             return []
-        from raiker.memory.near_duplicate import nearest_approved
+        from raiker.memory.review import own_decision_reason
 
         proposals = self.store.list_memory_candidates(
             decision="deferred", owner_principal_id=acting_principal_id
@@ -208,21 +212,29 @@ class MemoryService:
         if not proposals:
             return proposals
         # FIXED-1439 — a proposal that repeats an approved memory says so.
-        approved = self.store.list_approved_memory(
-            limit=2_000, include_search_disabled=True, owner_principal_id=acting_principal_id
-        )
-        by_meaning = self._meaning_matcher(acting_principal_id or "", approved)
+        repeats = self._repeat_index(acting_principal_id or "")
         rows = []
         for row in proposals:
             text = str(row.get("text") or "")
-            similar = nearest_approved(text, approved) or (by_meaning(text) if by_meaning else None)
-            rows.append({**row, "similar_memory": similar})
+            similar = repeats.nearest(text)
+            own_decision = own_decision_reason(
+                text, str(row.get("memory_type") or ""), repeats=similar is not None
+            )
+            rows.append({**row, "similar_memory": similar, "own_decision": own_decision})
         return rows
 
-    def _meaning_matcher(self: DashboardService, owner: str, approved: list[dict[str, Any]]) -> Any:
-        """A by-meaning near-duplicate check, or ``None`` when no real embedding may run."""
+    def _repeat_index(self: DashboardService, owner: str) -> RepeatIndex:
+        from raiker.memory.near_duplicate import RepeatIndex
+
+        approved = self.store.list_approved_memory(
+            limit=2_000, include_search_disabled=True, owner_principal_id=owner
+        )
+        return RepeatIndex(approved, lambda: self._meaning(owner))
+
+    def _meaning(self: DashboardService, owner: str) -> Meaning | None:
+        """What comparing by meaning needs, or ``None`` when no real embedding may run."""
         try:
-            from raiker.memory.near_duplicate import nearest_by_meaning, stored_vectors
+            from raiker.memory.near_duplicate import stored_vectors
             from raiker.memory.query_embedding import (
                 GovernedQueryEmbedder,
                 query_embedding_available,
@@ -238,7 +250,7 @@ class MemoryService:
             embedder = GovernedQueryEmbedder(self.store, owner, session_id="memory-proposals")
         except Exception:  # noqa: BLE001 - the words check still answers
             return None
-        return lambda text: nearest_by_meaning(text, approved, vectors, lambda t: embedder(backend, t))
+        return vectors, lambda text: embedder(backend, text)
 
     def list_memory_relationship_proposals(
         self: DashboardService, acting_principal_id: str | None
@@ -516,8 +528,16 @@ class MemoryService:
         reason: str | None,
         expected_decision: str,
         acting_principal_id: str | None,
+        with_others: bool = False,
+        repeats: RepeatIndex | None = None,
     ) -> ControlResult:
-        """Human-only, stale-safe approval/rejection for durable memory proposals."""
+        """Human-only, stale-safe approval/rejection for durable memory proposals.
+
+        ``with_others`` marks one of several kept together. A suggestion that
+        needs its own decision is refused there, whatever the client offered;
+        it is read again now, so one kept a moment ago counts as a repeat.
+        ``repeats`` is that reading, shared by a whole batch; one kept is added.
+        """
         if not self._is_human(acting_principal_id):
             return ControlResult(ok=False, reason_code="not_authorized_human")
         if decision not in {"approved", "rejected"}:
@@ -540,6 +560,15 @@ class MemoryService:
             MemorySensitivity.CREDENTIAL_LIKE,
         }:
             return ControlResult(ok=False, reason_code="secret_like_memory_blocked")
+        if decision == "approved" and with_others:
+            from raiker.memory.review import own_decision_reason
+
+            if own_decision_reason(
+                text,
+                str(candidate["memory_type"]),
+                repeats=(repeats or self._repeat_index(acting_principal_id or "")).nearest(text) is not None,
+            ):
+                return ControlResult(ok=False, reason_code="memory_proposal_needs_own_decision")
         if not self.store.resolve_memory_candidate(
             candidate_id,
             owner_principal_id=acting_principal_id or "",
@@ -592,6 +621,8 @@ class MemoryService:
                 created_by=acting_principal_id or "",
             ),
         )
+        if repeats is not None:
+            repeats.add(entry.memory_id, text)
         self.store.record_memory_lifecycle_event(
             entry.memory_id,
             "approve",
@@ -614,6 +645,91 @@ class MemoryService:
                 "relationship_proposals": extraction.proposed,
             },
         )
+
+    def decide_memory_proposals(
+        self: DashboardService,
+        items: list[tuple[str, str]],
+        *,
+        decision: str,
+        reason: str | None,
+        acting_principal_id: str | None,
+    ) -> ControlResult:
+        """Decide several suggestions, each ``(candidate id, expected decision)``.
+
+        Each stands alone, exactly as if sent by itself: one refused or failing
+        does not undo or stop the others, and every answer is reported, because
+        the page undoes by what was reported.
+        """
+        if not self._is_human(acting_principal_id):
+            return ControlResult(ok=False, reason_code="not_authorized_human")
+        if decision not in {"approved", "rejected"}:
+            return ControlResult(ok=False, reason_code="invalid_memory_proposal_decision")
+        keeping = decision == "approved"
+        repeats = self._repeat_index(acting_principal_id or "") if keeping else None
+        results: list[dict[str, Any]] = []
+        for candidate_id, expected_decision in items:
+            try:
+                result = self.decide_memory_proposal(
+                    candidate_id,
+                    decision=decision,
+                    edited_text=None,
+                    reason=reason,
+                    expected_decision=expected_decision,
+                    acting_principal_id=acting_principal_id,
+                    with_others=keeping,
+                    repeats=repeats,
+                )
+            except Exception as exc:  # noqa: BLE001 - what was decided before it must still be told
+                _LOG.warning("a memory decision failed: %s", type(exc).__name__)
+                result = ControlResult(ok=False)
+            results.append({
+                "candidate_id": candidate_id,
+                "ok": result.ok,
+                "reason_code": None if result.ok else result.reason_code or None,
+                "memory_id": result.data.get("memory_id") if result.ok else None,
+            })
+        return ControlResult(ok=True, data={"results": results})
+
+    def reopen_memory_proposal(
+        self: DashboardService,
+        candidate_id: str,
+        *,
+        expected_decision: str,
+        memory_id: str | None,
+        acting_principal_id: str | None,
+    ) -> ControlResult:
+        """Undo one decision: the suggestion waits again, and what it kept is forgotten.
+
+        Only the memory this very approval wrote may be forgotten, and only
+        while nothing else has happened to it, so an undo cannot remove words
+        the owner has since edited. A kept check fix also changed the project's
+        declared check, which an undo here would leave behind, so it is refused.
+        """
+        if not self._is_human(acting_principal_id):
+            return ControlResult(ok=False, reason_code="not_authorized_human")
+        owner = acting_principal_id or ""
+        if expected_decision not in {"approved", "rejected"}:
+            return ControlResult(ok=False, reason_code="invalid_memory_proposal_decision")
+        candidate = self.store.get_memory_candidate(candidate_id, owner_principal_id=owner)
+        if candidate is None:
+            return ControlResult(ok=False, reason_code=f"unknown_memory_proposal:{candidate_id}")
+        if candidate["decision"] != expected_decision:
+            return ControlResult(ok=False, reason_code="stale_memory_proposal")
+        if expected_decision == "approved" and str(candidate["memory_type"]) == "check_fix":
+            return ControlResult(ok=False, reason_code="memory_decision_not_reversible")
+        from raiker.memory.store import tombstoned_export
+
+        with tombstoned_export(self.workspace_root, memory_id or "") as write_export:
+            refused = self.store.reopen_memory_candidate(
+                candidate_id,
+                owner_principal_id=owner,
+                expected_decision=expected_decision,
+                memory_id=memory_id,
+                write_export=write_export,
+            )
+        if refused is not None:
+            return ControlResult(ok=False, reason_code=refused)
+        return ControlResult(ok=True, data={"candidate_id": candidate_id, "decision": "deferred"})
 
     def memory_history(self: DashboardService, memory_id: str, acting_principal_id: str | None) -> ControlResult:
         if not self._is_human(acting_principal_id):

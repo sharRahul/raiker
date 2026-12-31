@@ -26,6 +26,7 @@
    *   without animation.
    */
   import Icon from "./Icon.svelte";
+  import { Velocity, glide, settle, softClamp, wheelIntent } from "../gesture";
 
   let { src, alt }: { src: string; alt: string } = $props();
 
@@ -44,6 +45,10 @@
   let frame = $state<HTMLDivElement>();
   let dragging = $state(false);
   let dragOrigin: { x: number; y: number; offsetX: number; offsetY: number } | null = null;
+  /** The hand is moving the picture, so it follows at once instead of easing. */
+  let direct = $state(false);
+  let velocity = new Velocity();
+  let stopMoving = () => {};
 
   const zoomPercent = $derived(Math.round(zoom * 100));
   // At or below fit there is nothing to pan to, so the grab cursor would be a
@@ -62,10 +67,16 @@
    * created; past that the image would leave the viewport entirely and the
    * owner would be looking at an empty box with no way back except Reset.
    */
-  function clampPan() {
+  function panLimits(): { limitX: number; limitY: number } {
     const box = frame?.getBoundingClientRect();
-    const limitX = box ? (box.width * Math.max(zoom - 1, 0)) / 2 : 0;
-    const limitY = box ? (box.height * Math.max(zoom - 1, 0)) / 2 : 0;
+    return {
+      limitX: box ? (box.width * Math.max(zoom - 1, 0)) / 2 : 0,
+      limitY: box ? (box.height * Math.max(zoom - 1, 0)) / 2 : 0,
+    };
+  }
+
+  function clampPan() {
+    const { limitX, limitY } = panLimits();
     offsetX = clamp(offsetX, -limitX, limitX);
     offsetY = clamp(offsetY, -limitY, limitY);
   }
@@ -75,12 +86,19 @@
     clampPan();
   }
 
-  function zoomIn() { setZoom(zoom * ZOOM_STEP); }
-  function zoomOut() { setZoom(zoom / ZOOM_STEP); }
-  function rotate() { rotation = (rotation + 90) % 360; }
+  /** A button or a key: a step, eased, from wherever the picture is now. */
+  function stepped() {
+    stopMoving();
+    direct = false;
+  }
+
+  function zoomIn() { stepped(); setZoom(zoom * ZOOM_STEP); }
+  function zoomOut() { stepped(); setZoom(zoom / ZOOM_STEP); }
+  function rotate() { stepped(); rotation = (rotation + 90) % 360; }
 
   /** Back to the whole picture, keeping how it is turned. */
   function fit() {
+    stepped();
     zoom = 1;
     offsetX = 0;
     offsetY = 0;
@@ -93,6 +111,7 @@
   }
 
   function pan(dx: number, dy: number) {
+    stepped();
     offsetX += dx;
     offsetY += dy;
     clampPan();
@@ -100,16 +119,22 @@
 
   function onPointerDown(event: PointerEvent) {
     if (!pannable || event.button !== 0) return;
+    stopMoving();
     dragging = true;
+    direct = true;
+    velocity = new Velocity();
+    velocity.add(event.clientX, event.clientY);
     dragOrigin = { x: event.clientX, y: event.clientY, offsetX, offsetY };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
   function onPointerMove(event: PointerEvent) {
     if (!dragging || dragOrigin === null) return;
-    offsetX = dragOrigin.offsetX + (event.clientX - dragOrigin.x);
-    offsetY = dragOrigin.offsetY + (event.clientY - dragOrigin.y);
-    clampPan();
+    velocity.add(event.clientX, event.clientY);
+    // Past the edge it gives a little and then holds, so an end feels like one.
+    const { limitX, limitY } = panLimits();
+    offsetX = softClamp(dragOrigin.offsetX + (event.clientX - dragOrigin.x), -limitX, limitX, 80);
+    offsetY = softClamp(dragOrigin.offsetY + (event.clientY - dragOrigin.y), -limitY, limitY, 80);
   }
 
   function endDrag(event: PointerEvent) {
@@ -117,7 +142,54 @@
     dragging = false;
     dragOrigin = null;
     (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
+    const from = { x: offsetX, y: offsetY };
+    clampPan();
+    const to = { x: offsetX, y: offsetY };
+    if (from.x !== to.x || from.y !== to.y) {
+      stopMoving = settle((part) => {
+        offsetX = from.x + (to.x - from.x) * part;
+        offsetY = from.y + (to.y - from.y) * part;
+      });
+    } else if (event.type === "pointerup") {
+      stopMoving = glide(velocity.release(), (dx, dy) => {
+        const before = { x: offsetX, y: offsetY };
+        offsetX += dx;
+        offsetY += dy;
+        clampPan();
+        return offsetX !== before.x || offsetY !== before.y;
+      });
+    }
   }
+
+  /** Pinch zooms about the fingers; two fingers move a zoomed picture. */
+  function onWheel(event: WheelEvent) {
+    const intent = wheelIntent(event);
+    if ("zoom" in intent) {
+      event.preventDefault();
+      stopMoving();
+      direct = true;
+      const box = frame?.getBoundingClientRect();
+      const px = box ? event.clientX - box.left - box.width / 2 : 0;
+      const py = box ? event.clientY - box.top - box.height / 2 : 0;
+      const before = zoom;
+      zoom = clamp(zoom * intent.zoom, MIN_ZOOM, MAX_ZOOM);
+      offsetX = px - (px - offsetX) * (zoom / before);
+      offsetY = py - (py - offsetY) * (zoom / before);
+      clampPan();
+      return;
+    }
+    if (!pannable) return;
+    stopMoving();
+    direct = true;
+    const before = { x: offsetX, y: offsetY };
+    offsetX += intent.dx;
+    offsetY += intent.dy;
+    clampPan();
+    // At the edge the page around it takes the scroll over.
+    if (offsetX !== before.x || offsetY !== before.y) event.preventDefault();
+  }
+
+  $effect(() => () => stopMoving());
 
   function onKeydown(event: KeyboardEvent) {
     // Only the keys this surface actually claims. Anything else returns
@@ -167,6 +239,7 @@
   <div
     class="frame"
     class:dragging
+    class:direct
     class:pannable
     bind:this={frame}
     role="application"
@@ -177,6 +250,7 @@
     onpointermove={onPointerMove}
     onpointerup={endDrag}
     onpointercancel={endDrag}
+    onwheel={onWheel}
   >
     <img
       {src}
@@ -185,7 +259,7 @@
       style={`transform: translate(${offsetX}px, ${offsetY}px) scale(${zoom}) rotate(${rotation}deg)`}
     />
   </div>
-  <p class="hint">Drag to move when zoomed in. Zoom, rotation and position affect this view only — the stored file is unchanged.</p>
+  <p class="hint">Pinch or use the buttons to zoom; drag or scroll to move when zoomed in. Zoom, rotation and position affect this view only — the stored file is unchanged.</p>
 </div>
 
 <style>
@@ -201,19 +275,19 @@
     align-items: center;
     justify-content: center;
     gap: 0.3rem;
-    min-height: 32px;
+    min-height: var(--control-min-h);
     min-width: 32px;
     padding: 0 0.45rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-sm);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
-  .tool:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-1); }
+  .tool:hover:not(:disabled) { background: var(--control-fill-hover); color: var(--text-1); }
   .tool:disabled { opacity: 0.45; cursor: not-allowed; }
   .tool:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .zoom-readout {
@@ -248,6 +322,7 @@
     user-select: none;
     -webkit-user-drag: none;
   }
+  .frame.direct img { transition: none; }
   .hint { margin: 0; color: var(--text-3); font-size: var(--text-xs); }
   @media (prefers-reduced-motion: reduce) {
     img { transition: none; }

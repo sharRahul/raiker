@@ -105,6 +105,19 @@ export const SIDEBAR_ITEM_IDS: string[] = [
 ];
 
 /**
+ * The rail on a phone: six places, in the order they are drawn.
+ *
+ * A phone away from the computer is for asking, approving, checking and
+ * stopping, so Approvals has a row there. Everything else in `NAV_ITEMS` is in
+ * More (`PHONE_MORE_ITEMS`), read from the same registry so none can be lost.
+ */
+export const PHONE_SIDEBAR_IDS: string[] = ["home", "new-chat", "build", "work", "approvals", "notes"];
+export const PHONE_SIDEBAR_ITEMS: NavItem[] = PHONE_SIDEBAR_IDS.flatMap((id) =>
+  NAV_ITEMS.filter((item) => item.id === id),
+);
+export const PHONE_MORE_ITEMS: NavItem[] = NAV_ITEMS.filter((item) => !PHONE_SIDEBAR_IDS.includes(item.id));
+
+/**
  * The three Work modes, in the order every surface must list them.
  *
  * the three Work modes. Chat, Build and Design are peers: you say what you want and Raiker
@@ -214,7 +227,7 @@ export const HUB_TABS: Record<string, string[]> = {
   // QUI-L07 — three tabs: what is connected, the channels, and everything
   // technical as one segmented list. Overview is gone: with the catalogue in the
   // Add connection dialog, Services is short enough to be the overview.
-  connections: ["services", "channels", "advanced"],
+  connections: ["services", "channels", "discover", "advanced"],
   // QUI-L11 — Sessions moved to Work › Chats (`#/sessions?session=…` opens a
   // conversation's record there); `#/observe?tab=sessions` forwards with it.
   observe: ["overview", "activity", "checkpoints", "work", "notifications"],
@@ -224,9 +237,8 @@ export const HUB_TABS: Record<string, string[]> = {
   // reading all of it. Overview leads for the same reason it does on Extensions
   // and Models: the question people arrive with is "is anything waiting on me,
   // and what does Raiker remember", not "show me the observations category".
-  // QUI-L12 — Recall folded into Controls (its old address forwards there), and
-  // the Knowledge Map stays addressable but is not drawn as a tab: it opens
-  // from a memory search, and `#/brain` still lands on it.
+  // QUI-L12 — Recall folded into Controls (its old address forwards there).
+  // The Knowledge Map is the last tab, and `#/brain` still lands on it.
   memory: ["overview", "memories", "suggestions", "sources", "controls", "map"],
   // Every section the settings rail renders, in rail order. The two lists have
   // to agree: a section the rail shows but this list omits is a deep link that
@@ -451,6 +463,15 @@ export function tabFromHash(hash: string): string | null {
   if (aliased !== undefined && aliased.route === route) return aliased.tab;
   if (raw === "observe" && route === "work") return "threads";
   return tabs[0];
+}
+
+/** The four kinds of thing Connections › Discover offers, in its segment order. */
+export const DISCOVER_KINDS = ["connectors", "skills", "personas", "routines"] as const;
+export type DiscoverKind = (typeof DISCOVER_KINDS)[number];
+
+export function discoverKindFromHash(hash: string): DiscoverKind {
+  const asked = new URLSearchParams(hash.split("?", 2)[1] ?? "").get("kind");
+  return DISCOVER_KINDS.find((kind) => kind === asked) ?? "connectors";
 }
 
 /** The four kinds Connections › Advanced lists, in its segment order. */

@@ -189,6 +189,9 @@ def plan_uninstall(
 BUILD_ARTEFACTS: tuple[tuple[str, str], ...] = (
     ("the built dashboard", "web/dist"),
     ("the dashboard's downloaded packages", "web/node_modules"),
+    ("the desktop window's downloaded packages", "desktop/node_modules"),
+    ("the pinned setup tools", ".tools"),
+    ("the sandbox runner's build files", "native/target"),
     ("the Python build tree", "build"),
     ("the editable-install metadata", "raiker.egg-info"),
 )

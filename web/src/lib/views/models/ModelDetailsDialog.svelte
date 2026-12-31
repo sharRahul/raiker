@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveSurface } from "../../dialogMotion";
   import { failure } from "../../errorCopy";
   import Icon from "../../components/Icon.svelte";
   /**
@@ -113,13 +114,14 @@
 </script>
 
 <div
-  class="details-overlay"
+  class="details-overlay modal-scrim"
+  out:leaveSurface
   role="presentation"
   onclick={(event) =>
     event.target === event.currentTarget && onclose()}
 >
   <div
-    class="details-dialog card"
+    class="details-dialog card modal-card"
     role="dialog"
     aria-modal="true"
     aria-labelledby="model-details-title"
@@ -131,7 +133,7 @@
       onclick={() => onclose()}><Icon name="x" size="sm" /></button
     >
     <div class="details-heading">
-      <ProviderLogo provider={profile.provider} size={28} />
+      <ProviderLogo provider={profile.provider} model={profile.model} size={28} />
       <h2 id="model-details-title">{profileLabel(profile)}</h2>
     </div>
     <dl class="details-grid">
@@ -328,7 +330,7 @@
   .details-grid dt {
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 500;
   }
   .details-grid dd {
     color: var(--text-2);

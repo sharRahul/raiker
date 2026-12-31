@@ -6,6 +6,8 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from raiker.models.exceptions import ProviderRateLimitError
 from raiker.models.readiness import (
     ModelReadiness,
@@ -192,8 +194,6 @@ def test_the_first_turn_after_saving_a_connection_is_checked_not_refused(tmp_pat
 
 def test_a_connection_change_without_a_saved_connection_still_refuses(tmp_path: Path) -> None:
     """Clearing a connection also writes `connection_changed`; nothing is reached."""
-    import pytest
-
     from raiker.models.readiness import ModelNotReady, ModelReadinessService
 
     store = SQLiteStore(tmp_path)
@@ -225,16 +225,24 @@ def test_choosing_a_model_then_sending_is_checked_not_refused(tmp_path: Path) ->
     assert calls["n"] == 2
 
 
-def test_choosing_a_served_local_slot_in_the_composer_is_rechecked_not_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("profile_id", "model"),
+    [("raiker-local-llama-cpp", "local-gguf"), ("ollama-local-openai-compatible", "qwen3:4b")],
+)
+def test_choosing_a_local_model_in_the_composer_is_rechecked_not_refused(
+    tmp_path: Path, profile_id: str, model: str
+) -> None:
     """E2E-2 (2026-11-29) — choosing *Local GGUF* for a turn refused the turn.
 
     Picking a model marks its observation ``model_selection_changed``. The
     re-check for that reason covered only profiles with a saved credential, and
     Raiker's own managed llama.cpp slot has none, so the first local turn read
-    *This model connection must be checked again*.
+    *This model connection must be checked again*. The
+    same held for a plain local server: choosing one of its models refused the
+    next turn on another (found live from a phone, 2026-12-30).
     """
     store = SQLiteStore(tmp_path)
-    store.save_configured_model("owner", "raiker-local-llama-cpp", "local-gguf")
+    store.save_configured_model("owner", profile_id, model)
     calls = {"n": 0}
 
     class Probe:
@@ -247,8 +255,8 @@ def test_choosing_a_served_local_slot_in_the_composer_is_rechecked_not_refused(t
                                   summary="ok", reason_code="model_ready", remediation="", evidence={})
 
     service = ModelReadinessService(store, probe=Probe())
-    asyncio.run(service.check("owner", "raiker-local-llama-cpp", "local-gguf", "loopback"))
-    store.invalidate_model_readiness("owner", "raiker-local-llama-cpp", reason_code="model_selection_changed")
-    ready = asyncio.run(service.require_ready_async("owner", "raiker-local-llama-cpp", "local-gguf"))
+    asyncio.run(service.check("owner", profile_id, model, "loopback"))
+    store.invalidate_model_readiness("owner", profile_id, reason_code="model_selection_changed")
+    ready = asyncio.run(service.require_ready_async("owner", profile_id, model))
     assert ready.ready
     assert calls["n"] == 2

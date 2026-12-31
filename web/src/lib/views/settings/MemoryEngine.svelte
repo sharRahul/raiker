@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import { failure } from "../../errorCopy";
   import { askConfirm } from "../../confirm.svelte";
   // RU-11: recalled facts lead the landing view; engine configuration lives
@@ -107,7 +108,7 @@
 <section class="memory-engine">
   <header class="section-heading">
     <h2>Find by meaning</h2>
-    <p>Set up local meaning-based recall, or manage an existing index.</p>
+    <p use:explain>Set up local meaning-based recall, or manage an existing index.</p>
   </header>
 
   {#if loadError}
@@ -120,7 +121,7 @@
     <div class="card">
       <h3>Keep memory search on this computer</h3>
       {#if localProviders.length > 0}
-        <p class="lead">Build and select a local index of your approved memories and document passages. Your existing model permissions still apply.</p>
+        <p use:explain class="lead">Build and select a local index of your approved memories and document passages. Your existing model permissions still apply.</p>
         {#if localProviders.length > 1}
           <label class="field"><span class="field-label">Local embedding model</span>
             <select class="select" aria-label="Local embedding model" bind:value={localChoice} disabled={busy}>
@@ -140,7 +141,7 @@
 
     <div class="card">
       <h3>Recall backend</h3>
-      <p class="lead">
+      <p use:explain class="lead">
         Recall searches exactly one embedding space. <strong>Automatic</strong> uses the
         best space that holds vectors; naming one pins it.
       </p>
@@ -229,6 +230,7 @@
 </section>
 
 <style>
+  .section-heading { margin: var(--space-4) 0 var(--space-3); }
   .section-heading h2 { margin: 0; }
   .local-action { margin-top: var(--space-3); white-space: normal; }
   .section-heading p { color: var(--text-2); margin: 0.3rem 0 var(--space-5); }

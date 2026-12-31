@@ -829,6 +829,10 @@ def _command_update(workspace: Path, args: argparse.Namespace) -> int:
     if not args.apply or status.state != "available":
         return 0 if status.state != "unreachable" else 2
 
+    if status.available is None:
+        if status.download is not None:
+            print(f"[raiker] Download it and install it over this copy: {status.download.url}")
+        return 0
     pinned = read_channel_config(workspace)
     if pinned is None:  # pragma: no cover - unreachable while state is "available"
         print("[raiker] No update channel is configured.", file=sys.stderr)

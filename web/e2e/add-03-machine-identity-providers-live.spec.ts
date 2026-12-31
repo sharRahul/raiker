@@ -15,7 +15,6 @@ let page: Page;
 
 async function connectProvider(provider: string, keyLabel: string, key: string): Promise<Locator> {
   const card = await hostedProviderCard(page, BASE, provider);
-  await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
   await page.getByLabel(keyLabel).fill(key);
   await page.locator(".signin-connect").click();
   await expect(page.getByRole("dialog", { name: `Connect to ${provider}` })).toBeHidden({ timeout: 30_000 });

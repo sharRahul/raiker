@@ -121,6 +121,33 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     expect(await screen.findByText("Waiting for your decision")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Raiker Safety" })).toBeInTheDocument();
   });
+  it("restores a waiting question as a question, not as something to allow", async () => {
+    stubFetch(baseRoutes({
+      "GET /api/sessions/sess_1": {
+        session: { session_id: "sess_1", title: "Walls" },
+        turns: [{
+          turn_id: "turn_1", session_id: "sess_1", turn_type: "prompt",
+          status: "needs_approval", prompt_text: "Ask me", created_at: "2026-08-01T10:00:00Z",
+          completed_at: null, summary: "",
+        }],
+        parked_approvals: [{
+          approval_id: "apv_q", turn_id: "turn_1", tool_name: "ask_owner_question",
+          created_at: "2026-08-01T10:00:00Z",
+        }],
+      },
+      "GET /api/approvals/apv_q": {
+        approval: { approval_id: "apv_q", tool_name: "ask_owner_question", status: "pending" },
+        arguments: { questions: [{ question: "Which colour?", header: "Walls", options: [
+          { label: "Sage", description: "calm" }, { label: "White", description: "bright" },
+        ] }] },
+      },
+    }));
+    render(ChatView, { props: { sessionId: "sess_1" } });
+
+    expect(await screen.findByText("Which colour?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Sage/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Raiker Safety" })).toBeNull();
+  });
   it("shows a parked turn as Waiting for your decision", async () => {
     stubFetch(baseRoutes());
     render(ChatView, {});
@@ -128,8 +155,8 @@ describe("ChatView — cross-tab approval continuation (BUG-24)", () => {
     // QUI-P05 — the Raiker Safety card, decided in place.
     const card = screen.getByRole("region", { name: "Raiker Safety" });
     expect(card).toHaveTextContent("Write file: Writes one file in your workspace.");
-    expect(screen.getByRole("button", { name: "Don't do this" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approve once" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "No" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
     expect(card).not.toHaveTextContent(/always allow/i);
   });
 

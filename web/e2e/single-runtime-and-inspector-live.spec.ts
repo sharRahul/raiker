@@ -16,7 +16,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { join } from "node:path";
 import { signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE as BASE } from "./live";
+import { LIVE_BASE as BASE, openAttachPanel } from "./live";
 import { HOME_GREETING } from "./home";
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
@@ -72,7 +72,7 @@ test("the Workbench composer carries files and schedules with a time", async () 
   await expect(page.getByRole("heading", { name: HOME_GREETING })).toBeVisible({ timeout: 20_000 });
 
   // It no longer tells you to go and start in Chat to attach something.
-  await expect(page.getByRole("button", { name: "Add attachment" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to this turn" })).toBeVisible();
   await expect(page.getByText(/start in Chat and attach it there/i)).toHaveCount(0);
 
   // Schedule mode asks for the time it needs, here, rather than handing Tasks
@@ -88,9 +88,7 @@ test("Chat and Build offer the same composer affordances", async () => {
 
   await page.goto(`${BASE}/#/new-chat`);
   await expect(page.getByPlaceholder("What would you like Raiker to do?")).toBeVisible({ timeout: 20_000 });
-  const chatAttach = page.getByRole("button", { name: "Add attachment" });
-  await expect(chatAttach).toBeVisible();
-  await chatAttach.click();
+  await openAttachPanel(page);
   await expect(page.getByLabel("Attachment path")).toBeVisible();
   await expect(page.getByLabel("Upload image")).toHaveCount(1);
   await expect(page.getByLabel("Upload document")).toHaveCount(1);
@@ -101,9 +99,7 @@ test("Chat and Build offer the same composer affordances", async () => {
     page.getByRole("button", { name: /^How much Raiker may do this turn:/ }),
   ).toBeVisible({ timeout: 20_000 });
   // BUG-35 — Build carries files too now, through the same control.
-  const buildAttach = page.getByRole("button", { name: "Add attachment" });
-  await expect(buildAttach).toBeVisible();
-  await buildAttach.click();
+  await openAttachPanel(page);
   await expect(page.getByLabel("Attachment path")).toBeVisible();
   await expect(page.getByLabel("Upload image")).toHaveCount(1);
   await expect(page.getByLabel("Upload document")).toHaveCount(1);
@@ -121,7 +117,7 @@ test("Build shows what a turn carried, the same way the composer did", async () 
   // across navigations — so open it only when it is actually shut.
   const upload = page.getByLabel("Upload image");
   if (!(await upload.count())) {
-    await page.getByRole("button", { name: "Add attachment" }).click();
+    await openAttachPanel(page);
   }
   await upload.setInputFiles(String(process.env.RAIKER_E2E_IMAGE));
   const row = page.getByLabel("Attached to this prompt");

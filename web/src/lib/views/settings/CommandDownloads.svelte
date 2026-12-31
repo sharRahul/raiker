@@ -58,7 +58,7 @@
     </p>
     <label class="toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={view.enabled}
         disabled={busy}
         onchange={(event) => void save(event.currentTarget.checked, hosts())}

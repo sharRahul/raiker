@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../explain";
   import { failure } from "../errorCopy";
   /**
    * DEC-24 step 5 — backups Raiker makes itself, and restoring one somewhere new.
@@ -101,7 +102,15 @@
 
   const restore = (backup: BackupView) =>
     act(backup.backup_id, async () => {
-      restored = await api.restoreBackup(backup.backup_id);
+      try {
+        restored = await api.restoreBackup(backup.backup_id);
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.reasonCode !== "deletions_not_recorded") throw e;
+        notice = {
+          kind: "error",
+          text: "Nothing was restored: this copy would bring back something you deleted, because Raiker could not record that deletion yet. Free some disk space, then restore again.",
+        };
+      }
     });
 
   const remove = (backup: BackupView) =>
@@ -117,7 +126,7 @@
   <div class="backups-head">
     <div class="card-heading">
       <h3 id="backups-heading">This workspace</h3>
-      <p>A checked copy of this workspace; one is also taken before each update, and the last three are kept.{#if !loadError && view && view.backups.length === 0}<span class="none-yet">No backups yet.</span>{/if}</p>
+      <p use:explain>A checked copy of this workspace; one is also taken before each update, and the last three are kept.{#if !loadError && view && view.backups.length === 0}<span class="none-yet">No backups yet.</span>{/if}</p>
     </div>
     <button type="button" class="btn btn-primary btn-sm" disabled={busy !== null} onclick={backUp}>
       {busy === "create" ? "Backing up…" : "Back up now"}
@@ -143,6 +152,7 @@
       <p class="sub">
         It holds {restored.counts.sessions ?? 0} conversations and {restored.counts.approved_memory ?? 0} memories.
         {#if Object.values(restored.deletions_applied ?? {}).some((n) => n > 0)}What you deleted since the backup was deleted from it too.{/if}
+        {#if restored.deletions_checked === false}Raiker could not check for recent deletions, so something you deleted after the backup may be in it.{/if}
         To use it, stop Raiker and start it on that folder:
       </p>
       <code>{restored.command}</code>

@@ -65,6 +65,8 @@
           {#if commit.provenance !== "none"}
             <span
               class="badge"
+              class:tone-ok={commit.provenance === "recorded"}
+              class:tone-warn={commit.provenance === "unrecorded"}
               title={commit.turn_id ? `Turn ${commit.turn_id}` : commit.session_id ? `Conversation ${commit.session_id}` : ""}
             >
               {LABEL[commit.provenance]}
@@ -92,7 +94,7 @@
   h3 {
     margin: 0 0 var(--space-1);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
   }
   ul {
@@ -122,24 +124,9 @@
     white-space: nowrap;
   }
   .badge {
-    flex: none;
     margin-left: auto;
-    padding: 0.05rem 0.45rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--neutral-border);
-    font-size: var(--text-xs);
   }
   .badge + .badge {
     margin-left: 0;
-  }
-  li[data-provenance="recorded"] .badge:not(.signature) {
-    border-color: var(--ok-border);
-    background: var(--ok-soft);
-    color: var(--ok);
-  }
-  li[data-provenance="unrecorded"] .badge {
-    border-color: var(--warn-border);
-    background: var(--warn-soft);
-    color: var(--warn);
   }
 </style>

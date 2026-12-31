@@ -18,6 +18,7 @@ from raiker.api.app import create_app
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.context.gatherer import ContextGatherer
 from raiker.goals import profiles as profile_store
+from raiker.goals import store as goal_store
 from raiker.goals.coordinator import GoalCoordinator
 from raiker.goals.lifecycle import ALLOWED_ACTIONS, GOAL_STATES, step_from_task
 from raiker.goals.profiles import ChainEntry, ExecutionProfile
@@ -305,6 +306,59 @@ def test_a_failed_step_blocks_its_dependants_and_nothing_met_reads_failed(
     assert view["steps"][1]["state"] == "blocked"
     assert view["steps"][1]["task_id"] is None
     assert view["status"] == "failed"
+
+
+def test_a_failed_goal_runs_its_unfinished_steps_again_and_keeps_the_rest(
+    workspace: Path, account: tuple[str, str], chain: list[tuple[str, bool]]
+) -> None:
+    client, h, goal = _running(workspace, account)
+    _settle_task(workspace, goal["steps"][0]["task_id"], "completed")
+    view = _read(client, h, goal["goal_id"])
+    first, interrupted = (s["task_id"] for s in view["steps"])
+    _settle_task(workspace, interrupted, "failed")
+    failed = _read(client, h, goal["goal_id"])
+    assert failed["status"] == "failed" and "retry" in failed["allowed_actions"]
+    assert len(SQLiteStore(workspace).list_tasks()) == 2, "nothing reruns on its own"
+
+    stale = _act(client, h, {**failed, "revision": failed["revision"] - 1}, "retry")
+    assert stale.status_code == 409, stale.text
+    assert _read(client, h, goal["goal_id"])["steps"][1]["task_id"] == interrupted
+
+    again = _act(client, h, failed, "retry")
+    assert again.status_code == 200, again.text
+    body = again.json()
+    assert body["status"] == "running" and body["settled_at"] is None
+    assert body["steps"][0]["task_id"] == first and body["steps"][0]["state"] == "done"
+    second = body["steps"][1]["task_id"]
+    assert second and second != interrupted
+    assert body["budget"]["step_runs"] == 3, "a run again uses the budget"
+    recorded = goal_store.dispatched_task_ids(SQLiteStore(workspace), owner=account[0], goal_id=goal["goal_id"])
+    assert set(recorded) == {first, interrupted, second}, "the replaced attempt's cost still counts"
+
+    _settle_task(workspace, second, "completed")
+    done = _read(client, h, goal["goal_id"])
+    assert done["status"] == "partial" and "retry" not in done["allowed_actions"], "only the confirmation is left"
+
+
+def test_running_again_unblocks_dependants_and_respects_the_run_budget(
+    workspace: Path, account: tuple[str, str], chain: list[tuple[str, bool]]
+) -> None:
+    client, h, goal = _running(workspace, account, max_step_runs=1)
+    _settle_task(workspace, goal["steps"][0]["task_id"], "failed")
+    failed = _read(client, h, goal["goal_id"])
+    assert failed["steps"][1]["state"] == "blocked"
+    refused = _act(client, h, failed, "retry")
+    assert refused.status_code == 409 and "budget_exhausted" in refused.text
+    unchanged = _read(client, h, goal["goal_id"])
+    assert unchanged["status"] == "failed" and unchanged["steps"][1]["state"] == "blocked"
+
+    raised = client.put(
+        f"/api/execution-profiles/{failed['profile']['profile_id']}", json={"base_version": 1, "max_step_runs": 5}, headers=h
+    )
+    assert raised.status_code == 200, raised.text
+    again = _act(client, h, unchanged, "retry")
+    assert again.status_code == 200, again.text
+    assert [s["state"] for s in again.json()["steps"]] == ["running", "pending"]
 
 
 # ── stop, pause, resume ──────────────────────────────────────────────────

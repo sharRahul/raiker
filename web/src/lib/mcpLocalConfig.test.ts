@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { argsFromLines, envFromLines, serversFromConfig } from "./mcpLocalConfig";
 
 describe("local MCP server config (MCP-HOST)", () => {
-  it("reads a Claude Desktop / Cursor mcpServers block", () => {
+  it("reads an mcpServers block", () => {
     const { servers, skipped } = serversFromConfig(
       JSON.stringify({
         mcpServers: {

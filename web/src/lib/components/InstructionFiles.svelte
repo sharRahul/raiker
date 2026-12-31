@@ -100,7 +100,7 @@
     {#if view}
       <label class="switch">
         <input
-          type="checkbox"
+          class="switch-input" type="checkbox"
           role="switch"
           checked={view.enabled}
           disabled={busy !== null}
@@ -196,10 +196,10 @@
   .sources { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-3); }
   .source { border-top: 1px solid var(--border); padding-top: var(--space-2); }
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-  .name { font-weight: 600; color: var(--text-1); font-size: var(--text-sm); }
+  .name { font-weight: 500; color: var(--text-1); font-size: var(--text-sm); }
   .state { font-size: var(--text-sm); color: var(--text-2); }
   .state.ok { color: var(--ok-text); }
-  .state.attention { color: var(--warn-text); font-weight: 600; }
+  .state.attention { color: var(--warn-text); font-weight: 500; }
   .state.warn { color: var(--danger); }
   .preview {
     margin: var(--space-2) 0 0;

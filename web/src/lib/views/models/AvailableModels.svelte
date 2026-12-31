@@ -6,10 +6,12 @@
    * the default is a separate decision, made by the button beside them.
    */
   import { api } from "../../api";
+  import ProviderLogo from "../../components/ProviderLogo.svelte";
   import { chatCandidates, modelName } from "../../modelPresentation";
   import { chatModelsNewestFirst, modelHint, recommendedModels } from "../../recommendedModels";
 
   let {
+    provider,
     profileId,
     catalogue,
     chosen,
@@ -17,6 +19,7 @@
     onuse,
     onsaved,
   }: {
+    provider: string;
     profileId: string;
     /** What the provider published, in its own order. */
     catalogue: string[];
@@ -149,12 +152,14 @@
             <label class="row">
               <input type="checkbox" value={model} checked={selected.includes(model)} onchange={() => void toggle(model)} />
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
+              <span class="mark" aria-hidden="true"><ProviderLogo {provider} {model} size={16} /></span>
               <span class="rec-text">
                 <span class="name">{modelName(model)}</span>
                 {#if index === 0}<span class="hint">Newest</span>{:else if modelHint(model)}<span class="hint">{modelHint(model)}</span>{/if}
               </span>
             </label>
           {:else}
+          <span class="mark" aria-hidden="true"><ProviderLogo {provider} {model} size={16} /></span>
           <span class="rec-text">
             <span class="name">{modelName(model)}</span>
             {#if index === 0 && defaultModel !== model}<span class="hint">Newest</span>{:else if modelHint(model)}<span class="hint">{modelHint(model)}</span>{/if}
@@ -162,7 +167,7 @@
           {/if}
           {#if onuse}
             {#if defaultModel === model}
-              <span class="is-default">Default</span>
+              <span class="badge tone-accent">Default</span>
             {:else}
               <button type="button" class="use" class:primary={index === 0 && !defaultModel}
                 aria-label={`Use ${modelName(model)}`} onclick={() => onuse?.(model)}>Use</button>
@@ -186,11 +191,12 @@
             onchange={() => void toggle(model)}
           />
           <span class="track" aria-hidden="true"><span class="knob"></span></span>
+          <span class="mark" aria-hidden="true"><ProviderLogo {provider} {model} size={16} /></span>
           <span class="name">{modelName(model)}</span>
         </label>
         {#if onuse}
           {#if defaultModel === model}
-            <span class="is-default">Default</span>
+            <span class="badge tone-accent">Default</span>
           {:else}
             <!-- Named for its model: a column of identical "Use" buttons leaves a
                  screen reader with nothing to tell them apart. -->
@@ -227,7 +233,7 @@
     padding: 0;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
   }
   .search {
     min-height: 30px;
@@ -246,6 +252,8 @@
     overflow-y: auto;
   }
   .empty, .count { margin: 0; color: var(--text-3); font-size: var(--text-2xs); }
+  /* Decorative: the row is named by its model. */
+  .mark { display: inline-flex; flex: none; }
   .row-wrap { display: flex; align-items: center; gap: 0.4rem; }
   .row-wrap .row { flex: 1; min-width: 0; }
   .row-wrap .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -253,16 +261,16 @@
      coloured button on every line would compete with all of them at once. */
   .use {
     flex: none;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
     padding: 0.1rem 0.5rem;
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-2xs);
     cursor: pointer;
   }
-  .use:hover { border-color: var(--accent-border); color: var(--accent); }
+  .use:hover { background: var(--control-fill-hover); color: var(--accent); }
   .use.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
   .recommended { max-height: none; gap: 0.25rem; }
   .rec { padding: 0.25rem 0.1rem; }
@@ -278,13 +286,6 @@
     font: inherit;
     font-size: var(--text-xs);
     cursor: pointer;
-  }
-  .is-default {
-    flex: none;
-    padding: 0.1rem 0.5rem;
-    color: var(--accent);
-    font-size: var(--text-2xs);
-    font-weight: 700;
   }
   .row {
     position: relative;
@@ -309,36 +310,33 @@
     left: 0.1rem;
     opacity: 0;
     margin: 0;
-    width: 1.65rem;
-    height: 0.92rem;
+    width: 2.1rem;
+    height: 1.2rem;
     cursor: pointer;
   }
   .track {
     flex: 0 0 auto;
-    width: 1.65rem;
-    height: 0.92rem;
+    width: 2.1rem;
+    height: 1.2rem;
     border-radius: var(--r-pill);
-    background: var(--sunken);
-    border: 1px solid var(--neutral-border);
+    background: var(--border-strong);
     display: inline-flex;
     align-items: center;
-    padding: 0 0.1rem;
+    padding: 0 0.15rem;
     transition: background 0.12s ease;
   }
   .knob {
-    width: 0.62rem;
-    height: 0.62rem;
+    width: 0.9rem;
+    height: 0.9rem;
     border-radius: 50%;
-    background: var(--text-3);
+    background: var(--control-thumb);
     transition: transform 0.12s ease, background 0.12s ease;
   }
   input:checked + .track {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
+    background: var(--accent);
   }
   input:checked + .track .knob {
-    transform: translateX(0.68rem);
-    background: var(--accent, var(--text-1));
+    transform: translateX(0.9rem);
   }
   input:focus-visible + .track {
     outline: 3px solid var(--focus-ring);

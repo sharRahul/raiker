@@ -66,6 +66,44 @@ export const SCHEDULE_TEMPLATES: readonly ScheduleTemplate[] = [
     every: "daily",
     at: "09:00",
   },
+  {
+    id: "week-in-review",
+    label: "Week in review",
+    detail: "Every Friday: what got done, what slipped and what to start with on Monday.",
+    title: "Week in review",
+    objective:
+      "Review my week in Raiker: the tasks and goals that moved, what is still open or overdue, and " +
+      "decisions still waiting on me. End with the three things to start with on Monday. Change nothing.",
+    timing: "repeating",
+    every: "weekly",
+    at: "16:00",
+    weekday: 5,
+  },
+  {
+    id: "topic-digest",
+    label: "Topic digest",
+    detail: "Every Monday: new, sourced developments on a topic you name. Add the topic.",
+    title: "Topic digest",
+    objective:
+      "Search the web for what changed in the last week about: (write the topic here). Give me at most " +
+      "five items, newest first, each with a link and one line on why it matters. Say so if nothing changed.",
+    timing: "repeating",
+    every: "weekly",
+    at: "08:30",
+    weekday: 1,
+  },
+  {
+    id: "project-check",
+    label: "Project check",
+    detail: "Every morning: a project's open work, what is blocked and the next step.",
+    title: "Project check",
+    objective:
+      "Look at the open tasks and goals in this project. Tell me what is blocked and on whom, what is " +
+      "overdue, and the single next step you would take. Do not start any of it.",
+    timing: "repeating",
+    every: "daily",
+    at: "09:00",
+  },
 ];
 
 let pending: TaskDraft | null = null;

@@ -1,23 +1,26 @@
 // A page that reloads while an answer is being written rejoins that answer
 // (GET /api/sessions/{id}/live-turn) instead of showing a half-finished turn.
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StreamEvent } from "../apiTypes";
 import { stubFetch } from "../test-helpers";
 import { resetModels } from "../models.svelte";
 
 const followMock = vi.hoisted(() => vi.fn());
+const resumeMock = vi.hoisted(() => vi.fn());
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
-  return { ...actual, followLiveTurn: followMock };
+  return { ...actual, followLiveTurn: followMock, streamResumeAfterApproval: resumeMock };
 });
 
+import { api } from "../api";
 import ChatView from "./ChatView.svelte";
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   followMock.mockReset();
+  resumeMock.mockReset();
   resetModels();
 });
 
@@ -108,6 +111,53 @@ describe("ChatView rejoining a running turn", () => {
 
     finish();
     await waitFor(() => expect(screen.getByText("Half written, now done.")).toBeInTheDocument());
+  });
+
+  it("keeps the continuation when the replay of the waiting turn ends after it", async () => {
+    const answer = (status: string, message: string) => ({
+      kind: "final", text: "", event_type: "", payload: {}, session_id: "sess_live", turn_id: "turn_live",
+      response: {
+        request_id: "r", session_id: "sess_live", turn_id: "turn_live", status, message,
+        events_path: null, checkpoint_path: null,
+        ...(status === "needs_approval"
+          ? { approval: { approval_id: "apv_1", tool_name: "write_file", risk_level: "medium", message: "", expected_effect: "" } }
+          : {}),
+      },
+    }) as unknown as StreamEvent;
+    const live = SESSION["GET /api/sessions/sess_live"];
+    stubFetch({
+      ...SESSION,
+      "GET /api/sessions/sess_live": {
+        ...live,
+        turns: [{ ...live.turns[0], status: "needs_approval" }],
+        parked_approvals: [{ approval_id: "apv_1", turn_id: "turn_live", tool_name: "write_file", created_at: "2026-12-04T10:00:00Z" }],
+      },
+      "GET /api/approvals/resumable": { session_id: "sess_live", turns: [] },
+    });
+    let replay: () => void = () => {};
+    followMock.mockImplementation(async (_id: string, onEvent: (event: StreamEvent) => void) => {
+      await new Promise<void>((resolve) => (replay = resolve));
+      onEvent(answer("needs_approval", ""));
+    });
+    let finish: () => void = () => {};
+    resumeMock.mockImplementation(async (_id: string, onEvent: (event: StreamEvent) => void) => {
+      await new Promise<void>((resolve) => (finish = resolve));
+      onEvent(answer("completed", "Nothing was written."));
+    });
+    vi.spyOn(api, "resolveApproval").mockResolvedValue({
+      approval_id: "apv_1", status: "denied",
+      resume: { resumable: true, session_id: "sess_live", turn_id: "turn_live" },
+    } as unknown as Awaited<ReturnType<typeof api.resolveApproval>>);
+
+    render(ChatView, { props: { sessionId: "sess_live" } });
+    await fireEvent.click(await screen.findByRole("button", { name: "No" }));
+    await waitFor(() => expect(resumeMock).toHaveBeenCalledWith("apv_1", expect.any(Function)));
+    finish();
+    replay();
+    expect(await screen.findByText("Nothing was written.")).toBeInTheDocument();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.getByText("Nothing was written.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "No" })).toBeNull();
   });
 
   it("says how much activity a truncated replay missed, and still shows the answer", async () => {

@@ -12,6 +12,27 @@ afterEach(() => {
 });
 
 describe("MemoryView", () => {
+  it("asks for its parts together, so one slow or failed part holds up no other", async () => {
+    const answer: typeof fetch = stubFetch({
+      "GET /api/memory": [],
+      "GET /api/memory/settings": { incognito: false },
+      "GET /api/memory/proposals": { __status: 500 },
+      "GET /api/memory/relationship-proposals": [],
+      "GET /api/capability-gates": [],
+      "GET /api/observations": { __status: 500 },
+      "GET /api/memory/import-batches": { batches: [] },
+    }) as unknown as typeof fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input).split("?")[0];
+      asked.push(path);
+      // The first of the later reads never answers.
+      return path.endsWith("/proposals") ? new Promise<never>(() => {}) : answer(input, init);
+    }));
+    render(MemoryView, { props: { tab: "overview" } });
+    await waitFor(() => expect(asked.length).toBeGreaterThanOrEqual(7));
+    expect(new Set(asked).size).toBe(asked.length);
+  });
   it("opens on readable facts with a global Use memory switch that preserves recall mode", async () => {
     const fetchMock = stubFetch({
       "GET /api/memory": [],
@@ -267,7 +288,7 @@ describe("MemoryView", () => {
     });
     render(MemoryView, { props: { tab: "suggestions" } });
     await waitFor(() => expect(screen.getByText("Prefer concise answers")).toBeInTheDocument());
-    await fireEvent.click(screen.getByRole("button", { name: /^approve$/i }));
+    await fireEvent.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       "/api/memory/proposals/memcand_1/decision",
       expect.objectContaining({ method: "POST" }),
@@ -294,7 +315,7 @@ describe("MemoryView", () => {
     render(MemoryView, { props: { tab: "suggestions" } });
     const note = await screen.findByTestId("near-duplicate");
     expect(note).toHaveTextContent("The owner prefers short replies.");
-    expect(note).toHaveTextContent("Approving keeps both");
+    expect(note).toHaveTextContent("Keeping this keeps both");
   });
 
   it("reviews extracted relationships with visible evidence", async () => {
@@ -477,6 +498,16 @@ describe("MemoryView", () => {
     // Controls now rather than beside the records they would rewrite.
     expect(screen.queryByText(/advanced memory management/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/memory export json/i)).not.toBeInTheDocument();
+  });
+
+  it("offers the Knowledge Map as the last tab, and keeps the tabs on it", async () => {
+    stubFetch({ "GET /api/memory": [], "GET /api/memory/settings": { incognito: false } });
+    render(MemoryView, { props: { tab: "map" } });
+
+    const names = screen.getAllByRole("tab").map((tab) => tab.textContent?.trim());
+    expect(names).toEqual(["Overview", "Memories", "Suggestions", "Sources", "Controls", "Map"]);
+    expect(screen.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Map" })).toBeInTheDocument();
   });
 
   it("keeps import and export under Controls", async () => {
@@ -905,7 +936,7 @@ describe("MemoryView observations (MEM-04)", () => {
     // RU-11: recall controls now live on Memory, with no Settings detour.
     expect(screen.getByRole("heading", { name: "Find by meaning" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/embedding model/i)).not.toBeInTheDocument();
-    expect(await screen.findByLabelText(/recall backend/i)).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: /recall backend/i })).toBeInTheDocument();
   });
 
   // A semantic *space* and semantic *recall* are two claims. The card said

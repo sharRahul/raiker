@@ -71,12 +71,20 @@ class TaskTree:
         owner, session = self.owner_principal_id, self.session_id
         workspace = self.registry.covering(owner, session, real)
         if workspace is None and create:
-            root = self.registry.bound_root(owner, session)
-            if root is not None and _within(root.resolve(), real):
+            # The project first, then the repository this Build turn selected:
+            # a repository outside the project gets a copy of its own, the one
+            # its commands run in, rather than being edited in place.
+            for root in (
+                self.registry.bound_root(owner, session),
+                self.registry.bound_repository(owner, session),
+            ):
+                if root is None or not _within(root.resolve(), real):
+                    continue
                 try:
                     _, workspace = self.registry.acquire(owner, session, root)
                 except WorkspaceError as exc:
                     raise FilesystemSafetyError(exc.reason_code) from None
+                break
         if workspace is None:
             return real
         relative = real.relative_to(workspace.source.resolve())
@@ -121,9 +129,24 @@ class TaskTreeAuthority(PathAuthority):
         # path the model *reads* that is absent there but present in the
         # project is read from the project; writes keep their old target.
         self.read_root: Path | None = None
+        # The selected repository's folder in the workspace, from the session's
+        # binding, so an approval that runs later resolves it the same way.
+        self.repository_subpath: Path | None = None
+        selected = tree.registry.bound_repository(tree.owner_principal_id, tree.session_id)
+        if selected is not None and _within(self.workspace_root, selected.resolve()):
+            self.repository_subpath = selected.resolve().relative_to(self.workspace_root)
 
     def _resolve(self, requested: str | Path, *, for_write: bool) -> ResolvedPath:
         candidate = Path(requested)
+        # Build advertises repository-prefixed paths relative to the workspace.
+        # An attached project's root must not shadow that address. Reads, writes
+        # and commands share this rule: when only reads had it, an edit to
+        # `app/x.py` went to the project's folder and every test run and diff
+        # after it showed the repository's unchanged file.
+        repo = self.repository_subpath
+        if (repo and repo.parts and not candidate.is_absolute()
+                and ".." not in candidate.parts and candidate.is_relative_to(repo)):
+            candidate = self.workspace_root / candidate
         if not for_write and not candidate.is_absolute() and self.read_root is not None:
             in_project = (self.read_root / candidate).resolve()
             in_workspace = (self.workspace_root / candidate).resolve()

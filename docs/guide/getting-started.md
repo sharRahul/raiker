@@ -2,18 +2,21 @@
 
 ## Install the desktop app
 
+**No installer has been published yet.** For now, [run Raiker from source](#run-from-source):
+one command installs everything it needs. The steps below apply from the first release.
+
 Raiker is a desktop application for Windows, macOS and Linux. The installer
 carries everything Raiker needs, including its own engine: there is nothing
 else to install first, and no terminal.
 
 1. Download the installer for your computer from the
-   [Raiker releases](https://github.com/sharRahul/Raiker/releases/latest):
+   [Raiker releases](https://github.com/sharRahul/Raiker/releases):
 
    | Your computer | Download | Then |
    |---|---|---|
    | Windows 10 (1809+) or 11, Intel/AMD | `Raiker-<version>-windows-x86_64-setup.exe` | Open it, choose where to install (your user folder by default), finish. No administrator password is asked for. |
    | Windows 11 on Arm | `Raiker-<version>-windows-arm64-setup.exe` | The x86-64 program under another name; Windows runs it under its built-in emulation. There is no native Arm build yet. |
-   | Mac with Apple silicon (macOS 12+) | `Raiker-<version>-macos-arm64.dmg` | Open the `.dmg` and drag **Raiker** into **Applications**. |
+   | Mac with Apple silicon (macOS 26 or later) | `Raiker-<version>-macos-arm64.dmg` | Open the `.dmg` and drag **Raiker** into **Applications**. |
    | Linux x86-64 (Ubuntu 22.04+, Debian 12+, Fedora 36+) | `Raiker-<version>-linux-x86_64.AppImage` | Mark it executable (file properties) and open it. |
    | Linux ARM64 | `Raiker-<version>-linux-arm64.AppImage` | The same, on an ARM64 machine. |
 
@@ -28,16 +31,6 @@ else to install first, and no terminal.
 2. Open **Raiker** from your applications menu, Start menu or Launchpad. The
    first time, **Raiker Setup** finishes the installation (below).
 3. Create your local account and follow the guided setup ([First run](#first-run)).
-
-**Download the current pre-release** from
-[Raiker 0.1.0 on GitHub](https://github.com/sharRahul/Raiker/releases/tag/v0.1.0)
-(published 2026-11-29, a personal beta). Windows is signed with Raiker's own
-self-signed beta certificate, so SmartScreen still shows *Windows protected your
-PC* (choose **More info → Run anyway** only if you trust the build); Linux
-AppImages carry GPG signatures; the macOS build is unsigned, and macOS refuses
-to open an unsigned app downloaded from the internet until you allow it in
-**System Settings → Privacy & Security**. Check any download with
-`gh attestation verify <file> --repo sharRahul/Raiker`.
 
 ### What the installer does and does not do
 
@@ -54,7 +47,7 @@ to open an unsigned app downloaded from the internet until you allow it in
   continue, and a silent install (`/S`) exits with code 2 instead. The `.deb`
   and `.rpm` packages check memory before unpacking; the AppImage and the Mac
   app are checked by **Raiker Setup** on first open (below). macOS refuses
-  versions before 12 itself.
+  versions before 26 itself.
 - Downloads nothing, creates no account, connects no model and makes no backup.
   Those happen in setup, when you choose them.
 
@@ -90,20 +83,10 @@ reinstalling or updating never touches it.
 
 ## Run from source
 
-Contributors run Raiker from a source checkout. This needs:
-
-- Python 3.11 or newer
-- Node 24 or newer (to build the dashboard and the desktop window)
-- Git
-
-**Check the Python version before anything else**, and check it *inside* the
-virtual environment rather than before creating it — `python` is whatever name
-resolution last decided it is, and on Windows that is often not the version you
-installed most recently:
-
-```bash
-python --version
-```
+Until the first release this is how everyone installs Raiker; afterwards it is for
+contributors. One command installs everything
+it needs, at the versions this repository records. You need only Git, and `curl`
+on macOS and Linux.
 
 The dashboard and terminal client support local single-user operation. Hosted
 multi-user, dedicated mobile, and IDE clients are not part of the current
@@ -112,181 +95,148 @@ release. To build this platform's installers from a checkout, see
 
 ### Install from source
 
+On macOS, Linux or WSL2:
+
 ```bash
 git clone https://github.com/sharRahul/Raiker.git
 cd Raiker
-python -m venv .venv
-. .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+./setup-raiker.sh
+source .tools/activate
+raiker-app
 ```
 
-#### If the install downloads the same package over and over
+On Windows, in PowerShell:
+
+```powershell
+git clone https://github.com/sharRahul/Raiker.git
+cd Raiker
+powershell -ExecutionPolicy Bypass -File .\setup-raiker.ps1
+. .\.tools\activate.ps1
+raiker-app
+```
+
+To start Raiker from your applications menu instead, press **Add to applications**
+when setup finishes, or run `.venv/bin/raiker-app desktop install`
+(`.venv\Scripts\raiker-app.exe desktop install` on Windows) once.
+
+`activate` puts this checkout's `raiker` commands, Python and Node.js first in the
+current terminal only. Run it in each new terminal; `deactivate` undoes it.
+
+Setup does this, in order:
+
+1. Downloads uv and Node.js into `.tools/` and Python into uv's own folder. The
+   uv and Node.js downloads must match the checksums in
+   `scripts/toolchain-lock.json`, or nothing is installed. Your own Python and
+   Node.js are not used or changed.
+2. Installs the exact Python packages in `uv.lock` into `.venv/`.
+3. Installs and builds the dashboard and Raiker's desktop window.
+4. Builds the sandbox runner, which Build needs to run commands. Setup downloads a
+   pinned, checksum-checked Rust into `.tools/` for this, about 100–125 MB and 450 MB
+   unpacked. It does not use or change a Rust you already have.
+5. Checks that Raiker starts, and that it can make and open an encrypted database.
+
+Run setup again after `git pull`, or when something is wrong with the installation. A
+step is skipped only while what it reads has not changed and every file it made is
+still there, whole. `./setup-raiker.sh --check` says what needs setup and changes
+nothing. `./setup-raiker.sh --repair` downloads and builds everything again. None of
+them touches your conversations, settings or other data.
+
+The desktop window's own parts come first. Then **Raiker Setup** opens and shows the
+rest: each step, the time so far and what the installer is doing. **Show details** has
+the full output. If a step fails, the window says why; press **Try again** and finished
+steps are skipped. When it is done, press **Open Raiker**. You can close the terminal
+once the window is open.
+
+Setup stays in the terminal over SSH, with no display, with `--no-desktop` or
+`--terminal`, and if the window does not open. One line then shows the same progress:
 
 ```text
-Downloading ruff-0.6.3-py3-none-win_amd64.whl (8.8 MB)
-Downloading ruff-0.6.2-py3-none-win_amd64.whl (8.8 MB)
-INFO: pip is looking at multiple versions of pyyaml…
+✓ [7/9] Web packages (2s)
+  [8/9] Web build (3s)  transforming...
 ```
 
-You are on the wrong Python. Raiker needs 3.11; `cp310` in a wheel name is
-CPython 3.10. Old pip resolves every dependency before it checks the project's
-required Python, so on 3.10 it searches for a set that cannot exist.
+There, a failed step shows the end of its output. The full output of the last run is
+in `.tools/setup.log`.
 
-Fix it by creating the environment with a 3.11+ interpreter — `py -3.11 -m venv
-.venv` on Windows, `python3.11 -m venv .venv` elsewhere — and upgrading pip
-before installing. Current Raiker also stops the install itself, in about a
-second, with a message naming the version it found.
+Setup does not use `sudo` or edit your shell's start-up files.
 
-With [uv](https://github.com/astral-sh/uv) the question does not arise:
+Rust needs a C compiler, which setup cannot install without an administrator. If there
+is none, setup skips the runner, finishes, and shows the command for your computer. Run
+it, then run setup again:
+
+| Computer | Command |
+|---|---|
+| macOS | `xcode-select --install`, then **Install** in Apple's window. If it says the tools are already installed, delete `/Library/Developer/CommandLineTools` first. |
+| Ubuntu, Debian | `sudo apt-get install build-essential` |
+| Fedora | `sudo dnf install gcc` |
+| Windows | `winget install Microsoft.VisualStudio.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"`, a download of several GB |
+
+| Option | What it does |
+|---|---|
+| `--dev` | Also installs the test and lint tools. Contributors need this. |
+| `--no-desktop` | Skips the desktop window, for a server or WSL2. |
+| `--terminal` | Stays in the terminal instead of opening the window. |
+| `--verbose` | Stays in the terminal and shows every line the installers print. CI always does this. |
+| `--check` | Lists what is out of date, without updating it. |
+
+### Update a source install
+
+Quit Raiker, then run the same command after `git pull`. It skips what has not
+changed:
 
 ```bash
-uv sync --extra dev
+git pull
+./setup-raiker.sh
 ```
 
-The following platform sections spell out the same source install with the
-correct shell and package manager. Raiker does not currently publish a signed
-download, Homebrew formula, or Linux repository.
+An existing `.venv` that works is kept, with any packages you added, such as
+Raiker's voice packages. If it is older than Python 3.11 or does not start, setup
+stops and asks you to rename or delete it.
 
-### Linux
+### If setup stops
 
-For Debian or Ubuntu:
+| Message | What to do |
+|---|---|
+| *does not match its pinned checksum* | The download was changed or cut short. Run setup again; if it repeats, a proxy may be replacing the file. |
+| A line starting with `✗` | That step failed. Read the output above it, or `.tools/setup.log`, then run setup again; finished steps are skipped. |
+| *Could not download* | Check the connection or proxy settings, then run setup again. |
+| *The existing .venv …* | Rename or delete the `.venv` folder, then run setup again. |
+| *WinError 32*, or access denied on `raiker-app.exe` | Raiker is running. Run `raiker-app quit`, then setup again. |
+
+### Without the script
+
+Use Python 3.11 or newer and Node.js 24 or newer. With
+[uv](https://github.com/astral-sh/uv) installed:
 
 ```bash
-sudo apt update
-sudo apt install python3 python3-venv python3-pip git
+uv sync --frozen --extra dev
+npm --prefix web ci && npm --prefix web run build
+npm --prefix desktop ci && npm --prefix desktop run build
+(cd desktop && node node_modules/electron/install.js)
+python scripts/build_native_runner.py    # needs Rust and a C compiler
 ```
 
-For Fedora, install the equivalent prerequisites:
+`python -m pip install -e ".[dev]"` also works, but installs the newest versions
+allowed instead of the recorded ones. If pip downloads the same package over and
+over, it is running on Python older than 3.11.
 
-```bash
-sudo dnf install python3 python3-pip git
-```
-
-Confirm that `python3 --version` is 3.11 or newer and `node --version` is 24 or
-newer. Stable distributions may ship an older Node.js; use NodeSource, `nvm`,
-or another trusted versioned source rather than continuing with an unsupported
-runtime. Then install and build Raiker:
-
-```bash
-git clone https://github.com/sharRahul/Raiker.git
-cd Raiker
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-npm --prefix web ci
-npm --prefix web run build
-raiker-app --print-paths
-raiker-app
-```
-
-The dashboard opens from a loopback host. Without `--workspace`, Linux instance
-data uses `$XDG_DATA_HOME/raiker` or the platform user-data default. To start the
-same instance at sign-in:
-
-```bash
-raiker-app service install
-raiker-app service status
-```
-
-This installs a `systemd --user` registration, not a privileged system service.
-Keep the checkout and `.venv` at the registered paths, or uninstall and
-reinstall the service after moving them.
-
-### macOS
-
-With Homebrew:
-
-```bash
-brew install python@3.11 node@24 git
-git clone https://github.com/sharRahul/Raiker.git
-cd Raiker
-$(brew --prefix python@3.11)/bin/python3.11 -m venv .venv
-. .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-export PATH="$(brew --prefix node@24)/bin:$PATH"
-npm --prefix web ci
-npm --prefix web run build
-raiker-app --print-paths
-raiker-app
-```
-
-The default instance data is under `~/Library/Application Support/Raiker`.
-Automatic sign-in startup uses a user LaunchAgent:
+### Start at sign-in
 
 ```bash
 raiker-app service install
 raiker-app service status
 ```
 
-Source checkout execution does not require opening an installer. The release
-tool can generate a `.pkg`, but local artifacts are unsigned. macOS Gatekeeper
-may refuse an unsigned package or app bundle; do not bypass that warning for an
-artifact you did not build or verify yourself. No notarized Raiker release is
-claimed until the release channel says so.
+This registers a user LaunchAgent on macOS, a `systemd --user` unit on Linux, and
+a sign-in entry on Windows, not a system service. Keep the checkout and `.venv`
+where they are, or uninstall and reinstall the service after moving them.
 
-### Windows PowerShell
+`raiker-app --print-paths` shows where your data is kept: by default
+`~/Library/Application Support/Raiker` on macOS, `$XDG_DATA_HOME/raiker` on Linux
+and `%LOCALAPPDATA%\Raiker` on Windows.
 
-The editable package-install step above installs `raiker-app` into the virtual
-environment. Activate that environment before running the command:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-raiker-app --print-paths
-```
-
-If PowerShell reports that `raiker-app` is not recognized, either the virtual
-environment is not active or the package was not installed into it. From the
-Raiker repository, reinstall it and try again:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python.exe -m pip install --upgrade pip
-python.exe -m pip install -e ".[dev]"
-Get-Command raiker-app
-raiker-app
-```
-
-You can also invoke the installed executable directly without activating the
-environment:
-
-```powershell
-.\.venv\Scripts\raiker-app.exe
-```
-
-If reinstalling reports `WinError 32` for `raiker-app.exe`, a running Raiker
-host is holding the Windows entry point open. Stop that instance, reinstall,
-and start it again:
-
-```powershell
-raiker-app quit --workspace .
-python.exe -m pip install -e ".[dev]"
-raiker-app --workspace .
-```
-
-If the failed reinstall has already made `raiker-app` unavailable, close the
-running Raiker process from Task Manager and rerun the `pip install` command.
-The `ModuleNotFoundError: No module named 'apps'` message after this failure is
-a consequence of the interrupted editable install, not a separate problem.
-
-Build the dashboard once (and again after any UI change):
-
-```bash
-npm --prefix web ci
-npm --prefix web run build
-```
-
-Then build Raiker's desktop window, which is how `raiker-app` opens Raiker:
-
-```bash
-npm --prefix desktop ci
-npm --prefix desktop run build
-```
-
-Without it Raiker still works: `raiker-app` says the window is not built and
-opens your default browser instead.
+A package you build yourself with the release tool has no publisher signature,
+so macOS and Windows ask you to confirm it the first time.
 
 ## Run
 
@@ -403,7 +353,7 @@ provider card's own secure field.
 | Step | What it is |
 |---|---|
 | **Account** — your name | *Hi, I'm Raiker. Two short steps: you and a model. Then we do something useful. What should I call you?* The name is saved where **Settings → General** (Account) keeps it, and Home and Chat greet you with it. **Skip** keeps the name your account already has. |
-| **Model** | *Where should I think?* Three answers. **On this computer** shows the model size this device can run and opens the local runtimes; **An account I have** opens the hosted providers (Anthropic, OpenAI, Google and others), each with its own secure key field; **Decide later** moves on, and Chat asks for a model when you first send. When a runtime on this machine already names a model, or an account is already connected, it is recommended above the three. The model you choose is checked, and a model you already chose as the default on Models counts as your choice. Once a connected provider has listed its models, the foot of the step reads *Choose a default model to continue* beside **Continue**, which waits until you pick one (from a provider's **Choose a model**) and then saves it and opens the next step; with a default already chosen, **Continue** is ready at once. **Decide later** stays at the foot only while no connected provider has a model to choose. When Codex or Claude Code on this computer is set to a model, a **Found on this computer** card offers it: **Use** opens that provider's key box. Raiker reads only which model is set, never a key. With no local model server running, **On this computer** offers **Get a recommended model**, sized for this machine. **Advanced setup** opens [Models](connecting-a-model.md); you do not need it to finish. |
+| **Model** | *Where should I think?* Three answers. **On this computer** names one model this device can run and opens the local runtimes; **An account I have** opens the hosted providers (Anthropic, OpenAI, Google and others), each with its own secure key field; **Decide later** moves on, and Chat asks for a model when you first send. When a runtime on this machine already names a model, or an account is already connected, it is recommended there. The one offered first can use tools; **Choose from** lists the rest and says which only answer. The model you choose is checked with one request. If it does not answer, **Test … again** asks it once more, for when its app was only closed; if Raiker could not ask, **Test again** and **Continue without a test** are offered. If a choice cannot be saved, setup stays where it is and keeps what you typed. A model you already chose as the default on Models counts as your choice. Once a connected provider has listed its models, the foot of the step reads *Choose a default model to continue* beside **Continue**, which waits until you pick one (from a provider's **Choose a model**) and then saves it and opens the next step; with a default already chosen, **Continue** is ready at once. **Decide later** stays at the foot only while no connected provider has a model to choose. When Codex or Claude Code on this computer is set to a model, a **Found on this computer** card offers it: **Use** opens that provider's key box. Raiker reads only which model is set, never a key. **On this computer** opens with one [named model for this machine](connecting-a-model.md#ollama-found-running-chosen-once-kept-checked), its download size and the memory it needs; one button downloads it, tests it and makes it your default. **Advanced setup** opens [Models](connecting-a-model.md); you do not need it to finish. |
 | **Model** — how I'll ask | *Here is how I'll work for you.* Two cards. **How I'll ask**: *I'll research and prepare on my own. I'll ask before I send, delete, pay or share anything.* — then a choice of posture: **Ask first**, **Work in the sandbox** (selected when its measured boundary and saved policy permit it) or **Read-only**, applied on **Continue** the way [Permissions](permissions-and-runtime-modes.md#postures) applies it, and changeable there any time. A **Let Raiker edit files in this project** box, ticked by default, turns on writing files, applying patches and checkpoints; every change still asks first, and Permissions can turn it off. A **Set up for Chat** box, off by default, turns on memory, notes, tasks, reminders and saving files ([Set up for Chat](permissions-and-runtime-modes.md#set-up-for-chat)). **Where your data goes**: requests go only to the model you choose and the providers you connect; when the model you chose runs off this device it names where its requests go. To keep every request on this device, choose a model that runs here ([FIXED-947](../plans/FIXED_ITEMS.md#fixed-947--local-only-was-a-setup-answer-nothing-enforced-was-bug-345)). No service asks to be connected here: connections are made when a task needs them. |
 | **Start** | *You're set. What should we do first?* — or, when you deferred the model, *Setup is saved. Chat and Build need a model before they can answer.* with **Choose a model**. **Say hello** sends *Say hello in one sentence.* to check the model answers, and the reply (or what to fix) opens in Chat. Or type a first task, or use one of four starters (*Summarise a document*, *Plan my week*, *Fix a bug in a repository*, *Make an image*). The first message opens Chat and that conversation is kept in Chats as *Getting started*. **Go to Home** finishes without sending anything. |
 
@@ -425,7 +375,8 @@ the model step, keeping every choice you already made.
 
 **Unlock Raiker** is the action on the lock screen, and the only one you need.
 Beneath it: **Create a User Account**, which adds another account to *this*
-Raiker, **Forgot password?**, and **Use or create another instance**.
+Raiker, **Forgot password?**, and **Use or create another instance**. The last one is not
+shown on a phone or tablet.
 
 That last one is a different thing from the first, and the screen now says so
 before you take it: a separate instance has its own workspace, its own models and
@@ -464,13 +415,13 @@ settings group; the other groups still provide quick access to the less frequent
 pages. Search remains in the command palette.
 
 **Home** is one column. It opens with a greeting for your time of day and a
-composer: what you type there, and any file you add with **Add attachment**,
+composer: what you type there, and any file you add with **+ → Upload a file**,
 opens a new chat and is sent from Chat. On a first day, with nothing in the
 workspace yet, four starters sit under it. Below are **Continue where you left
 off** — the one thread that moved most recently, with its next step and
 **Continue** (**All threads** lists the rest) — then what needs you, with at
-most one decision shown and **View all** for the others, what is running (two
-at most, then **View all**), and **This week** — the tasks and goals finished
+most one decision shown and **View all** for the others, what is
+running or waiting now (**Running now**, five at most, then **Show all**), and **This week** — the tasks and goals finished
 in the last seven days, by name. After an update, one line says so with **What's new**; **Dismiss** removes
 it. **Approvals** is a counted button
 in the top bar, visible from every page, because a decision waiting on you is
@@ -528,9 +479,11 @@ Advanced on MCP servers — and so does the path form, `#/extensions/mcp`. Model
 is one page; its old tab addresses open the matching part of it or of
 **Settings → Advanced**.
 
-The top bar carries the notification bell, **More** — Settings and every
-destination that is not on the sidebar — the host control, and the **STOP**
-switch.
+The top bar is a row of icons: search, help, the notification bell, the settings
+cog (**More** — Settings and every destination that is not on the sidebar), the
+host, and the **STOP** switch. Point at one to read its name. The dot on the host
+icon is green while Raiker is running; when it is paused or not answering, the bar
+says so in words.
 
 **STOP** is quiet while nothing is running: an icon, in the row with the bell
 and More. When work is under way it turns red and states how many tasks it
@@ -541,11 +494,17 @@ from the same dialog, whether or not anything is running: with an empty queue it
 says so immediately rather than asking you to confirm a stop that would reach
 nothing.
 
+In **Settings → Personalisation → Raiker icon**, **Follow theme** pairs the ivory
+tile with light mode and the navy tile with dark mode. **Always light** and
+**Always dark** keep the icon independent of the theme. Choose **Save changes**
+to keep it on this device. Installed shortcuts may retain their original artwork.
+
 The theme is a preference rather than a shell control, and lives in
 **Settings → Personalisation**. Theme, density and typeface show as soon as you
 choose them and are kept when you press **Save changes**; **Discard changes**,
-or leaving with them unsaved, puts back what you had. The theme is kept on this
-device. None of them changes Raiker's instructions, personality or what it may
+or leaving with them unsaved, puts back what you had. The theme and the
+accent colour (blue, green, violet or rose) are kept on this device. In the dark
+theme, Blue keeps gold main buttons; the other colours apply to buttons too. None of them changes Raiker's instructions, personality or what it may
 do.
 
 Settings keeps your edits until you press **Save changes** or **Discard

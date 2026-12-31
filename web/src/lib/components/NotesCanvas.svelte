@@ -172,6 +172,7 @@
 
   const frame = $derived(canvasFrame(doc));
   const byId = $derived(new Map(doc.nodes.map((n) => [n.id, n])));
+  const held = $derived(selected === null ? null : byId.get(selected) ?? null);
   const centre = (n: CanvasNode) => ({ x: n.x - frame.left + n.width / 2, y: n.y - frame.top + n.height / 2 });
 
   function pick(id: string) {
@@ -183,9 +184,18 @@
   }
 
   let drag: { id: string; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null = null;
+  /** Kept from the press: Safari's click does not say it came from a finger. */
+  let touched = false;
   function down(event: PointerEvent, node: CanvasNode) {
     if ((event.target as HTMLElement).closest("textarea, a, button")) return;
+    // A finger on a card may be panning the board, so a tap picks the card and
+    // its handle moves it. A mouse picks and drags in one go.
+    touched = event.pointerType === "touch";
+    if (touched) return;
     pick(node.id);
+    grab(event, node);
+  }
+  function grab(event: PointerEvent, node: CanvasNode) {
     drag = { id: node.id, dx: event.clientX - node.x, dy: event.clientY - node.y, startX: event.clientX, startY: event.clientY, moved: false };
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
@@ -194,6 +204,10 @@
     if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) < 4 && !drag.moved) return;
     drag.moved = true;
     doc = moveNode(doc, drag.id, event.clientX - drag.dx, event.clientY - drag.dy);
+  }
+  function tap(event: MouseEvent, node: CanvasNode) {
+    if (!touched || (event.target as HTMLElement).closest("textarea, a, button")) return;
+    pick(node.id);
   }
   function up() {
     if (drag?.moved) change(doc);
@@ -310,8 +324,8 @@
             aria-label={`${node.type === "file" ? "Note" : "Card"}: ${label(node)}${selected === node.id ? ", selected" : ""}`}
             style:left={`${node.x - frame.left}px`} style:top={`${node.y - frame.top}px`}
             style:width={`${node.width}px`} style:height={`${node.height}px`}
-            onpointerdown={(e) => down(e, node)} onpointermove={move} onpointerup={up}
-            onkeydown={(e) => key(e, node)}
+            onpointerdown={(e) => down(e, node)} onpointermove={move} onpointerup={up} onpointercancel={up}
+            onclick={(e) => tap(e, node)} onkeydown={(e) => key(e, node)}
           >
             {#if node.type === "text"}
               {#if selected === node.id}
@@ -330,9 +344,17 @@
             {/if}
           </div>
         {/each}
+        {#if held}
+          <button
+            type="button" class="handle" aria-label={`Move ${label(held)}`}
+            style:left={`${held.x - frame.left}px`} style:top={`${held.y - frame.top + held.height + 6}px`}
+            onpointerdown={(e) => grab(e, held)} onpointermove={move} onpointerup={up} onpointercancel={up}
+            onkeydown={(e) => key(e, held)}
+          >Move</button>
+        {/if}
       </div>
     </div>
-    <p class="muted">Drag a card, or select it and use the arrow keys. Saved as <code>{current}</code>, which Obsidian also opens.</p>
+    <p class="muted"><span class="by-mouse">Drag a card, or select it and use the arrow keys.</span><span class="by-touch">Tap a card, then drag Move below it.</span> Saved as <code>{current}</code>, which Obsidian also opens.</p>
   {:else if !problem && !listedOnce}
     <p class="muted" role="status">Reading boards…</p>
   {:else if !problem}
@@ -345,7 +367,7 @@
   header, .tools, .inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   header { gap: var(--space-3); }
   h2 { margin: 0; font-size: var(--text-lg); }
-  select, input, button { min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--text-sm); }
+  button { min-height: var(--control-min-h); padding: 0 0.6rem; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--control-fill); color: var(--text-1); font: inherit; font-size: var(--text-sm); }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
   button[aria-pressed="true"] { border-color: var(--accent); }
@@ -354,12 +376,25 @@
   .plane { position: relative; }
   svg { position: absolute; inset: 0; pointer-events: none; }
   line { stroke: var(--text-2); stroke-width: 1.5; }
-  .card { position: absolute; box-sizing: border-box; padding: var(--space-2); overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); cursor: grab; touch-action: none; font-size: var(--text-sm); }
+  .card { position: absolute; box-sizing: border-box; padding: var(--space-2); overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); cursor: grab; font-size: var(--text-sm); }
   .card.group { background: transparent; border-style: dashed; }
-  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .card.selected { z-index: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .card p { margin: 0; white-space: pre-wrap; }
   textarea { width: 100%; height: 100%; box-sizing: border-box; border: 0; resize: none; background: transparent; color: var(--text-1); font: inherit; }
+  .handle, .by-touch { display: none; }
+  @media (pointer: coarse) {
+    .handle { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: var(--space-1); touch-action: none; box-shadow: var(--shadow-1); }
+    .by-mouse { display: none; }
+    .by-touch { display: inline; }
+  }
+  @media (max-width: 40rem) {
+    header > select, .inline { flex: 1 1 100%; }
+    .inline input { flex: 1; min-width: 0; }
+    .tools select { flex: 1 1 8rem; min-width: 0; }
+    .quiet { margin-left: 0; }
+    .board { max-height: 65dvh; }
+  }
   .muted { color: var(--text-2); font-size: var(--text-sm); margin: 0; }
   .problem { color: var(--danger); font-size: var(--text-sm); margin: 0; }
   @media (prefers-reduced-motion: no-preference) { .card { transition: box-shadow 120ms; } }

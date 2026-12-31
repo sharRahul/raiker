@@ -64,6 +64,7 @@ describe("BackupsCard", () => {
         backup_id: "bkp_1",
         path: "/w/.raiker/restores/bkp_1",
         counts: { sessions: 4, approved_memory: 2 },
+        deletions_checked: false,
         command: 'raiker-web --workspace "/w/.raiker/restores/bkp_1" --port 8766',
       },
     });
@@ -72,6 +73,19 @@ describe("BackupsCard", () => {
     const restored = await screen.findByTestId("backup-restored");
     expect(restored).toHaveTextContent("Your running workspace was not changed");
     expect(restored).toHaveTextContent("--workspace");
+    expect(restored).toHaveTextContent("Raiker could not check for recent deletions");
+  });
+
+  it("says why a copy that would bring back a deletion was refused", async () => {
+    setToken("t");
+    stubFetch({
+      "GET /api/backups": { backups: [backup()], key_fingerprint: "f".repeat(16) },
+      "POST /api/backups/bkp_1/restore": { __status: 409, detail: { reason_code: "deletions_not_recorded" } },
+    });
+    render(BackupsCard);
+    await fireEvent.click(await screen.findByRole("button", { name: "Restore to a new folder" }));
+    expect(await screen.findByText(/would bring back something you deleted/)).toBeInTheDocument();
+    expect(screen.queryByTestId("backup-restored")).toBeNull();
   });
 
   it("backs up now and reports it verified", async () => {

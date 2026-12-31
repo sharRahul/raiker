@@ -5,8 +5,8 @@
 Accepted and implemented on 2026-10-17 (DIST-01 – DIST-12). Platform
 verification is recorded per target in the
 [release acceptance matrix](../plans/USER_RELEASE_PLAN.md#appendix-d--desktop-package-acceptance-matrix). No signed
-release has been published, because the signing identities are the release
-owner's to configure; see [Known limitations](#known-limitations).
+release has been published. Since 2026-12-30 a release needs no platform
+certificate, by the owner's decision; see [Known limitations](#known-limitations).
 
 ## Date
 
@@ -132,7 +132,7 @@ acceptance criteria, and references.
   | Local model weights | Optional | Downloaded only on the owner's explicit choice, with size shown |
   | Hosted providers (OpenAI, Anthropic, OpenRouter, Gemini, …) | External service | The owner's key, stored encrypted (D6) |
   | Git, GitHub, messaging connectors | Optional / external | As today, behind their capability gates |
-  | 32-bit systems, Windows before 10 1809, macOS before 12, glibc before 2.35 | Unsupported | Refused by the installer (Windows) or the system check, with the reason |
+  | 32-bit systems, Windows before 10 1809, macOS before 26, glibc before 2.35 | Unsupported | Refused by the installer (Windows) or the system check, with the reason |
 
 - **Security.** Nothing is downloaded at install time. Optional runtimes come
   only from the vendor's official URL, which the owner opens.
@@ -169,7 +169,7 @@ acceptance criteria, and references.
   |---|---|---|---|
   | `windows-x86_64` | `windows-2022` | NSIS `-setup.exe`, `.msi` | `-setup.exe` |
   | Windows on Arm | `windows-11-arm` (test only) | the x86-64 NSIS installer, under emulation | — |
-  | `macos-arm64` | `macos-14` | `.dmg`, `.zip` | `.zip` |
+  | `macos-arm64` | `macos-26` | `.dmg`, `.zip` | `.zip` |
   | `linux-x86_64` | `ubuntu-22.04` | `.AppImage`, `.deb`, `.rpm` | `.AppImage` |
   | `linux-arm64` | `ubuntu-22.04-arm` | `.AppImage`, `.deb`, `.rpm` | `.AppImage` |
 
@@ -190,7 +190,7 @@ acceptance criteria, and references.
   Start-menu and desktop shortcuts, and refuses Windows before 10 1809 and
   32-bit Windows (`desktop/build-resources/installer.nsh`). macOS uses the
   hardened runtime with the entitlements Electron and the frozen host need
-  (`build-resources/entitlements.mac.plist`) and requires macOS 12. Linux
+  (`build-resources/entitlements.mac.plist`) and requires macOS 26. Linux
   `.deb`/`.rpm` install to `/opt/Raiker` with a desktop entry.
 - **Justification.** Each format is the one that platform's owners expect, and
   each is built and tested on that platform's own runner.
@@ -361,8 +361,9 @@ acceptance criteria, and references.
   native runner, on pull requests and `main` (unsigned) and from
   `release.yml` (signed, `secrets: inherit`). `release.yml` collects the signed
   installers, builds and signs `desktop-<channel>.json`, the SBOM and provenance,
-  verifies them the way the product will, and creates a draft release only when
-  signing was required.
+  verifies them the way the product will, and creates a draft release. Without
+  platform certificates (the default since 2026-12-30) it creates the draft from
+  the installers alone, with no update channel.
 - **Security.** Actions pinned by commit; identities only from secrets; a
   required identity that is absent fails the target.
 - **Tests.** `tests/test_release_workflow.py`.
@@ -393,11 +394,10 @@ acceptance criteria, and references.
 
 ## Known limitations
 
-- No signed release exists yet: Apple Developer ID, notarisation credentials,
-  an Authenticode certificate, a Linux GPG key and the release Ed25519 key are
-  repository secrets the release owner must add.
-- Unsigned test builds are refused by Gatekeeper on a Mac that downloads them,
-  and Windows SmartScreen warns about them; they are for testing.
+- Releases need no Apple Developer ID, Authenticode certificate or Linux GPG key.
+  Without them macOS and Windows ask the owner to confirm the first start, and
+  Raiker does not update itself. A Mac app is then signed ad hoc, which needs no
+  account; without that seal macOS calls a downloaded copy damaged.
 - `.deb`, `.rpm` and `.msi` installations are updated by installing the new
   package, not in place.
 - The app key is not yet in the OS key store (D6).

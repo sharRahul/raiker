@@ -111,13 +111,37 @@ describe("MessagingView", () => {
     expect(within(block).getByText(/never cut short/)).toBeInTheDocument();
   });
 
-  it("says nothing about carrying for a channel type this build has no adapter for", async () => {
+  it("does not offer a channel type this build cannot carry", async () => {
     const view = channelsView();
     (view.profiles[0] as Record<string, unknown>).capabilities = null;
     stubFetch({ "GET /api/channels": view });
     render(MessagingView);
-    await openAddChannel();
-    expect(screen.queryByTestId("channel-capabilities")).toBeNull();
+    await fireEvent.click(await screen.findByRole("button", { name: "Add channel" }));
+    expect(screen.queryByRole("button", { name: /Webhooks/ })).toBeNull();
+  });
+
+  it("saves a bot token to Raiker from the channel being added", async () => {
+    const view = channelsView();
+    Object.assign(view.profiles[0], {
+      connector_id: "channel.telegram", channel_type: "telegram", display_name: "Telegram",
+      env_requirements: [{
+        name: "RAIKER_TELEGRAM_BOT_TOKEN", description: "The bot's token.", url: null, secret: true,
+        required: true, present: false, source: null, storable: true,
+      }],
+    });
+    const fetchMock = stubFetch({
+      "GET /api/channels": view,
+      "PUT /api/channels/channel.telegram/secrets/RAIKER_TELEGRAM_BOT_TOKEN": { ok: true },
+    });
+    render(MessagingView);
+    await openAddChannel("Telegram");
+    await fireEvent.input(screen.getByLabelText("Telegram bot token"), { target: { value: "123456:abc" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save token" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/secrets/RAIKER_TELEGRAM_BOT_TOKEN"),
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ value: "123456:abc" }) }),
+      ));
   });
 
   it("states what a channel message is, in the owner's words", async () => {
@@ -318,6 +342,39 @@ describe("MessagingView", () => {
     );
     expect(fetchMock).not.toHaveBeenCalledWith(
       expect.stringContaining("/api/channels/deliver-test"), expect.anything(),
+    );
+  });
+
+  it("offers Try again and Discard for a message Raiker could not handle", async () => {
+    const kept = {
+      failed_id: "chf_1", sender_id: "4242", sender_label: "Sam", preview: "book the room",
+      attempts: 5, created_at: "2026-10-11T10:00:00Z",
+    };
+    const on = {
+      ...channelsView().profiles[0],
+      linked: true, enabled: true, pairing_id: "chp_1", display_label: "Webhooks",
+      sender_count: 1, senders: ["4242"], failed_messages: [kept, { ...kept, failed_id: "chf_2", sender_label: null }],
+    };
+    const fetchMock = stubFetch({
+      "GET /api/channels": channelsView({ profiles: [on] }),
+      "POST /api/channels/failed-messages/chf_1/retry": { ok: true, failed_id: "chf_1", outcome: "retried" },
+      "DELETE /api/channels/failed-messages/chf_2": { ok: true, failed_id: "chf_2", outcome: "discarded" },
+    });
+    render(MessagingView);
+    const list = await screen.findByRole("region", { name: "Webhooks messages not handled" });
+    expect(within(list).getByText("Messages not handled (2)")).toBeInTheDocument();
+    expect(within(list).getAllByText("book the room")).toHaveLength(2);
+    await fireEvent.click(within(list).getAllByRole("button", { name: "Try again" })[0]);
+    await screen.findByText(/What happened to it is under Recent activity/);
+    const discard = within(list).getAllByRole("button", { name: "Discard" })[1];
+    await waitFor(() => expect(discard).toBeEnabled());
+    await fireEvent.click(discard);
+    await screen.findByText(/The message was deleted from Raiker/);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/channels/failed-messages/chf_1/retry"), expect.objectContaining({ method: "POST" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/channels/failed-messages/chf_2"), expect.objectContaining({ method: "DELETE" }),
     );
   });
 

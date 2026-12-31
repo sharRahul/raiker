@@ -36,13 +36,13 @@ def _view(persona: personas.Persona) -> PersonaView:
     return cast(PersonaView, persona.public())
 
 
-def _saved(action: Any) -> personas.Persona | None:
+def _saved(action: Any) -> Any:
     try:
-        return cast("personas.Persona | None", action())
+        return action()
     except personas.PersonaError as exc:
         code = exc.code
         status_code = (
-            status.HTTP_409_CONFLICT if code in {"persona_name_taken", "too_many_personas"}
+            status.HTTP_409_CONFLICT if code in {"persona_name_taken", "too_many_personas", "persona_in_use"}
             else status.HTTP_422_UNPROCESSABLE_CONTENT
         )
         raise refusal(status_code, code) from None
@@ -85,9 +85,9 @@ async def update_persona(persona_id: str, body: PersonaRequest, request: Request
 
 @router.delete("/api/personas/{persona_id}")
 async def delete_persona(persona_id: str, request: Request) -> dict[str, Any]:
-    """Remove a persona. Past turns keep their record of it."""
+    """Remove a persona no routine or channel uses. Past turns keep their record of it."""
     store, user_id = _caller(request, human=True)
-    if not personas.delete_persona(store, user_id, persona_id):
+    if not _saved(lambda: personas.delete_persona(store, user_id, persona_id)):
         raise refusal(status.HTTP_404_NOT_FOUND, "unknown_persona")
     answer: PersonaRemoved = {"ok": True, "persona_id": persona_id}
     return serialize_dto(answer)

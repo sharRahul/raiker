@@ -132,7 +132,7 @@ test("the window shows the Raiker origin with one frozen bridge and no Node", as
     frozen: true,
     keys: [
       "bridgeVersion", "closeWindow", "focusWindow", "onCommand", "openWindow", "platform",
-      "quitForUpdate", "setAttention", "setMinimizeToTray", "setTitleBarColours", "showMainWindow",
+      "quitForUpdate", "setAttention", "setIconTone", "setMinimizeToTray", "setTitleBarColours", "showMainWindow",
     ],
     require: "undefined",
     process: "undefined",
@@ -368,4 +368,35 @@ test("Quick Entry's shortcut is registered once Raiker is open", async () => {
   const registered = await app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered("CommandOrControl+Shift+Space"));
   expect(registered).toBe(true);
   await app.close();
+});
+
+test("the Dock and tray icons follow the page's light or dark icon", async () => {
+  test.skip(process.platform !== "darwin", "the Dock is on macOS only");
+  const { app, page } = await launch(["--raiker-url", base]);
+  await waitForFixture(page);
+  await app.evaluate(({ app: electronApp, Tray }) => {
+    // The tile's colour near its top edge: ivory is bright, navy is not.
+    const tile = (icon: Electron.NativeImage): string => {
+      const { width, height } = icon.getSize();
+      const pixels = icon.toBitmap();
+      const at = (Math.floor(height * 0.06) * width + Math.floor(width / 2)) * 4;
+      return pixels[at] > 160 ? "light" : "dark";
+    };
+    const seen = { dock: "", tray: "" };
+    (globalThis as unknown as { seen: typeof seen }).seen = seen;
+    const dock = electronApp.dock!;
+    const setDock = dock.setIcon.bind(dock);
+    dock.setIcon = (icon) => { seen.dock = tile(icon as Electron.NativeImage); setDock(icon); };
+    const setTray = Tray.prototype.setImage;
+    Tray.prototype.setImage = function (icon) { seen.tray = tile(icon as Electron.NativeImage); setTray.call(this, icon); };
+  });
+  const tone = (value: "light" | "dark") => page.evaluate((next) => {
+    (window as unknown as { raikerDesktop: { setIconTone(tone: string): void } }).raikerDesktop.setIconTone(next);
+  }, value);
+  await page.evaluate(() => (window as unknown as { raikerDesktop: { setMinimizeToTray(on: boolean): void } }).raikerDesktop.setMinimizeToTray(true));
+  for (const value of ["light", "dark", "light"] as const) {
+    await tone(value);
+    await expect.poll(() => app.evaluate(() => (globalThis as unknown as { seen: unknown }).seen)).toEqual({ dock: value, tray: value });
+  }
+  await app.evaluate(({ app: electronApp }) => electronApp.quit());
 });

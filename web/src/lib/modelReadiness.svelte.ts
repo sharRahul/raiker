@@ -62,6 +62,7 @@ export function readinessForProfile(profile: ModelProfile): ModelReadinessView {
     evidence: {
       provider: profile.provider,
       connection_configured: profile.connection_configured === true,
+      on_this_computer: profile.off_machine === false,
     },
     ready: profile.ready === true,
   };
@@ -79,6 +80,20 @@ export function readinessForProfile(profile: ModelProfile): ModelReadinessView {
  * not checked, so it reads as *checked when you send*, and its context window
  * as unknown rather than the default's.
  */
+/**
+ * The default a composer is showing, sent with a turn that follows it. The host
+ * runs that one even if the default was changed on another device meanwhile, so
+ * "Stays on this computer" is true of the message it was shown beside.
+ */
+export function shownDefault(
+  profileId: string,
+  shown: Pick<ModelProfile, "profile_id" | "model"> | null,
+): { shown_model_profile?: string; shown_model?: string } {
+  return profileId !== "" || shown === null || !shown.model
+    ? {}
+    : { shown_model_profile: shown.profile_id, shown_model: shown.model };
+}
+
 export function activeComposerProfile(
   quickList: readonly ModelProfile[],
   profileId: string,
@@ -150,7 +165,7 @@ export function readinessForSelection(
     reason_code: "model_not_configured",
     remediation:
       reachable > 0
-        ? "Choose one from the model menu beside Send."
+        ? "Open Models to choose one, or close this and use the model menu beside Send."
         : "Open Models to connect a provider or set up a local model.",
     evidence: {}, ready: false,
   };
@@ -358,7 +373,41 @@ const REFRESH_WITHIN_FRACTION = 0.25;
 let revalidationTimer: ReturnType<typeof setInterval> | undefined;
 let revalidationInFlight = false;
 
+/** The model's app was closed, or could not be reached: it may be back by now. */
+const NOT_ANSWERING = new Set(["runtime_stopped", "unreachable"]);
+
+/**
+ * A model on this computer that nobody has checked yet. Its server may well be
+ * running: asking it is the whole fix, so the owner is not sent to set it up.
+ */
+function neverChecked(readiness: ModelReadinessView): boolean {
+  return (
+    readiness.state === "not_configured" &&
+    readiness.evidence?.on_this_computer === true &&
+    !readiness.model.includes("<")
+  );
+}
+
+/**
+ * Ask a model that was not answering, or was never asked, for the owner who has
+ * just pressed Send. True when it is ready.
+ */
+export async function recheckStoppedModel(readiness: ModelReadinessView | null): Promise<boolean> {
+  if (readiness === null || !readiness.model) return false;
+  if (!NOT_ANSWERING.has(readiness.state) && !neverChecked(readiness)) return false;
+  try {
+    const view = await api.checkModelReadiness(readiness.profile_id, readiness.model);
+    rememberCheckedReadiness(view);
+    await refreshModels();
+    return view.ready;
+  } catch {
+    return false;
+  }
+}
+
 function dueForRevalidation(profile: ModelProfile, now: number): boolean {
+  // Its app may have been opened again; nothing else would ever notice.
+  if (NOT_ANSWERING.has(profile.readiness_state ?? "")) return true;
   if (profile.readiness_state === "stale") return true;
   if (profile.readiness_state !== "ready") return false;
   const checkedAt = profile.readiness_checked_at;
@@ -410,10 +459,17 @@ export function startReadinessRevalidation(): () => void {
   // saw after reopening Raiker.
   void revalidateSelectedModel();
   revalidationTimer = setInterval(() => void revalidateSelectedModel(), REVALIDATION_TICK_MS);
+  // Coming back from another app, which may be the model's own.
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisible);
   return stopReadinessRevalidation;
 }
 
+function onVisible(): void {
+  if (document.visibilityState === "visible") void revalidateSelectedModel();
+}
+
 export function stopReadinessRevalidation(): void {
+  if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
   if (revalidationTimer !== undefined) {
     clearInterval(revalidationTimer);
     revalidationTimer = undefined;

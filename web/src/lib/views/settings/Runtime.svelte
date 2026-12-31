@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { explain } from "../../explain";
   import { askConfirm } from "../../confirm.svelte";
   /**
    * Runtime configuration.
@@ -291,11 +292,11 @@
   {:else if mode === null}
     <p class="description" role="status">Reading where work runs…</p>
   {:else}
-    <p class="description">
-      {running
-        ? "New executions run under this runtime. What each one may actually do is decided by Permissions, project boundaries, and your approvals."
-        : "New executions are refused. Work already running continues to its next safe boundary."}
-    </p>
+    {#if running}
+      <p use:explain class="description">New executions run under this runtime. What each one may actually do is decided by Permissions, project boundaries, and your approvals.</p>
+    {:else}
+      <p class="description">New executions are refused. Work already running continues to its next safe boundary.</p>
+    {/if}
     <!-- QUI-G01 — state, when and by whom, as one line: three labelled columns
          between two rules ran Advanced past its 1.5-screen budget at 1280×800. -->
     <p class="meta" data-testid="runtime-state-line">
@@ -419,7 +420,7 @@
     </div>
   {/if}
   <details>
-    <summary>Add execution profile</summary>
+    <summary>Add environment</summary>
     <form class="environment-form" onsubmit={(event) => { event.preventDefault(); void saveEnvironment(); }}>
       <label>Environment type<select bind:value={environmentKind} onchange={() => credentialEnv = environmentKind === "ssh" ? "RAIKER_SSH_IDENTITY_FILE" : "DAYTONA_API_KEY"}><option value="ssh">SSH remote host</option><option value="daytona">Daytona cloud sandbox</option></select></label>
       <label>Display name<input bind:value={environmentName} required placeholder="Build host" /></label>
@@ -493,6 +494,7 @@
 {#if pending}
   <StepUpDialog
     title={pending.kind === "enable" ? "Enable agent runtime" : "Disable agent runtime"}
+    confirmLabel={pending.kind === "enable" ? "Enable runtime" : "Disable runtime"}
     {principal}
     requireToken={false}
     requireThreatAck={false}
@@ -504,15 +506,19 @@
 {/if}
 
 <style>
-  .env-details summary { cursor:pointer; color:var(--text-2); font-size:var(--text-xs); font-weight:600; width:fit-content; }
-  .env-details[open] { display:grid; gap:.2rem; margin-top:.2rem; }
+  .env-details summary { cursor:pointer; color:var(--text-2); font-size:var(--text-xs); font-weight:500; width:fit-content; }
+  .env-details[open] { margin-top:.2rem; }
+  /* One statement per line. A grid on <details> never reaches what it holds,
+     so the lines ran into each other. */
+  .env-details > :is(small, .boundary, .reprobe) { display:block; margin-top:.35rem; }
+  .env-details > small::first-letter { text-transform:uppercase; }
   .environment-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .section-heading { margin-bottom: var(--space-4); } .section-heading h2, h3, h4 { margin: 0; } .description, .danger-zone p { color: var(--text-2); }
   /* The readiness window is the one editable field in this section, so it needs
      the same stacked label/hint/control shape the other settings sections use
      rather than the browser's inline default. */
   .settings-card label { display: grid; gap: .25rem; max-width: 22rem; margin-top: var(--space-3); }
-  .settings-card label > span { font-weight: 650; }
+  .settings-card label > span { font-weight: 500; }
   .settings-card label > small { color: var(--text-2); }
   .settings-card label > input { min-height: 40px; padding: 0 .65rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--sunken); color: var(--text-1); font: inherit; }
   .danger-zone { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--card-pad-y) var(--card-pad-x); }
@@ -523,7 +529,7 @@
      "Cannot read Raiker's own state" — so they opt out of that. */
   .observations li span, .observations li strong, .environment-grid article small.plain { text-transform:none; }
   .observations li span { color:var(--text-2); }
-  .observations li strong { font-size:var(--text-2xs); font-weight:650; white-space:nowrap; }
+  .observations li strong { font-size:var(--text-2xs); font-weight:500; white-space:nowrap; }
   /* An enforced boundary is the normal case and reads as plain
      fact; the two states that are not normal keep their tone. */
   .observations li.enforced strong { color:var(--text-1); }
@@ -531,7 +537,8 @@
   .observations li.indeterminate strong { color:var(--warn); }
   .trust-posture { color:var(--warn) !important; text-transform:none !important; }
   .trust-posture.verified { color:var(--text-1) !important; }
-  .reprobe { justify-self:start; margin-top:.35rem; }
+  .reprobe { justify-self:start; margin-top:.35rem; min-height:var(--control-min-h); border-color:transparent; background:var(--control-fill); }
+  .reprobe:hover:not(:disabled) { background: var(--control-fill-hover); }
   /* BUG-194 — the capabilities a boundary really has. Same weight as the
      measured observations above them, because they are the same kind of claim:
      a statement of what was built, not of what was configured. */
@@ -540,13 +547,13 @@
   .capabilities li :global(svg) { flex:none; color:var(--text-3); }
   .reset-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:.45rem; }
   .reset-actions .danger { color:var(--danger); }
-  details { margin-top:var(--space-4); } summary { cursor:pointer; font-weight:650; } .environment-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); margin-top:var(--space-3); } .environment-form label { display:grid; gap:.35rem; min-width:0; color:var(--text-2); font-size:var(--text-sm); } /* `minmax(0,1fr)` is only half of it: a grid item's automatic minimum is its content, and a <select> is as wide as its longest option, which overflows a narrow track at 390px (FIXED-416). */ .environment-form input,.environment-form select { min-width:0; max-width:100%; background:var(--sunken); } .environment-form small,.environment-form button, .environment-form .form-advanced { margin-top: var(--space-5); }
+  details { margin-top:var(--space-4); } summary { cursor:pointer; font-weight:500; } .environment-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); margin-top:var(--space-3); } .environment-form label { display:grid; gap:.35rem; min-width:0; color:var(--text-2); font-size:var(--text-sm); } /* `minmax(0,1fr)` is only half of it: a grid item's automatic minimum is its content, and a <select> is as wide as its longest option, which overflows a narrow track at 390px (FIXED-416). */ .environment-form input, .environment-form select { min-width:0; max-width:100%; } .environment-form small,.environment-form button, .environment-form .form-advanced { margin-top: var(--space-5); }
   .advanced summary { color: var(--text-2); }
   .advanced label { margin-top: var(--space-3); }
   .form-advanced { grid-column: 1 / -1; margin-top: 0; }
   .form-advanced label { max-width: none; }
   .status { color: var(--ok); font-size: var(--text-sm); } .status.stopped { color: var(--warn); }
-  .eyebrow { color: var(--accent); font-size: var(--text-xs); font-weight: 700; }
+  .eyebrow { color: var(--accent); font-size: var(--text-xs); font-weight: 500; }
   .meta { margin: var(--space-2) 0 0; color: var(--text-2); font-size: var(--text-sm); }
   .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
   .danger-zone { margin-top: var(--space-5); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); } .danger-zone h4 { margin-top: var(--space-4); } .error { color: var(--danger); }

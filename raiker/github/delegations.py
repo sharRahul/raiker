@@ -482,7 +482,7 @@ class DelegationService:
             raise DelegationError("delegation_unknown", "No such delegation, or it already ended.")
         for revoked_id in revoked:
             # Journaled so a restore from an older backup cannot bring it back.
-            record_deletion(self._store.paths.workspace_root, DELEGATION_REVOKE, revoked_id, self._principal_id)
+            record_deletion(self._store, DELEGATION_REVOKE, revoked_id, self._principal_id)
         self._record("repository_delegation_revoked", {"delegation_id": delegation_id, "revoked": revoked})
         return revoked
 

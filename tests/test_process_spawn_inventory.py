@@ -55,6 +55,7 @@ REVIEWED: dict[str, tuple[str, str]] = {
     "raiker/execution/commands/remote_supervisor.py": (SANDBOX, "Remote execution profiles: a fixed, validated transport"),
     "raiker/execution/commands/backends/remote.py": (SANDBOX, "Remote execution profiles: a fixed transport and a literal probe"),
     "raiker/models/slot_runtime.py": (OWNED, "llama.cpp / MLX servers with a fixed argv on loopback"),
+    "raiker/channels/signal_host.py": (OWNER, "The owner's installed signal-cli, linked at their request: fixed argv, a short environment, loopback only"),
     "raiker/models/llama_cpp/process.py": (OWNED, "The digest-verified llama.cpp server, in a Windows job object"),
     "raiker/models/llama_cpp/installer.py": (OWNED, "Self-check of the digest-verified llama.cpp build (--version, --list-devices)"),
     "raiker/models/llama_cpp/hardware.py": (FACTS, "nvidia-smi and sysctl for GPU memory and CUDA version"),

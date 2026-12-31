@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -175,3 +177,22 @@ def test_pause_and_resume_through_the_api(tmp_path: Path, monkeypatch) -> None: 
     control = SQLiteStore(ws).take_turn_control("sess_live", "principal_owner")
     assert control["stop_requested"] is False
     service._active.pop("run_live", None)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows keeps a stale parent id")
+def test_a_program_that_only_names_a_reused_parent_id_is_left_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    from raiker.execution.commands import process_freeze
+
+    child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    try:
+        assert child.pid in [pid for pid, _ in process_freeze._windows_tree(os.getpid())]  # noqa: SLF001
+        real = process_freeze._windows_started  # noqa: SLF001
+        monkeypatch.setattr(
+            process_freeze, "_windows_started", lambda kernel32, pid: 1 if pid == child.pid else real(kernel32, pid)
+        )
+        assert child.pid not in [pid for pid, _ in process_freeze._windows_tree(os.getpid())]  # noqa: SLF001
+        process_freeze.end_windows_descendants(os.getpid())
+        assert child.poll() is None
+    finally:
+        child.kill()
+        child.wait()

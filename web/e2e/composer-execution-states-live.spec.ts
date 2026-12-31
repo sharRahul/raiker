@@ -64,21 +64,14 @@ test("RT-EXEC-01: while a turn runs, Send is Stop safely, the prompt queues a fo
   await expect(pills).toContainText(/Queued|Read/);
   await capture(page, `${SHOTS}/01-running-queued.png`);
 
-  // The step drawer, once the turn has made a call.
-  const steps = composer.getByRole("button", { name: /\d+ steps?/ });
-  await expect(steps).toBeVisible({ timeout: 90_000 });
-  await steps.click();
-  await expect(steps).toHaveAttribute("aria-expanded", "true");
-  const drawer = composer.getByRole("list", { name: "Steps in this turn" });
-  await expect(drawer).toContainText(/Weather|weather/);
-  await expect(drawer).toContainText(/Done|Running/);
-  await capture(page, `${SHOTS}/02-step-drawer.png`);
+  // The steps are in the conversation; the composer does not list them again.
+  await expect(composer.getByRole("button", { name: /\d+ steps?/ })).toHaveCount(0);
+  await capture(page, `${SHOTS}/02-running-composer.png`);
 
   // Read only when the runtime said so; the turn then ends and Send returns.
   await expect(pills).toContainText("Read", { timeout: 120_000 });
   await capture(page, `${SHOTS}/03-follow-up-read.png`);
   await expect(composer.getByRole("button", { name: "Send", exact: true })).toBeVisible({ timeout: 120_000 });
-  await expect(drawer).toHaveCount(0);
   await expect(pills).toHaveCount(0);
   const answer = page.locator(".message-bubble-raiker").last();
   await expect(answer).toContainText(/coldest/i, { timeout: 60_000 });

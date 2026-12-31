@@ -151,6 +151,29 @@ def test_windows_liveness_probe_never_signals_the_target(
 # ── pause really stops new background work ───────────────────────────────
 
 
+def test_windows_quit_asks_the_host_instead_of_ending_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ended: list[int] = []
+    monkeypatch.setattr(host_module, "_IS_WINDOWS", True)
+    monkeypatch.setattr(host_module, "process_is_alive", lambda _pid: True)
+    monkeypatch.setattr(host_module.os, "kill", lambda pid, _signal: ended.append(pid))
+    control = HostControl(tmp_path)
+    control.record_start(pid=4321, port=8765)
+    assert not control.stop_requested(4321)
+
+    assert control.request_quit()
+    assert control.stop_requested(4321) and not control.stop_requested(99) and ended == []
+
+    # The next host does not stop on a request meant for the last one.
+    control.record_start(pid=4321, port=8765)
+    assert not control.stop_requested(4321)
+
+    # A host from before the request file existed is still stopped.
+    control._write(control.record_path, {"pid": 4321, "port": 8765})
+    assert control.request_quit() and ended == [4321]
+
+
 def test_a_paused_host_does_not_claim_due_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from raiker.cli.principal_resolver import bootstrap_owner
     from raiker.tasks.scheduler import TaskScheduler
@@ -654,5 +677,5 @@ def test_the_host_record_is_written_atomically(tmp_path: Path) -> None:
     control = HostControl(tmp_path)
     control.record_start(pid=_this_process(), port=8765)
     saved = json.loads(control.record_path.read_text(encoding="utf-8"))
-    assert set(saved) == {"pid", "port", "started_at"}
+    assert set(saved) == {"pid", "port", "started_at", "reads_stop_request"}
     assert not list(control.state_dir.glob("*.tmp"))

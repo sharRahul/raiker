@@ -61,4 +61,8 @@ def test_the_tray_still_starts_when_no_icon_can_be_read(
     unreadable = tmp_path / "broken.png"
     unreadable.write_bytes(b"definitely not an image")
     monkeypatch.setenv("RAIKER_ICON_PATH", str(unreadable))
-    assert tray_image(image_module, draw_module).size == TRAY_ICON_SIZE
+    image = tray_image(image_module, draw_module)
+    assert image.size == TRAY_ICON_SIZE
+    assert image.getpixel((0, 0))[3] == 0
+    assert image.getpixel((20, 21)) == (255, 245, 233, 255)
+    assert image.getpixel((31, 10)) == (6, 25, 50, 255)

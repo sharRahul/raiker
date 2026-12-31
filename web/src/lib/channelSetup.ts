@@ -40,17 +40,41 @@ export function testReason(code: string | null | undefined): string {
   if (value === "disabled_by_capability_gate")
     return "the channel capability is off in Permissions";
   if (value === "channel_destination_missing") return "no delivery URL is set";
+  // The start of the reply is in the chat, so sending it again would repeat it.
+  if (value === "channel_partly_delivered")
+    return "only the first part arrived; the service refused the rest";
   // DEC-14 step 7 — the host stopped while sending; it may have arrived.
   if (value === "delivery_outcome_unknown")
     return "Raiker stopped while sending it, so it may or may not have arrived";
   if (value.startsWith("delivery_failed")) return "the destination could not be reached";
+  if (value === "handling_failed") return "Raiker stopped while working on it, so part of it may be done; it was not run again";
   if (value === "channel_paused") return "the channel is paused — resume it to deliver";
-  if (value === "telegram_bot_token_missing") return "RAIKER_TELEGRAM_BOT_TOKEN is not set";
+  if (value.endsWith("_bot_token_missing")) return "no bot token is saved";
+  if (value.endsWith("_token_refused")) return "the bot token was refused — replace it";
+  if (value === "slack_scope_missing") return "the Slack app is missing chat:write, im:write or im:history";
+  if (value === "slack_recipient_unknown") return "Slack does not know that member id, or the app's Messages Tab is off";
+  if (value === "discord_recipient_missing" || value === "slack_recipient_missing")
+    return "no owner sender is chosen to deliver to";
+  if (value.endsWith("_recipient_not_allowlisted")) return "the recipient is not on the allowlist";
+  if (value === "discord_send_failed") return "Discord opened no chat with you — share a server with the bot";
+  if (value === "slack_send_failed") return "Slack refused the message";
+  if (value.endsWith("_rate_limited") && !/^(channel|inbound|signal)_/.test(value))
+    return "the service asked Raiker to slow down; it will try again";
+  if (value === "telegram_webhook_active")
+    return "this bot has a webhook set, so Telegram sends messages there. Remove it with deleteWebhook to receive them here";
+  if (value === "telegram_read_elsewhere") return "another program is reading this bot's messages";
   if (value === "telegram_chat_id_missing") return "no owner sender is chosen to deliver to";
-  if (value === "signal_account_missing") return "RAIKER_SIGNAL_ACCOUNT is not set";
+  if (value === "signal_account_missing") return "no Signal number is linked";
+  if (value === "signal_cli_missing") return "signal-cli is not installed on this computer";
+  if (value === "signal_not_linked") return "Signal no longer knows this computer — link it again";
+  if (value === "signal_already_linked") return "a Signal number is already linked here";
+  if (value === "signal_link_expired") return "the code ran out before it was scanned — ask for a new one";
+  if (value === "signal_link_failed") return "Signal did not complete the link — try again";
+  if (value === "signal_cli_busy") return "another program is using signal-cli for this number";
+  if (value === "signal_port_in_use") return "another program is using the port signal-cli needs";
+  if (value === "signal_cli_failed") return "signal-cli could not start";
   if (value === "signal_bridge_not_local") return "RAIKER_SIGNAL_HTTP_URL is not an address on this machine";
   if (value === "signal_recipient_missing") return "no owner sender is chosen to deliver to";
-  if (value === "signal_recipient_not_allowlisted") return "the recipient is not on the allowlist";
   if (value === "signal_rate_limited") return "Signal is rate-limiting this account; try again later";
   if (value === "signal_recipient_failed") return "signal-cli could not deliver to that recipient";
   if (value === "signal_send_failed") return "signal-cli refused the send — check that it is linked and running";
@@ -171,6 +195,19 @@ export function channelSteps(profile: ChannelProfile): ChannelStep[] {
   });
 }
 
+/** Whether this host is receiving, in one line, or `null` when senders call Raiker. */
+export function listenerLine(profile: ChannelProfile): { ok: boolean; text: string } | null {
+  const listener = profile.listener;
+  if (!listener) return null;
+  if (!profile.enabled) return { ok: false, text: "Not receiving. Turn the channel on to start." };
+  if (listener.state === "listening" && listener.reason_code === "message_waiting")
+    return { ok: false, text: "Receiving, but Raiker cannot handle a message right now. It is trying again." };
+  if (listener.state === "listening") return { ok: true, text: "Receiving messages." };
+  if (listener.reason_code) return { ok: false, text: `Not receiving: ${testReason(listener.reason_code)}.` };
+  if (listener.state === "unreachable") return { ok: false, text: "Not receiving: the service could not be reached. Raiker is retrying." };
+  return { ok: false, text: "Connecting…" };
+}
+
 /** UX-MSG-05 — the stored route as what the receiver actually does. */
 export function routeScopeFacts(scope: RouteScope): { label: string; value: string }[] {
   return [
@@ -179,6 +216,8 @@ export function routeScopeFacts(scope: RouteScope): { label: string; value: stri
       value:
         scope.conversation_scope === "direct_and_group"
           ? "Direct messages and groups alike — an allowed sender is heard in either."
+          : scope.conversation_scope === "direct"
+          ? "Direct messages only — Raiker never reads the service's other channels."
           : "One caller posting to Raiker; there are no chats or groups.",
     },
     {
@@ -349,6 +388,9 @@ export function channelCapabilityFacts(caps: Capabilities): { label: string; val
   const notCarried = RICH_FEATURES.filter(([key]) => caps[key] !== true).map(([, words]) => words);
   return [
     { label: "Carries", value: `Plain text, up to ${caps.max_text_chars.toLocaleString("en-US")} characters a reply` },
+    ...(caps.max_messages > 1
+      ? [{ label: "Long replies", value: `Split at line ends into up to ${caps.max_messages} messages` }]
+      : []),
     { label: "From", value: where.length ? `${where.join(" and ")}`.replace(/^./, (c) => c.toUpperCase()) : "One caller posting to Raiker" },
     ...(carried.length ? [{ label: "Also", value: carried.join(", ") }] : []),
     { label: "Not carried", value: notCarried.length ? notCarried.join(", ") : "Nothing — every feature is carried" },

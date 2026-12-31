@@ -28,6 +28,12 @@
   const current = $derived(steps.find((step) => step.status === "in_progress") ?? null);
   const percent = $derived(steps.length === 0 ? 0 : Math.round((done / steps.length) * 100));
 
+  // A finished plan folds to its one line; it can be opened again.
+  const finished = $derived(steps.length > 0 && done === steps.length);
+  $effect(() => {
+    if (finished) collapsed = true;
+  });
+
   const MARK: Record<AgentPlanStep["status"], IconName> = {
     completed: "check",
     in_progress: "clock",
@@ -60,15 +66,17 @@
       >
         <div style={`width:${percent}%`}></div>
       </div>
+      {#if collapsed}
+        <p class="collapsed-line">
+          {#if current}Working on: {current.title}
+          {:else if finished}All steps complete.
+          {:else if blocked > 0}{blocked === 1 ? "1 step is blocked." : `${blocked} steps are blocked.`}
+          {:else}Not started.{/if}
+        </p>
+      {/if}
     </header>
 
-    {#if collapsed}
-      <p class="collapsed-line">
-        {#if current}Working on: {current.title}
-        {:else if done === steps.length}All steps complete.
-        {:else}Not started.{/if}
-      </p>
-    {:else}
+    {#if !collapsed}
       <ol id="plan-steps">
         {#each steps as step, index (index)}
           <li class={step.status}>
@@ -98,9 +106,9 @@
     border: 1px solid var(--border);
     border-radius: var(--r-md);
     background: var(--raised);
-    padding: 0.6rem 0.75rem;
+    padding: 0.45rem 0.75rem;
     display: grid;
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
   header {
     display: flex;
@@ -117,7 +125,7 @@
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 500;
     cursor: pointer;
     padding: 0;
   }
@@ -150,6 +158,9 @@
     padding: 0;
     display: grid;
     gap: 0.25rem;
+    /* A long plan scrolls in place, so the answer above keeps its room. */
+    max-height: min(12rem, 28vh);
+    overflow-y: auto;
   }
   li {
     display: grid;
@@ -176,7 +187,7 @@
   }
   li.in_progress .title {
     color: var(--text-1);
-    font-weight: 650;
+    font-weight: 500;
   }
   .note { font-size: var(--text-xs); color: var(--text-3); }
   .waits { font-size: var(--text-xs); color: var(--text-3); font-style: italic; }
@@ -186,5 +197,6 @@
     font-size: var(--text-xs);
     color: var(--text-3);
   }
+  .collapsed-line { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .blocked-line { color: var(--warn); }
 </style>

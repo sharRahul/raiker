@@ -578,6 +578,28 @@ def _failed_delivery(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
     return "/api/channels/deliveries/act_contract/reviewed"
 
 
+def _kept_message(ws: Path) -> str:
+    from raiker.storage.sqlite import SQLiteStore
+
+    _channel_gate_open(ws)
+    pairing_id = _channel_pairing(ws, "channel.telegram", "4242")
+    store = SQLiteStore(ws)
+    store.set_channel_pairing_enabled(pairing_id, True)
+    failed_id = store.keep_failed_channel_message(
+        "channel.telegram", event_key="telegram:1", sender_id="4242", sender_label="Sam",
+        conversation_scope="direct", text="hello", error_class="OperationalError", attempts=5,
+    )
+    return f"/api/channels/failed-messages/{failed_id}"
+
+
+def _retry_kept(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    return f"{_kept_message(ws)}/retry"
+
+
+def _discard_kept(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    return _kept_message(ws)
+
+
 def _held_reply(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
     """BUG-315 — a Telegram reply held for sensitive information, sent by the owner."""
     from raiker.storage.sqlite import SQLiteStore
@@ -675,6 +697,29 @@ def _fake_channel_host(monkeypatch: Any) -> None:
         channels, "post_url",
         lambda *args, **kwargs: {"status": 200, "sent_bytes": 5, "response_bytes": 0},
     )
+
+
+def _stored_channel_token(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
+    from raiker.channels import secrets as channel_secrets
+    from raiker.storage.sqlite import SQLiteStore
+
+    assert channel_secrets.save(
+        SQLiteStore(ws), "telegram", channel_secrets.TELEGRAM_TOKEN,
+        "123456:" + "contract-token-" * 2,
+    ) is None
+    return f"/api/channels/channel.telegram/secrets/{channel_secrets.TELEGRAM_TOKEN}"
+
+
+def _no_signal_cli(monkeypatch: Any) -> None:
+    """Nothing on the test machine is started or asked."""
+    from pathlib import Path as _Path
+
+    from raiker.channels.signal_host import SignalHost
+
+    monkeypatch.setattr("raiker.channels.signal_host.find_signal_cli", lambda: _Path("/nonexistent/signal-cli"))
+    monkeypatch.setattr(SignalHost, "version", lambda self: "0.14.11")
+    monkeypatch.setattr(SignalHost, "accounts", lambda self: [])
+    monkeypatch.setattr(SignalHost, "link", lambda self, root, linked: None)
 
 
 def _inbound_secret(monkeypatch: Any) -> None:
@@ -1024,13 +1069,25 @@ CASES: Cases = {
         "/routing", {"routing_mode": "record_only", "owner_sender_id": "alice"}
     ),
     ("PUT", "/api/channels/pairings/{pairing_id}/sender-routes"): _on_pairing("/sender-routes", {"routes": []}),
+    ("PUT", "/api/channels/pairings/{pairing_id}/persona"): _on_pairing("/persona", {"persona_id": None}),
+    ("PUT", "/api/channels/pairings/{pairing_id}/toolset"): _on_pairing("/toolset", {"toolset_id": "research"}),
     ("GET", "/api/channels/pairings/{pairing_id}/route-preview"): _on_pairing("/route-preview?sender_id=alice"),
     ("PUT", "/api/channels/pairings/{pairing_id}/destination"): _on_pairing(
         "/destination", {"delivery_url": "https://hooks.example.com/raiker"}
     ),
+    ("PUT", "/api/channels/{connector_id}/secrets/{name}"): plain(
+        "/api/channels/channel.telegram/secrets/RAIKER_TELEGRAM_BOT_TOKEN",
+        {"value": "123456:" + "contract-token-" * 2},
+    ),
+    ("DELETE", "/api/channels/{connector_id}/secrets/{name}"): _stored_channel_token,
+    ("GET", "/api/channels/signal/setup"): patched(plain("/api/channels/signal/setup"), _no_signal_cli),
+    ("POST", "/api/channels/signal/link"): patched(plain("/api/channels/signal/link"), _no_signal_cli),
+    ("DELETE", "/api/channels/signal/link"): patched(plain("/api/channels/signal/link"), _no_signal_cli),
     ("DELETE", "/api/channels/pairings/{pairing_id}"): _on_pairing(""),
     ("POST", "/api/channels/deliver-test"): patched(_deliver_test, _fake_channel_host),
     ("POST", "/api/channels/deliveries/{receipt_id}/reviewed"): _failed_delivery,
+    ("POST", "/api/channels/failed-messages/{failed_id}/retry"): _retry_kept,
+    ("DELETE", "/api/channels/failed-messages/{failed_id}"): _discard_kept,
     ("POST", "/api/channels/deliveries/{receipt_id}/send"): patched(_held_reply, _telegram_send),
     ("POST", "/api/channels/{connector_id}/inbound"): patched(_inbound, _inbound_secret),
     ("POST", "/api/channels/{connector_id}/telegram"): patched(_telegram, _inbound_secret),

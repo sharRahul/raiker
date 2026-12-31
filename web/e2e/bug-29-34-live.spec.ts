@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { OWNER_CREDENTIALS, hostedProviderCard, keepModelAvailable } from "./hosted-provider";
 
 import { roundName } from "./naming";
-import { LIVE_BASE as BASE, ANTHROPIC_KEY } from "./live";
+import { LIVE_BASE as BASE, ANTHROPIC_KEY, openAttachPanel } from "./live";
 
 // BUG-250 — named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
@@ -41,7 +41,6 @@ test("BUG-29 through BUG-34 live product review", async ({ page, request }) => {
     ["OpenRouter", "OpenRouter API key", OPENROUTER_KEY],
   ] as const) {
     const card = await hostedProviderCard(page, BASE, provider);
-    await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
     await page.getByLabel(label).fill(key);
     await page.locator(".signin-connect").click();
     await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 20_000 });
@@ -90,7 +89,7 @@ test("BUG-29 through BUG-34 live product review", async ({ page, request }) => {
     buffer: Buffer.from("Governed memory and execution review."),
   };
   await page.goto(`${BASE}/#/new-chat`);
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload document").setInputFiles(attachment);
   await expect(page.locator(".attachment-row > .attachment-card").filter({ hasText: "governance-note.txt" })).toBeVisible({ timeout: 20_000 });
   await page.getByPlaceholder("What would you like Raiker to do?").fill("Reply with exactly: CHAT LIVE");
@@ -102,7 +101,7 @@ test("BUG-29 through BUG-34 live product review", async ({ page, request }) => {
   await capture(page, join(SHOTS, "176-chat-attachment-outside-bubble-live.png"));
 
   await page.goto(`${BASE}/#/build`);
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload document").setInputFiles(attachment);
   await expect(page.locator(".attachment-row > .attachment-card").filter({ hasText: "governance-note.txt" })).toBeVisible({ timeout: 20_000 });
   await page.getByLabel("Describe the change").fill("Reply without tools with exactly: BUILD LIVE");
@@ -139,7 +138,7 @@ test("BUG-29 through BUG-34 live product review", async ({ page, request }) => {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: /Unlock Raiker/i }).click();
   await expect(page.getByText("Waiting for your decision", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("button", { name: "Decline" }).last()).toBeVisible();
+  await expect(page.getByRole("button", { name: "No", exact: true }).last()).toBeVisible();
   await expect(page.getByText("Loading conversation…")).toBeHidden({ timeout: 20_000 });
   await capture(page, join(SHOTS, "179-BUG-34-reloaded-approval-live.png"));
 });

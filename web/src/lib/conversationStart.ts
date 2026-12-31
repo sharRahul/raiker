@@ -1,7 +1,9 @@
+import { randomId } from "./idempotency";
+
 /** Fresh conversation commands pass through the shell's ordinary navigation guards. */
 export function requestNewConversation(surface: "chat" | "build"): void {
   const route = surface === "chat" ? "new-chat" : "build";
-  window.location.hash = `#/${route}?new=${crypto.randomUUID()}`;
+  window.location.hash = `#/${route}?new=${randomId()}`;
 }
 
 export function newConversationRequestFromHash(hash: string): string | null {

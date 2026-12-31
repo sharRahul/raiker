@@ -23,6 +23,13 @@ describe("AddDialog (QUI-L04)", () => {
     expect(screen.queryByRole("button", { name: /Gmail/ })).not.toBeInTheDocument();
   });
 
+  it("opens on the category a link named", () => {
+    render(AddDialogHarness, { props: { startCategory: "Chat" } });
+    expect(screen.getByRole("button", { name: "Chat", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Slack/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Gmail/ })).not.toBeInTheDocument();
+  });
+
   it("shows only the chosen option's steps, with a way back", async () => {
     render(AddDialogHarness);
     await fireEvent.click(screen.getByRole("button", { name: /Slack/ }));

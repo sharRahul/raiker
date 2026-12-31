@@ -4,6 +4,7 @@
 // standing — a connected repository must actually ride the turn, a chat must
 // reach the project it was filed under, and background work must be reachable
 // and dismissible.
+import { resetWorkProject, setWorkProject, workProject } from "../workProject.svelte";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { takeGoalDraft } from "../goalHandoff";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +25,7 @@ vi.mock("../api", async (importOriginal) => {
   return { ...actual, streamPrompt: streamPromptMock, streamResumePausedTurn: streamResumePausedMock };
 });
 
+import { PHONE_QUERY } from "../phone.svelte";
 import BuildView from "./BuildView.svelte";
 
 afterEach(() => {
@@ -220,10 +222,10 @@ describe("Build's artifact zone", () => {
     await renderBuildWithProject();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Show the governed terminal" }),
+      await screen.findByRole("button", { name: "Show the terminal" }),
     );
 
-    const pane = (await screen.findByText("Governed terminal")).closest("section");
+    const pane = (await waitFor(() => { const found = document.querySelector(".command-pane"); expect(found).not.toBeNull(); return found; }));
     expect(pane).not.toBeNull();
     // It lives in the artifact column, which is a sibling of the conversation
     // rather than a block inside it.
@@ -235,14 +237,14 @@ describe("Build's artifact zone", () => {
     stubFetch(baseRoutes());
     await renderBuildWithProject();
 
-    const open = await screen.findByRole("button", { name: "Show the governed terminal" });
+    const open = await screen.findByRole("button", { name: "Show the terminal" });
     await fireEvent.click(open);
-    expect(screen.getByText("Governed terminal")).toBeInTheDocument();
+    expect(document.querySelector(".command-pane")).not.toBeNull();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Hide the governed terminal" }),
+      await screen.findByRole("button", { name: "Hide the terminal" }),
     );
-    expect(screen.queryByText("Governed terminal")).toBeNull();
+    expect(document.querySelector(".command-pane")).toBeNull();
   });
 
   it("is one pane over four views, not two panels sharing a column", async () => {
@@ -251,7 +253,7 @@ describe("Build's artifact zone", () => {
     await renderBuildWithProject();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Show the governed terminal" }),
+      await screen.findByRole("button", { name: "Show the terminal" }),
     );
 
     const tabs = await screen.findByRole("tablist", { name: "Workbench views" });
@@ -386,7 +388,7 @@ describe("Build's artifact zone", () => {
     await renderBuildWithProject();
 
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Show the governed terminal" }),
+      await screen.findByRole("button", { name: "Show the terminal" }),
     );
     expect(
       screen.getByRole("button", { name: "Show background work" }),
@@ -401,7 +403,7 @@ describe("Build's artifact zone", () => {
       "true",
     );
     expect(
-      screen.getByRole("button", { name: "Show the governed terminal" }),
+      screen.getByRole("button", { name: "Show the terminal" }),
     ).toBeInTheDocument();
   });
 
@@ -611,7 +613,19 @@ describe("Build composer modes", () => {
 
     await pickMode("Run within limits");
 
-    expect(await screen.findByText(/still be proposed/i)).toBeInTheDocument();
+    // Asking first is the normal state: the composer no longer repeats it.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^How much Raiker may do/ })).toBeInTheDocument());
+    expect(screen.queryByText(/still be proposed/i)).toBeNull();
+    expect(screen.queryByRole("link", { name: /change in permissions/i })).toBeNull();
+  });
+
+  it("says when a write permission is off, because the turn cannot do that part", async () => {
+    stubFetch(baseRoutes({ "GET /api/capability-gates": gates("deny") }));
+    await renderBuildWithProject();
+
+    await pickMode("Run within limits");
+
+    expect(await screen.findByText(/this turn will change nothing/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /change in permissions/i })).toBeInTheDocument();
   });
 
@@ -894,9 +908,29 @@ describe("Build project requirement", () => {
     });
 
     expect(sendButton()).toBeDisabled();
-    expect(screen.queryByText(/select a project to start/i)).not.toBeInTheDocument();
     await openComposerProject();
     expect(await screen.findByLabelText("Project for this build")).toBeVisible();
+  });
+
+  it("says why Run waits once there is something to run, and offers the choice", async () => {
+    stubFetch(baseRoutes());
+    render(BuildView, { props: { projects: BUILD_PROJECTS } });
+    const prompt = await screen.findByLabelText("Describe the change");
+    expect(screen.queryByTestId("project-needed")).not.toBeInTheDocument();
+
+    await fireEvent.input(prompt, { target: { value: "Add a settings page" } });
+    expect(screen.getByTestId("project-needed")).toHaveTextContent("Build needs a project to run in.");
+    await fireEvent.click(screen.getByRole("button", { name: "Choose one" }));
+    await fireEvent.change(await screen.findByLabelText("Project for this build"), { target: { value: "proj_1" } });
+    expect(screen.queryByTestId("project-needed")).not.toBeInTheDocument();
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+  });
+
+  it("points to Projects when there is none to choose", async () => {
+    stubFetch(baseRoutes());
+    render(BuildView, { props: { projects: { ...BUILD_PROJECTS, projects: [] } as ProjectsList } });
+    await fireEvent.input(await screen.findByLabelText("Describe the change"), { target: { value: "Add a page" } });
+    expect(screen.getByRole("link", { name: /Create one in Projects/ })).toHaveAttribute("href", "#/projects");
   });
 
   it("names the boundary once a project is selected", async () => {
@@ -944,11 +978,12 @@ describe("Build project requirement", () => {
 
 describe("Build background work rail", () => {
   it("uses a modal right drawer on compact screens", async () => {
-    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
-      matches: true,
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+      // A tablet: narrow, but not a phone, whose bar has no side panel buttons.
+      matches: query !== PHONE_QUERY,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }));
+    })));
     stubFetch(baseRoutes());
     await renderBuildWithProject();
     const trigger = await screen.findByRole("button", { name: /background work/i });
@@ -1100,6 +1135,18 @@ describe("Build conversation restore", () => {
     expect(
       await screen.findByText(/Wrote web\/src\/lib\/views\/SettingsView\.svelte\./),
     ).toBeInTheDocument();
+  });
+
+  it("continues a reopened conversation in its own project", async () => {
+    setWorkProject("proj_other");
+    stubFetch({
+      ...restoreRoutes(),
+      "GET /api/sessions/sess_prior": { ...PRIOR_SESSION, session: { ...PRIOR_SESSION.session, project_id: "proj_own" } },
+    });
+    render(BuildView, { props: { projects: BUILD_PROJECTS, sessionId: "sess_prior" } });
+    await screen.findByText("Write the settings page");
+    expect(workProject()).toBe("proj_own");
+    resetWorkProject();
   });
 
   it("pages back to turns older than the first page", async () => {
@@ -1265,7 +1312,7 @@ describe("Build inline diff review", () => {
     expect(await screen.findByText("old()")).toBeInTheDocument();
     const turn = screen.getByText("Rename the entry point").closest("article");
     expect(turn).not.toBeNull();
-    const accept = within(turn!).getByRole("button", { name: "Accept" });
+    const accept = within(turn!).getByRole("button", { name: "Yes, just this once" });
     const evidence = within(turn!).getByText("Evidence", { exact: false });
     expect(accept.compareDocumentPosition(evidence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -1273,11 +1320,12 @@ describe("Build inline diff review", () => {
   it("puts a narrow window's workbench drawer away when an approval is raised", async () => {
     // UX-BUILD-03 — approval review overrides the normal inspector. Narrow, the
     // workbench is a modal drawer over the transcript where the approval is.
-    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
-      matches: true,
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+      // A tablet: narrow, but not a phone, whose bar has no side panel buttons.
+      matches: query !== PHONE_QUERY,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }));
+    })));
     stubFetch(
       baseRoutes({
         "GET /api/approvals": [PENDING],
@@ -1307,7 +1355,7 @@ describe("Build inline diff review", () => {
 
     await fireEvent.click(send);
 
-    expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Background work" })).not.toBeInTheDocument(),
     );
@@ -1338,7 +1386,7 @@ describe("Build inline diff review", () => {
     });
     await fireEvent.click(sendButton());
 
-    expect(await screen.findByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Yes, just this once" })).toBeInTheDocument();
     expect(screen.queryByText("src/app.py")).toBeNull();
   });
 });
@@ -1412,7 +1460,7 @@ describe("the execution boundary Build names", () => {
       }),
     );
     await renderBuildWithProject();
-    await waitFor(() => expect(screen.getByText(/This computer/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Context for this turn/ })).toHaveTextContent("Alpha"));
     await fireEvent.click(screen.getByRole("button", { name: /^Context for this turn/ }));
     const inspector = await screen.findByRole("dialog", { name: "Context for this turn" });
     const labels = within(inspector)
@@ -1594,7 +1642,7 @@ it.each(["success", "failure"])("ignores a stale %s when switching conversations
 });
 
 
-it("waits for a running turn before switching to another conversation", async () => {
+it("switches away from a running turn without asking, as soon as it has a conversation to come back to", async () => {
   window.location.hash = "#/build";
   stubFetch(baseRoutes());
   const { default: ConfirmDialog } = await import("../components/ConfirmDialog.svelte");
@@ -1612,13 +1660,12 @@ it("waits for a running turn before switching to another conversation", async ()
   await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
   let allowed = false;
   const verdict = Promise.resolve(mayLeave("#/build?session=other")).then((go) => { allowed = go; return go; });
-  await fireEvent.click(await screen.findByRole("button", { name: "Open when finished" }));
+  await screen.findByRole("button", { name: "Cancel switch" });
+  expect(screen.queryByRole("button", { name: "Open when finished" })).toBeNull();
   expect(allowed).toBe(false);
-  expect(await screen.findByText("The selected conversation will open when this turn finishes.")).toBeInTheDocument();
-  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Work finished.") });
-  finish();
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "working", response: null });
   await expect(verdict).resolves.toBe(true);
-  expect(screen.getByText("Work finished.")).toBeInTheDocument();
+  finish();
 });
 
 it("does not open an old rewind after switching conversations", async () => {

@@ -21,7 +21,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { capture } from "./capture";
 import { settled } from "./destinations";
 import { chooseModelForTurn, keepModelAvailable, signInAsOwner } from "./hosted-provider";
-import { ANTHROPIC_KEY as KEY, ANTHROPIC_MODEL as MODEL, LIVE_BASE as BASE } from "./live";
+import { ANTHROPIC_KEY as KEY, ANTHROPIC_MODEL as MODEL, LIVE_BASE as BASE, openAttachPanel } from "./live";
 
 test.describe.configure({ mode: "serial" });
 
@@ -62,11 +62,10 @@ test("RT-QUI-44 — Anthropic connects through Add model and becomes the default
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -76,7 +75,7 @@ test("RT-QUI-44 — Anthropic connects through Add model and becomes the default
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   const makeDefault = review.getByRole("button", { name: "Make default" }).first();
   await expect(makeDefault.or(review.getByText("Default", { exact: true })).first()).toBeVisible({ timeout: 60_000 });
   if (await makeDefault.isVisible().catch(() => false)) await makeDefault.click();
@@ -92,7 +91,7 @@ test("RT-QUI-45 — Home and Chat say where the message goes, with attachments (
   const label = page.locator(".home-composer .data-label");
   await expect(label).toHaveText(/Goes to Anthropic/, { timeout: 30_000 });
   await page.locator("#home-prompt").fill("Summarise this");
-  await page.locator(".home-composer").getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page.locator(".home-composer"));
   await page.locator(".home-composer").getByLabel("Upload document").setInputFiles({
     name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Anna prefers short replies."),
   });
@@ -116,10 +115,10 @@ test("RT-QUI-46 — a turn ends with its receipt; the top bar showed it running 
   const answer = await finished(page);
   await expect(line).toHaveCount(0, { timeout: 60_000 });
   const receipt = answer.getByTestId("turn-receipt");
-  // The summary names only what the turn did; the model is in the status bar
+  // The summary names only what the turn did; the model is in the message box
   // and the cost on /usage.
   await expect(receipt).toContainText(/\d+ files? read/, { timeout: 30_000 });
-  await expect(page.getByLabel("Conversation status")).toContainText(/Haiku 4\.5/);
+  await expect(page.locator(".composer-card")).toContainText(/Haiku 4\.5/);
   await receipt.locator("summary").click();
   await expect(receipt.getByText("Left this computer", { exact: true })).toBeVisible();
   await expect(receipt).toContainText("The conversation, to Anthropic");
@@ -142,14 +141,15 @@ test("RT-QUI-47 — a question arrives as a card and the turn continues on the a
   await expect(card).toBeVisible({ timeout: 180_000 });
   await expect(card.getByText("Waiting for your answer")).toBeVisible();
   await expect(card.getByText("1 of 2")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Allow once/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/ })).toHaveCount(0);
   await expect(page.locator(".tool-waiting").getByText("waiting for your answer", { exact: true })).toBeVisible();
   await capture(page, `${SHOTS}/47-question-card.png`, card);
-  await card.getByRole("radio", { name: /^Hi/ }).check();
-  await card.getByRole("button", { name: "Next question" }).click();
-  await card.getByRole("checkbox", { name: /^Tue/ }).check();
-  await card.getByRole("checkbox", { name: /^Wed/ }).check();
-  await card.getByRole("button", { name: "Confirm and continue" }).click();
+  await card.getByRole("button", { name: /^Hi/ }).click();
+  await card.getByRole("checkbox", { name: /^Tue/ }).click();
+  await card.getByRole("checkbox", { name: /^Wed/ }).click();
+  await card.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(card.getByText("Send these answers?")).toBeVisible();
+  await card.getByRole("button", { name: "Send answers" }).click();
   const answer = page.locator(".message-group-raiker").last();
   await expect(answer.locator(".message-bubble-raiker")).toContainText(/Hi/, { timeout: 240_000 });
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible({ timeout: 240_000 });
@@ -252,14 +252,14 @@ test("RT-QUI-52 — chat text has its own size (QUI-F12)", async ({ page }) => {
   await start(page);
   await open(page, "#/settings?tab=personalisation");
   const select = page.getByRole("combobox", { name: "Chat text size" });
-  await expect(select).toHaveValue("110", { timeout: 30_000 });
+  await expect(select).toHaveValue("100", { timeout: 30_000 });
   await select.selectOption("140");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("You have unsaved changes")).toBeHidden({ timeout: 30_000 });
   await capture(page, `${SHOTS}/52-chat-text-size.png`, page.locator("section.settings-card", { has: select }));
   const scale = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--chat-text-scale").trim());
   expect(scale).toBe("1.4");
-  await select.selectOption("110");
+  await select.selectOption("100");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("You have unsaved changes")).toBeHidden({ timeout: 30_000 });
 });

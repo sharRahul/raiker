@@ -5,7 +5,7 @@
    *
    * * **Read only** — the default for a new connection. Reads go ahead under
    *   Permissions; a change is refused, whatever else allows it.
-   * * **Ask before changes** — every change waits for you.
+   * * **Ask first** — every change waits for you.
    * * **Custom** — Permissions as set, opened at this connection's permission.
    *
    * Following reference agents' connector presets and Muse's per-app *read-only* or *full
@@ -31,7 +31,7 @@
   type Preset = StoreConnector["preset"];
   const PRESETS: ReadonlyArray<{ id: Preset; label: string; detail: string }> = [
     { id: "read_only", label: "Read only", detail: "Reads go ahead under your permissions. Nothing is changed." },
-    { id: "ask", label: "Ask before changes", detail: "Every change waits for you, even ones your permissions allow." },
+    { id: "ask", label: "Ask first", detail: "Every change waits for you, even ones your permissions allow." },
     { id: "custom", label: "Custom", detail: "Your permissions as set, with nothing added." },
   ];
 

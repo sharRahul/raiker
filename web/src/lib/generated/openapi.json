@@ -389,6 +389,10 @@
             ],
             "title": "Kind"
           },
+          "rules_apply": {
+            "title": "Rules Apply",
+            "type": "boolean"
+          },
           "subject": {
             "anyOf": [
               {
@@ -404,7 +408,8 @@
         "required": [
           "approval_id",
           "kind",
-          "subject"
+          "subject",
+          "rules_apply"
         ],
         "title": "AlwaysAllowOffer",
         "type": "object"
@@ -599,6 +604,13 @@
             "title": "Metadata Only Notice",
             "type": "string"
           },
+          "outside_repository": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outside Repository",
+            "type": "array"
+          },
           "preview_kind": {
             "enum": [
               "file_diff",
@@ -610,6 +622,18 @@
             ],
             "title": "Preview Kind",
             "type": "string"
+          },
+          "repository_folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Repository Folder"
           }
         },
         "required": [
@@ -1778,6 +1802,10 @@
             "title": "Deletions Applied",
             "type": "object"
           },
+          "deletions_checked": {
+            "title": "Deletions Checked",
+            "type": "boolean"
+          },
           "path": {
             "title": "Path",
             "type": "string"
@@ -1788,7 +1816,8 @@
           "path",
           "counts",
           "command",
-          "deletions_applied"
+          "deletions_applied",
+          "deletions_checked"
         ],
         "title": "BackupRestored",
         "type": "object"
@@ -2792,6 +2821,80 @@
         "title": "BuildCheckRow",
         "type": "object"
       },
+      "BuildFileTarget": {
+        "description": "Which file a path means for a Build turn, before the turn runs.",
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/BuildFileTargetOther"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested",
+          "path",
+          "exists",
+          "repository",
+          "others"
+        ],
+        "title": "BuildFileTarget",
+        "type": "object"
+      },
+      "BuildFileTargetOther": {
+        "description": "Another file with the same name, and which folder it is in.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "where": {
+            "enum": [
+              "project",
+              "workspace"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "path"
+        ],
+        "title": "BuildFileTargetOther",
+        "type": "object"
+      },
       "BuildReadBackRow": {
         "description": "BR-D01 — one file the turn wrote, read back from disk after the turn.",
         "properties": {
@@ -3588,6 +3691,10 @@
             "title": "Group Chats",
             "type": "boolean"
           },
+          "max_messages": {
+            "title": "Max Messages",
+            "type": "integer"
+          },
           "max_text_chars": {
             "title": "Max Text Chars",
             "type": "integer"
@@ -3624,6 +3731,7 @@
           "buttons",
           "typing_indicator",
           "max_text_chars",
+          "max_messages",
           "authentication"
         ],
         "title": "ChannelCapabilities",
@@ -3834,6 +3942,25 @@
             "title": "Secret",
             "type": "boolean"
           },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "environment",
+                  "raiker"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "storable": {
+            "title": "Storable",
+            "type": "boolean"
+          },
           "url": {
             "anyOf": [
               {
@@ -3855,6 +3982,80 @@
           "present"
         ],
         "title": "ChannelEnvRequirement",
+        "type": "object"
+      },
+      "ChannelFailedMessage": {
+        "description": "A message kept because Raiker could not handle it: who sent it, and its start.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "failed_id": {
+            "title": "Failed Id",
+            "type": "string"
+          },
+          "preview": {
+            "title": "Preview",
+            "type": "string"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "string"
+          },
+          "sender_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Label"
+          }
+        },
+        "required": [
+          "failed_id",
+          "sender_id",
+          "sender_label",
+          "preview",
+          "attempts",
+          "created_at"
+        ],
+        "title": "ChannelFailedMessage",
+        "type": "object"
+      },
+      "ChannelFailedMessageSettled": {
+        "description": "A message Raiker had kept because it could not handle it is off the list.",
+        "properties": {
+          "failed_id": {
+            "title": "Failed Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "outcome": {
+            "enum": [
+              "retried",
+              "discarded"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "failed_id",
+          "outcome"
+        ],
+        "title": "ChannelFailedMessageSettled",
         "type": "object"
       },
       "ChannelInboundAccepted": {
@@ -3971,6 +4172,44 @@
         "title": "ChannelLastTest",
         "type": "object"
       },
+      "ChannelListener": {
+        "description": "What the host's own receiver is doing, for a channel nothing pushes to.",
+        "properties": {
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "off",
+              "waiting",
+              "connecting",
+              "listening",
+              "unreachable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason_code",
+          "since"
+        ],
+        "title": "ChannelListener",
+        "type": "object"
+      },
       "ChannelPaired": {
         "description": "Paired is not enabled: that is a second decision.",
         "properties": {
@@ -4049,6 +4288,72 @@
         "title": "ChannelPausedSet",
         "type": "object"
       },
+      "ChannelPersonaRequest": {
+        "additionalProperties": false,
+        "description": "The persona turns from this channel answer as; ``None`` for none.",
+        "properties": {
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
+          }
+        },
+        "title": "ChannelPersonaRequest",
+        "type": "object"
+      },
+      "ChannelPersonaSet": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "pairing_id": {
+            "title": "Pairing Id",
+            "type": "string"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "pairing_id",
+          "persona_id",
+          "revision"
+        ],
+        "title": "ChannelPersonaSet",
+        "type": "object"
+      },
       "ChannelProfile": {
         "description": "One connector profile, and each separate fact about it (BUG-225).",
         "properties": {
@@ -4118,6 +4423,13 @@
             "title": "Env Requirements",
             "type": "array"
           },
+          "failed_messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelFailedMessage"
+            },
+            "title": "Failed Messages",
+            "type": "array"
+          },
           "last_test": {
             "anyOf": [
               {
@@ -4131,6 +4443,16 @@
           "linked": {
             "title": "Linked",
             "type": "boolean"
+          },
+          "listener": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChannelListener"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "owner_sender_id": {
             "anyOf": [
@@ -4168,6 +4490,17 @@
               }
             ],
             "title": "Paused At"
+          },
+          "persona_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
           },
           "receipts": {
             "items": {
@@ -4215,6 +4548,17 @@
           "sender_count": {
             "title": "Sender Count",
             "type": "integer"
+          },
+          "sender_help": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Help"
           },
           "sender_labels": {
             "additionalProperties": {
@@ -4270,6 +4614,17 @@
               }
             ],
             "title": "Target Session Title"
+          },
+          "toolset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toolset Id"
           },
           "transport": {
             "title": "Transport",
@@ -4568,6 +4923,10 @@
             "title": "Held",
             "type": "boolean"
           },
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          },
           "ok": {
             "title": "Ok",
             "type": "boolean"
@@ -4687,6 +5046,7 @@
           "conversation_scope": {
             "enum": [
               "direct_and_group",
+              "direct",
               "endpoint"
             ],
             "title": "Conversation Scope",
@@ -4826,6 +5186,63 @@
           "routing_mode"
         ],
         "title": "ChannelRoutingSet",
+        "type": "object"
+      },
+      "ChannelSecretChanged": {
+        "description": "A channel token saved or removed — its name and where one now comes from.",
+        "properties": {
+          "connector_id": {
+            "title": "Connector Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "environment",
+                  "raiker"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "ok",
+          "connector_id",
+          "name",
+          "source"
+        ],
+        "title": "ChannelSecretChanged",
+        "type": "object"
+      },
+      "ChannelSecretRequest": {
+        "additionalProperties": false,
+        "description": "A channel's bot token. Written to the encrypted vault, returned by no read.",
+        "properties": {
+          "value": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "ChannelSecretRequest",
         "type": "object"
       },
       "ChannelSenderRoute": {
@@ -5021,6 +5438,10 @@
             "title": "Delivered",
             "type": "boolean"
           },
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          },
           "ok": {
             "title": "Ok",
             "type": "boolean"
@@ -5055,6 +5476,7 @@
           "connector_id",
           "channel_type",
           "sent_bytes",
+          "messages",
           "status",
           "signed"
         ],
@@ -5079,6 +5501,72 @@
           "connector_id"
         ],
         "title": "ChannelTestDeliveryRequest",
+        "type": "object"
+      },
+      "ChannelToolsetRequest": {
+        "additionalProperties": false,
+        "description": "The toolset turns from this channel use; ``None`` for all tools.",
+        "properties": {
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "toolset_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toolset Id"
+          }
+        },
+        "title": "ChannelToolsetRequest",
+        "type": "object"
+      },
+      "ChannelToolsetSet": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "pairing_id": {
+            "title": "Pairing Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "toolset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toolset Id"
+          }
+        },
+        "required": [
+          "ok",
+          "pairing_id",
+          "toolset_id",
+          "revision"
+        ],
+        "title": "ChannelToolsetSet",
         "type": "object"
       },
       "ChannelUnpaired": {
@@ -8289,7 +8777,7 @@
       },
       "ConnectorPresetRequest": {
         "additionalProperties": false,
-        "description": "QUI-P04 — Read only, Ask before changes, or Custom.",
+        "description": "QUI-P04 — Read only, Ask first, or Custom.",
         "properties": {
           "preset": {
             "maxLength": 16,
@@ -12450,6 +12938,18 @@
             },
             "title": "Counts",
             "type": "object"
+          },
+          "deletions_not_recorded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Deletions Not Recorded"
           },
           "disabled_capabilities": {
             "items": {
@@ -16729,6 +17229,11 @@
       "HealthView": {
         "description": "Liveness, and whether the encrypted store opens (BUG-86).\n\nThe text-search keys are present only when the store opened, because they\nare read from it.",
         "properties": {
+          "app": {
+            "const": "raiker",
+            "title": "App",
+            "type": "string"
+          },
           "cipher_memory_security": {
             "enum": [
               "on",
@@ -16845,6 +17350,7 @@
           }
         },
         "required": [
+          "app",
           "status",
           "store",
           "reason",
@@ -20562,6 +21068,11 @@
             "additionalProperties": true,
             "title": "Limits",
             "type": "object"
+          },
+          "this_command": {
+            "default": false,
+            "title": "This Command",
+            "type": "boolean"
           }
         },
         "title": "LimitRuleRequest",
@@ -20665,6 +21176,35 @@
           "resets_at"
         ],
         "title": "LimitWindow",
+        "type": "object"
+      },
+      "LiveTurnView": {
+        "description": "The turn running in a thread at the moment it was read.",
+        "properties": {
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
+          "persona": {
+            "default": "",
+            "title": "Persona",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "started_at"
+        ],
+        "title": "LiveTurnView",
         "type": "object"
       },
       "LlamaCppInstallRequest": {
@@ -21012,6 +21552,131 @@
           "format"
         ],
         "title": "LocalModelView",
+        "type": "object"
+      },
+      "LocalPick": {
+        "description": "One reviewed model: its exact tag, and what it needs.",
+        "properties": {
+          "download_bytes": {
+            "title": "Download Bytes",
+            "type": "integer"
+          },
+          "min_memory_gb": {
+            "title": "Min Memory Gb",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "title": "Parameters",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "name",
+          "parameters",
+          "download_bytes",
+          "min_memory_gb",
+          "source"
+        ],
+        "title": "LocalPick",
+        "type": "object"
+      },
+      "LocalPickView": {
+        "description": "The recommendation for this machine, and the one thing to do next.",
+        "properties": {
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          },
+          "installed_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed Model"
+          },
+          "memory_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Bytes"
+          },
+          "needed_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed Bytes"
+          },
+          "pick": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalPick"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_id": {
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "installed",
+              "no_fit",
+              "no_disk",
+              "server_missing",
+              "server_stopped"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "pick",
+          "profile_id",
+          "installed_model",
+          "memory_bytes",
+          "free_bytes",
+          "needed_bytes"
+        ],
+        "title": "LocalPickView",
         "type": "object"
       },
       "LocalRepoConnected": {
@@ -23374,6 +24039,61 @@
         "title": "MemoryCorrected",
         "type": "object"
       },
+      "MemoryDecisionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "expected_decision": {
+            "default": "deferred",
+            "title": "Expected Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id"
+        ],
+        "title": "MemoryDecisionItem",
+        "type": "object"
+      },
+      "MemoryDecisionsRequest": {
+        "additionalProperties": false,
+        "description": "One decision on several suggestions.",
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryDecisionItem"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "decision",
+          "items"
+        ],
+        "title": "MemoryDecisionsRequest",
+        "type": "object"
+      },
       "MemoryExport": {
         "properties": {
           "memories": {
@@ -24037,6 +24757,17 @@
             "title": "Memory Type",
             "type": "string"
           },
+          "own_decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Decision"
+          },
           "scope": {
             "title": "Scope",
             "type": "string"
@@ -24089,7 +24820,8 @@
           "similar_memory",
           "source_session_id",
           "source_turn_id",
-          "source_role"
+          "source_role",
+          "own_decision"
         ],
         "title": "MemoryProposal",
         "type": "object"
@@ -24245,6 +24977,32 @@
           "created_at"
         ],
         "title": "MemoryRelationshipProposal",
+        "type": "object"
+      },
+      "MemoryReopenRequest": {
+        "additionalProperties": false,
+        "description": "Undo of one decision; ``memory_id`` names what an approval kept.",
+        "properties": {
+          "expected_decision": {
+            "title": "Expected Decision",
+            "type": "string"
+          },
+          "memory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Id"
+          }
+        },
+        "required": [
+          "expected_decision"
+        ],
+        "title": "MemoryReopenRequest",
         "type": "object"
       },
       "MemoryScopeChanged": {
@@ -24614,6 +25372,137 @@
           "code"
         ],
         "title": "MfaVerifyRequest",
+        "type": "object"
+      },
+      "ModelCapabilityCheck": {
+        "description": "What one exact model proved it can do for Build, and the evidence for it.",
+        "properties": {
+          "advice": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Advice",
+            "type": "array"
+          },
+          "chat": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "direct_read": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direct Read"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "native_tools": {
+            "anyOf": [
+              {
+                "enum": [
+                  "verified",
+                  "as_text",
+                  "not_called",
+                  "refused",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Tools"
+          },
+          "profile_id": {
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reachable"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "tested": {
+            "title": "Tested",
+            "type": "boolean"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "profile_id",
+          "model",
+          "tested",
+          "reachable",
+          "chat",
+          "direct_read",
+          "native_tools",
+          "reason_code",
+          "evidence",
+          "advice",
+          "checked_at",
+          "verified_at"
+        ],
+        "title": "ModelCapabilityCheck",
         "type": "object"
       },
       "ModelCapacities": {
@@ -27017,6 +27906,61 @@
         "title": "NativeUsageView",
         "type": "object"
       },
+      "NewVersionView": {
+        "description": "A newer version the owner downloads; this copy cannot install it itself.",
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "url",
+          "size",
+          "notes",
+          "released_at"
+        ],
+        "title": "NewVersionView",
+        "type": "object"
+      },
       "NextAction": {
         "description": "The one thing that moves the first unfinished step forward.",
         "properties": {
@@ -29011,6 +29955,11 @@
         "additionalProperties": false,
         "description": "ADR-0005 — a persona as the owner wrote it. Validated in `raiker.personas`.",
         "properties": {
+          "color": {
+            "default": "slate",
+            "title": "Color",
+            "type": "string"
+          },
           "description": {
             "default": "",
             "title": "Description",
@@ -29070,6 +30019,10 @@
       },
       "PersonaView": {
         "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -29140,6 +30093,7 @@
           "name",
           "description",
           "instructions",
+          "color",
           "model_profile",
           "model",
           "tool_ceiling",
@@ -31176,6 +32130,28 @@
             ],
             "title": "Session Id"
           },
+          "shown_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shown Model"
+          },
+          "shown_model_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shown Model Profile"
+          },
           "surface": {
             "default": "chat",
             "enum": [
@@ -31189,6 +32165,17 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "toolset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toolset Id"
           }
         },
         "required": [
@@ -31227,6 +32214,70 @@
           "decision"
         ],
         "title": "ProposalDecided",
+        "type": "object"
+      },
+      "ProposalResult": {
+        "description": "One of several decided together; no reason means it failed, not refused.",
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "memory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Id"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "ok",
+          "reason_code",
+          "memory_id"
+        ],
+        "title": "ProposalResult",
+        "type": "object"
+      },
+      "ProposalsDecided": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "results"
+        ],
+        "title": "ProposalsDecided",
         "type": "object"
       },
       "ProviderCatalogueRefreshView": {
@@ -31408,6 +32459,11 @@
             "title": "Provider",
             "type": "string"
           },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
           "reason_code": {
             "anyOf": [
               {
@@ -31433,6 +32489,14 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "without_tools": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Without Tools",
+            "type": "array"
           }
         },
         "required": [
@@ -32205,6 +33269,10 @@
             "title": "Deletions Applied",
             "type": "object"
           },
+          "deletions_checked": {
+            "title": "Deletions Checked",
+            "type": "boolean"
+          },
           "ok": {
             "title": "Ok",
             "type": "boolean"
@@ -32219,7 +33287,8 @@
           "backup_id",
           "quarantine",
           "counts",
-          "deletions_applied"
+          "deletions_applied",
+          "deletions_checked"
         ],
         "title": "RecoveryRestored",
         "type": "object"
@@ -33374,6 +34443,17 @@
           "approve": {
             "title": "Approve",
             "type": "boolean"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
           },
           "reason": {
             "title": "Reason",
@@ -35880,9 +36960,18 @@
         "type": "object"
       },
       "SetupLocalModelAdvice": {
+        "description": "The one named model that fits; every field but ``note`` is empty when none does.",
         "properties": {
           "download": {
             "title": "Download",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
             "type": "string"
           },
           "note": {
@@ -35895,6 +36984,8 @@
           }
         },
         "required": [
+          "model",
+          "name",
           "parameters",
           "download",
           "note"
@@ -36316,6 +37407,127 @@
           }
         },
         "title": "SignInRequest",
+        "type": "object"
+      },
+      "SignalSetup": {
+        "description": "How far the owner is with linking Signal, and the code to scan while there is one.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "found_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Found Numbers",
+            "type": "array"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "link_reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Reason Code"
+          },
+          "link_state": {
+            "enum": [
+              "idle",
+              "starting",
+              "scan",
+              "linked",
+              "failed"
+            ],
+            "title": "Link State",
+            "type": "string"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "environment",
+                  "raiker"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "ok",
+          "installed",
+          "version",
+          "number",
+          "source",
+          "running",
+          "found_numbers",
+          "link_state",
+          "link_reason_code",
+          "code"
+        ],
+        "title": "SignalSetup",
         "type": "object"
       },
       "SimilarMemory": {
@@ -38078,6 +39290,18 @@
             ],
             "title": "Parent Task Id"
           },
+          "persona_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona Id"
+          },
           "priority": {
             "anyOf": [
               {
@@ -38412,6 +39636,17 @@
             ],
             "title": "Cost Usd"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "left_computer": {
             "items": {
               "type": "string"
@@ -38441,6 +39676,17 @@
             "title": "Task Id",
             "type": "string"
           },
+          "tokens_per_second": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Second"
+          },
           "turns": {
             "title": "Turns",
             "type": "integer"
@@ -38455,9 +39701,29 @@
           "cost_basis",
           "reads",
           "changes",
-          "left_computer"
+          "left_computer",
+          "duration_ms",
+          "tokens_per_second"
         ],
         "title": "TaskReceipt",
+        "type": "object"
+      },
+      "TaskResultsSeen": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "task_id"
+        ],
+        "title": "TaskResultsSeen",
         "type": "object"
       },
       "TaskResumed": {
@@ -38687,6 +39953,18 @@
             "default": null,
             "title": "Parent Task Id"
           },
+          "persona_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Persona Id"
+          },
           "phase": {
             "default": "queued",
             "title": "Phase",
@@ -38750,6 +40028,11 @@
             ],
             "default": null,
             "title": "Reminder At"
+          },
+          "results_unseen": {
+            "default": 0,
+            "title": "Results Unseen",
+            "type": "integer"
           },
           "schedule_timezone": {
             "anyOf": [
@@ -39552,6 +40835,178 @@
         "title": "ToolReadinessView",
         "type": "object"
       },
+      "ToolsetList": {
+        "properties": {
+          "selected_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Id"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolsetTool"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "toolsets": {
+            "items": {
+              "$ref": "#/components/schemas/ToolsetView"
+            },
+            "title": "Toolsets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "toolsets",
+          "tools",
+          "selected_id"
+        ],
+        "title": "ToolsetList",
+        "type": "object"
+      },
+      "ToolsetRemoved": {
+        "properties": {
+          "conversations": {
+            "title": "Conversations",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "toolset_id": {
+            "title": "Toolset Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "toolset_id",
+          "conversations"
+        ],
+        "title": "ToolsetRemoved",
+        "type": "object"
+      },
+      "ToolsetRequest": {
+        "additionalProperties": false,
+        "description": "A named toolset as the owner wrote it. Validated in `raiker.toolsets`.",
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "tools"
+        ],
+        "title": "ToolsetRequest",
+        "type": "object"
+      },
+      "ToolsetTool": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "label",
+          "group"
+        ],
+        "title": "ToolsetTool",
+        "type": "object"
+      },
+      "ToolsetView": {
+        "properties": {
+          "builtin": {
+            "title": "Builtin",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "toolset_id": {
+            "title": "Toolset Id",
+            "type": "string"
+          },
+          "used_by_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By Channels",
+            "type": "array"
+          },
+          "used_by_conversations": {
+            "title": "Used By Conversations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "toolset_id",
+          "name",
+          "description",
+          "tools",
+          "builtin",
+          "problem",
+          "used_by_channels",
+          "used_by_conversations"
+        ],
+        "title": "ToolsetView",
+        "type": "object"
+      },
       "TranscriptFile": {
         "properties": {
           "byte_size": {
@@ -39954,6 +41409,24 @@
             ],
             "title": "Cost Usd"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "failed_reads": {
+            "items": {
+              "$ref": "#/components/schemas/TurnReceiptFailedRead"
+            },
+            "title": "Failed Reads",
+            "type": "array"
+          },
           "fallback": {
             "anyOf": [
               {
@@ -39963,6 +41436,13 @@
                 "type": "null"
               }
             ]
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
           },
           "left_computer": {
             "items": {
@@ -40008,6 +41488,13 @@
             "title": "Reads",
             "type": "object"
           },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/TurnReceiptStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
           "tokens_per_second": {
             "anyOf": [
               {
@@ -40018,6 +41505,16 @@
               }
             ],
             "title": "Tokens Per Second"
+          },
+          "toolset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnReceiptToolset"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "turn_id": {
             "title": "Turn Id",
@@ -40036,9 +41533,46 @@
           "changes",
           "left_computer",
           "output_tokens",
-          "tokens_per_second"
+          "tokens_per_second",
+          "duration_ms",
+          "stages",
+          "files",
+          "failed_reads",
+          "toolset"
         ],
         "title": "TurnReceipt",
+        "type": "object"
+      },
+      "TurnReceiptFailedRead": {
+        "description": "A file read that did not happen, and how often the turn tried it.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "times": {
+            "title": "Times",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "reason",
+          "times",
+          "suggestions"
+        ],
+        "title": "TurnReceiptFailedRead",
         "type": "object"
       },
       "TurnReceiptFallback": {
@@ -40084,6 +41618,64 @@
           "approved_at"
         ],
         "title": "TurnReceiptLine",
+        "type": "object"
+      },
+      "TurnReceiptStage": {
+        "description": "How long one part of a turn took.",
+        "properties": {
+          "ms": {
+            "title": "Ms",
+            "type": "integer"
+          },
+          "reported": {
+            "title": "Reported",
+            "type": "boolean"
+          },
+          "stage": {
+            "enum": [
+              "model_load",
+              "prompt",
+              "waiting",
+              "file_read",
+              "tools",
+              "writing"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "ms",
+          "reported"
+        ],
+        "title": "TurnReceiptStage",
+        "type": "object"
+      },
+      "TurnReceiptToolset": {
+        "description": "The named toolset a turn was limited to.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "name",
+          "problem"
+        ],
+        "title": "TurnReceiptToolset",
         "type": "object"
       },
       "TurnSourceExcerpt": {
@@ -40487,6 +42079,16 @@
             ],
             "title": "Checked At"
           },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewVersionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "installation": {
             "$ref": "#/components/schemas/InstallationView"
           },
@@ -40503,6 +42105,10 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "notify": {
+            "title": "Notify",
+            "type": "boolean"
           },
           "ok": {
             "title": "Ok",
@@ -40570,6 +42176,8 @@
           "targets",
           "last_check",
           "workspace_schema_generation",
+          "download",
+          "notify",
           "ok",
           "updating"
         ],
@@ -40632,6 +42240,16 @@
             ],
             "title": "Checked At"
           },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewVersionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "installation": {
             "$ref": "#/components/schemas/InstallationView"
           },
@@ -40648,6 +42266,10 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "notify": {
+            "title": "Notify",
+            "type": "boolean"
           },
           "ok": {
             "title": "Ok",
@@ -40703,6 +42325,8 @@
           "targets",
           "last_check",
           "workspace_schema_generation",
+          "download",
+          "notify",
           "ok"
         ],
         "title": "UpdateCheckResult",
@@ -41022,6 +42646,78 @@
         "title": "UpdateGoalPlanRequest",
         "type": "object"
       },
+      "UpdateNotice": {
+        "description": "The new-version pop-up: whether to show it, and what **Update** does.",
+        "properties": {
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewVersionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "show": {
+            "title": "Show",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "enabled",
+          "version",
+          "show",
+          "download"
+        ],
+        "title": "UpdateNotice",
+        "type": "object"
+      },
+      "UpdateNoticeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "later_version": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Later Version"
+          }
+        },
+        "title": "UpdateNoticeRequest",
+        "type": "object"
+      },
       "UpdateStatusView": {
         "description": "Provenance, channel and recovery points; ``not_checked`` is not an assurance.",
         "properties": {
@@ -41056,6 +42752,16 @@
             ],
             "title": "Checked At"
           },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewVersionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "installation": {
             "$ref": "#/components/schemas/InstallationView"
           },
@@ -41072,6 +42778,10 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "notify": {
+            "title": "Notify",
+            "type": "boolean"
           },
           "recovery_points": {
             "items": {
@@ -41122,7 +42832,9 @@
           "checked_at",
           "targets",
           "last_check",
-          "workspace_schema_generation"
+          "workspace_schema_generation",
+          "download",
+          "notify"
         ],
         "title": "UpdateStatusView",
         "type": "object"
@@ -42426,9 +44138,25 @@
             "default": null,
             "title": "Cadence"
           },
+          "incognito": {
+            "default": false,
+            "title": "Incognito",
+            "type": "boolean"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "live_turn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveTurnView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "next_run_at": {
             "anyOf": [
@@ -42549,18 +44277,22 @@
       },
       "WslSetupRequest": {
         "additionalProperties": false,
-        "description": "The root filesystem tarball to import as Raiker's WSL2 distribution.",
+        "description": "The root filesystem tarball to import as Raiker's WSL2 distribution.\n\nLeft out, a distribution that is already there gets this version's runner.",
         "properties": {
           "rootfs_path": {
-            "maxLength": 1024,
-            "minLength": 1,
-            "title": "Rootfs Path",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rootfs Path"
           }
         },
-        "required": [
-          "rootfs_path"
-        ],
         "title": "WslSetupRequest",
         "type": "object"
       }
@@ -44545,6 +46277,62 @@
         "summary": "Get Build Boundary"
       }
     },
+    "/api/build/file-target": {
+      "get": {
+        "description": "Which file *path* means in the selected repository, and what else has that name.",
+        "operationId": "get_build_file_target_api_build_file_target_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildFileTarget"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Build File Target"
+      }
+    },
     "/api/capability-gates": {
       "get": {
         "operationId": "list_capability_gates_api_capability_gates_get",
@@ -45126,6 +46914,86 @@
         "summary": "Send Held Channel Reply"
       }
     },
+    "/api/channels/failed-messages/{failed_id}": {
+      "delete": {
+        "description": "Delete a kept message and its words. Nothing runs.",
+        "operationId": "discard_failed_channel_message_api_channels_failed_messages__failed_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "failed_id",
+            "required": true,
+            "schema": {
+              "title": "Failed Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelFailedMessageSettled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Failed Channel Message"
+      }
+    },
+    "/api/channels/failed-messages/{failed_id}/retry": {
+      "post": {
+        "description": "Try a kept message again, on the path every channel message takes.\n\nThe sender, the budgets and the loop guard are checked as they stand now. A\nrefusal or another failure leaves the message kept. The provider's own id is\nclaimed as usual, so pressing twice does not start two turns.",
+        "operationId": "retry_failed_channel_message_api_channels_failed_messages__failed_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "failed_id",
+            "required": true,
+            "schema": {
+              "title": "Failed Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelFailedMessageSettled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Failed Channel Message"
+      }
+    },
     "/api/channels/pairings": {
       "post": {
         "description": "Pair a connector. Paired is **not** enabled — that is a second decision.",
@@ -45369,6 +47237,56 @@
         "summary": "Set Channel Paused"
       }
     },
+    "/api/channels/pairings/{pairing_id}/persona": {
+      "put": {
+        "description": "Which persona turns from this channel answer as; ``null`` for none.",
+        "operationId": "set_channel_persona_api_channels_pairings__pairing_id__persona_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "title": "Pairing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelPersonaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelPersonaSet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Channel Persona"
+      }
+    },
     "/api/channels/pairings/{pairing_id}/route-preview": {
       "get": {
         "description": "06 §3 — where a message from ``sender_id`` would land, and which rule says so.",
@@ -45567,6 +47485,111 @@
         "summary": "Set Channel Senders"
       }
     },
+    "/api/channels/pairings/{pairing_id}/toolset": {
+      "put": {
+        "description": "Which toolset turns from this channel use; ``null`` for all tools.",
+        "operationId": "set_channel_toolset_api_channels_pairings__pairing_id__toolset_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pairing_id",
+            "required": true,
+            "schema": {
+              "title": "Pairing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelToolsetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelToolsetSet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Channel Toolset"
+      }
+    },
+    "/api/channels/signal/link": {
+      "delete": {
+        "description": "Withdraw the code. A phone that scans it afterwards links nothing.",
+        "operationId": "cancel_signal_link_api_channels_signal_link_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalSetup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Signal Link"
+      },
+      "post": {
+        "description": "Start linking this computer to the owner's Signal account as a device.",
+        "operationId": "link_signal_api_channels_signal_link_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalSetup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Link Signal"
+      }
+    },
+    "/api/channels/signal/setup": {
+      "get": {
+        "description": "What is left before Signal works here, and the code to scan while linking.",
+        "operationId": "signal_setup_api_channels_signal_setup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalSetup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Signal Setup"
+      }
+    },
     "/api/channels/{connector_id}/approval-response": {
       "post": {
         "description": "Resolve one relayed approval through the paired owner identity.\n\nThe exact relay and action ids are mandatory, the relay is single-use, and\ncritical approvals and connector writes remain local-only.  This is the\nanti-phishing boundary: a generic \"approve\" message has no meaning here.",
@@ -45745,6 +47768,112 @@
           }
         },
         "summary": "Receive Inbound"
+      }
+    },
+    "/api/channels/{connector_id}/secrets/{name}": {
+      "delete": {
+        "description": "Delete a stored bot token; the channel stops listening and sending with it.",
+        "operationId": "remove_channel_secret_api_channels__connector_id__secrets__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {
+              "title": "Connector Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelSecretChanged"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Channel Secret"
+      },
+      "put": {
+        "description": "ADR-0007 — keep a channel's bot token encrypted in Raiker. No read returns it.",
+        "operationId": "set_channel_secret_api_channels__connector_id__secrets__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {
+              "title": "Connector Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelSecretRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelSecretChanged"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Channel Secret"
       }
     },
     "/api/channels/{connector_id}/telegram": {
@@ -47365,7 +49494,7 @@
     },
     "/api/command-sandbox/wsl/setup": {
       "post": {
-        "description": "Import and configure Raiker's own WSL2 distribution (Windows).\n\nRuns the runner's `--setup-wsl` with the Linux runner this install ships.\nNo elevation is needed. It can take several minutes (the import, and\ninstalling Bubblewrap inside), so the answer comes when it is done.",
+        "description": "Import and configure Raiker's own WSL2 distribution (Windows).\n\nRuns the runner's `--setup-wsl` with the Linux runner this install ships.\nNo elevation is needed. It can take several minutes (the import, and\ninstalling Bubblewrap inside), so the answer comes when it is done.\nWithout a root filesystem it updates the runner in the distribution already\nthere and keeps the task copies.",
         "operationId": "setup_command_sandbox_wsl_api_command_sandbox_wsl_setup_post",
         "requestBody": {
           "content": {
@@ -51953,6 +54082,56 @@
         "summary": "Resume Goal"
       }
     },
+    "/api/goals/{goal_id}/retry": {
+      "post": {
+        "description": "The owner asks for the steps that did not finish again; finished steps are kept.",
+        "operationId": "retry_goal_api_goals__goal_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Goal"
+      }
+    },
     "/api/goals/{goal_id}/start": {
       "post": {
         "description": "The owner's intent to run: the first due steps are filed as ordinary tasks.",
@@ -52491,7 +54670,7 @@
     },
     "/api/host/update/check": {
       "post": {
-        "description": "Ask the pinned channel once, and record what it said.\n\nA source checkout, an unsigned build, or an unpinned channel is answered\nwithout a request — the refusal is local and is the same one the status read\nalready gives, so pressing the button on a development host is not a way to\nmake Raiker talk to the internet.",
+        "description": "Ask the pinned channel once, and record what it said.\n\nA source checkout is answered without a request, so pressing the button on a development host is not a way to\nmake Raiker talk to the internet.",
         "operationId": "check_update_api_host_update_check_post",
         "responses": {
           "200": {
@@ -52506,6 +54685,62 @@
           }
         },
         "summary": "Check Update"
+      }
+    },
+    "/api/host/update/notice": {
+      "post": {
+        "description": "What the new-version pop-up shows, looking again when a day has passed.",
+        "operationId": "update_notice_api_host_update_notice_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateNotice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Update Notice"
+      },
+      "put": {
+        "description": "Turn the look-out on or off, or put one version off for a week.",
+        "operationId": "set_update_notice_api_host_update_notice_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateNotice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Update Notice"
       }
     },
     "/api/hugging-face/credential": {
@@ -53597,6 +55832,25 @@
           }
         },
         "summary": "Live Changes"
+      }
+    },
+    "/api/local-model-pick": {
+      "get": {
+        "description": "The one local model recommended for this machine, and what is left to do.\n\nReads memory, disk and the Ollama on this machine. It downloads and selects\nnothing; ``POST /api/ollama/pull`` does the first, on the owner's press.",
+        "operationId": "get_local_model_pick_api_local_model_pick_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalPickView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Local Model Pick"
       }
     },
     "/api/local-runtime/llama-cpp": {
@@ -56207,6 +58461,45 @@
         "summary": "Propose Memory From Correction"
       }
     },
+    "/api/memory/proposals/decisions": {
+      "post": {
+        "description": "Decide several suggestions at once, answering for each.",
+        "operationId": "decide_memory_proposals_api_memory_proposals_decisions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryDecisionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalsDecided"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Memory Proposals"
+      }
+    },
     "/api/memory/proposals/{candidate_id}/decision": {
       "post": {
         "operationId": "decide_memory_proposal_api_memory_proposals__candidate_id__decision_post",
@@ -56256,6 +58549,56 @@
           }
         },
         "summary": "Decide Memory Proposal"
+      }
+    },
+    "/api/memory/proposals/{candidate_id}/reopen": {
+      "post": {
+        "description": "Undo a decision just made on a suggestion, so it waits for one again.",
+        "operationId": "reopen_memory_proposal_api_memory_proposals__candidate_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryReopenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDecided"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen Memory Proposal"
       }
     },
     "/api/memory/recall-mode": {
@@ -58500,6 +60843,103 @@
         "summary": "Set Available Models"
       }
     },
+    "/api/models/{profile_id}/capability-check": {
+      "get": {
+        "description": "The last test of this exact model. Reads the record; contacts no server.",
+        "operationId": "read_model_capability_check_api_models__profile_id__capability_check_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model",
+            "required": true,
+            "schema": {
+              "title": "Model",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCapabilityCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Model Capability Check"
+      },
+      "post": {
+        "description": "Test what this model can do for Build, on a temporary file with a random value.\n\nGoes through the same governed provider path a turn uses, so a provider the\nowner has not allowed is refused here too. Touches no project or repository.",
+        "operationId": "run_model_capability_check_api_models__profile_id__capability_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCapabilityCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Model Capability Check"
+      }
+    },
     "/api/models/{profile_id}/capacity": {
       "put": {
         "operationId": "set_model_capacity_api_models__profile_id__capacity_put",
@@ -59904,7 +62344,7 @@
     },
     "/api/personas/{persona_id}": {
       "delete": {
-        "description": "Remove a persona. Past turns keep their record of it.",
+        "description": "Remove a persona no routine or channel uses. Past turns keep their record of it.",
         "operationId": "delete_persona_api_personas__persona_id__delete",
         "parameters": [
           {
@@ -65321,6 +67761,46 @@
         "summary": "Get Task Receipt"
       }
     },
+    "/api/tasks/{task_id}/results-seen": {
+      "post": {
+        "description": "The owner opened this task's results; its count of new ones starts again.",
+        "operationId": "mark_task_results_seen_api_tasks__task_id__results_seen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResultsSeen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Task Results Seen"
+      }
+    },
     "/api/tasks/{task_id}/resume": {
       "post": {
         "description": "Continue one parked scheduled run whose approval has been granted (BUG-25).\n\nThe scheduler already does this on its own tick; this is the owner saying\n\"try that again\" when automatic continuation could not proceed — a browser\ntab won the claim, the host was down when the decision landed, the\ncontinuation threw. It runs exactly the same code path, so it can never\ncontinue something the automatic pass would have refused, and exactly-once\nis still the store's atomic claim rather than anything added here.",
@@ -65636,6 +68116,178 @@
           }
         },
         "summary": "Run Telemetry Export"
+      }
+    },
+    "/api/toolsets": {
+      "get": {
+        "description": "The toolsets a turn may use, the tools a set may name, and one conversation's choice.",
+        "operationId": "list_toolsets_api_toolsets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolsetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Toolsets"
+      },
+      "post": {
+        "description": "Add a toolset. Its name must be free on this account.",
+        "operationId": "create_toolset_api_toolsets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolsetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolsetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Toolset"
+      }
+    },
+    "/api/toolsets/{toolset_id}": {
+      "delete": {
+        "description": "Remove a toolset no channel uses. Conversations that used it do not fall back to all tools.",
+        "operationId": "delete_toolset_api_toolsets__toolset_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "toolset_id",
+            "required": true,
+            "schema": {
+              "title": "Toolset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolsetRemoved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Toolset"
+      },
+      "put": {
+        "description": "Replace a toolset. A turn already running keeps the list it started with.",
+        "operationId": "update_toolset_api_toolsets__toolset_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "toolset_id",
+            "required": true,
+            "schema": {
+              "title": "Toolset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolsetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolsetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Toolset"
       }
     },
     "/api/tray/session": {

@@ -5,7 +5,10 @@
 > local_single_user_production_hardening: implemented
 > production_ready_local_single_user_runtime: ready
 
-Run these checks before committing a change:
+Set up with `./setup-raiker.sh --dev` and activate it
+([Run from source](../guide/getting-started.md#run-from-source)). Raiker must be
+installed in the environment, not only importable from the checkout, or every
+background-command test fails. Run these checks before committing a change:
 
 On Windows with the WSL backend selected, native integration tests execute
 Linux programs in RaikerSandbox. Its toolchain needs Git and python3-venv;
@@ -36,6 +39,15 @@ npx --prefix web playwright install --with-deps chromium
 npm --prefix web run test:e2e:mocked
 ```
 
+When Build's turns, models or receipts change, also run the same-session
+recovery suite. It starts its own host with stand-in models; `--real` uses two
+models from your Ollama instead, a text-only one first:
+
+```powershell
+python scripts/build_recovery.py
+python scripts/build_recovery.py --real "llama3:latest,qwen3.5:9b-mlx"
+```
+
 When a route, a request model or a read-model view changes, regenerate the API
 contract — the OpenAPI document, its TypeScript and the route inventory;
 `pytest` fails while they are stale:
@@ -43,6 +55,9 @@ contract — the OpenAPI document, its TypeScript and the route inventory;
 ```powershell
 python -m scripts.api_contract
 ```
+
+To use a Chrome you already have instead of Playwright's own download, set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its program.
 
 The mocked end-to-end suite runs against the build above and answers every API
 call from a fixture, so it needs no credential and no network. CI runs it too.

@@ -112,7 +112,7 @@
 
 <style>
   .diagram { margin: 0; }
-  figcaption { font-weight: 650; color: var(--text-1); margin-bottom: var(--space-2); }
+  figcaption { font-weight: 500; color: var(--text-1); margin-bottom: var(--space-2); }
   /* A wide pipeline scrolls inside its block rather than shrinking its text
      below reading size or widening the transcript. */
   /* The width a chart is drawn at, so a narrow flow does not shrink its

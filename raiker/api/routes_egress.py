@@ -126,7 +126,7 @@ async def add_blocklist_rule(
         # As a reason code, which is the part of a refusal the page reads; a bare
         # string detail reached it as "That rule could not be understood".
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"reason_code": str(exc)}
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"reason_code": str(exc)}
         ) from None
     known = trusted_domain(rule.raw.removeprefix("*.")) if rule.kind in ("domain", "wildcard") else ""
     if known:
@@ -134,7 +134,7 @@ async def add_blocklist_rule(
         # signs in to, are never flagged; only sites a public threat feed
         # registers as malicious are.
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "reason_code": f"known_site_not_flaggable:{known}",
                 "message": (
@@ -280,7 +280,7 @@ async def put_git_credential(
         broker.store_token(body.token)
     except GitCredentialError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=exc.reason
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=exc.reason
         ) from None
     return serialize_dto(broker.status())
 

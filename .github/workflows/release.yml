@@ -9,14 +9,17 @@
 # that could publish from a push is a pipeline that will eventually publish
 # something nobody chose to.
 #
-# **The honesty rule.** `signing: require` is the default and fails a target
-# whose identity secrets are absent, rather than producing an artifact that
-# looks like a release. `signing: skip` is the way to exercise the pipeline
-# without identities: it records `signing.applied = false` inside every build
-# so the installed product says so, and may publish only as a beta draft.
-# `signing: require-except-macos` (IN-3, 2026-11-07) signs Windows and Linux
-# and builds macOS unsigned until an Apple Developer ID exists; it may publish
-# only as a beta draft and its notes say which platform is unsigned. The
+# **Platform certificates are optional** (owner decision, 2026-12-30). A stable
+# or beta release needs no Apple, Windows or Linux signing identity.
+# `signing: skip` is the default: every download is still signed with this
+# repository's GitHub identity and listed with its SHA-256.
+#
+# **The honesty rule.** A `skip` build records `signing.applied = false`, so the
+# installed product says so, and has no update channel. `signing: require`
+# fails a target whose identity secrets are absent, rather than producing an
+# artifact that claims a signature. `signing: require-except-macos` (IN-3,
+# 2026-11-07) signs Windows and Linux and builds macOS without a Developer ID;
+# its notes say which platform is unsigned. The
 # Windows beta certificate is self-signed: Windows checks the file has not
 # changed but names no trusted publisher, and Settings says exactly that.
 # Filenames name the platform only; whether a build was signed is in the
@@ -42,12 +45,12 @@ on:
         type: choice
         options: [stable, beta]
       signing:
-        description: "require = fail without identities; require-except-macos = sign Windows and Linux, macOS unsigned (beta only); skip = unsigned test build"
-        default: require
+        description: "skip = no platform certificates; require-except-macos = sign Windows and Linux only; require = sign every platform, and fail without identities"
+        default: skip
         type: choice
-        options: [require, require-except-macos, skip]
+        options: [skip, require-except-macos, require]
       publish:
-        description: "Create a draft GitHub release from the signed artifacts"
+        description: "Create a draft GitHub release from the installers"
         default: false
         type: boolean
       notes:
@@ -96,11 +99,10 @@ jobs:
           PY
         env:
           VERSION: ${{ inputs.version }}
-      - name: Refuse to publish an unsigned build
-        if: inputs.publish && inputs.signing != 'require' && inputs.channel != 'beta'
-        run: |
-          echo "refused: a build with any unsigned platform may only be published as a beta draft." >&2
-          exit 1
+      - name: Refuse a version tag that names another commit
+        run: scripts/check_release_tag.sh "v$VERSION" "$GITHUB_SHA"
+        env:
+          VERSION: ${{ inputs.version }}
       # Release gate — a release must be made from a commit that passed the
       # complete beta-critical suite, not merely the sandbox runner tests.
       # Each name is a GitHub Actions check from CI, macOS, Data safety or llama.cpp engine CI.
@@ -141,7 +143,7 @@ jobs:
   channel:
     name: Channel index
     needs: [plan, desktop]
-    # Unsigned manual runs end after their per-target artifacts are uploaded.
+    # A run without platform certificates publishes through `unsigned_publish`.
     # A channel is an updater trust root, so it exists only for signed builds.
     if: inputs.signing != 'skip'
     runs-on: ubuntu-latest
@@ -263,7 +265,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # ── 5. Publishing, only when asked and only when signed ────────────────
+  # ── 5. Publishing, only when asked ─────────────────────────────────────
   publish:
     name: Draft release
     needs: [plan, channel]
@@ -321,7 +323,8 @@ jobs:
         run: |
           for file in assets/Raiker-*; do
             gh attestation verify "$file" --repo "${{ github.repository }}" \
-              --signer-workflow "${{ github.repository }}/.github/workflows/release.yml"
+              --signer-workflow "${{ github.repository }}/.github/workflows/release.yml" \
+              --source-digest "$GITHUB_SHA"
           done
       # `gh` ships on the runner, so the draft needs no third-party action.
       - name: Create the draft
@@ -368,7 +371,7 @@ jobs:
           if [ "$SIGNING" = "require-except-macos" ]; then
             cat >> notes.md <<'NOTES'
 
-          ## Platform signatures in this beta
+          ## Platform signatures
 
           - **Windows** is Authenticode-signed with Raiker's own beta certificate
             (`CN=Raiker (self-signed beta)`, thumbprint
@@ -379,7 +382,8 @@ jobs:
             *Signed by Raiker (self-signed)*.
           - **Linux** packages are signed with the GPG key above.
           - **macOS** is not signed or notarised yet (no Apple Developer ID).
-            Open it with right-click → **Open** the first time.
+            The first time, open it, choose **Done**, then choose
+            **System Settings → Privacy & Security → Open Anyway**.
           NOTES
           else
             echo >> notes.md
@@ -393,16 +397,18 @@ jobs:
             cat assets/SHA256SUMS.txt
             echo '```'
           } >> notes.md
+          # The tag is made at --target when the draft is published. Without it, it
+          # would be made from whatever the default branch holds by then.
+          (cd source && scripts/check_release_tag.sh "v${{ inputs.version }}" "$GITHUB_SHA")
           gh release create "v${{ inputs.version }}" assets/Raiker-* assets/SHA256SUMS.txt assets/raiker-linux-signing-key.asc assets/release-public-key.txt assets/RELEASE_EVIDENCE.md \
-            --draft --title "Raiker ${{ inputs.version }}" --notes-file notes.md
+            --target "$GITHUB_SHA" --draft ${{ inputs.channel == 'beta' && '--prerelease' || '' }} --title "Raiker ${{ inputs.version }}" --notes-file notes.md
 
-  # Beta distribution can be a deliberate, unsigned download while platform
-  # identities are being provisioned. It never creates a channel index, so an
-  # installed beta cannot silently accept unsigned updates.
-  beta_publish:
-    name: Draft beta download
+  # A release without platform certificates, stable or beta. It never creates a
+  # channel index, so an installed copy cannot silently accept unsigned updates.
+  unsigned_publish:
+    name: Draft release without platform certificates
     needs: [plan, desktop]
-    if: always() && inputs.publish && inputs.channel == 'beta' && inputs.signing == 'skip' && needs.plan.result == 'success' && needs.desktop.result == 'success'
+    if: always() && inputs.publish && inputs.signing == 'skip' && needs.plan.result == 'success' && needs.desktop.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -447,16 +453,18 @@ jobs:
         run: |
           for file in assets/Raiker-*; do
             gh attestation verify "$file" --repo "${{ github.repository }}" \
-              --signer-workflow "${{ github.repository }}/.github/workflows/release.yml"
+              --signer-workflow "${{ github.repository }}/.github/workflows/release.yml" \
+              --source-digest "$GITHUB_SHA"
           done
-      - name: Create the beta draft
+      - name: Create the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RELEASE_NOTES: ${{ inputs.notes }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
           cat > notes.md <<'NOTES'
-          ## Beta download and install
+          ## Download and install
 
           One download per platform:
 
@@ -468,11 +476,14 @@ jobs:
           | Linux (x86-64) | `Raiker-<version>-linux-x86_64.AppImage` |
           | Linux (ARM64) | `Raiker-<version>-linux-arm64.AppImage` |
 
-          This beta was built without platform signing identities, and each
-          installed copy says so in Settings. On macOS, open the `.dmg` and drag
-          `Raiker.app` to Applications; macOS may require Control-click → Open
-          because no Apple Developer ID certificate or notarization was
-          available. Windows SmartScreen may ask you to confirm *Run anyway*.
+          Raiker has no Apple or Windows publisher certificate, so your computer
+          asks you to confirm the first time:
+
+          - **macOS:** open the `.dmg`, drag Raiker to Applications and open it.
+            When macOS says it could not check it, choose **Done**, then
+            **System Settings → Privacy & Security → Open Anyway**.
+          - **Windows:** if SmartScreen appears, choose **More info → Run anyway**.
+          - **Linux:** make the AppImage executable, then open it.
 
           Each download is still signed with this repository's GitHub identity
           (Sigstore build provenance), which proves it was built by this
@@ -481,9 +492,10 @@ jobs:
 
               gh attestation verify <file> --repo sharRahul/Raiker
 
-          Beta downloads are not added to Raiker's automatic update channel.
+          Raiker does not update these downloads by itself. It tells you when a new
+          version is out; **Update** downloads it, and your data is kept.
 
-          ## Maintainer notes
+          ## What changed
 
           NOTES
           printf '%s\n' "$RELEASE_NOTES" >> notes.md
@@ -495,5 +507,13 @@ jobs:
             cat assets/SHA256SUMS.txt
             echo '```'
           } >> notes.md
+          title="Raiker ${{ inputs.version }}"
+          # Installed copies look here for new versions; a stable one passes over
+          # a release marked as a prerelease.
+          pre=()
+          if [ "$CHANNEL" = "beta" ]; then title="$title (beta)"; pre=(--prerelease); fi
+          # The tag is made at --target when the draft is published. Without it, it
+          # would be made from whatever the default branch holds by then.
+          scripts/check_release_tag.sh "v${{ inputs.version }}" "$GITHUB_SHA"
           gh release create "v${{ inputs.version }}" assets/Raiker-* assets/SHA256SUMS.txt \
-            --draft --title "Raiker ${{ inputs.version }} (beta)" --notes-file notes.md
+            --target "$GITHUB_SHA" --draft "${pre[@]}" --title "$title" --notes-file notes.md

@@ -16,7 +16,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { capture, captureElement } from "./capture";
 import { horizontalBleed, settled } from "./destinations";
 import { chooseModelForTurn, OWNER_CREDENTIALS, signInAsOwner } from "./hosted-provider";
-import { LIVE_BASE, sendTurn, useAnthropic } from "./live";
+import { LIVE_BASE, sendTurn, useAnthropic, openComposer } from "./live";
 
 const BASE = LIVE_BASE;
 const SHOTS = join(import.meta.dirname, "..", "..", "output", "playwright", "2026-10-04-ollama-readiness-round");
@@ -257,6 +257,7 @@ test("Build's boundary line is the server's, and names a hosted model as leaving
   expect(fromServer.model_off_machine).toBe(true);
   expect(fromServer.ready).toBe(true);
 
+  await openComposer(page);
   await page.getByRole("button", { name: /^Context for this turn/ }).click();
   const inspector = page.getByRole("dialog", { name: "Context for this turn" });
   await expect(inspector).toContainText(PROJECT_NAME);

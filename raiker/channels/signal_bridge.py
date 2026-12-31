@@ -14,8 +14,9 @@ budget, duplicate suppression, the loop guard, redaction, the audit event and
 the owner's stored route all apply there, identically. Nothing here decides
 whether a message is allowed.
 
-It runs only while a Signal pairing is enabled and ``RAIKER_SIGNAL_ACCOUNT``
-names the linked number, reconnects with jittered backoff when the daemon goes
+It runs only while a Signal pairing is enabled and a number is linked in Raiker
+or named by ``RAIKER_SIGNAL_ACCOUNT``. For one linked in Raiker it also keeps the
+daemon running (:mod:`raiker.channels.signal_host`). It reconnects with jittered backoff when the daemon goes
 away, and reports what it is doing through :func:`bridge_status` so Messaging
 can say whether Signal is actually listening.
 """
@@ -38,6 +39,7 @@ from raiker.channels.adapters import (
     SignalAdapter,
     signal_account,
     signal_http_url,
+    signal_is_managed,
 )
 from raiker.contracts.ids import utc_now
 
@@ -103,10 +105,10 @@ def parse_sse_line(line: str) -> dict[str, Any] | None:
 
 
 async def pump_stream(
-    lines: Any, connector_id: str, handle: Handler, status: BridgeStatus
+    lines: Any, connector_id: str, handle: Handler, status: BridgeStatus, account: str = ""
 ) -> None:
     """Feed every message in one connected stream to ``handle``."""
-    adapter = SignalAdapter()
+    adapter = SignalAdapter(account)
     async for raw in lines:
         line = raw.strip() if isinstance(raw, str) else ""
         if not line or len(line) > MAX_LINE_BYTES:
@@ -137,6 +139,10 @@ async def run(
     """Listen for Signal messages until ``stop`` is set."""
     import httpx
 
+    from raiker.channels.signal_host import signal_host
+    from raiker.storage.sqlite import SQLiteStore
+
+    root = str(workspace_root)
     status = bridge_status(workspace_root)
     backoff = RETRY_INITIAL_SECONDS
     factory = client_factory or (lambda: httpx.AsyncClient(timeout=httpx.Timeout(10.0, read=None)))
@@ -145,55 +151,73 @@ async def run(
         with suppress(asyncio.TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=seconds)
 
-    while not stop.is_set():
-        try:
-            connector_id = await asyncio.to_thread(_enabled_signal_connector, workspace_root)
-        except Exception:  # noqa: BLE001 - a locked or migrating store is a later try
-            connector_id = None
-        account, base = signal_account(), signal_http_url()
-        if connector_id is None:
-            status.set("off")
-            await wait(IDLE_SECONDS)
-            continue
-        if not account:
-            status.set("waiting", "signal_account_missing")
-            await wait(IDLE_SECONDS)
-            continue
-        if base is None:
-            status.set("waiting", "signal_bridge_not_local")
-            await wait(IDLE_SECONDS)
-            continue
-        url = f"{base}/api/v1/events?account={quote(account, safe='')}"
-        status.set("connecting")
-        try:
-            async with factory() as client, client.stream(
-                "GET", url, headers={"Accept": "text/event-stream"}
-            ) as response:
-                if response.status_code != 200:
-                    raise ConnectionError(f"status_{response.status_code}")
-                status.set("listening")
-                backoff = RETRY_INITIAL_SECONDS
-                pump = asyncio.create_task(
-                    pump_stream(response.aiter_lines(), connector_id, handle, status)
-                )
-                stopper = asyncio.create_task(stop.wait())
-                done, _ = await asyncio.wait({pump, stopper}, return_when=asyncio.FIRST_COMPLETED)
-                for task in (pump, stopper):
-                    if task not in done:
-                        task.cancel()
-                        with suppress(asyncio.CancelledError, Exception):
-                            await task
-                if pump in done:
-                    pump.result()
-                    raise ConnectionError("stream_ended")
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:  # noqa: BLE001 - every failure is a reconnect
-            if stop.is_set():
-                break
-            status.set("unreachable", type(exc).__name__ if not str(exc) else str(exc)[:60])
-            await wait(backoff + backoff * 0.2 * _JITTER.random())
-            backoff = min(backoff * 2, RETRY_MAX_SECONDS)
+    try:
+        while not stop.is_set():
+            try:
+                connector_id = await asyncio.to_thread(_enabled_signal_connector, workspace_root)
+            except Exception:  # noqa: BLE001 - a locked or migrating store is a later try
+                connector_id = None
+            try:
+                account = await asyncio.to_thread(lambda: signal_account(SQLiteStore(workspace_root)))
+            except Exception:  # noqa: BLE001 - as above
+                account = signal_account()
+            # Before the pairing is looked at: a test is sent before the channel is on.
+            if signal_is_managed(account):
+                stopped = await asyncio.to_thread(signal_host().ensure, root, account)
+            else:
+                stopped = None
+                await asyncio.to_thread(signal_host().release, root)
+            base = signal_http_url(account)
+            if connector_id is None:
+                status.set("off")
+                await wait(IDLE_SECONDS)
+                continue
+            if not account:
+                status.set("waiting", "signal_account_missing")
+                await wait(IDLE_SECONDS)
+                continue
+            if stopped is not None:
+                status.set("unreachable", stopped)
+                await wait(IDLE_SECONDS)
+                continue
+            if base is None:
+                status.set("waiting", "signal_bridge_not_local")
+                await wait(IDLE_SECONDS)
+                continue
+            url = f"{base}/api/v1/events?account={quote(account, safe='')}"
+            status.set("connecting")
+            try:
+                async with factory() as client, client.stream(
+                    "GET", url, headers={"Accept": "text/event-stream"}
+                ) as response:
+                    if response.status_code != 200:
+                        raise ConnectionError(f"status_{response.status_code}")
+                    status.set("listening")
+                    backoff = RETRY_INITIAL_SECONDS
+                    pump = asyncio.create_task(
+                        pump_stream(response.aiter_lines(), connector_id, handle, status, account)
+                    )
+                    stopper = asyncio.create_task(stop.wait())
+                    done, _ = await asyncio.wait({pump, stopper}, return_when=asyncio.FIRST_COMPLETED)
+                    for task in (pump, stopper):
+                        if task not in done:
+                            task.cancel()
+                            with suppress(asyncio.CancelledError, Exception):
+                                await task
+                    if pump in done:
+                        pump.result()
+                        raise ConnectionError("stream_ended")
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - every failure is a reconnect
+                if stop.is_set():
+                    break
+                status.set("unreachable", type(exc).__name__ if not str(exc) else str(exc)[:60])
+                await wait(backoff + backoff * 0.2 * _JITTER.random())
+                backoff = min(backoff * 2, RETRY_MAX_SECONDS)
+    finally:
+        # Also on cancellation: the daemon must not outlive the host.
+        signal_host().release(root)
     status.set("off")
 
 

@@ -18,6 +18,7 @@
    * sentence in the popover naming the specific protections; the full gate
    * matrix stays on Permissions.
    */
+  import { leaveSurface } from "../dialogMotion";
   import { onMount } from "svelte";
   import { api } from "../api";
   import { APPROVAL_MODES, type ApprovalMode } from "../approvalMode";
@@ -158,7 +159,7 @@
   </button>
 
   {#if open}
-    <div class="panel motion-enter" role="dialog" aria-label="Governance posture">
+    <div class="panel popover-enter" out:leaveSurface role="dialog" aria-label="Governance posture">
       <div class="field">
         <p class="field-label">Approval policy</p>
         <ApprovalModeControl onchange={(next) => (mode = next)} />
@@ -251,7 +252,7 @@
   .field-label {
     margin: 0;
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
   }
   .field-detail {

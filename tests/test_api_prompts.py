@@ -72,6 +72,17 @@ def test_prompt_preserves_optional_reasoning_effort_for_the_turn(workspace: Path
     assert envelope.options.reasoning_effort == "high"
 
 
+def test_a_prompt_for_an_unknown_model_profile_is_refused_by_name(client: TestClient) -> None:
+    response = client.post(
+        "/api/prompts",
+        headers=_headers(_token(client)),
+        json={"text": "hello", "model_profile": "no-such-profile", "model": "anything"},
+    )
+
+    assert response.status_code == 404, response.text
+    assert response.json()["detail"]["reason_code"] == "unknown_model_profile"
+
+
 def test_prompt_without_reasoning_effort_remains_backward_compatible(workspace: Path) -> None:
     envelope = _build_envelope(PromptRequest(text="hello"), "principal_owner", workspace)
 

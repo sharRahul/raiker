@@ -118,7 +118,7 @@ const BUILD_ONLY: readonly SlashCommand[] = [
   { name: "plan-mode", summary: "Plan only — propose, change nothing", action: "mode-plan" },
   { name: "edit-mode", summary: "Edit — every change asks first", action: "mode-edit" },
   { name: "auto-mode", summary: "Auto — act within your standing permissions", action: "mode-auto" },
-  { name: "terminal", summary: "Open the governed terminal", action: "terminal" },
+  { name: "terminal", summary: "Open the terminal", action: "terminal" },
   { name: "repos", summary: "Choose the repository to work in", action: "repos" },
 ];
 

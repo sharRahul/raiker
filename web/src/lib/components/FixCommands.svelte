@@ -37,9 +37,9 @@
 
 <style>
   .fix-commands { display: grid; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-2); }
-  .fix-heading { margin: 0; font-weight: 600; color: var(--text-1); }
+  .fix-heading { margin: 0; font-weight: 500; color: var(--text-1); }
   ol { margin: 0; padding-left: 1.2rem; display: grid; gap: var(--space-2); }
   .fix-line { display: flex; align-items: center; gap: var(--space-1); margin-top: 0.2rem; flex-wrap: wrap; }
   code { background: var(--sunken); border-radius: var(--r-sm); padding: 0.2rem 0.4rem; font-size: var(--text-xs); word-break: break-all; }
-  .copy { min-height: 1.75rem; }
+  .copy { min-height: var(--control-min-h); }
 </style>

@@ -88,7 +88,10 @@ function routes(
 beforeEach(() => {
   window.location.hash = "#/connections?tab=services";
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("Connections › Services (QUI-L07)", () => {
   it("shows a loading state while connections are read", async () => {
@@ -311,6 +314,28 @@ describe("Connections › Services (QUI-L07)", () => {
     });
     await fireEvent.click(screen.getByRole("button", { name: "Check and register" }));
     await waitFor(() => expect(screen.getByText("1 operations registered")).toBeInTheDocument());
+  });
+
+  it("keeps the keyboard in the manifest window, and Escape returns to its button", async () => {
+    stubFetch(routes([connector({ installed: true })]));
+    // jsdom lays nothing out, so every control reports no box and would be skipped.
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    render(ConnectionsView);
+    await screen.findByRole("listbox");
+    const opener = screen.getByRole("button", { name: /Import manifest/ });
+    opener.focus();
+    await fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Import a connection manifest" });
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText("Connection")));
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    close.focus();
+    await fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(within(dialog).getByLabelText("Manifest JSON"));
+    await fireEvent.keyDown(document.activeElement!, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    await fireEvent.keyDown(close, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Import a connection manifest" })).toBeNull());
+    expect(document.activeElement).toBe(opener);
   });
 
   it("names each account, adds another and saves its credential in its own slot (QUI-F07)", async () => {

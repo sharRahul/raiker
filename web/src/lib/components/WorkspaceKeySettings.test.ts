@@ -47,7 +47,7 @@ describe("WorkspaceKeySettings", () => {
       },
     });
     render(WorkspaceKeySettings, { mfaEnrolled: true });
-    await fireEvent.click(await screen.findByRole("button", { name: "Rotate" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Rotate workspace key" }));
     expect(screen.getByTestId("workspace-key-backups-note")).toHaveTextContent("1 existing backup will need the current key");
     const go = screen.getByRole("button", { name: "Back up and rotate" });
     expect(go).toBeDisabled();
@@ -69,7 +69,7 @@ describe("WorkspaceKeySettings", () => {
       "POST /api/auth/elevate": { __status: 401, detail: "bad" },
     });
     render(WorkspaceKeySettings);
-    await fireEvent.click(await screen.findByRole("button", { name: "Rotate" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Rotate workspace key" }));
     await fireEvent.input(screen.getByLabelText("Password"), { target: { value: "wrong" } });
     await fireEvent.click(screen.getByRole("button", { name: "Back up and rotate" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("The key was not changed"));

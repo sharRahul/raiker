@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" width="1254" height="1254">
+  <title>Raiker Raven for dark surfaces</title>
+  <path fill="#9ed8f2" d="M110 298 100 264 161 218 165 208 252 217Z"/>
+  <path fill="#fff5ea" d="M51 338 79 255 162 220 110 298Z"/>
+  <path fill="#78c6e6" d="M101 148C119 194 124 220 162 220L252 217Z"/>
+  <path fill="#fff5ea" d="M51 56 173 118C198 130 212 163 252 217L101 150Q58 123 51 56Z"/>
+  <path fill="#e2dbd1" d="M226 172 294 140 253 216Z"/>
+  <path fill="#fff5ea" fill-rule="evenodd" d="M216.5 155C247 118 275 89 313 112Q337 113 348 127Q320 124 294 142L228 175Z M287 115Q297 110 306 116Q298 126 287 115Z"/>
+</svg>

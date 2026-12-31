@@ -52,7 +52,7 @@
             <code>{receipt.head_branch}</code> → <code>{receipt.base_branch}</code>
             {#if receipt.head_sha}<code class="sha" title={receipt.head_sha}>{receipt.head_sha.slice(0, 7)}</code>{/if}
           </span>
-          <span class="badge" title={receipt.confirmed_at ? `Read back ${receipt.confirmed_at}` : ""}>
+          <span class="badge" class:tone-ok={receipt.confirmation === "confirmed"} class:tone-danger={receipt.confirmation === "mismatch"} class:tone-warn={receipt.confirmation === "unconfirmed"} title={receipt.confirmed_at ? `Read back ${receipt.confirmed_at}` : ""}>
             {CONFIRMATION[receipt.confirmation]}{receipt.state && receipt.state !== "open" ? ` · ${receipt.state}` : ""}
           </span>
         </li>
@@ -69,7 +69,7 @@
   h3 {
     margin: 0 0 var(--space-1);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
   }
   ul {
@@ -88,7 +88,7 @@
     color: var(--text-2);
   }
   .number {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-1);
   }
   .branches {
@@ -103,26 +103,5 @@
     margin-left: 0.35rem;
     color: var(--text-3);
   }
-  .badge {
-    margin-left: auto;
-    padding: 0.05rem 0.45rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--neutral-border);
-    font-size: var(--text-xs);
-  }
-  li[data-confirmation="confirmed"] .badge {
-    border-color: var(--ok-border);
-    background: var(--ok-soft);
-    color: var(--ok);
-  }
-  li[data-confirmation="mismatch"] .badge {
-    border-color: var(--danger-border);
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
-  li[data-confirmation="unconfirmed"] .badge {
-    border-color: var(--warn-border);
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
+  .badge { margin-left: auto; }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { menuKeys } from "../menuKeys";
+  import { popoverFit } from "../popoverFit";
   /**
    * Per-message actions on the owner's own prompt (C14 / B19).
    *
@@ -111,9 +112,9 @@
 <svelte:window onclick={onWindowClick} />
 
 <div class="message-actions">
-  <button type="button" class="msg-action" onclick={() => void copy()} aria-label="Copy this message">
+  <button type="button" class="msg-action" onclick={() => void copy()} aria-label="Copy this message" title="Copy">
     <Icon name={copied === "copied" ? "check" : "copy"} size="sm" />
-    <span>{copied === "copied" ? "Copied" : copied === "failed" ? "Blocked" : "Copy"}</span>
+    {#if copied !== "idle"}<span>{copied === "copied" ? "Copied" : "Blocked"}</span>{/if}
   </button>
   <button
     type="button"
@@ -121,8 +122,9 @@
     {disabled}
     onclick={() => onedit(text)}
     aria-label="Edit this message and send it again"
+    title="Edit"
   >
-    <Icon name="file-edit" size="sm" /><span>Edit</span>
+    <Icon name="file-edit" size="sm" />
   </button>
   <button
     type="button"
@@ -130,8 +132,9 @@
     {disabled}
     onclick={() => onretry(text)}
     aria-label="Send this message again"
+    title="Retry"
   >
-    <Icon name="refresh" size="sm" /><span>Retry</span>
+    <Icon name="refresh" size="sm" />
   </button>
   {#if hasMore}
     <div class="more" bind:this={moreEl}>
@@ -142,15 +145,16 @@
         aria-haspopup="menu"
         aria-expanded={moreOpen}
         aria-label="More actions for this message"
+        title="More"
         onclick={() => (moreOpen = !moreOpen)}
       >
-        <Icon name="more" size="sm" /><span class="sr-only">More</span>
+        <Icon name="more" size="sm" />
       </button>
       {#if moreOpen}
         <!-- UX-CHAT-05 — these three are Continuity: where the conversation
              goes from this point. Named the same here and in the header menu,
              so a group means one thing wherever it is met. -->
-        <div class="more-menu" role="menu" use:menuKeys aria-label="Continuity">
+        <div class="more-menu" role="menu" use:popoverFit={{ within: ".thread" }} use:menuKeys aria-label="Continuity">
           <p class="more-group" aria-hidden="true">Continuity</p>
           {#if onbranch}
             <button
@@ -272,13 +276,17 @@
     display: flex;
     gap: 0.15rem;
     margin-top: 0.15rem;
-    opacity: 0;
     transition: opacity 0.12s ease;
   }
-  :global(.message-group:hover) .message-actions,
-  :global(.turn:hover) .message-actions,
-  .message-actions:focus-within {
-    opacity: 1;
+  /* A touch screen has no hover: hidden there, these could not be seen, and a
+     phone spent the first tap on any button in the turn on revealing them. */
+  @media (hover: hover) {
+    .message-actions { opacity: 0; }
+    :global(.message-group:hover) .message-actions,
+    :global(.turn:hover) .message-actions,
+    .message-actions:focus-within {
+      opacity: 1;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .message-actions { transition: none; }
@@ -286,7 +294,10 @@
   .msg-action {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.22rem;
+    min-width: var(--control-min-h);
+    min-height: var(--control-min-h);
     padding: 0.14rem 0.34rem;
     border: 0;
     border-radius: var(--r-sm);
@@ -296,7 +307,7 @@
     font-size: var(--text-2xs);
     cursor: pointer;
   }
-  .msg-action:hover:not(:disabled) { background: var(--sunken); color: var(--text-1); }
+  .msg-action:hover:not(:disabled) { background: var(--control-fill-hover); color: var(--text-1); }
   .msg-action:disabled { opacity: 0.45; cursor: not-allowed; }
   .msg-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .more {
@@ -342,7 +353,7 @@
   .more-menu strong {
     display: block;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .more-menu em {
     display: block;
@@ -355,6 +366,6 @@
     margin: 0.15rem 0.6rem 0.25rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
   }
 </style>

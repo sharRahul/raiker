@@ -220,7 +220,7 @@ describe("ApprovalsView", () => {
     expect(screen.getByText("Added:")).toBeInTheDocument();
     expect(screen.getByText("notes.txt")).toBeInTheDocument();
     // Approve is explicit about not executing.
-    expect(screen.getByRole("button", { name: /approve once \(record only\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Yes, just this once Recorded only. Raiker does not run this one." })).toBeInTheDocument();
   });
 
   it("puts the proposed change above the provenance, not below it", async () => {
@@ -280,8 +280,8 @@ describe("ApprovalsView", () => {
 
     expect(await screen.findByText(/expired at/i)).toBeInTheDocument();
     expect(screen.getByText(/the server will not accept a decision/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /approve once/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Don't do this" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Yes, just this once" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "No" })).not.toBeInTheDocument();
     expect(
       screen.queryByText((_, element) => element?.textContent?.includes("Already resolved: pending") ?? false),
     ).not.toBeInTheDocument();
@@ -297,7 +297,7 @@ describe("ApprovalsView", () => {
         ...DETAIL,
         executes_on_approval: true,
         metadata_only_notice:
-          "Approving this performs the change shown above, once, in your workspace.",
+          "Approving this performs the change shown below, once, in your workspace.",
       },
       "POST /api/approvals/appr_1/resolve": {
         approval_id: "appr_1",
@@ -312,9 +312,9 @@ describe("ApprovalsView", () => {
 
     await openFirst();
     expect(
-      await screen.findByText(/approving this performs the change shown above/i),
+      await screen.findByText(/approving this performs the change shown below/i),
     ).toBeInTheDocument();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
 
     expect(await screen.findByText(/executed once — wrote notes\.txt/i)).toBeInTheDocument();
   });
@@ -346,7 +346,7 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
 
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
 
     const notice = await screen.findByText(/change completed — not reversible/i);
     expect(notice).toHaveTextContent(/checkpoint_snapshot_os_error/i);
@@ -369,7 +369,7 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
 
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /approve once \(record only\)/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once Recorded only. Raiker does not run this one." }));
 
     expect(await screen.findByText(/was NOT executed \(metadata-only\)/i)).toBeInTheDocument();
   });
@@ -433,7 +433,7 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
 
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
 
     await fireEvent.click(await screen.findByRole("button", { name: /continue the turn/i }));
 
@@ -459,7 +459,7 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
 
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /approve once \(record only\)/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once Recorded only. Raiker does not run this one." }));
 
     await screen.findByText(/was NOT executed/i);
     expect(screen.queryByRole("button", { name: /continue the turn/i })).not.toBeInTheDocument();
@@ -536,7 +536,7 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
 
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /^approve once$/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once" }));
 
     expect(await screen.findByText(/executed once: executed/i)).toBeInTheDocument();
   });
@@ -570,7 +570,7 @@ describe("ApprovalsView", () => {
       "href",
       "#/new-chat?session=sess_abcdef123456",
     );
-    expect(screen.queryByRole("button", { name: /^approve once$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yes, just this once" })).toBeNull();
   });
 
   it("shows a friendly empty state when nothing is pending", async () => {
@@ -642,7 +642,7 @@ describe("ApprovalsView", () => {
     // Both the list row and the open detail pane place the decision inside its
     // batch, so the owner sees it whether or not they opened the review.
     expect(screen.getAllByText(/decision 2 of 3/i)).toHaveLength(2);
-    await fireEvent.click(await screen.findByRole("button", { name: /approve once \(record only\)/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once Recorded only. Raiker does not run this one." }));
 
     expect(
       await screen.findByText(/1 more call from the same batch/i),
@@ -685,7 +685,7 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
 
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: /approve once \(record only\)/i }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Yes, just this once Recorded only. Raiker does not run this one." }));
     await fireEvent.click(await screen.findByRole("button", { name: /continue the turn/i }));
 
     expect(await screen.findByText(/continued in another tab/i)).toBeInTheDocument();
@@ -769,8 +769,8 @@ describe("ApprovalsView", () => {
     expect(screen.getByRole("heading", { name: /Answer a question/i })).toBeTruthy();
     // The controls that must not exist here. An owner who can "approve" a
     // question has been shown a decision they were never asked to make.
-    expect(screen.queryByRole("button", { name: /^Approve once/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Don't do this$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Yes, just this once/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^No$/ })).toBeNull();
     expect(screen.getByText(/grants nothing and\s+runs nothing/i)).toBeTruthy();
   });
 
@@ -782,11 +782,10 @@ describe("ApprovalsView", () => {
     render(ApprovalsView);
     await openFirst();
 
-    const send = await screen.findByRole("button", { name: "Send answer" });
-    expect(send).toBeDisabled();
-
-    await fireEvent.click(screen.getByRole("radio", { name: /Postgres/ }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Send answer" })).toBeEnabled());
+    // Nothing starts out picked, and there is nothing to send until it is.
+    const option = await screen.findByRole("button", { name: /^Postgres/ });
+    expect(option).not.toHaveAttribute("aria-pressed");
+    expect(screen.queryByRole("button", { name: "Send answer" })).toBeNull();
   });
 
   it("answers through the question route, never the resolve route", async () => {
@@ -801,8 +800,7 @@ describe("ApprovalsView", () => {
     });
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("radio", { name: /SQLite/ }));
-    await fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    await fireEvent.click(await screen.findByRole("button", { name: /^SQLite/ }));
 
     await waitFor(() => {
       const calls = fetchMock.mock.calls.map((call) => String(call[0]));
@@ -844,7 +842,7 @@ describe("ApprovalsView per-hunk acceptance", () => {
 
     await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
     await fireEvent.click(screen.getAllByRole("checkbox")[0]);
-    await fireEvent.click(screen.getByRole("button", { name: /approve once/i }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Yes, (just this once|with the parts I kept)/ }));
 
     const post = await waitFor(() =>
       fetchMock.mock.calls.find(([url]) => String(url).endsWith("/resolve")),
@@ -863,7 +861,7 @@ describe("ApprovalsView per-hunk acceptance", () => {
     await openFirst();
 
     await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
-    await fireEvent.click(screen.getByRole("button", { name: /approve once/i }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Yes, (just this once|with the parts I kept)/ }));
 
     const post = await waitFor(() =>
       fetchMock.mock.calls.find(([url]) => String(url).endsWith("/resolve")),
@@ -924,7 +922,7 @@ describe("ApprovalsView edit then propose", () => {
     render(ApprovalsView);
     await openFirst();
     await screen.findByText("notes.txt");
-    expect(screen.queryByRole("button", { name: "Edit…" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit first" })).not.toBeInTheDocument();
   });
 
   it("sends the reviewer's own patch to the replace route, never to resolve", async () => {
@@ -932,7 +930,7 @@ describe("ApprovalsView edit then propose", () => {
     render(ApprovalsView);
     await openFirst();
 
-    await fireEvent.click(await screen.findByRole("button", { name: "Edit…" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Edit first" }));
     const editor = await screen.findByLabelText("Your version of this change");
     // It opens on the proposed diff, so a correction is an edit rather than a
     // retype.
@@ -955,7 +953,7 @@ describe("ApprovalsView edit then propose", () => {
     stubFetch(routes());
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: "Edit…" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Edit first" }));
     await fireEvent.input(await screen.findByLabelText("Your version of this change"), {
       target: { value: PATCH_DETAIL.diff.replace("+A", "+Aa") },
     });
@@ -977,7 +975,7 @@ describe("ApprovalsView edit then propose", () => {
     );
     render(ApprovalsView);
     await openFirst();
-    await fireEvent.click(await screen.findByRole("button", { name: "Edit…" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Edit first" }));
     await fireEvent.input(await screen.findByLabelText("Your version of this change"), {
       target: { value: PATCH_DETAIL.diff.replace("+A", "+Aa") },
     });
@@ -994,7 +992,7 @@ describe("ApprovalsView edit then propose", () => {
     render(ApprovalsView);
     await openFirst();
 
-    await screen.findByRole("button", { name: /approve once/i });
-    expect(screen.queryByRole("button", { name: "Edit…" })).toBeNull();
+    await screen.findByRole("button", { name: /^Yes, (just this once|with the parts I kept)/ });
+    expect(screen.queryByRole("button", { name: "Edit first" })).toBeNull();
   });
 });

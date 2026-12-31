@@ -6,8 +6,7 @@ about what they did not measure:
 * :func:`system_readiness` — operating system, architecture, memory, processor,
   graphics acceleration, free storage, network route, the encrypted store, the
   credential store, local model runtimes already installed, and where Raiker
-  keeps its data. It recommends a local model size from the memory it found and
-  never makes a dedicated GPU a requirement.
+  keeps its data. It names one local model for the memory it found and never makes a dedicated GPU a requirement.
 * :func:`installation_checks` — the mandatory components behind a working
   Raiker (the host, the database and its migrations, memory storage, the
   permission registry, the runtime's execution switch, the web app) and the
@@ -37,6 +36,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
+
+from raiker.app import macos_minimum
 
 CheckState = Literal["pass", "warn", "fail", "info"]
 
@@ -180,9 +181,10 @@ def os_support() -> tuple[CheckState, str, str]:
         return "pass", f"{name} (build {build})", ""
     if sys.platform == "darwin":
         release = platform.mac_ver()[0] or "unknown"
-        major = int(release.split(".")[0]) if release.split(".")[0].isdigit() else 0
-        if major and major < 12:
-            return "fail", f"macOS {release}", "Raiker needs macOS 12 Monterey or newer."
+        version = macos_minimum.parse(release)
+        if version is not None and version < macos_minimum.MACOS_MINIMUM:
+            needed = macos_minimum.named(macos_minimum.MACOS_MINIMUM)
+            return "fail", f"macOS {release}", f"Raiker needs macOS {needed} or newer."
         return "pass", f"macOS {release}", ""
     if sys.platform.startswith("linux"):
         name = "Linux"
@@ -209,26 +211,26 @@ def os_support() -> tuple[CheckState, str, str]:
 
 
 def recommended_local_model(memory: int | None, acceleration: str) -> dict[str, Any]:
-    """A local model size this machine can run comfortably, with its footprint.
+    """The one reviewed local model this machine can run, named, with its size.
 
-    Sizes are for 4-bit quantised models, the common local download: roughly
-    0.6 GB per billion parameters on disk, and about as much again in memory
-    while it answers. These are planning figures, stated as approximate.
+    Empty strings, with a plain note, when none fits.
     """
-    gib = (memory or 0) / GIB
-    if gib >= 32 and acceleration != "none":
-        tier = ("14B–32B", "about 9–20 GB", "Larger local models can run here.")
-    elif gib >= 16:
-        tier = ("7B–14B", "about 4–9 GB", "Mid-size local models run comfortably.")
-    elif gib >= 8:
-        tier = ("3B–8B", "about 2–5 GB", "Small local models run; larger ones will be slow.")
-    else:
-        tier = (
-            "1B–3B",
-            "about 1–2 GB",
-            "Local models will be limited; a hosted or home-network provider is recommended.",
-        )
-    return {"parameters": tier[0], "download": tier[1], "note": tier[2]}
+    from raiker.models.local_picks import choose, size_text
+
+    pick = choose(memory, acceleration)
+    if pick is None:
+        return {
+            "model": "", "name": "", "parameters": "", "download": "",
+            "note": "No local model on Raiker's list fits this computer's memory. "
+            "Use a hosted or home-network provider instead.",
+        }
+    return {
+        "model": pick.model,
+        "name": pick.name,
+        "parameters": pick.parameters,
+        "download": size_text(pick.download_bytes),
+        "note": f"It needs a computer with {pick.min_memory_gb} GB of memory or more.",
+    }
 
 
 def installed_runtimes(workspace_root: Path | None = None) -> list[dict[str, Any]]:

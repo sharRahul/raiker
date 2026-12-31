@@ -245,6 +245,8 @@
     }
     try {
       await run();
+      // The sidebar lists the same conversations, pinned ones first.
+      window.dispatchEvent(new Event("raiker:chats-changed"));
       // The menu's job is done, and the list behind it is about to change:
       // leaving it open over a row that may have moved or left the scope is a
       // control pointing at something that is no longer there.
@@ -549,7 +551,7 @@
             <ul class="tags" aria-label="Tags">
               {#each thread.tags as tag (tag)}
                 <li>
-                  <span class="tag">{tag}</span>
+                  <span class="badge">{tag}</span>
                   <button
                     type="button"
                     class="tag-remove"
@@ -699,7 +701,6 @@
   }
   .search-field {
     display: block;
-    max-width: 38rem;
     margin-bottom: var(--space-3);
   }
   input {
@@ -719,24 +720,21 @@
   }
   .chip {
     padding: 0.25rem 0.7rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-sm);
     cursor: pointer;
   }
+  .chip:not(.on):hover:not(:disabled) { background: var(--control-fill-hover); }
   .chip.on {
     background: var(--accent-soft);
-    border-color: var(--accent-border);
     color: var(--text-1);
   }
   .chip:disabled {
     opacity: 0.45;
     cursor: default;
-  }
-  .project-filter select {
-    background: var(--surface);
   }
   .result-count {
     display: flex;
@@ -766,7 +764,7 @@
     margin: 0 0 var(--space-2);
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 600;
   }
   ul {
     list-style: none;
@@ -778,7 +776,7 @@
     border-bottom: 1px solid var(--border);
   }
   /* QUI-L12 — 64 px rows, the height every Work list shares. */
-  li a {
+  li > a {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: center;
@@ -789,7 +787,7 @@
     color: var(--text-1);
     text-decoration: none;
   }
-  li a:hover {
+  li > a:hover {
     background: var(--sunken);
     text-decoration: none;
   }
@@ -797,7 +795,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-weight: 650;
+    font-weight: 500;
     min-width: 0;
   }
   .meta,
@@ -831,7 +829,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    min-height: 28px;
+    min-height: var(--control-min-h);
     padding: 0.2rem 0.55rem;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
@@ -839,15 +837,14 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 550;
+    font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
   }
   .row-link:hover,
   .row-link:focus-visible {
-    background: var(--sunken);
-    border-color: var(--border);
+    background: var(--control-fill-hover);
     color: var(--text-1);
     text-decoration: none;
   }
@@ -881,19 +878,6 @@
     align-items: center;
     gap: 0.15rem;
   }
-  /* The same chip Sessions draws, because it is the same tag: one label should
-     not look like two different things depending on which page reads it. */
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-border);
-    color: var(--text-1);
-    border-radius: 999px;
-    font-size: var(--text-xs);
-    line-height: 1.4;
-    padding: 0.05rem 0.45rem;
-  }
   .tag-remove {
     display: inline-flex;
     align-items: center;
@@ -913,16 +897,20 @@
     border-top: 1px solid var(--border);
     padding-top: var(--space-2);
   }
+  /* A picker is as wide as its longest name unless told otherwise. */
   .library select,
-  .library input,
-  .rename input {
-    background: var(--surface);
-    font-size: var(--text-sm);
-  }
+  .library input { min-width: 0; max-width: 100%; }
+  .library > * { min-width: 0; max-width: 100%; }
   .pin-mark {
     display: inline-flex;
     color: var(--accent);
     margin-right: 0.2rem;
   }
 
+  /* A phone: title, then its details, then the actions, each on its own line. */
+  @media (max-width: 47.9rem) {
+    li:has(> .row-links) { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-2); }
+    li > a { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .row-links { grid-column: 1 !important; grid-row: auto; padding: 0; }
+  }
 </style>

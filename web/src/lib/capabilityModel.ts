@@ -740,10 +740,10 @@ export function runtimeBlock(gate: CapabilityGate | undefined, label: string): R
   if (ENABLED_STATES.has(gate.state)) {
     return {
       kind: "below_runtime",
-      reason: `${label} is enabled, but only at “${humanize(gate.state)}” — this surface needs runtime level.`,
+      reason: `${label} is only partly turned on, so it cannot run here yet.`,
       action: "",
       href: "#/capabilities",
-      linkLabel: "Set it to “enabled runtime” in Permissions",
+      linkLabel: "Finish turning it on in Permissions",
     };
   }
   return {

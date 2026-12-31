@@ -61,9 +61,11 @@ import {
   type SetupMode,
   type StageId,
 } from "./setup";
+import { addShortcut, checkoutHost, defaultInstallCommand, runInstall, type Installation, type Note } from "./sourceSetup";
 import { classifyNavigation, decidePermission, loopbackOrigin } from "./origin";
 import { loadState, minimumSize, saveState } from "./windowState";
 import { isLoopbackNetworkRequest } from "./network";
+import { DEFAULT_REMOTE_PORT, openTunnel, parsePort, parseTarget, REMOTE_CHANNELS, type Tunnel } from "./remote";
 
 /** Must match `--topbar-h` in `web/src/app.css`: the overlay sits in the top bar. */
 const TITLE_BAR_HEIGHT = 56;
@@ -75,6 +77,8 @@ const THEME = {
 const args = parseShellArgs(process.argv.slice(1), process.env);
 const stateFile = () => join(app.getPath("userData"), "window-state.json");
 const shellFile = () => join(app.getPath("userData"), "shell.json");
+/** The checkout this shell was built in; meaningless when packaged. */
+const CHECKOUT = join(__dirname, "..", "..");
 const receiptFile = () => join(app.getPath("userData"), "setup-complete.json");
 const logDir = () => join(app.getPath("userData"), "logs");
 
@@ -86,12 +90,20 @@ let hostUrl: string | null = null;
 let setupWindow: BrowserWindow | null = null;
 let setupCommand: string[] | null = null;
 let setupRunning = false;
+/** Set while a source checkout is installed here: its installer, and the run of it. */
+let installCommand: string[] | null = null;
+let installation: Installation | null = null;
 /** QUI-F11 — the tray, while the owner keeps Raiker there. */
 let tray: Tray | null = null;
 let trayIcons: { plain: NativeImage; waiting: NativeImage } | null = null;
 let waitingDecisions = 0;
 /** Set once the owner really quits, so a tray-kept window may close. */
 let quitting = false;
+/** The page that asks which computer to connect to, and the open connection. */
+let remoteForm: BrowserWindow | null = null;
+let remoteTunnel: Tunnel | null = null;
+/** The connection being made for that page. Closing the page ends it. */
+let remoteAttempt: AbortController | null = null;
 /** QUI-F01 — the Quick Entry window, made once and shown on the shortcut. */
 let quickEntry: BrowserWindow | null = null;
 
@@ -107,23 +119,53 @@ app.commandLine.appendSwitch(
 // keeps two Raiker installs apart. Window geometry and the one-time notice live
 // there; nothing from the workspace does.
 if (process.env.RAIKER_DESKTOP_USER_DATA) app.setPath("userData", process.env.RAIKER_DESKTOP_USER_DATA);
+// Setup keeps its own profile, inside the checkout, so that a Raiker window that is
+// already open neither blocks it nor is taken for it.
+else if (args.setupCommand !== null && !app.isPackaged) app.setPath("userData", join(CHECKOUT, ".tools", "window"));
 if (process.platform === "win32") app.setAppUserModelId("org.raiker.desktop");
 
 if (!app.requestSingleInstanceLock()) {
   // One window per signed-in desktop session. A second launch — a dock click, a
   // menu entry, the tray's Open Raiker — brings the existing window forward.
+  reportSetupOpened();
   app.quit();
 } else {
   app.on("second-instance", () => showMainWindow());
   void app.whenReady().then(start);
 }
 
+/** Tell `setup-raiker` that the window is up, so that it can leave the terminal. */
+function reportSetupOpened(): void {
+  if (args.setupOpened === null) return;
+  try {
+    writeFileSync(args.setupOpened, "", "utf-8");
+  } catch {
+    // Setup then carries on in the terminal and stops this window.
+  }
+}
+
+let iconTone: "light" | "dark" | undefined;
+
 function iconPath(): string | undefined {
+  const light = iconTone === undefined ? !nativeTheme.shouldUseDarkColors : iconTone === "light";
   const candidates = [
+    ...(process.platform === "darwin" ? [join(__dirname, "..", "static", light ? "dock-light.png" : "dock-dark.png")] : []),
+    ...(light ? [join(__dirname, "..", "static", "raiker-icon-light.png")] : []),
     join(process.resourcesPath ?? "", "raiker-icon.png"),
     join(__dirname, "..", "..", "raiker", "assets", "raiker-icon.png"),
   ];
   return candidates.find((candidate) => existsSync(candidate));
+}
+
+function refreshIcons(): void {
+  const path = iconPath();
+  if (!path) return;
+  const icon = nativeImage.createFromPath(path);
+  if (icon.isEmpty()) return;
+  if (process.platform === "darwin") app.dock?.setIcon(icon);
+  else for (const win of BrowserWindow.getAllWindows()) win.setIcon(icon);
+  trayIcons = tray === null ? null : makeTrayIcons();
+  refreshTray();
 }
 
 function palette() {
@@ -321,6 +363,7 @@ function announceBackground(): void {
   if (hostUrl === null || readShellState().backgroundNoticeShown === true) return;
   if (!Notification.isSupported()) return;
   new Notification({
+    icon: iconPath(),
     title: "Raiker is still running",
     body: "Scheduled work and approvals continue. Open Raiker again from your applications menu or the tray; quit it from Host.",
     silent: true,
@@ -359,11 +402,74 @@ function installMenu(): void {
       const origin = target === null ? null : originOf(target.webContents);
       if (origin !== null) void shell.openExternal(`${origin}/`);
     },
+    openRemote,
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+/** Whether a page belongs to Raiker on another computer: it has no say over this one's shell. */
+function isRemote(contents: WebContents): boolean {
+  return remoteTunnel !== null && originOf(contents) === loopbackOrigin(remoteTunnel.url);
+}
+
+function openRemote(): void {
+  if (remoteForm !== null) {
+    remoteForm.focus();
+    return;
+  }
+  const options = windowOptions();
+  remoteForm = new BrowserWindow({
+    ...options,
+    width: 620,
+    height: 480,
+    webPreferences: { ...options.webPreferences, preload: join(__dirname, "remotePreload.js") },
+  });
+  remoteForm.once("ready-to-show", () => remoteForm?.show());
+  remoteForm.on("closed", () => {
+    remoteForm = null;
+    remoteAttempt?.abort();
+    remoteAttempt = null;
+  });
+  const last = parseTarget(readShellState().remoteTarget);
+  void remoteForm.loadFile(join(__dirname, "..", "static", "remote.html"), { query: last === null ? {} : { target: last } });
+}
+
+async function connectRemote(rawTarget: unknown, rawPort: unknown): Promise<void> {
+  const say = (message: string) => remoteForm?.webContents.send(REMOTE_CHANNELS.state, { message });
+  const target = parseTarget(rawTarget);
+  const port = parsePort(rawPort ?? DEFAULT_REMOTE_PORT);
+  if (target === null) return void say("Enter a computer as SSH knows it, such as you@computer.");
+  if (port === null) return void say("Enter a port number between 1 and 65535.");
+  if (remoteTunnel !== null) return void say("Another computer is already open. Close its window first.");
+  if (remoteAttempt !== null) return;
+  const attempt = new AbortController();
+  remoteAttempt = attempt;
+  try {
+    const tunnel = await openTunnel(target, port, attempt.signal);
+    // The page may have been closed, and even opened again, in the meantime.
+    if (attempt.signal.aborted) return tunnel.close();
+    remoteTunnel = tunnel;
+    remoteAttempt = null;
+    writeShellState({ remoteTarget: target });
+    const window = openWindow(tunnel.url, false);
+    window.on("closed", () => tunnel.close());
+    void tunnel.ended.then(() => {
+      if (remoteTunnel === tunnel) remoteTunnel = null;
+      if (!window.isDestroyed()) showStatus(window, "error", `The connection to ${target} ended.`);
+    });
+    remoteForm?.close();
+  } catch (error) {
+    if (attempt.signal.aborted) return;
+    remoteAttempt = null;
+    say(error instanceof Error ? error.message : "SSH could not connect.");
+  }
+}
+
 function installIpc(): void {
+  ipcMain.on(REMOTE_CHANNELS.connect, (event, target: unknown, port: unknown) => {
+    if (remoteForm === null || event.sender !== remoteForm.webContents) return;
+    void connectRemote(target, port);
+  });
   ipcMain.on(CHANNELS.titleBar, (event, colours: unknown) => {
     if (originOf(event.sender) === null || process.platform === "darwin") return;
     const value = (colours ?? {}) as Record<string, unknown>;
@@ -378,7 +484,7 @@ function installIpc(): void {
     // DIST-10 — the host has handed a verified update to its helper and is
     // stopping. The new version starts its own window; this one must release
     // the single-instance lock first, or the new window would only focus it.
-    if (originOf(event.sender) === null) return;
+    if (originOf(event.sender) === null || isRemote(event.sender)) return;
     setTimeout(() => app.quit(), 1500);
   });
   ipcMain.on(SETUP_CHANNELS.action, (event, action: unknown) => {
@@ -387,7 +493,18 @@ function installIpc(): void {
     if (action === "start" || action === "retry") void runSetup();
     else if (action === "logs") void shell.openPath(logDir());
     else if (action === "quit") app.quit();
-    else if (action === "open" && hostUrl !== null) {
+    else if (action === "shortcut") {
+      if (installCommand === null || setupCommand === null || hostUrl === null) return;
+      void addShortcut(setupCommand).then(({ ok, said }) => {
+        setupLog(`${ok ? "Added Raiker to the applications menu." : "Raiker could not be added to the applications menu."} ${said}`);
+        emitSetup({ type: "shortcut", ok });
+      });
+    } else if (action === "open" && hostUrl !== null && installCommand !== null) {
+      // A fresh start, as raiker-app makes it: the ordinary profile, and the
+      // window code that was just built.
+      app.relaunch({ args: [join(CHECKOUT, "desktop"), "--raiker-url", hostUrl] });
+      app.quit();
+    } else if (action === "open" && hostUrl !== null) {
       mainWindow = openWindow(hostUrl, true);
       installQuickEntry();
       const finished = setupWindow;
@@ -395,12 +512,18 @@ function installIpc(): void {
     }
   });
   ipcMain.on(CHANNELS.attention, (event, count: unknown) => {
-    if (originOf(event.sender) === null) return;
+    if (originOf(event.sender) === null || isRemote(event.sender)) return;
     waitingDecisions = attentionCount(count);
     refreshTray();
   });
+  ipcMain.on(CHANNELS.iconTone, (event, tone: unknown) => {
+    if (originOf(event.sender) === null || isRemote(event.sender)) return;
+    if ((tone !== "light" && tone !== "dark") || iconTone === tone) return;
+    iconTone = tone;
+    refreshIcons();
+  });
   ipcMain.on(CHANNELS.trayPreference, (event, enabled: unknown) => {
-    if (originOf(event.sender) === null) return;
+    if (originOf(event.sender) === null || isRemote(event.sender)) return;
     setTrayEnabled(enabled === true);
   });
   ipcMain.on(CHANNELS.openWindow, (event, hash: unknown) => {
@@ -439,7 +562,17 @@ function installIpc(): void {
 function makeTrayIcons(): { plain: NativeImage; waiting: NativeImage } | null {
   const path = iconPath();
   if (path === undefined) return null;
-  const plain = nativeImage.createFromPath(path).resize({ width: 32, height: 32 });
+  if (process.platform === "darwin") {
+    // Electron loads the adjacent @2x representation. The menu title already
+    // shows the waiting count, so preserve the monochrome system tint.
+    const template = nativeImage.createFromPath(join(__dirname, "..", "static", "RavenTemplate.png"));
+    if (!template.isEmpty()) {
+      template.setTemplateImage(true);
+      return { plain: template, waiting: template };
+    }
+  }
+  const size = process.platform === "win32" ? Math.round(16 * screen.getPrimaryDisplay().scaleFactor) : 32;
+  const plain = nativeImage.createFromPath(path).resize({ width: size, height: size });
   if (plain.isEmpty()) return null;
   const { width, height } = plain.getSize();
   const waiting = nativeImage.createFromBitmap(Buffer.from(withDot(plain.toBitmap(), width, height)), { width, height });
@@ -530,7 +663,7 @@ function installQuickEntry(): void {
 }
 
 /** The Setup window: a fixed-size page packaged with the shell, with its own bridge. */
-function openSetup(command: string[], mode: SetupMode): void {
+function openSetup(command: string[], mode: SetupMode, begin = false): void {
   setupCommand = command;
   const colours = palette();
   const chrome: BrowserWindowConstructorOptions =
@@ -539,9 +672,10 @@ function openSetup(command: string[], mode: SetupMode): void {
       : { titleBarStyle: "hidden", titleBarOverlay: { color: colours.window, symbolColor: colours.symbol, height: 40 } };
   const window = new BrowserWindow({
     width: 880,
-    height: 620,
-    minWidth: 720,
-    minHeight: 520,
+    // Tall enough to show every step without scrolling, where the screen allows it.
+    height: Math.min(700, screen.getPrimaryDisplay().workAreaSize.height),
+    minWidth: 780,
+    minHeight: Math.min(620, screen.getPrimaryDisplay().workAreaSize.height),
     show: false,
     title: "Raiker Setup",
     backgroundColor: colours.window,
@@ -559,23 +693,27 @@ function openSetup(command: string[], mode: SetupMode): void {
     },
   });
   setupWindow = window;
-  window.once("ready-to-show", () => window.show());
+  window.once("ready-to-show", () => {
+    window.show();
+    reportSetupOpened();
+  });
   window.on("closed", () => {
     if (setupWindow === window) setupWindow = null;
+    // Closing the window stops the installation, on macOS too.
+    if (installCommand !== null) app.quit();
   });
-  void window.loadFile(join(__dirname, "..", "static", "setup.html"), { query: { mode } });
+  void window.loadFile(join(__dirname, "..", "static", "setup.html"), { query: begin ? { mode, begin: "1" } : { mode } });
 }
 
 /** One line in `logs/setup.log` and in the Setup page's Show details. */
 function setupLog(line: string): void {
-  const stamped = `${new Date().toISOString()} ${line}`;
   try {
     mkdirSync(logDir(), { recursive: true });
-    appendFileSync(join(logDir(), "setup.log"), `${stamped}\n`, "utf-8");
+    appendFileSync(join(logDir(), "setup.log"), `${new Date().toISOString()} ${line}\n`, "utf-8");
   } catch {
     // The log is for the owner's benefit; failing to write it fails nothing.
   }
-  setupWindow?.webContents.send(SETUP_CHANNELS.event, { type: "log", line: stamped });
+  setupWindow?.webContents.send(SETUP_CHANNELS.event, { type: "log", line });
 }
 
 function emitSetup(event: Record<string, unknown>): void {
@@ -591,7 +729,7 @@ async function runSetup(): Promise<void> {
   if (setupRunning || setupCommand === null) return;
   setupRunning = true;
   const command = setupCommand;
-  let stage: StageId = "check";
+  let stage: string = "check";
   const begin = (id: StageId) => {
     stage = id;
     emitSetup({ type: "stage", id, state: "running" });
@@ -603,9 +741,23 @@ async function runSetup(): Promise<void> {
     emitSetup({ type: "stage", id, state: "done", detail: shown });
     setupLog(`  ${detail}`);
   };
-  emitSetup({ type: "manifest", stages: SETUP_STAGES });
+  let installNotes: Note[] = [];
+  if (installCommand === null) emitSetup({ type: "manifest", stages: SETUP_STAGES });
   setupLog(`Raiker ${app.getVersion()} setup on ${process.platform} ${process.arch}`);
   try {
+    if (installCommand !== null) {
+      stage = "install";
+      installation = runInstall(installCommand, (event) => {
+        if (event.type === "manifest") emitSetup({ type: "manifest", stages: [...event.stages, ...SETUP_STAGES] });
+        else if (event.type === "log") setupLog(event.line);
+        else {
+          if (event.type === "stage") stage = event.id;
+          emitSetup({ ...event });
+        }
+      });
+      installNotes = await installation.finished;
+      installation = null;
+    }
     begin("check");
     const readiness = await runSystemCheck(command, join(app.getPath("temp"), `raiker-check-${process.pid}.json`));
     for (const check of readiness.checks) {
@@ -634,10 +786,13 @@ async function runSetup(): Promise<void> {
     }
     done("verify", verified.detail);
 
-    writeReceipt(receiptFile(), app.getVersion());
+    if (installCommand === null) writeReceipt(receiptFile(), app.getVersion());
+    else if (ready.joined) {
+      installNotes = [...installNotes, { label: "Raiker was already running", text: "Quit it from Host and open it again to use what was just installed." }];
+    }
     hostUrl = ready.url;
     setupLog("Setup finished.");
-    emitSetup({ type: "complete" });
+    emitSetup({ type: "complete", notes: installNotes, shortcut: installCommand !== null });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const plain = error instanceof SetupStageError ? error.plain : plainCause(message);
@@ -645,8 +800,16 @@ async function runSetup(): Promise<void> {
     setupLog(`Setup stopped at "${stage}": ${message}`);
     emitSetup({ type: "failed", stage, cause: plain, detail: message });
   } finally {
+    installation = null;
     setupRunning = false;
   }
+}
+
+/** Install the checkout this shell belongs to, in the Setup window. */
+function openInstall(command: string[], begin: boolean): void {
+  installCommand = command;
+  const host = checkoutHost(CHECKOUT, process.platform);
+  openSetup(args.hostCommand ?? [host], existsSync(host) ? "update" : "install", begin);
 }
 
 async function start(): Promise<void> {
@@ -654,6 +817,10 @@ async function start(): Promise<void> {
   // Electron defaults to automatic DoH, which can contact public resolvers
   // independently of the page's request handlers.
   app.configureHostResolver({ secureDnsMode: "off", enableBuiltInResolver: false });
+  refreshIcons();
+  nativeTheme.on("updated", () => {
+    if (iconTone === undefined) refreshIcons();
+  });
   hardenSession();
   installMenu();
   installIpc();
@@ -661,6 +828,10 @@ async function start(): Promise<void> {
   if (args.rejectedUrl !== null) {
     mainWindow = createWindow(true);
     showStatus(mainWindow, "error", `${args.rejectedUrl} is not a Raiker address on this computer, so the window will not open it.`);
+    return;
+  }
+  if (args.setupCommand !== null && !app.isPackaged) {
+    openInstall(args.setupCommand, true);
     return;
   }
   if (readShellState().minimizeToTray === true) setTrayEnabled(true);
@@ -678,6 +849,11 @@ async function start(): Promise<void> {
     packaged: app.isPackaged,
   });
   if (command === null) {
+    const install = app.isPackaged ? null : defaultInstallCommand(CHECKOUT, process.platform);
+    if (install !== null) {
+      openInstall(install, false);
+      return;
+    }
     mainWindow = createWindow(true);
     showStatus(mainWindow, "error", "No Raiker host was found to start. From a source checkout, run raiker-app.");
     return;
@@ -720,7 +896,10 @@ app.on("before-quit", () => {
 });
 
 app.on("will-quit", () => {
+  installation?.stop();
   globalShortcut.unregisterAll();
+  remoteAttempt?.abort();
+  remoteTunnel?.close();
 });
 
 app.on("window-all-closed", () => {

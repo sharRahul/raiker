@@ -16,6 +16,7 @@ Three routes, all owner-scoped and human-only to change anything:
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -104,6 +105,11 @@ async def create_limit_rule(approval_id: str, body: LimitRuleRequest, request: R
     session_id = str(row.get("session_id") or "")
     tool = str(row.get("tool_name") or "")
     limits = dict(body.limits)
+    command = None
+    if body.this_command:
+        command = grant_limits.exact_command(approval_arguments(row)) if tool == "shell" else None
+        if command is None:
+            raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "grant_limit_not_a_command")
     service = _get_service(request)
     result = service.create_standing_grant(
         owner,
@@ -113,6 +119,7 @@ async def create_limit_rule(approval_id: str, body: LimitRuleRequest, request: R
         scope_pattern="*",
         reason=f"Allowed with limits from approval {approval_id}",
         limits=limits,
+        command=command,
         session_id=session_id or None,
         project_id=_session_project(store, session_id) if limits.get("scope") == "project" else None,
     )
@@ -122,6 +129,25 @@ async def create_limit_rule(approval_id: str, body: LimitRuleRequest, request: R
     return serialize_dto(created)
 
 
+def _turn_always_asks(store: SQLiteStore, row: dict[str, Any]) -> bool:
+    """Whether the waiting turn asks about this action whatever rules exist.
+
+    Careful in Chat and *Suggest changes* in Build send ``ask`` for the
+    capability with the turn, and the broker then looks past every broader
+    rule. The card must not offer one that would change nothing.
+    """
+    from raiker.runtime.authority.router import CAPABILITY_GATE_MAP
+
+    parked = store.load_suspended_turn(str(row.get("approval_id") or ""))
+    try:
+        options = json.loads(str(parked["options_json"])) if parked is not None else {}
+    except ValueError:
+        return False
+    modes = options.get("capability_modes") if isinstance(options, dict) else None
+    capability = CAPABILITY_GATE_MAP.get(str(row.get("tool_name") or ""))
+    return isinstance(modes, dict) and capability is not None and modes.get(capability) == "ask"
+
+
 def _always_allow_pattern(row: dict[str, Any]) -> str | None:
     return subject_grants.pattern_for(str(row.get("tool_name") or ""), approval_arguments(row))
 
@@ -129,14 +155,19 @@ def _always_allow_pattern(row: dict[str, Any]) -> str | None:
 @router.get("/api/approvals/{approval_id}/always-allow")
 async def always_allow_offer(approval_id: str, request: Request) -> dict[str, Any]:
     """What **Always allow** would cover for this approval: one command, or one MCP tool."""
-    _store, row, _owner = _approval(request, approval_id)
+    store, row, _owner = _approval(request, approval_id)
     pattern = _always_allow_pattern(row)
     kind: str | None = None
     subject: str | None = None
     if pattern is not None:
         kind = "mcp_tool" if pattern.startswith(subject_grants.MCP_PREFIX) else "command"
         subject = pattern.split(":", 1)[1]
-    answer: AlwaysAllowOffer = {"approval_id": approval_id, "kind": kind, "subject": subject}
+    answer: AlwaysAllowOffer = {
+        "approval_id": approval_id,
+        "kind": kind,
+        "subject": subject,
+        "rules_apply": not _turn_always_asks(store, row),
+    }
     return serialize_dto(answer)
 
 

@@ -78,7 +78,7 @@ async function enableCapability(capability: string, label: RegExp) {
   if (!(await turnOn.isVisible().catch(() => false))) return; // already on
   await turnOn.click();
   await page.getByLabel(/Reason \(required\)/i).fill(`enabled for live verification: ${capability}`);
-  await page.getByRole("button", { name: /Confirm change/ }).click();
+  await page.getByRole("button", { name: /^(Enable|Disable|Change permission)$/ }).click();
   await expect(page.getByRole("dialog")).toBeHidden({ timeout: 60_000 });
 }
 

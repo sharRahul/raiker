@@ -270,6 +270,8 @@ CASES: Cases = {
     ("GET", "/api/host/paths"): _host("/api/host/paths"),
     ("GET", "/api/host/update"): plain("/api/host/update"),
     ("POST", "/api/host/update/check"): plain("/api/host/update/check"),
+    ("POST", "/api/host/update/notice"): plain("/api/host/update/notice"),
+    ("PUT", "/api/host/update/notice"): plain("/api/host/update/notice", {"enabled": True}),
     ("POST", "/api/host/update/apply"): patched(plain("/api/host/update/apply", {"confirm": True}), _no_stop),
     ("GET", "/api/settings"): plain("/api/settings"),
     ("PUT", "/api/settings"): plain("/api/settings", {"settings": {"general.theme": "dark"}}),

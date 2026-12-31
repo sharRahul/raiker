@@ -19,6 +19,7 @@
     wsl_conf_current: "its configuration is not Raiker's (Windows programs or drives may be reachable)",
     runner_installed: "the Linux runner is not installed in it",
     bubblewrap_present: "Bubblewrap is not installed in it",
+    runner_current: "its command runner is from another version of Raiker",
   };
 
   let view = $state<CommandSandboxView | null>(null);
@@ -93,13 +94,17 @@
   };
 
   let rootfs = $state("");
+  // The distribution is there, with another version's runner: update it in
+  // place. Removing it would delete the task copies inside.
+  const outdated = $derived(view?.wsl_missing.includes("runner_current") ?? false);
 
   async function setUp() {
     busy = true;
-    notice = { kind: "ok", text: "Setting up WSL2. This can take a few minutes…" };
+    const updating = outdated;
+    notice = { kind: "ok", text: updating ? "Updating WSL2…" : "Setting up WSL2. This can take a few minutes…" };
     try {
-      view = await api.setupCommandSandboxWsl(rootfs.trim());
-      notice = { kind: "ok", text: view.wsl_configured ? "WSL2 is set up." : "Setup finished, but WSL2 is not ready yet." };
+      view = await (updating ? api.setupCommandSandboxWsl() : api.setupCommandSandboxWsl(rootfs.trim()));
+      notice = { kind: "ok", text: view.wsl_configured ? (updating ? "WSL2 is up to date." : "WSL2 is set up.") : "Setup finished, but WSL2 is not ready yet." };
     } catch (e) {
       const reason = e instanceof ApiError ? (e.reasonCode ?? "") : "";
       notice = { kind: "error", text: REFUSED[reason] ?? `WSL2 could not be set up (${reason || "unknown error"}).` };
@@ -225,10 +230,13 @@
       <button class="btn btn-ghost btn-sm" type="button" disabled={busy} onclick={() => void remove()}>Remove WSL2…</button>
     {:else}
       <p class="notice {view.windows_backend === 'wsl' ? 'notice-danger' : ''}" role="status">
-        WSL2 is not set up{view.windows_backend === "wsl" ? ", so commands will be refused until it is" : ""}:
+        WSL2 {outdated ? "needs an update" : "is not set up"}{view.windows_backend === "wsl" ? ", so commands will be refused until it is" + (outdated ? " updated" : "") : ""}:
         {view.wsl_missing.map((name) => MISSING[name] ?? name).join("; ")}.
       </p>
-      {#if view.wsl_setup_command}
+      {#if outdated && view.wsl_setup_command}
+        <button class="btn btn-primary btn-sm" type="button" disabled={busy} onclick={() => void setUp()}>Update WSL2</button>
+        <small>Your task copies are kept. Commands running in WSL2 now are stopped.</small>
+      {:else if view.wsl_setup_command}
         <form class="setup" onsubmit={(event) => { event.preventDefault(); void setUp(); }}>
           <label>
             <span>

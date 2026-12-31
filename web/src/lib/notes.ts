@@ -180,6 +180,29 @@ export function graphViewBox(placed: Record<string, { x: number; y: number }>, p
   return `${r(cx - span / 2)} ${r(cy - span / 2)} ${r(span)} ${r(span)}`;
 }
 
+/** A name short enough to sit under a dot. The end is kept, since that is where similar names differ. */
+export function graphLabel(name: string): string {
+  return name.length <= 22 ? name : `${name.slice(0, 11).trimEnd()}…${name.slice(-9).trimStart()}`;
+}
+
+/**
+ * The notes whose labels fit without touching a label already placed, in the
+ * order given (most-linked first). The rest are named on hover, on focus and
+ * in the list beside the graph. `full` is the one note drawn with its whole name.
+ */
+export function labelsThatFit(paths: { path: string; name: string }[], placed: Record<string, { x: number; y: number }>, full: string | null = null): Set<string> {
+  const kept: { x: number; y: number; half: number }[] = [];
+  const shown = new Set<string>();
+  for (const { path, name } of paths) {
+    const { x, y } = placed[path];
+    const half = (path === full ? name : graphLabel(name)).length * 3.2;
+    if (kept.some((other) => Math.abs(other.x - x) < other.half + half + 4 && Math.abs(other.y - y) < 14)) continue;
+    kept.push({ x, y, half });
+    shown.add(path);
+  }
+  return shown;
+}
+
 export interface PropertyRow { path: string; name: string; mtime: number; tags: string[]; properties: Record<string, unknown> }
 
 /** A property value as one line of text: lists joined, empty as "". */

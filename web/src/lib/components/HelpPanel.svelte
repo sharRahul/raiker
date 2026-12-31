@@ -2,7 +2,9 @@
   /**
    * QUI-L05 — layout E, the help panel.
    *
-   * 360 px beside the page, opened from **?**, starting on the article for the
+   * 360 px beside the page, which gives it the room so nothing it explains is
+   * covered. A window too narrow to share draws it over the page instead, and
+   * the shell closes it when the page changes. Opened from **?**, starting on the article for the
    * page you are on, with search over every article. It replaces the Guide
    * page: each chapter of `docs/guide/` is one article with its own address
    * (`#/guide?section=<slug>`), so an old link still lands on what it named.
@@ -274,20 +276,27 @@
 
 <style>
   .help-panel {
-    position: fixed;
-    top: var(--topbar-h);
-    right: 0;
-    bottom: 0;
-    z-index: var(--z-popover);
-    width: min(360px, 100vw);
+    flex: 0 0 360px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
     border-left: 1px solid var(--border);
     background: var(--surface);
-    box-shadow: var(--shadow-2);
     overflow: hidden;
+  }
+  /* Matches HELP_OVERLAY_QUERY in help.svelte.ts. */
+  @media (max-width: 1199px) {
+    .help-panel {
+      position: fixed;
+      top: var(--topbar-h);
+      right: 0;
+      bottom: 0;
+      z-index: var(--z-popover);
+      width: min(360px, 100vw);
+      box-shadow: var(--shadow-2);
+    }
   }
   header {
     display: flex;
@@ -344,7 +353,7 @@
     padding: 0 var(--space-3);
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -360,9 +369,9 @@
     display: grid;
     gap: 0.15rem;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-sm);
-    background: transparent;
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
@@ -374,7 +383,7 @@
     text-align: right;
   }
   .step:hover {
-    background: var(--sunken);
+    background: var(--control-fill-hover);
   }
   .step span {
     color: var(--text-3);

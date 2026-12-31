@@ -28,6 +28,7 @@ _REASON_WORDS: dict[str, str] = {
     "disabled_by_capability_gate": "is turned off in Permissions",
     "denied_by_decision_mode": "is set to Never in Permissions",
     "policy_hard_deny": "is not allowed by your rules",
+    "tool_not_in_toolset": "is outside the toolset chosen for this turn; choose another under Tools",
 }
 
 

@@ -22,7 +22,7 @@ from raiker.contracts.models import (
     normalize_input_mode,
     normalize_prompt_surface,
 )
-from raiker.contracts.streaming import FINAL, StreamEvent
+from raiker.contracts.streaming import FINAL, REASONING_DELTA, TEXT_DELTA, TOOL, StreamEvent
 from raiker.events.summaries import checkpoint_created_summary, turn_closed_summary
 from raiker.events.types import make_event
 from raiker.events.writer import EventLogWriter
@@ -72,6 +72,15 @@ TURN_SUMMARY_MAX_CHARS = 8000
 #: abandoned rather than holding its folder. A real turn streams far inside it;
 #: a host that died mid-turn must not lock the checkout forever.
 _BUILD_TURN_RUNNING_WINDOW = 15 * 60
+
+
+def _answered_by(envelope: PromptEnvelope) -> dict[str, str]:
+    """The persona and model a turn names, for a page that lists running turns."""
+    persona = envelope.prompt.metadata.get("persona")
+    return {
+        "persona": str(persona.get("name") or "") if isinstance(persona, dict) else "",
+        "model": envelope.options.model,
+    }
 
 
 class AgentGateway:
@@ -1177,9 +1186,23 @@ class AgentGateway:
             )
 
             async def source():  # type: ignore[no-untyped-def]
+                written: list[str] = []
+                ending = False
                 async for event in self.runtime.astream_handle(prompt_envelope, identity=identity):
+                    if event.kind == TEXT_DELTA:
+                        written.append(event.text)
+                    elif event.event_type == "model_request_started" and written:
+                        written.append("\n\n")
                     current = tasks.get_task(task.task_id)
-                    if current is not None and current.status == "cancelled":
+                    cancelled = current is not None and current.status == "cancelled"
+                    if cancelled and not ending and event.kind in (TEXT_DELTA, REASONING_DELTA):
+                        # Stopped while a reply is being written: the runtime
+                        # ends it within a second, keeps the text already shown
+                        # and records what the call used and how long it took.
+                        # Asked for here too, for a task cancelled on its own.
+                        self.runtime.request_stop(prompt_envelope)
+                        ending = True
+                    if cancelled and event.kind != FINAL and (not ending or event.kind == TOOL):
                         yield StreamEvent(
                             kind=FINAL,
                             response=AgentResponse(
@@ -1192,7 +1215,7 @@ class AgentGateway:
                                 # and made Chat render the owner's own decision as
                                 # an error.
                                 status="stopped",
-                                message="Stopped by user at a safe boundary.",
+                                message="".join(written).strip() or "Stopped by user at a safe boundary.",
                                 client=prompt_envelope.client,
                             ),
                         )
@@ -1219,7 +1242,10 @@ class AgentGateway:
             # A reloaded page rejoins this turn through `turn_replay` (GET
             # /api/sessions/{id}/live-turn) instead of only seeing it once it ends.
             live = turn_replay.begin(
-                prompt_envelope.session_id, prompt_envelope.turn_id, workspace=self.workspace_root
+                prompt_envelope.session_id,
+                prompt_envelope.turn_id,
+                workspace=self.workspace_root,
+                **_answered_by(prompt_envelope),
             )
             handed_over = True
         finally:
@@ -1303,6 +1329,9 @@ class AgentGateway:
                         if isinstance(options_raw.get("persona"), dict)
                         else {}
                     ),
+                    # The toolset the turn started with. Carried whenever the parked
+                    # turn has one, readable or not: an unreadable one keeps nothing.
+                    **({"toolset": options_raw["toolset"]} if "toolset" in options_raw else {}),
                     # BUG-325 — the run's spend before it paused, so its cost
                     # limit meters the whole run and not each leg afresh.
                     **(
@@ -1468,7 +1497,12 @@ class AgentGateway:
 
         # A resumed turn is the continuation of work the owner already approved,
         # so it has even less business ending because a browser tab moved on.
-        live = turn_replay.begin(envelope.session_id, envelope.turn_id, workspace=self.workspace_root)
+        live = turn_replay.begin(
+            envelope.session_id,
+            envelope.turn_id,
+            workspace=self.workspace_root,
+            **_answered_by(envelope),
+        )
         async for event in self._astream_detached(source, finish, settle, live):
             yield event
 

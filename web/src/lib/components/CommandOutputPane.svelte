@@ -16,6 +16,7 @@
     sessionId = null,
     visible = true,
     open = $bindable(false),
+    fill = false,
   }: {
     sessionId?: string | null;
     visible?: boolean;
@@ -25,6 +26,8 @@
      * not a second terminal.
      */
     open?: boolean;
+    /** Inside a panel with its own tab: no heading of its own, and it takes the whole height. */
+    fill?: boolean;
   } = $props();
   let environment = $state<ExecutionEnvironment | null>(null);
   let runs = $state<CommandRunView[]>([]);
@@ -143,47 +146,33 @@
   });
 
   onMount(() => {
+    if (fill) open = true;
     timer = setInterval(() => { if (open && selected && !terminal) void refresh(); }, 800);
     return () => { if (timer !== null) clearInterval(timer); };
   });
 </script>
 
-<section class="command-pane" class:expanded={open} aria-labelledby="command-pane-title">
-  <button class="pane-toggle" type="button" onclick={toggle} aria-expanded={open}>
-    <span class="terminal-mark" aria-hidden="true">&gt;_</span>
-    <span class="pane-heading">
-      <strong id="command-pane-title">Governed terminal</strong>
-      <small>{environment?.name ?? "Environment unavailable"} · {statusLabel(selected)}</small>
-    </span>
-    {#if selected && !terminal}<span class="live-dot" aria-label="Command active"></span>{/if}
-    <span class="chevron" aria-hidden="true">{open ? "−" : "+"}</span>
-  </button>
+<section class="command-pane" class:fill class:expanded={open} aria-label="Terminal">
+  {#if !fill}
+    <button class="pane-toggle" type="button" onclick={toggle} aria-expanded={open}>
+      <Icon name="terminal" size="sm" />
+      <span class="pane-heading">Terminal</span>
+      <span class="chevron"><Icon name={open ? "chevron-down" : "chevron-right"} size="sm" /></span>
+    </button>
+  {/if}
 
-  {#if open}
+  {#if open || fill}
     <div class="pane-body">
-      <div class="receipt-rail" aria-label="Command governance path">
-        <span class:ready={environment?.available}><i></i>Environment</span>
-        <b aria-hidden="true"></b>
-        <span class:ready={Boolean(selected?.authority_kind && selected?.authority_id)}><i></i>Authority</span>
-        <b aria-hidden="true"></b>
-        <span class:ready={selected !== null}><i></i>{statusLabel(selected)}</span>
-        <b aria-hidden="true"></b>
-        <span class:ready={receipt !== null}><i></i>Receipt</span>
-      </div>
-
-      <div class="command-row command-notice">
-        <Icon name="shield" size="sm" />
-        <span>Commands start through the governed agent path after an approval or bounded session grant.</span>
+      <div class="status-row">
+        <span class="status">
+          {#if selected && !terminal}<span class="live-dot" aria-label="Command active"></span>{/if}
+          {environment?.name ?? "Environment unavailable"} · {statusLabel(selected)}
+        </span>
         {#if selected && !terminal}
-          <button class="btn btn-ghost btn-sm" type="button" onclick={() => void stop()} disabled={busy}>
+          <button class="btn btn-sm" type="button" onclick={() => void stop()} disabled={busy}>
             <Icon name="stop" size="sm" /> Stop
           </button>
         {/if}
-      </div>
-
-      <div class="posture" role="status">
-        <span><Icon name="shield" size="sm" /> {boundaryLabel(environment)}</span>
-        <span>{posturaLine(environment)}</span>
       </div>
 
       {#if runs.length > 1}
@@ -191,33 +180,37 @@
              right — a new command must not yank the transcript they are
              reading. It also means the newest run is not always the one on
              screen, so the session's runs have to be reachable. -->
-        <label class="run-picker">
-          <span>Command</span>
-          <select bind:value={selectedId} onchange={() => void select(selectedId)}>
-            {#each runs as run}
-              <option value={run.run_id}>{run.safe_display} · {humanize(run.state)}{backendLabel(run) ? ` · ${backendLabel(run)}` : ""}</option>
-            {/each}
-          </select>
-        </label>
+        <select class="run-picker" aria-label="Command" bind:value={selectedId} onchange={() => void select(selectedId)}>
+          {#each runs as run}
+            <option value={run.run_id}>{run.safe_display} · {humanize(run.state)}{backendLabel(run) ? ` · ${backendLabel(run)}` : ""}</option>
+          {/each}
+        </select>
       {/if}
 
       <div class="output-shell" aria-live="polite">
-        <div class="output-head">
-          <span>{selected?.safe_display ?? "No command selected"}</span>
-          {#if selected}
-            <span>
+        {#if selected}
+          <div class="output-head">
+            <span class="command">{selected.safe_display}</span>
+            <span class="facts">
               <!-- BUG-197 — the run names its own backend from the moment it
                    starts, so a command in flight already says where it is
                    running rather than waiting for its receipt to say so. -->
-              {#if backendLabel(selected)}<b class="run-backend">{backendLabel(selected)}</b> · {/if}{selected.stdout_bytes + selected.stderr_bytes} bytes{selected.truncated ? " · truncated" : ""}
+              {#if backendLabel(selected)}<b class="run-backend">{backendLabel(selected)}</b>{/if}{`${backendLabel(selected) ? " · " : ""}${selected.stdout_bytes + selected.stderr_bytes} bytes${selected.truncated ? " · truncated" : ""}`}
             </span>
-          {/if}
-        </div>
-        <pre>{output || (selected ? `Command ${statusLabel(selected).toLowerCase()}…` : "Run a governed command to see redacted output here.")}</pre>
+          </div>
+        {/if}
+        <pre>{output || (selected ? `Command ${statusLabel(selected).toLowerCase()}…` : "When Raiker runs a command, its output appears here.")}</pre>
       </div>
 
+      <details class="fold">
+        <summary>About this terminal</summary>
+        <p>Raiker runs commands here once you allow them. You cannot type in this terminal yourself.</p>
+        <p>{boundaryLabel(environment)}</p>
+        <p>{posturaLine(environment)}</p>
+      </details>
+
       {#if receipt}
-        <details class="receipt-card">
+        <details class="fold">
           <summary>Immutable receipt <code>{receipt.digest.slice(0, 12)}</code></summary>
           <dl>
             <div><dt>Outcome</dt><dd>{humanize(receipt.state)}</dd></div>
@@ -237,7 +230,7 @@
           <span>
             {humanize(selected.termination_reason ?? selected.state)}{selected.exit_code !== null ? ` · exit ${selected.exit_code}` : ""}
           </span>
-          <a href="#/approvals">Open the {selected.authority_kind || "authority"} that allowed it</a>
+          <a href="#/approvals">See what allowed it</a>
         </p>
       {/if}
       {#if error}<p class="pane-error" role="alert">{error}</p>{/if}
@@ -246,49 +239,33 @@
 </section>
 
 <style>
-  .command-pane { margin: 0 1.5rem .7rem; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; box-shadow: var(--shadow-0); }
-  .command-pane.expanded { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); }
-  .pane-toggle { width: 100%; min-height: 48px; display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; border: 0; background: transparent; color: var(--text-1); text-align: left; cursor: pointer; }
-  .pane-toggle:hover { background: var(--sunken); }
-  .terminal-mark { display: grid; place-items: center; width: 30px; height: 28px; border-radius: var(--r-sm); background: var(--text-1); color: var(--surface); font: 700 var(--text-xs)/1 var(--font-mono); }
-  .pane-heading { display: grid; gap: .08rem; flex: 1; }
-  .pane-heading strong { font-size: var(--text-sm); letter-spacing: .01em; }
-  .pane-heading small { color: var(--text-3); font-size: var(--text-2xs); }
-  .chevron { color: var(--text-3); font-size: var(--text-base); }
-  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent); }
-  .pane-body { padding: .15rem .8rem .8rem; border-top: 1px solid var(--border); }
-  .receipt-rail { display: grid; grid-template-columns: auto 1fr auto 1fr auto 1fr auto; align-items: center; gap: .35rem; padding: .72rem 0; color: var(--text-3); font-size: var(--text-2xs); }
-  .receipt-rail span { display: flex; align-items: center; gap: .32rem; white-space: nowrap; }
-  .receipt-rail i { width: 7px; height: 7px; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); }
-  .receipt-rail span.ready { color: var(--text-2); }
-  /* A persistent normal state is neutral. Success colour is spent on
-     something that just happened or on a decision that was just confirmed; used
-     as the standing representation of "connected", "enabled", "verified" or
-     "ready" it is on screen constantly, which is the one condition under which
-     a colour stops carrying information. Exceptions keep their tone. */
-  .receipt-rail span.ready i { border-color: var(--text-2); background: var(--text-2); }
-  .receipt-rail b { height: 1px; background: var(--border); }
-  .command-row { display: flex; align-items: center; gap: .45rem; padding: .42rem .5rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--sunken); }
-  .command-notice { color: var(--text-2); font-size: var(--text-xs); }
-  /* One fact per line. Side by side, the boundary and its posture were two
-     narrow columns that wrapped every three words in Build's side panel. */
-  .posture { display: grid; gap: .2rem; padding: .55rem .1rem; color: var(--text-3); font-size: var(--text-2xs); line-height: 1.45; }
-  .posture span { display: flex; align-items: flex-start; gap: .35rem; }
-  .posture span:last-child { padding-left: calc(14px + .35rem); }
-  .posture :global(svg), .command-row :global(svg) { flex: none; }
-  .output-shell { min-height: 112px; overflow: hidden; border: 1px solid var(--term-border); border-radius: var(--r-md); background: var(--term-bg); color: var(--term-fg); color-scheme: dark; }
-  .output-head { display: flex; justify-content: space-between; gap: .8rem; padding: .42rem .58rem; border-bottom: 1px solid var(--term-rule); color: var(--term-dim); font: var(--text-2xs) var(--font-mono); }
-  .run-backend { color: var(--term-bright); font-weight: 600; }
-  pre { margin: 0; min-height: 72px; max-height: 240px; overflow: auto; padding: .62rem; white-space: pre-wrap; word-break: break-word; font: var(--text-xs)/1.55 var(--font-mono); }
-  .receipt-card { margin-top: .55rem; padding: .42rem .55rem; border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text-2); font-size: var(--text-2xs); }
-  .receipt-card summary { cursor: pointer; }
-  .receipt-card code { color: var(--text-3); }
-  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .45rem; margin: .55rem 0 0; }
-  dl div { min-width: 0; } dt { color: var(--text-3); font-size: var(--text-2xs); } dd { margin: .12rem 0 0; overflow: hidden; text-overflow: ellipsis; }
-  .pane-error { margin: .55rem 0 0; color: var(--danger); font-size: var(--text-2xs); }
-  .run-picker { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 .35rem; color: var(--text-3); font-size: var(--text-2xs); }
-  .run-picker select { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--text-2xs); }
-  .failure-nav { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: .55rem 0 0; padding: .42rem .5rem; border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border)); border-radius: var(--r-md); background: color-mix(in srgb, var(--danger) 6%, transparent); color: var(--text-2); font-size: var(--text-2xs); }
+  .command-pane { margin: 0 1.5rem .7rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; color: var(--text-2); font-size: var(--text-sm); }
+  .command-pane.fill { display: flex; margin: 0; height: 100%; border: 0; border-radius: 0; }
+  .pane-toggle { width: 100%; min-height: var(--control-min-h); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border: 0; border-radius: 0; background: transparent; color: var(--text-1); font-size: var(--text-sm); text-align: left; cursor: pointer; }
+  .pane-toggle:hover { background: var(--control-fill); }
+  .pane-heading { flex: 1; font-weight: 500; }
+  .chevron { display: grid; color: var(--text-3); }
+  .pane-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-3); }
+  .status-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-min-h); }
+  .status { display: flex; align-items: center; gap: var(--space-2); }
+  .live-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .run-picker { width: 100%; min-width: 0; text-overflow: ellipsis; }
+  /* The output takes the room that is left; everything about it stays below. */
+  .output-shell { display: flex; flex: 1 0 9rem; flex-direction: column; min-height: 9rem; overflow: hidden; border-radius: var(--r-md); background: var(--term-bg); color: var(--term-fg); color-scheme: dark; }
+  .output-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem var(--space-3); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--term-rule); color: var(--term-dim); font: var(--text-xs)/1.5 var(--font-mono); }
+  .command { min-width: 0; color: var(--term-bright); overflow-wrap: anywhere; }
+  .facts { white-space: nowrap; }
+  .run-backend { font-weight: 500; }
+  pre { flex: 1 1 0; min-height: 6rem; margin: 0; overflow: auto; padding: var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-sm)/1.55 var(--font-mono); }
+  .command-pane:not(.fill) pre { flex: none; max-height: 15rem; }
+  .fold summary { cursor: pointer; }
+  .fold code { color: var(--text-3); }
+  .fold p { margin: var(--space-2) 0 0; }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
+  dl div { display: contents; }
+  dt { color: var(--text-3); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .pane-error { margin: 0; color: var(--danger); }
+  .failure-nav { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--r-md); background: var(--danger-soft); }
   .failure-nav a { margin-left: auto; color: var(--accent); }
-  @media (prefers-reduced-motion: reduce) { .live-dot { box-shadow: none; } }
 </style>

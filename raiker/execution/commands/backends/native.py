@@ -298,12 +298,14 @@ class NativeSandboxDriver:
             check=False,
         )
 
-    def setup_wsl(self, rootfs: Path) -> tuple[bool, str]:
+    def setup_wsl(self, rootfs: Path | None) -> tuple[bool, str]:
         """Import and configure Raiker's distribution with the bundled runner.
 
         Returns ``(True, "")`` or ``(False, reason)``. No elevation: WSL
         distributions belong to the user. The root filesystem must be a
-        tarball the owner chose; Raiker never exports one of theirs.
+        tarball the owner chose; Raiker never exports one of theirs. ``None``
+        updates a distribution that is already there: its runner is replaced
+        and every task copy inside it is kept.
         """
         if not _on_windows():
             return False, "native_sandbox_wsl_unavailable"
@@ -313,9 +315,14 @@ class NativeSandboxDriver:
         linux_runner = self.wsl_runner()
         if linux_runner is None:
             return False, "native_sandbox_wsl_runner_missing"
+        argv = [str(binary), "--setup-wsl", "--linux-runner", str(linux_runner)]
+        if rootfs is None:
+            if (self.wsl_status() or {}).get("distribution_present") is not True:
+                return False, "native_sandbox_wsl_rootfs_invalid"
+            return self._setup_outcome(argv)
         if not rootfs.is_file() or not rootfs.name.lower().endswith((".tar", ".tar.gz", ".tgz")):
             return False, "native_sandbox_wsl_rootfs_invalid"
-        argv = [str(binary), "--setup-wsl", "--linux-runner", str(linux_runner), "--rootfs", str(rootfs)]
+        argv += ["--rootfs", str(rootfs)]
         return self._setup_outcome(argv)
 
     def reset_wsl(self) -> tuple[bool, str]:
@@ -1065,10 +1072,9 @@ def command_executable(name: str, *, cwd: Path, search_path: str, project: Path)
 #: outside `/usr`: a hosted runner's Python, a pyenv or nvm install. Nothing
 #: else is: a tool's prefix in the owner's home can hold its credentials
 #: (`~/.cargo/credentials.toml`), so it needs a governed mount of its own.
-TOOLCHAIN_INTERPRETERS = frozenset({"python", "python3", "pip", "pip3", "node", "npm", "npx"})
-
-
-#: An interpreter's own file name, versioned or not (`python3.12`, `node`).
+#:
+#: By its own file name, versioned or not (`python3.12`, `node`). A name outside
+#: this starts without its libraries, so `python3.12` must count as `python3` does.
 _INTERPRETER_NAME = re.compile(r"(python|pip|node|npm|npx)(\d+(\.\d+)*)?")
 
 #: Never mounted, whatever links point there: every user's home, not only the
@@ -1104,7 +1110,7 @@ def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
     if not sys.platform.startswith(("linux", "darwin")):
         return []
     path = Path(executable)
-    if path.name not in TOOLCHAIN_INTERPRETERS:
+    if not _INTERPRETER_NAME.fullmatch(path.name):
         return []
     homes = (Path.home().resolve(), *_HOME_ROOTS)
     root = workspace_root.resolve()

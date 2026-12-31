@@ -258,6 +258,8 @@ class HealthView(TypedDict):
     are read from it.
     """
 
+    #: Which program answers, for a client that reached a port and not a page.
+    app: Literal["raiker"]
     status: Literal["ok", "degraded"]
     store: Literal["ok", "unavailable"]
     reason: str
@@ -305,6 +307,8 @@ class RecoveryRestored(TypedDict):
     quarantine: str
     counts: dict[str, int]
     deletions_applied: dict[str, int]
+    #: False when Raiker could not check that every later deletion was applied.
+    deletions_checked: bool
 
 
 class LimitRuleLimits(TypedDict):
@@ -340,6 +344,8 @@ class AlwaysAllowOffer(TypedDict):
     approval_id: str
     kind: str | None
     subject: str | None
+    #: False when the waiting turn asks about this whatever rules exist.
+    rules_apply: bool
 
 
 class LimitRuleCreated(TypedDict):

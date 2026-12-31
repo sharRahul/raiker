@@ -451,7 +451,7 @@ async def invoke_connector_action(
     except accounts.AccountError as exc:
         raise _account_refusal(exc) from exc
     # QUI-P04 — the connection's preset narrows what its manifest allows: Read
-    # only refuses a change outright, Ask before changes sends every change to
+    # only refuses a change outright, Ask first sends every change to
     # the owner, Custom adds nothing.
     preset = connector_policy.get(store, session.principal_id, connector_id)
     refused = connector_policy.refusal(preset, str(operation.get("method", "")))
@@ -520,7 +520,7 @@ async def invoke_connector_action(
 
 
 class ConnectorPresetRequest(StrictRequest):
-    """QUI-P04 — Read only, Ask before changes, or Custom."""
+    """QUI-P04 — Read only, Ask first, or Custom."""
 
     preset: str = Field(min_length=1, max_length=16)
 

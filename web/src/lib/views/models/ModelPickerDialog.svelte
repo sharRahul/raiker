@@ -7,6 +7,7 @@
    * catalogue and selecting; this draws the answer and says why a list is
    * missing in the provider's own terms.
    */
+  import { leaveSurface } from "../../dialogMotion";
   import ProviderLogo from "../../components/ProviderLogo.svelte";
   import Icon from "../../components/Icon.svelte";
   import type { ModelProfile, ProviderModelList } from "../../apiTypes";
@@ -90,12 +91,13 @@
 </script>
 
 <div
-  class="signin-overlay"
+  class="signin-overlay modal-scrim"
+  out:leaveSurface
   role="presentation"
   onclick={(event) => event.target === event.currentTarget && onclose()}
 >
   <div
-    class="signin-dialog picker-dialog"
+    class="signin-dialog picker-dialog modal-card"
     role="dialog"
     aria-modal="true"
     aria-labelledby="picker-title"
@@ -103,7 +105,7 @@
   >
     <button class="close" aria-label="Close model picker" onclick={onclose}><Icon name="x" size="sm" /></button>
     <div class="signin-logo">
-      <ProviderLogo provider={profile.provider} size={40} />
+      <ProviderLogo provider={profile.provider} model={profile.model} size={40} />
     </div>
     <h2 id="picker-title">{profileLabel(profile)} models</h2>
     {#if loading}
@@ -115,6 +117,7 @@
            everywhere, off means it is not. There is no second "Use model"
            step, because there was never a second question. -->
       <AvailableModels
+        provider={profile.provider}
         profileId={profile.profile_id}
         catalogue={list.models}
         {chosen}

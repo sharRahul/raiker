@@ -36,6 +36,7 @@ export const CHANNELS = {
   // Quiet UI 06 — the tray's attention dot and preference (QUI-F11), a place
   // in its own window (QUI-F13), and closing Quick Entry (QUI-F01).
   attention: "raiker:attention",
+  iconTone: "raiker:icon-tone",
   trayPreference: "raiker:tray-preference",
   openWindow: "raiker:open-window",
   closeWindow: "raiker:close-window",

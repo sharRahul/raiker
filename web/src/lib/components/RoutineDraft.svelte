@@ -7,10 +7,14 @@
    * doctor what would stop it; "Turn on" is refused by the host while the
    * schedule, model or destination is blocked, and the card then lists each
    * reason with where it is fixed. Nothing runs until it is turned on.
+   *
+   * 2026-12-30 — a draft rests as one row and opens to edit. Twelve drafts were
+   * twelve open forms, five screens of them above the work itself.
    */
   import { api, ApiError } from "../api";
   import type { DoctorCheck, TaskView } from "../generated/apiContract";
   import { failure } from "../errorCopy";
+  import { localDateTime } from "../format";
 
   let { task, onChanged }: { task: TaskView; onChanged?: (task: TaskView) => void } = $props();
 
@@ -45,6 +49,7 @@
   let custom = $state(NAMED.has(task.recurrence ?? "") ? "" : (task.recurrence ?? ""));
   /** What is saved: a named cadence, or the custom `every:`/`cron:` text. */
   const recurrence = $derived(repeat === "custom" ? custom.trim() : repeat);
+  let editing = $state(false);
   let busy = $state(false);
   let notice = $state<string | null>(null);
   let problem = $state<string | null>(null);
@@ -56,6 +61,23 @@
       when !== localValue(task.scheduled_at) ||
       recurrence !== (task.recurrence ?? ""),
   );
+
+  /** The saved schedule, in the words the form uses. */
+  const schedule = $derived.by(() => {
+    const cadence = REPEATS.find((option) => option.id === (task.recurrence ?? ""))?.label ?? task.recurrence;
+    return task.scheduled_at ? `${cadence} · first run ${localDateTime(new Date(task.scheduled_at), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : cadence;
+  });
+
+  /** Close the form and drop what was not saved. */
+  function cancel(): void {
+    title = task.title;
+    instruction = task.objective ?? "";
+    when = localValue(task.scheduled_at);
+    repeat = NAMED.has(task.recurrence ?? "") ? (task.recurrence ?? "") : "custom";
+    custom = repeat === "custom" ? (task.recurrence ?? "") : "";
+    problem = null;
+    editing = false;
+  }
 
   async function save(): Promise<TaskView | null> {
     if (!title.trim()) {
@@ -77,7 +99,7 @@
     event.preventDefault();
     busy = true; problem = null; notice = null;
     try {
-      if (await save()) notice = "Saved. It stays off until you turn it on.";
+      if (await save()) { editing = false; notice = "Saved. It stays off until you turn it on."; }
     } catch (error) {
       problem = failure("The draft was not saved", "The last saved version is unchanged.", "Try again.", error);
     } finally { busy = false; }
@@ -117,8 +139,21 @@
   }
 </script>
 
-<form class="draft" onsubmit={onSave} aria-label={`Draft routine ${task.title}`}>
-  <p class="off">Draft · off until you turn it on</p>
+<!-- A named group and not a landmark: two drafts may share a title. -->
+<div role="group" aria-label={`Draft routine ${task.title}`}>
+<div class="summary">
+  <div class="words">
+    <h3>{task.title}</h3>
+    <p>Off · {schedule}</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn btn-ghost btn-sm" aria-expanded={editing} disabled={busy} onclick={() => (editing ? cancel() : (editing = true))}>{editing ? "Cancel" : "Edit"}</button>
+    <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => void onCheck()}>Check</button>
+    <button type="button" class="btn btn-soft btn-sm" disabled={busy} onclick={() => void activate()}>Turn on</button>
+  </div>
+</div>
+{#if editing}
+<form class="draft" onsubmit={onSave}>
   <label>Name <input bind:value={title} maxlength="240" required /></label>
   <label>What it should do <textarea rows="3" bind:value={instruction}></textarea></label>
   <div class="row">
@@ -135,10 +170,10 @@
     {/if}
   </div>
   <div class="actions">
-    <button type="submit" class="btn btn-ghost btn-sm" disabled={busy || !dirty}>Save draft</button>
-    <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => void onCheck()}>Check</button>
-    <button type="button" class="btn btn-soft btn-sm" disabled={busy} onclick={() => void activate()}>Turn on</button>
+    <button type="submit" class="btn btn-soft btn-sm" disabled={busy || !dirty}>Save draft</button>
   </div>
+</form>
+{/if}
   {#if blocked.length}
     <ul class="blocked" aria-label="What stops it">
       {#each blocked as item (item.key)}
@@ -148,15 +183,18 @@
   {/if}
   {#if notice}<p class="note" role="status">{notice}</p>{/if}
   {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-</form>
+</div>
 
 <style>
-  .draft{display:grid;gap:var(--space-2)}
-  .off{margin:0;font-size:var(--text-xs);color:var(--text-2)}
+  .summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3)}
+  .words{min-width:0;flex:1 1 14rem}
+  .words h3{margin:0;font-size:var(--text-base);overflow-wrap:anywhere}
+  .words p{margin:.15rem 0 0;font-size:var(--text-sm);color:var(--text-2)}
+  .draft{display:grid;gap:var(--space-2);margin-top:var(--space-3)}
   label{display:grid;gap:var(--space-1);font-size:var(--text-sm);color:var(--text-1)}
   .row{display:flex;gap:var(--space-3);flex-wrap:wrap}
   .actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
-  .blocked{margin:0;padding-left:var(--space-4);font-size:var(--text-sm);color:var(--text-1)}
-  .note{margin:0;color:var(--text-2);font-size:var(--text-sm)}
-  .problem{margin:0;color:var(--danger);font-size:var(--text-xs)}
+  .blocked{margin:var(--space-2) 0 0;padding-left:var(--space-4);font-size:var(--text-sm);color:var(--text-1)}
+  .note{margin:var(--space-2) 0 0;color:var(--text-2);font-size:var(--text-sm)}
+  .problem{margin:var(--space-2) 0 0;color:var(--danger);font-size:var(--text-xs)}
 </style>

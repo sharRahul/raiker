@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaveSurface } from "../dialogMotion";
   import { menuKeys } from "../menuKeys";
   /**
    * What the evidence inspector may do to a conversation.
@@ -78,7 +79,7 @@
   >•••</button>
   {#if open}
     <div
-      class="menu menu-surface"
+      class="menu menu-surface" out:leaveSurface
       role="menu"
       use:menuKeys
       aria-label={`Actions for ${title}`}
@@ -115,6 +116,7 @@
      absolutely positioned child on both axes, and this menu holds the only
      destructive control on the page. The coordinates come from the trigger. */
   .menu {
+    --menu-origin: top right;
     position: fixed;
     right: 0;
     top: 0;

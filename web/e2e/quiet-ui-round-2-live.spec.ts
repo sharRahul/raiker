@@ -16,7 +16,7 @@ import { capture } from "./capture";
 import { settled } from "./destinations";
 import { HOME_GREETING } from "./home";
 import { chooseModelForTurn, signInAsOwner } from "./hosted-provider";
-import { ANTHROPIC_KEY as KEY, LIVE_BASE as BASE } from "./live";
+import { ANTHROPIC_KEY as KEY, LIVE_BASE as BASE, openAttachPanel, openComposer } from "./live";
 
 test.describe.configure({ mode: "serial" });
 
@@ -56,7 +56,7 @@ test("RT-QUI-11 — a file attached on Home rides the message into Chat and is r
   const file = testInfo.outputPath("code-word.txt");
   await writeFile(file, "The code word for this test is PELICAN.\n");
   await openHome(page);
-  await page.getByRole("button", { name: "Add attachment" }).click();
+  await openAttachPanel(page);
   await page.getByLabel("Upload document").setInputFiles(file);
   await expect(page.getByText("code-word.txt")).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Ask Raiker").fill("What is the code word in the attached file? Reply with just the word.");
@@ -122,6 +122,7 @@ test("RT-QUI-13 — Run in background files the draft as a task and keeps the ch
   await chooseModelForTurn(page, /Haiku|claude/i);
   const prompt = page.getByLabel("Prompt", { exact: true });
   await prompt.fill("Background check: reply with exactly BACKGROUND DONE");
+  await openComposer(page);
   await page.getByRole("button", { name: "Tools" }).click();
   await page.getByRole("menu", { name: "Tools" }).getByRole("menuitem", { name: /Run in background/ }).click();
   await expect(page.getByText("Running in the background.")).toBeVisible({ timeout: 30_000 });

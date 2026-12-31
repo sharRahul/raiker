@@ -9,6 +9,11 @@ interface ReasonCopy {
   remediation: string;
 }
 
+export const repositoryChanged = {
+  plain: "The Build repository changed. Nothing ran.",
+  remediation: "Decline this request and ask for a new preview in the intended repository.",
+};
+
 const REASON_CODES: Record<string, ReasonCopy> = {
   // Replacing a proposed file with the owner's own text.
   replacement_text_empty: {
@@ -134,6 +139,10 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     plain: "This capability is turned off.",
     remediation: "Enable it on the Capabilities page (if supported).",
   },
+  unknown_failed_message: {
+    plain: "That message is no longer kept.",
+    remediation: "It was tried again or discarded somewhere else. Reload Messaging to see what is left.",
+  },
   unknown_capability_gate: {
     plain: "This capability isn't recognised.",
     remediation: "No such gate; nothing to enable.",
@@ -221,6 +230,30 @@ const REASON_CODES: Record<string, ReasonCopy> = {
     remediation: "Sign out and sign in again, then open it again.",
   },
   // ADR-0005 — composer personas.
+  tool_not_in_toolset: {
+    plain: "This tool is outside the toolset the conversation is limited to.",
+    remediation: "Choose All tools, or a set that includes it, from Tools beside the message box.",
+  },
+  unknown_toolset: {
+    plain: "That toolset no longer exists.",
+    remediation: "Choose another toolset, or All tools.",
+  },
+  toolset_user_unknown: {
+    plain: "Raiker could not tell whose toolsets to use.",
+    remediation: "Sign in again, then try once more.",
+  },
+  memory_proposal_needs_own_decision: {
+    plain: "This suggestion needs a decision of its own, so it was not kept with the others.",
+    remediation: "Read it, then keep, edit or dismiss it.",
+  },
+  memory_changed_since_decision: {
+    plain: "That memory was changed after you kept it, so undoing would lose the change.",
+    remediation: "Edit or forget it in Memories instead.",
+  },
+  memory_decision_not_reversible: {
+    plain: "Keeping it also changed the project's check, which undo cannot put back.",
+    remediation: "Forget the memory in Memories, and change the check in the project.",
+  },
   unknown_persona: {
     plain: "That persona no longer exists, so the message was not sent as it.",
     remediation: "Choose another persona with @, or send without one.",
@@ -354,6 +387,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   brain_grant_not_found: { plain: "That folder does not exist.", remediation: "Check the path, or choose the folder with Browse." },
   brain_grant_not_a_directory: { plain: "That path is a file, not a folder.", remediation: "Choose the folder that contains it." },
   brain_grant_is_runtime_directory: { plain: "That is one of Raiker's own folders.", remediation: "Choose a folder of your own." },
+  approval_repository_changed: repositoryChanged,
   approval_not_found: { plain: "This approval no longer exists.", remediation: "Reopen Approvals to see what is still waiting." },
   approval_is_a_question: { plain: "This item is a question, not an approval.", remediation: "Answer it with one of its options." },
   approval_is_not_a_question: { plain: "This item is an approval, not a question.", remediation: "Approve or reject it instead." },
@@ -362,7 +396,8 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   unknown_option: { plain: "That answer is not one of the question's options.", remediation: "Choose one of the options shown." },
   single_select_question: { plain: "This question takes one answer.", remediation: "Choose a single option." },
   no_answer_given: { plain: "No answer was chosen.", remediation: "Choose or type an answer, then send it." },
-  answer_too_long: { plain: "The answer is longer than the question allows.", remediation: "Shorten it and send it again." },
+  answer_too_long: { plain: "That is longer than an answer can be.", remediation: "Shorten it to 2,000 characters and send it again." },
+  feedback_requires_decline: { plain: "What to do instead goes with a no, not a yes.", remediation: "Decline with your note, or say yes without it." },
   action_has_no_hunks: { plain: "This change has no parts that can be chosen one by one.", remediation: "Approve or reject the whole change." },
   hunk_selection_requires_approval: { plain: "Choosing parts of a change is only possible while it waits for approval.", remediation: "Reopen the approval and choose again." },
   no_hunk_accepted: { plain: "No part of the change was selected.", remediation: "Select at least one part, or reject the change." },
@@ -445,7 +480,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   task_copy_unsafe_delete: { plain: "Raiker cannot safely delete this task-copy entry.", remediation: "Review the entry and its links before trying again." },
   native_sandbox_account_profile_isolation_unavailable: { plain: "This Windows sandbox cannot safely separate tasks, so commands are turned off.", remediation: "Use the WSL2 option in Runtime settings only when its checks confirm it is ready, or use another supported sandbox." },
   native_sandbox_wsl_runner_missing: { plain: "The verified WSL sandbox runner is missing or incomplete.", remediation: "Repair or update Raiker, then set up the WSL sandbox again in Runtime settings." },
-  native_sandbox_wsl_runner_mismatch: { plain: "The installed WSL sandbox runner does not match this version of Raiker, so commands are turned off.", remediation: "Set up the WSL sandbox again in Runtime settings to install the verified runner, then check it again." },
+  native_sandbox_wsl_runner_mismatch: { plain: "The installed WSL sandbox runner does not match this version of Raiker, so commands are turned off.", remediation: "Choose Update WSL2 in Runtime settings. Your task copies are kept." },
   native_sandbox_wsl_unconfigured: { plain: "The WSL sandbox has not been set up.", remediation: "Open Runtime settings and complete WSL sandbox setup before running commands." },
   mxc_not_measured: { plain: "Windows process isolation (MXC) has not passed every check on this PC yet.", remediation: "Open Runtime settings and choose Check this PC; it can be chosen once every check passes." },
   native_sandbox_mxc_pty_unsupported: { plain: "Terminals do not run in Windows process isolation (MXC) yet.", remediation: "Run the command without a terminal, or choose WSL2 in Runtime settings for terminals." },

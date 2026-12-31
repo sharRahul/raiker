@@ -26,9 +26,9 @@ describe("LoginView", () => {
     render(LoginView, { props: { onAuthenticated } });
     expect(screen.getByRole("heading", { name: "Unlock Raiker" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlock Raiker" })).toBeInTheDocument();
-    // QUI-V04 — the large open ring is the one labelled image; the small mark
+    // QUI-V04 — the large raven is the one labelled image; the small mark
     // beside the visible wordmark is decorative.
-    expect(screen.getAllByRole("img", { name: "Raiker" })).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Raiker" })).toHaveAttribute("src", "/raiker-mark.png?v=raven3");
     await waitFor(() => expect(screen.getByText("I am ready when you are.")).toBeInTheDocument());
     // The greeting and the idle statement are never shown together.
     expect(screen.queryByText("Hello! I am Raiker.")).not.toBeInTheDocument();
@@ -42,6 +42,15 @@ describe("LoginView", () => {
     expect(screen.getByRole("button", { name: "Forgot password?" })).toBeInTheDocument();
     // The status bar carries only the health-probe-backed item.
     await waitFor(() => expect(screen.getByText("Runtime operational")).toBeInTheDocument());
+  });
+
+  it("offers no recovery or other instance from another device, where the host refuses both", async () => {
+    vi.stubGlobal("location", { ...window.location, hostname: "raiker.example" });
+    stubFetch({ ...HEALTH_OK });
+    render(LoginView, { props: { onAuthenticated } });
+    expect(await screen.findByTestId("remote-recovery-note")).toHaveTextContent("Reset it on the computer Raiker runs on.");
+    expect(screen.queryByRole("button", { name: "Forgot password?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use or create another instance" })).not.toBeInTheDocument();
   });
 
   it("submits the unlock form from the keyboard", async () => {
@@ -369,6 +378,16 @@ describe("LoginView", () => {
     );
   });
 
+  it("shows no form while a kept session is being looked for", async () => {
+    stubFetch({ ...HEALTH_OK });
+    const { rerender } = render(LoginView, { props: { onAuthenticated, restoring: true } });
+    expect(screen.getByRole("status")).toHaveTextContent("Checking Raiker…");
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Unlock Raiker" })).toBeNull();
+    await rerender({ onAuthenticated, restoring: false });
+    expect(screen.getByLabelText("Username")).toBeEnabled();
+  });
+
   it("disables the form and announces progress while verifying the runtime", async () => {
     stubFetch({ ...HEALTH_OK });
     const { rerender } = render(LoginView, { props: { onAuthenticated } });
@@ -467,6 +486,7 @@ describe("LoginView — restoring from the lock screen", () => {
           quarantine: ".raiker/quarantine/20261005T120000Z",
           counts: { sessions: 3, approved_memory: 2 },
           deletions_applied: { memory_forget: 1, memory_purge: 0, session_delete: 0 },
+          deletions_checked: false,
         });
       }
       if (url.endsWith("/api/auth/bootstrap-status")) return answer(200, { can_register: false });
@@ -493,6 +513,7 @@ describe("LoginView — restoring from the lock screen", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Restore this backup" }));
     const restored = await screen.findByTestId("lock-restored");
     expect(restored).toHaveTextContent(".raiker/quarantine/20261005T120000Z");
+    expect(screen.getByTestId("lock-restored-unchecked")).toHaveTextContent("Something you deleted after the backup may be back");
     // The store opens now: the panel and the error went with it, the form is live.
     expect(screen.queryByTestId("lock-recovery")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Username")).not.toBeDisabled());

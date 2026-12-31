@@ -1,3 +1,4 @@
+import { repositoryChanged } from "../../reasonCodes";
 import { failure } from "../../errorCopy";
 /**
  * UX-BUILD-01 — Build's approval review, out of BuildView.
@@ -9,11 +10,12 @@ import { failure } from "../../errorCopy";
  * turn continue.
  *
  * Moved, not changed: the preview is still the same governed read the inbox
- * performs, a lost preview never removes Accept and Reject, and a decision that
+ * performs, a lost preview never removes the choices, and a decision that
  * ran once and failed is still told apart from one governance stopped (UX-BUILD-04).
  */
 import { editablePatch } from "../../editablePatch";
 import { api, ApiError } from "../../api";
+import { failedBecause, type DecideOptions } from "../../approvalDecision";
 import type { ApprovalView } from "../../apiTypes";
 import { publishApprovalResolved } from "../../approvalResume";
 import { capabilityLabel } from "../../capabilityModel";
@@ -37,6 +39,8 @@ export class ApprovalReview {
   /** The approval a request is in flight for; its controls wait. */
   busy = $state<string | null>(null);
   notice = $state<string | null>(null);
+  /** What became of a rule kept with the last decision ("don't ask again"). */
+  ruleNote = $state<string | null>(null);
   noticeTurnId = $state<string | null>(null);
   /** B14 — the change itself, per approval, where it was proposed. */
   diffs = $state<Record<string, ApprovalDiff>>({});
@@ -77,6 +81,7 @@ export class ApprovalReview {
     this.hunks = {};
     this.edits = {};
     this.notice = null;
+    this.ruleNote = null;
     this.busy = null;
     this.approvals = [];
     this.diffs = {};
@@ -135,7 +140,7 @@ export class ApprovalReview {
             : null;
         } catch {
           // The preview is a convenience on top of the decision. Losing it must
-          // not remove the Accept and Reject the turn is parked on.
+          // not remove the the choices the turn is parked on.
           return null;
         }
       }),
@@ -160,6 +165,7 @@ export class ApprovalReview {
     this.busy = approval.approval_id;
     this.noticeTurnId = approval.turn_id;
     this.notice = null;
+    this.ruleNote = null;
     try {
       await api.replaceApproval(approval.approval_id, {
         patch,
@@ -189,13 +195,16 @@ export class ApprovalReview {
     await this.resumeTurn(approvalId, "answered");
   };
 
-  resolve = async (approval: ApprovalView, approve: boolean) => {
-    if (this.busy !== null || this.session() !== approval.session_id) return;
+  /** True once the decision is recorded; the parked turn then continues on its own. */
+  resolve = async (approval: ApprovalView, approve: boolean, options: DecideOptions = {}): Promise<boolean> => {
+    if (this.busy !== null || this.session() !== approval.session_id) return false;
+    let recorded = false;
     const action = ++this.actionRequest;
     const current = () => action === this.actionRequest && this.session() === approval.session_id;
     this.busy = approval.approval_id;
     this.noticeTurnId = approval.turn_id;
     this.notice = null;
+    this.ruleNote = null;
     try {
       const accepted = this.hunks[approval.approval_id];
       const result = await api.resolveApproval(approval.approval_id, {
@@ -203,7 +212,10 @@ export class ApprovalReview {
         reason: approve ? "accepted in the Build workspace" : "rejected in the Build workspace",
         // B14 — sent only when this reviewer actually narrowed this change.
         ...(approve && accepted !== undefined ? { accepted_hunks: accepted } : {}),
+        ...(options.feedback ? { feedback: options.feedback } : {}),
       });
+      recorded = true;
+      await options.kept?.();
       // BUG-24 — tell every other tab of this browser immediately, so a Chat
       // window showing the same parked turn continues without a reload. This is
       // a hint only: the receiving tab re-checks with the server before acting.
@@ -213,9 +225,9 @@ export class ApprovalReview {
         turnId: result.resume?.turn_id ?? null,
         approved: approve,
       });
-      if (!current()) return;
+      if (!current()) return true;
       this.notice = !approve
-        ? "Rejection recorded."
+        ? options.feedback ? "Declined. Raiker has your note." : "Declined. It did not run."
         : result.executes_action
           ? result.execution?.path
             ? `Applied once — wrote ${result.execution.path}. The previous contents were checkpointed.`
@@ -238,31 +250,28 @@ export class ApprovalReview {
         );
       }
     } catch (error) {
-      if (!current()) return;
+      if (!current()) return recorded;
       /*
        * UX-BUILD-04 — `target_not_executed` is two different outcomes. If
        * governance stopped the action before it ran, the approval went back to
        * pending and the card stays. If it ran once and failed — a red test is
        * the ordinary case — the decision is spent, the server has handed the
        * failure to the parked turn, and the card must not go on offering
-       * Accept. Re-reading the pending decisions is what tells them apart.
+       * Accept. The server says which it was.
        */
-      let spent = false;
-      if (
-        approve &&
-        error instanceof ApiError &&
-        (error.reasonCode ?? "").startsWith("target_not_executed")
-      ) {
+      if (error instanceof ApiError && error.decided) {
+        recorded = true;
+        await options.kept?.();
+        if (!current()) return true;
         await this.load();
-        if (!current()) return;
-        spent = !this.approvals.some((item) => item.approval_id === approval.approval_id);
-      }
-      if (spent && error instanceof ApiError) {
-        const detail = (error.reasonCode ?? "")
-          .replace(/^target_not_executed:/, "")
-          .replace(/^exit_code:(\d+)$/, "exit code $1");
-        this.notice = `Approved and run once — it did not succeed (${detail}). The turn continues with the output.`;
+        if (!current()) return true;
+        this.notice = `Approved and run once — it did not succeed (${failedBecause(error.reasonCode)}). The turn continues with the output.`;
+        // The watcher yields to a busy inline reviewer. Hand the failed
+        // execution back to it before asking it to continue the turn.
+        this.busy = null;
         this.checkNow();
+      } else if (error instanceof ApiError && error.reasonCode === "approval_repository_changed") {
+        this.notice = `${repositoryChanged.plain} ${repositoryChanged.remediation}`;
       } else {
         this.notice =
           failure("The decision was not recorded", "The request is still waiting for you.", "Open it again and decide.", error);
@@ -270,5 +279,6 @@ export class ApprovalReview {
     } finally {
       if (current()) this.busy = null;
     }
+    return recorded;
   };
 }

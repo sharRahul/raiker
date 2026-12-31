@@ -136,7 +136,7 @@ test("RT-1114B-06 no focus frame after reload, and Terminal facts stack", async 
   expect(outline).toBe("none");
 
   await page.goto(`${BASE}/#/build`);
-  await page.getByRole("button", { name: "Show the governed terminal" }).click();
+  await page.getByRole("button", { name: "Show the terminal" }).click();
   const posture = page.locator("#artifact-panel-terminal div.posture").first();
   await expect(posture).toBeVisible({ timeout: 30_000 });
   expect(await posture.evaluate((node) => getComputedStyle(node).display)).toBe("grid");

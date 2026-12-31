@@ -111,14 +111,14 @@ async def move_import(request: Request) -> dict[str, Any]:
         raise refusal(422, "move_passphrase_required")
     declared = int(request.headers.get("content-length") or 0)
     if declared > MAX_BYTES:
-        raise refusal(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "move_file_too_large")
+        raise refusal(status.HTTP_413_CONTENT_TOO_LARGE, "move_file_too_large")
     blob = await request.body()
     try:
         result = await asyncio.to_thread(import_move, _workspace(request), blob, passphrase)
     except MoveError as exc:
         code = {
             "move_workspace_in_use": status.HTTP_409_CONFLICT,
-            "move_file_too_large": status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            "move_file_too_large": status.HTTP_413_CONTENT_TOO_LARGE,
         }.get(exc.reason, 422)
         raise refusal(code, exc.reason) from exc
     return serialize_dto(

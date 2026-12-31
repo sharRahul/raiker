@@ -85,6 +85,7 @@ export type AlwaysAllowOffer = {
   approval_id: string;
   kind: string | null;
   subject: string | null;
+  rules_apply: boolean;
 };
 
 /** The owner's answer to a mid-turn question (ADD-22). */
@@ -121,6 +122,8 @@ export type ApprovalDetailView = {
   metadata_only_notice: string;
   executes_on_approval: boolean;
   execution_evidence: Record<string, unknown>;
+  outside_repository: string[];
+  repository_folder: string | null;
 };
 
 /** The proposal a turn parked on. Nothing has run; ``expected_effect`` says what will. */
@@ -350,6 +353,7 @@ export type BackupRestored = {
   counts: Record<string, number>;
   command: string;
   deletions_applied: Record<string, number>;
+  deletions_checked: boolean;
 };
 
 export type BackupTreeView = {
@@ -562,6 +566,21 @@ export type BuildCheckRow = {
   cwd: string | null;
 };
 
+/** Which file a path means for a Build turn, before the turn runs. */
+export type BuildFileTarget = {
+  requested: string;
+  path: string | null;
+  exists: boolean;
+  repository: string | null;
+  others: BuildFileTargetOther[];
+};
+
+/** Another file with the same name, and which folder it is in. */
+export type BuildFileTargetOther = {
+  where: "project" | "workspace";
+  path: string;
+};
+
 /** BR-D01 — one file the turn wrote, read back from disk after the turn. */
 export type BuildReadBackRow = {
   path: string;
@@ -739,6 +758,7 @@ export type ChannelCapabilities = {
   buttons: boolean;
   typing_indicator: boolean;
   max_text_chars: number;
+  max_messages: number;
   authentication: string;
 };
 
@@ -791,6 +811,25 @@ export type ChannelEnvRequirement = {
   secret: boolean;
   required: boolean;
   present: boolean;
+  source?: "environment" | "raiker" | null;
+  storable?: boolean;
+};
+
+/** A message kept because Raiker could not handle it: who sent it, and its start. */
+export type ChannelFailedMessage = {
+  failed_id: string;
+  sender_id: string;
+  sender_label: string | null;
+  preview: string;
+  attempts: number;
+  created_at: string;
+};
+
+/** A message Raiker had kept because it could not handle it is off the list. */
+export type ChannelFailedMessageSettled = {
+  ok: boolean;
+  failed_id: string;
+  outcome: "retried" | "discarded";
 };
 
 /** An inbound message recorded; quarantined unless the route carried it somewhere. */
@@ -818,6 +857,13 @@ export type ChannelLastTest = {
   reason_code: string | null;
 };
 
+/** What the host's own receiver is doing, for a channel nothing pushes to. */
+export type ChannelListener = {
+  state: "off" | "waiting" | "connecting" | "listening" | "unreachable";
+  reason_code: string | null;
+  since: string;
+};
+
 /** Paired is not enabled: that is a second decision. */
 export type ChannelPaired = {
   ok: boolean;
@@ -837,6 +883,19 @@ export type ChannelPausedSet = {
   pairing_id: string;
   paused: boolean;
   revision?: string;
+};
+
+/** The persona turns from this channel answer as; ``None`` for none. */
+export type ChannelPersonaRequest = {
+  persona_id?: string | null;
+  expected_revision?: string | null;
+};
+
+export type ChannelPersonaSet = {
+  ok: boolean;
+  pairing_id: string;
+  persona_id: string | null;
+  revision: string;
 };
 
 /** One connector profile, and each separate fact about it (BUG-225). */
@@ -865,16 +924,21 @@ export type ChannelProfile = {
   owner_sender_id: string | null;
   approval_relay_enabled: boolean;
   sender_routes?: SenderRoute[];
+  persona_id?: string | null;
+  toolset_id?: string | null;
   supports_side_questions: boolean;
   supports_interrupts: boolean;
   supports_approvals: boolean;
   env_requirements: ChannelEnvRequirement[];
+  sender_help?: string | null;
+  listener?: ChannelListener | null;
   target_session_title: string | null;
   destination: ChannelDestination;
   last_test: ChannelLastTest | null;
   route_scope: ChannelRouteScope;
   receipts: ChannelReceipt[];
   deliveries_to_review?: ChannelReceipt[];
+  failed_messages?: ChannelFailedMessage[];
   capabilities: ChannelCapabilities | null;
 };
 
@@ -912,6 +976,7 @@ export type ChannelReplySent = {
   connector_id?: string;
   channel_type?: string;
   sent_bytes?: number;
+  messages?: number;
   status?: number;
   signed?: boolean;
   provider_message_id?: string | null;
@@ -929,7 +994,7 @@ export type ChannelRoutePreview = {
 
 /** UX-MSG-05 — what the stored route actually does, stated by the server. */
 export type ChannelRouteScope = {
-  conversation_scope: "direct_and_group" | "endpoint";
+  conversation_scope: "direct_and_group" | "direct" | "endpoint";
   mention_required: boolean;
   thread_mapping: "none" | "one_conversation" | "new_conversation_each_message";
   starts_work: "nobody" | "owner_only" | "any_allowed_sender";
@@ -951,6 +1016,19 @@ export type ChannelRoutingSet = {
   pairing_id: string;
   routing_mode: "record_only" | "new_turn" | "side_question" | "interrupt";
   revision?: string;
+};
+
+/** A channel token saved or removed — its name and where one now comes from. */
+export type ChannelSecretChanged = {
+  ok: boolean;
+  connector_id: string;
+  name: string;
+  source: "environment" | "raiker" | null;
+};
+
+/** A channel's bot token. Written to the encrypted vault, returned by no read. */
+export type ChannelSecretRequest = {
+  value: string;
 };
 
 export type ChannelSenderRoute = {
@@ -997,6 +1075,7 @@ export type ChannelTestDelivered = {
   connector_id: string;
   channel_type: string;
   sent_bytes: number;
+  messages: number;
   status: number;
   signed: boolean;
   provider_message_id?: string | null;
@@ -1006,6 +1085,19 @@ export type ChannelTestDelivered = {
 export type ChannelTestDeliveryRequest = {
   connector_id: string;
   text?: string;
+};
+
+/** The toolset turns from this channel use; ``None`` for all tools. */
+export type ChannelToolsetRequest = {
+  toolset_id?: string | null;
+  expected_revision?: string | null;
+};
+
+export type ChannelToolsetSet = {
+  ok: boolean;
+  pairing_id: string;
+  toolset_id: string | null;
+  revision: string;
 };
 
 export type ChannelUnpaired = {
@@ -1667,7 +1759,7 @@ export type ConnectorOperation = {
   compensation?: ConnectorCompensation;
 };
 
-/** QUI-P04 — Read only, Ask before changes, or Custom. */
+/** QUI-P04 — Read only, Ask first, or Custom. */
 export type ConnectorPresetRequest = {
   preset: string;
 };
@@ -2489,6 +2581,7 @@ export type DiagnosticsView = {
   search_indexes: SearchIndexHealth[];
   scheduler_queue: SchedulerQueue;
   storage_space: StorageSpace;
+  deletions_not_recorded: number | null;
   memory_pressure: MemoryPressure;
   model_profile_source: ModelProfileSource;
   scope_note: string;
@@ -3279,6 +3372,7 @@ export type HardwareProfile = {
 
 /** Liveness, and whether the encrypted store opens (BUG-86). */
 export type HealthView = {
+  app: "raiker";
   status: "ok" | "degraded";
   store: "ok" | "unavailable";
   reason: string;
@@ -4013,6 +4107,7 @@ export type LimitRuleLimits = {
 /** QUI-P03 — the limits of an Allow-with-limits rule made from an approval. */
 export type LimitRuleRequest = {
   limits?: Record<string, unknown>;
+  this_command?: boolean;
 };
 
 /** QUI-P09 — the same narrow action, allowed again and again. */
@@ -4035,6 +4130,14 @@ export type LimitWindow = {
   used_percent: number;
   window_minutes: number | null;
   resets_at: string | null;
+};
+
+/** The turn running in a thread at the moment it was read. */
+export type LiveTurnView = {
+  turn_id: string;
+  started_at: string;
+  persona: string;
+  model: string;
 };
 
 /** Install (or replace) the llama.cpp engine Raiker manages. */
@@ -4103,6 +4206,27 @@ export type LocalModelView = {
   size_bytes: number;
   indexed_at: string;
   format: "gguf" | "mlx";
+};
+
+/** One reviewed model: its exact tag, and what it needs. */
+export type LocalPick = {
+  model: string;
+  name: string;
+  parameters: string;
+  download_bytes: number;
+  min_memory_gb: number;
+  source: string;
+};
+
+/** The recommendation for this machine, and the one thing to do next. */
+export type LocalPickView = {
+  state: "ready" | "installed" | "no_fit" | "no_disk" | "server_missing" | "server_stopped";
+  pick: LocalPick | null;
+  profile_id: string;
+  installed_model: string | null;
+  memory_bytes: number | null;
+  free_bytes: number | null;
+  needed_bytes: number | null;
 };
 
 /** A workspace folder referenced as a repository, and its map if one was built. */
@@ -4549,6 +4673,18 @@ export type MemoryCorrected = {
   supersedes_memory_id: string;
 };
 
+export type MemoryDecisionItem = {
+  candidate_id: string;
+  expected_decision?: string;
+};
+
+/** One decision on several suggestions. */
+export type MemoryDecisionsRequest = {
+  decision: string;
+  reason?: string | null;
+  items: MemoryDecisionItem[];
+};
+
 export type MemoryExport = {
   ok: boolean;
   memories: MemoryControlView[];
@@ -4705,6 +4841,7 @@ export type MemoryProposal = {
   source_session_id: string;
   source_turn_id: string;
   source_role: string;
+  own_decision: string | null;
 };
 
 /** What a purge removes, and the id the owner must send back to confirm it. */
@@ -4742,6 +4879,12 @@ export type MemoryRelationshipProposal = {
   extractor_version: string;
   decision: "needs_user_review";
   created_at: string;
+};
+
+/** Undo of one decision; ``memory_id`` names what an approval kept. */
+export type MemoryReopenRequest = {
+  expected_decision: string;
+  memory_id?: string | null;
 };
 
 export type MemoryScopeChanged = {
@@ -4815,6 +4958,22 @@ export type MfaEnrollmentView = {
 export type MfaVerifyRequest = {
   ticket: string;
   code: string;
+};
+
+/** What one exact model proved it can do for Build, and the evidence for it. */
+export type ModelCapabilityCheck = {
+  profile_id: string;
+  model: string;
+  tested: boolean;
+  reachable: boolean | null;
+  chat: boolean | null;
+  direct_read: boolean | null;
+  native_tools: "verified" | "as_text" | "not_called" | "refused" | "failed" | null;
+  reason_code: string | null;
+  evidence: string[];
+  advice: string[];
+  checked_at: string | null;
+  verified_at: string | null;
 };
 
 export type ModelCapacities = {
@@ -5183,6 +5342,15 @@ export type NativeUsageView = {
   checked_at: string | null;
   expires_at: string | null;
   metrics: NativeUsageMetricView[];
+};
+
+/** A newer version the owner downloads; this copy cannot install it itself. */
+export type NewVersionView = {
+  version: string;
+  url: string;
+  size: number | null;
+  notes: string | null;
+  released_at: string | null;
 };
 
 /** The one thing that moves the first unfinished step forward. */
@@ -5631,6 +5799,7 @@ export type PersonaRequest = {
   instructions: string;
   model_profile?: string | null;
   model?: string | null;
+  color?: string;
   tool_ceiling?: string[] | null;
 };
 
@@ -5639,6 +5808,7 @@ export type PersonaView = {
   name: string;
   description: string;
   instructions: string;
+  color: string;
   model_profile: string | null;
   model: string | null;
   tool_ceiling: string[] | null;
@@ -6035,7 +6205,10 @@ export type PromptRequest = {
   model_profile?: string | null;
   retry_of_turn_id?: string | null;
   persona_id?: string | null;
+  toolset_id?: string | null;
   model?: string | null;
+  shown_model_profile?: string | null;
+  shown_model?: string | null;
   reasoning_effort?: string | null;
   max_tool_calls?: number | null;
   capability_modes?: Record<string, string> | null;
@@ -6051,6 +6224,19 @@ export type ProposalDecided = {
   decision: string;
   memory_id?: string;
   relationship_proposals?: number;
+};
+
+/** One of several decided together; no reason means it failed, not refused. */
+export type ProposalResult = {
+  candidate_id: string;
+  ok: boolean;
+  reason_code: string | null;
+  memory_id: string | null;
+};
+
+export type ProposalsDecided = {
+  ok: boolean;
+  results: ProposalResult[];
 };
 
 /** Safe outcome for one provider in an explicit catalogue refresh. */
@@ -6095,6 +6281,8 @@ export type ProviderModelListView = {
   models: string[];
   remembered: boolean;
   listed_at: string | null;
+  published: boolean;
+  without_tools: string[];
 };
 
 export type ProviderWeeklyUsage = {
@@ -6249,6 +6437,7 @@ export type RecoveryRestored = {
   quarantine: string;
   counts: Record<string, number>;
   deletions_applied: Record<string, number>;
+  deletions_checked: boolean;
 };
 
 export type RecoveryRowView = {
@@ -6463,6 +6652,7 @@ export type ResolveApprovalRequest = {
   approve: boolean;
   reason: string;
   accepted_hunks?: string[] | null;
+  feedback?: string | null;
 };
 
 export type ResolvedExecutable = {
@@ -6994,7 +7184,10 @@ export type SetupCheck = {
   data: Record<string, unknown>;
 };
 
+/** The one named model that fits; every field but ``note`` is empty when none does. */
 export type SetupLocalModelAdvice = {
+  model: string;
+  name: string;
   parameters: string;
   download: string;
   note: string;
@@ -7063,6 +7256,20 @@ export type SideTaskModelsSet = {
 
 export type SignInRequest = {
   method?: "device" | "browser";
+};
+
+/** How far the owner is with linking Signal, and the code to scan while there is one. */
+export type SignalSetup = {
+  ok: boolean;
+  installed: boolean;
+  version: string | null;
+  number: string | null;
+  source: "environment" | "raiker" | null;
+  running: boolean | null;
+  found_numbers: string[];
+  link_state: "idle" | "starting" | "scan" | "linked" | "failed";
+  link_reason_code: string | null;
+  code: number[][] | null;
 };
 
 /** FIXED-1439 — the approved memory a proposal closely repeats. */
@@ -7423,6 +7630,7 @@ export type TaskCreateRequest = {
   max_run_minutes?: number | null;
   deliver_to?: string | null;
   deliver_consent?: boolean;
+  persona_id?: string | null;
 };
 
 /** One task at its own address, with the attempts behind its status. */
@@ -7472,6 +7680,13 @@ export type TaskReceipt = {
   reads: Record<string, number>;
   changes: TurnReceiptLine[];
   left_computer: string[];
+  duration_ms: number | null;
+  tokens_per_second: number | null;
+};
+
+export type TaskResultsSeen = {
+  ok: boolean;
+  task_id: string;
 };
 
 /** The owner's retry of a parked run (BUG-25); ``task_status`` and ``summary`` once it ran. */
@@ -7520,6 +7735,8 @@ export type TaskView = {
   max_run_minutes: number;
   max_tool_calls: number | null;
   max_run_cost_usd: number | null;
+  persona_id: string | null;
+  results_unseen: number;
   phase: string;
 };
 
@@ -7674,6 +7891,42 @@ export type ToolReadinessView = {
   remediation_route?: string;
 };
 
+export type ToolsetList = {
+  toolsets: ToolsetView[];
+  tools: ToolsetTool[];
+  selected_id: string | null;
+};
+
+export type ToolsetRemoved = {
+  ok: boolean;
+  toolset_id: string;
+  conversations: number;
+};
+
+/** A named toolset as the owner wrote it. Validated in `raiker.toolsets`. */
+export type ToolsetRequest = {
+  name: string;
+  description?: string;
+  tools: string[];
+};
+
+export type ToolsetTool = {
+  tool: string;
+  label: string;
+  group: string;
+};
+
+export type ToolsetView = {
+  toolset_id: string;
+  name: string;
+  description: string;
+  tools: string[];
+  builtin: boolean;
+  problem: string | null;
+  used_by_channels: string[];
+  used_by_conversations: number;
+};
+
 export type TranscriptFile = {
   filename: string;
   media_type: string;
@@ -7766,6 +8019,19 @@ export type TurnReceipt = {
   left_computer: string[];
   output_tokens: number;
   tokens_per_second: number | null;
+  duration_ms: number | null;
+  stages: TurnReceiptStage[];
+  files: string[];
+  failed_reads: TurnReceiptFailedRead[];
+  toolset: TurnReceiptToolset | null;
+};
+
+/** A file read that did not happen, and how often the turn tried it. */
+export type TurnReceiptFailedRead = {
+  path: string;
+  reason: string;
+  times: number;
+  suggestions: string[];
 };
 
 /** MD-5 — the candidate a fallback replaced, and the reason code it gave. */
@@ -7778,6 +8044,19 @@ export type TurnReceiptFallback = {
 export type TurnReceiptLine = {
   label: string;
   approved_at: string | null;
+};
+
+/** How long one part of a turn took. */
+export type TurnReceiptStage = {
+  stage: "model_load" | "prompt" | "waiting" | "file_read" | "tools" | "writing";
+  ms: number;
+  reported: boolean;
+};
+
+/** The named toolset a turn was limited to. */
+export type TurnReceiptToolset = {
+  name: string;
+  problem: string | null;
 };
 
 /** One cited source, opened at the passage the turn used (C4). */
@@ -7862,6 +8141,8 @@ export type UpdateApplyResult = {
   targets: ReleaseTargetView[];
   last_check: LastUpdateCheck | null;
   workspace_schema_generation: number | null;
+  download: NewVersionView | null;
+  notify: boolean;
   ok: boolean;
   updating: boolean;
   version?: string;
@@ -7885,6 +8166,8 @@ export type UpdateCheckResult = {
   targets: ReleaseTargetView[];
   last_check: LastUpdateCheck | null;
   workspace_schema_generation: number | null;
+  download: NewVersionView | null;
+  notify: boolean;
   ok: boolean;
 };
 
@@ -7932,6 +8215,19 @@ export type UpdateGoalPlanRequest = {
   steps?: GoalStepInput[];
 };
 
+/** The new-version pop-up: whether to show it, and what **Update** does. */
+export type UpdateNotice = {
+  enabled: boolean;
+  version: string | null;
+  show: boolean;
+  download: NewVersionView | null;
+};
+
+export type UpdateNoticeRequest = {
+  enabled?: boolean | null;
+  later_version?: string | null;
+};
+
 /** Provenance, channel and recovery points; ``not_checked`` is not an assurance. */
 export type UpdateStatusView = {
   state: "source_checkout" | "no_channel" | "unsigned_build" | "not_checked" | "up_to_date" | "available" | "unreachable";
@@ -7944,6 +8240,8 @@ export type UpdateStatusView = {
   targets: ReleaseTargetView[];
   last_check: LastUpdateCheck | null;
   workspace_schema_generation: number | null;
+  download: NewVersionView | null;
+  notify: boolean;
 };
 
 /** An image or document uploaded through ``POST /api/attachments``. */
@@ -8209,11 +8507,13 @@ export type WorkThreadView = {
   pinned: boolean;
   archived: boolean;
   tags: string[];
+  incognito: boolean;
+  live_turn: LiveTurnView | null;
 };
 
 /** The root filesystem tarball to import as Raiker's WSL2 distribution. */
 export type WslSetupRequest = {
-  rootfs_path: string;
+  rootfs_path?: string | null;
 };
 
 /** One typed wrapper per verified operation, on the shared transport core. */
@@ -8326,6 +8626,8 @@ export const contract = {
     call<BrainSourceUploaded>("POST", "/api/brain/sources/upload", { body }),
   getBuildBoundary: (query: { project_id?: string } = {}) =>
     request<ExecutionBoundaryView>(withQuery("/api/build/boundary", query)),
+  getBuildFileTarget: (query: { path: string; project_id?: string }) =>
+    request<BuildFileTarget>(withQuery("/api/build/file-target", query)),
   listCapabilityGates: () =>
     request<CapabilityGateView[]>("/api/capability-gates"),
   getCapabilityGate: (capability: string) =>
@@ -8354,6 +8656,10 @@ export const contract = {
     call<ChannelDeliveryReviewed>("POST", `/api/channels/deliveries/${encodeURIComponent(receiptId)}/reviewed`),
   sendHeldChannelReply: (receiptId: string) =>
     call<ChannelReplySent>("POST", `/api/channels/deliveries/${encodeURIComponent(receiptId)}/send`),
+  discardFailedChannelMessage: (failedId: string) =>
+    call<ChannelFailedMessageSettled>("DELETE", `/api/channels/failed-messages/${encodeURIComponent(failedId)}`),
+  retryFailedChannelMessage: (failedId: string) =>
+    call<ChannelFailedMessageSettled>("POST", `/api/channels/failed-messages/${encodeURIComponent(failedId)}/retry`),
   pairChannel: (body: PairChannelRequest) =>
     call<ChannelPaired>("POST", "/api/channels/pairings", { body }),
   unpairChannel: (pairingId: string, query: { expected_revision?: string } = {}) =>
@@ -8364,6 +8670,8 @@ export const contract = {
     call<ChannelEnabledSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/enabled`, { body }),
   setChannelPaused: (pairingId: string, body: ChannelPausedRequest) =>
     call<ChannelPausedSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/paused`, { body }),
+  setChannelPersona: (pairingId: string, body: ChannelPersonaRequest) =>
+    call<ChannelPersonaSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/persona`, { body }),
   previewChannelRoute: (pairingId: string, query: { sender_id: string }) =>
     request<ChannelRoutePreview>(withQuery(`/api/channels/pairings/${encodeURIComponent(pairingId)}/route-preview`, query)),
   setChannelRouting: (pairingId: string, body: ChannelRoutingRequest) =>
@@ -8372,10 +8680,22 @@ export const contract = {
     call<ChannelSenderRoutesSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/sender-routes`, { body }),
   setChannelSenders: (pairingId: string, body: ChannelSendersRequest) =>
     call<ChannelSendersSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/senders`, { body }),
+  setChannelToolset: (pairingId: string, body: ChannelToolsetRequest) =>
+    call<ChannelToolsetSet>("PUT", `/api/channels/pairings/${encodeURIComponent(pairingId)}/toolset`, { body }),
+  cancelSignalLink: () =>
+    call<SignalSetup>("DELETE", "/api/channels/signal/link"),
+  linkSignal: () =>
+    call<SignalSetup>("POST", "/api/channels/signal/link"),
+  signalSetup: () =>
+    request<SignalSetup>("/api/channels/signal/setup"),
   receiveApprovalResponse: (connectorId: string, body: ChannelApprovalResponse, xRaikerChannelSecret?: string) =>
     call<ApprovalRelayAnswered>("POST", `/api/channels/${encodeURIComponent(connectorId)}/approval-response`, { body, headers: { "x-raiker-channel-secret": xRaikerChannelSecret } }),
   receiveInbound: (connectorId: string, body: InboundChannelMessage, xRaikerChannelSecret?: string, idempotencyKey?: string, xRaikerTimestamp?: string, xRaikerSignature?: string) =>
     call<ChannelInboundAccepted>("POST", `/api/channels/${encodeURIComponent(connectorId)}/inbound`, { body, headers: { "x-raiker-channel-secret": xRaikerChannelSecret, "idempotency-key": idempotencyKey, "x-raiker-timestamp": xRaikerTimestamp, "x-raiker-signature": xRaikerSignature } }),
+  removeChannelSecret: (connectorId: string, name: string) =>
+    call<ChannelSecretChanged>("DELETE", `/api/channels/${encodeURIComponent(connectorId)}/secrets/${encodeURIComponent(name)}`),
+  setChannelSecret: (connectorId: string, name: string, body: ChannelSecretRequest) =>
+    call<ChannelSecretChanged>("PUT", `/api/channels/${encodeURIComponent(connectorId)}/secrets/${encodeURIComponent(name)}`, { body }),
   receiveTelegram: (connectorId: string, body: Record<string, unknown>, xTelegramBotApiSecretToken?: string) =>
     call<ChannelInboundAccepted | ChannelUpdateIgnored>("POST", `/api/channels/${encodeURIComponent(connectorId)}/telegram`, { body, headers: { "x-telegram-bot-api-secret-token": xTelegramBotApiSecretToken } }),
   searchChatHistory: (query: { q: string }) =>
@@ -8670,6 +8990,8 @@ export const contract = {
     call<GoalView>("PUT", `/api/goals/${encodeURIComponent(goalId)}/plan`, { body }),
   resumeGoal: (goalId: string, body: GoalActionRequest) =>
     call<GoalView>("POST", `/api/goals/${encodeURIComponent(goalId)}/resume`, { body }),
+  retryGoal: (goalId: string, body: GoalActionRequest) =>
+    call<GoalView>("POST", `/api/goals/${encodeURIComponent(goalId)}/retry`, { body }),
   startGoal: (goalId: string, body: GoalActionRequest) =>
     call<GoalView>("POST", `/api/goals/${encodeURIComponent(goalId)}/start`, { body }),
   stopGoal: (goalId: string, body: GoalActionRequest) =>
@@ -8704,6 +9026,10 @@ export const contract = {
     call<UpdateApplyResult | UpdateDeferred>("POST", "/api/host/update/apply", { body }),
   checkUpdate: () =>
     call<UpdateCheckResult>("POST", "/api/host/update/check"),
+  updateNotice: () =>
+    call<UpdateNotice>("POST", "/api/host/update/notice"),
+  setUpdateNotice: (body: UpdateNoticeRequest) =>
+    call<UpdateNotice>("PUT", "/api/host/update/notice", { body }),
   saveHuggingFaceCredential: (body: HuggingFaceCredentialRequest) =>
     call<HuggingFaceCredentialSaved>("PUT", "/api/hugging-face/credential", { body }),
   downloadHuggingFaceModel: (body: HuggingFaceSelectionRequest) =>
@@ -8758,6 +9084,8 @@ export const contract = {
     call<LibraryPinned>("PUT", `/api/library/pins/${encodeURIComponent(pinId)}/project`, { body }),
   limitRuleSuggestions: () =>
     request<LimitRuleSuggestions>("/api/limit-rules/suggestions"),
+  getLocalModelPick: () =>
+    request<LocalPickView>("/api/local-model-pick"),
   getLlamaRuntime: (query: { refresh?: boolean } = {}) =>
     request<LlamaRuntimeOverview>(withQuery("/api/local-runtime/llama-cpp", query)),
   installLlamaRuntime: (body: LlamaCppInstallRequest) =>
@@ -8896,8 +9224,12 @@ export const contract = {
     request<MemoryProposal[]>("/api/memory/proposals"),
   proposeMemoryFromCorrection: (body: CorrectionMemoryRequest) =>
     call<CorrectionProposed>("POST", "/api/memory/proposals", { body }),
+  decideMemoryProposals: (body: MemoryDecisionsRequest) =>
+    call<ProposalsDecided>("POST", "/api/memory/proposals/decisions", { body }),
   decideMemoryProposal: (candidateId: string, body: Record<string, unknown>) =>
     call<ProposalDecided>("POST", `/api/memory/proposals/${encodeURIComponent(candidateId)}/decision`, { body }),
+  reopenMemoryProposal: (candidateId: string, body: MemoryReopenRequest) =>
+    call<ProposalDecided>("POST", `/api/memory/proposals/${encodeURIComponent(candidateId)}/reopen`, { body }),
   setMemoryRecallMode: (body: Record<string, unknown>) =>
     call<RecallModeSet>("PUT", "/api/memory/recall-mode", { body }),
   reconcileMemoryIndexes: () =>
@@ -9026,6 +9358,10 @@ export const contract = {
     request<WeeklyUsage>(withQuery("/api/models/weekly-usage", query)),
   setAvailableModels: (profileId: string, body: AvailableModelsRequest) =>
     call<AvailableModelsSet>("PUT", `/api/models/${encodeURIComponent(profileId)}/available-models`, { body }),
+  readModelCapabilityCheck: (profileId: string, query: { model: string }) =>
+    request<ModelCapabilityCheck>(withQuery(`/api/models/${encodeURIComponent(profileId)}/capability-check`, query)),
+  runModelCapabilityCheck: (profileId: string, body: ServerCheckRequest) =>
+    call<ModelCapabilityCheck>("POST", `/api/models/${encodeURIComponent(profileId)}/capability-check`, { body }),
   setModelCapacity: (profileId: string, body: Record<string, unknown>) =>
     call<CapacitySet>("PUT", `/api/models/${encodeURIComponent(profileId)}/capacity`, { body }),
   setModelConnection: (profileId: string, body: ModelConnectionRequest) =>
@@ -9356,6 +9692,8 @@ export const contract = {
     call<TaskView>("PUT", `/api/tasks/${encodeURIComponent(taskId)}/draft`, { body }),
   getTaskReceipt: (taskId: string) =>
     request<TaskReceipt>(`/api/tasks/${encodeURIComponent(taskId)}/receipt`),
+  markTaskResultsSeen: (taskId: string) =>
+    call<TaskResultsSeen>("POST", `/api/tasks/${encodeURIComponent(taskId)}/results-seen`),
   resumeTask: (taskId: string) =>
     call<TaskResumed>("POST", `/api/tasks/${encodeURIComponent(taskId)}/resume`),
   runTask: (taskId: string) =>
@@ -9372,6 +9710,14 @@ export const contract = {
     call<TelemetryCadenceSet>("PUT", `/api/telemetry/destinations/${encodeURIComponent(destinationId)}/cadence`, { body }),
   runTelemetryExport: (destinationId: string) =>
     call<TelemetryExportRun>("POST", `/api/telemetry/destinations/${encodeURIComponent(destinationId)}/export`),
+  listToolsets: (query: { session_id?: string } = {}) =>
+    request<ToolsetList>(withQuery("/api/toolsets", query)),
+  createToolset: (body: ToolsetRequest) =>
+    call<ToolsetView>("POST", "/api/toolsets", { body }),
+  deleteToolset: (toolsetId: string) =>
+    call<ToolsetRemoved>("DELETE", `/api/toolsets/${encodeURIComponent(toolsetId)}`),
+  updateToolset: (toolsetId: string, body: ToolsetRequest) =>
+    call<ToolsetView>("PUT", `/api/toolsets/${encodeURIComponent(toolsetId)}`, { body }),
   exchangeTraySession: (body: TraySessionRequest) =>
     call<TraySession>("POST", "/api/tray/session", { body }),
   getTurn: (turnId: string) =>

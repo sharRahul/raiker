@@ -195,6 +195,8 @@ class BackupRestored(TypedDict):
     command: str
     #: DEC-24 step 5 — deletions recorded after the backup, applied to the copy.
     deletions_applied: dict[str, int]
+    #: False when Raiker could not check that every later deletion was applied.
+    deletions_checked: bool
 
 
 class SchedulerQueue(TypedDict):
@@ -335,6 +337,9 @@ class DiagnosticsView(View):
     storage_space: StorageSpace = field(
         default_factory=lambda: StorageSpace(state="unknown", free_bytes=None, total_bytes=None)
     )
+    # Deletions not yet written outside the database, which a restore could undo;
+    # null when that could not be read.
+    deletions_not_recorded: int | None = 0
     # DEC-24 step 1 — resource pressure: memory left on this machine.
     memory_pressure: MemoryPressure = field(
         default_factory=lambda: MemoryPressure(state="unknown", available_bytes=None, total_bytes=None)

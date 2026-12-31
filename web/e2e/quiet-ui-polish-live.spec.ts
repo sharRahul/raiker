@@ -73,19 +73,20 @@ async function pendingApprovalId(page: Page): Promise<string> {
   return id;
 }
 
-test("RT-QUI-57 — the lock screen carries the open ring and the lowercase wordmark (QUI-V03, QUI-V04)", async ({ page }) => {
+test("RT-QUI-57 — the lock screen carries the Raiker Raven and the lowercase wordmark (QUI-V03, QUI-V04)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/`);
   await expect(page.getByText("Checking Raiker…")).toBeHidden({ timeout: 30_000 });
-  const ring = page.getByRole("img", { name: "Raiker" });
-  await expect(ring).toHaveCount(1);
-  await expect(ring.locator("path")).toHaveAttribute("stroke-linecap", "round");
+  const raven = page.getByRole("img", { name: "Raiker" });
+  await expect(raven).toHaveCount(1);
+  await expect(raven).toHaveAttribute("src", /raiker-mark(-dark)?\.png/);
+  await expect(raven).toHaveJSProperty("naturalWidth", 384);
   await expect(page.locator(".lock-header .brand")).toHaveText("raiker");
   // The eye-orb render and its orbit rings are gone.
   await expect(page.locator(".orbit, .core-img")).toHaveCount(0);
   const icon = await page.request.get(`${BASE}/favicon-32x32.png`);
   expect(icon.ok()).toBe(true);
-  await capture(page, `${SHOTS}/57-lock-screen-open-ring.png`);
+  await capture(page, `${SHOTS}/57-lock-screen-raven.png`);
 });
 
 test("RT-QUI-58 — Quick Entry before sign-in asks to sign in first", async ({ browser }) => {
@@ -108,11 +109,10 @@ test("RT-QUI-59 — Home offers the model Chat already uses as the default (BUG-
   await open(page, "#/models");
   await page.getByRole("button", { name: "Add model" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add model" });
-  await dialog.getByRole("button", { name: /An account I have/ }).click();
-  const card = dialog.locator("article.provider-card").filter({ hasText: "Anthropic" }).first();
+  await dialog.getByRole("button", { name: /^Anthropic/ }).click();
+  const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(KEY);
     if (WORKSPACE_ID) {
       await page.getByRole("button", { name: "Advanced" }).last().click();
@@ -123,7 +123,7 @@ test("RT-QUI-59 — Home offers the model Chat already uses as the default (BUG-
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 90_000 });
   await keepModelAvailable(page, card, MODEL);
   // Deliberately not made the default here: the default is what this case is about.
-  const review = dialog.getByRole("region", { name: "3 · Review" });
+  const review = dialog.getByRole("region", { name: "Ready to use" });
   await review.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
 
@@ -154,8 +154,8 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await chooseModelForTurn(page, /Haiku|claude/i);
   const chip = page.getByRole("button", { name: /^How much Raiker does without asking:/ });
   await chip.click();
-  await page.getByRole("radio", { name: /Ask before changes/ }).click();
-  await expect(chip).toHaveAttribute("aria-label", /Ask before changes$/);
+  await page.getByRole("radio", { name: /Ask first/ }).click();
+  await expect(chip).toHaveAttribute("aria-label", /Ask first$/);
   await page.getByLabel("Prompt", { exact: true }).fill("Reply with the single word CAREFUL.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await finished(page);
@@ -170,7 +170,7 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
   await second.goto(`${BASE}/#/new-chat?session=${session}`);
   await settled(second);
   const otherChip = second.getByRole("button", { name: /^How much Raiker does without asking:/ });
-  await expect(otherChip).toHaveAttribute("aria-label", /Ask before changes$/, { timeout: 60_000 });
+  await expect(otherChip).toHaveAttribute("aria-label", /Ask first$/, { timeout: 60_000 });
   await capture(second, `${SHOTS}/60-careful-on-a-second-browser.png`, second.locator(".footer-facts"));
   await other.close();
 });
@@ -194,21 +194,21 @@ test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is nam
   await capture(page, `${SHOTS}/61-recovery.png`);
 });
 
-test("RT-QUI-62 — Memory: Recall is part of Controls and the map opens from a search (QUI-L12)", async ({ page }) => {
+test("RT-QUI-62 — Memory: Recall is part of Controls and the map is a tab (QUI-L12)", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
   await open(page, "#/memory");
   const tabs = page.getByRole("tablist", { name: "Memory sections" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Memories", "Suggestions", "Sources", "Controls"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Memories", "Suggestions", "Sources", "Controls", "Map"]);
   await open(page, "#/memory?tab=recall");
   await expect(page.getByRole("tab", { name: "Controls" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Incognito session")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Use memory" })).toBeVisible();
   await expect(page.getByText("What Raiker has learned to do")).toBeVisible();
   await capture(page, `${SHOTS}/62-memory-controls-with-recall.png`);
   await open(page, "#/memory?tab=memories");
   await page.getByRole("link", { name: "See on the map" }).click();
   await expect(page.getByRole("heading", { name: "Knowledge Map" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator("main a.back-link")).toHaveAttribute("href", "#/memory?tab=memories");
+  await expect(tabs.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
   await capture(page, `${SHOTS}/62-map-from-memories.png`);
 });
 
@@ -268,7 +268,7 @@ test("RT-QUI-65 — deciding an approval marks its notice read", async ({ page }
     return rows.filter((row) => row.subject_id === approvalId && !row.read).length;
   };
   expect(await unreadFor()).toBe(1);
-  await card.getByRole("button", { name: "Decline" }).click();
+  await card.getByRole("button", { name: "No", exact: true }).click();
   // The turn picks up the decision and the card is settled.
   await expect(
     page.getByRole("region", { name: "Raiker Safety" }).filter({ hasText: "Waiting for your decision" }),

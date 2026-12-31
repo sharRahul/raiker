@@ -32,6 +32,14 @@ export function closeHelp(): void {
   help.open = false;
 }
 
+/** Below this the panel lies over the page; above it, it stands beside it. */
+export const HELP_OVERLAY_QUERY = "(max-width: 1199px)";
+
+/** Moving to another page closes a panel that would cover it. */
+export function closeCoveringHelp(): void {
+  if (help.open && typeof window.matchMedia === "function" && window.matchMedia(HELP_OVERLAY_QUERY).matches) closeHelp();
+}
+
 /** The article an old guide address names (`#/guide?section=memory`), or null. */
 export function helpSlugFromHash(hash: string): string | null {
   return sectionFromHash(hash);

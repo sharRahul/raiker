@@ -39,3 +39,13 @@ it("cancels a queued switch when its view is disposed", async () => {
   await expect(verdict).resolves.toBe(false);
   expect(mayLeave("#/new-chat?session=other")).toBe(true);
 });
+
+it("asks only when the owner could not come back", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const navigation = new ConversationNavigation("new-chat", () => true, () => "working", () => true);
+  const remove = navigation.register();
+  try {
+    await expect(mayLeave("#/new-chat?session=other")).resolves.toBe(false);
+    expect(confirm).toHaveBeenCalledOnce();
+  } finally { remove(); }
+});

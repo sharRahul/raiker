@@ -77,7 +77,7 @@
       <p class="muted" role="status">Opening the source…</p>
     {:else if source !== null}
       {#if source.status === "resolved" && source.resolution_method}
-        <span class="resolution">{RESOLUTION_TEXT[source.resolution_method] ?? "Located by matching text"}</span>
+        <span class="badge located">{RESOLUTION_TEXT[source.resolution_method] ?? "Located by matching text"}</span>
       {/if}
       {#if note}<p class="muted">{note}</p>{/if}
       {#if parts !== null && source.excerpt !== ""}
@@ -136,15 +136,6 @@
   header button {
     margin-left: auto;
   }
-  .resolution {
-    display: inline-block;
-    margin-bottom: var(--space-2);
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    font-size: var(--text-2xs);
-    color: var(--text-3);
-  }
   blockquote {
     margin: 0;
     padding: 0.55rem 0.75rem;
@@ -175,4 +166,5 @@
     margin-top: var(--space-2);
     font-size: var(--text-xs);
   }
+  .located { margin-bottom: var(--space-2); }
 </style>

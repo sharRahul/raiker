@@ -65,7 +65,6 @@ test.afterAll(async () => await context?.close());
 test("the batching model is connected through the product UI", async () => {
   test.setTimeout(180_000);
   const card = await hostedProviderCard(page, BASE, "OpenAI-compatible");
-  await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
   await page.getByRole("button", { name: /Advanced: custom endpoint/ }).click();
   await page.getByPlaceholder("https://…").fill(STUB_ENDPOINT);
   await page.locator(".signin-connect").click();
@@ -145,7 +144,7 @@ test("rejecting the second decision skips its call and offers the third", async 
   await pendingRow(page).getByRole("button", { name: /review/i }).click();
   await expect(page.locator("section.detail").getByText(/decision 2 of 3/i)).toBeVisible();
 
-  await page.getByRole("button", { name: /^(Deny|Reject)/i }).first().click();
+  await page.getByRole("button", { name: "No", exact: true }).first().click();
   await expect(page.getByText(/1 more call from the same batch/i)).toBeVisible({
     timeout: 30_000,
   });

@@ -111,6 +111,10 @@ class HostControl:
     def pause_path(self) -> Path:
         return self.state_dir / "paused.json"
 
+    @property
+    def stop_path(self) -> Path:
+        return self.state_dir / "stop.json"
+
     def _write(self, path: Path, payload: dict[str, Any]) -> None:
         self.state_dir.mkdir(parents=True, exist_ok=True)
         # Written whole then moved into place: a control that half-writes its own
@@ -130,13 +134,17 @@ class HostControl:
 
     def record_start(self, *, pid: int, port: int) -> None:
         """Claim this workspace for this process."""
+        # A request left for an earlier host must not stop this one.
+        self.stop_path.unlink(missing_ok=True)
         self._write(
-            self.record_path, {"pid": pid, "port": port, "started_at": utc_now()}
+            self.record_path,
+            {"pid": pid, "port": port, "started_at": utc_now(), "reads_stop_request": True},
         )
 
     def clear(self) -> None:
         """Forget the running host. Safe to call when there was never one."""
         self.record_path.unlink(missing_ok=True)
+        self.stop_path.unlink(missing_ok=True)
 
     def record(self) -> dict[str, Any]:
         """The recorded host, or ``{}``. A stale record is cleaned up, not returned.
@@ -283,16 +291,27 @@ class HostControl:
         governed work reach a safe boundary. False means there was nothing
         running to stop — which is not a failure, it is the desired end state
         already being true.
+
+        Windows has no such signal: ``os.kill`` there ends the process at once.
+        So the request is left in a file the host reads (`stop_requested`). A
+        host started before that existed is still ended the old way.
         """
         record = self.record()
         pid = record.get("pid")
         if not isinstance(pid, int):
             return False
         try:
+            if _IS_WINDOWS and record.get("reads_stop_request") is True:
+                self._write(self.stop_path, {"pid": pid})
+                return True
             os.kill(pid, getattr(signal, "SIGTERM", signal.SIGINT))
         except (OSError, ValueError):
             return False
         return True
+
+    def stop_requested(self, pid: int) -> bool:
+        """Has another process asked the host running as ``pid`` to stop?"""
+        return self._read(self.stop_path).get("pid") == pid
 
 
 def process_is_alive(pid: int) -> bool:

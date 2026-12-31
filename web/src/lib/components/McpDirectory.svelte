@@ -1,5 +1,5 @@
 <!--
-  Browse connectors, as Claude's connector directory does: official remote MCP
+  Browse connectors: official remote MCP
   servers, each added in one step. Connect adds the server, then opens its own
   sign-in page; the token is kept encrypted on this computer. Its tools still
   wait on its card for you to accept them before Raiker may use them.
@@ -58,9 +58,9 @@
       if (entry.sign_in === "oauth") {
         const started = await api.startMcpSignIn(serverId);
         window.open(started.authorize_url, "_blank", "noopener");
-        notice = `Finish signing in to ${entry.name} in the tab that opened. Then choose Test on its card and review its tools.`;
+        notice = `Finish signing in to ${entry.name} in the tab that opened. Then choose Test on its card under Advanced › MCP servers and review its tools.`;
       } else {
-        notice = `Added ${entry.name}. It reads ${entry.header_value} where Raiker runs; set that, then choose Test on its card.`;
+        notice = `Added ${entry.name}. It reads ${entry.header_value} where Raiker runs; set that, then choose Test on its card under Advanced › MCP servers.`;
       }
       await load();
       onadded?.();
@@ -70,8 +70,8 @@
         code === "mcp_sign_in_needs_loopback"
           ? `${entry.name} was added. Sign-in works when Raiker is opened on this computer; or run raiker mcp login ${entry.id} in a terminal.`
           : code.startsWith("mcp_sign_in_client_required")
-            ? `${entry.name} was added. Google does not let apps register themselves, so it signs in with your own Google OAuth client: open Advanced settings on its card below, enter the client ID and secret of a Google Cloud OAuth client of type Desktop app, and choose Connect. Raiker remembers it for Google.`
-            : `Could not connect ${entry.name}${code ? ` (${code})` : ""}. Check its card below before trying again.`;
+            ? `${entry.name} was added. Google does not let apps register themselves, so it signs in with your own Google OAuth client: open Advanced settings on its card under Advanced › MCP servers, enter the client ID and secret of a Google Cloud OAuth client of type Desktop app, and choose Connect. Raiker remembers it for Google.`
+            : `Could not connect ${entry.name}${code ? ` (${code})` : ""}. Check its card under Advanced › MCP servers before trying again.`;
       await load();
       onadded?.();
     } finally {
@@ -85,7 +85,8 @@
   <h2 id="mcp-directory-h">Browse connectors</h2>
   <p class="intro">
     Official remote MCP servers from each service's own developer. Connect adds one and opens its sign-in;
-    you then accept the tools Raiker may use on its card.
+    you then accept the tools Raiker may use on its card under
+    <a href="#/connections?tab=advanced&kind=mcp">Advanced › MCP servers</a>.
   </p>
   <div class="filters">
     <input class="input" type="search" bind:value={query} placeholder="Search connectors" aria-label="Search connectors" />
@@ -98,7 +99,8 @@
   {#if !entries}
     <p class="muted">Loading connectors…</p>
   {:else if shown.length === 0}
-    <p class="muted">No connector matches. Add any other server under Add custom connector.</p>
+    <p class="muted">No connector matches. Add any other server by its address under
+    <a href="#/connections?tab=advanced&kind=mcp">Advanced › MCP servers</a>.</p>
   {:else}
     <ul class="grid">
       {#each shown as e (e.id)}
@@ -113,7 +115,6 @@
           {:else}
             <button
               class="btn btn-sm"
-              class:btn-primary={!e.already_added}
               type="button"
               onclick={() => connect(e)}
               disabled={busy !== null}
@@ -131,6 +132,9 @@
   .directory { margin-top: var(--space-5); }
   h2 { font-size: var(--text-md); margin: 0 0 var(--space-2); }
   .intro, .muted { color: var(--text-2); font-size: var(--text-sm); }
+  .filters > * { min-width: 0; }
+  .filters .input { flex: 1 1 auto; }
+  .filters .select { flex: 0 1 11rem; }
   .filters { display: flex; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
   .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
   .card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3); display: grid; gap: var(--space-2); grid-template-rows: auto 1fr auto; }

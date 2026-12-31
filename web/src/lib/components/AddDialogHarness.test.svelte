@@ -1,7 +1,7 @@
 <script lang="ts">
   import AddDialog from "./AddDialog.svelte";
 
-  let { onclose = (() => {}) as () => void, chosen = null as string | null } = $props();
+  let { onclose = (() => {}) as () => void, chosen = null as string | null, startCategory = undefined as string | undefined } = $props();
   const options = [
     { id: "gmail", name: "Gmail", description: "Read and draft email", category: "Mail" },
     { id: "slack", name: "Slack", description: "Read channels", category: "Chat" },
@@ -9,6 +9,6 @@
   ];
 </script>
 
-<AddDialog title="Add connection" {options} {chosen} searchLabel="Search services" {onclose}>
+<AddDialog title="Add connection" {options} {chosen} {startCategory} searchLabel="Search services" {onclose}>
   {#snippet steps(option)}<p>Steps for {option.name}</p>{/snippet}
 </AddDialog>

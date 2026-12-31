@@ -87,7 +87,7 @@
   .mode-btn {
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-2);
     background: transparent;
     border: none;

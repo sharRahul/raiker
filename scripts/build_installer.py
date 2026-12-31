@@ -100,6 +100,23 @@ python3 -m venv "$PREFIX/venv"
 """
 
 
+def _linux_launcher(entries: Path, icons: Path, executable: str, target: str) -> None:
+    """Ship the same desktop entry and icon for Debian and the portable AppImage."""
+    from raiker.assets import icon_path
+
+    icon = icon_path()
+    if icon is None:
+        raise InstallerError(f"installer_missing_icon:{target}")
+    icons.mkdir(parents=True, exist_ok=True)
+    entries.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(icon, icons / "raiker.png")
+    (entries / "raiker.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Raiker\n"
+        f"Exec={executable}\nIcon=raiker\nCategories=Utility;\nTerminal=false\n",
+        encoding="utf-8",
+    )
+
+
 def build_deb(payload: Path, record: dict[str, object], out_dir: Path) -> Path:
     if shutil.which("dpkg-deb") is None:
         raise InstallerError("installer_tool_missing:dpkg-deb")
@@ -111,6 +128,11 @@ def build_deb(payload: Path, record: dict[str, object], out_dir: Path) -> Path:
     root = staging / "opt" / "raiker"
     root.parent.mkdir(parents=True)
     shutil.copytree(payload, root)
+
+    share = staging / "usr" / "share"
+    _linux_launcher(
+        share / "applications", share / "icons/hicolor/512x512/apps", "/usr/local/bin/raiker-app", "deb",
+    )
 
     control = staging / "DEBIAN"
     control.mkdir(parents=True)
@@ -193,19 +215,7 @@ def build_appimage(payload: Path, record: dict[str, object], out_dir: Path) -> P
         encoding="utf-8",
     )
     (appdir / "AppRun").chmod(0o755)
-    (appdir / "raiker.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=Raiker\nExec=AppRun\n"
-        "Icon=raiker\nCategories=Utility;\n",
-        encoding="utf-8",
-    )
-    # One resolver for the shipped icon, which must exist: a missing path builds
-    # every AppImage with a zero-byte icon, a blank square in the launcher.
-    from raiker.assets import icon_path
-
-    icon = icon_path()
-    if icon is None:
-        raise InstallerError("installer_missing_icon:appimage")
-    shutil.copyfile(icon, appdir / "raiker.png")
+    _linux_launcher(appdir, appdir, "AppRun", "appimage")
     image = out_dir / f"Raiker-{version}-{appimage_arch}.AppImage"
     _run([tool, "--appimage-extract-and-run", "--no-appstream", str(appdir), str(image)])
     return image

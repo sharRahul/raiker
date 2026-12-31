@@ -196,7 +196,6 @@ test("a real hosted turn still answers on the host that served them", async () =
   test.skip(ANTHROPIC_KEY === "", "no RAIKER_LIVE_ANTHROPIC_KEY for a hosted turn");
 
   const card = await hostedProviderCard(page, BASE, "Anthropic");
-  await card.getByRole("button", { name: /^(Connect|Reconnect)$/ }).click();
   await page.getByLabel("Anthropic API key").fill(ANTHROPIC_KEY);
   await page.locator(".signin-connect").click();
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 60_000 });

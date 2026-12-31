@@ -35,7 +35,8 @@ describe("app shell scroll containment", () => {
     // Without the clip, a page that overflows its column scrolls the document —
     // and the sidebar and topbar scroll away with it.
     const shell = rule(appShell, ".app-shell");
-    expect(shell).toMatch(/height: 100dvh;/);
+    // `--view-h` is 100dvh, or the height a phone's keyboard leaves.
+    expect(shell).toMatch(/height: var\(--view-h\);/);
     expect(shell).toMatch(/overflow: hidden;/);
   });
 

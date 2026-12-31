@@ -1,7 +1,7 @@
 // B6 — the checklist is the one place a long change says where it is. It has to
 // read correctly without colour (a status word per step), report progress
 // honestly, and stay a statement rather than a control.
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import PlanChecklist from "./PlanChecklist.svelte";
 import type { AgentPlan } from "../apiTypes";
@@ -42,6 +42,13 @@ describe("PlanChecklist", () => {
     render(PlanChecklist, { plan: PLAN, collapsed: true });
     expect(screen.getByText(/Working on: Fix the boundary check/)).toBeInTheDocument();
     expect(screen.queryByText("Re-run the suite")).not.toBeInTheDocument();
+  });
+
+  it("folds itself once every step is done, and opens again on request", async () => {
+    render(PlanChecklist, { plan: { ...PLAN, steps: PLAN.steps.map((step) => ({ ...step, status: "completed" as const })) } });
+    expect(await screen.findByText("All steps complete.")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    expect(screen.getByText("Re-run the suite")).toBeInTheDocument();
   });
 
   it("shows a step's note", () => {

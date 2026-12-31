@@ -9,17 +9,20 @@ alongside the code, this table is the complete reference.
 `raiker doctor` prints the same local checks first run reads — operating
 system, architecture, memory, processor, graphics, free storage, network route,
 credential protection, local model runtimes and this installation — one per
-line, with the fix beside anything marked `warn` or `FAIL`. Under *Set up by
-first run* it then prints the model, command sandbox, backups, search by
-meaning, voice, updates and always-on host, each with the Raiker page that fixes
+line, with the fix beside anything marked `warn` or `FAIL`. Under *What
+Raiker can do here* it then prints the model, models on this computer, command
+sandbox, backups, search by meaning, voice, image generation, messaging, updates
+and always-on host, each with the Raiker page that fixes
 it — the same list Health shows, computed in one place
 ([FIXED-1612](../plans/FIXED_ITEMS.md#fixed-1612--raiker-doctor-did-not-print-the-first-run-facts-was-bug-364)).
 It contacts nothing, and exits 1 when a mandatory machine requirement is not met.
 `raiker doctor --json` prints the full report; `--workspace` checks another
 data folder. The same checks, problems first, open **Observability → Health, in
-detail** under **This machine**, followed by **Set up by first run**: the
-command sandbox, backups, search by meaning, voice, updates and the always-on
-host, each with a link to the page that fixes it.
+detail** under **This machine**, followed by **What Raiker can do here**:
+the model, models on this computer, the command sandbox, backups, search by
+meaning, voice, image generation, messaging, updates and the always-on host. Each
+one that is not working has a link to the page that fixes it. **info** marks an
+optional part that is not set up.
 
 ### Commands refused on Linux
 
@@ -73,7 +76,7 @@ itself. They remain below because they can still appear for a provider you have
 | `test_provider_not_available` | Raiker ships no mock provider | Pick a real backend |
 | `configured_model_store_unavailable` | Raiker could not read *which model you chose*. This is a failure of the workspace database, not of the model, the key, or the provider — your choice is still saved | Check the workspace directory is readable and not out of disk, then try again. Raiker refuses the turn rather than quietly running on a different model, and it deliberately does not tell you to re-pick a model you have already picked. |
 | `model_not_checked` | This exact profile, model and endpoint has never been checked | Open **Models**, choose the model, and press **Check again**. (An *expired* check needs nothing from you: Raiker re-takes it as it admits the turn.) |
-| `local_runtime_unreachable` / `local_runtime_missing` | The selected Ollama, LM Studio, or llama.cpp service is stopped or absent | Start/install the named runtime, pull or load the exact model, then check again. |
+| `local_runtime_unreachable` / `local_runtime_missing` | The selected Ollama, LM Studio, or llama.cpp service is stopped or absent | Start/install the named runtime, pull or load the exact model, then check again. If you only opened its app again, Raiker notices within 30 seconds, or at once when you press **Send again**. |
 | `llama_server_missing` | No llama.cpp engine: Raiker has not installed one and none is on `PATH` | **Models → Runtime → llama.cpp engine → Install llama.cpp**, or confirm **Install and serve** when serving a GGUF model. |
 | `local_runtime_insufficient_memory` | The planned start (model, KV cache for the context, buffers) does not fit in the memory free now, after a reserve and the models already served | Lower the context or GPU layers under **GPU, context and memory**, stop another served model, close other programs, or tick **Start even if memory looks short** for that model. |
 | `local_runtime_out_of_memory` | llama.cpp ran out of memory while loading; Raiker already retried with fewer GPU layers and a shorter context | Lower the settings further, or choose a smaller quantisation. The slot's log (`logs/llama-server/`) has llama.cpp's own message. |
@@ -101,13 +104,14 @@ still set.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A surface says "enable it in Capabilities" but the gate **is** on | The gate is at `enabled_policy_gated`, not `enabled_runtime` | Turn it on again from **Permissions** and pick the runtime level. If it still will not go, the agent runtime itself is disabled — Settings → Advanced → Runtime → Enable |
-| `activation_blocked: runtime_mode_not_active` | The agent runtime is disabled. It no longer names one of five modes — there is one runtime | Settings → Advanced → Runtime → **Enable agent runtime** |
+| A page says a permission "is only partly turned on, so it cannot run here yet" | The gate is at `enabled_policy_gated`, not `enabled_runtime` | Turn it on again from **Permissions** and pick the runtime level. If it still will not go, the agent runtime itself is disabled — Settings → Advanced → Runtime → Enable |
+| `activation_blocked: runtime_mode_not_active` | The agent runtime is disabled. There is one runtime | Settings → Advanced → Runtime → **Enable agent runtime** |
 | **Turn on** is missing entirely | Deferred capability — no governed executor exists | Nothing to do. The deferred set is named in [Capabilities with no enable path](permissions-and-runtime-modes.md#capabilities-with-no-enable-path) |
-| `Confirm change` stays greyed out | Reason, confirmation token, or threat-model tick missing | The confirmation token is **any phrase you type** — it records intent, it is not a credential |
+| The confirm button in a permission change stays greyed out | Reason, confirmation token, or threat-model tick missing | The confirmation token is **any phrase you type** — it records intent, it is not a credential |
 | `disabled_by_capability_gate` from an API call | Gate off for your account | Permissions → find the capability → Turn on |
 | Windows: `native_sandbox_account_profile_isolation_unavailable` | Commands are set to the restricted-account sandbox, which stays off until its isolation gaps are closed | Choose **WSL2** in Settings › Advanced › Command sandbox (it sets up its own distribution). Since 2026-11-25 Raiker uses WSL2 by itself when it is set up and you never chose; an explicit choice is kept. Commands and generated MCP servers then run there, on the distribution's own `python3` and `node` |
 | Windows: `native_sandbox_wsl_runner_missing` (source checkout) | The Linux runner that WSL2 uses is not in `raiker/native/wsl-x86_64/` | In a WSL distribution with Rust's `x86_64-unknown-linux-musl` target: `cargo build --release -p raiker-command-runner --target x86_64-unknown-linux-musl` in `native/`, then on Windows `python scripts/build_native_runner.py --wsl --from <that file>` |
+| Windows: `native_sandbox_wsl_runner_mismatch` | Raiker's command runner has changed since WSL2 was set up, so commands are turned off | Settings › Advanced › Command sandbox: choose **Update WSL2**. Your task copies are kept, commands running in WSL2 are stopped, and your other WSL distributions are not touched |
 
 ## Chat and turns
 
@@ -171,14 +175,16 @@ still set.
 | Windows installer: a ✖ on *Checking this computer*, and **Next** is greyed out | Memory, or free space for the program or your data, is below the minimum | Free space (or choose another folder with **Back**), or use a computer with at least 4 GB of memory. Nothing has been installed. |
 | `apt`/`dnf`: *Raiker was not installed: this computer does not meet its requirements* | Less than 4 GB of memory | Use a computer with at least 4 GB of memory. |
 | *Raiker's host stopped before it was ready* / *did not become ready* (in the window) | The bundled host could not start | Open Raiker again. If it repeats, reinstall: your data is outside the app and is kept. |
-| *Windows protected your PC* | A test build that is not code-signed | Use a signed release. Only for a build you trust: **More info → Run anyway**. |
-| macOS: *"Raiker" can't be opened* | An unsigned test build downloaded from the internet | Use a signed, notarised release. |
+| *Windows protected your PC* | Raiker has no Windows publisher certificate | Check the download with `gh attestation verify <file> --repo sharRahul/Raiker`, then choose **More info → Run anyway**. |
+| macOS: Apple could not check *Raiker* for malicious software | Raiker is not notarised by Apple | Check the download with `gh attestation verify <file> --repo sharRahul/Raiker`. Choose **Done**, then **System Settings → Privacy & Security → Open Anyway**. |
+| macOS: *"Raiker" is damaged and can't be opened* | A build made before 2026-12-30, or an incomplete download | Download the newest release again. |
 | Windows installer: *Raiker needs Windows 10 version 1809 or newer* / *a 64-bit edition* | Unsupported Windows | Update Windows, or use a supported computer. |
 | This device: **Needs attention** on Memory, Storage, Operating system or Architecture | A minimum requirement is not met | Follow the fix shown on the row. Raiker may not work correctly until it is met. |
 | This device: *Credential protection — private file* | No OS key store is available (common on headless Linux, or when the keyring is locked) | Provider keys are still encrypted. To use the Secret Service, install and unlock GNOME Keyring or KWallet, then restart Raiker. |
 | `vault_keystore_unavailable`, or Check: *The vault key cannot be read* | Your provider keys' protection key is held by the OS key store, which did not answer (locked keyring, different user) | Unlock your keyring (or sign in as the user who set Raiker up) and restart Raiker. Raiker never replaces the key, because a new one could not read your saved keys; if the keyring item is truly lost, reset the vault in Settings and enter your provider keys again. |
 | Check: **Governed command runner** — `native_sandbox_artifact_missing` / `…_digest_mismatch` | The command runner inside the installation is missing or altered | Reinstall Raiker. Chat works meanwhile; Build cannot run commands. |
 | Check: **Data format** — *written by a different Raiker version* | This data was migrated by a newer Raiker | Install that newer version again, or restore the backup taken before the update. |
+| Updates: `desktop_update_needs_newer_macos` | The new version needs a newer macOS than this Mac has. Nothing was replaced | Update macOS in **System Settings → General → Software Update**, then update Raiker again. |
 | Updates: `desktop_update_manual` | Raiker was installed from a `.deb`, `.rpm` or `.msi`, which your system package manager owns | Download the new release's package and install it over the old one. |
 | Updates: `release_signature_invalid`, `artifact_digest_mismatch`, `release_version_mismatch` | A downloaded update did not match its signed manifest | Nothing was installed. Check the channel URL and key; try again later. |
 | Updates: `channel_url_invalid` | The update channel is not HTTPS, or redirects | Pin a channel host that serves files directly over HTTPS. |

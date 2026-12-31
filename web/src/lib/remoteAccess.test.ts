@@ -35,7 +35,7 @@ describe("remote access labels", () => {
   });
 
   it("says what two-step sign-in needs", () => {
-    expect(mfaReadiness(remoteStatus()).label).toBe("Enrolled");
+    expect(mfaReadiness(remoteStatus()).label).toBe("On");
     expect(mfaReadiness(remoteStatus({ mfa: { enrolled: false, ready: false, accounts_without_mfa: 1, reset_pending: false } })).label).toBe("Required");
     expect(mfaReadiness(remoteStatus({ mfa: { enrolled: true, ready: true, accounts_without_mfa: 0, reset_pending: true } })).label).toBe(
       "Verification needed",

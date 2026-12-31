@@ -10,12 +10,13 @@ the results.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 
-from raiker.control.build_outcome import checks_due
+from raiker.control.build_outcome import check_command, checks_due, classify_build_turn
 from raiker.models.contracts import ModelResponse, ToolCallProposal
 from raiker.storage.sqlite import SQLiteStore
 from tests.test_bug_346_accepted_build_write import (
@@ -51,6 +52,44 @@ def test_a_check_run_in_another_form_is_still_due() -> None:
 def test_nothing_is_due_without_a_change_or_without_checks() -> None:
     assert checks_due(tool_actions=[], command_runs=[], checks=["pytest -q"]) == []
     assert checks_due(tool_actions=[_WRITE], command_runs=[], checks=[]) == []
+
+
+def test_a_check_already_put_to_the_owner_is_not_asked_again() -> None:
+    """With Shell commands off an approval is recorded and nothing runs, so the
+    check stayed due and the same question came back after every approval."""
+    check = "python3 -m unittest -q"
+    asked = {"tool_name": "shell", "status": "failed", "arguments_json": '{"command": "python3 -m unittest -q"}'}
+    assert checks_due(tool_actions=[_WRITE, asked], command_runs=[], checks=[check]) == []
+    # A change made after the question makes the check due once more.
+    assert checks_due(tool_actions=[_WRITE, asked, _WRITE], command_runs=[], checks=[check]) == [check]
+    assert checks_due(tool_actions=[_WRITE, asked], command_runs=[], checks=[check, "ruff check ."]) == ["ruff check ."]
+
+
+def test_a_refused_grant_command_was_never_put_to_the_owner() -> None:
+    refused = {"tool_name": "run_command", "status": "denied", "arguments_json": '{"command": "pytest -q"}'}
+    assert checks_due(tool_actions=[_WRITE, refused], command_runs=[], checks=["pytest -q"]) == ["pytest -q"]
+
+
+def test_a_check_is_due_in_the_selected_repository() -> None:
+    """The runtime proposed the check at the workspace root, where a repository
+    in a sub-folder has no tests, and the outcome then refused that run."""
+    check = "python3 -m unittest -q"
+    at_root = {"safe_display": check, "state": "failed", "exit_code": 5,
+               "started_at": "2026-11-25T10:00:05Z", "cwd": "."}
+    asked_at_root = {"tool_name": "shell", "status": "failed", "arguments_json": json.dumps({"command": check})}
+    actions = [_WRITE, asked_at_root]
+    assert checks_due(
+        tool_actions=actions, command_runs=[at_root], checks=[check], expected_cwd="apps/stats") == [check]
+    proposed = check_command(check, "apps/stats")
+    assert proposed == f"cd apps/stats && {check}"
+    assert check_command(check, ".") == check_command(check, None) == check
+    asked = {"tool_name": "shell", "status": "failed", "arguments_json": json.dumps({"command": proposed})}
+    assert checks_due(tool_actions=[*actions, asked], command_runs=[at_root], checks=[check],
+                      expected_cwd="apps/stats") == []
+    waiting = {**asked, "status": "approval_required"}
+    outcome = classify_build_turn(tool_actions=[_WRITE, waiting], command_runs=[], checks=[check],
+                                  expected_cwd="apps/stats")
+    assert outcome["outcome"] == "blocked"
 
 
 def _shell_rows(workspace: Path, session_id: str) -> list[dict[str, Any]]:
@@ -107,3 +146,13 @@ def test_build_proposes_the_declared_check_after_the_model_finishes(
     rows = _shell_rows(workspace, session_id)
     assert rows, "the runtime proposed no declared check"
     assert '"python3 -m unittest -q"' in rows[0]["arguments_json"]
+
+    # Shell commands is off, so this approval is only recorded. The turn ends
+    # there instead of asking the same question again.
+    scripted_model.responses = [ModelResponse(text="The check did not run.") for _ in range(3)]
+    check_approval = str(resumed.json()["approval"]["approval_id"])
+    client.post(f"/api/approvals/{check_approval}/resolve", json={"approve": True, "reason": "ok"}, headers=headers)
+    closed = client.post(f"/api/approvals/{check_approval}/resume", headers=headers)
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] != "needs_approval"
+    assert len(_shell_rows(workspace, session_id)) == 1

@@ -97,7 +97,6 @@ async function connectAnthropic(page: Page): Promise<void> {
   const card = await hostedProviderCard(page, BASE, "Anthropic");
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
-    await connect.click();
     await page.getByLabel("Anthropic API key").fill(ANTHROPIC_KEY);
     const advanced = page.locator(".sso-toggle");
     if ((await advanced.isVisible().catch(() => false)) && (await advanced.getAttribute("aria-expanded")) === "false") {
@@ -216,7 +215,7 @@ test("RU-J4 Build creates tested code in a project and changes it safely", async
     const outcome = turn.getByTestId("build-outcome");
     // Accept each proposed change the way the owner reviews them, until the turn ends.
     for (let round = 0; round < 12; round += 1) {
-      const accept = page.locator("section.decisions").getByRole("button", { name: "Accept", disabled: false }).first();
+      const accept = page.locator("section.decisions").getByRole("button", { name: /^Yes, (just this once|with the parts I kept|save it)/, disabled: false }).first();
       const allow = page.locator("main").getByRole("button", { name: /^(Allow|Approve) once$/, disabled: false }).first();
       await expect(accept.or(allow).or(outcome).first()).toBeVisible({ timeout: 300_000 });
       if (await accept.isVisible().catch(() => false)) { await accept.click(); continue; }

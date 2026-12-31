@@ -1,9 +1,12 @@
 <script lang="ts">
+  import TurnSpeed from "../components/TurnSpeed.svelte";
+  import { duration } from "../turnReceipt";
+  import { dropKeyboard } from "../keyboardRoom";
   import { failure as recoveryFailure } from "../errorCopy";
   import { isSendKeystroke, sendHint } from "../sendKey";
   import { uiPrefs } from "../prefs.svelte";
   import { askConfirm } from "../confirm.svelte";
-  import { workDraft } from "../workDraft.svelte";
+  import { carryWorkDraft, workDraft } from "../workDraft.svelte";
   import { pickableProjects } from "../projectLifecycle";
   /**
    * Design — describe an image, and it answers with one.
@@ -26,7 +29,13 @@
   import Composer from "../components/Composer.svelte";
   import DesignStarters, { type Starter } from "../components/DesignStarters.svelte";
   import ComposerActionMenu from "../components/ComposerActionMenu.svelte";
+  import { readImageRequest, sizeForShape } from "../imageRequest";
+  import ModelPicker from "../components/ModelPicker.svelte";
+  import SetupStrip from "../components/SetupStrip.svelte";
   import ComposerContext from "../components/ComposerContext.svelte";
+  import DataLocationLine from "../components/DataLocationLine.svelte";
+  import SendButton from "../components/SendButton.svelte";
+  import { inferenceLocation } from "../inferenceLocation";
   import VoiceDictationControl from "../components/VoiceDictationControl.svelte";
   import Icon from "../components/Icon.svelte";
   import DesignCanvasRegion from "../components/DesignCanvasRegion.svelte";
@@ -60,7 +69,7 @@
   import { setWorkProject, workProject } from "../workProject.svelte";
   import { imageCandidates, modelName } from "../modelPresentation";
   import { isReachableProfile } from "../modelReadiness.svelte";
-  import { rememberSurfaceModel, surfaceModel } from "../surfaceModel.svelte";
+  import { forgetSurfaceModel, rememberSurfaceModel, surfaceModel } from "../surfaceModel.svelte";
   import type {
     CapabilityGate,
     ImageGenerationsView,
@@ -92,8 +101,14 @@
   let modelsError = $state<string | null>(null);
   let loadError = $state<string | null>(null);
   let gates = $state<CapabilityGate[]>([]);
+  /** Until the permissions are read, nothing may be said to be turned off. */
+  let gatesRead = $state<"reading" | "read" | "failed">("reading");
   let models = $state<ModelsView | null>(null);
   let busy = $state(false);
+  /** How many pictures the request being drawn asked for. */
+  let making = $state(1);
+  /** How long the last picture took; images have no tokens to count. */
+  let madeIn = $state<number | null>(null);
   /** What is being made, shown on the placeholder while the provider works. */
   let generatingPrompt = $state("");
   const generatingAspect = $derived.by(() => {
@@ -106,6 +121,7 @@
   let starterNotice = $state("");
   let starterNeedsImage = $state(false);
   let importing = $state(false);
+  let templatesOpen = $state(false);
   let promptSelectionStart = $state(0);
   let promptSelectionEnd = $state(0);
   let speechRuntime = $state<"unavailable" | "local" | "cloud">("unavailable");
@@ -167,15 +183,22 @@
   }
 
   const draft = $derived(workDraft(workProject(), "design"));
-  let size = $state("1024x1024");
+  /** The size used when the prompt names no shape. */
+  let defaultSize = $state("1024x1024");
   /*
-   * The object the next instruction is about, and how many pictures
-   * it asks for. Both are BUG-277's doing: until a request could name a prior
-   * generation there was no subject to select, and until it could ask for
-   * several there was no count to set.
+   * The object the next instruction is about. BUG-277's doing: until a request
+   * could name a prior generation there was no subject to select.
    */
   let selectedId = $state<string | null>(null);
-  let variations = $state(1);
+  /** Shape and number are said in the prompt, as anyone would say them; there is
+   * no control for either (owner decision, 2026-12-30). An edit makes one
+   * picture, and keeps its shape unless the prompt names another. */
+  const asked = $derived(readImageRequest(draft.text, MAX_DESIGN_VARIATIONS));
+  const size = $derived.by(() => {
+    const sizes = view?.sizes ?? [];
+    const source = (view?.generations ?? []).find((item) => item.generation_id === selectedId)?.size;
+    return sizeForShape(asked.shape, sizes, source !== undefined && sizes.includes(source) ? source : defaultSize);
+  });
 
   /**
    * Design's research layer.
@@ -337,8 +360,19 @@
     ),
   );
 
-  /** The pick, as `profile_id::model`. */
-  let choiceKey = $state("");
+  /** The pick, as the shared model control binds it; both empty is the first. */
+  let imageProfile = $state("");
+  let imageModel = $state("");
+  /** The same models as the profiles that control lists. `configured` is about
+   * the profile's chat model, so it says nothing of the one that draws. */
+  const imageProfiles = $derived(
+    imageChoices.map((item) => ({
+      ...models!.profiles.find((profile) => profile.profile_id === item.profileId)!,
+      model: item.model,
+      served_model_name: null,
+      configured: true,
+    })),
+  );
 
   /**
    * Design remembers its own model.
@@ -350,23 +384,12 @@
    * like Chat's and Build's: it decides where the picker starts, and the
    * request still names the exact profile and model that readiness judges.
    */
-  function remember(key: string) {
-    const picked = imageChoices.find((item) => item.key === key);
-    if (picked) void rememberSurfaceModel("design", picked.profileId, picked.model);
-  }
   const choice = $derived(
-    imageChoices.find((item) => item.key === choiceKey) ?? imageChoices[0] ?? null,
+    imageChoices.find((item) => item.profileId === imageProfile && item.model === imageModel) ??
+      imageChoices[0] ??
+      null,
   );
 
-  /**
-   * REM-DESIGN-01 — whether the size control decides anything for this choice.
-   *
-   * Read from the runtime's own list rather than from a provider name kept
-   * here, so a provider that gains or loses a sized endpoint changes one tuple
-   * in `tier2_image.py` and this follows. A host that predates the field makes
-   * no claim, and an absent claim is not read as "no provider takes a size" —
-   * that would disable a working control on every older host.
-   */
   /**
    * DW-04 — what the chosen provider's governed path does, from the runtime.
    * A host that predates the field makes no claim, so nothing is withdrawn.
@@ -377,29 +400,26 @@
     return declared[choice.provider] ?? [];
   });
   const variationsOffered = $derived(providerOps === null || providerOps.includes("variations"));
-
-  const sizeIsSent = $derived.by(() => {
-    const declared = view?.sized_providers;
-    if (declared === undefined || choice === null) return true;
-    return declared.includes(choice.provider);
-  });
+  const variations = $derived(selectedId === null && variationsOffered ? asked.count : 1);
 
   /**
    * COMPOSER-09 — the same composer grammar as Chat and Build.
    *
-   * The shell is shared, and what stays at rest is the one visual parameter
-   * changed often enough to earn the room.
+   * The bar holds the same controls, and none of Design's own: the shape and
+   * the number of pictures are said in the prompt (`imageRequest.ts`).
    *
    * The menus are deliberately short, and short *honestly*. COMPOSER-09
    * describes edit, variations, outpaint, reference images and version compare;
    * of those, **edit and variations are implemented** — the governed endpoint
    * takes a source generation and a count (BUG-277), and this composer sends
-   * both, so they are controls on the bar rather than menu entries. Outpaint and
+   * both. Outpaint and
    * reference images have no governed path and are therefore absent rather than
    * present and inert, which is the review's own acceptance test: "every exposed
    * composer action reaches an actual backend/runtime path or is omitted".
    */
   const HANDLED = new Set([
+    "import-image",
+    "templates",
     "set-project",
     // The research reads. They are handled here — not routed away to another
     // page — because this view really runs them, which is the test the composer
@@ -411,6 +431,12 @@
   ]);
   const addItems = $derived(composerMenu("add", "design", gates, HANDLED, readiness));
   const toolItems = $derived(composerMenu("tools", "design", gates, HANDLED, readiness));
+
+  // QUI-C04 — where the prompt goes, for the image model that will draw it.
+  const dataLocation = $derived.by(() => {
+    const profile = (models?.profiles ?? []).find((entry) => entry.profile_id === choice?.profileId);
+    return choice === null || profile === undefined ? null : inferenceLocation(profile, choice.model);
+  });
 
   /** COMPOSER-06 — the parameters this press will use, as one inspectable line. */
   /**
@@ -454,9 +480,6 @@
             short: "Unfiled",
           },
         ]),
-    // Size is deliberately *not* a fact here: it has its own control two
-    // elements to the left, and repeating it is the duplication COMPOSER-18
-    // prevents. The context line answers only what the bar does not show.
     ...(choice !== null
       ? [
           {
@@ -477,7 +500,17 @@
   /** Open state for the project chooser the `+` menu reveals, as in Chat. */
   let projectPickerOpen = $state(false);
 
+  let importEl = $state<HTMLInputElement>();
+
   function runComposerAction(id: string) {
+    if (id === "import-image") {
+      importEl?.click();
+      return;
+    }
+    if (id === "templates") {
+      templatesOpen = !templatesOpen;
+      return;
+    }
     if (id === "set-project") {
       // Chosen here rather than on another page. Sending the owner to
       // Projects to pick one and back again is the re-choosing this item exists
@@ -622,7 +655,6 @@
    * it are one click from the canvas without opening the gallery.
    */
   const revisions = $derived(turns.filter((generation) => generation.has_image).slice(0, 3));
-  const COUNTS = Array.from({ length: MAX_DESIGN_VARIATIONS }, (_, index) => index + 1);
   const primaryAction = $derived(designPrimaryAction(selectedId, variations));
 
   const REASONS: Record<string, string> = {
@@ -661,14 +693,15 @@
 
   async function toLatest() {
     await tick();
-    if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
+    // With no images yet the page is a start screen: it opens at its heading.
+    if (threadEl && turns.length > 0) threadEl.scrollTop = threadEl.scrollHeight;
   }
 
   async function load() {
     try {
       view = await api.images();
       loadError = null;
-      if (view.sizes.length && !view.sizes.includes(size)) size = view.sizes[0];
+      if (view.sizes.length && !view.sizes.includes(defaultSize)) defaultSize = view.sizes[0];
     } catch (error) {
       loadError = recoveryFailure("Image history could not be read", "The displayed history may be out of date.", "Retry Design to refresh it.", error);
     }
@@ -676,8 +709,10 @@
     // without them, and a failed gate read must not be reported as a refusal.
     try {
       gates = await api.capabilityGates();
+      gatesRead = "read";
     } catch {
       gates = [];
+      gatesRead = "failed";
     }
     // From the shared snapshot, so configuring a search provider
     // elsewhere reaches this still-mounted view without a reload.
@@ -685,7 +720,7 @@
     try {
       models = await api.models();
       modelsError = null;
-      if (!choiceKey && imageChoices.length) {
+      if (!imageProfile && imageChoices.length) {
         // The remembered choice first, and only then the head of the list. A
         // model that is no longer connected is not restored: falling back to
         // the first available one is right here, because a Design turn cannot
@@ -697,7 +732,8 @@
                 item.profileId === remembered.profileId && item.model === remembered.model,
             )
           : undefined;
-        choiceKey = (restored ?? imageChoices[0]).key;
+        imageProfile = restored?.profileId ?? "";
+        imageModel = restored?.model ?? "";
       }
     } catch (error) {
       models = null;
@@ -710,8 +746,16 @@
     if (!draft.text.trim() || choice === null || busy || importing || (starterNeedsImage && selectedId === null) || block.kind !== "none") return;
     const sentDraft = draft;
     const sentText = sentDraft.text;
+    const madeFrom = variations > 1 ? asked.prompt : sentText.trim();
+    const count = making = variations;
+    const shape = size;
     busy = true;
     generatingPrompt = sentText.trim();
+    // It is in the thread now; the box is free, and comes back if this fails.
+    sentDraft.text = "";
+    madeIn = null;
+    const startedAt = performance.now();
+    dropKeyboard();
     failure = null;
     // REM-DESIGN-02 — what this request made, so it can be put on the canvas
     // rather than at the top of a list. Declared out here because the reload
@@ -720,22 +764,25 @@
     try {
       const created = await api.generateImage({
         profile_id: choice.profileId,
-        prompt: draft.text.trim(),
-        size,
+        // Without "three versions of", when three are really asked for: each
+        // picture would otherwise be drawn as a sheet of three.
+        prompt: madeFrom,
+        size: shape,
         model: choice.model,
         // The subject, when one is on the canvas. Its absence is what makes
         // this a plain generation rather than an edit, which is also what the
         // button has been saying.
         ...(selectedId ? { source_generation_id: selectedId } : {}),
-        ...(variations > 1 ? { variations } : {}),
+        ...(count > 1 ? { variations: count } : {}),
         ...(project ? { project_id: project.project_id } : {}),
         ...(referencesToSend(references).length > 0
           ? { references: referencesToSend(references) }
           : {}),
       });
       made = created.generation_id;
-      if (sentDraft.text === sentText) sentDraft.text = "";
+      madeIn = Math.round(performance.now() - startedAt);
     } catch (error) {
+      if (sentDraft.text === "") sentDraft.text = sentText;
       failure =
         recoveryFailure("Image generation was not confirmed", "Your prompt is kept here; an image may already exist.", "Check image history before generating again.", error) + (error instanceof ApiError ? " " + readable(error.reasonCode ?? null) : "");
     } finally {
@@ -926,7 +973,7 @@
     <!-- Beta plan VD-3 — image generation is a Preview until a real image
          provider round trip is recorded (BUG-287). Said once, at the top. -->
     <p class="preview-note" data-testid="image-preview-note">
-      <span class="pill">Preview</span>
+      <span class="badge tone-warn">Preview</span>
       Image generation has not been verified end to end with a real image provider in this beta.
     </p>
     {#if modelsError || loadError}
@@ -937,13 +984,6 @@
     {#if lifecycleNotice !== null}
       <p class="notice" role="alert">{lifecycleNotice}</p>
     {/if}
-    {#if block.kind !== "none"}
-      <p class="notice" role="status">
-        {block.reason}
-        {#if block.href}<a href={block.href}>{block.linkLabel}</a>{/if}
-      </p>
-    {/if}
-
     <!-- NEW-PROJ-02 — when a project sent the owner here, the canvas says so
          and offers the way out. A filter nobody can see is a canvas that looks
          like it has lost work. -->
@@ -989,10 +1029,12 @@
       <figure class="generating-tile" role="status" aria-live="polite" data-testid="design-generating">
         <div class="generating-shape" style={`aspect-ratio: ${generatingAspect}`}><span class="generating-sheen"></span></div>
         <figcaption>
-          <span class="generating-label">{selectedId ? "Editing the image" : variations > 1 ? `Making ${variations} images` : "Making the image"}…</span>
+          <span class="generating-label">{selectedId ? "Editing the image" : making > 1 ? `Making ${making} images` : "Making the image"}…</span>
           <span class="generating-prompt">{generatingPrompt}</span>
         </figcaption>
       </figure>
+    {:else if madeIn !== null && uiPrefs.turnSummary}
+      <p class="made-in" role="status">Made in {duration(madeIn)}</p>
     {/if}
   </div>
 
@@ -1036,6 +1078,9 @@
         <!-- The answer is model prose, so it renders the way Chat renders one;
              printed raw it showed the model's markdown as asterisks. -->
         <div class="research-body research-answer"><Markdown text={research.answer} /></div>
+        {#if uiPrefs.turnSummary && researchSession !== null && research.turnId && !researchWaiting}
+          <p class="research-body research-note"><TurnSpeed sessionId={researchSession} turnId={research.turnId} /></p>
+        {/if}
         {#if researchSourcesNote}
           <p class="research-body research-note" role="status">{researchSourcesNote}</p>
         {/if}
@@ -1078,16 +1123,6 @@
     </section>
   {/if}
 
-  {#if turns.length > 0}
-    <details class="design-options"><summary>Templates</summary><DesignStarters onchoose={chooseStarter} editAvailable={providerOps?.includes("edit") === true} /></details>
-  {/if}
-  {#if selectedId !== null && providerOps?.includes("edit")}
-    <div class="quick-actions" aria-label="Edit the selected image">
-      <button type="button" onclick={() => void chooseStarter({ name: "Make cinematic", prompt: "Make this image cinematic with dramatic lighting and composition.", needsImage: true })}>Make it cinematic</button>
-      <button type="button" onclick={() => void chooseStarter({ name: "Change colours", prompt: "Change the colours in this image: ", needsImage: true })}>Change colours</button>
-    </div>
-  {/if}
-
   {#if revisions.length > 0}
     <ul class="revision-strip" aria-label="Latest pictures">
       {#each revisions as generation, index (generation.generation_id)}
@@ -1111,6 +1146,7 @@
   <Composer
     cardClass="design-composer"
     ariaLabel="Image composer"
+    keepOpen={importing || projectPickerOpen || templatesOpen || voiceActive || references.length > 0 || starterNotice !== "" || failure !== null}
     inputId="design-prompt"
     bind:inputEl={promptEl}
     inputLabel="Describe the image"
@@ -1127,43 +1163,6 @@
     onsubmit={() => { if (!voiceActive) void generate(); }}
   >
     {#snippet left()}
-      <label class="upload-image" title="Import an image to edit">
-        <Icon name="design" size="sm" /><span class="sr-only">Import image</span>
-        <input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={busy || importing} onchange={(event) => void importImage(event)} />
-      </label>
-      <label class="composer-scope model-scope">
-        <span class="sr-only">Image model</span>
-        <Icon name="models" size="sm" />
-        {#if imageChoices.length === 1}
-          <!-- 2026-11-15 — one image model is a fact, not a choice: a select
-               with one option opened a native list that only repeated it. -->
-          <span class="bar-select bar-single" data-testid="image-model-single">
-            {providerName(imageChoices[0].provider)} · {modelName(imageChoices[0].model)}
-          </span>
-        {:else if imageChoices.length > 1}
-          <select
-            class="bar-select"
-            bind:value={choiceKey}
-            aria-label="Image model"
-            disabled={busy}
-            onchange={(event) => remember((event.currentTarget as HTMLSelectElement).value)}
-          >
-            {#each imageChoices as item (item.key)}
-              <option value={item.key}>
-                {providerName(item.provider)} · {modelName(item.model)}
-              </option>
-            {/each}
-          </select>
-          <Icon name="chevron-down" size="sm" />
-        {:else}
-          <a
-            class="bar-select bar-empty"
-            href="#/models"
-            title="No image model is connected. Connect one on the Models page."
-            >No image model — connect one</a
-          >
-        {/if}
-      </label>
       <!-- FIXED-1400 — these sat outside the composer, under a "Workspace
            options" disclosure, as a loose row of pills; they are the composer's
            own controls, in the bar, in the order Chat and Build use. -->
@@ -1182,59 +1181,57 @@
         disabled={busy}
         onchoose={runComposerAction}
       />
-      <!-- Size is the one visual parameter changed often enough to stay at
-           rest. Of the rest the review lists — aspect, seed, quality — none has
-           a governed path, so none is drawn; count does, and is next to it.
-
-           REM-DESIGN-01 — and it is offered only where it decides anything. The
-           select was drawn for every provider and the chosen value recorded on
-           the row, including for one whose governed request carries no size at
-           all: the owner picked a shape, Raiker filed it, and the provider never
-           heard it. Which providers take one is read from the runtime
-           (`sized_providers`), not kept as a second copy here. -->
-      {#if (view?.sizes ?? []).length > 0}
-        <label class="composer-scope">
-          <span class="sr-only">Size</span>
-          <select
-            class="bar-select"
-            bind:value={size}
-            aria-label="Size"
-            disabled={busy || !sizeIsSent}
-            title={sizeIsSent
-              ? "The size Raiker asks the provider for"
-              : `${choice?.provider ?? "This provider"} chooses the size itself — Raiker does not send one.`}
-          >
-            {#each view!.sizes as option (option)}
-              <option value={option}>{option}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
-      <!-- A count, beside the size, for the same reason the size is there: it is
-           a visual parameter changed often enough to stay at rest, and unlike
-           aspect, seed and quality it now reaches a real runtime path. -->
-      <label class="composer-scope">
-        <span class="sr-only">How many</span>
-        <select
-          class="bar-select"
-          bind:value={variations}
-          aria-label="How many"
-          disabled={busy || selectedId !== null || !variationsOffered}
-          title={selectedId !== null
-            ? "An edit produces one new version of the selected image."
-            : !variationsOffered
-              ? `${choice?.provider ?? "This provider"} has no governed path for several images at once.`
-              : "How many images to generate"}
-        >
-          {#each COUNTS as option (option)}
-            <option value={option}>{option === 1 ? "1 image" : `${option} images`}</option>
-          {/each}
-        </select>
-      </label>
       <ComposerContext facts={contextFacts} disabled={busy} />
+      <!-- The same model control as Chat and Build, listing models that draw. -->
+      <ModelPicker
+        bind:profileId={imageProfile}
+        bind:model={imageModel}
+        profiles={imageProfiles}
+        selectedProfile={imageProfiles[0] ?? null}
+        loading={models === null && modelsError === null}
+        onchosen={(profileId, chosen) => void rememberSurfaceModel("design", profileId, chosen)}
+        onreset={() => void forgetSurfaceModel("design")}
+        disabled={busy}
+      />
     {/snippet}
 
     {#snippet above()}
+      <!-- What stops Generate is said here, where Chat and Build say it, one
+           thing at a time: first the permission, then the model. -->
+      {#if gatesRead === "failed"}
+        <SetupStrip>
+          <strong>Raiker could not read its permissions, so Generate is off.</strong>
+          {#snippet action()}<button type="button" onclick={() => void load()}>Try again</button>{/snippet}
+        </SetupStrip>
+      {:else if gatesRead === "read" && block.kind !== "none"}
+        <SetupStrip>
+          <strong>{block.reason}</strong>
+          {#snippet action()}
+            {#if block.href}<a href={block.href}>{block.linkLabel}</a>{/if}
+          {/snippet}
+        </SetupStrip>
+      {:else if gatesRead === "read" && models !== null && modelsError === null && choice === null}
+        <SetupStrip title="Chat models cannot draw. Connect a provider with an image model.">
+          <strong>No model that can create images is connected.</strong>
+          {#snippet action()}<a href="#/models">Set up image model</a>{/snippet}
+        </SetupStrip>
+      {/if}
+      <!-- Opened from + (Import an image). -->
+      <input
+        bind:this={importEl}
+        hidden
+        aria-label="Import image"
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        disabled={busy || importing}
+        onchange={(event) => void importImage(event)}
+      />
+      {#if selectedId !== null && providerOps?.includes("edit")}
+        <div class="quick-actions" role="group" aria-label="Edit the selected image">
+          <button type="button" class="btn btn-sm" onclick={() => void chooseStarter({ name: "Make cinematic", prompt: "Make this image cinematic with dramatic lighting and composition.", needsImage: true })}>Make it cinematic</button>
+          <button type="button" class="btn btn-sm" onclick={() => void chooseStarter({ name: "Change colours", prompt: "Change the colours in this image: ", needsImage: true })}>Change colours</button>
+        </div>
+      {/if}
       {#if references.length > 0}
         <!-- UX-DESIGN-03 — what may go with the prompt, and to whom. Unticked by
              default: a reference is sent only after the owner says so here,
@@ -1277,7 +1274,9 @@
             value={workProject()}
             onchange={(event) => {
               projectPickerOpen = false;
-              setWorkProject((event.currentTarget as HTMLSelectElement).value);
+              const value = (event.currentTarget as HTMLSelectElement).value;
+              carryWorkDraft(workProject(), value, "design");
+              setWorkProject(value);
             }}
           >
             <option value="">No project — this work stands alone</option>
@@ -1290,6 +1289,14 @@
             class="btn btn-ghost btn-sm"
             onclick={() => (projectPickerOpen = false)}>Done</button
           >
+        </div>
+      {/if}
+    {/snippet}
+
+    {#snippet below()}
+      {#if templatesOpen}
+        <div class="templates" role="group" aria-label="Templates">
+          <DesignStarters onchoose={(starter) => { templatesOpen = false; void chooseStarter(starter); }} editAvailable={providerOps?.includes("edit") === true} />
         </div>
       {/if}
     {/snippet}
@@ -1307,21 +1314,17 @@
         onchange={onVoiceDraft}
         onactivechange={(active) => (voiceActive = active)}
       />
-      <button
-        type="submit"
-        class="btn btn-primary send"
+      <!-- COMPOSER-15 — the word names the act the press performs: Edit only
+           while an asset is on the canvas. -->
+      <SendButton
+        label={primaryAction}
+        busyLabel={busy ? "Working…" : ""}
         disabled={busy || voiceActive || importing || (starterNeedsImage && selectedId === null) || !draft.text.trim() || choice === null || block.kind !== "none"}
-        aria-label={busy ? "Working" : primaryAction}
-      >
-        <Icon name={busy ? "clock" : "arrow-up"} size="sm" />
-        <!-- COMPOSER-15 — the word names the act the press performs. Design has
-             three now because it has three requests, and the word follows the
-             state: Edit only while an asset is on the canvas. -->
-        <span class="send-label">{busy ? "Working…" : primaryAction}</span>
-      </button>
+      />
     {/snippet}
 
     {#snippet footer()}
+      <DataLocationLine location={dataLocation} />
       {#if starterNotice}<p role="status">{starterNotice}</p>{/if}
       {#if failure}<p class="error" role="alert">{failure}</p>{/if}
     {/snippet}
@@ -1331,14 +1334,10 @@
 </div>
 
 <style>
-  .quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); width: min(100%, 45rem); margin: 0 auto var(--space-2); }
-  .quick-actions button { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--text-1); padding: var(--space-2) var(--space-3); cursor: pointer; font: inherit; }
-  .quick-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .design-options { margin: 0 auto var(--space-2); width: min(100%, 45rem); color: var(--text-2); }
-  .design-options summary { cursor: pointer; }
-  .upload-image { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; cursor: pointer; font-size: var(--text-xl); }
-  .upload-image:focus-within { outline: 2px solid var(--accent); }
-  .revision-strip { display: flex; gap: var(--space-2); list-style: none; margin: 0 auto var(--space-2); padding: 0; width: min(100%, 45rem); }
+  .quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  /* Never taller than leaves the prompt and some of the page in view. */
+  .templates { max-height: 40vh; overflow-y: auto; }
+  .revision-strip { display: flex; gap: var(--space-2); list-style: none; margin: var(--space-2) auto; padding: 0; width: min(100%, var(--conversation-measure)); }
   .revision { display: block; width: 56px; height: 56px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--sunken); cursor: pointer; }
   .revision img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .revision:hover { border-color: var(--border-strong); }
@@ -1372,7 +1371,7 @@
     margin: 0 0 0.35rem;
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .research-close {
     margin-left: auto;
@@ -1459,68 +1458,16 @@
   }
   .thread {
     flex: 1;
+    /* Hidden labels inside are placed against this, not against the page, which
+       they would otherwise make as tall as the whole transcript. */
+    position: relative;
     min-height: 0;
     overflow-y: auto;
   }
   /* The prompt reads as the thing you said, in the same bubble grammar as a
      Chat message, so the pairing is legible without a label on either half. */
-  /* The empty state of the model control: shaped like the select it replaces so
-     the bar keeps its rhythm, and a link because the fix is on another page. */
-  .bar-empty {
-    /* `inline-block`, not `inline-flex`. Found in the 2026-09-07 round: with no
-       image model connected the control drew as an *empty box*. A flex
-       container turns its text into an anonymous flex item, which
-       `text-overflow: ellipsis` cannot act on — so `overflow: hidden` below
-       clipped the whole sentence rather than truncating it, and the one control
-       whose entire job is to say "connect a model" said nothing at all. */
-    display: inline-block;
-    color: var(--text-3);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .bar-empty:hover {
-    color: var(--accent);
-    border-color: var(--accent-border);
-  }
-  /* Found in the live round: with no image model connected this sentence is
-     longer than the space beside Generate, and `white-space: nowrap` pushed it
-     straight through the button. It truncates and keeps its full text in the
-     tooltip, because the sentence is an explanation and the button is the
-     thing that must stay reachable. */
-  .model-scope {
-    height: 2.5rem;
-    box-sizing: border-box;
-    padding: 0 0.45rem;
-    border: 1px solid var(--neutral-border);
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    color: var(--text-2);
-    min-width: 0;
-    max-width: min(16rem, 40vw);
-  }
-  .model-scope select { appearance: none; }
-  .model-scope .bar-single { white-space: nowrap; color: var(--text-1); cursor: default; }
-  .model-scope :global(svg) { flex: none; pointer-events: none; }
-  .model-scope:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-  .model-scope .bar-empty,
-  .model-scope .bar-select {
-    border: 0;
-    background: transparent;
-    outline: none;
-    box-shadow: none;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .notice { color: var(--text-2); }
-  .notice a { margin-left: 0.35rem; }
 
-  @media (max-width: 63.9rem) {
-    .design { height: auto; min-height: var(--content-h); }
-    .thread { overflow-y: visible; }
-  }
-  .preview-note .pill { padding:.05rem .45rem; border:1px solid var(--warn); border-radius:var(--r-pill); color:var(--warn); font-weight:600; }
   .preview-note { display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-2); color:var(--text-3); font-size:var(--text-xs); }
   .generating-tile {
     margin: var(--space-3) 0;
@@ -1550,7 +1497,7 @@
     to { background-position: -120% 0; }
   }
   .generating-tile figcaption { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
-  .generating-label { color: var(--text-2); font-weight: 600; }
+  .generating-label { color: var(--text-2); font-weight: 500; }
   .generating-prompt {
     color: var(--text-3);
     overflow: hidden;
@@ -1562,4 +1509,5 @@
   @media (prefers-reduced-motion: reduce) {
     .generating-sheen, .generating-tile { animation: none; }
   }
+  .made-in { margin: var(--space-2) 0 0; color: var(--text-3); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 </style>

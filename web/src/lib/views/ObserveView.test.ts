@@ -179,6 +179,23 @@ describe("ObserveView", () => {
     expect(await screen.findByText(/reading status/i)).toBeInTheDocument();
   });
 
+  it("does not call decisions unreadable while they are still being read", async () => {
+    let answer: (value: Response) => void = () => {};
+    const fetchMock = stubFetch({ ...routes(), "GET /api/security/health": [] });
+    const real = fetchMock.getMockImplementation() as typeof fetch;
+    fetchMock.mockImplementation(((url: string, init?: RequestInit) =>
+      String(url).split("?")[0] === "/api/approvals"
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : real(url, init)) as never);
+    render(ObserveView);
+    expect(await screen.findByRole("heading", { name: "What needs attention" })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByText("Pending decisions could not be read")).toBeNull();
+    expect(screen.queryByText(/^Checked/)).toBeNull();
+    answer(new Response("{}", { status: 503 }));
+    expect(await screen.findByText("Pending decisions could not be read")).toBeInTheDocument();
+  });
+
   it("says the runtime is unreachable instead of showing stale readiness", async () => {
     stubFetch({});
     render(ObserveView, { props: { tab: "overview" } });

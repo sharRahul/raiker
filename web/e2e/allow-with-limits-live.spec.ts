@@ -101,9 +101,9 @@ test("RT-LIM-02 — the rule reads the same in Memory › Controls and Settings 
   await page.screenshot({ path: `${SHOTS}/03-memory-controls.png` });
 });
 
-test("RT-LIM-03 — rules made with Allow with limits apply in every mode but Ask before changes", async ({ page }) => {
+test("RT-LIM-03 — rules made with Allow with limits apply in every mode but Ask first", async ({ page }) => {
   // Item 4 — Within limits is no longer a second choice: Accept edits, the
-  // sandbox and Unattended carry it; Ask before changes asks before every change.
+  // sandbox and Unattended carry it; Ask first asks before every change.
   test.setTimeout(120_000);
   await start(page);
   await open(page, "#/new-chat");
@@ -112,7 +112,7 @@ test("RT-LIM-03 — rules made with Allow with limits apply in every mode but As
   await expect(page.getByRole("button", { name: /without asking: Accept edits/ })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/04-within-limits-chip.png` });
   await page.getByRole("button", { name: /^How much Raiker does without asking:/ }).click();
-  await page.getByRole("radio", { name: /Ask before changes/ }).click();
+  await page.getByRole("radio", { name: /Ask first/ }).click();
 });
 
 test("RT-LIM-04 — the same narrow action, allowed three times, is suggested and never made", async ({ page }) => {
@@ -129,7 +129,7 @@ test("RT-LIM-04 — the same narrow action, allowed three times, is suggested an
   });
 });
 
-test("RT-LIM-05 — a new connection starts Read only; the owner chooses Ask before changes", async ({ page }) => {
+test("RT-LIM-05 — a new connection starts Read only; the owner chooses Ask first", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
   expect(await call(page, "POST", "/api/connector-store/github/install")).toBe(200);
@@ -139,12 +139,12 @@ test("RT-LIM-05 — a new connection starts Read only; the owner chooses Ask bef
   await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
   await expect(page.getByText("Nothing yet.")).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: `${SHOTS}/06-connection-read-only.png` });
-  await page.getByRole("radio", { name: /Ask before changes/ }).click();
-  await expect(page.getByRole("radio", { name: /Ask before changes/ })).toBeChecked();
+  await page.getByRole("radio", { name: /Ask first/ }).click();
+  await expect(page.getByRole("radio", { name: /Ask first/ })).toBeChecked();
   await page.reload();
   await settled(page);
   await page.getByRole("option", { name: /GitHub/ }).first().click();
-  await expect(page.getByRole("radio", { name: /Ask before changes/ })).toBeChecked({ timeout: 30_000 });
+  await expect(page.getByRole("radio", { name: /Ask first/ })).toBeChecked({ timeout: 30_000 });
   await expect(page.getByText("Nothing yet.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Recent activity could not be read.")).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/07-connection-ask.png` });

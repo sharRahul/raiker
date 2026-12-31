@@ -15,7 +15,7 @@
    * So the column becomes one pane with four views of one workspace:
    *
    *   Changes    what is uncommitted in the working tree, right now
-   *   Preview    the file currently open, read-only
+   *   Preview    the file currently open, read-only, or a page running here
    *   Terminal   the governed command output
    *   Runs       background work and standing agents
    *
@@ -41,6 +41,7 @@
   import CommandOutputPane from "./CommandOutputPane.svelte";
   import DiffView from "./DiffView.svelte";
   import Icon from "./Icon.svelte";
+  import PagePreview from "./PagePreview.svelte";
   import PageState from "./PageState.svelte";
   import PatchReview from "./PatchReview.svelte";
   import PullRequestReceipts from "./PullRequestReceipts.svelte";
@@ -89,6 +90,10 @@
   let changes = $state<CodeRepoChangesView | null>(null);
   let changesError = $state<string | null>(null);
   let changesLoading = $state(false);
+
+  /** Preview shows the open file, or a page the owner is running. */
+  let previewKind = $state<"file" | "page">("file");
+  $effect(() => { if (previewPath !== null) previewKind = "file"; });
 
   let file = $state<CodeRepoFileView | null>(null);
   let fileError = $state<string | null>(null);
@@ -185,7 +190,7 @@
                state. A count of changed files is the exception worth seeing;
                "0 changes" beside a tab called Changes is noise. -->
           {#if entry.id === "changes" && changeCount > 0}
-            <span class="tab-count">{changeCount}</span>
+            <span class="badge badge-count">{changeCount}</span>
           {/if}
         </button>
       {/each}
@@ -308,7 +313,13 @@
       aria-labelledby="artifact-tab-preview"
       class="panel"
     >
-      {#if previewPath === null}
+      <div class="preview-kind" role="group" aria-label="What to preview">
+        <button type="button" class="btn btn-ghost btn-sm" aria-pressed={previewKind === "file"} onclick={() => (previewKind = "file")}>File</button>
+        <button type="button" class="btn btn-ghost btn-sm" aria-pressed={previewKind === "page"} onclick={() => (previewKind = "page")}>Running page</button>
+      </div>
+      {#if previewKind === "page"}
+        <PagePreview {repoId} {revision} />
+      {:else if previewPath === null}
         <PageState
           state="empty"
           title="No file open"
@@ -344,7 +355,7 @@
       aria-labelledby="artifact-tab-terminal"
       class="panel terminal-panel"
     >
-      <CommandOutputPane {sessionId} {visible} bind:open={terminalOpen} />
+      <CommandOutputPane {sessionId} {visible} bind:open={terminalOpen} fill />
     </div>
   {:else}
     <div
@@ -359,6 +370,8 @@
 </section>
 
 <style>
+  .preview-kind { display: flex; gap: var(--space-1); margin-bottom: var(--space-2); }
+  .preview-kind [aria-pressed="true"] { background: var(--sunken); color: var(--text-1); }
   .task-copy {
     margin-bottom: var(--space-3);
     padding-bottom: var(--space-3);
@@ -400,7 +413,7 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -412,15 +425,7 @@
   }
   .tabs button:focus-visible {
     outline: 2px solid var(--focus-ring);
-    outline-offset: 1px;
-  }
-  .tab-count {
-    padding: 0 0.3rem;
-    border-radius: var(--r-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: var(--text-2xs);
-    font-variant-numeric: tabular-nums;
+    outline-offset: -2px;
   }
   .panel {
     flex: 1;

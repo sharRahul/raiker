@@ -33,7 +33,7 @@ test("command and colour validation refuse anything else", () => {
 test("menu shortcuts are unique on every platform, and DevTools ships only unpackaged", () => {
   for (const platform of ["darwin", "win32", "linux"] as const) {
     for (const packaged of [true, false]) {
-      const template = menuTemplate(platform, packaged, { send: () => {}, openInBrowser: () => {} });
+      const template = menuTemplate(platform, packaged, { send: () => {}, openInBrowser: () => {}, openRemote: () => {} });
       const keys = accelerators(template);
       assert.equal(new Set(keys).size, keys.length, `${platform} duplicate accelerator`);
       const text = JSON.stringify(template);
@@ -44,7 +44,7 @@ test("menu shortcuts are unique on every platform, and DevTools ships only unpac
 
 test("every Raiker menu item sends a known command", () => {
   const sent: string[] = [];
-  const template = menuTemplate("linux", true, { send: (command) => sent.push(command), openInBrowser: () => {} });
+  const template = menuTemplate("linux", true, { send: (command) => sent.push(command), openInBrowser: () => {}, openRemote: () => {} });
   const click = (items: unknown[]) => {
     for (const item of items as { click?: () => void; submenu?: unknown }[]) {
       item.click?.();

@@ -42,6 +42,7 @@ import contextlib
 import hashlib
 import os
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -51,6 +52,13 @@ SERVICE = "org.raiker.desktop"
 MARKER = "raiker-keystore:v1:"
 
 Backend = Literal["dpapi", "keyring", "file"]
+
+
+# macOS asks the owner on every Keychain read, and this key is read on many
+# requests. One answer therefore lasts until Raiker restarts: the key once it is
+# allowed (the process holds it in memory anyway), the refusal once it is denied.
+_answers: dict[str, str | None] = {}
+_answers_lock = threading.Lock()
 
 
 class KeystoreUnavailableError(RuntimeError):
@@ -176,7 +184,27 @@ def protect(workspace_root: Path, key: str) -> str | None:
             return None
     except Exception:  # noqa: BLE001 - any refusal means "keep the file"
         return None
+    with _answers_lock:
+        _answers[account] = key
     return f"{MARKER}keyring:{account}"
+
+
+def _read_keyring(account: str) -> str | None:
+    backend = _keyring()
+    found = backend.get_password(SERVICE, account) if backend is not None else None
+    return str(found) if found else None
+
+
+def _ask_once(account: str) -> str | None:
+    """The key, asking the owner at most once however many requests want it."""
+    with _answers_lock:
+        if account not in _answers:
+            try:
+                _answers[account] = _read_keyring(account)
+            except Exception:
+                _answers[account] = None
+                raise
+        return _answers[account]
 
 
 def unprotect(text: str) -> str:
@@ -187,11 +215,9 @@ def unprotect(text: str) -> str:
         if kind == "dpapi" and sys.platform == "win32":
             return _dpapi(base64.b64decode(value), protect=False).decode("ascii")
         if kind == "keyring":
-            backend = _keyring()
-            if backend is not None:
-                found = backend.get_password(SERVICE, value)
-                if found:
-                    return str(found)
+            found = _ask_once(value) if sys.platform == "darwin" else _read_keyring(value)
+            if found:
+                return found
     except Exception as exc:  # noqa: BLE001 - reported as one stable reason
         raise KeystoreUnavailableError() from exc
     raise KeystoreUnavailableError()
@@ -203,6 +229,8 @@ def forget(text: str) -> None:
     kind, _, value = body.partition(":")
     if kind != "keyring":
         return
+    with _answers_lock:
+        _answers.pop(value, None)
     backend = _keyring()
     if backend is None:
         return

@@ -29,11 +29,14 @@ multi-connector fan-out remain gated/fail-closed.
 
 | Control | Mechanism |
 |---|---|
-| No egress by default | `RAIKER_CHANNEL_EGRESS_ALLOWLIST` empty ⇒ `egress_denied:no_allowlist`. Model-proposed URLs can only reach owner-allowlisted hosts. |
+| No egress by default | With no `RAIKER_CHANNEL_EGRESS_ALLOWLIST` and no saved bot token ⇒ `egress_denied:no_allowlist`. A saved token opens only that service's fixed host; the variable, when set, is the whole list. Model-proposed URLs can only reach owner-allowlisted hosts. |
 | Connector must be paired | Delivery/relay require an enabled `channel_pairings` row, else `channel_not_paired_or_disabled`. |
 | Outbound is bounded | `https`/`http` only, response size capped, short timeout; failures fail closed (`delivery_failed:*`). |
 | No data leakage | Events carry metadata only (connector id, byte counts, status) — never the message text or target URL. |
 | Inbound untrusted | Inbound is always `trust_level: untrusted`, `instructions_inert: true`, quarantined; requires the owner channel secret and a sender on the pairing allowlist (`sender_not_allowlisted` otherwise). |
+| Bot tokens | Kept in the encrypted vault, written only by a signed-in person, never returned by a read, deleted on unpair. Telegram's token is part of its request address, so that address is kept out of logs and reason codes. |
+| Signal | signal-cli runs on 127.0.0.1 only, on a port checked to be free first, with fixed arguments and none of Raiker's own keys in its environment. It refuses a foreign `Host` and a body that is not JSON, which a web page would need. The one-time link is shown and never logged, stored or put in an event. |
+| Asking, not listening | Telegram, Discord and Slack are asked over HTTPS; no port is opened. The pairing, capability, token and host are read before every request, so turning any off stops the traffic. |
 | Relay is metadata-only | A relay is recorded `pending`; it cannot approve/execute anything. |
 | AI principals | Capability gate + `route_action` block non-human principals from running or enabling the gate. |
 
@@ -50,6 +53,11 @@ token. AI principals can never flip the gate.
 - The outbound URL may come from (untrusted) action args; the **egress
   allowlist is the security boundary**, so it must only contain hosts the owner
   trusts. TLS for inbound exposure must be terminated by a reverse proxy.
-- Out of scope: Slack/Signal/Teams/Discord native connectors, multi-connector
-  routing, automatic approval resolution over a channel, and inbound messages
+- A bot token can read what its bot can. On Discord and Slack Raiker asks only
+  for the direct chat with each allowlisted sender, but the token itself may
+  allow more; give the bot no more access than it needs.
+- signal-cli's loopback address has no sign-in: another program running as the
+  owner, or on the same computer, can read and send as the linked account while
+  it runs.
+- Out of scope: Teams and other native connectors, multi-connector routing, automatic approval resolution over a channel, and inbound messages
   driving the agent loop. Those remain gated and fail closed.

@@ -15,6 +15,7 @@ export const VOICE_QUESTION = "Should I be able to listen and answer aloud, on t
 export const ASK_LINE = "Here is how I'll work for you.";
 export const PROFILE_LINE = "I'll research and prepare on my own. I'll ask before I send, delete, pay or share anything.";
 export const FIRST_TASK_READY = "You're set. What should we do first?";
+export const FIRST_TASK_UNTESTED = "Setup is saved. What should we do first?";
 export const FIRST_TASK_NO_MODEL = "Setup is saved. Chat and Build need a model before they can answer.";
 /** QUI-W05 — the first conversation is kept in Threads under this name. */
 export const FIRST_TASK_TITLE = "Getting started";

@@ -80,6 +80,11 @@ _PROVIDER_ALIASES = frozenset(
         "fireworks",
         "nvidia-nim",
         "cerebras",
+        "zai",
+        "moonshot",
+        "qwen",
+        "minimax",
+        "perplexity",
     }
 )
 
@@ -397,6 +402,7 @@ class ModelProviderFactory:
             models_path=str(raw.get("models_path", "/v1/models")),
             chat_path=str(raw.get("chat_path", "/v1/chat/completions")),
             embeddings_path=str(raw.get("embeddings_path", "/v1/embeddings")),
+            published_models=tuple(str(item) for item in raw.get("published_models", [])),
             extra_headers=headers,
             client=self._client_for(endpoint, timeout, resolved.endpoint_kind),
             extra_body=(
