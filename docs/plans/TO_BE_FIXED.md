@@ -20,9 +20,8 @@ need a published release with stable download URLs.
 ## Left open by the 2026-12-30 Windows run
 
 - **A source install on Windows cannot use the WSL2 sandbox by itself.** Setup does not build
-  the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing`. Installers
-  include one. A runner newer than the one already in the sandbox is refused as a mismatch until
-  the sandbox is set up again, and nothing tells the owner to do that.
+  the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing` until the owner
+  builds one by hand ([troubleshooting](../guide/troubleshooting.md)). Installers include one.
 - **The WSL2 Build check used an older runner** than this code, because setting the shared
   sandbox up again needs the owner's agreement.
 - **Signal on Windows was tested with a stand-in**, not the real signal-cli.
