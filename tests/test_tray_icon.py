@@ -64,5 +64,5 @@ def test_the_tray_still_starts_when_no_icon_can_be_read(
     image = tray_image(image_module, draw_module)
     assert image.size == TRAY_ICON_SIZE
     assert image.getpixel((0, 0))[3] == 0
-    assert image.getpixel((18, 32)) == (247, 246, 242, 255)
-    assert image.getpixel((42, 22)) == (47, 111, 143, 255)
+    assert image.getpixel((20, 21)) == (255, 245, 233, 255)
+    assert image.getpixel((31, 10)) == (6, 25, 50, 255)

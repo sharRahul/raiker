@@ -2,7 +2,7 @@
 """Draw the desktop installers' artwork into ``desktop/build-resources/``.
 
 The installers show the same brand as the app's Setup window
-(``desktop/static/shell.css``): the open-ring mark, Inter, and the Quiet UI
+(``desktop/static/shell.css``): the Raiker Raven, Inter, and the Quiet UI
 palette (QUI-V01), on flat grounds. The images are committed; run this only to change
 them::
 

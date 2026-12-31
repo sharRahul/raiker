@@ -61,10 +61,13 @@ def tray_image(image_module: Any, draw_module: Any) -> Any:
     # Match the application tile even when the packaged image is unreadable.
     image = image_module.new("RGBA", TRAY_ICON_SIZE, (0, 0, 0, 0))
     draw = draw_module.Draw(image)
-    draw.rounded_rectangle((0, 0, 63, 63), radius=14, fill="#2f6f8f")
-    draw.arc((15, 15, 49, 49), -13, 283, fill="#f7f6f2", width=6)
-    for x, y in ((46, 29), (35, 18)):
-        draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill="#f7f6f2")
+    draw.rounded_rectangle((0, 0, 63, 63), radius=14, fill="#061932")
+    draw.polygon([(8, 9), (30, 21), (42, 36), (17, 25)], fill="#fff5e9")
+    draw.polygon([(17, 25), (42, 36), (26, 37), (21, 34)], fill="#78c3e2")
+    draw.polygon([(26, 37), (42, 36), (18, 50)], fill="#9bd8ef")
+    draw.polygon([(8, 56), (13, 42), (27, 36), (18, 50)], fill="#fff5e9")
+    draw.polygon([(36, 25), (44, 18), (50, 17), (58, 21), (49, 24), (42, 36)], fill="#fff5e9")
+    draw.ellipse((48, 19, 50, 20), fill="#061932")
     return image
 
 

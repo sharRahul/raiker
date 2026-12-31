@@ -1634,7 +1634,7 @@ unit suite proves them.
 ## Result — 2026-10-25 (Quiet UI brand, Diagnostics and open items, hosted Anthropic Haiku 4.5)
 
 The round of 2026-10-25 across the [Quiet UI plan](../plans/QUIET_UI_PLAN.md):
-the open ring and the QUI-V01 palette, Diagnostics and Recovery, the pages that
+the Raiker Raven and the QUI-V01 palette, Diagnostics and Recovery, the pages that
 already fit, Build and Design, and the open items of earlier rounds
 ([FIXED-1168](../plans/FIXED_ITEMS.md#fixed-1168--the-app-mark-was-the-eye-orb-qui-w01-qui-v03-qui-v04)
 to [FIXED-1187](../plans/FIXED_ITEMS.md#fixed-1187--the-readiness-strip-and-a-footer-line-disagreed-closed-as-not-reproducing)).
@@ -1648,7 +1648,7 @@ RT-QUI-66 to 70 after the fix found in that run).
 
 | Case | Check | Result |
 |---|---|---|
-| RT-QUI-57 | The lock screen shows one labelled open ring (a round-capped SVG path), the lowercase wordmark *raiker*, no orbit rings or rendered orb; the favicon is served | ✅ |
+| RT-QUI-57 | The lock screen shows one labelled Raiker Raven (loaded PNG), the lowercase wordmark *raiker*, no orbit rings or rendered orb; the favicon is served | ✅ |
 | RT-QUI-58 | Signed out, `#/quick-entry` at 560×120 reads *Sign in to Raiker first.* with no lock-screen form; **Open Raiker** opens Home in a browser | ✅ |
 | RT-QUI-59 | Anthropic connected without making it the default; Chat on Haiku 4.5 shows at most one readiness line and never *No readiness check exists*; Home's gap offers **Use Haiku 4.5, as in Chat**, and pressing it clears *No default model is chosen.* | ✅ |
 | RT-QUI-60 | A conversation set to Careful is Careful in a second browser with empty storage | ✅ |

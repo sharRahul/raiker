@@ -1,4 +1,4 @@
-# <img src="raiker/assets/raiker-icon.png" alt="" width="36" height="36" align="absmiddle"> Raiker
+# <img src="raiker/assets/raiker-icon.png" title="Raiker Raven" alt="" width="36" height="36" align="absmiddle"> Raiker
 
 Raiker is a local-first personal autonomous AI agent you install on your own computer: a personal AI agent for one owner. Use **Chat** for everyday work, the **Build** coding/build agent for project files, and **Design** for images and decks. **Tasks** and **Goals** carry work across sessions. Additional goal-level capabilities are planned.
 

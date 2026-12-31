@@ -144,12 +144,27 @@ function reportSetupOpened(): void {
   }
 }
 
+let iconTone: "light" | "dark" | undefined;
+
 function iconPath(): string | undefined {
+  const light = iconTone === undefined ? !nativeTheme.shouldUseDarkColors : iconTone === "light";
   const candidates = [
+    ...(light ? [join(__dirname, "..", "static", "raiker-icon-light.png")] : []),
     join(process.resourcesPath ?? "", "raiker-icon.png"),
     join(__dirname, "..", "..", "raiker", "assets", "raiker-icon.png"),
   ];
   return candidates.find((candidate) => existsSync(candidate));
+}
+
+function refreshIcons(): void {
+  const path = iconPath();
+  if (!path) return;
+  const icon = nativeImage.createFromPath(path);
+  if (icon.isEmpty()) return;
+  if (process.platform === "darwin") app.dock?.setIcon(icon);
+  else for (const win of BrowserWindow.getAllWindows()) win.setIcon(icon);
+  trayIcons = tray === null ? null : makeTrayIcons();
+  refreshTray();
 }
 
 function palette() {
@@ -500,6 +515,12 @@ function installIpc(): void {
     waitingDecisions = attentionCount(count);
     refreshTray();
   });
+  ipcMain.on(CHANNELS.iconTone, (event, tone: unknown) => {
+    if (originOf(event.sender) === null || isRemote(event.sender)) return;
+    if ((tone !== "light" && tone !== "dark") || iconTone === tone) return;
+    iconTone = tone;
+    refreshIcons();
+  });
   ipcMain.on(CHANNELS.trayPreference, (event, enabled: unknown) => {
     if (originOf(event.sender) === null || isRemote(event.sender)) return;
     setTrayEnabled(enabled === true);
@@ -785,10 +806,10 @@ async function start(): Promise<void> {
   // Electron defaults to automatic DoH, which can contact public resolvers
   // independently of the page's request handlers.
   app.configureHostResolver({ secureDnsMode: "off", enableBuiltInResolver: false });
-  if (process.platform === "darwin" && !app.isPackaged) {
-    const icon = iconPath();
-    if (icon) app.dock?.setIcon(icon);
-  }
+  refreshIcons();
+  nativeTheme.on("updated", () => {
+    if (iconTone === undefined) refreshIcons();
+  });
   hardenSession();
   installMenu();
   installIpc();

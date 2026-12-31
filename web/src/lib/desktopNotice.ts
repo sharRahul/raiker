@@ -19,6 +19,8 @@
  * * **The in-app record is the truth.** Every notice mirrors something that
  *   already exists in Raiker; if this fails for any reason, nothing is lost.
  */
+import { get } from "svelte/store";
+import { iconTheme, ravenUrl } from "./theme";
 import { desktopBridge } from "./desktopShell";
 import { uiPrefs } from "./prefs.svelte";
 
@@ -52,7 +54,7 @@ export interface DesktopNotice {
 export function raiseDesktopNotice(notice: DesktopNotice, onDelivery?: (shown: boolean) => void): boolean {
   if (!canRaiseDesktopNotice()) return false;
   try {
-    const shown = new Notification(notice.title, { body: notice.body, tag: notice.tag, icon: "/icon-192.png" });
+    const shown = new Notification(notice.title, { body: notice.body, tag: notice.tag, icon: ravenUrl(get(iconTheme)) });
     if (onDelivery) {
       shown.onshow = () => onDelivery(true);
       shown.onerror = () => onDelivery(false);

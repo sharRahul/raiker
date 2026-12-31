@@ -1,87 +1,63 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Draw Raiker's icons from the open-ring mark (QUI-V04).
+"""Build web and desktop icons from the two Raiker Raven masters.
 
-The mark is a rounded ring with one gap at about half past one. The browser
-draws it inline from ``web/src/lib/components/Logo.svelte``; the files written
-here are the places that need a picture: favicons, the web manifest's icons,
-the desktop app's icon and its Setup window. The images are committed; run this
-only to change them::
-
-    pip install pillow
-    python scripts/render_brand_icons.py
-
-Drawn at 8x and reduced, so the 16 px favicon keeps a clean stroke.
+Install Pillow and run python scripts/render_brand_icons.py, followed by
+python scripts/desktop_installer_art.py for the installer artwork.
 """
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "web" / "public"
-
-ACCENT_LIGHT = (47, 111, 143)  # QUI-V01 primary action, light
-ACCENT_DARK = (120, 183, 213)  # QUI-V01 primary action, dark
-PAPER = (247, 246, 242)  # QUI-V01 background, light
-SCALE = 8
-
-# Geometry in the 32-unit box Logo.svelte uses: radius 11, stroke 5, round caps,
-# the arc running clockwise from -13 degrees to -77 degrees (the gap between).
-RADIUS, STROKE, START, END = 11.0, 5.0, -13.0, -77.0 + 360.0
+MASTER = ROOT / "docs" / "brand" / "raiker-raven.png"
 
 
-def ring(size: int, colour: tuple[int, int, int], inset: float = 0.0) -> Image.Image:
-    """The ring alone on a transparent ground, ``inset`` units in from each edge."""
-    big = size * SCALE
-    unit = big / (32 + 2 * inset)
-    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    centre = big / 2
-    r, half = RADIUS * unit, STROKE * unit / 2
-    steps = 720
-    for index in range(steps + 1):
-        angle = math.radians(START + (END - START) * index / steps)
-        x, y = centre + r * math.cos(angle), centre + r * math.sin(angle)
-        draw.ellipse((x - half, y - half, x + half, y + half), fill=colour + (255,))
+def tile(master: Image.Image, size: int) -> Image.Image:
+    """Round the tile before downsampling to preserve smooth transparent corners."""
+    mask = Image.new("L", master.size)
+    edge = master.width - 1
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, edge, edge), radius=master.width * 0.225, fill=255)
+    image = master.copy()
+    image.putalpha(mask)
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def tile(size: int, ground: tuple[int, int, int], colour: tuple[int, int, int], *,
-         rounded: bool = True) -> Image.Image:
-    """Leave corners opaque when the OS supplies its own mask."""
-    if not rounded:
-        square = Image.new("RGBA", (size, size), (*ground, 255))
-        square.alpha_composite(ring(size, colour, inset=9.0))
-        return square
-    big = size * SCALE
-    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    ImageDraw.Draw(image).rounded_rectangle((0, 0, big - 1, big - 1), radius=big * 0.225, fill=ground + (255,))
-    image = image.resize((size, size), Image.Resampling.LANCZOS)
-    image.alpha_composite(ring(size, colour, inset=9.0))
-    return image
-
-
 def main() -> None:
-    for size in (16, 32):
-        ring(size, ACCENT_LIGHT, inset=0.5).save(PUBLIC / f"favicon-{size}x{size}.png")
-        ring(size, ACCENT_DARK, inset=0.5).save(PUBLIC / f"favicon-dark-{size}x{size}.png")
-    ring(256, ACCENT_LIGHT).save(PUBLIC / "raiker-mark.png")
-    ring(256, ACCENT_DARK).save(PUBLIC / "raiker-mark-dark.png")
-    ring(48, ACCENT_LIGHT, inset=0.5).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-    tile(180, ACCENT_LIGHT, PAPER, rounded=False).save(PUBLIC / "apple-touch-icon.png")
-    tile(192, ACCENT_LIGHT, PAPER).save(PUBLIC / "icon-192.png")
-    tile(512, ACCENT_LIGHT, PAPER, rounded=False).save(PUBLIC / "icon-maskable-512.png")
+    with Image.open(MASTER) as source:
+        if source.width != source.height or source.width < 1024:
+            raise ValueError("Use a square raven master at least 1024 pixels wide")
+        master = source.convert("RGB")
+
     assets = ROOT / "raiker" / "assets"
-    app = tile(512, ACCENT_LIGHT, PAPER)
-    app.save(PUBLIC / "icon-512.png")
+    app = tile(master, 512)
     app.save(assets / "raiker-icon.png")
     app.save(assets / "raiker-icon.ico", sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
-    tile(1024, ACCENT_LIGHT, PAPER).save(assets / "raiker-icon.icns")
-    ring(192, ACCENT_DARK).save(ROOT / "desktop" / "static" / "raiker-mark-dark.png")
-    ring(192, ACCENT_LIGHT).save(ROOT / "desktop" / "static" / "raiker-mark.png")
+    tile(master, 1024).save(assets / "raiker-icon.icns")
+    app.save(PUBLIC / "icon-512.png")
+    tile(master, 192).save(PUBLIC / "icon-192.png")
+    # Apple applies its own corner mask. Android can crop to a circle with
+    # a safe radius of 40%, so inset the wing and tail on a matching navy field.
+    master.resize((180, 180), Image.Resampling.LANCZOS).save(PUBLIC / "apple-touch-icon.png")
+    safe = Image.new("RGB", (512, 512), master.crop((20, 20, 120, 120)).resize((1, 1)).getpixel((0, 0)))
+    safe.paste(master.resize((360, 360), Image.Resampling.LANCZOS), (76, 76))
+    safe.save(PUBLIC / "icon-maskable-512.png")
+
+    # Fixed installer and home-screen assets retain the original navy tile.
+    with Image.open(MASTER.with_name("raiker-raven-light.png")) as source:
+        if source.size != master.size:
+            raise ValueError("Raven masters must have matching dimensions")
+        light = source.convert("RGB")
+    tile(light, 512).save(ROOT / "desktop" / "static" / "raiker-icon-light.png")
+    for suffix, artwork in (("", light), ("-dark", master)):
+        for size in (16, 32):
+            tile(artwork, size).save(PUBLIC / f"favicon{suffix}-{size}x{size}.png")
+        tile(artwork, 384).save(PUBLIC / f"raiker-mark{suffix}.png")
+        tile(artwork, 192).save(ROOT / "desktop" / "static" / f"raiker-mark{suffix}.png")
+    app.save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
 
 
 if __name__ == "__main__":

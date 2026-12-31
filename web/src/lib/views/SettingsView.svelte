@@ -3,6 +3,7 @@
   import { failure } from "../errorCopy";
   import { onMount, tick } from "svelte";
   import { applyAccent, loadAccent, saveAccent, type Accent } from "../accent";
+  import { applyIconChoice, loadIconChoice, saveIconChoice, type IconChoice } from "../theme";
   import { applyTheme, loadThemeChoice, saveThemeChoice, type ThemeChoice } from "../theme";
   import PageState from "../components/PageState.svelte";
   import { api, ApiError } from "../api";
@@ -123,7 +124,16 @@
   const initialAccent = loadAccent();
   let confirmedAccent = $state<Accent>(initialAccent);
   let accentDraft = $state<Accent>(initialAccent);
-  const themeDirty = $derived(themeDraft !== confirmedTheme || accentDraft !== confirmedAccent);
+  const initialIcon = loadIconChoice();
+  let confirmedIcon = $state<IconChoice>(initialIcon);
+  let iconDraft = $state<IconChoice>(initialIcon);
+  const themeDirty = $derived(themeDraft !== confirmedTheme || accentDraft !== confirmedAccent || iconDraft !== confirmedIcon);
+
+  function chooseIcon(value: IconChoice) {
+    iconDraft = value;
+    applyIconChoice(value);
+    saveState = "idle";
+  }
   /** Anything this page would lose by leaving: a server key or the theme. */
   const unsaved = $derived(dirty || themeDirty);
   const markedSections = $derived(
@@ -274,6 +284,8 @@
       confirmedTheme = themeDraft;
       saveAccent(accentDraft);
       confirmedAccent = accentDraft;
+      saveIconChoice(iconDraft);
+      confirmedIcon = iconDraft;
       saveState = "saved";
       saveDetail = null;
       return;
@@ -313,6 +325,8 @@
         confirmedTheme = themeDraft;
         saveAccent(accentDraft);
         confirmedAccent = accentDraft;
+        saveIconChoice(iconDraft);
+        confirmedIcon = iconDraft;
       }
       // DEC-21a — quiet hours are evaluated on the server; tell the dock and
       // the approval card to re-read them now rather than at their next tick.
@@ -368,8 +382,10 @@
     settings = { ...serverSettings };
     themeDraft = confirmedTheme;
     applyTheme(confirmedTheme);
+    iconDraft = confirmedIcon;
     accentDraft = confirmedAccent;
     applyAccent(confirmedAccent);
+    applyIconChoice(confirmedIcon);
     keySection = {};
     dirty = false;
     dirtySections = [];
@@ -419,6 +435,7 @@
       applyAppearance(serverSettings);
       applyTheme(confirmedTheme);
       applyAccent(confirmedAccent);
+      applyIconChoice(confirmedIcon);
     };
   });
 </script>
@@ -491,7 +508,7 @@
     {:else if active === "notification"}
       <Notification {settings} {save} />
     {:else if active === "personalisation"}
-      <Personalisation {settings} {save} theme={themeDraft} {chooseTheme} accent={accentDraft} {chooseAccent} />
+      <Personalisation {settings} {save} theme={themeDraft} {chooseTheme} accent={accentDraft} {chooseAccent} iconChoice={iconDraft} {chooseIcon} />
     {:else if active === "security"}
       <SecurityLogin />
     {:else if active === "privacy"}

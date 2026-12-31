@@ -493,6 +493,11 @@ from the same dialog, whether or not anything is running: with an empty queue it
 says so immediately rather than asking you to confirm a stop that would reach
 nothing.
 
+In **Settings → Personalisation → Raiker icon**, **Follow theme** pairs the ivory
+tile with light mode and the navy tile with dark mode. **Always light** and
+**Always dark** keep the icon independent of the theme. Choose **Save changes**
+to keep it on this device. Installed shortcuts may retain their original artwork.
+
 The theme is a preference rather than a shell control, and lives in
 **Settings → Personalisation**. Theme, density and typeface show as soon as you
 choose them and are kept when you press **Save changes**; **Discard changes**,

@@ -73,19 +73,20 @@ async function pendingApprovalId(page: Page): Promise<string> {
   return id;
 }
 
-test("RT-QUI-57 — the lock screen carries the open ring and the lowercase wordmark (QUI-V03, QUI-V04)", async ({ page }) => {
+test("RT-QUI-57 — the lock screen carries the Raiker Raven and the lowercase wordmark (QUI-V03, QUI-V04)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/`);
   await expect(page.getByText("Checking Raiker…")).toBeHidden({ timeout: 30_000 });
-  const ring = page.getByRole("img", { name: "Raiker" });
-  await expect(ring).toHaveCount(1);
-  await expect(ring.locator("path")).toHaveAttribute("stroke-linecap", "round");
+  const raven = page.getByRole("img", { name: "Raiker" });
+  await expect(raven).toHaveCount(1);
+  await expect(raven).toHaveAttribute("src", /raiker-mark(-dark)?\.png/);
+  await expect(raven).toHaveJSProperty("naturalWidth", 384);
   await expect(page.locator(".lock-header .brand")).toHaveText("raiker");
   // The eye-orb render and its orbit rings are gone.
   await expect(page.locator(".orbit, .core-img")).toHaveCount(0);
   const icon = await page.request.get(`${BASE}/favicon-32x32.png`);
   expect(icon.ok()).toBe(true);
-  await capture(page, `${SHOTS}/57-lock-screen-open-ring.png`);
+  await capture(page, `${SHOTS}/57-lock-screen-raven.png`);
 });
 
 test("RT-QUI-58 — Quick Entry before sign-in asks to sign in first", async ({ browser }) => {

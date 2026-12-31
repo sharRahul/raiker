@@ -5,7 +5,7 @@
   import Icon from "../../components/Icon.svelte";
   import { WEATHER_LOCATION_KEY } from "../../environment";
   import { ACCENTS, type Accent } from "../../accent";
-  import type { ThemeChoice } from "../../theme";
+  import { ravenUrl, type IconChoice, type ThemeChoice } from "../../theme";
   import { SEND_KEY_SETTING, modifierName, sendKeyFrom } from "../../sendKey";
 
   /*
@@ -34,6 +34,8 @@
     save,
     theme,
     chooseTheme,
+    iconChoice = "theme",
+    chooseIcon = () => {},
     accent = "blue",
     chooseAccent = () => {},
   }: {
@@ -41,9 +43,17 @@
     save: (p: Record<string, unknown>) => void;
     theme: ThemeChoice;
     chooseTheme: (value: ThemeChoice) => void;
+    iconChoice?: IconChoice;
+    chooseIcon?: (value: IconChoice) => void;
     accent?: Accent;
     chooseAccent?: (value: Accent) => void;
   } = $props();
+
+  const ICON_OPTIONS = [
+    { value: "theme", label: "Follow theme" },
+    { value: "light", label: "Always light" },
+    { value: "dark", label: "Always dark" },
+  ] as const;
 
   const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
     { value: "light", label: "Light" },
@@ -126,6 +136,25 @@
     {#each ACCENTS as option (option.value)}
       <button type="button" class="opt" class:selected={accent === option.value} role="radio" aria-checked={accent === option.value} onclick={() => chooseAccent(option.value)}>
         <span class="swatch" data-accent-swatch={option.value} aria-hidden="true"></span>
+        {option.label}
+      </button>
+    {/each}
+  </div>
+</section>
+
+<section class="settings-card">
+  <div class="card-heading">
+    <h3>Raiker icon</h3>
+    <p use:explain>Match the raven to your theme or keep one version on this device. Installed shortcuts may keep their original icon.</p>
+  </div>
+  <div class="row" role="radiogroup" aria-label="Raiker icon">
+    {#each ICON_OPTIONS as option (option.value)}
+      <button type="button" class="opt raven" class:selected={iconChoice === option.value}
+        role="radio" aria-checked={iconChoice === option.value} onclick={() => chooseIcon(option.value)}>
+        <span class="preview" aria-hidden="true">
+          {#if option.value !== "dark"}<img src={ravenUrl("light")} alt="" width="40" height="40" />{/if}
+          {#if option.value !== "light"}<img src={ravenUrl("dark")} alt="" width="40" height="40" />{/if}
+        </span>
         {option.label}
       </button>
     {/each}
@@ -260,6 +289,10 @@
     font:inherit;
     cursor: pointer;
   }
+  .raven { flex-direction: column; min-width: 8rem; gap: var(--space-2); }
+  .raven.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .preview { display: flex; }
+  .preview img + img { margin-left: -12px; }
   .swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--persona-blue); }
   .swatch[data-accent-swatch="green"] { background: var(--persona-green); }
   .swatch[data-accent-swatch="violet"] { background: var(--persona-violet); }
