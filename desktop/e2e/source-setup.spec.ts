@@ -24,8 +24,10 @@ fs.writeFileSync(process.argv[2], "");
   say({ type: "stage", id: "install-1", state: "running" });
   say({ type: "activity", id: "install-1", line: "transforming 1482 modules" });
   for (let line = 1; line <= 80; line += 1) say({ type: "log", line: "line " + line });
-  await wait(2500);
   if (!again) {
+    // Keep the live step on screen until the test has inspected its clock and log.
+    const deadline = Date.now() + 30000;
+    while (!fs.existsSync(process.argv[3]) && Date.now() < deadline) await wait(50);
     say({ type: "stage", id: "install-1", state: "failed" });
     say({ type: "failed", cause: "The web build failed.", detail: "Module not found." });
     process.exit(1);
@@ -62,7 +64,7 @@ test("a source checkout is installed in the window: live line, clock, failure, r
   };
   const app = await electron.launch({
     args: ["--no-sandbox", SHELL_DIR,
-      "--raiker-setup-command", JSON.stringify(["node", file("installer.js", INSTALLER), file("ran")]),
+      "--raiker-setup-command", JSON.stringify(["node", file("installer.js", INSTALLER), file("ran"), file("fail-now")]),
       "--raiker-setup-opened", file("opened")],
     env: {
       ...process.env,
@@ -77,14 +79,15 @@ test("a source checkout is installed in the window: live line, clock, failure, r
   await expect(page.locator("#stages li")).toHaveCount(5);
   await expect(page.getByText("transforming 1482 modules")).toBeVisible();
   await expect.poll(() => existsSync(file("opened"))).toBe(true);
-  await expect(page.locator("#progress-time")).toHaveText("· 2s");
-  await expect(page.locator("#stage-install-1 .stage-time")).toHaveText("2s");
+  await expect(page.locator("#progress-time")).toHaveText(/^· (?:[2-9]|[1-9]\d)s$/);
+  await expect(page.locator("#stage-install-1 .stage-time")).toHaveText(/^(?:[2-9]|[1-9]\d)s$/);
   await shot("1-running");
   await page.getByRole("button", { name: "Show details" }).click();
   // The pane opens at the newest line, not the oldest.
   await expect(page.locator("#log")).toHaveText(/line 1\n[^]*line 80$/);
   expect(await page.locator("#log").evaluate((log) => log.scrollHeight - log.clientHeight - log.scrollTop)).toBeLessThan(4);
 
+  writeFileSync(file("fail-now"), "");
   await expect(page.getByRole("heading", { name: "Setup didn't finish" })).toBeVisible();
   await expect(page.locator("#failed-cause")).toHaveText("The web build failed.");
   await expect(page.locator("#failed-detail")).toHaveText("Module not found.");
