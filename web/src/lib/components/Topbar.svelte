@@ -8,6 +8,8 @@
   import { publishPendingApprovalCount, subscribeApprovalResolved } from "../approvalResume";
   import { relativeTime } from "../format";
   import Icon from "./Icon.svelte";
+  import { hostSummary } from "../hostSummary.svelte";
+  import { isPhone } from "../phone.svelte";
   import HostControl from "./HostControl.svelte";
   import StopSwitch from "./StopSwitch.svelte";
   import LiveWorkLine from "./LiveWorkLine.svelte";
@@ -93,6 +95,11 @@
   let panelOpen = $state(false);
   let marking = $state(false);
   let notificationTrigger = $state<HTMLButtonElement>();
+  let moreButton = $state<HTMLButtonElement>();
+  const phone = $derived(isPhone());
+  const moreLabel = $derived(
+    phone && hostSummary.trouble ? `More pages and settings (host: ${hostSummary.trouble.toLowerCase()})` : "More pages and settings",
+  );
   const unread = $derived(notifications.filter((n) => !n.read));
   const navigationLabel = $derived(
     compactNavigation ? (navigationOpen ? "Close navigation" : "Open navigation") : (navigationOpen ? "Collapse navigation" : "Expand navigation"),
@@ -201,55 +208,7 @@
   });
 </script>
 
-<header class="topbar" class:compact={compactNavigation}>
-  <!-- On desktop this collapses to a rail rather than hiding: the icons stay,
-       so "Hide"/"Show" described a behaviour the control no longer has. -->
-  <div class="navigation-reveal-zone" data-navigation-open={navigationOpen}>
-    <button
-      type="button"
-      class="btn btn-ghost icon-only navigation-toggle"
-      aria-label={navigationLabel}
-      title={navigationLabel}
-      aria-controls="all-navigation"
-      aria-expanded={navigationOpen}
-      onclick={(event) => onNavigationToggle(event.currentTarget)}
-    ><Icon name="panel" size="md" /></button>
-  </div>
-  <!-- Desktop uses the persistent sidebar; compact windows keep a mode switch
-       while navigation is behind the drawer. -->
-  <div class="page-id" class:quiet={quietHeader && compactNavigation}>
-    <h1 class="page-title" title={hint}>{title}</h1>
-  </div>
-  {#if compactNavigation}
-    <nav class="modes" aria-label="Work mode">
-      {#each WORK_MODES as workMode (workMode.id)}
-        <a href={workMode.hash} class="mode" class:active={current === workMode.id}
-          aria-label={workMode.label} aria-current={current === workMode.id ? "page" : undefined}>
-          <Icon name={workMode.icon} size="sm" /><span class="mode-label">{workMode.label}</span>
-        </a>
-      {/each}
-    </nav>
-  {/if}
-  <div class="status" role="status" aria-live="polite">
-    {#if connecting}<span class="badge">Connecting…</span>{/if}
-    <!-- QUI-F04 — what is running, from every page; absent when nothing is. -->
-    <LiveWorkLine />
-  </div>
-  <div class="controls">
-    <button
-      type="button"
-      class="btn btn-ghost icon-only palette-button"
-      aria-label={`Search and commands (${shortcutSpoken("mod", "K")})`}
-      title={`Search and commands (${shortcutLabel("mod", "K")})`}
-      onclick={onOpenPalette}
-    ><Icon name="search" size="md" /></button>
-    <button
-      type="button"
-      class="btn btn-ghost icon-only help-button"
-      aria-label="Help"
-      title="Help"
-      onclick={onOpenHelp}
-    ><Icon name="help" size="md" /></button>
+{#snippet bell()}
     <div class="bell-wrap">
       <button
         type="button"
@@ -319,21 +278,92 @@
         </section>
       {/if}
     </div>
+{/snippet}
+
+{#snippet more()}
     <!-- Owner decision, 2026-11-06: use the settings cog for this dropdown.
-         Its destinations and keyboard behavior remain owned by the launcher. -->
+         Its destinations and keyboard behavior remain owned by the launcher.
+         On a phone it is the way to everything the bar has no room for, the
+         host included, so it is drawn as More and says when the host is in trouble. -->
     <button
       type="button"
-      class="btn btn-ghost icon-only"
-      aria-label="More pages and settings"
-      title="More pages and settings"
+      class="btn btn-ghost icon-only more-button"
+      aria-label={moreLabel}
+      title={moreLabel}
       aria-haspopup="dialog"
+      bind:this={moreButton}
       onclick={(event) => onOpenAllPages(event.currentTarget)}
-    ><Icon name="settings" size="md" /></button>
-    <span class="cluster-rule" aria-hidden="true"></span>
+    >
+      <Icon name={phone ? "more" : "settings"} size={phone ? "lg" : "md"} />
+      {#if phone && hostSummary.trouble}<span class="more-mark" aria-hidden="true"></span>{/if}
+    </button>
+{/snippet}
+
+<header class="topbar" class:compact={compactNavigation}>
+  <!-- On desktop this collapses to a rail rather than hiding: the icons stay,
+       so "Hide"/"Show" described a behaviour the control no longer has. -->
+  <div class="navigation-reveal-zone" data-navigation-open={navigationOpen}>
+    <button
+      type="button"
+      class="btn btn-ghost icon-only navigation-toggle"
+      aria-label={navigationLabel}
+      title={navigationLabel}
+      aria-controls="all-navigation"
+      aria-expanded={navigationOpen}
+      onclick={(event) => onNavigationToggle(event.currentTarget)}
+    ><Icon name="panel" size="md" /></button>
+  </div>
+  <!-- Desktop uses the persistent sidebar; compact windows keep a mode switch
+       while navigation is behind the drawer. -->
+  <div class="page-id" class:quiet={quietHeader && compactNavigation && !phone}>
+    <h1 class="page-title" title={hint}>{title}</h1>
+  </div>
+  {#if compactNavigation}
+    <nav class="modes" aria-label="Work mode">
+      {#each WORK_MODES as workMode (workMode.id)}
+        <a href={workMode.hash} class="mode" class:active={current === workMode.id}
+          aria-label={workMode.label} aria-current={current === workMode.id ? "page" : undefined}>
+          <Icon name={workMode.icon} size="sm" /><span class="mode-label">{workMode.label}</span>
+        </a>
+      {/each}
+    </nav>
+  {/if}
+  <div class="status" role="status" aria-live="polite">
+    {#if connecting}<span class="badge">Connecting…</span>{/if}
+    <!-- QUI-F04 — what is running, from every page; absent when nothing is. -->
+    <LiveWorkLine />
+  </div>
+  <div class="controls">
+    <!-- The host and STOP stay mounted in one place whatever the width: turning
+         a phone on its side must not close a STOP already asked for. The bell
+         and More move round them instead. -->
+    {#if !phone}
+    <button
+      type="button"
+      class="btn btn-ghost icon-only palette-button"
+      aria-label={`Search and commands (${shortcutSpoken("mod", "K")})`}
+      title={`Search and commands (${shortcutLabel("mod", "K")})`}
+      onclick={onOpenPalette}
+    ><Icon name="search" size="md" /></button>
+    <button
+      type="button"
+      class="btn btn-ghost icon-only help-button"
+      aria-label="Help"
+      title="Help"
+      onclick={onOpenHelp}
+    ><Icon name="help" size="md" /></button>
+      {@render bell()}
+      {@render more()}
+      <span class="cluster-rule" aria-hidden="true"></span>
+    {/if}
     <div class="runtime-cluster">
-      <HostControl />
+      <HostControl returnFocusTo={moreButton} onBack={() => { if (moreButton) onOpenAllPages(moreButton); }} />
       <StopSwitch />
     </div>
+    {#if phone}
+      {@render bell()}
+      {@render more()}
+    {/if}
   </div>
 </header>
 
@@ -349,7 +379,8 @@
   /* Visually hidden, not removed: the page keeps exactly one h1 and the
      document outline is unchanged. */
   .page-id.quiet{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-  .page-title{font-size:var(--text-base);margin:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{display:flex;align-items:center;gap:.45rem;margin-left:auto;min-width:0;flex-shrink:1}.controls{flex-shrink:0}.controls{display:flex;align-items:center;gap:.25rem}
+  /* What is running shortens before the page's own name does. */
+  .page-title{font-size:var(--text-base);margin:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{display:flex;align-items:center;gap:.45rem;margin-left:auto;min-width:0;flex-shrink:1000}.controls{flex-shrink:0}.controls{display:flex;align-items:center;gap:.25rem}
   /* Navigation and attention on one side of the rule, where the
      workspace runs and how it is stopped on the other. */
   .cluster-rule{width:1px;height:1.35rem;background:var(--border);margin:0 .35rem;flex-shrink:0}
@@ -377,6 +408,9 @@
   .backup-reminder span{display:flex;flex-direction:column;gap:.1rem;font-size:var(--text-sm)}
   .bell-wrap{position:relative}
   .bell{position:relative}
+  .more-button{position:relative}
+  @media (max-width:40rem){.more-button :global(svg){stroke-width:3}}
+  .more-mark{position:absolute;top:9px;right:9px;width:.55rem;height:.55rem;border-radius:var(--r-pill);background:var(--warn);box-shadow:0 0 0 2px var(--surface)}
   .unread-count{position:absolute;top:-2px;right:-2px}
   .panel-backdrop{position:fixed;inset:0;z-index:var(--z-popover);border:0;background:transparent;cursor:default}
   /* Measured from the middle of the bar, so it opens below the bar, not over it. */
@@ -398,15 +432,29 @@
   @media (max-width: 860px) { .mode-label { display: none; } .modes { margin-left: 0; } }
   /* 2026-12-30 — a touch screen has no hover to bring the button up. */
   @media (hover: none) { .navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle { opacity: 1; } }
+  /* A small phone on its side: STOP's count already says what is running, and
+     the line beside it cut the title. */
+  @media (max-width: 47.9rem) { .status { display: none; } .controls { margin-left: auto; } }
   /* A phone held upright: the work modes are in the sidebar, and STOP says how
      much is running, so those two give their room. STOP never leaves the bar. */
   @media (max-width: 40rem) {
     .topbar { padding: 0 var(--space-3); gap: var(--space-2); }
-    .navigation-reveal-zone { margin-left: -.4rem; width: 40px; flex-shrink: 0; }
+    .navigation-reveal-zone { margin-left: -.4rem; flex-shrink: 0; }
     .page-id { flex: 1 1 0; }
     .modes, .status, .cluster-rule { display: none; }
     .controls { gap: 0; margin-left: auto; }
-    .runtime-cluster { gap: 0; }
+    .runtime-cluster { gap: 0; margin-right: .25rem; }
+    /* Four controls, so each is a full thumb wide. */
+    .navigation-reveal-zone { width: 44px; height: 44px; }
+    .topbar :global(.btn.icon-only) { width: 2.75rem; height: 2.75rem; }
+    .unread-count { top: 2px; right: 2px; }
+  }
+  /* The narrowest phones: each icon gives 4px of width, not height, so the
+     longest titles (Connections, Permissions) are still whole at 360px. */
+  @media (max-width: 24.4rem) {
+    .topbar { gap: var(--space-1); }
+    .navigation-reveal-zone { width: 40px; }
+    .topbar :global(.btn.icon-only) { width: 2.4rem; }
   }
   /* On a phone the bell is mid-bar, so its panel is set by the window. */
   @media (max-width: 40rem) { .panel { position: fixed; left: var(--space-3); right: var(--space-3); top: calc(var(--topbar-h) + 4px); width: auto; } }

@@ -14,6 +14,7 @@
   import Icon from "../components/Icon.svelte";
   import TabStrip from "../components/TabStrip.svelte";
   import PageState from "../components/PageState.svelte";
+  import { onAnotherDevice } from "../phone.svelte";
   import PathPicker from "../components/PathPicker.svelte";
   import ProjectTreeNode from "../components/ProjectTreeNode.svelte";
   import SidePanel from "../components/SidePanel.svelte";
@@ -730,7 +731,7 @@
   >
     <h3 class="kicker">Attach an existing folder</h3>
     <p class="sub">
-      The folder is read where it lives on this machine. Nothing is copied into Raiker, and
+      The folder is read where it lives on {onAnotherDevice() ? "the computer Raiker runs on" : "this machine"}. Nothing is copied into Raiker, and
       deleting the project later will not delete the folder.
     </p>
     <input
@@ -749,9 +750,11 @@
         bind:value={attachPath}
         aria-label="Folder path"
       />
-      <button type="button" class="btn btn-sm" onclick={() => (browsing = true)}>
-        <Icon name="folder" size="sm" /> Browse
-      </button>
+      {#if !onAnotherDevice()}
+        <button type="button" class="btn btn-sm" onclick={() => (browsing = true)}>
+          <Icon name="folder" size="sm" /> Browse
+        </button>
+      {/if}
     </div>
     <label class="check-row">
       <input type="checkbox" bind:checked={attachWritable} />
@@ -1548,6 +1551,12 @@
     gap: 0.4rem;
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+  /* On a phone the actions take their own line: beside them a project's name
+     had room for a few letters. */
+  @media (max-width: 40rem) {
+    .project { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-3); }
+    .project-head { flex-wrap: wrap; justify-content: flex-start; }
   }
   .context-fields { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
   .context-field { display: grid; gap: 0.35rem; color: var(--text-2); font-size: var(--text-sm); }

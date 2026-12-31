@@ -56,6 +56,23 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: "updates", label: "About & updates", icon: "refresh", group: "Developer & runtime" },
 ];
 
+/**
+ * Sections about the computer Raiker runs on: its voice engines, where work may
+ * run, and its runtime. Settings and More leave them out on another device and
+ * say where they are. Their addresses keep working, because links elsewhere
+ * open them and the server still decides what each one may do.
+ */
+export const COMPUTER_SECTION_IDS: readonly string[] = ["voice", "execution-profiles", "advanced"];
+export const COMPUTER_SECTIONS_NOTE =
+  "Voice engines, execution profiles and advanced settings are on the computer Raiker runs on.";
+
+/** The sections to list, given whether this page is open on another device. */
+export function listedSections(elsewhere: boolean): readonly SettingsSection[] {
+  return elsewhere
+    ? SETTINGS_SECTIONS.filter((section) => !COMPUTER_SECTION_IDS.includes(section.id))
+    : SETTINGS_SECTIONS;
+}
+
 /** Sections that were renamed or folded: an old deep link opens the new one, never General. */
 export const SECTION_ALIASES: Readonly<Record<string, string>> = {
   runtime: "advanced",

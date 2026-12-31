@@ -38,8 +38,17 @@ need a published release with stable download URLs.
   computer, so **Talk to Raiker** was checked up to what it still needs.
 - **Only simulators were used.** Still to check: a real iPhone and iPad, another computer on the
   network, and Raiker running on Windows or Linux.
+- **Some pages still offer a remote device more than it needs.** Adding models, provider keys, MCP
+  servers and skills, and the Diagnostics export work from another device but suit the computer
+  better. They have not been moved or hidden.
+- **The Notes graph and canvas have no phone layout of their own.**
+- **The phone layouts have not been used from a real second device.** They were checked in a
+  simulator, through an address Raiker treats as another device.
 - **Opening Raiker with the phone already on its side** can leave an empty band above the top
   bar until the phone is turned.
+- **With a phone on its side in Safari, a waiting task copy leaves no room for the chat.** The
+  row with **Review** and **Apply to project** fills the space between the top bar and the
+  message box. Turning the phone upright shows the conversation again.
 - **A photo from a phone is slow with a small model.** It is sent at full size, so a 1.4 MB
   photo became about 17,800 tokens and took `qwen3.5:4b` over a minute to read. Shrinking it
   first would help.

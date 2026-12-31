@@ -23,6 +23,19 @@
   import { explain } from "../explain";
   import { api, ApiError } from "../api";
   import type { HostStatusView, UpdateStatusView } from "../apiTypes";
+  import { OPEN_HOST, hostSummary } from "../hostSummary.svelte";
+  import { isPhone, onAnotherDevice } from "../phone.svelte";
+
+  let { returnFocusTo = undefined, onBack = undefined }: {
+    /** On a phone the panel opens from More, so closing goes back there. */
+    returnFocusTo?: HTMLElement;
+    onBack?: () => void;
+  } = $props();
+  const phone = $derived(isPhone());
+  /** Quit, Restart and starting on its own are refused from another device. */
+  const elsewhere = onAnotherDevice();
+  const here = elsewhere ? "The computer Raiker runs on" : "This computer";
+  const onlyHere = elsewhere ? "Only the computer Raiker runs on" : "This computer only";
 
   let host = $state<HostStatusView | null>(null);
 
@@ -30,15 +43,15 @@
   function accessLine(access: HostStatusView["access"] | undefined): string {
     if (!access || access.mode === "local" || access.address === null) {
       return access?.state === "pending_restart"
-        ? "This computer only, until Raiker restarts with remote access."
+        ? `${onlyHere}, until Raiker restarts with remote access.`
         : access?.state === "suspended"
-          ? "This computer only — remote access is suspended."
-          : "This computer only.";
+          ? `${onlyHere} — remote access is suspended.`
+          : `${onlyHere}.`;
     }
     const how = access.mode === "proxy" ? "your reverse proxy" : "your private network";
     if (access.state === "suspended") return `Remote access through ${how} is suspended.`;
-    if (access.state === "disabled") return "This computer only — remote access is turned off.";
-    return `This computer, and other devices through ${how}.`;
+    if (access.state === "disabled") return `${onlyHere} — remote access is turned off.`;
+    return `${here}, and other devices through ${how}.`;
   }
   let build = $state<UpdateStatusView | null>(null);
   // Until a read has come back there is nothing to report. Saying "not
@@ -63,6 +76,21 @@
   const tone = $derived(TONES[host?.state ?? ""] ?? "neutral");
   /** Said in words on the bar only when the host is not simply running. */
   const trouble = $derived(host !== null ? (tone === "ok" ? "" : host.state) : hostRead ? "Not answering" : "");
+
+  $effect(() => {
+    hostSummary.label = host?.state ?? (hostRead ? "not answering" : "");
+    hostSummary.tone = tone;
+    hostSummary.trouble = trouble;
+  });
+  let backButton = $state<HTMLButtonElement>();
+  $effect(() => {
+    if (open && phone) backButton?.focus();
+  });
+  onMount(() => {
+    const show = () => { if (!open) toggle(); };
+    window.addEventListener(OPEN_HOST, show);
+    return () => window.removeEventListener(OPEN_HOST, show);
+  });
 
   // The dot on the bar has to be true before anyone opens the panel, so the
   // state is read at the start and once a minute while this page is in view.
@@ -159,7 +187,7 @@
 
   function close() {
     open = false;
-    trigger?.focus();
+    (trigger ?? returnFocusTo)?.focus();
   }
 
   // RU-13 — register the per-user host from here, not only from a terminal.
@@ -230,6 +258,7 @@
 </script>
 
 <div class="host-wrap">
+  {#if !phone}
   <button
     type="button"
     class="btn btn-ghost icon-only host-btn"
@@ -244,12 +273,17 @@
     <span class="host-mark" aria-hidden="true"><Icon name="host" size="md" /><span class={`dot tone-${tone}`}></span></span>
     {#if trouble}<span class="host-state">{trouble}</span>{/if}
   </button>
+  {/if}
 
   {#if open}
     <button type="button" class="panel-backdrop" out:leaveSurface aria-label="Close host control" tabindex="-1" onclick={close}></button>
     <section class="panel popover-enter" out:leaveSurface aria-label="Host control">
       <div class="panel-head">
-        <strong>Raiker host</strong>
+        {#if phone}
+          <button type="button" class="btn btn-ghost icon-only" aria-label="Back to More" title="Back to More"
+            bind:this={backButton} onclick={() => { close(); onBack?.(); }}><Icon name="chevron-left" size="md" /></button>
+        {/if}
+        <strong class="panel-title">Raiker host</strong>
         <span class={`badge state tone-${tone}`}>{host?.state ?? (hostRead ? "not answering" : "reading…")}</span>
       </div>
       <p class="detail" role="status">{host?.detail ?? (hostRead ? "The host is not answering. It may be starting or already stopped." : "Reading the host…")}</p>
@@ -262,6 +296,7 @@
                came to check. It belongs with the rest of the host's posture. -->
           <!-- BUG-358 — what the running host reports, not a promise: how other
                devices reach it is set in Settings → Security → Remote access. -->
+          {#if elsewhere}<dt>You are on</dt><dd>Another device</dd>{/if}
           <dt>Reachable from</dt>
           <dd data-testid="host-access">{accessLine(host.access)} <a href="#/settings?tab=security">Remote access</a></dd>
           {#if host.pid !== null}<dt>Process</dt><dd class="mono">{host.pid}{host.port !== null ? ` · port ${host.port}` : ""}</dd>{/if}
@@ -272,7 +307,7 @@
               : host.service.supported
                 ? "No — Raiker stops when you quit it or sign out."
                 : host.service.note}
-            {#if host.service.supported}
+            {#if host.service.supported && !elsewhere}
               <button
                 type="button"
                 class="btn btn-soft btn-sm keep-running"
@@ -283,7 +318,7 @@
               </button>
             {/if}
           </dd>
-          {#if host.service.registered && !host.restartable}
+          {#if host.service.registered && !host.restartable && !elsewhere}
             <dt>Restart</dt>
             <dd>Starts at sign-in; to restart, quit Raiker and open it again.</dd>
           {/if}
@@ -295,7 +330,7 @@
         {#if !host}
           <p class="quiet">{hostRead ? "What is running could not be read." : "Reading what is running…"}</p>
         {:else if host.waiting.length === 0}
-          <p class="quiet">Nothing is in flight. Quitting interrupts no work.</p>
+          <p class="quiet">{elsewhere ? "Nothing is running." : "Nothing is in flight. Quitting interrupts no work."}</p>
         {:else}
           <ul>
             {#each host.waiting as item (item.kind)}
@@ -374,6 +409,7 @@
             <Icon name="hand" size="sm" /> Pause
           </button>
         {/if}
+        {#if !elsewhere}
         <button
           type="button"
           class="btn btn-sm"
@@ -386,7 +422,9 @@
         <button type="button" class="btn btn-danger btn-sm" disabled={busy || !host} onclick={() => act("quit", confirming === "quit")}>
           <Icon name="stop" size="sm" /> Quit
         </button>
+        {/if}
       </div>
+      {#if elsewhere}<p class="quiet">Quit and restart Raiker on the computer it runs on.</p>{/if}
       <p class="foot">Pause stops new scheduled work. A run you have already approved still finishes.</p>
     </section>
   {/if}
@@ -437,7 +475,19 @@
   .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .state { display: inline-block; }
   .state::first-letter { text-transform: uppercase; }
-  @media (max-width: 40rem) { .panel { position: fixed; left: var(--space-3); right: var(--space-3); top: calc(var(--topbar-h) + 4px); width: auto; } }
   /* Never taller than the window under the bar: a phone on its side is short. */
   .panel { max-height: calc(100dvh - var(--topbar-h) - 1rem); overflow-y: auto; overscroll-behavior: contain; }
+  /* A phone: a page under the bar, so STOP above it still takes one tap. */
+  @media (max-width: 40rem) {
+    .panel-backdrop { top: var(--topbar-h); }
+    .panel {
+      position: fixed; inset: var(--topbar-h) 0 0; width: auto; max-height: none; align-content: start;
+      border: 0; border-radius: 0; box-shadow: none; background: var(--bg);
+      padding: var(--space-2) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+    }
+    .panel-head { justify-content: flex-start; margin-left: -.6rem; }
+    .panel-title { flex: 1; font-size: var(--text-md); }
+    .actions .btn, .keep-running { min-height: 2.75rem; }
+    .actions .btn { flex: 1 1 8rem; }
+  }
 </style>

@@ -12,6 +12,7 @@
    * and re-validated on every read. The limits stated in the tooltips are the
    * server's, repeated here so a refusal is predictable rather than surprising.
    */
+  import { onAnotherDevice } from "../phone.svelte";
   import PathPicker from "./PathPicker.svelte";
   import {
     DOCUMENT_EXTENSIONS,
@@ -83,14 +84,17 @@
     disabled={disabled || store.full}
     aria-label="Attachment path"
   />
-  <button
-    type="button"
-    class="btn btn-sm"
-    onclick={() => (browsing = true)}
-    disabled={disabled || store.full}
-  >
-    Browse…
-  </button>
+  <!-- Listing the host's folders is refused from another device; a typed path is not. -->
+  {#if !onAnotherDevice()}
+    <button
+      type="button"
+      class="btn btn-sm"
+      onclick={() => (browsing = true)}
+      disabled={disabled || store.full}
+    >
+      Browse…
+    </button>
+  {/if}
   <button
     type="button"
     class="btn btn-sm"

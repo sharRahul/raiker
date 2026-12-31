@@ -4445,3 +4445,67 @@ does not show a first download on another computer.
 
 Not run: Windows and Linux. The `source-setup` CI job runs both once this is pushed, in
 the terminal only; the window from setup has been opened on macOS alone.
+
+## Result — 2026-12-30 (task copy changes above the message box)
+
+macOS on Apple silicon, Chrome and Safari on an iPhone 18 Pro simulator. The conversation was
+real, from `qwen3.5:4b`; the waiting task copy and the goal offer were sample answers put in
+front of a real host.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-COPYROW-01 | Open a chat with a waiting task copy, 728 px wide | **Review** and **Apply to project** are fully visible | Pass after a fix: the row was 8 px high, now 44. |
+| RT-COPYROW-02 | Press **Review**, then **Apply to project** | The files are listed, then Raiker asks before applying | Pass. |
+| RT-COPYROW-03 | The same chat at 1440 px, light and dark | The row and the goal offer share the message box's edges | Pass. |
+| RT-COPYROW-04 | The same copy in Build | The same row, in the same column | Pass. |
+| RT-COPYROW-05 | The same chat on the iPhone | Buttons stay together on one line, and nothing scrolls sideways | Pass. |
+| RT-COPYROW-06 | The same chat on an iPad Pro 11-inch simulator, upright | The row and the goal offer share the message box's edges | Pass. |
+| RT-COPYROW-07 | The iPhone on its side, in Safari | The conversation can still be read above the row | Fail: the row takes the room left. See [To be fixed](../plans/TO_BE_FIXED.md). |
+
+Not run: an Apply that writes to a real project from this row.
+
+## Result — 2026-12-30 (Goals, Projects, Work in action and titles on a phone)
+
+macOS on Apple silicon, Chrome at each width and Safari on an iPhone 18 Pro simulator, against a
+real host with one goal, two projects and two tasks, one of them queued.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-PHONEFIT-01 | Open **Goals** upright on the iPhone | The list, then the hint under it, at full width | Pass after a fix: the hint ran off the right edge. |
+| RT-PHONEFIT-02 | Choose a goal at 402 px in Chrome | Its details open under the list, inside the screen | Pass. |
+| RT-PHONEFIT-03 | Open **Projects** upright on the iPhone, with a long project name | The name reads in full, with its buttons on the line below | Pass after a fix. |
+| RT-PHONEFIT-04 | Open **Work in action** upright on the iPhone | Every row is whole, and **Open task** is on screen | Pass after a fix. |
+| RT-PHONEFIT-05 | Work, Diagnostics, Connections, Permissions and Settings at 360, 375, 390 and 402 px while a task is queued | The title is whole, and STOP is on screen with its count | Pass after a fix. |
+| RT-PHONEFIT-06 | The same pages at 834 and 1440 px | Laid out as before, with the word STOP | Pass. |
+| RT-PHONEFIT-07 | The same pages at 402 px in dark | The same layout | Pass. |
+| RT-PHONEFIT-08 | **Projects** with the iPhone on its side | Nothing is cut at the side | Pass. |
+| RT-PHONEFIT-09 | **Projects** on an iPad Pro 11-inch simulator, upright | Laid out as before, with the word STOP | Pass. |
+| RT-PHONEFIT-10 | Choose the tenth of 18 goals at 360 and 402 px, in Chrome with sample answers | The chosen goal stays in sight above its details | Pass after a fix: it scrolled out of the list. |
+| RT-PHONEFIT-11 | Work in action with bars at 0, 45 and 100%, and a subagent with a long answer, same setup | Every bar is one length, and the subagent's answer is shown in full | Pass after a fix. |
+| RT-PHONEFIT-12 | Names with no spaces in Goals, Projects and Work in action at 360, 402, 650 and 770 px, same setup | They break onto the next line | Pass after a fix. |
+| RT-PHONEFIT-13 | Cases 10 to 12 upright on the iPhone, choosing the sixth goal | The same results in Safari | Pass. |
+| RT-PHONEFIT-14 | **Connections** with the iPhone on its side while a task is queued | The title is whole, and STOP is on screen with its count | Pass. |
+
+Not run: VoiceOver reading the Work in action table aloud.
+
+## Result — 2026-12-30 (phone top bar, menu, host page and Settings list)
+
+macOS on Apple silicon, Chrome at each width and Safari on an iPhone 18 Pro simulator, against a
+real host. The waiting email approval and the running task were sample answers put in front of it.
+"Another device" means an address on the same Mac that Raiker treats as remote.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| RT-PHONEBAR-01 | Open **Home** upright on the iPhone with a decision waiting and the morning brief offered | The decision is on the first screen, with a full-width button | Pass after a fix: the offer pushed it off screen. |
+| RT-PHONEBAR-02 | Look at the top bar on the iPhone | Menu, title, STOP with its count, notifications and More | Pass after a fix: the More dots were too faint. |
+| RT-PHONEBAR-03 | Open the menu on the iPhone | Six pages, with a count beside Approvals | Pass. |
+| RT-PHONEBAR-04 | Open **More**, then **Raiker host**, then go back | The host page opens under the bar, STOP stays in view, and back returns to More | Pass. |
+| RT-PHONEBAR-05 | The host page as another device | Pause is offered; Quit, Restart and Keep Raiker running are not | Pass. |
+| RT-PHONEBAR-06 | Open **Settings**, then **Backups**, on the iPhone as another device | A list, then the section with **All settings**; no move file | Pass. |
+| RT-PHONEBAR-07 | Look at the Settings list just after tapping it open from More | No row is shaded | Fixed after it failed on the iPhone: a row kept the tap's shading. |
+| RT-PHONEBAR-08 | Open **Build** on the iPhone | One row of controls and no side panel buttons | Pass. |
+| RT-PHONEBAR-09 | All of these at 320 px in dark and 402 px in light, in Chrome | Nothing scrolls sideways, and titles are whole | Pass. |
+| RT-PHONEBAR-10 | Home, Settings and Build at 660, 1024 and 1440 px | Laid out as before | Pass. |
+| RT-PHONEBAR-11 | **Settings** on an iPad Pro 11-inch simulator, upright, as another device, with a task running | The tablet layout, the computer's own sections left out, and a whole title | Pass after a fix: the running task's name cut the title. |
+
+Not run: a real second device, and VoiceOver.

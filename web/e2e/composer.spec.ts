@@ -1572,6 +1572,11 @@ test("Build applies exactly the sandbox changes the owner reviewed", async ({ pa
   await page.goto("http://127.0.0.1:8765/#/build?session=sess_review");
   const review = page.getByRole("region", { name: "Sandbox changes" });
   await expect(review).toBeVisible();
+  // A click scrolls a clipped button into view, so it passed while the row was
+  // cut to 8px. The row has to be at least as tall as the button inside it.
+  const apply = review.getByRole("button", { name: "Apply to project" });
+  const row = await apply.locator("xpath=ancestor::div[contains(@class, 'review-bar')]").boundingBox();
+  expect(row?.height ?? 0).toBeGreaterThanOrEqual((await apply.boundingBox())?.height ?? Infinity);
   await review.getByRole("button", { name: "Review" }).click();
   await review.getByRole("button", { name: /app\.py/ }).click();
   await expect(review.getByLabel("Changes to app.py")).toContainText("+print('v2')");
@@ -1983,4 +1988,134 @@ test("Home's morning brief offer stays away once declined", async ({ page }) => 
   await expect(page.locator('section.workbench[data-ready="true"]')).toBeVisible();
   await expect(page.getByTestId("home-morning-brief")).toHaveCount(0);
   expect(posted).toBe(false);
+});
+
+test("Goals, Projects and Work in action fit a phone, and STOP leaves the title whole", async ({ page }) => {
+  await readyHost(page);
+  const at = "2026-12-30T09:00:00Z";
+  const task = { task_id: "task_phone", session_id: "sess_phone", status: "queued", title: "Compare three tile suppliers", objective: "Price", current_step: null, progress_percent: null, created_at: at, updated_at: at, completed_at: null, summary: null, surface: "chat", attachments: [] };
+  const goal = { goal_id: "goal_phone", title: "Finish the kitchen by March", objective: "a_path_with_no_spaces_".repeat(5), project_id: null, model_profile: null, model: null, status: "draft", reason: "", reason_text: "", reason_detail: "", revision: 1, allowed_actions: ["edit", "accept", "archive"], created_at: at, updated_at: at, accepted_at: null, settled_at: null, criteria: [], steps: [], profile: null, profile_current: false, profile_source: "none", budget: { max_step_runs: null, step_runs: 0, max_cost_usd: null, spent_usd: 0, unpriced_models: [] }, providers_used: [], providers_outside_profile: [], events: [] };
+  const earlier = Array.from({ length: 12 }, (_, index) => ({ ...goal, goal_id: `goal_${index}`, title: `Earlier goal ${index}` }));
+  const unbroken = "a_name_with_no_spaces_".repeat(5);
+  const project = { project_id: "proj_phone", name: "Quarterly newsletter with a long project name", root_subpath: "projects/quarterly-newsletter", revision: "1", parent_id: null, path: "/proj_phone/", created_at: at, is_archived: false, session_count: 0, selected: false, root_kind: "managed" };
+  await page.route("**/api/tasks", route => route.fulfill({ json: [task] }));
+  await page.route("**/api/goals", route => route.fulfill({ json: { goals: [...earlier, goal], archived: [], active_profile: null } }));
+  await page.route("**/api/goals/goal_phone", route => route.fulfill({ json: goal }));
+  await page.route("**/api/projects", route => route.fulfill({ json: { projects: [project], active_project_id: null } }));
+  await page.route("**/api/brain", route => route.fulfill({ json: { generated_at: at, edges: [], nodes: [{ node_id: "task:task_phone", node_type: "task", label: task.title, status: "completed", detail: "A long answer about price, delivery and samples. ".repeat(12), progress_percent: 45, is_real: true }, { node_id: "task:task_other", node_type: "task", label: unbroken, status: "completed", detail: null, progress_percent: 100, is_real: true }] } }));
+
+  // STOP counts again when the tab comes back, rather than at its next poll.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  // The narrowest phone in use, the one the simulator checks were made on, and
+  // a small phone on its side.
+  for (const width of [360, 402, 660]) {
+    await page.setViewportSize({ width, height: 780 });
+    const wholeTitle = async (title: string) => {
+      await expect(page.locator(".page-title")).toHaveText(title);
+      await expect(page.getByRole("button", { name: "Stop all work (1 active)" })).toBeInViewport({ ratio: 1 });
+      expect.soft(await page.locator(".page-title").evaluate(el => el.scrollWidth - el.clientWidth), `${title} at ${width}`).toBeLessThanOrEqual(0);
+    };
+
+    await page.goto("http://127.0.0.1:8765/#/work?tab=goals");
+    await page.getByRole("button", { name: /Finish the kitchen/ }).click();
+    const detail = await page.getByTestId("goal-detail").boundingBox();
+    expect.soft((detail?.x ?? 0) + (detail?.width ?? Infinity)).toBeLessThanOrEqual(width);
+    expect.soft(detail?.width ?? 0).toBeGreaterThan(width * 0.75);
+    // The list scrolls by itself, so the goal just chosen has to be in its view.
+    await expect.soft(page.getByRole("button", { name: /Finish the kitchen/ })).toBeInViewport();
+    const card = await page.getByRole("button", { name: /Finish the kitchen/ }).boundingBox();
+    expect.soft((card?.y ?? Infinity) + (card?.height ?? 0)).toBeLessThanOrEqual((detail?.y ?? 0) + 1);
+    expect.soft(await page.getByTestId("goal-detail").evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await wholeTitle("Work");
+
+    await page.goto("http://127.0.0.1:8765/#/work?tab=projects");
+    const name = await page.getByRole("button", { name: `Open project ${project.name}` }).boundingBox();
+    expect.soft(name?.width ?? 0).toBeGreaterThan(width * (width < 640 ? 0.7 : 0.4));
+
+    await page.goto("http://127.0.0.1:8765/#/observe?tab=work");
+    const table = page.getByRole("table", { name: "Live work" });
+    await expect.soft(table.getByRole("link", { name: "Open task" }).first()).toBeInViewport({ ratio: 1 });
+    const bars = await table.getByRole("progressbar").evaluateAll(all => all.map(el => Math.round(el.getBoundingClientRect().width)));
+    if (width < 640) expect.soft(bars).toEqual([72, 72]);
+    expect.soft(await table.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+    const what = await table.getByRole("cell").first().boundingBox();
+    expect.soft(what?.width ?? 0).toBeGreaterThan(width * (width < 640 ? 0.7 : 0.25));
+    await expect.soft(table.getByRole("columnheader", { name: "Status" })).toHaveCount(1);
+    await wholeTitle("Diagnostics");
+
+    await page.goto("http://127.0.0.1:8765/#/connections?tab=services");
+    await wholeTitle("Connections");
+  }
+});
+
+test("a phone has four controls in its bar, and the rest within reach of a thumb", async ({ page }) => {
+  await readyHost(page);
+  for (const width of [320, 402]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto("http://127.0.0.1:8765/#/home");
+    const bar = page.getByRole("banner").getByRole("button");
+    await expect(bar).toHaveCount(4);
+    for (const button of await bar.all()) {
+      const box = await button.boundingBox();
+      expect.soft(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect.soft(box?.width ?? 0).toBeGreaterThanOrEqual(38);
+    }
+
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const menu = page.getByRole("navigation", { name: "All navigation" });
+    await expect(menu.locator(".nav-link")).toHaveText(["Home", "Chat", "Build", "Work", "Approvals", "Notes"]);
+    await page.keyboard.press("Escape");
+
+    // More, to the host's page, and back to More.
+    await page.getByRole("button", { name: /^More pages and settings/ }).click();
+    const more = page.getByRole("dialog", { name: "More" });
+    await more.getByRole("button", { name: /Raiker host/ }).click();
+    await expect(more).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Host control" })).toBeInViewport({ ratio: 1 });
+    // STOP is never behind it.
+    await page.getByRole("button", { name: /^Stop all work/ }).click({ trial: true });
+    await page.getByRole("button", { name: "Back to More" }).click();
+    await more.getByRole("link", { name: "Settings" }).click();
+
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Security", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "All settings" }).click();
+    await expect(page.getByRole("button", { name: "Security", exact: true })).toBeFocused();
+
+    await page.goto("http://127.0.0.1:8765/#/build");
+    await expect(page.locator(".page-title")).toHaveText("Build");
+    await expect(page.getByRole("button", { name: "Show the terminal" })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+
+  // Turned on its side with STOP's question open, the question stays.
+  await page.setViewportSize({ width: 402, height: 780 });
+  await page.getByRole("button", { name: /^Stop all work/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 874, height: 402 });
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("a waiting decision comes before an offer on a phone, and the message box stays below", async ({ page }) => {
+  await readyHost(page);
+  await page.route("http://127.0.0.1:8765/api/approvals*", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify([{
+      approval_id: "appr_1", tool_name: "send_email", capability: "email_send", risk_level: "medium",
+      status: "pending", created_at: new Date().toISOString(), expires_at: null, is_expired: false,
+      session_id: null, turn_id: null, target: "accounts@example.com", summary: "Send one email", reason: "",
+    }]),
+  }));
+  await page.setViewportSize({ width: 402, height: 780 });
+  await page.goto("http://127.0.0.1:8765/#/home");
+  const decision = page.getByTestId("home-decision");
+  await expect(decision).toBeInViewport({ ratio: 1 });
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  const at = (await decision.boundingBox())!.y;
+  await expect(page.locator(".brief-slot")).toBeAttached();
+  expect(await top(".brief-slot")).toBeGreaterThan(at);
+  await expect(page.locator(".workbench .start")).toBeInViewport({ ratio: 0.9 });
+  expect(await top(".workbench .start")).toBeGreaterThan(at);
 });

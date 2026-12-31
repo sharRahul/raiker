@@ -24,6 +24,8 @@ were not limited to Windows.
   `host_start.py`, `server_runner.py`).
 - **Turning off Signal left its program running on Windows**, holding its port and the linked
   account (`signal_host.py`).
+- **Windows' `taskkill` was started by name**, which could run another file called that. It is now
+  started from Windows' own system folder (`windows_system.py`, `signal_host.py`, `runner.py`).
 - **Applying reviewed changes could be refused** because another program, such as a virus
   scanner, held a file for a moment. Raiker now waits up to three quarters of a second
   (`windows_file_handles.py`).
@@ -31,6 +33,63 @@ were not limited to Windows.
   (`ProviderMatrix.svelte`).
 - **Tests that could not pass on Windows** now can, or say why they are skipped: line endings,
   file sizes, symlink rights, a stopped Ollama and the Signal stand-in.
+
+## A phone gets its own top bar, menu, host page and Settings list — 2026-12-30
+
+- **The top bar had seven or more controls on a phone.** It now has four: the menu, STOP with its
+  word and count, notifications and **More**. More is marked, and says so aloud, when the host is
+  paused or has a problem (`Topbar.svelte`, `StopSwitch.svelte`).
+- **The menu holds the six everyday pages**, and Approvals shows how many are waiting. Every other
+  page, the host and Help are in **More** (`Sidebar.svelte`, `AllPagesDialog.svelte`, `nav.ts`).
+- **The host opens as a page under the bar**, with a way back to More, so STOP is never covered
+  (`HostControl.svelte`).
+- **Settings opens as a list on a phone**, and a section has **All settings** to go back
+  (`SettingsView.svelte`).
+- **Build has no side panel buttons on a phone.** A panel that is already open keeps its button
+  (`BuildView.svelte`).
+- **Home puts a waiting decision first on a phone**, with a full-width button, ahead of the morning
+  brief offer. The message box stays at the bottom (`WorkbenchView.svelte`).
+- **Another device was offered things the host refuses from there.** Quit, Restart, Keep Raiker
+  running, **Browse…** and the move file are no longer shown, and a line says to use the computer
+  Raiker runs on. Voice, Execution profiles and Advanced are left out of the Settings list, but
+  search and their addresses still open them. This follows the address in use, not the screen size
+  (`phone.svelte.ts`, `settingsSections.ts`).
+- **On a tablet, the running task's name cut the page title.** The task's name now shortens first
+  (`Topbar.svelte`).
+- Unit tests cover both layouts (`phoneScreens.test.ts`), and two browser tests cover the phone at
+  320 and 402 px (`composer.spec.ts`).
+
+## Goals, Projects, Work in action and page titles fit a phone — 2026-12-30
+
+- **A goal's details ran off the right edge on a phone.** The list kept 14rem to itself, so the
+  details got what was left. They now go under the list at the full width, and the list scrolls
+  on its own so the chosen goal stays in sight (`GoalsView.svelte`).
+- **A project's name had room for a few letters**, because its buttons sat beside it. On a phone
+  the buttons take their own line (`ProjectsView.svelte`).
+- **Work in action was a five-column table on a phone**, with **Open task** past the edge. Each
+  row is now a block: the name, the answer, then the facts and **Open task**. An answer is cut to
+  three lines only where **Open task** leads to the rest. Screen readers still read it as a table, and its last column has a name
+  (`WorkInActionView.svelte`).
+- **Page titles were cut to a letter or two while something was running.** On a phone, STOP keeps
+  its place, its red box and its count, and drops the word, so the title is whole down to 360 px,
+  and on a small phone held sideways.
+  Its spoken name has not changed (`StopSwitch.svelte`, `Topbar.svelte`).
+- **A long name with no spaces widened Goals and Work in action**, at any width. It now breaks
+  onto the next line.
+- One browser test covers all of these at 360, 402 and 660 px (`composer.spec.ts`).
+
+## Review and Apply to project are visible again — 2026-12-30
+
+- **The row that offers a task copy's changes was cut to a sliver**, above the message box in
+  Chat and Build. Its style name was also the progress meter's, which is 8 px high and hides
+  the rest, so **Review** and **Apply to project** could not be read or pressed. The row has
+  its own name now (`TaskWorkspaceReview.svelte`).
+- **That row and "This looks like an ongoing goal" ran wider than the conversation.** Both now
+  keep the message box's column. On a phone, each keeps its buttons together on their own line
+  (`GoalSuggestion.svelte`).
+- The browser test for Apply passed all along, because its click scrolls a clipped button into
+  view. It now also checks that the row is as tall as its button (`composer.spec.ts`,
+  `TaskWorkspaceReview.test.ts`).
 
 ## The install pages say what can be installed today — 2026-12-30
 
