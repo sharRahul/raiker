@@ -70,3 +70,5 @@ docs/reviews/
 
 # Chromium writes this beside the web app when Playwright runs it.
 web/debug.log
+CLAUDE.md
+skills-lock.json
