@@ -170,6 +170,9 @@
      height rather than only the gaps between cards. */
   --control-y: 0.42rem;
   --control-x: 0.85rem;
+  /* The outline that keeps a pinned Raven visible on the opposite theme. */
+  --raven-edge-light: #f7f6f2;
+  --raven-edge-dark: #101216;
   /* The one height of a button, a dropdown and a field (owner decision, 2026-12-31). */
   --control-min-h: 32px;
   /* A dropdown's fill: a tint of the text, so it shows on a page or a card in either theme. */
@@ -2411,8 +2414,8 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
 
 /* Preserve the silhouette when an owner pins the opposite theme's Raven. */
 img[data-raven="light"] {
-  filter: drop-shadow(0 0 1px light-dark(transparent, #f7f6f2));
+  filter: drop-shadow(0 0 1px light-dark(transparent, var(--raven-edge-light)));
 }
 img[data-raven="dark"] {
-  filter: drop-shadow(0 0 1px light-dark(#101216, transparent));
+  filter: drop-shadow(0 0 1px light-dark(var(--raven-edge-dark), transparent));
 }
