@@ -107,6 +107,8 @@ def test_scanning_the_code_links_the_number_and_starts_the_daemon(cli: Path, tmp
     process = host_module.signal_host()._daemons[NUMBER].process
     assert control.remove_channel_secret(OWNER, "channel.signal", channel_secrets.SIGNAL_NUMBER).ok
     assert process.poll() is not None
+    # The program itself is gone too, not only the batch file that starts it on Windows.
+    _until(lambda: SignalHost._free(port), 3)
     assert channel_egress_allowlist(SQLiteStore(ws)) == frozenset()
 
 

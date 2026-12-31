@@ -94,6 +94,20 @@ def _tokens(command: str) -> tuple[str, ...]:
         return tuple(command.split())
 
 
+def _in_folder(command: str) -> tuple[str, tuple[str, ...]]:
+    """The folder a command runs in and its tokens, reading a leading ``cd folder &&``."""
+    tokens = _tokens(command)
+    if len(tokens) > 3 and tokens[0] == "cd" and tokens[2] == "&&":
+        return _folder(tokens[1]), tokens[3:]
+    return ".", tokens
+
+
+def check_command(check: str, folder: str | None) -> str:
+    """*check* as the runtime proposes it, started in the selected repository's *folder*."""
+    where = _folder(folder)
+    return check if where == "." else f"cd {shlex.quote(where)} && {check}"
+
+
 def _command_of(row: Mapping[str, Any]) -> str:
     try:
         arguments = json.loads(str(row.get("arguments_json") or "{}"))
@@ -237,7 +251,7 @@ def classify_build_turn(
 
     runs = sorted(command_runs, key=lambda row: str(row.get("started_at") or row.get("created_at") or ""))
     waiting = [
-        _tokens(_command_of(row)) for row in actions
+        _in_folder(_command_of(row))[1] for row in actions
         if str(row.get("tool_name") or "") in COMMAND_TOOLS and row.get("status") == "approval_required"
     ]
     rows: list[dict[str, Any]] = []
@@ -356,20 +370,35 @@ def checks_due(
     tool_actions: Iterable[Mapping[str, Any]],
     command_runs: Iterable[Mapping[str, Any]],
     checks: Sequence[str],
+    expected_cwd: str | None = None,
 ) -> list[str]:
     """RU-22 — the declared checks the runtime should still run for this turn.
 
-    Those that did not run, exactly as written, after the turn's last file
-    change. Nothing when the turn changed no file, when a check is waiting on
-    the owner, or when no check is declared.
+    Those that did not run, exactly as written and in the ``expected_cwd``
+    folder, after the turn's last file change. Nothing when the turn changed no file, when a check is waiting on
+    the owner, or when no check is declared. A check already proposed since that
+    change is not proposed again: the owner declined it, or it could not run
+    (Shell commands is off), and asking again would never end.
     """
     if not checks:
         return []
-    outcome = classify_build_turn(tool_actions=tool_actions, command_runs=command_runs, checks=checks)
+    actions = list(tool_actions)
+    asked: set[tuple[str, tuple[str, ...]]] = set()
+    for row in actions:
+        name = str(row.get("tool_name") or "")
+        if name in WRITE_TOOLS and row.get("status") == "success":
+            asked.clear()
+        elif name == "shell":
+            asked.add(_in_folder(_command_of(row)))
+    where = _folder(expected_cwd)
+    outcome = classify_build_turn(
+        tool_actions=actions, command_runs=command_runs, checks=checks, expected_cwd=expected_cwd
+    )
     if outcome["outcome"] in {"no_change", "blocked"}:
         return []
     return [
         str(row["command"])
         for row in outcome["checks"]
-        if row["result"] in {"not_run", "ran_before_change"}
+        if row["result"] in {"not_run", "ran_before_change", "wrong_directory"}
+        and (where, _tokens(str(row["command"]))) not in asked
     ]

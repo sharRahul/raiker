@@ -639,9 +639,10 @@ function openSetup(command: string[], mode: SetupMode, begin = false): void {
       : { titleBarStyle: "hidden", titleBarOverlay: { color: colours.window, symbolColor: colours.symbol, height: 40 } };
   const window = new BrowserWindow({
     width: 880,
-    height: 620,
-    minWidth: 720,
-    minHeight: 520,
+    // Tall enough to show every step without scrolling, where the screen allows it.
+    height: Math.min(700, screen.getPrimaryDisplay().workAreaSize.height),
+    minWidth: 780,
+    minHeight: Math.min(620, screen.getPrimaryDisplay().workAreaSize.height),
     show: false,
     title: "Raiker Setup",
     backgroundColor: colours.window,

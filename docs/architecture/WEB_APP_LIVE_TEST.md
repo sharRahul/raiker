@@ -1,5 +1,35 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-30 Windows
+
+Windows 11 Pro on x86-64, disposable hosts, no administrator rights. `qwen3.5-9b` in LM Studio
+and `qwen3.5:9b` in Ollama. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-WIN-SETUP-01 | `setup-raiker.ps1 --terminal` in a fresh checkout, then again, then `--check` | Everything installs; the second run builds nothing; nothing is out of date | Pass: 1 min 59 s, then 10 s |
+| RT-WIN-SETUP-02 | `setup-raiker.ps1 --repair` from a normal terminal | The Setup window takes over, makes everything again and says *Raiker is ready* | Pass, about 75 seconds; `--check` then passes |
+| RT-WIN-SETUP-03 | The Setup window with a source install's 12 steps and 8 computer checks, 700 and 620 px tall, details closed and open (`source-setup.spec.ts`, stand-in installer) | Every step is in view without scrolling | Pass after a fix; the list scrolled before |
+| RT-WIN-DESK-01 | `desktop/e2e` shell checks, and `setup-model-step-live.spec.ts` | The window's own checks, first run and Design's message box pass | Pass, 16 of 16 and 2 of 2, after a fix: text showed above the setup bar |
+| RT-WIN-PKG-01 | `scripts/build_desktop_app.py --target windows-x86_64` | An `.exe` and an `.msi`; the packaged host passes `desktop_smoke`; checksums match | Pass, unsigned |
+| RT-WIN-PKG-02 | `packaged-live` and `packaged-onboarding-live` on the unpacked app | It starts its own host and first run ends on Home | Pass, 2 of 2 |
+| RT-WIN-CHAT-01 | On a new host, choose a local model and send the first message | A real answer | Pass after a fix. Before, the message was never sent. |
+| RT-WIN-LOCAL-01 | Close Ollama and send; open it and press **Send again** | *Raiker could not reach the model*, then the same message is answered | Pass, 6 seconds |
+| RT-WIN-STOP-01 | `raiker-app quit` while a model that never answers is asked, then with `--force` | The first refuses and names the work; the second stops within about 10 seconds; the turn is marked interrupted at the next start | Pass, 12.9 seconds with starting both commands. Before a fix, Raiker was ended at once. |
+| RT-WIN-STOP-02 | Start again and ask a question | Still signed in, setup is not shown, and the model answers | Pass |
+| RT-WIN-BUILD-01 | `scripts/live_build_fix_loop.py` in the WSL2 sandbox | *Verified* | Pass after two fixes, 41 seconds: one change, three approvals, the check exits 0 |
+| RT-WIN-PAGES-01 | Open 41 pages and tabs at 1440, 900, 640 and 402 px wide and scroll to the end | Nothing is wider than the window; the message box stays in it; no script error | Pass on all 164 |
+| RT-WIN-MAP-01 | Memory → Map at 1440, 820 and 402 px | The map draws below the tabs | Pass |
+| RT-WIN-SPECS-01 | `phone-popups`, `phone-tablet`, `composer-voice`, `explain`, `stale-page`, `ru-08-health` and `mcp-managed-python` live specs | Pass | Pass. One pop-up measurement failed once and passed the next three times. |
+
+`phone-popups` needs a full Chromium (`PLAYWRIGHT_CHROMIUM_EXECUTABLE`): Playwright's headless
+shell crashes on **Dictate** here, while Chromium, Chrome and Edge do not.
+
+Not run: installing and removing the `.exe` and `.msi`, because that would touch the owner's own
+Raiker folder; Windows on Arm; a signed build; NVDA; the new-version pop-up; real phones,
+channel accounts and hosted providers. The sandbox used the Linux runner already set up on this
+computer, not one built from this code.
+
 ## Result — 2026-12-30 iPhone and iPad
 
 iPhone 18 Pro and iPad Air 11-inch simulators, opened from the Home Screen icon. The iPhone

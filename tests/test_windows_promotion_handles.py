@@ -53,6 +53,32 @@ def test_regular_reader_refuses_a_junction_leaf(tmp_path: Path) -> None:
         workspaces._regular_reader(leaf)
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows file sharing")
+def test_a_file_held_for_a_moment_is_waited_for(tmp_path: Path) -> None:
+    import threading
+
+    from raiker.execution import windows_file_handles as handles
+
+    held = tmp_path / "scanned.txt"
+    held.write_bytes(b"kept")
+    # No sharing at all, as a scanner that has just found the file.
+    handle = handles._open(held, directory=False, sharing=0)
+    release = threading.Timer(0.2, handles._kernel().CloseHandle, (handle,))
+    release.start()
+    try:
+        with workspaces._regular_reader(held) as reader:
+            assert reader.read() == b"kept"
+    finally:
+        release.join()
+
+    handle = handles._open(held, directory=False, sharing=0)
+    try:
+        with pytest.raises(workspaces.WorkspaceError, match="workspace_path_busy"):
+            workspaces._regular_reader(held)
+    finally:
+        handles._kernel().CloseHandle(handle)
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows reparse-in-place IOCTL")
 def test_guarded_empty_parent_cannot_become_a_reparse_point(tmp_path: Path) -> None:
     import ctypes
@@ -182,8 +208,9 @@ def test_failed_windows_rollback_retains_backups_until_recovery(
 
 
 @pytest.mark.parametrize("platform", [
-    # Elsewhere there are no /.vol inode paths, so claiming to be macOS still refuses.
-    pytest.param("darwin", marks=pytest.mark.skipif(sys.platform == "darwin", reason="macOS pins by inode")),
+    # Linux has no /.vol inode paths, so claiming to be macOS still refuses there.
+    # Windows cannot open a folder the way that path does at all.
+    pytest.param("darwin", marks=pytest.mark.skipif(sys.platform != "linux", reason="needs Linux folder handles")),
     "unsupported",
 ])
 def test_unpinned_platform_refuses_promotion_before_mutation(

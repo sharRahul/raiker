@@ -31,6 +31,13 @@ def _capture(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         )
 
     monkeypatch.setattr(AgentGateway, "submit_prompt_async", answer)
+
+    # A model server installed on this computer but not running puts a due run
+    # back for a minute. These tests are about the persona, not that wait.
+    async def ready(self: TaskScheduler, *args: Any) -> bool:
+        return False
+
+    monkeypatch.setattr(TaskScheduler, "_wait_for_local_runtime", ready)
     return seen
 
 

@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
  * buttons. These keep the five pages on one frame, one order and one action.
  */
 const SRC = resolve(process.cwd(), "src", "lib");
-const read = (path: string) => readFileSync(resolve(SRC, path), "utf8");
+/** A Windows checkout has CRLF endings; the patterns below expect LF. */
+const read = (path: string) => readFileSync(resolve(SRC, path), "utf8").replace(/\r\n/g, "\n");
 const PAGES = [
   "components/HomeComposer.svelte",
   "views/ChatView.svelte",

@@ -1,5 +1,37 @@
 # Fixed items
 
+## Windows: the checks that had only run on macOS — 2026-12-30
+
+Found by running setup, the desktop window, the installers and the live checks on Windows 11
+([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-windows)). The first five
+were not limited to Windows.
+
+- **The first message to a new local model was never sent.** The message box said it would go
+  *as soon as a model is ready*, but nothing asked a model that had not been checked yet. Send
+  now checks it (`modelReadiness.svelte.ts`).
+- **Build could ask to run the same check for ever.** With **Shell commands** off, approving a
+  project's check only recorded the answer, so it was proposed again. Each check is now put to
+  the owner once after each change (`build_outcome.py`).
+- **Build ran a project's check in the wrong folder.** It used the workspace's own folder rather
+  than the selected repository (`orchestrator.py`, `build_outcome.py`).
+- **Text showed above the bar of first-run setup** in the desktop window while the page was
+  scrolled (`ModelSetupView.svelte`).
+- **The Setup window's list of steps scrolled** when installing from source. Its 12 steps now
+  share the height of a slightly taller window, each on one line. When there is little room,
+  computer checks that passed are left out (`desktop/static/setup.css`, `desktop/src/main.ts`).
+- **`raiker-app quit` ended Raiker at once on Windows** while saying it would stop at a safe
+  point. The host now reads the request and shuts down as it does elsewhere (`host.py`,
+  `host_start.py`, `server_runner.py`).
+- **Turning off Signal left its program running on Windows**, holding its port and the linked
+  account (`signal_host.py`).
+- **Applying reviewed changes could be refused** because another program, such as a virus
+  scanner, held a file for a moment. Raiker now waits up to three quarters of a second
+  (`windows_file_handles.py`).
+- **Models offered Install Ollama when it was installed and only closed**
+  (`ProviderMatrix.svelte`).
+- **Tests that could not pass on Windows** now can, or say why they are skipped: line endings,
+  file sizes, symlink rights, a stopped Ollama and the Signal stand-in.
+
 ## The install pages say what can be installed today — 2026-12-30
 
 - **The README sent people to an empty page.** It said to download an installer from GitHub

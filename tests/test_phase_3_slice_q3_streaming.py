@@ -196,10 +196,10 @@ def test_a_turn_finishes_when_the_reader_walks_away(
         await anext(stream)
         await stream.aclose()
         # The turn is running detached; give it the loop to finish on.
-        for _ in range(200):
+        for _ in range(1000):
             await asyncio.sleep(0.01)
             tasks = gateway.store.list_tasks(session_id=env.session_id)
-            if tasks and tasks[0].status != "running":
+            if tasks and tasks[0].status not in {"queued", "running"}:
                 return
 
     asyncio.run(main())

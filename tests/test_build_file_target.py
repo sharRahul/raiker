@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from raiker.control import file_target
 
 
@@ -29,7 +31,10 @@ def test_a_path_that_leaves_the_repository_names_no_file(tmp_path: Path) -> None
     _two_readmes(tmp_path)
     for path in ("../README.md", "/etc/hosts", "C:/x.txt", ""):
         assert file_target.resolve(tmp_path, "app", path)["path"] is None
-    (tmp_path / "app" / "link.md").symlink_to(tmp_path.parent)
+    try:
+        (tmp_path / "app" / "link.md").symlink_to(tmp_path.parent)
+    except OSError:
+        pytest.skip("this account may not create symlinks")
     assert file_target.resolve(tmp_path, "app", "link.md")["exists"] is False
 
 
