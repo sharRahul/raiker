@@ -2,7 +2,7 @@
 
 ## Shared preparation and approval authority — 2026-11-27
 
-The current prompt approval modes are `manual`, `sandbox`, `dont_ask`.
+The current prompt approval modes are `manual`, `sandbox`, `accept_edits` and `dont_ask`.
 Legacy prompt `auto` maps to sandbox preparation and `skip` to manual;
 per-capability `auto` and Build's turn-mode IDs remain separate contracts.
 Preparation depends on runtime-derived owner/session scope and fresh measured
@@ -23,8 +23,8 @@ results are observations, never authority. A denied or approval-required action
 must not run merely because a model requested it.
 
 Runtime modes, capability gates, decision modes, and executor availability are
-checked at action time. Remote/cloud and sensitive no-executor domains remain
-disabled and fail closed.
+checked at action time. Remote commands need an owner-configured profile, and
+sensitive domains have no executor and fail closed.
 
 ## Goal coordination target
 

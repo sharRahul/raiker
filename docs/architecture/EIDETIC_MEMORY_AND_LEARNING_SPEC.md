@@ -171,6 +171,9 @@ Memory dashboard must show:
 
 ## Events
 
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
+
 Required events:
 
 - `eidetic_observation_created`

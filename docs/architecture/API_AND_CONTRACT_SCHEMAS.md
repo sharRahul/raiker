@@ -21,8 +21,7 @@ backend as the terminal; it adds no direct tool authority.
 
 ### Prompt input provenance
 
-`POST /api/prompts`, `/api/prompts/stream`, and `/api/prompts/background` accept
-optional `input_mode: "typed" | "dictated" | "mixed"`, defaulting to `typed`
+`POST /api/prompts` and `/api/prompts/stream` accept optional `input_mode: "typed" | "dictated" | "mixed"`, defaulting to `typed`
 for existing clients. The value is revalidated when the HTTP request becomes a
 `PromptEnvelope` and again at the Agent Gateway, so an internal or external
 client cannot invent another provenance class. It is metadata only: Raiker does
@@ -54,7 +53,7 @@ them into.
 
 ### Composer surface
 
-The same three routes accept optional `surface: "chat" | "build"`, defaulting to
+The same two routes accept optional `surface: "chat" | "build"`, defaulting to
 `chat` so a REST client that has never heard of the field gets the conservative
 surface rather than the coding one. Like `input_mode` it is revalidated when the
 request becomes a `PromptEnvelope` and again at the Agent Gateway, which records
@@ -271,7 +270,7 @@ governance controls.
 
 Requests that propose a mutation are subject to policy, decision mode, and
 approval requirements. Approval resolution remains metadata-only unless the
-action's capability is one of the twelve in `EXECUTABLE_ON_APPROVAL`
+action's capability is in `EXECUTABLE_ON_APPROVAL`
 (`raiker/approvals/execution.py`), in which case the separately governed relay
 revalidates and executes it once. The API tells a client which of the two an
 approval is **before** the decision, not after, so a surface never offers a

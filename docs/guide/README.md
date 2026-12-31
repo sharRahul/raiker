@@ -26,8 +26,7 @@ in the top bar, which opens it beside the page you are on.
 If this is your first time using Raiker, read these pages in order:
 
 1. [Getting started](getting-started.md) — requirements, installation, first
-   launch, and the local owner account. The [0.1.0 beta guide](beta.md) is kept as a
-   record; that beta has ended.
+   launch, and the local owner account.
    Human testers can follow the standalone
    [Human beta tester guide](human-beta-testing.md) for physical voice,
    screen-reader, consent and usability checks that need a person.

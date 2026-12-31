@@ -15,7 +15,7 @@ REQUIRED_MARKERS = {
         "Canonical Backend Capability Statuses",
         "Approval resolution executes approved local file mutations",
         "CLI durable memory mutation is `implemented_approval_required`",
-        "container read tools, governed local commands",
+        "governed local commands",
         "Sensitive finance/investment/medical/pregnancy/CCTV/",
         "Phase 4 memory MVP is implemented",
     ],

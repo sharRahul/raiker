@@ -121,18 +121,19 @@ the refusal reads `activation_blocked: runtime_mode_not_active`, which now means
 ## Where work executes
 
 **Settings → Advanced → Runtime** also chooses where Chat, Build and
-scheduled work run: on this machine, or inside the native OS sandbox. Choosing a
-remote or container environment is not a way around a permission — remote
+scheduled work run commands: in this machine's sandbox, or on a remote target you
+added. Raiker never runs them directly on this machine. Choosing a remote
+environment is not a way around a permission — remote
 commands still need the remote/cloud capability gate and its own credentials.
 
 What a boundary does *not* do is stated on the environment card rather than
-implied: the native sandbox is **foreground commands only**, with no PTY, no
-background execution, no network grants and no persistence between runs. Those
-are not switches waiting to be found; they are not built, and the card says so.
+implied: background runs and terminals are offered only where Raiker has
+measured that stopping a run stops everything it started, and nothing persists in
+the sandbox between runs.
 Re-measuring the boundary opens one connection to this host's default gateway on
 a closed port, which is how the network claim is tested rather than asserted.
 
-A target you added — an SSH host, a Daytona sandbox, a container profile — has
+A target you added — an SSH host or a Daytona sandbox — has
 **Turn off** on its card. Off means nothing new runs there (work that chose it
 is refused, never moved to this machine instead), every command still running
 there is asked to stop, and its runs, receipts and settings are kept; the page
@@ -149,22 +150,17 @@ what a cloud sandbox cost, stay in the record.
 
 `python`, `node`, `npm`, `npx` and `pip` run code the command line does not
 show — a script can open a network connection no check on the command itself
-can see. So these are placed on their own:
+can see. They run only in the sandbox, with no network
+unless you allow downloads. Where this machine has no working sandbox, they are
+refused, like every other command.
 
-- **If you have not chosen an environment and this machine has the native
-  sandbox**, they run inside it, with no network. Nothing is asked beyond what
-  *Shell commands* already asks.
-- **Otherwise** — no sandbox here, you chose *on this machine*, or the command
-  runs in the background or needs a terminal, which the sandbox cannot do —
-  they run on this machine with its network, and each one answers to its own
-  permission, **Code with this machine's network**. It starts at *Ask me* like
-  every permission, and turning *Shell commands* off still stops them.
-- **If you chose a container or a remote environment**, that environment is
-  used, as for any other command.
+A background run, or one that needs a terminal, also answers to a second
+permission, **Code with host-network risk**. It starts at *Ask me*. Allowing it
+never lets code run outside the sandbox, and turning *Shell commands* off still
+stops it.
 
-In Permissions, the *Shell commands*, *Processes* and *Code with this machine's
-network* rows say under **On this machine** which of the first two is true
-here, measured rather than assumed.
+In Permissions, these rows say under **On this machine** whether the sandbox is
+working here, measured rather than assumed.
 
 Nothing that ran before stops running. If you already had *Shell commands* or
 *Processes* on, *Code with this machine's network* was turned on beside it when
@@ -310,8 +306,7 @@ verdict is never the part you have to scroll for. Each agentic turn uses
 its own short-lived signed machine identity, so Activity and Approvals can name
 the machine actor separately from you, the owner.
 
-Raiker's registry contains 66 capability gates. **Permissions** displays the
-subset this page actually decides, grouped as follows; deliberately unavailable
+**Permissions** displays the capability gates this page actually decides, grouped as follows; deliberately unavailable
 domains are kept out of the interactive list altogether, and named in
 [Capabilities with no enable path](#capabilities-with-no-enable-path) below.
 
@@ -523,7 +518,7 @@ Two facts, both recorded here rather than displayed:
 * **The phase gates**, for anyone tracing a refusal to its origin, are:
   `dashboard`, `desktop_ui`, `graph_codemap_indexing`, `graph_codemap_planning`,
   `plugin_execution`, `semantic_memory_review_queue`, `semantic_memory_writes`
-  and `web_ui` (phase 3); `container_execution`, `external_channels` and
+  and `web_ui` (phase 3); `external_channels` and
   `remote_execution` (phase 4); `admin_mutation`, `policy_mutation` and
   `role_mutation` (phase 5). A phase gate is not an account decision and never
   refuses a turn on its own — per-account resolution is what the Permissions page

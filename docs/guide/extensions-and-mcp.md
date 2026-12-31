@@ -219,7 +219,7 @@ ping. A supported remote form can appear in Chat or Build during an active
 call. The question names the requesting server and provides **Send answer**,
 **Don't answer** and **Not now**. Your answers go only to that server. A server may instead ask you to
 open a page, such as a sign-in: the card shows the whole address and its site,
-and opens it in a new tab only when you choose **Open page**. Raiker refuses an
+and opens it in a new tab only when you choose **Yes, open the page**. Raiker refuses an
 address that is not http or https or that carries a user name or password.
 Unsupported requests, including sampling, are refused and reported on the
 server card.
@@ -671,7 +671,7 @@ is the standard's own validator and will say the same thing.
 |---|---|
 | **Upload** | A `SKILL.md` or `*.skill` file, validated server-side before storage |
 | **Import from a link** | A GitHub URL to a raw `SKILL.md`; fetched, verified, then stored |
-| **Build a skill** | Write name, description, and body in place; held to the same contract |
+| **Write one here** | Write name, description, and body in place; held to the same contract |
 
 Import reaches only `raw.githubusercontent.com`, `github.com` (blob URLs are
 rewritten to raw), and `gist.githubusercontent.com`. Any other host is refused
@@ -688,7 +688,7 @@ silently re-enables something you turned off.
 
 ### Managing them
 
-Each row offers **Activate** / **Deactivate**, **Add/Edit command**, **Rename**,
+Each row offers **Activate** / **Deactivate**, **Add command** or **Edit command**, **Rename**,
 **Download**, and **Delete**, plus a details panel with the checksum, source, and
 file list. The optional slash command is unique among your skills and appears in
 Chat and Build. An uploaded archive downloads byte-for-byte; a skill that
@@ -850,14 +850,15 @@ alone cannot show you:
 
 The tab also lists every event a rule may name and every builtin handler that
 exists, because you are writing the file by hand and guessing a name produces a
-rule that fails every time it matches. There are twenty events: the session
+rule that fails every time it matches. There are twenty-four events: the session
 starting and ending, a prompt being submitted, the turn's two possible endings
 (`Stop` when it produced an answer, `StopFailure` when it failed, was stopped, or
 is parked on an approval), compaction either side, every tool call and its
 approval outcomes, the end of a proposed batch of them, a delegation starting and
 stopping, a task being created and reaching a terminal state, the standing
-context a turn was given, a notification reaching you, and an owner setting about
-to change.
+context a turn was given, a notification reaching you, an owner setting about
+to change, an MCP server's question and your answer to it, and a Build task's
+worktree being created or removed.
 
 Three of those are worth separating out, because they are the newest and the
 easiest to misread:
@@ -964,9 +965,9 @@ No plugin code runs in your browser.
 Each plugin's card also says, under **Code**, where its own code would run on
 this machine, if you allowed it to run at all:
 
-- **not enabled** — plugin code does not run yet. The container runtime was
-  removed with Docker, and plugin code will run only once the native sandbox
-  can host it.
+- **not enabled** — you have not allowed this plugin's code. When you do, it runs
+  in the native sandbox with only its own folder and no network, and not at all
+  where this machine does not enforce the sandbox.
 
 Allowing a plugin's code names *which bytes* as well as which plugin:
 `RAIKER_PLUGIN_RUNTIME_DIGESTS` takes `<plugin_id>:<sha256>` entries, and the

@@ -1,7 +1,7 @@
 # Threat model — durable memory write (`memory_write_execution`)
 
 `memory_write_execution` is the capability behind the `memory_write` tool. It is
-one of the twelve in
+in
 [`EXECUTABLE_ON_APPROVAL`](../../raiker/approvals/execution.py), so **approving a
 memory write really stores the record** — this is not a decision-only approval.
 The gate ships **off**.

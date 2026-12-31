@@ -326,6 +326,9 @@ Rules:
 6. The side question and answer are event-logged.
 7. If the side question reveals important new constraints, Raiker asks whether to apply them to the active task.
 
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
+
 Events:
 
 - `side_question_received`
@@ -481,6 +484,9 @@ Channels must defend against:
 ---
 
 ## Channel Events
+
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
 
 Required events:
 

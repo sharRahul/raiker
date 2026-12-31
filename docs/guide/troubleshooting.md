@@ -191,6 +191,10 @@ still set.
 
 ## Where to look next
 
+- **Settings → General → Beta feedback** — opens a public GitHub form, filled in
+  with your Raiker build and operating system. You see every field before you
+  send it. Report a security problem through [SECURITY.md](../../SECURITY.md)
+  instead.
 - **Diagnostics → Overview** — runtime state, readiness, memory integrity, and
   the reason and remediation for any readiness check that failed.
 - **Diagnostics → Audit log** — every governed step, filterable.

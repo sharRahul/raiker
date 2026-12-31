@@ -236,6 +236,9 @@ Automatically storing secrets, private documents, personal identifiers, or exter
 
 Users must be able to inspect memory, correct memory, lower confidence, mark stale, delete/forget, export memory, see provenance, see which memories were used in an answer, and see which raw observation or gist memory produced a recalled fact.
 
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
+
 Events:
 
 - `memory_record_created`
@@ -390,8 +393,8 @@ Safety status for this slice:
 - Local validation evidence remains mandatory under `docs/architecture/LOCAL_VALIDATION_GATE.md`.
 - Plugin execution slices are integrated governed executors; broader plugin extensions remain deferred/fail-closed.
 - Graph indexing, semantic memory, local vector embedding/search, and provider-backed embedding are integrated governed executors; broader graph/memory extensions remain deferred/fail-closed.
-- The reference external channel runtime, subagent/team executors, and local container executor are integrated and governed.
-- Remote/cloud command execution remains no-executor/fail-closed.
+- The reference external channel runtime and subagent/team executors are integrated and governed.
+- SSH and Daytona commands run only through an owner-configured, approved profile; other remote types fail closed.
 
 New planning/review-only surfaces:
 

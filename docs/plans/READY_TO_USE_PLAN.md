@@ -29,7 +29,8 @@ something simpler.
 
 This table records the original baseline, not current release readiness. The
 dated per-item status table below supersedes it: the 0.9.0 personal beta was
-published on 2026-11-29, and RU-17 portable migration is implemented and
+published on 2026-11-29 and is no longer available (the first official release
+will be 0.1.0), and RU-17 portable migration is implemented and
 qualified on two hosts. Installation instructions live in
 [Getting started](../guide/getting-started.md#install-the-desktop-app).
 
@@ -55,7 +56,7 @@ build is still owed for every item (the regular-use journeys in
 
 | Item | State | Done | Left |
 |---|---|---|---|
-| RU-01 Publish user releases | Partly done | [Raiker 0.9.0](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0) published 2026-11-29 as a GitHub pre-release from green `main` (beta channel; Windows self-signed, Linux GPG, macOS unsigned); the updater accepts only `X.Y.Z`, so betas are `0.9.N` on the beta channel rather than `0.9.0-beta.N`; Getting started links to it; `SHA256SUMS.txt` on the page and attached by every future draft ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)) | Clean installs on Windows 11 and Ubuntu 24.04 from the release page **2026-12-15:** the `v0.9.0` tag remains but GitHub has no release behind it (the releases API returns 404), so it cannot serve as the upgrade rehearsal's baseline until a release is published again. |
+| RU-01 Publish user releases | Partly done | Raiker 0.9.0 (since removed) published 2026-11-29 as a GitHub pre-release from green `main` (beta channel; Windows self-signed, Linux GPG, macOS unsigned); the updater accepts only `X.Y.Z`, so betas are `0.9.N` on the beta channel rather than `0.9.0-beta.N`; Getting started links to it; `SHA256SUMS.txt` on the page and attached by every future draft ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)) | Clean installs on Windows 11 and Ubuntu 24.04 from the release page **2026-12-15:** the `v0.9.0` tag remains but GitHub has no release behind it (the releases API returns 404), so it cannot serve as the upgrade rehearsal's baseline until a release is published again. **2026-12-31:** no tag or release remains; the new workflow drafts 0.1.0 first, unsigned, with no update channel. |
 | RU-02 Update in place | Open | — | Update channel, Roll back, data kept across both |
 | RU-03 Windows sandbox without WSL2 | Partly done | WSL2 is used by itself when it is set up and the owner never chose ([FIXED-1563](FIXED_ITEMS.md#fixed-1563--windows-refused-every-command-until-the-owner-found-the-sandbox-setting)); commands, hooks and generated MCP servers run there on the distribution's `python3`/`node` ([FIXED-1560](FIXED_ITEMS.md#fixed-1560--with-wsl2-chosen-mcp-servers-and-hooks-still-had-no-boundary-on-windows)); a source checkout's Linux runner is documented in Troubleshooting | The restricted-account boundary stays refused until its three code gaps close (per-task profile reset, explicit descendant ACLs and explicit allows below denied drives, loopback-port approximation); logon rights are denied and verified on the owner's PC (SB-1-LOGON-01, 2026-11-29); its setup in Raiker's first run |
 | RU-04 Linux | **Done** | Bubblewrap enforced and the RU-J4 Build turn (create, test, change, test again) passing on an Ubuntu VM ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-16-regular-use-journeys-on-linux)); Health, Settings and the posture gate name the distribution's Bubblewrap install command when it is missing ([FIXED-1570](FIXED_ITEMS.md#fixed-1570--linux-without-bubblewrap-was-reported-as-sandboxed)) | macOS moved to RU-23, outside ready to use |
@@ -414,7 +415,7 @@ chat. Release qualification still requires a live run on the published build.
   [TO_BE_FIXED](TO_BE_FIXED.md#ru-j4-and-ru-j5-on-qwen35--found-2026-11-30).
 
 - **2026-11-29 (RU-01 published; E2E-2, PL-3, SB-1 with the owner)** —
-  [Raiker 0.9.0](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0) is
+  Raiker 0.9.0 (since removed) is
   the first GitHub pre-release (beta channel; Windows self-signed, Linux GPG,
   macOS unsigned), after the release draft step was fixed (FIXED-1627). On the
   owner's RTX 4080 a local Qwen3.5 9B ran RU-J1 and RU-J3 once three defects

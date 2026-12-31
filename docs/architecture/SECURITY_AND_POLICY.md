@@ -157,12 +157,13 @@ enforced is unavailable rather than ungoverned.
 ## Native sandbox boundary (Docker and Podman removed)
 
 Raiker does not use Docker or Podman. Agent-controlled commands run only through
-the native runner (`native/raiker-command-runner`): AppContainer with a Job
-Object on Windows, Bubblewrap with seccomp on Linux and Seatbelt on macOS. A
+the native runner (`native/raiker-command-runner`): a restricted
+account with a Job Object on Windows (or Bubblewrap inside WSL2), Bubblewrap with
+seccomp on Linux, and a sandbox account under Seatbelt on macOS. A
 stored container profile from an earlier version is listed as retired, refuses
-with `container_environment_retired`, and never falls back to the host. Until
-disposable task workspaces exist the runner reports itself unavailable, so
-governed commands are refused rather than run against the owner's project. See
+with `container_environment_retired`, and never falls back to the host. Each
+task runs in a disposable copy of the project; where a mandatory protection is
+not measured as enforced, commands are refused. See
 `docs/architecture/NATIVE_SANDBOX_MIGRATION.md` and the release blockers in
 `docs/plans/TO_BE_FIXED.md`.
 
@@ -170,10 +171,10 @@ governed commands are refused rather than run against the owner's project. See
 
 Approved `shell`/`process` and standing-grant `run_command` share one
 owner-scoped durable lifecycle. There is no command-create API. The selected
-environment is authoritative: unavailable container, SSH, and Daytona profiles
-fail closed rather than running locally. Explicit `local_native` is a narrow
-argv-only host runner with a constructed secret-free environment and must be
-presented as reduced isolation, not as an OS sandbox.
+environment is authoritative: unavailable SSH and Daytona profiles fail closed
+rather than running locally. There is no host runner to choose: a stored
+`local_native` selection resolves to the native sandbox
+(`CommandService._place_code`).
 
 Command material is encrypted; the query surface exposes only safe display,
 digests, state, byte/redaction counters, environment, and authority provenance.
@@ -185,13 +186,10 @@ template digest, truncation, and redaction count. Browser reload reads ordered
 durable chunks. If process restart leaves no authenticatable backend handle,
 Raiker records `lost`; it never infers success.
 
-The selected container command path preserves the exact approved argv and
-requires a digest-pinned image, no network, read-only root, dropped
-capabilities, `no-new-privileges`, bounded resources, `.raiker` masking, and
-read-only `.git`.
-
-The `native_sandbox` path is an operating-system boundary. On Windows each
-command runs in its own AppContainer, created before launch and deleted at reap
+The `native_sandbox` path is an operating-system boundary. On Windows the default
+is the [restricted account](WINDOWS_RESTRICTED_ACCOUNT_SANDBOX.md). The older
+AppContainer boundary, described next, is retired for commands: each command ran
+in its own AppContainer, created before launch and deleted at reap
 — per run, because the container SID is a pure function of the profile name and
 a predictable name would let any local process enter a container the workspace
 already trusts. The profile holds **no network capability**, so egress is
@@ -219,9 +217,10 @@ AppContainer network isolation that is no longer being applied. The receipt
 keeps two claims apart: `boundary_constructed` is what this run's runner built,
 `probe_observations` is what the host was measured to enforce and when.
 
-PTY/background supervision, filtered egress, credential quarantine, restart
-reattachment, persistent sessions, and remote command supervisors are still not
-security boundaries; see BUG-194 and the compatibility matrix.
+Background runs and terminals are offered only where stopping a run was measured
+to take its whole process tree with it. Filtered egress, credential quarantine,
+persistent sessions, and remote command supervisors are still not security
+boundaries; see BUG-194 and the compatibility matrix.
 
 
 ## Server-side request forgery (SSRF)
@@ -238,17 +237,17 @@ a destination from a model.
 | The same reads on a proxy-only host | The URL | Only a name this machine cannot resolve takes the proxy, and only when it has the shape of a public name (`public_shaped_name`): a single-label name or a private-network suffix (`.corp`, `.internal`, `.lan`, `.home.arpa`, …) is refused, never proxied, and a literal address never reaches the proxy. The name is then looked up through the proxy over DNS over HTTPS (`RAIKER_WEB_DOH_ENDPOINT`, default Cloudflare's) and every answer must pass the address guard; **a lookup that cannot be made refuses the read** (`web_host_unverified`, owner's decision 2026-10-26) | `web_policy.py` (`resolve_via_proxy`) |
 | Connector reads and writes (GitHub, Gmail, Calendar, Slack, manifest connectors) | Path values, ids, bodies | The host is fixed by the connector, never taken from the model; model values are percent-encoded into the path; the host must be on `RAIKER_CONNECTOR_EGRESS_ALLOWLIST`; **no redirect is ever followed** (`redirect_refused:<status>`), so a token cannot be carried to another host | `raiker/runtime/executors/sandbox.py` (`get_url`, `post_url`, `post_json_url`), `connector_ecosystem.py` |
 | Remote MCP calls | Tool arguments only; the endpoint is the owner's | Endpoint classified when the owner adds it; pinned to its checked address; redirects re-checked and never followed by the client | `mcp_endpoint_policy.py`, `sandbox.py` (`_mcp_opener`) |
-| Shell commands | The command | `curl`, `wget`, `nc`, `ssh`, `socat` and the interpreters are refused as commands; code runs in the native sandbox with no network, or on the host only after the owner turns on `host_network_code_execution` | `raiker/runtime/command_policy.py`, `raiker/execution/code_placement.py` |
+| Shell commands | The command | `curl`, `wget`, `nc`, `ssh`, `socat` and the interpreters are refused as commands; code runs in the native sandbox with no network, or is refused | `raiker/runtime/command_policy.py`, `raiker/execution/code_placement.py` |
 | `git_push` | The remote name | Only `https` or SSH to a known forge host, no credentials in the URL, the host on the push egress allowlist | `raiker/tools/git.py` |
 
 **Residual risk, stated plainly.** On a proxy-only host the checked DNS
 answer is not a pin: the proxy resolves the name again when it connects, so a
 name re-pointed to a private address in the moment between the two lookups
 (DNS rebinding with a very short TTL) is the remaining window. A name that
-simply points inside a network is refused. Code the owner has allowed to run on
-the host with network access (`host_network_code_execution`) can reach anything
-the host can; that is an owner grant of arbitrary code, not a URL Raiker can
-check.
+simply points inside a network is refused. A program the owner adds as a
+local MCP server runs as the owner, outside the command sandbox, and can reach
+anything the host can; that is an owner grant of arbitrary code, not a URL
+Raiker can check.
 
 ## Model supply and readiness controls
 
@@ -259,8 +258,8 @@ search: the owner approves each absolute root, scans are bounded, and symlink
 escapes are ignored. Hub downloads use immutable revisions, expose licence and
 gating before confirmation, never place tokens on argv or in returned URLs, and
 write collision-safe snapshots. Conversion accepts Safetensors only and runs
-without network in a digest-pinned container with read-only source, separate
-output, dropped privileges and resource limits.
+without network in the native sandbox, from a llama.cpp the owner installed, with
+read-only source and separate output.
 
 ### Usage credentials and compaction summaries
 

@@ -151,6 +151,9 @@ reasoning block (Anthropic's `signature_delta`) are not text and must not.
 
 ## Required Events
 
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
+
 - `model_profile_loaded`
 - `model_launch_requested`
 - `model_launch_completed`

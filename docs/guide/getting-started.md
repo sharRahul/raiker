@@ -32,6 +32,17 @@ else to install first, and no terminal.
    first time, **Raiker Setup** finishes the installation (below).
 3. Create your local account and follow the guided setup ([First run](#first-run)).
 
+### What your computer needs
+
+| | Minimum | Comfortable |
+|---|---|---|
+| Memory | 4 GB | 8 GB with a hosted provider; 16 GB or more for local models |
+| Free storage | 2 GB | 20 GB or more if you will download local models |
+| Graphics | Not required | An NVIDIA, AMD or Intel GPU, or Apple silicon, speeds up local models |
+
+On Linux, running commands also needs Bubblewrap (`sudo apt install bubblewrap` or
+`sudo dnf install bubblewrap`). Chat works without it. Intel Macs are not supported.
+
 ### What the installer does and does not do
 
 - Installs the application files only: on Windows into
@@ -419,7 +430,7 @@ composer: what you type there, and any file you add with **+ → Upload a file**
 opens a new chat and is sent from Chat. On a first day, with nothing in the
 workspace yet, four starters sit under it. Below are **Continue where you left
 off** — the one thread that moved most recently, with its next step and
-**Continue** (**All threads** lists the rest) — then what needs you, with at
+**Continue** (**All chats** lists the rest) — then what needs you, with at
 most one decision shown and **View all** for the others, what is
 running or waiting now (**Running now**, five at most, then **Show all**), and **This week** — the tasks and goals finished
 in the last seven days, by name. After an update, one line says so with **What's new**; **Dismiss** removes

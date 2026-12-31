@@ -1,5 +1,27 @@
 # Fixed items
 
+## The documentation says what this build does — 2026-12-31
+
+- **Security pages described commands running on the host or in a container.** Neither has been possible
+  since Docker was removed. The threat models, limits, architecture pages and guides now say that a
+  command runs in the native sandbox or is refused, and that plugin code does the same.
+- **Counts disagreed from page to page.** Relayed capabilities were given as twelve, fourteen and
+  seventeen, and hook events as sixteen, twenty and twenty-four. The capability counts now live in
+  [Implementation status](../architecture/IMPLEMENTATION_STATUS.md), and a test compares them and the
+  hook count with the code (`test_docs_consistency.py`).
+- **The checkpoint page said restore could not be reached.** It can, always through an approval.
+- **Two capabilities were missing from the executor table**: agent note writes and Outlook.
+- **A check required an outdated phrase**: the status check insisted on "container read tools", which kept
+  it in the page (`validate_phase_status.py`).
+- **Release pages promised signed updates with each release.** Releases are unsigned and publish no
+  update channel; the pages say so.
+- **The guide named buttons that do not exist**, such as *Pair channel* and *Build a skill*. The limits page also
+  said browser sign-in to a remote MCP server was not built; it is.
+- **Event lists that are design targets are marked as such**, so a listed name is not read as emitted.
+- **Four finished or superseded pages were removed**: the phase blueprint, the local-model builder guide,
+  the model-setup proposal and the ended beta's guide. What the beta page still had to offer, the
+  computer requirements and the feedback form, moved to Getting started and Troubleshooting.
+
 ## A new release workflow that numbers itself — 2026-12-31
 
 - **Releasing took five inputs, and a wrong one failed the run or produced no release.** The old workflow,

@@ -219,7 +219,7 @@ whether anything has arrived.
 1. In Telegram, message **@BotFather**, send `/newbot` and copy the token.
 2. In **Connections → Channels → Add channel → Telegram**, save the token.
 3. Enter your numeric Telegram id as an allowed sender (message **@userinfobot**
-   and it replies with it), then choose **Pair channel**.
+   and it replies with it), then choose **Pair**.
 4. Send your bot any message, so it may write to you.
 5. Follow the six steps: choose yourself as the owner, a route, send a test and
    turn it on.

@@ -9,6 +9,18 @@ from them. Not started; the design comes first. Questions to settle:
 - **Outputs.** Summaries, study guides, timelines and a spoken overview, and which work offline.
 - **What exists.** How this builds on Notes, Library, search and Memory, rather than beside them.
 
+## Left open by the 2026-12-31 documentation review
+
+- **Four parts of simpler model setup are unfinished.** The recommended local model names a size, not a
+  specific file. The Models page still has more controls than it needs. Importing from another agent
+  brings the provider and model but never the keys, on purpose. The app's stylesheet is one large file;
+  splitting it by page is the next speed improvement to try.
+- **Some checks pass on wording that is out of date.** The documentation checks prove that links work and
+  required phrases exist, not that a sentence is true. Only the capability and hook counts are now
+  compared with the code.
+- **`TESTING.md`'s historical appendix and the dated logs were not rewritten.** They describe their own
+  dates, and some name parts since removed.
+
 ## Homebrew and winget installs — not started (2026-12-29)
 
 Owners install Raiker from GitHub Releases only. Both package managers can point
@@ -21,10 +33,9 @@ need a published release with stable download URLs.
   notarised by Apple. A tap the owner controls can still offer one.
 - **winget (Windows).** Submit a manifest for
   `Raiker-<v>-windows-x86_64-setup.exe` to the community repository.
-  **Check first:** whether it accepts the self-signed beta certificate
-  ([IN-3](#windows-builds-are-signed-with-a-self-signed-beta-certificate-in-3)).
+  **Check first:** whether it accepts an unsigned installer.
 - **Both.** Fill in the version and SHA-256 from the published release, decide how
-  package-manager upgrades work alongside Raiker's own signed updates, and test
+  package-manager upgrades work alongside Raiker's own update check, and test
   install, upgrade and uninstall with the owner's data kept. Then add the commands
   to `README.md` and [Getting started](../guide/getting-started.md).
 
@@ -256,8 +267,8 @@ These qualification items need hardware or a release and are still open:
 - **Windows containment and the Git journey.** Run the RU-07 Build journey on a
   Windows host with the native runner in place
   ([RU-07](#ru-07-build-journey-on-windows--found-2026-11-29)).
-- **Signed upgrade and rollback.** Install a signed release, upgrade to the next
-  one, and roll back, on Windows and Linux (macOS ships unsigned).
+- **Upgrade and going back.** Install the first release, upgrade to the next one,
+  and go back, on Windows, macOS and Linux. Releases are unsigned.
 - **Restore across two hosts.** See the item below.
 
 ## End-to-end code review — 2026-12-15
@@ -618,7 +629,7 @@ creation and network denial before it can replace the current boundary.
 The desktop packaging run for PR head `07f345f0` on 2026-10-30 could not
 start its macOS job because GitHub's `macos-14` runner was in a scheduled
 brownout. The local workflow and release target definitions now select
-`macos-15` for Apple Silicon; their configuration tests pass, but the updated
+`macos-15` for Apple Silicon (since moved to `macos-26`); their configuration tests pass, but the updated
 job has not yet run on GitHub. The prior PR CI also has failing Python shards,
 Windows lifecycle and Build fault jobs; these are not resolved by the runner
 label change.
@@ -906,7 +917,7 @@ Evidence: `screenshots/not-working/` (defects),
 | ID | Severity | Area | Status |
 |---|---|---|---|
 | [BUG-360](#bug-360--legacy-answers-copied-from-stale-history-have-no-memory-provenance) | High | Memory privacy | Code closed 2026-11-17 ([FIXED-1492](FIXED_ITEMS.md#fixed-1492--bug-360-stayed-open-after-its-legacy-barrier-shipped)): legacy context is withheld once a memory changes; the owner's retained reproducer still needs one re-run |
-| [BUG-194](#bug-194--the-governed-shell-has-an-os-boundary-but-no-interactive-background-or-remote-execution) | Low | Shell / sandbox / recovery | Open — rechecked 2026-10-19: Docker Desktop and Ollama are reachable on this host, but the mandatory live bypass/revocation/credential proof and production signing anchor remain |
+| [BUG-194](#bug-194--the-governed-shell-has-an-os-boundary-but-no-interactive-background-or-remote-execution) | Low | Shell / sandbox / recovery | Open — containers were removed; the live bypass, revocation and credential proof for the native sandbox and a production signing anchor remain |
 | [BUG-248](#bug-248--twenty-seven-live-specs-still-sign-in-inside-a-test-body) | Low | Live test harness | Open remainder — reduced again 2026-09-29 by four (`composer-parity-and-turn-honesty`, `fts5-mem03-bug194`, `mem04-bug194-observations`, `bug-37-39-40-41`), each re-run live and brought up to the product; converting them found [FIXED-632](FIXED_ITEMS.md#fixed-632--an-approval-card-covered-settings-save-changes) and [FIXED-633](FIXED_ITEMS.md#fixed-633--choosing-the-default-density-closed-the-panel-it-was-chosen-in). Ten sign in on their own: three must, and seven provider scenarios can now be converted one at a time with reachable providers |
 | [BUG-287](#bug-287--the-image-provider-round-trip-is-unverified-against-a-real-provider) | Medium | Design / image runtime / live evidence | Open remainder — reduced 2026-10-18: real OpenAI generation, edit, four-result variation, lineage, permission-off refusal and empty-allowlist refusal passed; a source-image provider refusal and a live research-reference **Sent with** check remain |
 | [BUG-339](#bug-339--the-issue-to-pull-request-routine-has-a-template-and-no-runner) | Low | Tasks / routines | Open remainder — reduced 2026-10-18 ([FIXED-950](FIXED_ITEMS.md#fixed-950--the-issue-to-pull-request-routine-can-now-be-scheduled-as-a-build-task-bug-339-reduced)): the template schedules a governed Build task from Settings → GitHub; RR-40 live evidence against a consented repository remains; 2026-10-19 the pull request receipt ([FIXED-974](FIXED_ITEMS.md#fixed-974--a-pull-request-raiker-opened-was-known-only-from-the-create-response-br-12)) and the task's repository binding ([FIXED-976](FIXED_ITEMS.md#fixed-976--a-scheduled-build-task-ran-in-whatever-repository-build-was-pointed-at-br-02)) the run will read back are in place |
@@ -967,6 +978,10 @@ on this host, and Podman is not installed. Raiker therefore continues to refuse
 container-network execution rather than claim unverified direct-DNS/direct-TCP
 bypass, active-stream revocation, or copy-on-write credential-delivery proof.
 The container proof and a production signing anchor remain open.
+
+**2026-12-31 correction.** Docker and Podman have since been removed, so the
+container proof below can no longer apply. What remains is the same proof for
+allow-listed downloads in the native sandbox, and credential delivery.
 
 **2026-10-19 recheck.** Docker Desktop 4.88.1 answered `docker version` and
 the local Ollama service answered `ollama list`; Podman is still not installed.
@@ -1787,8 +1802,8 @@ Raiker's side is ready to take them; something outside it is not.
 ## 2026-10-25 Quiet UI polish round — what is still open
 
 **Moved to beta.2 (2026-11-08, UX-1).** Every row in this section and the two
-Quiet UI sections below is carried to beta.2. The user-visible ones are listed
-as known issues in [the beta guide](../guide/beta.md#known-issues); the rest are
+Quiet UI sections below is carried to beta.2. The user-visible ones were listed
+in the beta guide, since removed; the rest are
 test or CI hygiene with no effect on the product.
 
 The round of 2026-10-25 shipped

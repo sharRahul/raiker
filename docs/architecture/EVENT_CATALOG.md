@@ -8,6 +8,10 @@ event. For agentic work, APIs and Activity may additionally resolve and display
 the signed turn identity as context; that contextual identity never replaces a
 human authorizer, runtime authority, or other literal actor.
 
+This page explains the events an owner or client is most likely to read. The
+complete list of names is `EVENT_TYPES` in `raiker/contracts/models.py`; an event
+that is not in that list cannot be recorded.
+
 | Event | Meaning |
 |---|---|
 | `machine_identity_issued` | A signed machine identity was minted for a turn (public IDs, audience, timestamps, and parent principal only) |

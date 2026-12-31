@@ -99,7 +99,7 @@ remain brokered under a signed turn identity.
 | Terminal and web dashboard | Implemented local clients; no direct authority |
 | Local model profiles | Supported through governed provider contracts |
 | Integrated executors | Governed per capability and decision mode |
-| Approval resolution | Executes the fourteen capabilities in `EXECUTABLE_ON_APPROVAL` through the governed relay, re-governed at execution time; file mutations are checkpointed first. Every other capability — including `process` — remains metadata-only |
+| Approval resolution | Executes the capabilities in `EXECUTABLE_ON_APPROVAL` through the governed relay, re-governed at execution time; file mutations are checkpointed first. Every other capability — including `process` — remains metadata-only |
 | Checkpoints | Capture is automatic before every approved mutation. Rewind is owner-reachable: `POST /api/checkpoints/{id}/restore`, `/checkpoints restore <id> --confirm` and the Chat/Build rewind control raise an approval for `checkpoint_restore_execution`; no model tool proposes one |
 | Model destinations | A saved connection authorizes its own origin ([ADR-0004](../adr/ADR-0004-connection-bound-model-authorization.md)); every new connection's resolved addresses are checked against the connection's class and the passing address is pinned (`raiker/models/transport_guard.py`) |
 | Remote/cloud | Real foreground SSH and Daytona executors behind an owner-configured, owner-selected profile with a pinned host key and a cost ceiling; fail-closed without one |

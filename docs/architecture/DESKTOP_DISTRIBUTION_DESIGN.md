@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented, pending signed publication.** Raiker runs as a self-contained
+**Implemented; no release has been published yet.** Raiker runs as a self-contained
 desktop application: a local host, and since 2026-10-17 its own desktop window
 (an Electron shell in `desktop/`) as the default way to open it. This document
 records the product shape used to distribute it for Windows, macOS, and Linux.
@@ -36,10 +36,10 @@ What exists today (FIXED-88 and FIXED-92 in [to be fixed](../plans/TO_BE_FIXED.m
   securely-erase choice.
 - The release pipeline exists (FIXED-92). `raiker/app/release.py` owns the target
   matrix, a reproducible payload build, the schema-1 manifest, and the signed
-  channel index; `.github/workflows/release.yml` runs it per target on that
-  target's own runner, along with a reproducibility double-build, the packaging
-  smoke test below, and the native installer for that platform.
-- The signed update channel exists (FIXED-92). `raiker/app/update.py` and
+  channel index. Since 2026-12-31 `.github/workflows/release.yml` chooses the next
+  version, builds and tests the desktop packages, and drafts one release with five
+  downloads. It publishes no channel index and uses no platform certificate.
+- The code for a signed update channel exists (FIXED-92); releases do not publish one. `raiker/app/update.py` and
   `raiker/app/updater.py` verify the index against a pinned Ed25519 key, refuse a
   downgrade or an unsigned artifact, create a recovery copy before staging
   migration, swap by sibling-directory rename, and can roll back.
@@ -151,13 +151,15 @@ The release pipeline — `.github/workflows/release.yml`, started deliberately w
 `workflow_dispatch` — calls `.github/workflows/desktop-package.yml` and publishes
 the desktop installers (DIST-04):
 
-| Target | Runner | Installers | Signing identity |
-|---|---|---|---|
-| Windows 10/11 x86-64 | `windows-2022` | NSIS `-setup.exe`, `.msi` | Authenticode (electron-builder) |
-| Windows 11 on Arm | `windows-11-arm` (test only) | the x86-64 installer under emulation | — |
-| macOS Apple silicon | `macos-26` | `.dmg`, `.zip` | Developer ID + notarisation |
-| Linux x86-64 | `ubuntu-22.04` | AppImage, `.deb`, `.rpm` | GPG detached signatures |
-| Linux ARM64 | `ubuntu-22.04-arm` | AppImage, `.deb`, `.rpm` | GPG detached signatures |
+| Target | Runner | Installers |
+|---|---|---|
+| Windows 10/11 x86-64 | `windows-2022` | NSIS `-setup.exe`, `.msi` |
+| Windows 11 on Arm | `windows-11-arm` (test only) | the x86-64 installer under emulation |
+| macOS Apple silicon | `macos-26` | `.dmg`, `.zip` |
+| Linux x86-64 | `ubuntu-22.04` | AppImage, `.deb`, `.rpm` |
+| Linux ARM64 | `ubuntu-22.04-arm` | AppImage, `.deb`, `.rpm` |
+
+A release attaches one download per platform; the other formats stay with the run.
 
 The desktop table lives in `raiker.app.desktop_release.DESKTOP_TARGETS`. The
 payload targets below remain in `raiker.app.release.TARGETS` for the headless
@@ -276,8 +278,8 @@ Every item is implemented; the evidence for each is in
 | DESK-13 | CI for the shell | `.github/workflows/ci.yml` (job `desktop`) | FIXED-915 |
 | DESK-14 | Live round against a real host and provider | `desktop/e2e/desktop-live.spec.ts`, `desktop/e2e/packaged-live.spec.ts` | FIXED-916 |
 
-The release work that remained (BUG-343) is done by ADR-0003: the signed
-pipeline publishes the desktop package, and the installed window is opened and
+The release work that remained (BUG-343) is done by ADR-0003: the
+release workflow drafts the desktop packages, and the installed window is opened and
 onboarded on each platform's runner.
 
 ## Deferred

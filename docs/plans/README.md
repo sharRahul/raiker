@@ -22,3 +22,9 @@ Removed by consolidation on 2026-11-16: `PERSONAL_BETA_SCOPE.md`,
 the personal-agent architecture); the six `quiet-ui/` files (into Quiet UI); and,
 in `docs/architecture/`, `BUILD_ORDER.md`, `WEB_UI_CONTROL_DECK_PLAN.md` and
 `REFERENCE_REQUIREMENTS_MATRIX.md` (into [Design history](../architecture/DESIGN_HISTORY.md)).
+
+Removed as finished or superseded on 2026-12-31: `SIMPLIFY_SETUP_PROPOSAL.md`
+(built; what is left is in [Open defects](TO_BE_FIXED.md)), the ended beta's
+guide page, and, in `docs/architecture/`,
+`FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md` and `LOCAL_LLM_BUILDER_GUIDE.md`
+(superseded by [Implementation status](../architecture/IMPLEMENTATION_STATUS.md)).

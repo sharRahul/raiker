@@ -201,7 +201,6 @@ def test_personal_agent_positioning_does_not_regress() -> None:
     product_specs = (
         "README.md",
         "docs/plans/TESTING.md",
-        "docs/architecture/FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md",
         "docs/architecture/NESTED_BOUNDARIES_ARCHITECTURE.md",
         "docs/architecture/EXTENSIBILITY_MODEL.md",
         "docs/architecture/HOOKS_SPEC.md",
@@ -238,6 +237,27 @@ def test_relayed_capability_count_is_stated_correctly() -> None:
     assert "explicit **seventeen**-member frozenset" in threat_model
 
 
+def test_implementation_status_states_the_real_counts() -> None:
+    """Every other page points here, so these numbers must follow the code."""
+    from raiker.approvals.execution import EXECUTABLE_ON_APPROVAL
+    from raiker.hooks.contracts import DISPATCHED_HOOK_EVENTS
+    from raiker.phase_gates import ALL_CAPABILITIES
+    from raiker.runtime.executors import REAL_EXECUTOR_CAPABILITIES
+
+    status = " ".join(
+        Path("docs/architecture/IMPLEMENTATION_STATUS.md").read_text(encoding="utf-8").split()
+    )
+    declared, real = len(ALL_CAPABILITIES), len(REAL_EXECUTOR_CAPABILITIES)
+    assert f"declares {declared} capabilities; {real} have a real executor" in status
+    assert f"{len(EXECUTABLE_ON_APPROVAL)} are relayed on approval" in status
+    assert f"The {declared - real} without an executor" in status
+    missing = [name for name in EXECUTABLE_ON_APPROVAL if f"`{name}`" not in status]
+    assert missing == []
+
+    hooks = Path("docs/architecture/HOOKS_SPEC.md").read_text(encoding="utf-8")
+    assert f"Raiker emits **{len(DISPATCHED_HOOK_EVENTS)} of the 31**" in hooks
+
+
 # Product positioning: a personal agent must not drift back into a hosted
 # organisation/fleet product merely because it has strong governance controls.
 # Service-specific technical language (GitHub Enterprise, provider organisation
@@ -266,7 +286,6 @@ def test_no_enterprise_product_branding_in_owner_facing_architecture() -> None:
         "docs/README.md",
         "docs/guide/README.md",
         "web/README.md",
-        "docs/architecture/FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md",
         "docs/architecture/NESTED_BOUNDARIES_ARCHITECTURE.md",
         "docs/architecture/EXTENSIBILITY_MODEL.md",
         "docs/architecture/PLUGIN_SYSTEM_SPEC.md",

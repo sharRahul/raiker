@@ -17,13 +17,12 @@ before claiming that a proposed workflow has shipped.
 The **[user guide](guide/README.md)** explains installation, model setup,
 permissions, Chat, Build, tasks, extensions, host management, security,
 limitations, and troubleshooting. These pages are also served inside Raiker
-under **Utilities → Guide**.
+from the **?** in the top bar.
 
 Raiker's personal autonomous-agent direction brings these workflows together
 around durable goals and useful verified outcomes. Start with the
 [current personal-agent workflow](guide/tasks-and-projects.md#using-raiker-as-a-personal-agent),
-then the [target architecture](plans/PERSONAL_AUTONOMOUS_AGENT_SPEC.md)
-and [staged delivery plan](plans/PERSONAL_AUTONOMOUS_AGENT_SPEC.md).
+then the [target architecture and staged delivery plan](plans/PERSONAL_AUTONOMOUS_AGENT_SPEC.md).
 
 Useful starting points:
 
@@ -78,6 +77,8 @@ Canonical technical references:
 - [One supported path per machine](adr/ADR-0006-one-supported-path-per-machine.md)
   — the native command sandbox on each desktop (no WSL2 needed on Windows),
   postures, Health, an always-on host, Pause and published releases.
+- [Channels without a public address](adr/ADR-0007-channels-without-a-public-address.md)
+  — how messaging works without exposing this computer to the internet.
 - [OWASP GenAI mapping](architecture/OWASP_GENAI_SECURITY_MAPPING.md) and
   [OWASP Agentic mapping](architecture/OWASP_AGENTIC_TOP10_MAPPING.md) — control
   coverage tied to the implementation.

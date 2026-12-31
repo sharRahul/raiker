@@ -18,7 +18,7 @@ Raiker must protect:
 6. plugin and hook execution boundaries;
 7. channel sender identity and pairing state;
 8. model/provider privacy boundaries;
-9. remote/container execution boundaries;
+9. native-sandbox and remote execution boundaries;
 10. auditability and incident reconstruction.
 
 ---
@@ -46,7 +46,7 @@ spoofing, replay, key-theft, delayed-approval, and recovery analysis.
 | Channel message to gateway | Channel manager after pairing | External sender/message/attachment | Pairing, trust state, rate limit, attachment policy. |
 | Plugin manifest to platform | Plugin manager after validation | Plugin package | Manifest validation, permission diff, trust/signature. |
 | Hosted provider request | Model router after policy | Prompt/context leaving machine | Egress, redaction, budget, provider policy. |
-| Remote execution profile | Execution adapter after policy | Remote/container environment | Explicit profile, resource and egress controls. |
+| Remote execution profile | Execution adapter after policy | Remote environment | Explicit profile, resource and egress controls. |
 
 ---
 
@@ -175,7 +175,7 @@ Phase 1 does not fully implement:
 - owner-managed host policy across personal devices;
 - linked-device and session isolation;
 - secure remote authentication for the same owner;
-- remote/container sandboxing;
+- native sandboxing and remote execution;
 - external channel pairing;
 - hosted provider billing controls;
 - durable vector memory governance;

@@ -107,8 +107,8 @@ Models can open official Ollama and LM Studio setup sources, pull Ollama models,
 index GGUF files only beneath owner-approved roots, and deploy complete GGUFs to
 a managed `llama-server` bound to `127.0.0.1`. Hugging Face choices are pinned
 to immutable revisions and downloaded into collision-safe snapshots. Optional
-Safetensors conversion is explicit and runs in a networkless, digest-pinned,
-resource-bounded container with read-only source weights.
+Safetensors conversion is explicit and runs in the native sandbox with no network,
+from a llama.cpp the owner installed, with read-only source weights.
 
 The Hub cannot be browsed exhaustively, so the Hugging Face surface is
 search-first. It opens on the most-downloaded GGUF repositories rather than an
